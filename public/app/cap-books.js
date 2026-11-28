@@ -4529,14 +4529,14 @@ function bkTbPicksHTML() {
   return '<button class="btn sm" data-cbsid="CMP042-B26"' + bkMountAttribute('CMP042') + ' data-testid="tb-pick-prior-end" onclick="bkTbPick(\'prior-end\')">' + tx('End of last year') + '</button><button class="btn sm" data-cbsid="CMP042-B27"' + bkMountAttribute('CMP042') + ' data-testid="tb-pick-year-start" onclick="bkTbPick(\'year-start\')">' + tx('Start of this year') + '</button>';
 }
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
-function bkTbBarHTML(asOf, ok) {
+function bkTbBarHTML(asOf, ok, shown) {
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
     asOf +
     '"><button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' onclick="bkTbShow()">' +
     tx('Show') +
     '</button>' + bkTbPicksHTML() +
-    '<span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
+    '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b><span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
     (ok ? 'color:var(--ok-2);border-color:var(--ok-2)' : 'color:var(--warn-2);border-color:var(--warn-2)') +
     '">' +
     (ok ? tx('✓ balances') : tx('⚠ does not balance')) +
@@ -4586,7 +4586,7 @@ async function bkTB(body) {
     var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
-      bkTbBarHTML(asOf, ok) +
+      bkTbBarHTML(asOf, ok, bkShownAsAt(reply)) +
       (window.CBBankTbLine && reply.bank ? CBBankTbLine.html(reply.bank, bkTbBankOptions(reply, asOf)) : '') +
       bkTable(
         [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(comparison ? [{ t: tx('Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }] : []),
@@ -4930,7 +4930,11 @@ function bkBsSeed() {
 }
 /** the day a heading may say: the server's shown_as_at (AUDBS: the day the figures are read at, no longer capped to today), else the day asked */
 function bkBsShownDay(reply) {
-  return reply.shown_as_at || reply.asOf;
+  return bkShownAsAt(reply);
+}
+/** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
+function bkShownAsAt(reply) {
+  return (reply && (reply.shown_as_at || reply.asOf)) || '';
 }
 /** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
 function bkBsLineName(x, reply) {
