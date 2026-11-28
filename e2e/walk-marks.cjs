@@ -13,6 +13,7 @@
 const path = require('path');
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
+const { TODAY } = require('./lib/today.cjs');   // the one walk day (guard-walk-today)
 const T = (id) => '[data-testid="' + id + '"]';
 const WIDE = { width: 1366, height: 768 }, NARROW = { width: 390, height: 844 };
 const MEMBER = 'a0000000-0000-4000-8000-000000000001', BRAND = 'b0000000-0000-4000-8000-000000000009';
@@ -283,7 +284,7 @@ W.run('marks', async (w) => {
     await page.setViewportSize(WIDE); await openDaybook(); await page.click(T('bv-tab-periods')); await page.waitForFunction(() => /October 2026/.test((document.querySelector('[data-testid="bv-list"]') || {}).innerText || ''), null, { timeout: 8000 }).catch(() => {});
     const list = await txt(T('bv-list')); await shot('13-closed-months');
     const tab = await txt(T('bv-tab-periods'));
-    const today = new Date().toISOString().slice(0, 10); /* the stand-in's months: October over, November running to the 30th, December and 2099 not begun; read against the clock the screen uses */
+    const today = TODAY; /* the stand-in's months: October over, November running to the 30th, December and 2099 not begun; read against the clock the screen uses */
     const nov = today < '2026-11-01' ? !list.includes('November 2026') : today <= '2026-11-30' ? list.includes('November 2026 · to date') : list.includes('November 2026');
     return { ok: tab === 'Months' && /Open/.test(list) && list.includes('October 2026') && nov && (today >= '2026-12-01' || !list.includes('December')) && !list.includes('2099') && !list.includes('January') && list.includes('3,702'), saw: list.slice(0, 160) };
   });
