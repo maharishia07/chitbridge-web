@@ -257,8 +257,8 @@ function staleOwnRows(docRows, ownRows, skipped) {
 }
 
 /** seams used more widely than the table's weakest row that the table does not list (a less-used new seam is not drift) */
-function missingFromTable(docRows, shared) {
-  const weakest = Math.min.apply(null, docRows.map((docRow) => docRow.users));
+function missingFromTable(docRows, shared, allRows) {
+  const weakest = Math.min.apply(null, (allRows || docRows).map((docRow) => docRow.users));
   const listed = new Set(docRows.map((docRow) => docRow.name + '|' + docRow.from));
   return shared.filter((row) => row.users.length > weakest && !listed.has(row.name + '|' + row.from)).map((row) => '- missing: ' + rowText(row));
 }
@@ -270,6 +270,19 @@ function ownSideRows(side) {
   return null;
 }
 
+/**
+ * ON A PULL REQUEST (SEAMS_PR_BASE=<base ref>): only the rows whose defining file this PR changes are judged. A merged sibling PR moves the user
+ * counts of rows in files this PR never touched; that is not this PR's drift. The push-to-develop job regenerates the whole file (--write), so the
+ * rest cannot rot. A PR that adds, renames or changes a seam still must update its rows.
+ */
+function changedFileNames() {
+  const base = process.env.SEAMS_PR_BASE;
+  if (!base) return null;
+  const shown = spawnSync('git', ['diff', '--name-only', base + '...HEAD'], { encoding: 'utf8' });
+  if (shown.status !== 0) return null; // base not fetched: judge everything, the strict way
+  return new Set(shown.stdout.split("\n").map((line) => line.trim()).filter(Boolean).map((file) => path.basename(file)));
+}
+
 /** judge docs/SEAMS.md of the folder we run in against the code of its own side; returns the process exit code */
 function runCheck(side) {
   const doc = path.join(process.cwd(), 'docs', 'SEAMS.md');
@@ -277,13 +290,15 @@ function runCheck(side) {
   const text = fs.readFileSync(doc, 'utf8').split('\r\n').join('\n');
   if (!text.includes(GENERATED_MARK)) return reportLine('seams --check: ' + doc + ' has lost its GENERATED header - regenerate: node C:/dev/seams.cjs --write');
   if (side === 'engines') return reportLine('seams --check (engines): owns no rows; header ok', 0);
+  const changed = changedFileNames();
+  const inScope = (row) => !changed || changed.has(row.from);
   const ownRows = ownSideRows(side);
   if (!ownRows) return reportLine('seams --check: pass --repo web|api|engines');
   const skipped = new Set(((AMBIGUOUS_MARK.exec(text) || [])[1] || '').split(' ').filter(Boolean));
-  const docRows = tableRows(text);
-  const shared = ownRows.filter((row) => row.users.length);
-  const stale = staleOwnRows(docRows, ownRows, skipped).concat(missingFromTable(docRows, shared));
-  if (!stale.length) return reportLine('seams --check (' + side + '): docs/SEAMS.md matches the code', 0);
+  const allRows = tableRows(text), docRows = allRows.filter(inScope);
+  const shared = ownRows.filter((row) => row.users.length && inScope(row));
+  const stale = staleOwnRows(docRows, ownRows, skipped).concat(missingFromTable(docRows, shared, allRows));
+  if (!stale.length) return reportLine('seams --check (' + side + '): docs/SEAMS.md matches the code' + (changed ? ' (rows of the ' + changed.size + ' file names this PR changes)' : ''), 0);
   reportLine('seams --check (' + side + '): ' + stale.length + ' stale line(s) in ' + doc + ' - run: node C:/dev/seams.cjs --write (from an LF checkout)');
   stale.slice(0, 40).forEach((line) => console.log(line));
   return 1;
