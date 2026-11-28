@@ -140,7 +140,7 @@ const NAV = [
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
-  ['pl', 'P&L', 'M4 20V4M4 20h16M8 15l4-4 3 3 5-6'],
+  ['pl', 'Profit and loss', 'M4 20V4M4 20h16M8 15l4-4 3 3 5-6'],
   ['bs', 'Balance sheet', 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18'],
   [
     'compare',
@@ -395,6 +395,37 @@ function chromeAddress(viewRow) {
     if (typeof cbQuiet === 'function') cbQuiet('accounts: the address was not kept', failure);
   }
 }
+/**
+ * P2-3 (Fable walk AU R4): inside a client's books the client view's TAB ROW stays on every statement screen — Day book · Ledgers · Trial balance · Profit and loss · Balance sheet —
+ * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
+ */
+const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
+function seatTabsPaint(active) {
+  const acting = window.CBBooksActing && CBBooksActing.current();
+  const band = document.getElementById('acting-band');
+  let row = document.getElementById('seat_tabs');
+  if (!acting || acting.role === 'owner' || !band) {
+    if (row) row.remove();
+    return;
+  }
+  if (!row) {
+    row = document.createElement('div');
+    row.id = 'seat_tabs';
+    row.setAttribute('role', 'group');
+    row.setAttribute('data-testid', 'acc-seat-tabs');
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 6px';
+    row.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-view]');
+      if (b) show(b.dataset.view);
+    });
+    band.after(row);
+  }
+  row.setAttribute('aria-label', tx('Books'));
+  row.innerHTML = SEAT_TAB_IDS.map((id) => NAV.find((item) => item[0] === id))
+    .filter(Boolean)
+    .map(([id, label]) => `<button data-cbsid="BKS001-B03" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
+    .join('');
+}
 function chrome(view) {
   const nav = NAV.find((item) => item[0] === view) || NAV[0];
   if (window.CBScreenId) CBScreenId.here('accounts', nav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
@@ -406,6 +437,7 @@ function chrome(view) {
   $('title').textContent = TITLES[nav[0]] || nav[1];
   $('summary').textContent = '';
   chromeAddress(nav);
+  seatTabsPaint(nav[0]);
   if (window.CBKural) CBKural.set(KURAL_OF[nav[0]] || 'accounts');
 }
 BK.onTab = (t) => chrome(t);
@@ -976,7 +1008,7 @@ async function start() {
   }
   if (!ON) return offCard();
   const first = hashPageOf();
-  show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */
+  show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
 }
 
 /* ⭐ THE ONLY READER OF THE `storage` EVENT HERE: a session gone, or now another SHOP's, signs this page out and says why */
