@@ -128,23 +128,8 @@
         .join(', ') || senderName
     );
   }
-  /** SEC-117 P1-4: a document read under a books grant (the server marks it read_only): "me" is the client whose books these are, never the auditor's own seat */
-  function grantSelf(en) {
-    var acting = root.CBBooksActing && root.CBBooksActing.current ? root.CBBooksActing.current() : null;
-    return !!(en && acting && acting.store && String(acting.store.id) === String(en));
-  }
-  /** the server marks a document read under a books grant: it has no step, no action and no messages */
-  function isReadOnly(r) {
-    return !!(r && r.read_only);
-  }
-  /** which test says "this side is me": the client's own entity under a grant, else the signed-in shop */
-  function selfTest(r) {
-    return isReadOnly(r) ? grantSelf : isSelf;
-  }
-  /** the step word of the sheet's head; a read_only document names none */
-  function stepWords(m) {
-    return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status));
-  }
+  var RO = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = RO.isReadOnly, selfTest = RO.selfTest;
+  function stepWords(m) { return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status)); }
   function model(r) {
     var h = (r && r.header) || r || {},
       det = (r && r.detail) || {}, selfOf = selfTest(r);
@@ -388,9 +373,8 @@
     return c && c.party_no ? tf('Is this {name} ({no})?', { name: c.name, no: c.party_no }) : tf('Is this {name}?', { name: c && c.name });
   }
   function actsOf(m) {
-    if (m.readOnly) return [];
-    var list = actionsFor(m),
-      said = serverSaid(m);
+    var list = m.readOnly ? [] : actionsFor(m),
+      said = m.readOnly ? null : serverSaid(m);
     if (said && said.name) list.splice(Math.max(0, list.length - 1), 0, 'supplier');
     return list;
   }
@@ -811,10 +795,7 @@
   }
   /** the sections under the chit's body, in order: the dispute room, the quotation rounds, the rail thread */
   function mountSections(node, model) {
-    if (model.readOnly) return;
-    dispMount(node, model);
-    quotesMount(node, model);
-    railMount(node, model);
+    model.readOnly || (dispMount(node, model), quotesMount(node, model), railMount(node, model)); /* a read_only document has no room, rounds or thread */
   }
 
   /* the page form only: the chit's history as the state_log holds it — when · what · who. Read, never worked out; the step words are the sheet's own. */
@@ -830,8 +811,7 @@
   };
   /** the chit's history shows on the page form and in the pane / full page — the workshop's small popup leaves it out */
   function showsHistory() {
-    if (CS.view && CS.view.readOnly) return false;
-    return CS.mode === 'page' || CS.place !== 'popup';
+    return !(CS.view && CS.view.readOnly) && (CS.mode === 'page' || CS.place !== 'popup');
   }
   /** the word for one history row: my bill_step row says the step it took (Accepted · Rejected — R102), else the action's word, else the status word */
   function histWord(e) {

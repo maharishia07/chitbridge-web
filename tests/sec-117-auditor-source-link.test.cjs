@@ -45,8 +45,9 @@ assert.ok(/readChit/.test(drill) && /readChit: '\/api\/chits\/:id'/.test(read('b
 assert.ok(!/method:\s*'(POST|PUT|PATCH|DELETE)'/.test(drill.slice(drill.indexOf('function openSource'), drill.indexOf('/* ── a journal entry'))), 'the source view sends no write');
 /* P1-4: the document is shown as ISSUED: its day, party, figures and lines are the server's (nothing computed), and the sheet read under a grant has no step, action, message or history */
 const sheet = read('chit-sheet.js');
-assert.ok(sheet.includes('return !!(r && r.read_only)') && sheet.includes('if (m.readOnly) return [];') && sheet.includes('if (model.readOnly) return;'), 'the sheet drops its actions, step and messages for a read_only answer');
-assert.ok(/function grantSelf/.test(sheet) && /CBBooksActing/.test(sheet.slice(sheet.indexOf('function grantSelf'), sheet.indexOf('function model'))), "under a grant 'me' is the client whose books these are");
+const kit = read('chit-doc-head.js');
+assert.ok(kit.includes('return !!(r && r.read_only)') && sheet.includes('m.readOnly ? [] : actionsFor(m)') && sheet.includes('model.readOnly ||') && sheet.includes('CS.view.readOnly'), 'the sheet drops its actions, step and messages for a read_only answer');
+assert.ok(/function grantSelf/.test(kit) && /CBBooksActing/.test(kit.slice(kit.indexOf('function grantSelf'), kit.indexOf('function isReadOnly'))), "under a grant 'me' is the client whose books these are");
 const days = drill.slice(drill.indexOf('function sourceDay'), drill.indexOf('function sourceFilesText'));
 assert.ok(days.includes('billed_at || source.doc_at') && days.includes('customer.name'), 'the document day is the bill date and the party the customer, not the opened day');
 assert.ok(drill.includes('summary_json') && drill.includes('bill_total') && drill.includes('line.price'), 'the totals, tax and line prices are read from the document');
