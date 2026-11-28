@@ -464,3 +464,20 @@ dialog.sheet .nw-acts{position:sticky;bottom:-16px;z-index:1;background:var(--su
 /* RW3-14 (walk 3, 26 Nov): a Move in row's controls never run past the card: the select fills ITS cell and no more; at 390 the label sits above the control */
 .mi-row .mi-val select,.mi-row .mi-val input:not([type=checkbox]):not([type=radio]){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 @media (max-width:620px){.mi-row{grid-template-columns:minmax(0,1fr)!important;gap:2px!important}}
+
+/* FIRST-ROW (batch 1138, w19-first-data-top on the owner's screens): a firm seat (the acting band is up) reading the trial balance, P&L or balance sheet must show FIGURES in the first look: the data row starts by 22% (TB, BS) / 25% (P&L) of 1366x768 and 30% of 390x844.
+   ONE rule set for the three statements and both firm seats, keyed on what the page already draws (the acting band + a statement table in the body), no per-page code. The crumb in the band names the screen, so the page title waits (kept for readers of the page, not drawn); the period / date bar is one tight line; the lines that only explain (bank line, net assets) sit UNDER the table. */
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .titlebar{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);border:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .content{padding-top:0;padding-bottom:4px;gap:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin:0 0 2px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band :is(.act,#ba_switch,.ba-tools){min-height:30px;max-height:34px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{display:flex;flex-direction:column}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note){order:2}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is([data-testid=pl-profit],[data-testid=pl-gross]){display:inline-block;padding:0 14px 2px 0}
+@media (max-width:700px){
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
+}
