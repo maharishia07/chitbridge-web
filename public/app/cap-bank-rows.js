@@ -155,6 +155,7 @@ function bankList() {
   BKB.lines = CBBankLines.mount(host, {
     key: 'bank',
     rows: bkbLineRows,
+    readOnly: bkbReadOnly(),
     panel: bkbLinePanel,
     fmt: (minor) => bkMoney(minor, bkCur()) /* W4-17: a line's amount carries the account's currency sign, through the one formatter */,
     tid: (r) => 'bank-row-' + r.id,
