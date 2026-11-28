@@ -2192,10 +2192,23 @@ function bkDvGroupDrCr(mode, key) {
   });
   return sum;
 }
-/** the group head's words: how many entries, Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the entry count and tenders from the loaded rows (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c, sales, drcr) {
+/**
+ * ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`).
+ * null = the server sent none (an older api): the head says no count rather than the number of rows loaded.
+ */
+function bkDvGroupEntries(mode, key) {
+  var byDay = BK.dv && BK.dv.r && BK.dv.r.entries_by_day;
+  if (!byDay || typeof byDay !== 'object') return null;
+  var sum = 0;
+  Object.keys(byDay).forEach(function (day) {
+    if (bkDvGroupOf(day, mode).key === key) sum += Number(byDay[day] || 0);
+  });
+  return sum;
+}
+/** the group head's words: how many entries (the server's, per day — bkDvGroupEntries), Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the tenders still from the loaded rows (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
+function bkDvGroupSummary(entries, c, sales, drcr, count) {
   var list = bkDaySales(entries, null).tenders;
-  var parts = [txn('{count} entry', '{count} entries', entries.length)];
+  var parts = count == null ? [] : [txn('{count} entry', '{count} entries', count)];
   if (drcr) parts.push(tx('Dr') + ' ' + bkMoney(drcr.dr, c), tx('Cr') + ' ' + bkMoney(drcr.cr, c));
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
   list.forEach(function (x) {
@@ -2914,7 +2927,7 @@ function bkDvMount(el) {
         return [g.label, g.key];
       },
       fig: function (rows, mode, key) {
-        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key));
+        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
       }
     },
     filters: filters,
