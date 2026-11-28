@@ -134,6 +134,32 @@
   function madeByWords(src) {
     return [src.by ? words('Made by') + ' ' + src.by : '', src.recorded_at ? words('recorded') + ' ' + whenWords(src.recorded_at) : '', src.doc_at ? words('bill') + ' ' + whenWords(src.doc_at) : ''].filter(Boolean).join(' · ');
   }
+  /* ── the source document of an entry (SEC-117, P1-3): read only; the server answers only for a chit that is the source of an entry of THIS client's books ── */
+  /** the entry's source link: the same element code as the Day book's (CMP044-C02); nothing when the entry names no chit */
+  function sourceLink(entry) {
+    var source = entry.source || {};
+    if (!source.chit_id) return '';
+    var no = source.ref ? '<span class="mono">' + esc(source.ref) + '</span>' : esc(words('Open'));
+    return '<p class="sub" data-testid="bd-source">' + esc(words('Source document')) + ': <a data-cbsid="CMP044-C02" href="#" id="bd_src" data-testid="db-src-' + esc(entry.entry_no) + '">' + no + '</a></p>';
+  }
+  /** one chit of the books under review, read only: who sent it, what it says, its lines and its files. The words and figures are the server's; nothing is computed here */
+  function openSource(ctx, entry, back) {
+    var source = entry.source || {};
+    show(ctx, '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_src_back" data-testid="bd-src-back">← ' + esc(words('Back to the entry')) + '</button><h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the document…')) + '</p>');
+    if ($('bd_src_back')) $('bd_src_back').onclick = back;
+    return read(ctx, 'readChit', { id: source.chit_id }, {}).then(function (chit) {
+      var head = chit.header || {}, lines = (chit.detail && chit.detail.line_items) || [];
+      var who = [head.sender_entity_display_name, head.auto_subject || head.manual_subject, head.sent_at ? whenWords(head.sent_at) : ''].filter(Boolean).join(' · ');
+      var files = (chit.attachments || []).map(function (file) { return esc(file.filename || file.name || ''); }).filter(Boolean).join(', ');
+      show(ctx, '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_src_back" data-testid="bd-src-back">← ' + esc(words('Back to the entry')) + '</button><h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2>' +
+        (who ? '<p class="sub" data-testid="bd-src-who">' + esc(who) + '</p>' : '') +
+        '<div class="nw-list" data-testid="bd-src-lines">' + (lines.length ? lines.map(function (line, n) {
+          return '<div class="nw-row" data-testid="bd-src-line-' + n + '">' + esc([line.particulars || line.name || '', line.quantity != null ? line.quantity : '', line.unit || ''].filter(function (x) { return x !== ''; }).join(' ')) + '</div>';
+        }).join('') : '<div class="nw-why" role="status">' + esc(words('This document has no lines.')) + '</div>') + '</div>' +
+        (files ? '<p class="sub" data-testid="bd-src-files">' + esc(words('Files')) + ': ' + files + '</p>' : ''));
+      if ($('bd_src_back')) $('bd_src_back').onclick = back;
+    }, function (failure) { refusal(ctx, failure); });
+  }
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
@@ -142,11 +168,12 @@
     show(ctx,
       (back ? '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_back" data-testid="bd-back">← ' + esc(words('Back to the ledger')) + '</button>' : '') +
       '<h2 data-testid="bd-title">' + esc(entry.entry_no) + '</h2><p class="sub">' + esc(root.shopDay(entry.posting_date) + ' · ' + entry.narration) + '</p>' +
-      (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + reversal + evidenceLine(ctx, entry) + markLine(ctx, entry) +
+      (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
       '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', root.CBBooksActing.figure(debit, shown), 'amount') + fact('Total debit', root.CBBooksActing.figure(debit, shown), 'dr') + fact('Total credit', root.CBBooksActing.figure(credit, shown), 'cr') +
       (debit === credit ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
       '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
     if ($('bd_back')) $('bd_back').onclick = back;
+    if ($('bd_src')) $('bd_src').onclick = function (event) { event.preventDefault(); openSource(ctx, entry, function () { openEntry(ctx, entry, currency, back); }); };
     var rows = (entry.lines || []).map(function (line, n) { return Object.assign({ _n: n, account: line.code + ' ' + line.name, party: line.party_name || '' }, line); });
     var cols = [['account', 'Account'], ['party', 'Party'], ['dr_minor', 'Debit', MONEY], ['cr_minor', 'Credit', MONEY]];
     ctx.mountList($('bd_list'), {
