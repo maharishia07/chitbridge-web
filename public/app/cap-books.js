@@ -2163,20 +2163,29 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c) {
+/**
+ * ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the
+ * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key.
+ * null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
+ */
+function bkDvGroupSales(mode, key) {
+  var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
+  if (!byDay || typeof byDay !== 'object') return null;
+  var sum = 0;
+  Object.keys(byDay).forEach(function (day) {
+    if (bkDvGroupOf(day, mode).key === key) sum += Number(byDay[day] || 0);
+  });
+  return sum;
+}
+/** the group head's words: how many entries, Dr, Cr, Sales (the server's, per day — bkDvGroupSales) and each tender — the other figures a sum of the server's own lines (plain text: the unit escapes it) */
+function bkDvGroupSummary(entries, c, sales) {
   var dr = 0,
-    cr = 0,
-    sales = 0;
+    cr = 0;
   entries.forEach(function (e) {
     (e.lines || []).forEach(function (item) {
       dr += Number(item.dr_minor || 0);
       cr += Number(item.cr_minor || 0);
     });
-    if (dayBookKind(e) === 'Sales')
-      (e.lines || []).forEach(function (item) {
-        if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
-      });
   });
   var list = bkDaySales(entries, null).tenders;
   var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];
@@ -2896,8 +2905,8 @@ function bkDvMount(el) {
         var g = bkDvGroupOf(e.posting_date, mode);
         return [g.label, g.key];
       },
-      fig: function (rows) {
-        return bkDvGroupSummary(rows, currency);
+      fig: function (rows, mode, key) {
+        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key));
       }
     },
     filters: filters,
