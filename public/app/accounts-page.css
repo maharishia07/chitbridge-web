@@ -476,8 +476,11 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{ord
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note){order:2}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is([data-testid=pl-profit],[data-testid=pl-gross]){display:inline-block;padding:0 14px 2px 0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{padding:0 0 2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-gross]{order:2;padding:4px 0 0}
+@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:700px){
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
 }
