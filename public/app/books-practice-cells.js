@@ -76,9 +76,14 @@
     var row = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).filter(function (r) { return r.year_end; })[0];
     return row ? 'FY' + String(row.year_end.fy).replace(/^dd(dd)/, '$1') : '';
   }
+  /** R6 P2-8 (one roof): the quarter the quarter fallback counts, in the pack's own label from the server (checked.period.label: "FY27 Q2 (Oct–Dec 2026)"), so it is never read against an overdue label of another quarter; '' when no row names one */
+  function quarterLabel() {
+    var row = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).filter(function (r) { return r.checked && r.checked.period && r.checked.period.label; })[0];
+    return row ? row.checked.period.label : '';
+  }
   /** the Checked column's header: the year when the server gave a year-end count, else the quarter the rows fall back to (said here once, not on every row) */
   function checkedHeader() {
-    return 'Checked ' + (yearLabel() || practiceKit.translate('this quarter'));
+    return 'Checked ' + (yearLabel() || quarterLabel() || practiceKit.translate('this quarter'));
   }
   /** the year-end cells: the same figures the Complete and Checked tiles count (the server's year_end), never the quarter */
   function yendCell(r) {

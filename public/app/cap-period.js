@@ -469,6 +469,7 @@ async function peGstView(body) {
     PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }); /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
     if (!PE_RET.q.period) PE_RET.q.on = await peBusyDay(); /* open on the quarter that has entries, as the Day book does */
     ret = await peReturnLoad();
+    ret = await peOverdueFirst(ret, recalled); /* R6 P2-7: Home says which quarter is overdue; the page opens on it (one roof), never a different one */
     if (ret && ret.needs === 'stagger' && (recalled.stagger || recalled.emirate)) ret = await peSetupKeep(ret, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
   } catch (e) {
     body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
@@ -762,6 +763,15 @@ async function peBusyDay() {
   } catch (failure) {
     return bkQuiet('busy-day', failure, '');
   }
+}
+/** R6 P2-7 (one count, one roof): with no period picked on this device, a return that lists an overdue period opens on the OLDEST one (the server's own overdue flag: the rule Home and the To do read, lib/return-overdue); a pick this device remembered, or a period the address names, always stands. One more read, only when the open quarter is not the overdue one. */
+async function peOverdueFirst(ret, recalled) {
+  if (!ret || (recalled && recalled.period) || PE_RET.q.period) return ret;
+  const late = (ret.periods || []).filter((item) => item.overdue).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0];
+  if (!late || (ret.period && ret.period.period === late.period)) return ret;
+  PE_RET.q.period = late.period;
+  delete PE_RET.q.on;
+  return (await peReturnLoad()) || ret;
 }
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
