@@ -232,6 +232,13 @@ const bankStoreSignedNow = () => {
   /* R6-12: a sign-off holds the page's month when it is of the file shown, ends the same day, or spans the whole of it (a statement to 25 Sept inside a month signed to 30 Sept is signed) */
   return bankStoreState.statements.filter((item) => item.period_to && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from)))[0] || null;
 };
+/** R6-12: the SERVER's word that the books moved since this sign-off (signed_as_at line: stale, from the api re-reading the books at the period end); false when the page holds no such line. Never a web guess */
+function bankStoreSignedStale() {
+  const signed = bankStoreSignedNow(),
+    lines = (typeof BKST !== 'undefined' && BKST && BKST.data && BKST.data.signed_as_at && BKST.data.signed_as_at.accounts) || [],
+    acct = String(bankStoreState.view.acct);
+  return !!(signed && lines.some((line) => line.stale === true && line.period_to === signed.period_to && (String(line.code) === acct || String(line.account_id) === acct)));
+}
 /** "Signed off by <name> on <date>", the one sentence the lines view and the statement both print; '' while the period is not signed */
 function bankStoreSignedWords() {
   const item = bankStoreSignedNow();
@@ -296,9 +303,9 @@ function bankStoreSignButton() {
   return (
     bankStoreSignedLine(signed) +
     '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : signed ? ' disabled title="' + bksE(tx('This month is already signed off')) + '"' : '') +
+    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : signed && !bankStoreSignedStale() ? ' disabled title="' + bksE(tx('This month is already signed off')) + '"' : '') +
     ' onclick="bankStoreSignOff(this)">' +
-    bksE(tx(signed ? 'Sign off again' : 'Sign off this reconciliation')) +
+    bksE(tx(signed ? (bankStoreSignedStale() ? 'Sign off again — the books changed since' : 'Sign off again') : 'Sign off this reconciliation')) +
     '</button>'
   );
 }
