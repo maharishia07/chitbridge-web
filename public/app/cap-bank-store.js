@@ -151,6 +151,7 @@ function bankStoreBody() {
     opening_minor: Number(ledger.opening_minor) || 0,
     closing_bank_minor: worked.bank_balance_minor,
     closing_books_minor: worked.book_balance_minor,
+    statement_end: String((bankStoreState.view.parsed && bankStoreState.view.parsed.to) || bankStoreState.view.to || '').slice(0, 10), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
     unmatched_lines: typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0, /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
     exceptions_minor: Number(worked.computed_bank_minor) - Number(worked.book_balance_minor), /* BA-F-07: the net of the listed items, so the server can add the figures up itself and decide "tied" */
     difference_minor: worked.difference_minor,
@@ -237,8 +238,15 @@ function bankStoreSignedWords() {
   if (!item) return '';
   const who = bankStoreSignerFull(item),
     date = bkDate(String(item.at || '').slice(0, 10));
-  if (who && item.by_firm) return txf('Reconciled by {who} on {date}', { who, date }); /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
-  return who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
+  const said = who && item.by_firm ? txf('Reconciled by {who} on {date}', { who, date }) /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
+    : who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
+  return said + bankStoreOpenWords(item);
+}
+/** walk AU-R5: a stored sign-off never repeats a claim the live lines contradict. Lines still needing a decision NOW (the page holds them) are said first; a row signed before the count was kept says so. '' when clean. */
+function bankStoreOpenWords(item) {
+  const live = bankStoreOpenLines();
+  if (live > 0) return ' · ' + txf('{n} statement lines still need you', { n: live });
+  return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('open lines not counted') : '';
 }
 /** W4-11: a sign-off record names the two balances it was signed on (as carried, never recomputed): "Bank A$1,000.00 · Books A$645.68 · "; '' for a record that carries neither */
 function bankStoreBalancesWords(item) {
