@@ -2163,7 +2163,7 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines (plain text: the unit escapes it) */
+/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines and entries' figures (plain text: the unit escapes it) */
 function bkDvGroupSummary(entries, c) {
   var dr = 0,
     cr = 0,
@@ -2173,10 +2173,7 @@ function bkDvGroupSummary(entries, c) {
       dr += Number(item.dr_minor || 0);
       cr += Number(item.cr_minor || 0);
     });
-    if (dayBookKind(e) === 'Sales')
-      (e.lines || []).forEach(function (item) {
-        if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
-      });
+    sales += Number(e.sales_minor || 0); /* DRIFT RC7: the server's Sales for the entry, by account ROLE (api books-daybook salesOf); an older api that sends none shows no Sales, never a figure picked by account code */
   });
   var list = bkDaySales(entries, null).tenders;
   var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];

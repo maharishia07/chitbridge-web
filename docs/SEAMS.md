@@ -200,6 +200,7 @@ of file each thing is; this says what already does the job.
 | 24 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
 | 24 | `keep` | `signin.js` | see. |
 | 24 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
+| 23 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 23 | `held` | `books-grant-api.js` |  |
 | 23 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 23 | `send` | `cap-quotes.js` |  |
@@ -208,4 +209,3 @@ of file each thing is; this says what already does the job.
 | 23 | `fallback` | `locale.browser.js` | XC-1119 (Athi 19 Nov): |
 | 23 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 23 | `told` | `signin-switched-off.js` | const words = (shop) => 'This account is switched off, so you cannot sign in. |
-| 22 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
