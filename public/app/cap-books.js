@@ -2177,18 +2177,26 @@ function bkDvGroupSales(mode, key) {
   });
   return sum;
 }
-/** the group head's words: how many entries, Dr, Cr, Sales (the server's, per day — bkDvGroupSales) and each tender — the other figures a sum of the server's own lines (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c, sales) {
-  var dr = 0,
-    cr = 0;
-  entries.forEach(function (e) {
-    (e.lines || []).forEach(function (item) {
-      dr += Number(item.dr_minor || 0);
-      cr += Number(item.cr_minor || 0);
-    });
+/**
+ * ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range,
+ * so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page.
+ */
+function bkDvGroupDrCr(mode, key) {
+  var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
+  if (!byDay || typeof byDay !== 'object') return null;
+  var sum = { dr: 0, cr: 0 };
+  Object.keys(byDay).forEach(function (day) {
+    if (bkDvGroupOf(day, mode).key !== key) return;
+    sum.dr += Number((byDay[day] || {}).dr_minor || 0);
+    sum.cr += Number((byDay[day] || {}).cr_minor || 0);
   });
+  return sum;
+}
+/** the group head's words: how many entries, Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the entry count and tenders from the loaded rows (plain text: the unit escapes it) */
+function bkDvGroupSummary(entries, c, sales, drcr) {
   var list = bkDaySales(entries, null).tenders;
-  var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];
+  var parts = [txn('{count} entry', '{count} entries', entries.length)];
+  if (drcr) parts.push(tx('Dr') + ' ' + bkMoney(drcr.dr, c), tx('Cr') + ' ' + bkMoney(drcr.cr, c));
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
   list.forEach(function (x) {
     parts.push(tx(x.how) + ' ' + bkMoney(x.amount_minor, c));
@@ -2906,7 +2914,7 @@ function bkDvMount(el) {
         return [g.label, g.key];
       },
       fig: function (rows, mode, key) {
-        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key));
+        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key));
       }
     },
     filters: filters,
