@@ -758,7 +758,7 @@ async function peBusyDay() {
       .map((item) => String(item.end_date).slice(0, 10))
       .sort()
       .pop();
-    return last ? [last, new Date().toISOString().slice(0, 10)].sort()[0] : ''; /* ACC-411: a month that has begun is asked at today (the server ignores a day still to come) */
+    return last ? [last, (typeof CBShopTime !== 'undefined' && CBShopTime.today ? CBShopTime.today() : new Date().toISOString().slice(0, 10) /* utc-ok: the shop clock is not loaded */)].sort()[0] : ''; /* ACC-411: a month that has begun is asked at today (the server ignores a day still to come) */
   } catch (failure) {
     return bkQuiet('busy-day', failure, '');
   }

@@ -87,7 +87,8 @@ function peYearClosedEvidence(st) {
   const w = st.closed_with;
   if (!w) return '';
   const lines = [];
-  if (w.at) lines.push(w.by_name ? txf('Closed on {day} by {name}', { day: bkDate(String(w.at).slice(0, 10)), name: w.by_name }) : txf('Closed on {day}', { day: bkDate(String(w.at).slice(0, 10)) }));
+  const closedDay = w.at ? (typeof CBShopTime !== 'undefined' ? CBShopTime.today(w.at) : String(w.at).slice(0, 10) /* utc-ok: the shop clock is not loaded */) : ''; /* the shop's day of the close, not the UTC day of its stamp */
+  if (w.at) lines.push(w.by_name ? txf('Closed on {day} by {name}', { day: bkDate(closedDay), name: w.by_name }) : txf('Closed on {day}', { day: bkDate(closedDay) }));
   if (w.how === 'declared_lodged') lines.push(tx('Returns lodged outside ChitBridge, as you said'));
   if (w.profit_minor != null) lines.push(txf('Profit carried forward: {money}', { money: peMoney(w.profit_minor, w.currency) }));
   return lines.map((line, index) => '<div class="pe-note" data-testid="py-closed-' + index + '">' + esc(line) + '</div>').join('');
