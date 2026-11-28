@@ -182,6 +182,7 @@ body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom
 .pe-slot:empty{display:none}
 .pe-sub{font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2)}
 .pe-note{color:var(--muted-2);font-size:14px;padding:6px 0}
+.pe-undecided{border-inline-start:2px dashed var(--muted-2);padding-inline-start:8px}.pe-undecided-choose{opacity:.55;cursor:not-allowed;text-decoration:underline dotted}/* DEP-M: not yet decided, not an error; "choose" is grey until the setting exists */
 .bk-primary+.pe-note{margin-inline-start:10px}@media (min-width:701px){.bk-primary+.pe-note{display:inline-block;vertical-align:middle;max-width:100%}}/* walkredB: on a phone the note flows beside the button and wraps like text; as an inline-block it jumped whole under the button and cost the list a line (bank-monday-ui phone 207 of 230 px) */
 .pe-ok{border:1px solid var(--green-b);background:var(--green-t);color:var(--green-d);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}
 .pe-bad,.pe-calm,.pe-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-radius:10px;padding:10px 12px;font-size:14px}

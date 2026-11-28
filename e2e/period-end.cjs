@@ -92,8 +92,8 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
       if (/^\/api\/books\/assets\/[^/]+\/dispose$/.test(p)) { S.assets[0].disposed_on = body.date; S.assets[0].wdv_minor = 0; return J(r, 200, books.posted({ entry_no: 'MJ/26-27/0011', asset: books.assetPosted({ asset_id: 'a1', disposed_on: body.date }) })); }
       if (p === '/api/books/depreciation/run') {
         if (S.depRefuse) return J(r, 409, { error: 'Depreciation for ' + body.fy + ' runs at the year end (2027-03-31) or after — the year has not ended.' });
-        return J(r, 200, { ok: true, fy: body.fy, entity_basis: 'proprietor', basis_assumed: true, basis_rule: 'it_act_wdv', entity_note: 'The entity type is not set for this shop yet, so depreciation was worked as a proprietor (Income-tax Act written-down value).',
-          by_class: [{ class: 'furniture', rate: 10, amount: 4500 }, { class: 'computers', rate: 40, amount: 20000 }], by_asset: [{ id: 'a1', class: 'furniture', amount: 4500 }], entry_no: 'JV/26-27/0020', entry_id: 'd1', posting_date: TODAY, doc_date: TODAY, moved: false, lines: 2, items: 0, note: null });
+        return J(r, 200, Object.assign({ ok: true, fy: body.fy, entity_basis: 'proprietor', basis_assumed: true, basis_rule: 'it_act_wdv', entity_note: 'The entity type is not set for this shop yet, so depreciation was worked as a proprietor (Income-tax Act written-down value).',
+          by_class: [{ class: 'furniture', rate: 10, amount: 4500 }, { class: 'computers', rate: 40, amount: 20000 }], by_asset: [{ id: 'a1', class: 'furniture', amount: 4500 }], entry_no: 'JV/26-27/0020', entry_id: 'd1', posting_date: TODAY, doc_date: TODAY, moved: false, lines: 2, items: 0, note: null }, S.depMethod || { method: 'prime_cost', method_assumed: true }));
       }
       if (p === '/api/books/recurring' && m === 'GET') return J(r, S.rec503 ? 503 : 200, S.rec503 ? { error: 'raw table detail', code: 'BOOKS_NOT_MIGRATED' } : { recurring: S.rec.map(books.recRow) });
       if (p === '/api/books/recurring' && m === 'POST') { if (S.recRefuse) return J(r, 400, { error: 'When is the first one due? Use YYYY-MM-DD.' }); S.rec.push({ recurring_id: 'r3', name: body.name, event: body.event, frequency: body.frequency, next_on: body.next_on, active: true, auto: body.auto }); return J(r, 200, books.recRow(S.rec[S.rec.length - 1])); }
@@ -203,6 +203,15 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     ok((await p.textContent('[data-testid="pdp-basis"]')).trim() === 'Basis used — proprietor: Income-tax WDV', 'the basis used is shown from the response: "proprietor: Income-tax WDV"');
     ok(/not set for this shop/.test(await p.textContent('[data-testid="pdp-note"]')) && /JV\/26-27\/0020/.test(await p.textContent('[data-testid="pdp-done"]')), 'the response\'s note on the assumed basis and its entry number are shown');
     ok(posts(S, /depreciation/)[0].body.fy === PREV, 'POST /depreciation/run { fy }');
+    /* DEP-M (api #1486): method_assumed true -> one "not yet decided" line with the label, "choose" grey; false -> the plain fact; null -> nothing */
+    const mTxt = async (sel) => (await p.locator(sel).count()) ? (await p.textContent(sel)).trim() : null;
+    ok(await mTxt('[data-testid="pdp-method-assumed"]') === 'Prime cost assumed — choose your method' && await p.locator('[data-testid="pdp-method"]').count() === 0, 'DEP-M: method_assumed true -> "Prime cost assumed — choose your method"');
+    ok(await p.locator('[data-testid="pdp-method-choose"]').getAttribute('aria-disabled') === 'true' && await p.locator('[data-testid="pdp-method-assumed"].pe-bad, [data-testid="pdp-method-assumed"].pe-warn').count() === 0, 'DEP-M: the choose part is grey (not ready) and the line is not an error');
+    S.depMethod = { method: 'diminishing_value', method_assumed: false }; await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('[data-testid="pdp-method"]', { timeout: 5000 });
+    ok(await mTxt('[data-testid="pdp-method"]') === 'Method: Diminishing value' && await p.locator('[data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method_assumed false -> the plain fact "Method: Diminishing value"');
+    S.depMethod = { method: null, method_assumed: false }; await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('[data-testid="pdp-basis"]', { timeout: 5000 });
+    ok(await p.locator('[data-testid="pdp-method"], [data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method null -> no method line at all');
+    S.depMethod = null;
     await p.screenshot({ path: path.join(SHOTS, 'period-assets-run-laptop.png') });
     S.depRefuse = true; await p.selectOption('#pdp_fy', FYNOW); await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('#pdp_out [data-testid="pe-refused"]', { timeout: 5000 });
     ok(/has not ended/.test(await p.textContent('#pdp_out')), 'a year that has not ended is refused in plain words');

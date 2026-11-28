@@ -163,6 +163,8 @@ const PE_CLASS_WORD = PE_CLASSES.reduce((total, item) => {
 }, {});
 /* CX2 (A5): the basis CODE is the pack's (depreciation.entityBases); its short word is here until a pack carries a label (engines request queued) */
 const PE_BASIS = { it_act_wdv: 'Income-tax WDV', schedule_ii: 'Schedule II', div40: 'Division 40', ias16: 'IAS 16' };
+/* DEP-M: the method CODE is the pack's (depreciation.entityBases[].methods); its word is here until a pack carries a label (engines request queued, same as PE_BASIS). An unknown code is shown as itself, never hidden. */
+const PE_METHOD = { prime_cost: 'Prime cost', diminishing_value: 'Diminishing value', slm: 'Straight line', wdv: 'Written-down value' };
 const PE_ENTITY = {
   proprietor: 'proprietor',
   partnership: 'partnership',
@@ -398,6 +400,15 @@ function peDepScheduleRow(asset, currency) {
     esc(peMoney(asset.ytd_minor, currency)) + '</span><span class="mono">' + esc(peMoney(asset.due_minor, currency)) + '</span></div>'
   );
 }
+/** DEP-M: the method the books used. null -> nothing (the pack lists none, e.g. IN); method_assumed -> one "not yet decided" line (never an error) whose
+ *  "choose" part stays grey until a depreciation_method setting exists; else the method as a plain fact. */
+function peDepMethodHtml(answer) {
+  if (!answer || !answer.method) return '';
+  const word = tx(PE_METHOD[answer.method] || answer.method);
+  if (!answer.method_assumed) return '<div class="pe-note" data-testid="pdp-method">' + esc(txf('Method: {m}', { m: word })) + '</div>';
+  const grey = '<span class="pe-undecided-choose" data-testid="pdp-method-choose" aria-disabled="true" title="' + esc(tx('Choosing starts after the next update')) + '">' + esc(tx('choose your method')) + '</span>';
+  return '<div class="pe-note pe-undecided" data-testid="pdp-method-assumed" role="status">' + esc(txf('{m} assumed — {choose}', { m: word, choose: '' })).replace('', grey) + '</div>';
+}
 /** the schedule to a day, posting nothing: per asset its rate, the charge so far, what is already posted, what is due */
 async function peDepPreview() {
   const fiscalYear = peVal('pdp_fy'),
@@ -407,6 +418,7 @@ async function peDepPreview() {
     const rows = (schedule.assets || []).map((asset) => peDepScheduleRow(asset, schedule.currency)).join('');
     peEl('pdp_out').innerHTML =
       '<div class="pe-basis" data-testid="pdp-preview-head">' + esc(txf('Depreciation of {fy} up to {d} — nothing is posted yet', { fy: fiscalYear, d: bkDate(schedule.through) })) + '</div>' +
+      peDepMethodHtml(schedule) +
       '<div class="pe-rows" data-testid="pdp-preview">' + (rows || '<div class="pe-note">' + esc(tx('No asset in use yet')) + '</div>') + '</div>' +
       '<div class="pe-note" data-testid="pdp-preview-total">' + esc(txf('To post now: {m}', { m: peMoney(schedule.total_due_minor, schedule.currency) })) + '</div>';
   } catch (e) {
@@ -431,6 +443,7 @@ function peDepClassRows(byClass) {
 function peDepRunHtml(answer, fiscalYear) {
   const basis = (PE_ENTITY[answer.entity_basis] || answer.entity_basis || '') + ': ' + tx(PE_BASIS[answer.basis_rule] || 'as set for this shop');
   let html = '<div class="pe-basis" data-testid="pdp-basis">' + esc(txf('Basis used — {b}', { b: basis })) + '</div>';
+  html += peDepMethodHtml(answer);
   if (answer.entity_note) html += '<div class="pe-warn" data-testid="pdp-note">⚠ ' + esc(answer.entity_note) + '</div>';
   if (answer.nothing_to_post) html += '<div class="pe-note" data-testid="pdp-nothing">' + esc(answer.why || tx('Nothing to depreciate')) + '</div>';
   else if (answer.duplicate)
