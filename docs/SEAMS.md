@@ -27,8 +27,8 @@ of file each thing is; this says what already does the job.
 | 102 | `next` | `dayopen.js` | the next thing to do — |
 | 101 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 94 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 93 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 93 | `again` | `signin-ui.js` |  |
-| 92 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 90 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 89 | `pack` | `books-store-packs.js` |  |
@@ -96,7 +96,7 @@ of file each thing is; this says what already does the job.
 | 48 | `rules` | `docnumber.js` | the rule set for a country — |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 47 | `sentence` | `one-person.js` |  |
-| 46 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
+| 47 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 45 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 45 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
