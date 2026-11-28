@@ -142,20 +142,37 @@
     var no = source.ref ? '<span class="mono">' + esc(source.ref) + '</span>' : esc(words('Open'));
     return '<p class="sub" data-testid="bd-source">' + esc(words('Source document')) + ': <a data-cbsid="CMP044-C02" href="#" id="bd_src" data-testid="db-src-' + esc(entry.entry_no) + '">' + no + '</a></p>';
   }
+  /** who sent the document, its subject and when, in words */
+  function sourceSentBy(head) {
+    return [head.sender_entity_display_name, head.auto_subject || head.manual_subject, head.sent_at ? whenWords(head.sent_at) : ''].filter(Boolean).join(' · ');
+  }
+  /** the names of the files on the document */
+  function sourceFilesText(attachments) {
+    return attachments.map(function (file) { return esc(file.filename || file.name || ''); }).filter(Boolean).join(', ');
+  }
+  /** the source link opens the document; `again` is how its Back returns to this entry */
+  function wireSource(ctx, entry, again) {
+    var link = $('bd_src');
+    if (link) link.onclick = function (event) { event.preventDefault(); openSource(ctx, entry, again); };
+  }
+  /** the document's lines as the server carries them: what, how many, in which unit; the words only (no figure is computed here) */
+  function sourceLinesHtml(lines) {
+    if (!lines.length) return '<div class="nw-why" role="status">' + esc(words('This document has no lines.')) + '</div>';
+    return '<div class="nw-list" data-testid="bd-src-lines">' + lines.map(function (line, n) {
+      var text = [line.particulars || line.name || '', line.quantity != null ? line.quantity : '', line.unit || ''].filter(function (part) { return part !== ''; }).join(' ');
+      return '<div data-testid="bd-src-line-' + n + '">' + esc(text) + '</div>';
+    }).join('') + '</div>';
+  }
   /** one chit of the books under review, read only: who sent it, what it says, its lines and its files. The words and figures are the server's; nothing is computed here */
   function openSource(ctx, entry, back) {
     var source = entry.source || {};
     show(ctx, '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_src_back" data-testid="bd-src-back">← ' + esc(words('Back to the entry')) + '</button><h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the document…')) + '</p>');
     if ($('bd_src_back')) $('bd_src_back').onclick = back;
     return read(ctx, 'readChit', { id: source.chit_id }, {}).then(function (chit) {
-      var head = chit.header || {}, lines = (chit.detail && chit.detail.line_items) || [];
-      var who = [head.sender_entity_display_name, head.auto_subject || head.manual_subject, head.sent_at ? whenWords(head.sent_at) : ''].filter(Boolean).join(' · ');
-      var files = (chit.attachments || []).map(function (file) { return esc(file.filename || file.name || ''); }).filter(Boolean).join(', ');
+      var sentBy = sourceSentBy(chit.header || {}), files = sourceFilesText(chit.attachments || []);
       show(ctx, '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_src_back" data-testid="bd-src-back">← ' + esc(words('Back to the entry')) + '</button><h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2>' +
-        (who ? '<p class="sub" data-testid="bd-src-who">' + esc(who) + '</p>' : '') +
-        '<div class="nw-list" data-testid="bd-src-lines">' + (lines.length ? lines.map(function (line, n) {
-          return '<div class="nw-row" data-testid="bd-src-line-' + n + '">' + esc([line.particulars || line.name || '', line.quantity != null ? line.quantity : '', line.unit || ''].filter(function (x) { return x !== ''; }).join(' ')) + '</div>';
-        }).join('') : '<div class="nw-why" role="status">' + esc(words('This document has no lines.')) + '</div>') + '</div>' +
+        (sentBy ? '<p class="sub" data-testid="bd-src-who">' + esc(sentBy) + '</p>' : '') +
+        sourceLinesHtml((chit.detail && chit.detail.line_items) || []) +
         (files ? '<p class="sub" data-testid="bd-src-files">' + esc(words('Files')) + ': ' + files + '</p>' : ''));
       if ($('bd_src_back')) $('bd_src_back').onclick = back;
     }, function (failure) { refusal(ctx, failure); });
@@ -173,7 +190,7 @@
       (debit === credit ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
       '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
     if ($('bd_back')) $('bd_back').onclick = back;
-    if ($('bd_src')) $('bd_src').onclick = function (event) { event.preventDefault(); openSource(ctx, entry, function () { openEntry(ctx, entry, currency, back); }); };
+    wireSource(ctx, entry, function () { openEntry(ctx, entry, currency, back); });
     var rows = (entry.lines || []).map(function (line, n) { return Object.assign({ _n: n, account: line.code + ' ' + line.name, party: line.party_name || '' }, line); });
     var cols = [['account', 'Account'], ['party', 'Party'], ['dr_minor', 'Debit', MONEY], ['cr_minor', 'Credit', MONEY]];
     ctx.mountList($('bd_list'), {
