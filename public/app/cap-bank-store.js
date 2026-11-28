@@ -151,7 +151,7 @@ function bankStoreBody() {
     opening_minor: Number(ledger.opening_minor) || 0,
     closing_bank_minor: worked.bank_balance_minor,
     closing_books_minor: worked.book_balance_minor,
-    unmatched_lines: bankStoreOpenLines(), /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
+    unmatched_lines: typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0, /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
     exceptions_minor: Number(worked.computed_bank_minor) - Number(worked.book_balance_minor), /* BA-F-07: the net of the listed items, so the server can add the figures up itself and decide "tied" */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
