@@ -1,5 +1,5 @@
 /**
- * bas-claim-warning.test.cjs — W15-91: the BAS page warns when part of 1B is claimed with no tax invoice. The server carries { count, tax_minor, box } (the Day book's own flag); the page words it.
+ * bas-claim-warning.test.cjs — W15-91 / api #1460: the BAS page warns when input tax is claimed on purchases without a tax invoice. The server carries { count, tax_minor } (the claim on those purchases, netted by their own returns; it can exceed box 1B); the page words it, names no box and adds nothing up.
  * Proves: the sentence carries the server's figure and count (never added up here) · one / many · the box named by the server, else the plain "the tax you claim" · nothing claimed, nothing said (zero count, zero tax, absent) ·
  * the amount is the page's own formatter's (so the currency rides with it). Run: node tests/bas-claim-warning.test.cjs
  */
@@ -16,26 +16,34 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap
 const W = sandbox.CBEvidence.claimWarning;
 const money = (m) => 'A$' + (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 });
 
+const TAIL = ' You need the tax invoice to claim it.';
 const two = W({ count: 2, tax_minor: 242520, box: '1B', currency: 'AUD' }, money);
-ok('2 purchases: the walk\'s sentence, word for word', two && two.text === 'A$2,425.20 of the tax in 1B is from 2 purchases with no tax invoice. You need the tax invoice to claim it.', two && two.text);
+ok('2 purchases: "A$X input tax claimed on N purchases without a tax invoice", word for word', two && two.text === 'A$2,425.20 input tax claimed on 2 purchases without a tax invoice.' + TAIL, two && two.text);
 ok('the link says See them', two && two.see === 'See them');
-const one = W({ count: 1, tax_minor: 5000, box: '1B' }, money);
-ok('1 purchase: singular', one && one.text === 'A$50.00 of the tax in 1B is from 1 purchase with no tax invoice. You need the tax invoice to claim it.', one && one.text);
-/* AC-F-04 (walk AC 1129, AE): a numbered box reads "Box 13", not a bare 13 */
-const ae = W({ count: 2, tax_minor: 3000, box: '13', currency: 'AED' }, money);
-ok('AE: "AED 30.00 of the tax in Box 13 is from 2 purchases ..."', ae && ae.text === 'A$30.00 of the tax in Box 13 is from 2 purchases with no tax invoice. You need the tax invoice to claim it.', ae && ae.text);
-const nobox = W({ count: 3, tax_minor: 900, box: null }, money);
-ok('a return whose box the pack does not name: "this return", no invented box', nobox && /^A\$9\.00 of the tax in this return is from 3 purchases/.test(nobox.text), nobox && nobox.text);
+const one = W({ count: 1, tax_minor: 5000 }, money);
+ok('1 purchase: singular', one && one.text === 'A$50.00 input tax claimed on 1 purchase without a tax invoice.' + TAIL, one && one.text);
+/* api #1460 (walk R5 P1-3): the figure is the claim on the flagged purchases, netted only by returns linked to them, so it can be MORE than box 1B / Box 13: no box is named */
+const over = W({ count: 2, tax_minor: 7500, box: '1B', gross_minor: 7500, returned_minor: 0 }, money);
+ok('a figure above the box reads the same and names no box', over && over.text === 'A$75.00 input tax claimed on 2 purchases without a tax invoice.' + TAIL && !/1B|Box|of the tax in/.test(over.text), over && over.text);
+const ae = W({ count: 2, tax_minor: 3500, box: '13', currency: 'AED' }, money);
+ok('AE: the same neutral sentence, no "Box 13"', ae && ae.text === 'A$35.00 input tax claimed on 2 purchases without a tax invoice.' + TAIL && !/Box|13/.test(ae.text), ae && ae.text);
+/* read, not computed: gross/returned ride along but are never added up or subtracted; only the server's tax_minor is worded */
+const skew = W({ count: 2, tax_minor: 4000, gross_minor: 9999, returned_minor: 1234, box: '1B' }, money);
+ok('the amount is the servers tax_minor exactly, whatever gross and returned say', skew && skew.text.indexOf('A$40.00 ') === 0 && !/99.99|12.34|87.65/.test(skew.text), skew && skew.text);
 ok('nothing without its invoice: no warning (count 0)', W({ count: 0, tax_minor: 0, box: '1B' }, money) === null);
 ok('a count with no tax claimed: no warning', W({ count: 2, tax_minor: 0, box: '1B' }, money) === null);
 ok('an older server (no field): no warning, no error', W(undefined, money) === null && W(null, money) === null);
-ok('the amount is exactly what the formatter gave for the server\'s minor (carried, not recomputed)', two.text.indexOf(money(242520)) === 0);
+ok('the amount is exactly what the formatter gave for the servers minor (carried, not recomputed)', two.text.indexOf(money(242520)) === 0);
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-evidence.js'), 'utf8');
+const claimFns = src.slice(src.indexOf('function claimWarning'), src.indexOf('root.CBEvidence ='));
+ok('the claim words do arithmetic on no server figure (no + - * / next to a claim field; only Math.abs for the sign word)', !/(tax_minor|gross_minor|returned_minor|net_if_unclaimed_minor|netMinor)[ ]*[-+*/]|[-+*/][ ]*(claim|u)[.](tax_minor|gross_minor|returned_minor|net_if_unclaimed_minor)/.test(claimFns));
+ok('the old box wording is gone from the words', !/of the tax in|claimBox|claimNet/.test(src));
 /* ACC-357 / W15-103: the money at risk on the To pay line - both figures the server's; the page words them */
 const R = sandbox.CBEvidence.claimRisk;
 const risk = R({ count: 2, tax_minor: 242520, net_if_unclaimed_minor: 600000 }, 357480, money);
-ok('To pay A$3,574.80 -> "A$6,000.00 if the 2 purchases without a tax invoice are not claimed" (the walk sentence)', risk === 'A$6,000.00 if the 2 purchases without a tax invoice are not claimed', risk);
-ok('one purchase: singular', R({ count: 1, tax_minor: 5000, net_if_unclaimed_minor: 9000 }, 4000, money) === 'A$90.00 if the 1 purchase without a tax invoice is not claimed');
-ok('a refund that turns into a payment says so', R({ count: 1, tax_minor: 5000, net_if_unclaimed_minor: 3000 }, -2000, money) === 'A$30.00 to pay if the 1 purchase without a tax invoice is not claimed');
+ok('To pay A$3,574.80 -> "A$6,000.00 if they are not claimed" (the figure the server carried)', risk === 'A$6,000.00 if they are not claimed', risk);
+ok('one purchase: singular', R({ count: 1, tax_minor: 5000, net_if_unclaimed_minor: 9000 }, 4000, money) === 'A$90.00 if it is not claimed');
+ok('a refund that turns into a payment says so', R({ count: 1, tax_minor: 5000, net_if_unclaimed_minor: 3000 }, -2000, money) === 'A$30.00 to pay if it is not claimed');
 ok('a payment that turns into a refund says so', /^A\$10\.00 refund if/.test(R({ count: 1, tax_minor: 5000, net_if_unclaimed_minor: -1000 }, 4000, money)));
 ok('nothing without an invoice, or an older server: nothing said', R({ count: 0, net_if_unclaimed_minor: null }, 100, money) === null && R(null, 1, money) === null && R({ count: 2 }, 1, money) === null);
 console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
