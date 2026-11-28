@@ -22,6 +22,11 @@ function check(src) {
   assert.strictEqual(A.mayCall('/api/chits/' + UUID, 'GET'), true, 'GET a chit by uuid');
   assert.strictEqual(A.mayCall('/api/chits/' + UUID + '?with=credit', 'GET'), true, 'the sheet asks ?with=credit');
   assert.strictEqual(A.mayCall('/api/chits/' + UUID), true, 'no method is a GET');
+  /* P1-4 (walk AU-R5): the chit sheet's own address is the TEMPLATE /api/chits/:id when guard() looks at it (the id is filled in after); refusing it gave "Could not read this chit" */
+  assert.strictEqual(A.mayCall('/api/chits/:id', 'GET'), true, "the sheet's address /api/chits/:id passes for a GET");
+  assert.doesNotThrow(() => A.guard({ m: 'GET', p: '/api/chits/:id' }), 'guard lets the sheet read it');
+  assert.strictEqual(A.mayCall('/api/chits/:id', 'POST'), false, 'a write on the template is never sent');
+  assert.strictEqual(A.mayCall('/api/chits/:id/costs', 'GET'), false, 'a sub-path of the template stays closed');
   for (const m of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.strictEqual(A.mayCall('/api/chits/' + UUID, m), false, m + ' is never sent');
   for (const p of ['/api/chits', '/api/chits/drafts', '/api/chits/holds', '/api/chits/' + UUID + '/costs', '/api/chits/' + UUID + '/status', '/api/chits/' + UUID + '/reprice', '/api/chits/' + UUID + '/../x', '/api/tasks'])
     assert.strictEqual(A.mayCall(p, 'GET'), false, p + ' stays closed');
@@ -38,4 +43,11 @@ assert.ok(drill.includes('data-cbsid="CMP044-C02"') && drill.includes("db-src-' 
 assert.ok(drill.includes('sourceLink(entry) + evidenceLine'), 'the entry dialog draws it');
 assert.ok(/readChit/.test(drill) && /readChit: '\/api\/chits\/:id'/.test(read('books-grant-api.js')), 'one read, through the grant api caller');
 assert.ok(!/method:\s*'(POST|PUT|PATCH|DELETE)'/.test(drill.slice(drill.indexOf('function openSource'), drill.indexOf('/* ── a journal entry'))), 'the source view sends no write');
+/* P1-4: the document is shown as ISSUED: its day, party, figures and lines are the server's (nothing computed), and the sheet read under a grant has no step, action, message or history */
+const sheet = read('chit-sheet.js');
+assert.ok(sheet.includes('readOnly = !!(r && r.read_only)') && sheet.includes('if (m.readOnly) return [];') && sheet.includes('if (!m.readOnly) mountSections'), 'the sheet drops its actions, step and messages for a read_only answer');
+assert.ok(/function grantSelf/.test(sheet) && /CBBooksActing/.test(sheet.slice(sheet.indexOf('function grantSelf'), sheet.indexOf('function model'))), "under a grant 'me' is the client whose books these are");
+const days = drill.slice(drill.indexOf('function sourceDay'), drill.indexOf('function sourceFilesText'));
+assert.ok(days.includes('billed_at || source.doc_at') && days.includes('customer.name'), 'the document day is the bill date and the party the customer, not the opened day');
+assert.ok(drill.includes('summary_json') && drill.includes('bill_total') && drill.includes('line.price'), 'the totals, tax and line prices are read from the document');
 console.log('sec-117-auditor-source-link: ok');

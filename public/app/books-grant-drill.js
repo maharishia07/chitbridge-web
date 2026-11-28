@@ -142,9 +142,22 @@
     var no = source.ref ? '<span class="mono">' + esc(source.ref) + '</span>' : esc(words('Open'));
     return '<p class="sub" data-testid="bd-source">' + esc(words('Source document')) + ': <a data-cbsid="CMP044-C02" href="#" id="bd_src" data-testid="db-src-' + esc(entry.entry_no) + '">' + no + '</a></p>';
   }
-  /** who sent the document, its subject and when, in words */
-  function sourceSentBy(head) {
-    return [head.sender_entity_display_name, head.auto_subject || head.manual_subject, head.sent_at ? whenWords(head.sent_at) : ''].filter(Boolean).join(' · ');
+  /** the document's own day: the date it was issued (business_json.billed_at, else the entry's bill date), never the day the chit was opened or sent */
+  function sourceDay(chit, source) {
+    var text = (chit.header || {}).business_json || {};
+    return whenWords(text.billed_at || source.doc_at || (chit.header || {}).sent_at);
+  }
+  /** the party of the document as issued: the customer it names, else the other side of it (not the client's own entity), else who sent it */
+  function sourceParty(chit) {
+    var head = chit.header || {}, text = head.business_json || {};
+    if (text.customer && text.customer.name) return text.customer.name;
+    var other = (head.all_recipients || []).filter(function (side) { return side.role !== 'sender' && !side.entity_id; })[0];
+    return (other && other.display_name) || head.sender_entity_display_name || '';
+  }
+  /** who it is from, what it was and when, in words */
+  function sourceSentBy(chit, source) {
+    var head = chit.header || {};
+    return [sourceDay(chit, source), sourceParty(chit), head.manual_subject || head.auto_subject || ''].filter(Boolean).join(' · ');
   }
   /** the names of the files on the document */
   function sourceFilesText(attachments) {
@@ -155,13 +168,28 @@
     var link = $('bd_src');
     if (link) link.onclick = function (event) { event.preventDefault(); openSource(ctx, entry, again); };
   }
-  /** the document's lines as the server carries them: what, how many, in which unit; the words only (no figure is computed here) */
-  function sourceLinesHtml(lines) {
+  /** a figure the server carried in whole units (the chit's own money), in the document's currency: shown, never worked out here */
+  function wholeMoney(value, currency) {
+    return value == null || value === '' ? '—' : root.fmtMoney(Number(value), currency, '');
+  }
+  /** the document's lines as the server carries them: what, how many, in which unit, at what price, for how much */
+  function sourceLinesHtml(lines, currency) {
     if (!lines.length) return '<div class="nw-why" role="status">' + esc(words('This document has no lines.')) + '</div>';
     return '<div class="nw-list" data-testid="bd-src-lines">' + lines.map(function (line, n) {
-      var text = [line.particulars || line.name || '', line.quantity != null ? line.quantity : '', line.unit || ''].filter(function (part) { return part !== ''; }).join(' ');
-      return '<div data-testid="bd-src-line-' + n + '">' + esc(text) + '</div>';
+      var what = [line.particulars || line.name || '', line.quantity != null ? line.quantity : '', line.unit || ''].filter(function (part) { return part !== ''; }).join(' ');
+      var price = line.price != null ? ' · ' + wholeMoney(line.price, currency) : '', total = line.total != null ? ' · ' + wholeMoney(line.total, currency) : '';
+      return '<div data-testid="bd-src-line-' + n + '">' + esc(what + price + total) + '</div>';
     }).join('') + '</div>';
+  }
+  /** the document's tax and total, and how it was paid, as the server froze them on it */
+  function sourceTotalsHtml(chit) {
+    var head = chit.header || {}, money = (head.summary_json || {}).money || {}, currency = head.currency_code || (head.summary_json || {}).currency_code, pay = (head.business_json || {}).payment || {};
+    var total = chit.bill_total && chit.bill_total.total != null ? chit.bill_total.total : money.total;
+    var parts = [];
+    if (money.tax != null) parts.push(words('Tax') + ' ' + wholeMoney(money.tax, currency));
+    if (total != null) parts.push(words('Total') + ' ' + wholeMoney(total, currency));
+    if (pay.mode) parts.push(pay.mode);
+    return parts.length ? '<p class="sub" data-testid="bd-src-totals">' + esc(parts.join(' · ')) + '</p>' : '';
   }
   /** the ONE back button of the drill (its code NET005-B04 is written here only): the ledger, an entry and a source document all go back through it */
   function backButton(id, testid, label) {
@@ -173,10 +201,10 @@
     show(ctx, '' + backButton('bd_src_back', 'bd-src-back', words('Back to the entry')) + '<h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the document…')) + '</p>');
     if ($('bd_src_back')) $('bd_src_back').onclick = back;
     return read(ctx, 'readChit', { id: source.chit_id }, {}).then(function (chit) {
-      var sentBy = sourceSentBy(chit.header || {}), files = sourceFilesText(chit.attachments || []);
+      var sentBy = sourceSentBy(chit, source), files = sourceFilesText(chit.attachments || []);
       show(ctx, '' + backButton('bd_src_back', 'bd-src-back', words('Back to the entry')) + '<h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2>' +
         (sentBy ? '<p class="sub" data-testid="bd-src-who">' + esc(sentBy) + '</p>' : '') +
-        sourceLinesHtml((chit.detail && chit.detail.line_items) || []) +
+        sourceLinesHtml((chit.detail && chit.detail.line_items) || [], (chit.header || {}).currency_code) + sourceTotalsHtml(chit) +
         (files ? '<p class="sub" data-testid="bd-src-files">' + esc(words('Files')) + ': ' + files + '</p>' : ''));
       if ($('bd_src_back')) $('bd_src_back').onclick = back;
     }, function (failure) { refusal(ctx, failure); });

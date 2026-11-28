@@ -128,7 +128,14 @@
         .join(', ') || senderName
     );
   }
+  /** SEC-117 P1-4: a document read under a books grant (the server marks it read_only): "me" is the client whose books these are, never the auditor's own seat */
+  function grantSelf(en) {
+    var acting = root.CBBooksActing && root.CBBooksActing.current ? root.CBBooksActing.current() : null;
+    return !!(en && acting && acting.store && String(acting.store.id) === String(en));
+  }
   function model(r) {
+    var readOnly = !!(r && r.read_only),
+      selfOf = readOnly ? grantSelf : isSelf;
     var h = (r && r.header) || r || {},
       det = (r && r.detail) || {};
     var text = h.business_json || {},
@@ -140,9 +147,9 @@
         return x.role === 'sender';
       })[0] || {};
     var senderName = sender.display_name || h.sender_entity_display_name || '';
-    var iSent = isSelf(sender.entity_id, senderName);
+    var iSent = selfOf(sender.entity_id, senderName);
     var others = rec.filter(function (x) {
-      return x.role !== 'sender' && !isSelf(x.entity_id, x.display_name) && String(x.display_name || '').toLowerCase() !== 'self';
+      return x.role !== 'sender' && !selfOf(x.entity_id, x.display_name) && String(x.display_name || '').toLowerCase() !== 'self';
     });
     var live = Array.isArray(r && r.live_set)
       ? r.live_set
@@ -181,6 +188,7 @@
       purpose: purpose,
       cur: cur, costHidden: costHiddenOf(r) /* RAIL-146: the server took the money off this read for a cost-blind co-assist; the total says "hidden" */,
       iSent: iSent,
+      readOnly: readOnly /* SEC-117: the document as issued, nothing to do on it: no step, no action, no messages */,
       counterBill: counterBill,
       credit: creditRead(r) /* RW1-27: how much of this bill is already credited (the server's read) */,
       billRx: billRx,
@@ -371,6 +379,7 @@
     return c && c.party_no ? tf('Is this {name} ({no})?', { name: c.name, no: c.party_no }) : tf('Is this {name}?', { name: c && c.name });
   }
   function actsOf(m) {
+    if (m.readOnly) return [];
     var list = actionsFor(m),
       said = serverSaid(m);
     if (said && said.name) list.splice(Math.max(0, list.length - 1), 0, 'supplier');
@@ -811,6 +820,7 @@
   };
   /** the chit's history shows on the page form and in the pane / full page — the workshop's small popup leaves it out */
   function showsHistory() {
+    if (CS.view && CS.view.readOnly) return false;
     return CS.mode === 'page' || CS.place !== 'popup';
   }
   /** the word for one history row: my bill_step row says the step it took (Accepted · Rejected — R102), else the action's word, else the status word */
@@ -880,7 +890,7 @@
       '<div class="cs-who"><span data-testid="cs-who">' +
       esc(m.who) +
       '</span> <span class="cs-step" data-testid="cs-step">' +
-      esc(T(STEP[m.status] || statusWord(m.status))) +
+      esc(m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status))) +
       '</span></div>' +
       pageNoteHTML() + docHeadHTML(m) + /* AU-F-11: the document head, app/chit-doc-head.js */
       orderHTML(m) +
@@ -935,7 +945,7 @@
           '</button></div>'
         : '') +
       (showsHistory() ? historyHTML() : '');
-    mountSections(node, m);
+    if (!m.readOnly) mountSections(node, m);
     if (m.agreement)
       repeatCap().then(function (reply) {
         if (reply && CS.view === m) {
