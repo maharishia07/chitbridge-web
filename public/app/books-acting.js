@@ -176,9 +176,12 @@
   }
   /** CON-165: a firm seat reads the client's party list and one record (exactly these GETs: the CRM list and record and the two relationships picker lists, never the prefix /api/crm); the server decides, this only keeps the other CRM tabs from sending the header to routes that are closed */
   var PARTY_READS = [/^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
+  /** SEC-117 (P1-3): the SOURCE DOCUMENT of an entry, read only: exactly GET /api/chits/<uuid> (and its ?with=); the server decides whether this chit is one of the granted books' sources, this only keeps every other chits path from carrying the header */
+  var SOURCE_READ = /^\/api\/chits\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?(\?.*)?$/i;
   function mayCall(path, method) {
     if (!context || context.role === 'owner' || path.indexOf('/api/books') === 0) return true;
-    return (!method || String(method).toUpperCase() === 'GET') && PARTY_READS.some(function (test) { return test.test(path); });
+    var read = !method || String(method).toUpperCase() === 'GET';
+    return read && (PARTY_READS.some(function (test) { return test.test(path); }) || SOURCE_READ.test(path));
   }
   /** no live grant for the store the address names: one sentence where the page is, the way back, nothing read */
   function refuseInPlace(unread) {
