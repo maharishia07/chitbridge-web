@@ -209,6 +209,17 @@ function mergeTouched(root, ref) {
   return new Set(shown.split(/\r?\n/).filter(Boolean));
 }
 
+/**
+ * the files the BASE branch changed since its baseline was last written (the develop flow: the batch's PRs were merged into develop, so a stamp PR
+ * cannot carry their merge commits in its own diff; in CI HEAD is GitHub's test merge, whose first-parent diff is only the stamp itself)
+ */
+function changedSinceBaseline(root, ref) {
+  const last = gitIn(root, ['log', '-1', '--format=%H', ref, '--', BASELINE_FILE]).stdout.trim();
+  if (!last) return new Set();
+  const shown = gitIn(root, ['diff', '--name-only', last, ref]).stdout;
+  return new Set(shown.split(String.fromCharCode(10)).map((line) => line.trim()).filter(Boolean));
+}
+
 function argValue(args, flag) {
   const at = args.indexOf(flag);
   return at === -1 ? null : args[at + 1];
@@ -273,7 +284,8 @@ function hiddenGrowth(root, args, rows) {
 /** on a stamp: print every raised row (and the job summary), and return those whose file no merge commit touched */
 function stampedRows(root, ref, raised, reason) {
   const touched = mergeTouched(root, ref);
-  const lines = raised.map((row) => '  STAMP (' + reason + ') row ' + row.rel + ' ' + row.was + ' -> ' + row.now + (touched.has(row.rel) ? '' : '  NOT touched by a merge commit'));
+  changedSinceBaseline(root, ref).forEach((file) => touched.add(file));
+  const lines = raised.map((row) => '  STAMP (' + reason + ') row ' + row.rel + ' ' + row.was + ' -> ' + row.now + (touched.has(row.rel) ? '' : '  NOT touched by a merge commit or by the base since its last baseline'));
   lines.forEach((line) => console.log(line));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### file-size stamp: rows raised\n' + lines.join('\n') + '\n');
   return raised.filter((row) => !touched.has(row.rel));
