@@ -484,3 +484,8 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
 }
+/* the first row sits right under the head: the section line's air above ("Income") is spent on the next block, not on the first look */
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin-bottom:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody tr:first-child td{padding-top:3px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{line-height:1.2;padding-bottom:0}
