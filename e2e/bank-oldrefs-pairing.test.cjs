@@ -5,7 +5,8 @@
  */
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-sheet.js'), 'utf8');
-const at = src.indexOf('function bkshPairing('), body = src.slice(at, src.indexOf('\n}\n', at) + 3);
+const slice = (name) => { const at = src.indexOf('function ' + name + '('); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
+const body = slice('bkshPairOldRefs') + slice('bkshPairing'); /* bkshPairing calls the lifted bkshPairOldRefs */
 const pair = (project, posted) => {
   const sb = {
     bkshEngine: () => ({ project }),
