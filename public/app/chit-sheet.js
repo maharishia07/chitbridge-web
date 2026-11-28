@@ -133,11 +133,21 @@
     var acting = root.CBBooksActing && root.CBBooksActing.current ? root.CBBooksActing.current() : null;
     return !!(en && acting && acting.store && String(acting.store.id) === String(en));
   }
+  /** the server marks a document read under a books grant: it has no step, no action and no messages */
+  function isReadOnly(r) {
+    return !!(r && r.read_only);
+  }
+  /** which test says "this side is me": the client's own entity under a grant, else the signed-in shop */
+  function selfTest(r) {
+    return isReadOnly(r) ? grantSelf : isSelf;
+  }
+  /** the step word of the sheet's head; a read_only document names none */
+  function stepWords(m) {
+    return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status));
+  }
   function model(r) {
-    var readOnly = !!(r && r.read_only),
-      selfOf = readOnly ? grantSelf : isSelf;
     var h = (r && r.header) || r || {},
-      det = (r && r.detail) || {};
+      det = (r && r.detail) || {}, selfOf = selfTest(r);
     var text = h.business_json || {},
       sum = h.summary_json || {},
       money_ = sum.money || {};
@@ -187,8 +197,7 @@
         : String(h.current_status || h.status || 'pending'),
       purpose: purpose,
       cur: cur, costHidden: costHiddenOf(r) /* RAIL-146: the server took the money off this read for a cost-blind co-assist; the total says "hidden" */,
-      iSent: iSent,
-      readOnly: readOnly /* SEC-117: the document as issued, nothing to do on it: no step, no action, no messages */,
+      iSent: iSent, readOnly: isReadOnly(r) /* SEC-117: the document as issued, nothing to do on it */,
       counterBill: counterBill,
       credit: creditRead(r) /* RW1-27: how much of this bill is already credited (the server's read) */,
       billRx: billRx,
@@ -802,6 +811,7 @@
   }
   /** the sections under the chit's body, in order: the dispute room, the quotation rounds, the rail thread */
   function mountSections(node, model) {
+    if (model.readOnly) return;
     dispMount(node, model);
     quotesMount(node, model);
     railMount(node, model);
@@ -890,7 +900,7 @@
       '<div class="cs-who"><span data-testid="cs-who">' +
       esc(m.who) +
       '</span> <span class="cs-step" data-testid="cs-step">' +
-      esc(m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status))) +
+      esc(stepWords(m)) +
       '</span></div>' +
       pageNoteHTML() + docHeadHTML(m) + /* AU-F-11: the document head, app/chit-doc-head.js */
       orderHTML(m) +
@@ -945,7 +955,7 @@
           '</button></div>'
         : '') +
       (showsHistory() ? historyHTML() : '');
-    if (!m.readOnly) mountSections(node, m);
+    mountSections(node, m);
     if (m.agreement)
       repeatCap().then(function (reply) {
         if (reply && CS.view === m) {
