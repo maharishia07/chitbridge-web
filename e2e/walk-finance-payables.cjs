@@ -37,8 +37,8 @@ const PAYBY = (d) => 'Pay by ' + DMY(d) + ' — after that this bill cannot be c
 const bill = (o) => Object.assign({ ref: 'x', date: dayN(0), due_date: dayN(0), open_minor: 0, age_days: 0, bucket: 'd0_30', bucket_msme: '0_30', overdue: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, early: null, note: null }, o);   /* note: the bill's own word (R106), null here */
 const buckets = (o) => Object.assign({ not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 }, o);   /* the server's due-date set (RC11) */
 const bucketsMsme = (o) => Object.assign({ '0_30': 0, '31_45': 0, '46_60': 0, '60_plus': 0 }, o);   /* India: the server's msme set, from the bill date */
-const SETS = { due: { name: 'followup', title: 'By due date', keys: [['not_due', 'Not due yet'], ['d0_30', '0–30 days late'], ['d31_60', '31–60 days late'], ['d61_90', '61–90 days late'], ['d90_plus', 'Over 90 days late']].map(([key, label]) => ({ key, label })) },
-  msme: { name: 'msme', title: 'MSME (45-day)', keys: [['0_30', '0–30 days'], ['31_45', '31–45 days'], ['46_60', '46–60 days'], ['60_plus', 'Over 60 days']].map(([key, label]) => ({ key, label })) } };
+const SETS = { due: { name: 'followup', title: 'By due date', cite: null, keys: [['not_due', 'Not due yet'], ['d0_30', '0–30 days late'], ['d31_60', '31–60 days late'], ['d61_90', '61–90 days late'], ['d90_plus', 'Over 90 days late']].map(([key, label]) => ({ key, label })) },
+  msme: { name: 'msme', title: 'MSME (45-day)', cite: 'MSMED Act 2006 s.15 (buyer pays within the agreed period, never beyond 45 days); Income-tax Act s.43B(h)', keys: [['0_30', '0–30 days'], ['31_45', '31–45 days'], ['46_60', '46–60 days'], ['60_plus', 'Over 60 days']].map(([key, label]) => ({ key, label })) } };
 const OFFER = { pct: 2, within_days: 10, by: dayN(3), valid: true, save_minor: 60000, pay_minor: 2940000, words: '2% off if paid by ' + DMY(dayN(3)) + ' — saves ₹600',
   record: { ok: true, body: { narration: 'Early-pay discount from Mala Mills (2%)', against_ref: 'M1', client_ref: 'early:M1', lines: [{ account: '2100', party: MALA, dr_minor: 60000, cr_minor: 0 }, { account: '4230', dr_minor: 0, cr_minor: 60000 }] } },
   gst_note: { ok: false, why: 'owner_confirms', say: 'Ask Mala Mills for a GST credit note. You confirm it when it comes.' } };
@@ -115,7 +115,8 @@ W.run('finance-payables', async (w) => {
   });
   await w.step('P4b', 'Payables (India shop) -> the toggle titled by the server, MSME (45-day), re-ages Kumar from the bill date: 31–45 days ₹80,000, nothing worked out here', async () => {
     await page.click('[data-testid="fp-view-msme"]'); await page.waitForSelector('[data-testid="fp-row-' + KUMAR + '"]', { timeout: 6000 }).catch(() => {});
-    await page.click('[data-testid="fp-row-' + KUMAR + '"]'); await page.waitForSelector('[data-testid="fp-next-' + KUMAR + '"]', { timeout: 6000 }).catch(() => {});
+    if (!(await page.$('[data-testid="fp-next-' + KUMAR + '"]'))) await page.click('[data-testid="fp-row-' + KUMAR + '"]');   /* Kumar stays open across the toggle (P4 opened him) — a second click would close him */
+    await page.waitForSelector('[data-testid="fp-next-' + KUMAR + '"]', { timeout: 6000 }).catch(() => {});
     const ages = await txt('[data-testid="fp-ages-' + KUMAR + '"]'), tg = await txt('[data-testid="fp-view-msme"]');
     await page.click('[data-testid="fp-view-due"]');
     return { ok: /MSME \(45-day\)/.test(tg) && /31–45 days/.test(ages) && /80,000/.test(ages), saw: 'toggle "' + tg + '"; ages "' + ages + '"' };
