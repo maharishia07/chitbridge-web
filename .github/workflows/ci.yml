@@ -213,6 +213,7 @@ jobs:
           node e2e/messages-threads.test.cjs
           node e2e/tb-change.test.cjs
           node tests/bell-line.test.cjs
+          node tests/twin-ref-guard.test.cjs
           node e2e/currency-distinct.cjs
           node e2e/defs-batch.test.cjs
           node e2e/developer-words.cjs
@@ -562,12 +563,10 @@ jobs:
       - name: Twin api branch?
         id: twin
         env:
-          B: ${{ github.head_ref || github.ref_name }}
-        run: |
-          # the batch branches are named per repo (batch/web-<date> here, batch/api-<date> there): the twin of batch/web-X is batch/api-X
-          case "$B" in batch/web-*) B="batch/api-${B#batch/web-}";; esac
-          if [ -n "$B" ] && git ls-remote --exit-code --heads https://github.com/maharishia07/chitbridge-api "$B" >/dev/null 2>&1; then
-            echo "ref=$B" >> "$GITHUB_OUTPUT"; else echo "ref=develop" >> "$GITHUB_OUTPUT"; fi
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_REF: ${{ github.base_ref }}
+        # twin branch, else the PR's base branch (develop for a develop PR), main last: tools/twin-ref.sh
+        run: bash tools/twin-ref.sh chitbridge-api batch/web- batch/api-
       - uses: actions/checkout@v4
         with:
           repository: maharishia07/chitbridge-api
