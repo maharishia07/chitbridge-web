@@ -41,6 +41,8 @@
     ended: 'Access to these books has ended.',
     claimOne: '{amount} of the tax in {box} is from 1 purchase with no tax invoice. You need the tax invoice to claim it.',
     claimMany: '{amount} of the tax in {box} is from {n} purchases with no tax invoice. You need the tax invoice to claim it.',
+    claimNetOne: '{gross} of the tax claimed is from 1 purchase with no tax invoice. {returned} came back on purchase returns, so {box} holds {amount} of it. You need the tax invoice to claim it.',
+    claimNetMany: '{gross} of the tax claimed is from {n} purchases with no tax invoice. {returned} came back on purchase returns, so {box} holds {amount} of it. You need the tax invoice to claim it.',
     claimRiskOne: '{amount}{kind} if the {n} purchase without a tax invoice is not claimed',
     claimRiskMany: '{amount}{kind} if the {n} purchases without a tax invoice are not claimed',
     claimBox: 'this return',
@@ -283,13 +285,20 @@
    * the warning on a return: the server carried { count, tax_minor, box } (the Day book's own flag over the period, books-evidence.unsupportedIn) — this words it and adds nothing up.
    * money(minor) is the page's own formatter (it knows the currency). → { text, see } or null when no claimed tax is without its tax invoice.
    */
-  function claimWarning(u, money) {
-    if (!u || !(u.count > 0) || !(u.tax_minor > 0)) return null;
+  /** DRIFT 7 (walk R4 P2-5): the sentence's words. When purchase returns gave part of the claim back inside the same box, it says both figures the server carried: what "See them" adds up to (gross_minor) and what came back (returned_minor); the box's part (tax_minor) is the server's */
+  function claimWordsOf(claim) {
+    if (claim.gross_minor > claim.tax_minor && claim.returned_minor > 0) return claim.count === 1 ? EVIDENCE_WORDS.claimNetOne : EVIDENCE_WORDS.claimNetMany;
+    return claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany;
+  }
+  function claimWarning(claim, money) {
+    if (!claim || !(claim.count > 0) || !(claim.tax_minor > 0)) return null;
     addCss(); /* the warning band is painted by a page that has not opened the chip yet */
-    var text = evidenceText(u.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany)
-      .replace('{amount}', money(u.tax_minor))
-      .replace('{box}', u.box ? (/^[0-9]+$/.test(String(u.box)) ? evidenceText('Box {n}').replace('{n}', u.box) : u.box) : evidenceText(EVIDENCE_WORDS.claimBox)) /* BG-F-03: a bare 13 read as 20.00 out of 13; a number is a box */
-      .replace('{n}', String(u.count));
+    var text = evidenceText(claimWordsOf(claim))
+      .replace('{gross}', money(claim.gross_minor || 0))
+      .replace('{returned}', money(claim.returned_minor || 0))
+      .replace('{amount}', money(claim.tax_minor))
+      .replace('{box}', claim.box ? (/^[0-9]+$/.test(String(claim.box)) ? evidenceText('Box {n}').replace('{n}', claim.box) : claim.box) : evidenceText(EVIDENCE_WORDS.claimBox)) /* BG-F-03: a bare 13 read as 20.00 out of 13; a number is a box */
+      .replace('{n}', String(claim.count));
     return { text: text, see: evidenceText(EVIDENCE_WORDS.claimSee) };
   }
 

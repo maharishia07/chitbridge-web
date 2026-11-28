@@ -63,6 +63,20 @@ t('queryOf: as at the end of the period for tb, one day for both ends of the day
   assert.deepStrictEqual(JSON.parse(JSON.stringify(kit.queryOf(report('daybook')))), { from: '2026-08-02', to: '2026-08-02', limit: 100 });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(kit.queryOf(report('dues')))), { control: '1', asOf: '2026-08-02' });
 });
+/* DRIFT 7 (walk R4 P2-1), hand: months Jul 1,172.00 · Aug 681.50 · Sep 69.00 · Oct -120.00 · the running month 5.00 -> their profits add up to the P&L's 1,807.50 only when the running month is listed ("to date"). Two carried totals: the rows' profits vs the P&L figure. */
+t('DRIFT 7: the Months list carries the running month "to date", so its profits add up to the P&L', () => {
+  const now = new Date().toISOString().slice(0, 10), y = Number(now.slice(0, 4)), m = Number(now.slice(5, 7));
+  const day = (yy, mm, dd) => yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+  const monthAgo = (n) => { const d = new Date(Date.UTC(y, m - 1 - n, 1)); return [d.getUTCFullYear(), d.getUTCMonth() + 1]; };
+  const month = (n, profit, period) => { const [yy, mm] = monthAgo(n), end = new Date(Date.UTC(yy, mm, 0)).getUTCDate(); return { period, fiscal_year: 'x', start_date: day(yy, mm, 1), end_date: day(yy, mm, end), status: 'open', profit_minor: profit, entries: 1 }; };
+  const answer = { periods: [month(4, 117200, 1), month(3, 68150, 2), month(2, 6900, 3), month(1, -12000, 4), month(0, 500, 5)] };
+  const rows = JSON.parse(JSON.stringify(report('periods').rows(answer)));
+  assert.strictEqual(rows.length, 5, 'the running month is listed');
+  assert.ok(/to date/.test(rows[4].month) && !/to date/.test(rows[3].month), rows[4].month);
+  const PL = 180750;
+  assert.strictEqual(rows.reduce((sum, r) => sum + r.profit_minor, 0), PL);
+  assert.strictEqual(rows.slice(0, 4).reduce((sum, r) => sum + r.profit_minor, 0), 180250, 'without it the four sum to 1,802.50, not the P&L');
+});
 /* ── batch 1132: the firm's Day book asks ONE page, "Show more" the next, the totals stay the server's ── */
 t('1132 the Day book asks ONE page in every shape of its question (period, day, after the year end, no period); the other reads ask none', () => {
   const asks = (over) => JSON.parse(JSON.stringify(kit.queryOf(report('daybook'))));
