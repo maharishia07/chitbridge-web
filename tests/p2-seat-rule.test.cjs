@@ -2,7 +2,7 @@
  * HAND: an auditor's grant reads only, so (P2-7) "＋ Entry", "Reverse this entry" and "Credit note" are drawn GREYED with the one sentence (CBBooksActing.seatRefusal), never live, and the entry sheet
  * says it before any request; (P2-6) a seat inside a client's books is shown no "close the day" notice (its link left the client for the firm's own till) and an auditor no to-do chores;
  * (P2-2) every tab the auditor's menu keeps is a row of accounts.html NAV, so its title, crumb and highlight are its own (no fall-back to the first row, "Trial balance");
- * (P2-8) the evidence pill always carries its words.
+ * (P2-8) the evidence pill is never empty, carries its word only on the rows that are the exception on the page, and the head says the counts once (a filter chip).
  * GUARD: P2SEAT_MUTATE=live (a write control drawn live for a refused seat) · =chores · =pill each go red.
  */
 'use strict';
@@ -73,13 +73,24 @@ ok('P2-2: every tab the auditor keeps is a row of the accounts page menu, so non
   tabs.forEach((t) => assert.ok(html.includes("['" + t + "', '"), t + ' has no NAV row'));
   assert.ok(/\['daybook', 'Day book'/.test(html) && /\['ledgers', 'Ledgers'/.test(html));
 });
-ok('P2-8: the evidence pill always carries words', () => {
+ok('P2-8: no pill is ever empty; a word only on the exception rows; the head carries the count once as a filter', () => {
   let src = read('public/app/cap-evidence.js');
-  if (M === 'pill') src = src.replace("chipMark(look) + ' ' + esc(look.word)", "chipMark(look) + (look.tone === 'quiet' ? '' : ' ' + esc(look.word))");
-  const ctx = { tx: (s) => s, esc: String, document: undefined }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx);
-  const ev = ctx.CBEvidence.use({ raw() {} });
-  const chip = (evidence) => ev.chip({ entry_id: 'e1', entry_no: 'JE-1', evidence });
-  ['none', 'nodoc'].forEach((k) => { const h = chip(k === 'none' ? { count: 0, doc: 'd1' } : { count: 0 }); assert.ok(/>[^<]*(No file|No receipt)<\/button>/.test(h) || /(No file|No receipt)\s*<\/button>/.test(h), h); });
-  assert.ok(/Evidence 2\s*<\/button>/.test(chip({ count: 2, doc: 'd1' })));
+  if (M === 'pill') src = src.replace("return look.tone === 'warn' || !mark ||", "return look.tone === 'warn' ||").replace("(mark || '<span aria-hidden=\"true\">\u25cb</span>')", '(mark)');
+  const world = (clip) => { const ctx = { tx: (s) => s, esc: String, document: undefined, cbAttachClip: () => clip }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src, ctx); return ctx.CBEvidence.use({ raw() {} }); };
+  const bare = world(''), ev = world('<svg></svg>');
+  const one = { entry_id: 'x', entry_no: 'X', evidence: { count: 0 } };
+  bare.ingest([one]); for (let i = 0; i < 6; i++) bare.ingest([Object.assign({}, one, { entry_id: 'x' + i })]);
+  assert.ok(bare.chip(one).replace(/<[^>]*>/g, '').trim() !== '', 'no clip drawn on the page: the pill still says something');
+  const entries = [];
+  for (let i = 0; i < 6; i++) entries.push({ entry_id: 'n' + i, entry_no: 'N-' + i, evidence: { count: 0 } }); /* six alike: the common state */
+  entries.push({ entry_id: 'f1', entry_no: 'F-1', evidence: { count: 0, doc: 'd1' } }); /* one No file: the exception */
+  ev.ingest(entries);
+  const html = (id) => ev.chip(entries.find((e) => e.entry_id === id));
+  const label = (h) => h.replace(/<[^>]*>/g, '').trim();
+  entries.forEach((e) => assert.ok(label(html(e.entry_id)) !== '' || /<svg|○/.test(html(e.entry_id)), 'empty pill ' + e.entry_id));
+  assert.ok(!/No receipt/.test(label(html('n0'))), 'a state repeated six times is not worded on each row');
+  assert.ok(/No file/.test(label(html('f1'))), 'the exception row carries its word');
+  const sum = read('public/app/cap-books.js');
+  assert.ok(sum.includes("tid: 'ev-summary'") && sum.includes('function bkEvSummary(notices, entries)') && sum.includes('bkEvSummary(notices, (reply && reply.entries) || []);') && sum.includes('BK.dvEv ? shown.filter'), 'the head chip is the filter');
 });
 console.log(n + ' passed');

@@ -2616,6 +2616,7 @@ function bkDvHead() {
   var chores = bkSeatChores();
   notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
+  bkEvSummary(notices, (reply && reply.entries) || []);
   if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
@@ -2664,6 +2665,32 @@ function bkMarkChips(notices, entries) {
     });
   });
   return count.waiting;
+}
+/** P2-8: ONE head chip for the evidence that is missing — "13 No file · 7 No source · 4 No tax invoice", the Evidence filter's own counts — pressed it narrows the list to those rows (again: all) */
+function bkEvSummary(notices, entries) {
+  if (!BK.ev) return;
+  var count = {};
+  entries.forEach(function (e) {
+    var st = bkDvEvState(e);
+    if (st && st.key !== 'held') count[st.key] = (count[st.key] || 0) + 1;
+  });
+  var parts = ['flag', 'none', 'nodoc'].filter(function (k) { return count[k]; }).map(function (k) { return count[k] + ' ' + tx(CBEvidence.words[k]); });
+  if (!parts.length) return;
+  notices.push({
+    cls: 'ask',
+    pressed: !!BK.dvEv,
+    tid: 'ev-summary',
+    text: parts.join(' · '),
+    onOpen: function () {
+      BK.dvEv = !BK.dvEv;
+      if (BK.dv && BK.dv.api) BK.dv.api.refresh();
+    }
+  });
+}
+/** the Day book rows to show: all, or only the turn the Marks chip names, or only the entries whose evidence is missing (the Evidence summary chip) */
+function bkDvRowsShown(all) {
+  var shown = BK.dvMk && BK.mk ? all.filter(function (e) { return BK.mk.turn(e.entry_id) === BK.dvMk; }) : all;
+  return BK.dvEv ? shown.filter(function (e) { var st = bkDvEvState(e); return !!st && st.key !== 'held'; }) : shown;
 }
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
 function bkDvEvState(e) {
@@ -2882,11 +2909,7 @@ function bkDvMount(el) {
     t: tx,
     view: 'lines' /* the Day book reads as a line a record (Athi, 2026-10-02: "one after the other, so it is more readable") */,
     rows: function () {
-      var all = d.r.entries || [];
-      if (!BK.dvMk || !BK.mk) return all;
-      return all.filter(function (e) {
-        return BK.mk.turn(e.entry_id) === BK.dvMk;
-      });
+      return bkDvRowsShown(d.r.entries || []);
     },
     rowClass: function (e) {
       return BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : '';
