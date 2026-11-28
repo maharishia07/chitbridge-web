@@ -29,18 +29,18 @@ if (typeof EP !== 'undefined') {
 var FP = { gen: 0, rows: [], cur: null, total: null, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
 var FP_HELD_WORD = 'Held — in dispute with you'; /* the books' word for a held bill (api routes/books.js STATUS_WORDS) — the dispute answer says it; the held list paints the same */
 var FP_OWNER_ONLY = 'Only the owner may see what you owe.';
-/* RC11: the age buckets are the SERVER's — payables.sets { due, msme } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_msme; the web holds no key, edge or label of its own.
-   FP.view is which set is painted: 'due' (by the due date, every shop) or 'msme' (an India shop's "MSME (45-day)", from the bill date). */
+/* RC11: the age buckets are the SERVER's — payables.sets { due, <the shop pack's extra sets> } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_<name>; the web holds no key, edge or label of its own.
+   FP.view is the name of the set painted: 'due' (by the due date, every shop) or a pack's (an India shop's "MSME (45-day)", from the bill date). */
 function fpSet() {
   return (FP.sets && FP.sets[FP.view]) || (FP.sets && FP.sets.due) || { title: '', keys: [] };
 }
 /** the figures of one supplier row in the painted set */
 function fpFigures(party) {
-  return (party.payable && (FP.view === 'msme' ? party.payable.buckets_msme : party.payable.buckets)) || {};
+  return (party.payable && party.payable[FP.view === 'due' ? 'buckets' : 'buckets_' + FP.view]) || {};
 }
 /** a bill's key in the painted set */
 function fpBillKey(bill) {
-  return FP.view === 'msme' ? bill.bucket_msme : bill.bucket;
+  return bill[FP.view === 'due' ? 'bucket' : 'bucket_' + FP.view];
 }
 var FP_GROUPS = { overdue: 'Overdue', msme: 'MSME at risk', week: 'Due this week', later: 'Later' };
 
@@ -117,18 +117,18 @@ function fpFrameHTML() {
 }
 /** a key of the columns' shape: the toggle and the age columns are redrawn only when this moves */
 function fpColsKey() {
-  return FP.sets ? fpSet().keys.map(function (item) { return item.key; }).join() + '|' + (FP.sets.msme ? 'm' : '') : '';
+  return FP.sets ? fpSet().keys.map(function (item) { return item.key; }).join() + '|' + Object.keys(FP.sets).join() : '';
 }
-/** the toggle between the server's sets — drawn only when the server sent more than one (an India shop: "By due date" · "MSME (45-day)"); the titles are the server's */
+/** the toggle between the server's sets — drawn only when the server sent more than one (an India shop: "By due date" · "MSME (45-day)"); the names and titles are the server's */
 function fpViewHTML() {
-  if (!(FP.sets && FP.sets.due && FP.sets.msme)) return '';
+  if (!FP.sets || Object.keys(FP.sets).length < 2) return '';
   var pill = function (which) {
     return (
       '<button data-cbsid="FIN002-B04" type="button" class="tab" aria-pressed="' + (FP.view === which ? 'true' : 'false') + '" data-testid="fp-view-' + which + '" onclick="fpView(&quot;' + which + '&quot;)">' +
       esc(tx(FP.sets[which].title)) + '</button>'
     );
   };
-  return '<div class="tabs" role="group" aria-label="' + esc(tx('How to age what you owe')) + '" style="margin:0 20px 6px">' + pill('due') + pill('msme') + '</div>';
+  return '<div class="tabs" role="group" aria-label="' + esc(tx('How to age what you owe')) + '" style="margin:0 20px 6px">' + Object.keys(FP.sets).map(pill).join('') + '</div>';
 }
 /** switch the painted set: the figures are already on every row, so nothing is read again */
 function fpView(which) {

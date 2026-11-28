@@ -12,5 +12,5 @@ let fail = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) fail++; };
 check(!bad.length, 'cap-finance-pay.js spells no bucket key (lines ' + bad.join(',') + ')');
 check(/FP\.sets\[which\]\.title/.test(src) && /reply\.payables\.sets/.test(src), 'the toggle titles and the sets are the server\'s');
-check(/buckets_msme/.test(src) && /bucket_msme/.test(src), 'the MSME figures are read from the server\'s own fields');
+check(/'buckets_' \+ FP\.view/.test(src) && /'bucket_' \+ FP\.view/.test(src), 'a pack set is read from the server fields buckets_<name> and bucket_<name>');
 process.exit(fail ? 1 : 0);
