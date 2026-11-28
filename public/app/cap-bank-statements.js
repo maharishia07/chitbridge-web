@@ -34,7 +34,9 @@ const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), nam
 /** the account of a row of the answer, as the page names it: its name and the owner's label (..1234) */
 /* RW1-13: the label is added only when it says something the name does not ("Business bank account" + "Business account" read as one account twice) */
 const bkstWords = (text) => String(text || '').toLowerCase().split(/[^a-z0-9À-￿]+/).filter(Boolean);
-const bkstLabelAdds = (name, label) => { const have = bkstWords(name); return bkstWords(label).some((word) => have.indexOf(word) < 0); };
+/* R6-10: a label names the ACCOUNT (such as ..1234); a statement's period typed into it ("Oct-Nov 2026", "FY27 Q1") is not part of the account's name */
+const bkstLabelIsPeriod = (label) => /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b|\b(19|20)\d{2}\b|\bfy\s?\d{2,4}\b|\bq[1-4]\b/i.test(String(label || ''));
+const bkstLabelAdds = (name, label) => { if (bkstLabelIsPeriod(label)) return false; const have = bkstWords(name); return bkstWords(label).some((word) => have.indexOf(word) < 0); };
 const bkstAccountName = (account) => { const name = account.name || tx('Bank account'); return name + (account.label && bkstLabelAdds(name, account.label) ? ' ' + account.label : ''); };
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
 

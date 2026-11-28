@@ -225,7 +225,13 @@ function bankStoreSignerFull(item) {
   return who && item && item.by_firm && item.by_firm !== who ? who + ', ' + item.by_firm : who; /* a firm that signs as itself is said once */
 }
 /** the sign-off of THIS statement's period, newest first, or null */
-const bankStoreSignedNow = () => bankStoreState.statements.filter((item) => item.period_to && bankStoreState.view && item.period_to === bankStoreState.view.to)[0] || null;
+const bankStoreSignedNow = () => {
+  const view = bankStoreState.view;
+  if (!view) return null;
+  const hash = view.file && view.file.hash;
+  /* R6-12: a sign-off holds the page's month when it is of the file shown, ends the same day, or spans the whole of it (a statement to 25 Sept inside a month signed to 30 Sept is signed) */
+  return bankStoreState.statements.filter((item) => item.period_to && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from)))[0] || null;
+};
 /** "Signed off by <name> on <date>", the one sentence the lines view and the statement both print; '' while the period is not signed */
 function bankStoreSignedWords() {
   const item = bankStoreSignedNow();
@@ -290,7 +296,7 @@ function bankStoreSignButton() {
   return (
     bankStoreSignedLine(signed) +
     '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : '') +
+    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : signed ? ' disabled title="' + bksE(tx('This month is already signed off')) + '"' : '') +
     ' onclick="bankStoreSignOff(this)">' +
     bksE(tx(signed ? 'Sign off again' : 'Sign off this reconciliation')) +
     '</button>'

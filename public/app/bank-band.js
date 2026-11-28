@@ -128,14 +128,14 @@
     return out;
   }
   var MARK = { ok: '✓', bad: '✕', none: '○' };
-  /** the one small button that opens the "Right account?" facts (Fiori: the header stays one line; the detail is a press away). Open at once when any fact differs. */
+  /** R6-11 one count, one roof: each mark in the chip is the number of that mark in the list under it (✓ agree, ✕ differ, ○ not compared), read from factCounts, never a sum of two states.
+   the one small button that opens the "Right account?" facts (Fiori: the header stays one line; the detail is a press away). Open at once when any fact differs. */
   function toggleHtml(items, tid) {
     if (!items || !items.length) return '';
     var bad = items.some(function (one) { return one.state === 'bad'; }),
       counts = factCounts(items),
-      agree = counts.ok,
-      open = counts.bad + counts.none;
-    return '<button type="button" data-cbsid="CMP065-B01" class="bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + bad + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (open ? ' · ' + (bad ? MARK.bad : MARK.none) + ' ' + open : '') + ' <span aria-hidden="true">▾</span></button>';
+      agree = counts.ok;
+    return '<button type="button" data-cbsid="CMP065-B01" class="bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + bad + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (counts.bad ? ' · ' + MARK.bad + ' ' + counts.bad : '') + (counts.none ? ' · ' + MARK.none + ' ' + counts.none : '') + ' <span aria-hidden="true">▾</span></button>';
   }
   function rightHtml(items, testId, extraHtml) {
     var counts = factCounts(items),
@@ -218,6 +218,6 @@
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
   });
-  root.CBBankBand = { html: html, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText };
+  root.CBBankBand = { html: html, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
