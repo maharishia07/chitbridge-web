@@ -4858,7 +4858,7 @@ function bkExplainPaint(body) {
   fa.load(slots.map(function (n) { return n.getAttribute('data-pl-ex'); })).then(function () {
     var now = CBBooksActing.current();
     if (BK.fa !== fa || !now || now.store.id !== seat || fa.off()) return;
-    slots.forEach(function (n) { if (n.parentNode) n.innerHTML = '<span data-cbsid="NET005-P06">' + fa.chip(n.getAttribute('data-pl-ex'), n.getAttribute('data-pl-exl')) + '</span>'; });
+    slots.forEach(function (n) { if (n.parentNode) n.innerHTML = fa.chip(n.getAttribute('data-pl-ex'), n.getAttribute('data-pl-exl')); /* the chip stamps itself (CMP066); NET005-P06 is the firm network screen's code, not allowed in an accounts-page file (e2e/ui-codes closed set) */ });
   });
 }
 /** the P&L's first line: Profit or Loss, its share of income and, beside last year, what it was */
