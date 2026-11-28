@@ -669,7 +669,7 @@ jobs:
           node-version: "22"
       - name: docs/SEAMS.md has not drifted (node tools/seams.cjs --check --repo web; on a PR only the rows of the files it changes)
         env:
-          SEAMS_PR_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          SEAMS_PR_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.ref_name != 'main' && github.ref_name != 'develop' && 'origin/develop') || '' }}
         run: node tools/seams.cjs --check --repo web
 
   seams-regen:
