@@ -52,5 +52,5 @@ const days = drill.slice(drill.indexOf('function sourceDay'), drill.indexOf('fun
 assert.ok(days.includes('billed_at || source.doc_at') && days.includes('customer.name'), 'the document day is the bill date and the party the customer, not the opened day');
 assert.ok(drill.includes('summary_json') && drill.includes('bill_total') && drill.includes('line.price'), 'the totals, tax and line prices are read from the document');
 /* gap 3: a read_only sheet reads no CRM party (no second read of the owner's document) */
-assert.ok(/function supplierName[sS]{0,300}sheet.readOnly/.test(sheet), "supplierName skips a read_only sheet");
+assert.ok(/function supplierName[\s\S]{0,300}sheet\.readOnly/.test(sheet), 'supplierName skips a read_only sheet');
 console.log('sec-117-auditor-source-link: ok');
