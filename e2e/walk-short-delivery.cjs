@@ -62,7 +62,7 @@ function dues(S) {
     terms: { credit_days: 30, early: null }, early: null, bills: held ? [] : [bill({})] };
   const plain = books.dues([{ party_no: PNO, name: WHO, party_id: PID, side: 'supplier', balance_minor: -OURS, oldest_due: W.dayPlus(30), disputed_minor: held ? -OURS : 0, buckets: { lt_1y: -OURS } }], { asOf: TODAY });
   plain.parties = plain.parties.map((r) => Object.assign(r, { credit_limit_minor: null, credit_limit_from: null, over_limit: false, last_remind: null, payable }));
-  plain.payables = { total_minor: payable.total_minor };
+  plain.payables = { total_minor: payable.total_minor, sets: { due: { name: 'followup', title: 'By due date', cite: null, keys: [['not_due', 'Not due yet'], ['d0_30', '0–30 days late'], ['d31_60', '31–60 days late'], ['d61_90', '61–90 days late'], ['d90_plus', 'Over 90 days late']].map(([key, label]) => ({ key, label })) } } };
   return plain;
 }
 const OPEN_BILLS = (S) => [{ against_ref: CHIT, bill_no: BILL, due_date: W.dayPlus(30), open_minor: OURS, disputed: !!S.held }];
