@@ -131,6 +131,7 @@ jobs:
           node tests/bank-add-one-mark-request.test.cjs
           node tests/acct-c-f04-bank-difference.test.cjs
           node tests/ye-f15-card-stage.test.cjs
+          node tests/r6ux-phone-card-bank.test.cjs
           node tests/ye-f13-one-name.test.cjs
           node tests/ye-f12-opening-years-words.test.cjs
           node tests/onep1-return-one-path.test.cjs

@@ -291,6 +291,7 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 #bk_body .bks-tog{white-space:nowrap;flex:none}
 .bkh-files{margin-top:8px}.bkh-files summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;line-height:32px;font-size:13px;color:var(--muted-2)}
 .bkh-trail{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13.5px}
+.bkh-trail .bkh-back{flex:none;white-space:nowrap} /* R6 16: "← Bank" never wraps to two lines over the heading at 390 */
 .pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none}
 #bk_body .bkh-trail .bkh-back{min-height:24px;height:24px;padding:0 10px;font-size:13px}
 .pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){margin-bottom:-8px}
