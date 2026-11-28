@@ -99,7 +99,7 @@
     var look = stateOf(record);
     if (look.key !== 'nodoc') return look;
     var mayAttach = control.cfg.attach && control.cfg.mayAttach && control.cfg.mayAttach();
-    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(mayAttach ? EVIDENCE_WORDS.attach : EVIDENCE_WORDS.noReceipt) };
+    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.noReceipt), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
   }
 
   /** UX-198: the mark on the chip: the ONE attach clip (cbAttachClip, app/attach-ui.js) for a file state, a warning sign for a flag; with no clip drawer on the page, the word alone */
@@ -124,8 +124,8 @@
         if (!seen[String(entry.entry_id)]) control.ingest([entry]);
         var look = chipLook(control, record);
         return (
-          '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + (look.tone === 'quiet' || look.sym === 'clip' ? ' title="' + esc(look.word) + '" aria-label="' + esc(look.word) + '"' : '') + '>' +
-          chipMark(look) + (look.tone === 'quiet' || look.sym === 'clip' ? '' : ' ' + esc(look.word)) + '</button>' /* a REPEATED state (no file / no source) is a mark, its word in the title and for a screen reader: 50 rows said 'Attach receipt' 50 times; the Needs-attention chips say it once with the count */
+          '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + (look.tone === 'quiet' || look.sym === 'clip' ? ' title="' + esc(look.hint || look.word) + '" aria-label="' + esc(look.hint || look.word) + '"' : '') + '>' +
+          chipMark(look) + ' ' + esc(look.word) + '</button>' /* P2-8 (Fable walk AU R4): the pill ALWAYS carries its words ("No file", "No receipt", "Evidence 2") — a mark alone left a column of empty ovals the auditor could not read */
         );
       },
       sheet: function (entry, o) {

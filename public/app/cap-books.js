@@ -2489,6 +2489,23 @@ function bkNoCloseNotice(strip, stripDay) {
     )
   };
 }
+/**
+ * SEAT RULE (P2-6): which of the owner's chores this seat is shown. Closing the day is the owner's, on the owner's counter: a seat inside a client's books gets no such notice (its link would leave the client for the firm's own till).
+ * The to-do notices (bills to accept, customers overdue …) are for a seat that can act on them: an auditor reads, so sees none (the server refuses what they would open).
+ */
+function bkSeatChores() {
+  var acting = typeof CBBooksActing !== 'undefined' ? CBBooksActing : null;
+  return { day: !acting || acting.ownerChores(), todo: !acting || !acting.seatRefusal() };
+}
+/** the owner's chores as notices, for the seats that are shown them (bkSeatChores): the day not closed, then what waits */
+function bkDvChoreNotices(sales, stripDay, todoCounts, chores) {
+  var notices = !sales.day_closed && chores.day ? [bkNoCloseNotice(sales, stripDay)] : [];
+  return chores.todo ? notices.concat(bkDvTodoNotices(todoCounts)) : notices;
+}
+/** nothing waits: every to-do count is zero */
+function bkTodoNone(todoCounts) {
+  return !(todoCounts.accept || todoCounts.supplier || todoCounts.overdue || todoCounts.cheques || todoCounts.waiting);
+}
 /** what waits on you, as notices that open their fix (accept · suppliers to add · overdue · cheques · waiting); a count of 0 says nothing */
 function bkDvTodoNotices(todoCounts) {
   var notices = [];
@@ -2551,10 +2568,11 @@ function bkDvStepSlot(period, dayRange) {
         return '<button data-cbsid="TSK006-B1' + (dir < 0 ? '4' : '5') + '"' + bkMountAttribute('TSK006') + ' type="button" class="cbl-chip" data-testid="' + tid + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '"' + (to ? '' : ' disabled') + ' style="min-height:44px;min-width:44px">' + mark + '</button>';
       };
     var canAdd = typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === 'customer');
+    var addWhy = canAdd ? bkSeatWhy() : ''; /* a read-only seat: the button is drawn GREYED with the sentence, not live (P2-7) */
     el.innerHTML =
       step(-1, back, 'db-step-back', 'Earlier', '‹') + step(1, forward, 'db-step-next', 'Later', '›') +
       (canAdd
-        ? '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" class="cbl-chip" data-testid="db-add" aria-label="' + esc(tx('New entry')) + '" style="cursor:pointer;min-height:44px;font-weight:700">＋ ' + esc(tx('Entry')) + '</button>'
+        ? '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" class="cbl-chip" data-testid="db-add" aria-label="' + esc(tx('New entry')) + '"' + (addWhy ? ' disabled aria-disabled="true" title="' + esc(addWhy) + '"' : '') + ' style="' + (addWhy ? 'cursor:not-allowed;opacity:.55' : 'cursor:pointer') + ';min-height:44px;font-weight:700">＋ ' + esc(tx('Entry')) + '</button>'
         : '');
     var stepper = function (to) {
       return function () {
@@ -2566,7 +2584,7 @@ function bkDvStepSlot(period, dayRange) {
     var buttons = el.querySelectorAll('button');
     buttons[0].onclick = stepper(back);
     buttons[1].onclick = stepper(forward);
-    if (canAdd)
+    if (canAdd && !addWhy)
       buttons[2].onclick = function () {
         enOpen();
       };
@@ -2595,10 +2613,10 @@ function bkDvHead() {
     chips.push({ tid: 'strip-tender-' + x.how, text: tx(x.how) + ' ' + bkMoney(x.amount_minor, currency) });
   });
   /* ⚠️ walk-in cash/UPI/card reach the Day book only at day close — no walk-in day entry for this day means the strip is not the whole day yet, and says so (the counter holds the fix) */
-  if (!sales.day_closed) notices.push(bkNoCloseNotice(sales, stripDay));
-  notices = notices.concat(bkDvTodoNotices(todoCounts));
+  var chores = bkSeatChores();
+  notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
-  if (!todoCounts.accept && !todoCounts.supplier && !todoCounts.overdue && !todoCounts.cheques && !todoCounts.waiting && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
+  if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
       label: bkDbPeriodLabel(dayRange, period.preset),
@@ -2809,6 +2827,10 @@ function bkDvDefaultCols(cols) {
 function bkDvNextCell(e, currency, ctx) {
   return bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
 }
+/** the seat's refusal sentence for a write control ('' = may try): CBBooksActing.seatRefusal, the one answer every greyed write reads */
+function bkSeatWhy() {
+  return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
+}
 /** Reverse this entry: insert-only — adds the mirror entry, never edits (cap-entry.js enReverse asks first); none when the page has no enReverse */
 function bkDvActions() {
   /* RW1-27: a sale (a bill, not a walk-in day's one entry) offers Credit note: the till's one return sheet opens at that bill; a bill credited in full says so instead (CBSheet.creditNote) */
@@ -2817,6 +2839,7 @@ function bkDvActions() {
     icon: '↩',
     label: 'Credit note',
     tid: 'db-credit',
+    why: bkSeatWhy,
     when: function (e) {
       return !!(e.source && e.source.kind === 'bill' && e.source.chit_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
     },
@@ -2832,6 +2855,7 @@ function bkDvActions() {
           icon: '↩',
           label: 'Reverse this entry',
           tid: 'db-reverse',
+          why: bkSeatWhy,
           when: function (e) {
             return !!e.entry_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal';
           },
@@ -3742,6 +3766,7 @@ function bkLgActions() {
       icon: '↩',
       label: 'Reverse this entry',
       tid: 'lg-reverse',
+      why: bkSeatWhy,
       when: function (l) {
         return l.entry_id ? bkCanReverse(l) : !!(l.entry_no || l.ref || l.source_chit_id || (l.source && l.source.chit_id));
       },
