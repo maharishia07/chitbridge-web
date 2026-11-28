@@ -26,20 +26,31 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var FP = { gen: 0, rows: [], cur: null, total: null, books: 0, state: 'loading', api: null, held: {}, note: '' };
+var FP = { gen: 0, rows: [], cur: null, total: null, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
 var FP_HELD_WORD = 'Held — in dispute with you'; /* the books' word for a held bill (api routes/books.js STATUS_WORDS) — the dispute answer says it; the held list paints the same */
 var FP_OWNER_ONLY = 'Only the owner may see what you owe.';
-var FP_BUCKETS = [
-  ['0_30', '0–30 days'],
-  ['31_45', '31–45 days'],
-  ['46_60', '46–60 days'],
-  ['60_plus', 'Over 60 days']
-];
+/* RC11: the age buckets are the SERVER's — payables.sets { due, msme } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_msme; the web holds no key, edge or label of its own.
+   FP.view is which set is painted: 'due' (by the due date, every shop) or 'msme' (an India shop's "MSME (45-day)", from the bill date). */
+function fpSet() {
+  return (FP.sets && FP.sets[FP.view]) || (FP.sets && FP.sets.due) || { title: '', keys: [] };
+}
+/** the figures of one supplier row in the painted set */
+function fpFigures(party) {
+  return (party.payable && (FP.view === 'msme' ? party.payable.buckets_msme : party.payable.buckets)) || {};
+}
+/** a bill's key in the painted set */
+function fpBillKey(bill) {
+  return FP.view === 'msme' ? bill.bucket_msme : bill.bucket;
+}
 var FP_GROUPS = { overdue: 'Overdue', msme: 'MSME at risk', week: 'Due this week', later: 'Later' };
 
 /** the two totals of a Payables read: To pay (payables) and the api's own supplier balance (BF-F-01: + = a supplier credit; worded by bkDuesWords, the same sentence Unpaid bills reads) */
 function fpKeepTotals(reply) {
+  var before = fpColsKey();
   FP.total = reply && reply.payables ? reply.payables.total_minor : null;
+  FP.sets = (reply && reply.payables && reply.payables.sets) || null;
+  if (!(FP.sets && FP.sets[FP.view])) FP.view = 'due';
+  FP.remount = FP.remount || before !== fpColsKey(); /* the server's sets changed the age columns or the toggle: fpPaint draws the frame again */
   FP.books = reply ? Number(reply.total_minor) || 0 : 0;
 }
 /** the Payables read: the suppliers' payable rows kept in FP (a late answer is dropped; Ledger-off and not-allowed are said in the page's words) */
@@ -72,7 +83,14 @@ async function fpLoad(quiet) {
     } /* the server said who may see it */
     FP.state = 'error';
   }
-  if (FP.api) FP.api.refresh();
+  fpPaint();
+}
+/** show what FP holds: the list refreshes, or the whole frame is drawn again when the sets moved */
+function fpPaint() {
+  if (!FP.api) return;
+  if (!FP.remount) return FP.api.refresh();
+  FP.remount = false;
+  fpMount(true);
 }
 function fpRetry() {
   fpLoad();
@@ -93,8 +111,30 @@ function fpPartyCell(party) {
 function fpFrameHTML() {
   return (
     '<div id="fp_out" data-testid="fp-out" aria-live="polite" style="font-size:var(--fs-1);padding:0 0 4px"></div>' +
+    fpViewHTML() +
     '<div id="fp_list" data-testid="fp-list" style="flex:1 1 auto;min-height:0"></div>'
   );
+}
+/** a key of the columns' shape: the toggle and the age columns are redrawn only when this moves */
+function fpColsKey() {
+  return FP.sets ? fpSet().keys.map(function (item) { return item.key; }).join() + '|' + (FP.sets.msme ? 'm' : '') : '';
+}
+/** the toggle between the server's sets — drawn only when the server sent more than one (an India shop: "By due date" · "MSME (45-day)"); the titles are the server's */
+function fpViewHTML() {
+  if (!(FP.sets && FP.sets.due && FP.sets.msme)) return '';
+  var pill = function (which) {
+    return (
+      '<button data-cbsid="FIN002-B04" type="button" class="tab" aria-pressed="' + (FP.view === which ? 'true' : 'false') + '" data-testid="fp-view-' + which + '" onclick="fpView(&quot;' + which + '&quot;)">' +
+      esc(tx(FP.sets[which].title)) + '</button>'
+    );
+  };
+  return '<div class="tabs" role="group" aria-label="' + esc(tx('How to age what you owe')) + '" style="margin:0 20px 6px">' + pill('due') + pill('msme') + '</div>';
+}
+/** switch the painted set: the figures are already on every row, so nothing is read again */
+function fpView(which) {
+  if (!(FP.sets && FP.sets[which])) return;
+  FP.view = which;
+  fpMount(true);
 }
 function fpRow(pid) {
   return (
@@ -114,27 +154,28 @@ function fpPay(pid) {
   });
 }
 
+/** one age column in the painted set: the server's key and label, the row's own figure */
+function fpAgeCol(k, label, prio) {
+  return {
+    key: 'b' + k,
+    label: tx(label),
+    prio: prio,
+    num: true,
+    w: 120,
+    html: true,
+    cell: function (p) {
+      var v = Number(fpFigures(p)[k] || 0);
+      return v ? '<span data-b="' + k + '">' + esc(bkMoney(v, FP.cur)) + '</span>' : '<span style="color:var(--grey)">—</span>';
+    }
+  };
+}
 /* ── the columns: every figure is the server's ── */
 function fpCols() {
   var currencyOf = function () {
       return FP.cur;
     },
     dash = '<span style="color:var(--grey)">—</span>';
-  var bucket = function (k, label, prio) {
-    return {
-      key: 'b' + k,
-      label: tx(label),
-      prio: prio,
-      num: true,
-      w: 120,
-      html: true,
-      cell: function (p) {
-        var v = Number(p.payable.buckets[k] || 0);
-        return v ? '<span data-b="' + k + '">' + esc(bkMoney(v, currencyOf())) + '</span>' : dash;
-      }
-    };
-  };
-  return [
+  var cols = [
     {
       key: 'party',
       label: tx('Supplier'),
@@ -184,10 +225,6 @@ function fpCols() {
         return f ? '<span data-b="offer">' + esc(f.words) + '</span>' : dash;
       }
     },
-    bucket('0_30', '0–30 days', 5),
-    bucket('31_45', '31–45 days', 6),
-    bucket('46_60', '46–60 days', 7),
-    bucket('60_plus', 'Over 60 days', 8),
     {
       key: 'act',
       label: ' ',
@@ -208,17 +245,23 @@ function fpCols() {
       }
     }
   ];
+  var ages = fpSet().keys.map(function (item, at) {
+    return fpAgeCol(item.key, item.label, 5 + at);
+  });
+  cols.splice.apply(cols, [4, 0].concat(ages)); /* the age columns sit before the Pay button */
+  return cols;
 }
 /** what a supplier row opens to: its ages (the server's buckets), then its bills as the server listed them — the MSME sentence and the offer under the bill they belong to */
 function fpNext(party) {
   var currency = FP.cur,
     bills = (party.payable && party.payable.bills) || [],
-    buckets = (party.payable && party.payable.buckets) || {};
-  var ages = FP_BUCKETS.filter(function (item) {
-    return Number(buckets[item[0]]) > 0;
-  })
+    buckets = fpFigures(party);
+  var ages = fpSet()
+    .keys.filter(function (item) {
+      return Number(buckets[item.key]) > 0;
+    })
     .map(function (item) {
-      return CBList.nextRow(['<span data-b="age-' + item[0] + '">' + esc(tx(item[1])) + '</span>', esc(bkMoney(Number(buckets[item[0]]), currency))]);
+      return CBList.nextRow(['<span data-b="age-' + item.key + '">' + esc(tx(item.label)) + '</span>', esc(bkMoney(Number(buckets[item.key]), currency))]);
     })
     .join('');
   /* the bill's line is a nextRow (its date | amount — short, so a phone card stays inside the screen); its age, due day and sentences sit UNDER it on their own
@@ -230,9 +273,9 @@ function fpNext(party) {
   };
   var rows = bills
     .map(function (item) {
-      var label = (FP_BUCKETS.filter(function (k) {
-        return k[0] === item.bucket;
-      })[0] || [0, ''])[1];
+      var label = (fpSet().keys.filter(function (k) {
+        return k.key === fpBillKey(item);
+      })[0] || { label: '' }).label;
       return (
         CBList.nextRow([
           '<span data-b="bill">' + esc(bkDate(item.date)) + '</span>',
