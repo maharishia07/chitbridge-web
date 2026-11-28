@@ -4929,13 +4929,9 @@ function bkBsSeed() {
   BK_BS.asOf = day;
 }
 /** the day a heading may say: the server's shown_as_at (AUDBS: the day the figures are read at, no longer capped to today), else the day asked */
-function bkBsShownDay(reply) {
-  return bkShownAsAt(reply);
-}
+function bkBsShownDay(reply) { return bkShownAsAt(reply); }
 /** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
-function bkShownAsAt(reply) {
-  return (reply && (reply.shown_as_at || reply.asOf)) || '';
-}
+function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)) || ''; }
 /** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
