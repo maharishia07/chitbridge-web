@@ -489,3 +489,5 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin-bot
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:0}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody tr:first-child td{padding-top:3px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{line-height:1.2;padding-bottom:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{font-size:var(--fs-2)}
+@media (max-width:700px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{gap:2px 6px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:28px;max-height:32px}}
