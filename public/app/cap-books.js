@@ -4711,7 +4711,7 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
   row.parentNode.insertBefore(tr, row.nextSibling);
   try {
     var members = bkDrillMembers(btn, code);
-    var replies = await Promise.all(members.map(function (m) { return api('booksLedger', { params: { account: m.code }, query: { from: from, to: to, limit: 10, order: 'desc' } }); }));
+    var replies = await Promise.all(members.map(function (m) { return api('booksLedger', { params: { account: m.code }, query: { from: from, to: to, limit: 10, order: 'desc' } }).catch(function (failure) { return { failed: bkErr(failure) }; }); /* one member's failed read never blanks the other */ }));
     td.innerHTML = members.map(function (m, at) { return bkDrillBody(m.code, replies[at], from, to, fromTab, label, members.length > 1 ? m : null); }).join('');
   } catch (failure) {
     td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
@@ -4727,6 +4727,7 @@ function bkDrillMembers(btn, code) {
 }
 /** one ledger's entries under a line: its carried opening words, its newest ten, "Open all"; a member of a netted line also says its own balance, so the members read against the line */
 function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
+  if (ledgerReply.failed) return '<div class="pe-bad" data-testid="drill-failed-' + esc(code) + '">' + esc(code) + ' · ' + ledgerReply.failed + '</div>';
   {
     var currency = ledgerReply.currency,
       lines = ledgerReply.lines || [],
