@@ -24,7 +24,7 @@ ok('it reads asked from GET /entities/policy and writes only through policySet r
   assert.match(setup, /\(reply && reply\.asked\) \|\| \{\}\)\.recheck_prices === true/); assert.match(setup, /api\('policySet', \{ body: \{ recheck_prices: value \} \}\)/);
 });
 ok('Settings › Policy carries asked on each row and paints "Not answered yet" with an empty disabled first option', () => {
-  assert.match(settings, /asked: \(reply\.asked \|\| \{\}\)\[item\.key\]/); assert.match(settings, /if \(x\.asked === false\) return T\('Not answered yet'\)/);
+  assert.match(settings, /asked: \(reply\.asked \|\| \{\}\)\[item\.key\]/); assert.match(settings, /if \(x\.asked === false\) return translate\('Not answered yet'\)/);
   assert.match(settings, /<option value="" disabled selected>/);
 });
 process.exit(failed ? 1 : 0);
