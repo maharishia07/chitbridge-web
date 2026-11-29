@@ -30,7 +30,7 @@ of file each thing is; this says what already does the job.
 | 94 | `pack` | `books-store-packs.js` |  |
 | 93 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 93 | `again` | `signin-ui.js` |  |
-| 90 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 92 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 87 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 86 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
@@ -72,12 +72,12 @@ of file each thing is; this says what already does the job.
 | 60 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 60 | `live` | `receivables.js` | the allocations that still count: |
 | 59 | `account` | `home-facts.js` | OMITTED: |
+| 58 | `lines` | `cart.js` |  |
 | 58 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 57 | `sheet` | `cap-employees.js` |  |
-| 57 | `lines` | `cart.js` |  |
 | 56 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
+| 54 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
-| 53 | `closeModal` | `app.html` |  |
 | 53 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
 | 53 | `statement` | `books-practice.js` | the one statement a client's books answer ($1 the client, $2 today). |
 | 52 | `status` | `books-backfill.js` | read: |
@@ -96,8 +96,8 @@ of file each thing is; this says what already does the job.
 | 49 | `rules` | `docnumber.js` | the rule set for a country — |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 47 | `sentence` | `one-person.js` |  |
-| 47 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 47 | `mine` | `crm.js` | `opt.removedOk`: |
+| 46 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 45 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 45 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
@@ -112,9 +112,9 @@ of file each thing is; this says what already does the job.
 | 41 | `guard` | `amend.js` | would disturb what has gone out. |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 41 | `entries` | `books-store.js` |  |
+| 40 | `modal` | `app.html` |  |
 | 40 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 40 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
-| 39 | `modal` | `app.html` |  |
 | 39 | `escJs` | `helpers.js` | A value placed inside a JS string literal of an inline handler, onclick="fn('" + escJs(x) + "')": |
 | 39 | `says` | `adopt.js` |  |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
@@ -139,12 +139,12 @@ of file each thing is; this says what already does the job.
 | 33 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 33 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 32 | `form` | `accounts-shell-unsaved.js` |  |
+| 32 | `bkDate` | `cap-books.js` |  |
 | 32 | `chip` | `screen-id.js` | var S = { app: |
 | 32 | `panel` | `sides.js` |  |
 | 32 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 32 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
-| 31 | `bkDate` | `cap-books.js` |  |
 | 31 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ? '' : |
 | 31 | `group` | `identity.js` | again in a different costume. |
 | 31 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
@@ -166,6 +166,7 @@ of file each thing is; this says what already does the job.
 | 29 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 28 | `cblog` | `core.js` | const __cblog = []; |
 | 28 | `chart` | `fx-rates.js` |  |
+| 27 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 27 | `more` | `lab-kit.js` | idKey: |
 | 27 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 27 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
@@ -173,7 +174,6 @@ of file each thing is; this says what already does the job.
 | 27 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 26 | `figures` | `bank-demo.js` |  |
 | 26 | `side` | `books-grant-reports.js` |  |
-| 26 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 26 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `screen-id.js` |  |
@@ -188,6 +188,7 @@ of file each thing is; this says what already does the job.
 | 25 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 24 | `done` | `attach-ui.js` |  |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
+| 24 | `send` | `cap-quotes.js` |  |
 | 24 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 24 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
 | 24 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
@@ -202,7 +203,6 @@ of file each thing is; this says what already does the job.
 | 24 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
 | 23 | `held` | `books-grant-api.js` |  |
 | 23 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
-| 23 | `send` | `cap-quotes.js` |  |
 | 23 | `account` | `cap-settings.js` |  |
 | 23 | `said` | `cap-shop.js` |  |
 | 23 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |

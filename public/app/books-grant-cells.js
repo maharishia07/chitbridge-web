@@ -14,11 +14,12 @@
   grantKit.riskNote = riskNote;
   grantKit.minorWords = minorWords;
   grantKit.riskWords = riskWords;
+  root.CBBooksGrantCells = Object.assign(root.CBBooksGrantCells || {}, { riskWhy: riskWhy });
   grantKit.figure = figure;
   /** NET005-P05: under the Day book, the fixed hours and day counts the Risk column and its filters use (one sentence; not a setting) */
   function riskNote(report) {
     if (report.k !== 'daybook' || grantKit.viewState.since) return '';
-    return '<style>.bv-risk{display:inline-block;min-width:1.6em;text-align:center;border-radius:10px;padding:0 6px;background:var(--amber-t);color:var(--amber-i);font-weight:600}.bv-risknote{margin:6px 0;color:var(--muted);font-size:var(--fs-1,13px)}</style><div class="bv-risknote" data-cbsid="NET005-P05" data-testid="bv-risk-note">' + esc(grantKit.words('Risk counts one point for each of: recorded after the period end · over 7 days late · at a weekend · after hours (8 pm to 7 am) · a round sum (multiple of 100) · no narration.')) + '</div>';
+    return '<style>.bv-risk{border:0;font:inherit;cursor:pointer;display:inline-block;min-width:1.6em;text-align:center;border-radius:10px;padding:0 6px;background:var(--amber-t);color:var(--amber-i);font-weight:600}.bv-risknote{margin:6px 0;color:var(--muted);font-size:var(--fs-1,13px)}</style><div class="bv-risknote" data-cbsid="NET005-P05" data-testid="bv-risk-note">' + esc(grantKit.words('Risk counts one point for each of: recorded after the period end · over 7 days late · at a weekend · after hours (8 pm to 7 am) · a round sum (multiple of 100) · no narration.')) + '</div>';
   }
   /** a figure in the answer's currency, the way the books screens paint it (CBBooksActing.money) */
   function minorWords(minor) {
@@ -40,10 +41,17 @@
   function riskCount(n) {
     return typeof root.txn === 'function' ? root.txn('{count} risk', '{count} risks', n) : n + (n === 1 ? ' risk' : ' risks');
   }
+  var riskSeq = 0; /* the running number that gives each drawn Risk count its own id */
   /** the Risk cell: the count, with the rules it counts as its title and as words for a reader; none = a dash */
   function riskCell(row) {
     var list = row.risk_list || [];
-    return list.length ? '<span class="bv-risk" data-cbsid="NET005-P04" data-testid="bv-risk" role="img" aria-label="' + esc(riskCount(list.length) + ': ' + list.join(', ')) + '" title="' + esc(list.join(', ')) + '">' + list.length + '</span>' : '—';
+    riskSeq += 1; /* a control carries an id (acc-176): one per drawn count */
+    return list.length ? '<button type="button" id="bv_risk_' + riskSeq + '" class="bv-risk" data-cbsid="NET005-P04" data-testid="bv-risk" onclick="event.stopPropagation();CBBooksGrantCells.riskWhy(this)" aria-label="' + esc(riskCount(list.length) + ': ' + list.join(', ')) + '" title="' + esc(list.join(', ')) + '">' + list.length + '</button>' : '—';
+  }
+  /** P2-9: pressing the count says WHICH of the six rules this entry trips (the same words as the hover title, one toast; a touch screen has no hover) */
+  function riskWhy(node) {
+    var list = (node && node.getAttribute('title')) || '';
+    if (typeof root.toast === 'function') root.toast(riskCount(list ? list.split(', ').length : 0) + ': ' + list);
   }
   /** a cell, by its column: a kind (risk, mark, money …) or a name says how it is painted; the rest is the server's value as words */
   function figure(row, column) {

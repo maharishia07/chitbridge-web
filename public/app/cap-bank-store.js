@@ -156,7 +156,7 @@ function bankStoreBody() {
     account: bankStoreState.view.stmtAcct || bankStoreState.view.acct, /* B5-07: bound to the statement, not the dropdown */
     period_from: bankStoreState.view.from,
     period_to: bankStoreState.view.to,
-    opening_minor: Number(ledger.opening_minor) || 0,
+    opening_minor: Number((ledger.asat || {}).opening_minor) || 0, /* R7-02: the day before the statement */
     closing_bank_minor: worked.bank_balance_minor,
     closing_books_minor: worked.book_balance_minor,
     statement_end: bankStoreStatementEnd(), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
@@ -239,13 +239,28 @@ function bankStoreSignerFull(item) {
   return who && item && item.by_firm && item.by_firm !== who ? who + ', ' + item.by_firm : who; /* a firm that signs as itself is said once */
 }
 /** the sign-off of THIS statement's period, newest first, or null */
-const bankStoreSignedNow = () => bankStoreState.statements.filter((item) => item.period_to && bankStoreState.view && item.period_to === bankStoreState.view.to)[0] || null;
+/** the SHOP's day of the moment a sign-off was saved (the one reader, CBShopTime.today): the UTC slice of the stamp read 28 Nov for a sign-off made at 00:06 on 29 Nov Sydney time (walk AU-R5) */
+const bankStoreDayOf = (moment) => (moment && typeof CBShopTime !== 'undefined' ? CBShopTime.today(moment) : String(moment || '').slice(0, 10) /* utc-ok: the shop clock is not loaded */);
+const bankStoreSignedNow = () => {
+  const view = bankStoreState.view;
+  if (!view) return null;
+  const hash = view.file && view.file.hash;
+  /* R6-12: a sign-off holds the page's month when it is of the file shown, ends the same day, or spans the whole of it (a statement to 25 Sept inside a month signed to 30 Sept is signed) */
+  return bankStoreState.statements.filter((item) => item.period_to && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from)))[0] || null;
+};
+/** R6-12: the SERVER's word that the books moved since this sign-off (signed_as_at line: stale, from the api re-reading the books at the period end); false when the page holds no such line. Never a web guess */
+function bankStoreSignedStale() {
+  const signed = bankStoreSignedNow(),
+    lines = (typeof BKST !== 'undefined' && BKST && BKST.data && BKST.data.signed_as_at && BKST.data.signed_as_at.accounts) || [],
+    acct = String(bankStoreState.view.acct);
+  return !!(signed && lines.some((line) => line.stale === true && line.period_to === signed.period_to && (String(line.code) === acct || String(line.account_id) === acct)));
+}
 /** "Signed off by <name> on <date>", the one sentence the lines view and the statement both print; '' while the period is not signed */
 function bankStoreSignedWords() {
   const item = bankStoreSignedNow();
   if (!item) return '';
   const who = bankStoreSignerFull(item),
-    date = bkDate(String(item.at || '').slice(0, 10));
+    date = bkDate(bankStoreDayOf(item.at));
   const said = who && item.by_firm ? txf('Reconciled by {who} on {date}', { who, date }) /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
     : who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
   return said + bankStoreOpenWords(item);
@@ -273,7 +288,7 @@ function bankStoreSigned() {
       .map((item) =>
         bksRow(
           'bank-signed-row',
-          bkDate(String(item.at || '').slice(0, 10)) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
+          bkDate(bankStoreDayOf(item.at)) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
           bankStoreBalancesWords(item) + (item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency))
         )
       )
@@ -307,9 +322,23 @@ function bankStoreSignedLine(signed) {
 function bankStoreUnmatchedWords(open) {
   return open ? ' · ' + bksE(txf('{n} lines still unmatched', { n: open })) : '';
 }
+/**
+ * RULEQ-4 (Athi 29 Nov 2026, supersedes RW2-02 "a month may be signed with a difference"): the words for a bank/books difference that blocks the sign-off, or '' when the month agrees. The api's own figure as carried
+ * (brs.difference_minor), never recomputed; the server refuses the same thing (409 BANK_SIGNOFF_DIFFERENCE).
+ */
+function bankStoreDifferenceWords() {
+  const worked = bankStoreState.view && bankStoreState.view.brs,
+    gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
+  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
+}
+/** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
+const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');
 /** the Sign off button's disabled attribute: why it cannot be pressed yet, or '' */
-function bankStoreSignDisabled(notReady) {
+function bankStoreSignDisabled(notReady, signed) {
   if (notReady) return ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"';
+  const gap = bankStoreDifferenceWords();
+  if (gap) return ' disabled aria-disabled="true" title="' + bksE(gap) + '"';
+  if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }
@@ -323,10 +352,11 @@ function bankStoreSignButton() {
   return (
     bankStoreSignedLine(signed) +
     '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    bankStoreSignDisabled(notReady) +
+    bankStoreSignDisabled(notReady, signed) +
     ' onclick="bankStoreSignOff(this)">' +
-    bksE(tx(signed ? 'Sign off again' : 'Sign off this reconciliation')) +
-    '</button>'
+    bksE(tx(signed ? (bankStoreSignedStale() ? 'Sign off again — the books changed since' : 'Sign off again') : 'Sign off this reconciliation')) +
+    '</button>' +
+    (bankStoreDifferenceWords() && !notReady ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
   );
 }
 /** the whole panel: the line, the signed list, the exceptions */

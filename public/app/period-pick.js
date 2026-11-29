@@ -96,7 +96,7 @@
   }
   /** AT-03 / FW-25: the tax return's own periods (the server's table: a BAS quarter, a VAT period) as the control's first lines, newest first; a period that has not begun is not offered. Same control, same value shape (c:from|to). */
   function quartersOf(quarters) {
-    var today = new Date().toISOString().slice(0, 10);
+    var today = root.CBShopTime && root.CBShopTime.today ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: the shop clock is not loaded */
     return (quarters || []).filter(function (q) { return q && q.start && q.end && String(q.start).slice(0, 10) <= today; }).slice().reverse().map(function (q) {
       return { value: 'c:' + String(q.start).slice(0, 10) + '|' + String(q.end).slice(0, 10), label: String(q.label || q.period) };
     });

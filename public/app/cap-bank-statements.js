@@ -32,10 +32,8 @@ function bkstMonth(month) {
 /** the bank ledgers the page lists (bkbBanks: the ONE list), each { code, name } */
 const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), name: item.name }));
 /** the account of a row of the answer, as the page names it: its name and the owner's label (..1234) */
-/* RW1-13: the label is added only when it says something the name does not ("Business bank account" + "Business account" read as one account twice) */
-const bkstWords = (text) => String(text || '').toLowerCase().split(/[^a-z0-9À-￿]+/).filter(Boolean);
-const bkstLabelAdds = (name, label) => { const have = bkstWords(name); return bkstWords(label).some((word) => have.indexOf(word) < 0); };
-const bkstAccountName = (account) => { const name = account.name || tx('Bank account'); return name + (account.label && bkstLabelAdds(name, account.label) ? ' ' + account.label : ''); };
+/* R6-10: the account's name is the ACCOUNT record's own name field; a statement file's label is the file's (the api refuses a period there, LABEL_IS_PERIOD) and never names the account */
+const bkstAccountName = (account) => account.name || tx('Bank account');
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
 
 /* ── the box ── */

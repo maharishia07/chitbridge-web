@@ -241,7 +241,7 @@
       '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
     if ($('bd_back')) $('bd_back').onclick = back;
     wireSource(ctx, entry, function () { openEntry(ctx, entry, currency, back); });
-    var rows = (entry.lines || []).map(function (line, n) { return Object.assign({ _n: n, account: line.code + ' ' + line.name, party: line.party_name || '' }, line); });
+    var rows = (entry.lines || []).map(function (line, n) { return Object.assign({ _n: n, account: line.code + ' ' + line.name + root.CBLineWords.lineWords(line).rate, party: root.CBLineWords.lineWords(line).party }, line); }); /* R6 P2-13: the owner's reading of a line, one function */
     var cols = [['account', 'Account'], ['party', 'Party'], ['dr_minor', 'Debit', MONEY], ['cr_minor', 'Credit', MONEY]];
     ctx.mountList($('bd_list'), {
       key: 'books-grant-entry',
