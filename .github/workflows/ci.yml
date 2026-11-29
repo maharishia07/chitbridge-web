@@ -151,6 +151,7 @@ jobs:
           node e2e/bank-cost-blind.test.cjs
           node e2e/bank-engine199.test.cjs
           node e2e/bank-lock.test.cjs
+          node e2e/bankr7-asat.test.cjs
           node e2e/outside-state.test.cjs
           node e2e/network-browse-failed.test.cjs
           node e2e/cap-network-theme.test.cjs
