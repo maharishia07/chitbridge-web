@@ -276,8 +276,6 @@ function crmDueCell(p) {
         (p.oldest_due ? ' ' + esc(bkDate(p.oldest_due)) : '') +
         '</span>'
       : '';
-  /* Q3: no terms = no due date = never "late" (the books' own rule, dues.no_terms); say so instead */
-  if (!late && p.no_terms && b) late = ' <span class="sub" data-testid="party-due-noterms-' + esc(p.party_id) + '">· ' + esc(tx('no terms set')) + '</span>';
   var tid = ' data-testid="party-due-' + esc(p.party_id) + '"',
     oldest = p.oldest_due ? ' · ' + tx('oldest due') + ' ' + bkDate(p.oldest_due) : '';
   if (!b) return crmNothingDueCell(p, tid);
@@ -397,7 +395,6 @@ function crmPartyFrom(p) {
   if (q.balance_minor === undefined) {
     q.balance_minor = d ? d.balance_minor : null;
     q.oldest_due = d ? d.oldest_due : null;
-    q.no_terms = !!(d && d.no_terms);
   }
   if (q.segment === undefined) q.segment = c ? c.segment : null;
   if (q.groups === undefined) q.groups = c && Array.isArray(c.groups) ? c.groups : [];
