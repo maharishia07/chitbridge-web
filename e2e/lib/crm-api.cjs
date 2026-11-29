@@ -34,7 +34,7 @@ function party(p, rec) {
   };
   if (roles.customer) o.customer = { list_id: cu.list_id || 'cl-' + (++LISTSEQ), segment: p.segment || 'new', segment_override: cu.segment_override || null, txn_count: p.txn_count || 0, last_txn_at: p.last_at || null, groups: p.groups || [], customer_type: 'entity', added_via: cu.added_via || 'counter' };
   if (roles.supplier) o.supplier = { list_id: su.list_id || 'sl-' + (++LISTSEQ), category: su.category || null, preferred: !!su.preferred, supply_kind: su.supply_kind || null, notes: su.notes || null, added_via: su.added_via || 'counter' };
-  o.legal_name = p.legal_name || null; o.nickname = p.nickname || null; o.state_code = p.state_code || null; o.tax_ids = p.tax_ids || []; o.possible_duplicates = p.possible_duplicates || [];
+  o.legal_name = p.legal_name || null; o.nickname = p.nickname || null; o.state_code = p.state_code || null; o.tax_ids = p.tax_ids || [];
   o.terms = {};
   if (roles.customer) o.terms.customer = { credit_days: cu.credit_days == null ? null : cu.credit_days, credit_limit_minor: cu.credit_limit_minor == null ? null : cu.credit_limit_minor };
   if (roles.supplier) o.terms.supplier = { credit_days: su.credit_days == null ? null : su.credit_days, credit_limit_minor: su.credit_limit_minor == null ? null : su.credit_limit_minor };
@@ -54,7 +54,7 @@ function list(rows, opt) {
     if (p.merged_into) return;                       /* the API never sends a party that was merged away */
     const k = p.party_id;
     if (!o.careless && by.has(k)) { const a = by.get(k); const r = rolesOf(p.roles); a.roles.customer = a.roles.customer || r.customer; a.roles.supplier = a.roles.supplier || r.supplier; return; }
-    const a = party(p, o.records && o.records[p.party_id]); if (p.unbilled) a.unbilled = p.unbilled; by.set(k, a); out.push(a);
+    const a = party(p, o.records && o.records[p.party_id]); a.possible_duplicates = p.possible_duplicates || []; if (p.unbilled) a.unbilled = p.unbilled; by.set(k, a); out.push(a);
   });
   /* a party's sides follow its merged roles: re-derive the nested sides for a both-roles party */
   out.forEach((a) => {
