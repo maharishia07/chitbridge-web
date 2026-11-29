@@ -34,7 +34,7 @@ function party(p, rec) {
   };
   if (roles.customer) o.customer = { list_id: cu.list_id || 'cl-' + (++LISTSEQ), segment: p.segment || 'new', segment_override: cu.segment_override || null, txn_count: p.txn_count || 0, last_txn_at: p.last_at || null, groups: p.groups || [], customer_type: 'entity', added_via: cu.added_via || 'counter' };
   if (roles.supplier) o.supplier = { list_id: su.list_id || 'sl-' + (++LISTSEQ), category: su.category || null, preferred: !!su.preferred, supply_kind: su.supply_kind || null, notes: su.notes || null, added_via: su.added_via || 'counter' };
-  o.legal_name = p.legal_name || null; o.nickname = p.nickname || null; o.state_code = p.state_code || null; o.tax_ids = p.tax_ids || [];
+  o.legal_name = p.legal_name || null; o.nickname = p.nickname || null; o.state_code = p.state_code || null; o.tax_ids = p.tax_ids || []; o.possible_duplicates = p.possible_duplicates || [];
   o.terms = {};
   if (roles.customer) o.terms.customer = { credit_days: cu.credit_days == null ? null : cu.credit_days, credit_limit_minor: cu.credit_limit_minor == null ? null : cu.credit_limit_minor };
   if (roles.supplier) o.terms.supplier = { credit_days: su.credit_days == null ? null : su.credit_days, credit_limit_minor: su.credit_limit_minor == null ? null : su.credit_limit_minor };
