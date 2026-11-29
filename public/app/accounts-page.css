@@ -151,7 +151,7 @@ body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom
 /* How we are doing: the headline and tiles keep their height, the pictures take the rest and scroll inside - the page itself never does */
 .content>#bk_body:has(.ov-pics){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #bk_body .ov,#bk_body #ov_main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-#bk_body .ov-pics{flex:1 1 auto;min-height:150px;overflow:auto;align-content:start;grid-auto-rows:max-content}
+#bk_body .ov-pics{flex:1 1 auto;min-height:150px;overflow:auto;align-content:start;grid-auto-rows:max-content;padding-bottom:16px;scroll-padding-bottom:16px}/* FABLE-1130-15: the last card's Show the figures is never flush with the panel edge */
 #bk_body .ov-tiles,#bk_body .ov-head{flex:0 0 auto}
 @media(max-width:620px){#bk_body .ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}#bk_body .ov-tile{padding:4px 8px}#bk_body .ov-head{margin:2px 0 6px;font-size:var(--fs-2)}}.bk-scroll thead th{position:sticky;top:0;z-index:1;background:var(--surface)}.bk-scroll tfoot td{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line-3);box-shadow:0 -7px 7px -7px var(--shadow-edge,rgba(0,0,0,.35))}.bk-scroll thead th{box-shadow:0 7px 7px -7px var(--shadow-edge,rgba(0,0,0,.35))}
 
