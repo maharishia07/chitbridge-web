@@ -691,25 +691,26 @@ function bankPaint() {
 
 /** the words of the band, ONE truth: the statement's figure and the books' figure (both carried: the engine's BRS reads them), the gap between them and what it is made of, and what nobody explained.
  *  Nothing is worked out twice: the gap is the two carried figures set side by side (as the Add sheet does), the unexplained is the BRS's own difference. */
-function bankFigures() {
-  const worked = BKB.brs;
+function bankFigures(withCurrency) {
+  const worked = BKB.brs,
+    figureWords = withCurrency ? (minor) => bkMoney(minor, String(bkCur() || '').toUpperCase() || undefined) : bkbFig; /* P2-10: the month page's strip names the currency; the tables below keep the figure alone under their headed currency */
   if (!worked || !worked.ok) return null;
-  const plain = (minor) => (minor < 0 ? bkbFig(-minor) + ' ' + tx('overdrawn') : bkbFig(minor)),
+  const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.bank_balance_minor - worked.book_balance_minor,
     notIn = bkbCount('books'),
     notBank = bkbCount('bank');
   return {
     statement: plain(worked.bank_balance_minor),
     books: plain(worked.book_balance_minor),
-    gap: bkbFig(Math.abs(difference)),
-    dir: CBBankBand.differenceWords(difference, bkbFig(Math.abs(difference))) /* which side shows more: the two carried figures, set side by side, ONE helper with the demo */,
+    gap: figureWords(Math.abs(difference)),
+    dir: CBBankBand.differenceWords(difference, figureWords(Math.abs(difference))) /* which side shows more: the two carried figures, set side by side, ONE helper with the demo */,
     parts: [
       notIn ? txn('{count} line not yet in your books', '{count} lines not yet in your books', notIn) : '',
       notBank ? txn('{count} line not yet on the statement', '{count} lines not yet on the statement', notBank) : ''
     ]
       .filter(Boolean)
       .join(' · '),
-    unexplained: bkbFig(Math.abs(worked.difference_minor)),
+    unexplained: figureWords(Math.abs(worked.difference_minor)),
     nil: difference === 0 && worked.difference_minor === 0
   };
 }

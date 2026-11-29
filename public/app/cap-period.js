@@ -467,7 +467,7 @@ async function peGstView(body) {
   try {
     const recalled = peRetRecall();
     PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }); /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
-    if (!PE_RET.q.period) PE_RET.q.on = await peBusyDay(); /* open on the quarter that has entries, as the Day book does */
+    /* P2-4: no day is sent - the server's ONE default opens on the earliest period that needs action (overdue or unlodged), never on the part quarter in progress */
     ret = await peReturnLoad();
     if (ret && ret.needs === 'stagger' && (recalled.stagger || recalled.emirate)) ret = await peSetupKeep(ret, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
   } catch (e) {
@@ -749,20 +749,6 @@ function peRetRecall() {
   }
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
-/** the last day of the latest month WITH entries (the Day book's rule: GET /periods rows carry start_date, end_date, entries); '' when none, so the server's own default stands */
-async function peBusyDay() {
-  try {
-    const busy = ((await api('booksPeriods')) || {}).periods || [];
-    const last = busy
-      .filter((item) => Number(item.entries) > 0 && Number(item.period) >= 1 && item.end_date)
-      .map((item) => String(item.end_date).slice(0, 10))
-      .sort()
-      .pop();
-    return last ? [last, new Date().toISOString().slice(0, 10)].sort()[0] : ''; /* ACC-411: a month that has begun is asked at today (the server ignores a day still to come) */
-  } catch (failure) {
-    return bkQuiet('busy-day', failure, '');
-  }
-}
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
@@ -925,7 +911,7 @@ function peReturnPaint(r) {
     '</div>' +
     peReturnClaimBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
-    esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) +
+    esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
     '</div>' +
     '</div><div id="pr_list" data-testid="pr-list"></div>';
   if ((r.notes || []).length)
@@ -980,6 +966,7 @@ function peReturnClaimMark(r, b) {
 const PE_RET_STATE = { set_off: 'closed', months_locked: 'closed', year_closed: 'closed with the year', declared_lodged: 'lodged, as you said' };
 /** YE-F-06: the ONE stage word of a return — the server's `stage` (declared_lodged · overdue · closed · prepared), else derived from the period's state for an older api: the note under the total and the copied figures say the same thing */
 function peReturnStage(r) {
+  if (r.stage && r.stage.code === 'part') return { word: txf('So far, to {day}', { day: bkDate(r.stage.to) }), lodge: false }; /* P2-4: figures up to today, not a return to lodge */
   if (r.stage && r.stage.words) return { word: tx(r.stage.words), lodge: r.stage.code !== 'declared_lodged' }; /* the server's one stage word (api: GET /returns stage) */
   const cur = (r.periods || []).find((item) => r.period && item.period === r.period.period);
   if (cur && cur.state === 'declared_lodged') {
