@@ -275,11 +275,8 @@ function crmDueCell(p) {
         esc(tx(p.oldest_due ? 'late since' : 'late')) +
         (p.oldest_due ? ' ' + esc(bkDate(p.oldest_due)) : '') +
         '</span>'
-      : '';
-  /* Q3: no terms = no due date = never "late" (the books' own rule, dues.no_terms); say so instead */
-  if (!late && p.no_terms && b) late = ' <span class="sub" data-testid="party-due-noterms-' + esc(p.party_id) + '">· ' + esc(tx('no terms set')) + '</span>';
-  var tid = ' data-testid="party-due-' + esc(p.party_id) + '"',
-    oldest = p.oldest_due ? ' · ' + tx('oldest due') + ' ' + bkDate(p.oldest_due) : '';
+      : p.no_terms && b ? ' <span class="sub" data-testid="party-due-noterms-' + esc(p.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : ''; /* Q3: no terms = never late */
+  var tid = ' data-testid="party-due-' + esc(p.party_id) + '"', oldest = p.oldest_due ? ' · ' + tx('oldest due') + ' ' + bkDate(p.oldest_due) : '';
   if (!b) return crmNothingDueCell(p, tid);
   return b > 0
     ? '<span class="due get"' +
@@ -390,14 +387,13 @@ function crmTermsCell(p) {
 function crmPartyFrom(p) {
   if (!p || (p.dues === undefined && !p.may_trade && !p.customer && !p.supplier)) return p;
   var q = Object.assign({}, p),
-    c = p.customer || null,
+    c = p.customer,
     d = p.dues;
   q.roles = crmRolesList(p.roles);
   q.email = crmRealEmail(p.email) || null;
   if (q.balance_minor === undefined) {
     q.balance_minor = d ? d.balance_minor : null;
-    q.oldest_due = d ? d.oldest_due : null;
-    q.no_terms = !!(d && d.no_terms);
+    q.oldest_due = d ? d.oldest_due : null; q.no_terms = !!(d && d.no_terms);
   }
   if (q.segment === undefined) q.segment = c ? c.segment : null;
   if (q.groups === undefined) q.groups = c && Array.isArray(c.groups) ? c.groups : [];
