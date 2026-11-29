@@ -2193,9 +2193,8 @@ function bkDvGroupSummary(entries, c) {
 function bkBankLineHTML(e) {
   var bankLine = e && e.bank_line;
   if (!bankLine) return '';
-  var lineNo = bankLine.place != null ? bankLine.place : bankLine.line_no;
-  var words = esc(txf('From bank line {n}', { n: lineNo }));
-  var month = String((e.posting_date || e.date || '')).slice(0, 7);
+  var words = esc(CBBooksActing.bankLineWords(bankLine, bkDate)); /* the ONE wording, shared with the practice door's entry panel */
+  var month = String(bankLine.date || e.posting_date || e.date || '').slice(0, 7); /* the line's own month when the api read its date */
   var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
   var when = '';
   if (e.recorded_at) {
