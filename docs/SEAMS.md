@@ -19,7 +19,7 @@ of file each thing is; this says what already does the job.
 | 145 | `item` | `bank-band.js` |  |
 | 136 | `money` | `bill-privacy.js` | the api's line money: |
 | 124 | `list` | `cap-flag.js` |  |
-| 118 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
+| 117 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 116 | `entry` | `books-store.js` |  |
 | 115 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 106 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
@@ -76,12 +76,12 @@ of file each thing is; this says what already does the job.
 | 58 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 57 | `sheet` | `cap-employees.js` |  |
 | 56 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
+| 55 | `status` | `books-backfill.js` | read: |
+| 55 | `statement` | `books-practice.js` | the one statement a client's books answer ($1 the client, $2 today). |
 | 54 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
-| 54 | `status` | `books-backfill.js` | read: |
-| 54 | `statement` | `books-practice.js` | the one statement a client's books answer ($1 the client, $2 today). |
 | 53 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
-| 52 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
+| 53 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 52 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 52 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 51 | `open` | `cap-attention.js` | a count pressed: |
