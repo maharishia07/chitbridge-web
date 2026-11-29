@@ -15,7 +15,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 /* ---- the owner's screen, driven for each seat ---- */
 const cap = read('public/app/cap-period.js'), stock = read('public/app/cap-period-stock.js');
 const grab = (src, name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(src); assert.ok(m, name + ' not found'); return m[0]; };
-const code = ['const peRetKey = () => "cb_ret_shop";', grab(cap, 'peRetRemember'), grab(cap, 'peRetRecall'), grab(cap, 'peBusyDay'), grab(cap, 'peReturnLoad'), grab(cap, 'peOverdueFirst'), grab(stock, 'peSetupKeep'), grab(cap, 'peGstView')].join('\n');
+const code = ['const peRetKey = () => "cb_ret_shop";', grab(cap, 'peRetRemember'), grab(cap, 'peRetRecall'), grab(cap, 'peReturnLoad'), grab(stock, 'peSetupKeep'), grab(cap, 'peGstView')].join('\n');
 const ANSWERS = {
   AU: { form: 'BAS', short: 'BAS', net_minor: 365850, boxes: [{ code: 'G1', amount_minor: 1000000 }, { code: '1A', tax_minor: 90909 }] },
   AE: { form: 'VAT201', short: 'VAT return', net_minor: -1500, boxes: [{ code: '14', tax_minor: -1500 }] },
