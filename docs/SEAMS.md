@@ -56,9 +56,9 @@ of file each thing is; this says what already does the job.
 | 70 | `shape` | `books-practice.js` | a client's practice row: |
 | 70 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 70 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
+| 69 | `verdict` | `books-advice-in.js` | the verdict for a received advice: |
 | 69 | `view` | `books-payables.js` | group: |
 | 68 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
-| 68 | `verdict` | `books-advice-in.js` | the verdict for a received advice: |
 | 68 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 67 | `body` | `books-acting.js` | a write's body: |
 | 67 | `named` | `bank-rec-log.js` | W15-71: |
@@ -206,6 +206,6 @@ of file each thing is; this says what already does the job.
 | 23 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 23 | `account` | `cap-settings.js` |  |
 | 23 | `said` | `cap-shop.js` |  |
+| 23 | `terms` | `books-store-parties.js` | the party's credit terms, from whichever list holds them (a customer's for a sale, a supplier's for a purchase |
 | 23 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
 | 23 | `fallback` | `locale.browser.js` | XC-1119 (Athi 19 Nov): |
-| 23 | `report` | `raida.js` | register at the one moment it must not. |
