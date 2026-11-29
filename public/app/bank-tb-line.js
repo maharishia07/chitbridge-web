@@ -22,7 +22,7 @@
     var unsigned = unsignedWords(line, translate);
     if (unsigned) return unsigned;
     var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(line.period_to) }) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
-    if (line.state === 'earlier') return sign + ' · ' + translate('no difference shown for this date');
+    if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(line.period_to) }) + ' · ' + fill('Statement at {d}', { d: options.day(line.period_to) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
@@ -36,7 +36,7 @@
     var many = lines.length > 1;
     return '<div class="pe-note bv-bankline" data-cbsid="' + esc(options.codes.note) + '" data-testid="bv-tb-bank">' + lines.map(function (line) {
       var id = esc(options.ids + String(line.account_id)), act = '';
-      if (line.state === 'earlier') act = '<button type="button" class="act quiet" id="' + id + '_at" data-cbsid="' + esc(options.codes.at) + '" data-testid="bv-tb-bank-at-' + esc(line.account_id) + '" data-day="' + esc(line.period_to) + '">' + esc(options.txf('Trial balance at {d}', { d: options.day(line.period_to) })) + '</button>';
+      if (line.state === 'earlier') act = '<button type="button" class="act quiet" id="' + id + '_at" data-cbsid="' + esc(options.codes.at) + '" data-testid="bv-tb-bank-at-' + esc(line.account_id) + '" data-day="' + esc(line.period_to) + '">' + esc(options.txf('See the trial balance at {d}', { d: options.day(line.period_to) })) + '</button>';
       else if (line.state !== 'not_shared') act = '<button type="button" class="act quiet" id="' + id + '_open" data-cbsid="' + esc(options.codes.open) + '" data-testid="bv-tb-bank-open-' + esc(line.account_id) + '" data-account="' + esc(line.account_id) + '">' + esc(options.tx('Open Bank')) + '</button>';
       return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + (many ? '<b>' + esc(line.name || line.code) + '</b> · ' : '') + esc(wordsOf(line, options)) + ' ' + act + '</div>';
     }).join('') + '</div>';
