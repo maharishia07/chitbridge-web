@@ -682,13 +682,9 @@ function bkShortRef(r) {
 }
 var BK_SRC_WORD = { bill: 'Bill', purchase: 'Bill', receipt: 'Receipt', payment: 'Payment', credit_note: 'Credit note', expense: 'Expense', income: 'Income' };
 /** the person who serviced it IS the shop itself (an owner, not a counter hand) — the shop's own name, as the session knows it */
-/** the shop's own name as this session knows it ('' when none) */
-function bkShopName() {
-  if (typeof SESSION === 'undefined') return '';
-  return SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '') || '';
-}
 function bkIsShopName(n) {
-  var shop = bkShopName();
+  if (typeof SESSION === 'undefined') return false;
+  var shop = SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '');
   return !!shop && String(n || '').trim() === String(shop).trim();
 }
 /** the bill's number as a link that opens the chit sheet, with its time — "Bill C2/26-27/0002 12:30" (the word is the caller's) */
@@ -766,7 +762,7 @@ function bkTime(ts) {
 }
 /** the small line under a Day book entry: an adviser's "Posted by Pat Lee, Bayside Bookkeeping" (the api's posted_by), else the shop's own person who made it "Made by Ravi" (the api's made_by, the entry's created_by named; a bill the counter rang already says who rang it) */
 function bkPostedByHTML(e) {
-  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, bkShopName()) : ''; /* R8-06: the ONE sentence, shared with the practice door (CBBooksActing.madeByWords) */
+  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '')) : ''; /* R8-06: the ONE sentence, shared with the practice door (CBBooksActing.madeByWords) */
   return words ? '<div class="sub" data-testid="db-posted-by">' + esc(words) + '</div>' : '';
 }
 /**
@@ -4518,11 +4514,6 @@ function bkDrillLink(code, name, tid, from, to, tab, label, members) {
     '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false"' + (members && members.length > 1 ? ' data-members="' + esc(JSON.stringify(members.map(function (m) { return { code: m.code, name: m.name }; }))) + '"' : '') /* NOPR9 R5#7a: a netted line (GST collected less GST paid) opens EVERY ledger that makes it up */ + ' data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
     escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + (members && members.length > 1 ? '' : '<span class="bk-code">' + esc(code) + ' · </span>') /* FABLE-1130-13: a netted line (2200 less 2210) names no single ledger; its members each carry their own code when it opens */ + esc(name) + ' ▸</button>'
   );
-}
-/** R8-10: a ledger line names its entry — the number the Day book and the party ledger show (vouching a line to its voucher); '' when the line carries none */
-function bkDrillEntryNo(line) {
-  var no = line && (line.entry_no || line.ref);
-  return no ? '<span class="mono" data-testid="drill-entry-no">' + esc(no) + '</span> · ' : '';
 }
 /** open or close the entries of one ledger under its row: one read of ten, then the count and "Open all" */
 async function bkDrillToggle(btn, code, from, to, fromTab, label) {
