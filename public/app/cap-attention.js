@@ -16,7 +16,7 @@
     ok: '✓ all evidence in place',
     flag: 'no tax invoice',
     none: 'no file',
-    nodoc: 'no source',
+    nodoc: 'no receipt', /* R7-12: the same name as the Evidence chip (CBEvidence.words.nodoc) */
     query: 'open queries',
     reading: 'Reading…',
     failed: 'The evidence counts could not be read',

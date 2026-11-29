@@ -2186,6 +2186,27 @@ function bkDvGroupSummary(entries, c) {
   });
   return parts.join(' · ');
 }
+/**
+ * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
+ * account's month in Bank (#bank/<account>/<YYYY-MM>, cap-bank-home.js bankHomeRoute); with no account code it is words only. Nothing here is worked out: the api read the source_ref.
+ */
+function bkBankLineHTML(e) {
+  var bankLine = e && e.bank_line;
+  if (!bankLine) return '';
+  var lineNo = bankLine.place != null ? bankLine.place : bankLine.line_no;
+  var words = esc(txf('From bank line {n}', { n: lineNo }));
+  var month = String((e.posting_date || e.date || '')).slice(0, 7);
+  var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
+  var when = '';
+  if (e.recorded_at) {
+    try {
+      when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
+    } catch (failure) {
+      bkQuiet('bank-line-recorded', failure);
+    }
+  }
+  return '<div class="sub" data-testid="db-bank-from">' + link + when + '</div>';
+}
 /** the Day book's Bill cell: a walk-in day's count link, else the bill it came from, else what the entry says (the dash when it says nothing) */
 function bkDvBillCell(e, dash) {
   var s = e.source || {},
@@ -2194,8 +2215,8 @@ function bkDvBillCell(e, dash) {
     return (
       esc(tx('Walk-in day')) + (s.count != null ? ' · ' + bkDayBillsLink(s, t) : '')
     ); /* M132: the count opens the bills list, as the statement rows do */
-  if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e);
-  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) || dash;
+  if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e);
+  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e) || dash;
 }
 /** what the Day book says about an entry — one fact a column (Athi, 2026-10-02: date · entry no · kind · party · bill · tender · counter · amount); the unit draws the caret, the header and the widths */
 function bkDvCols(c) {
@@ -2363,19 +2384,19 @@ function bkDvReversed(id, r) {
   return true;
 }
 /** its next level: the gist (the lines merged by ledger), then the Dr/Cr lines — each tax and sales line with its rate, as the line carries it */
-function bkDvGistHTML(e, c) {
+/** R7-12: each ledger of the gist says its side (Dr or Cr), the same words the day's header and the entry's lines use; ONE reader for the page (escaped) and the CSV (plain) */
+function bkDvGistWords(e, c, safe) {
   return bkDvGist(e)
     .map(function (x) {
-      return esc(x.name) + ' ' + esc(bkMoney(x.amt, c));
+      return safe(x.name) + ' ' + safe(bkMoney(x.amt, c)) + ' ' + safe(tx(x.cr > 0 ? 'Cr' : 'Dr'));
     })
     .join(' · ');
 }
+function bkDvGistHTML(e, c) {
+  return bkDvGistWords(e, c, esc);
+}
 function bkDvGistText(e, c) {
-  return bkDvGist(e)
-    .map(function (x) {
-      return x.name + ' ' + bkMoney(x.amt, c);
-    })
-    .join(' · ');
+  return bkDvGistWords(e, c, String);
 }
 /* the Details cell of one day-book entry: kind, party, the entry's lines with their rate */
 function bkDvNext(e, c, lines, noParty, mine) {
@@ -4684,10 +4705,10 @@ function bkCarriedWords(carried, currency) {
   return words + ' · ' + bkDrCr(-Number(carried.retained_minor || 0), currency);
 }
 /** a ledger's name as a button that opens its entries BELOW the line (the server's page of ten), "Open all" going on to the Ledgers page and Back returning here; every line of every statement, one pattern */
-function bkDrillLink(code, name, tid, from, to, tab, label) {
+function bkDrillLink(code, name, tid, from, to, tab, label, members) {
   if (!code) return esc(name);
   return (
-    '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false" data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
+    '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false"' + (members && members.length > 1 ? ' data-members="' + esc(JSON.stringify(members.map(function (m) { return { code: m.code, name: m.name }; }))) + '"' : '') /* NOPR9 R5#7a: a netted line (GST collected less GST paid) opens EVERY ledger that makes it up */ + ' data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
     escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + '<span class="bk-code">' + esc(code) + ' · </span>' + esc(name) + ' ▸</button>'
   );
 }
@@ -4709,13 +4730,32 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
   tr.appendChild(td);
   row.parentNode.insertBefore(tr, row.nextSibling);
   try {
-    var ledgerReply = await api('booksLedger', { params: { account: code }, query: { from: from, to: to, limit: 10, order: 'desc' } });
+    var members = bkDrillMembers(btn, code);
+    var replies = await Promise.all(members.map(function (m) { return api('booksLedger', { params: { account: m.code }, query: { from: from, to: to, limit: 10, order: 'desc' } }).catch(function (failure) { return { failed: bkErr(failure) }; }); /* one member's failed read never blanks the other */ }));
+    td.innerHTML = members.map(function (m, at) { return bkDrillBody(m.code, replies[at], from, to, fromTab, label, members.length > 1 ? m : null); }).join('');
+  } catch (failure) {
+    td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
+  }
+}
+/** NOPR9 R5#7a: the ledgers a drill opens: the line's own, or (a netted line) each ledger that makes it up, the server's own net_of pair; one ledger when the line is one */
+function bkDrillMembers(btn, code) {
+  try {
+    var named = JSON.parse(btn.getAttribute('data-members') || 'null');
+    if (Array.isArray(named) && named.length > 1) return named;
+  } catch (failure) { if (window.cbQuiet) window.cbQuiet('drill:members', failure); /* a damaged attribute: the line's own ledger is read */ }
+  return [{ code: code }];
+}
+/** one ledger's entries under a line: its carried opening words, its newest ten, "Open all"; a member of a netted line also says its own balance, so the members read against the line */
+function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
+  if (ledgerReply.failed) return '<div class="pe-bad" data-testid="drill-failed-' + esc(code) + '">' + esc(code) + ' · ' + ledgerReply.failed + '</div>';
+  {
     var currency = ledgerReply.currency,
       lines = ledgerReply.lines || [],
       total = ledgerReply.total != null ? ledgerReply.total : lines.length,
       carriedWords = bkCarriedWords(ledgerReply.carried, currency);
-    td.innerHTML =
+    return (
       '<div style="padding:4px 0 8px 16px;font-size:var(--fs-1)" data-testid="drill-' + esc(code) + '">' +
+      (member ? '<div data-testid="drill-member-' + esc(code) + '"><b>' + esc(code + ' · ' + (member.name || ledgerReply.account && ledgerReply.account.name || '')) + '</b> · ' + esc(tx('balance')) + ' ' + esc(bkDrCr(ledgerReply.closing_minor, currency)) + '</div>' : '') +
       (carriedWords ? '<div data-testid="drill-carried-' + esc(code) + '">' + esc(carriedWords) + '</div>' : '') +
       (lines.length
         ? lines
@@ -4729,9 +4769,8 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
         : '<span style="color:var(--grey)">' + esc(tx('No entries in this period')) + '</span>') +
       (total > 0 ? '<div style="margin-top:4px"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-all-' + esc(code) + '" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
         esc(txn('Open the {count} entry ▸', 'Open all {count} entries ▸', total, { count: total })) + '</button></div>' : '') +
-      '</div>';
-  } catch (failure) {
-    td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
+      '</div>'
+    );
   }
 }
 /** the ledger's entries for a period, with Back returning to the statement it came from */
@@ -5033,7 +5072,7 @@ function bkBsSide(title, items, heads, c, total, totalWas, tid, asOf, fyFrom, ch
     mine.forEach(function (x) {
       var pair = x.net_of && x.net_of.length === 2 ? x.net_of : null;
       var note = pair ? '<span class="bk-note" data-testid="st-netof" title="' + esc(tx('Net of') + ' ' + pair[0].name + ' ' + pair[0].code + ' ' + tx('less') + ' ' + pair[1].name + ' ' + pair[1].code) + '">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
-      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet')) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
+      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
     });
     if (!same) out += bkStRow('bk-sub', esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
   });
@@ -5096,7 +5135,7 @@ async function bkBS(body) {
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
-      bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: '', wide: true }, { v: '' }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
+      bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
       '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : ''); /* the note sits UNDER the table */
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');

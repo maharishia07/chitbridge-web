@@ -574,7 +574,7 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
     const sumOf = (e, f) => e.lines.reduce((a, l) => a + (l[f] || 0), 0);
     const gstRe = /^22(0\d|1[0-2])$/;
     const gistExpect = (e) => { const m = {}; e.lines.forEach((l) => { const k = gstRe.test(l.code) ? 'GST' : l.name; m[k] = (m[k] || 0) + (l.dr_minor || 0) + (l.cr_minor || 0); }); return m; };
-    const gistShown = async (e) => { const t = (await headOf('db-gist-' + e.entry_no)); const m = {}; t.split(' · ').forEach((part) => { const i = part.lastIndexOf(' '); m[part.slice(0, i)] = cents(part.slice(i)); }); return m; };
+    const gistShown = async (e) => { const t = (await headOf('db-gist-' + e.entry_no)); const m = {}; t.split(' · ').forEach((raw) => { const part = raw.replace(/ (Dr|Cr)$/, ''); const i = part.lastIndexOf(' '); m[part.slice(0, i)] = cents(part.slice(i)); }); return m; };
     const isoMon = (d) => { const t = new Date(d + 'T00:00:00Z'); return new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); };
     const uniq = (a) => a.filter((x, i) => a.indexOf(x) === i);
     const shownNos = () => p.$$eval('#bk_dvlist .lrow[data-no]', (els) => els.map((x) => x.getAttribute('data-no')));
@@ -603,7 +603,7 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
     await p.click(NO(ents[0]) + ' .bkdv-dt');
     const g1 = await headOf('db-gist-' + ents[0].entry_no);
     await p.click(NO(ents[0]) + ' .bkdv-dt');
-    ok(/^Sales \S*2,542\.38 · GST \S*457\.62 · Debtors \S*3,000\.00$/.test(g1), 'views: the rate-wise GST lines read as ONE GST figure, credit side first ("' + g1 + '")');
+    ok(/^Sales \S*2,542.38 Cr · GST \S*457.62 Cr · Debtors \S*3,000.00 Dr$/.test(g1), 'views: the rate-wise GST lines read as ONE GST figure, credit side first ("' + g1 + '")');
     const e0 = ents[0];
     /* expand one → its lines; the others stay shut; tap again → shut */
     await p.click(NO(e0) + ' .bkdv-dt');
