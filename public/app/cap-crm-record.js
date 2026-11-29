@@ -84,7 +84,7 @@ function crmBillFacts(entries, serverBills) {
     if (e.kind === 'bill') {
       if (e.src === 'ledger') ledBills++;
       else chitBills++;
-      if (!lastBill || e.at > lastBill) lastBill = e.at;
+      if (!lastBill || String(e.doc_date || e.at).slice(0, 10) > String(lastBill).slice(0, 10)) lastBill = e.doc_date || e.at; /* the bill's own date, not the day it was recorded (CIR-R8-15) */
     } else if (e.src === 'chit' && e.kind === 'chit' && /order/i.test(e.purpose || '') && !/cancel|reject|declin/i.test((e.state && e.state.word) || '')) crmCountUnbilled(un, e);
   });
   if (serverBills && serverBills.n != null) return { bills: Number(serverBills.n) || 0, lastBill: serverBills.last_at || '', unbilled: un };
