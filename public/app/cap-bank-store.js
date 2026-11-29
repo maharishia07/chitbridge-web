@@ -238,6 +238,12 @@ function bankStoreSignerFull(item) {
   const who = bankStoreSigner(item);
   return who && item && item.by_firm && item.by_firm !== who ? who + ', ' + item.by_firm : who; /* a firm that signs as itself is said once */
 }
+/** R7-14: when a sign-off was made — the day AND the time of day (an audit trail needs both), the server's stamp worded in the shop's zone; the day alone for a record whose stamp carries no time */
+function bankStoreStamp(at) {
+  const text = String(at || ''),
+    time = text.indexOf('T') > 0 && typeof bkTime === 'function' ? bkTime(text) : '';
+  return bkDate(text.slice(0, 10)) + (time ? ' ' + time : '');
+}
 /** the sign-off of THIS statement's period, newest first, or null */
 const bankStoreSignedNow = () => bankStoreState.statements.filter((item) => item.period_to && bankStoreState.view && item.period_to === bankStoreState.view.to)[0] || null;
 /** "Signed off by <name> on <date>", the one sentence the lines view and the statement both print; '' while the period is not signed */
@@ -245,7 +251,7 @@ function bankStoreSignedWords() {
   const item = bankStoreSignedNow();
   if (!item) return '';
   const who = bankStoreSignerFull(item),
-    date = bkDate(String(item.at || '').slice(0, 10));
+    date = bankStoreStamp(item.at);
   const said = who && item.by_firm ? txf('Reconciled by {who} on {date}', { who, date }) /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
     : who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
   return said + bankStoreOpenWords(item);
@@ -273,7 +279,7 @@ function bankStoreSigned() {
       .map((item) =>
         bksRow(
           'bank-signed-row',
-          bkDate(String(item.at || '').slice(0, 10)) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
+          bankStoreStamp(item.at) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
           bankStoreBalancesWords(item) + (item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency))
         )
       )
