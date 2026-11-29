@@ -1169,6 +1169,7 @@
     'Your practice': 'مكتبك',
     'checked': 'تمت المراجعة',
     'clients': 'عملاء',
+    'client': 'عميل',
     'due': 'مستحق',
     'gap': 'فجوة',
     'locked': 'مقفل',

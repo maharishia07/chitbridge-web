@@ -1015,6 +1015,7 @@
     'Your practice': 'Votre cabinet',
     'checked': 'vérifié',
     'clients': 'clients',
+    'client': 'client',
     'due': 'dû',
     'gap': 'écart',
     'locked': 'verrouillé',
