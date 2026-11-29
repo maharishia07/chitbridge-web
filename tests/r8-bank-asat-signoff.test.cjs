@@ -47,14 +47,28 @@ async function runTake(code, kept) {
   const rowsOf = (record) => { const ctx = { BKB: { rows: [{ id: 'l1', status: 'unmatched', date: '2026-10-31', in: true, amount_minor: 7500, narration: 'CASH DEPOSIT REF 77241' }] }, bkbGroupOf: () => 'need', bkshItemOf: () => null, bankStoreSignedNow: () => record, CBBankLines: { markLookAlikes() {} }, CBBankPreview: {} }; vm.createContext(ctx); vm.runInContext(rowsCode + ';this.run=bkbLineRows;', ctx); return ctx.run(); };
   await t('R8-05: a month signed with an open line keeps it under Needs you (not in no tab)', () => { assert.strictEqual(rowsOf({ open_lines: 1, difference_minor: 7500 })[0].status, 'need'); assert.strictEqual(rowsOf({ open_lines: null })[0].status, 'need'); });
   await t('R8-05: a month signed clean still shows no open line', () => assert.strictEqual(rowsOf({ open_lines: 0 })[0].status, 'signed'));
-  const verdictCode = (() => { const c = rd('cap-bank.js'); return c.slice(c.indexOf('function bkbBrsVerdict'), c.indexOf('/** the page when there is no reconciliation')); })();
+  const verdictCode = (() => { const c = rd('cap-bank.js'), h = rd('cap-bank-home.js'), at = h.indexOf('const bkhLegacyWords'); return h.slice(at, h.indexOf(String.fromCharCode(10), at)) + ';' + c.slice(c.indexOf('function bkbSheetGap'), c.indexOf('/** the page when there is no reconciliation')); })();
   const verdict = (rec, open, fig) => { const ctx = { tx, txf, bkbE: String, bkMoney: (m) => (m / 100).toFixed(2), bankStoreSignedNow: () => rec, bankStoreOpenLines: () => open, bankFigures: () => fig }; vm.createContext(ctx); vm.runInContext(verdictCode + ';this.run=bkbBrsVerdict;', ctx); return ctx.run({ tied: true }); };
-  await t('R8-01: the sheet says 75.00 unexplained like the Bank page and the trial balance, never Nothing is unexplained', () => { const h = verdict({ difference_minor: 7500, open_lines: 1, currency: 'AUD' }, 1, { nil: false }); assert.ok(/75.00 unexplained/.test(h) && !/Nothing is unexplained/.test(h), h); });
+  await t('R8-01: the sheet words the legacy sign-off with #873 legacy words (bkhLegacyWords, from legacy_difference_minor), never Nothing is unexplained', () => { const h = verdict({ difference_minor: 7500, legacy_difference_minor: 7500, open_lines: 1, currency: 'AUD' }, 1, { nil: false }); assert.ok(h.includes('Signed with a difference of 75.00 (before the rule)') && !h.includes('Nothing is unexplained'), h); });
   await t('R8-01: no record gap and no open line: the old tied words stand', () => assert.ok(/Nothing is unexplained/.test(verdict(null, 0, { nil: false }))));
   await t('R8-07: the signed sentence on the sheet says the books changed (21,361.00 now), not only the grid', () => {
     const ctx = mk();
     vm.runInContext("bankStoreState.mode='server'; bankStoreState.view={brs:{ok:true},acct:'1500',to:'2026-10-31'}; bankStoreState.statements=[{period_from:'2026-10-08',period_to:'2026-10-31',at:'2026-11-29',open_lines:1,difference_minor:7500,currency:'AUD'}]; BKST.data.signed_as_at.accounts=[{code:'1500',period_to:'2026-10-31',stale:true,books_now_minor:2136100}]", ctx);
     assert.ok(/the books have changed since: now 21361.00/.test(vm.runInContext('bankStoreSignedWords()', ctx)));
+  });
+
+  await t('bankStoreStaleNow: no account on the page means no stale line is its own', () => {
+    const ctx = mk();
+    vm.runInContext("bankStoreState.view={}; BKST.data.signed_as_at.accounts=[{code:'1500',period_to:'2026-10-31',stale:true,books_now_minor:2136100}]", ctx);
+    assert.strictEqual(vm.runInContext("bankStoreStaleNow({ period_to: '2026-10-31' })", ctx), null);
+    vm.runInContext("bankStoreState.view={ acct: '1500' }", ctx);
+    assert.ok(vm.runInContext("bankStoreStaleNow({ period_to: '2026-10-31' })", ctx));
+  });
+  await t('GUARD: the legacy sign-off is worded in the three files that already own it (TB line, grid, statement list) and the sheet calls bkhLegacyWords: no second place', () => {
+    const dir = path.join(__dirname, '..', 'public', 'app'), owners = ['bank-tb-line.js', 'cap-bank-home.js', 'cap-bank-statements.js'];
+    const words = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && rd(f).includes('(before the rule)'));
+    assert.deepStrictEqual(words.filter((f) => !owners.includes(f)), [], 'a second place words a legacy sign-off: ' + words.join(', '));
+    assert.ok(rd('cap-bank.js').includes('bkhLegacyWords('));
   });
   console.log(String.fromCharCode(10) + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();
