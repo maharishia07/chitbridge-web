@@ -284,7 +284,6 @@ function bkLtMark(s) {
 /* the HTML of the ledger tree: bands, ledgers and parties with their balances */
 function bkLtTreeHTML() {
   var sel = BK.lt.sel,
-    narrow = bkLtNarrow(),
     h = '',
     c = BK.lt.bal && BK.lt.bal.cur,
     widest = 6;
@@ -292,8 +291,7 @@ function bkLtTreeHTML() {
   /* the balance text on the right of one tree row */
   function amt(n) {
     if (n.t === 'band' || n.t === 'grp') return ''; /* no counts on a folder: it said three things at once (W15-105) */
-    /* the open ledger shows no figure here: the title row beside it already does (on a phone's first page there is no title row, so it does) */
-    if (n.id === selId && !narrow) return '<span class="am"></span>';
+    /* FABLE-1130-11: the open ledger keeps its balance in the tree like every other row (it used to go blank on a wide screen, the title row's Closing is another figure: the period's end, not the balance at the date) */
     if (n.t === 'party') {
       var t = n.fig ? bkDrCr(n.fig, BK.duesCur) : '—';
       widest = Math.max(widest, t.length);
