@@ -12,7 +12,7 @@ of file each thing is; this says what already does the job.
 | 224 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 215 | `rows` | `crm.js` | still in them: |
 | 200 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
-| 189 | `words` | `variant.browser.js` |  |
+| 190 | `words` | `variant.browser.js` |  |
 | 166 | `withEntity` | `books-hooks.js` |  |
 | 151 | `answer` | `availability.js` | from March; then nearest. |
 | 148 | `problem` | `problem.js` | problem(req, res, spec) — |
@@ -57,9 +57,9 @@ of file each thing is; this says what already does the job.
 | 70 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 70 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
 | 69 | `view` | `books-payables.js` | group: |
-| 69 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 68 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 68 | `verdict` | `books-advice-in.js` | the verdict for a received advice: |
+| 68 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 67 | `body` | `books-acting.js` | a write's body: |
 | 67 | `named` | `bank-rec-log.js` | W15-71: |
 | 67 | `facts` | `bill-steps.js` | MY state_log — |
@@ -98,8 +98,8 @@ of file each thing is; this says what already does the job.
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 47 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 47 | `mine` | `crm.js` | `opt.removedOk`: |
+| 46 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
-| 45 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 45 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 44 | `load` | `books-grant-view.js` |  |
 | 43 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
