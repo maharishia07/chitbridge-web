@@ -400,11 +400,13 @@ function chromeAddress(viewRow) {
  * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
  */
 const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
+/** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
+const SEAT_TABS_ON = false;
 function seatTabsPaint(active) {
   const acting = window.CBBooksActing && CBBooksActing.current();
   const band = document.getElementById('acting-band');
   let row = document.getElementById('seat_tabs');
-  if (!acting || acting.role === 'owner' || !band) {
+  if (!SEAT_TABS_ON || !acting || acting.role === 'owner' || !band) {
     if (row) row.remove();
     return;
   }

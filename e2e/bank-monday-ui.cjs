@@ -161,7 +161,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(sh.w >= sh.vw * 0.9 && sh.h >= sh.vh * 0.85, tag + ': the Add sheet takes the screen (' + sh.w + 'x' + sh.h + ' of ' + sh.vw + 'x' + sh.vh + ')');
     ok(!sh.sideways, tag + ': the sheet does not scroll sideways');
     ok(!sh.overlap, tag + ': the code chip does not sit over the close cross');
-    ok(/10 lines to add · \d+ ready · \d+ need an answer/.test(sh.strip) && /Difference 1,682\.25/.test(sh.strip) && /Unexplained/.test(sh.strip) && !/Difference now/.test(sh.strip), tag + ': the sheet says the same one truth as the band (' + sh.strip.slice(0, 140) + ')');
+    ok(/10 lines to add · \d+ ready · \d+ need an answer/.test(sh.strip) && /Difference (A\$)?1,682\.25/.test(sh.strip) && /Unexplained/.test(sh.strip) && !/Difference now/.test(sh.strip), tag + ': the sheet says the same one truth as the band (' + sh.strip.slice(0, 140) + ')');
     await p.screenshot({ path: path.join(ASHOTS, 'bank-' + tag + '-sheet.png') });
     /* M5 + l16-bank-rules · the pack's own words say what a line is, ON THE LINE, before it is opened: the transfer (which own account?), the ATO payment (the entry it will make), the card settlement.
        The ATO and card lines used to be "needs you" with the kind buttons (assert 'offers its one-step answers on the line'): the engine now PROPOSES them, so the answer is one tick, not a kind button (expectation changed, not a regression) */
