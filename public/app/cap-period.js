@@ -955,7 +955,7 @@ function peReturnSeeClaim() {
   const P = PE_RET.r && PE_RET.r.period;
   if (!P || typeof BK === 'undefined') return;
   BK.dbp = bkDbPeriod('custom', { from: P.start, to: P.end });
-  BK.dvPreset = { filt: { evidence: 'flag' } }; BK.dvClaim = PE_RET.r.unsupported_input || null; /* R8: the returns netted come with it */
+  BK.dvPreset = { filt: { evidence: 'flag' } };
   if (typeof show === 'function') show('daybook');
 }
 /** the same warning, short, beside the box that counts the input tax (1B) */
