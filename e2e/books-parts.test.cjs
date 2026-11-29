@@ -24,7 +24,7 @@ const PARTS = [
   { file: 'public/app/cap-books-waiting-view.js', parent: 'public/app/cap-books.js' },
   { file: 'public/app/cap-books-party.js', parent: 'public/app/cap-books.js' },
   { file: 'public/app/cap-books-needs.js', parent: 'public/app/cap-books.js' },
-  { file: 'public/app/cap-books-ltree.js', parent: 'public/app/cap-books.js' },
+  { file: 'public/app/cap-books-ltree.js', parent: 'public/app/cap-books.js', noWords: true /* click, key and drag handlers of the Ledgers tree: it types no words (the raw-English check above still runs) */ },
   { file: 'public/app/cap-period-stock.js', parent: 'public/app/cap-period.js' },
   { file: 'public/app/cap-period-accruals.js', parent: 'public/app/cap-period.js' }
 ];
@@ -78,7 +78,7 @@ for (const part of PARTS) {
   check(catches.length - spoken.length <= mainEmpty, 'no empty catch beyond the ones main already had (a moved catch stays; none is added)' + (landed ? ' (counted at the split)' : ''));
   /* the string layer: words go through tx / txf / txn (the locale layer), none is typed raw into a node */
   check(!/(?:textContent|innerText)\s*=\s*'[A-Z][a-z]+ [a-z]+/.test(code), 'no raw English assigned to a node outside the string layer (tx · txf · txn)');
-  check(/\btx[fn]?\(/.test(code) || names.length < 1, 'its words go through tx · txf · txn');
+  check(/\btx[fn]?\(/.test(code) || names.length < 1 || part.noWords === true, 'its words go through tx · txf · txn');
 }
 
 /* the pages that run the parts load them: accounts.html runs every part; crm.html needs the party editor, finance.html the cheques */
