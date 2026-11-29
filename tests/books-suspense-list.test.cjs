@@ -14,7 +14,7 @@ const ANSWER = { currency: 'AUD', count: 2, total_minor: 2000, balance_minor: 20
   { entry_no: 'MJ/4', date: '2026-10-01', line: null, side: 'cr', amount_minor: 1000, cleared_minor: 1000, open_minor: 0, state: 'cleared', days_open: 0 }] };
 let calls = [];
 const node = { id: 'lg_out', parentNode: { insertBefore(el) { this.placed = el; } } };
-const ctx = { esc: (s) => String(s).replace(/</g, '&lt;'), tx: (s) => s, txf: fill, bkMoney: money, shopDay: (d) => d, EP: {}, api: async (name, opts) => { calls.push([name, opts.query.as_at]); return ctx.answer; },
+const ctx = { BK: { lt: { model: [{ ctrl: [], groups: [{ accts: [{ code: '2900', role: 'suspense' }, { code: '1500', role: 'bank' }] }] }] } }, esc: (s) => String(s).replace(/</g, '&lt;'), tx: (s) => s, txf: fill, bkMoney: money, shopDay: (d) => d, EP: {}, api: async (name, opts) => { calls.push([name, opts.query.as_at]); return ctx.answer; },
   document: { getElementById: (id) => (id === 'lg_out' ? node : null), createElement: () => ({ set innerHTML(v) { this._h = v; }, get innerHTML() { return this._h || ''; } }) } };
 ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-suspense-list.js'), 'utf8'), ctx, { filename: 'books-suspense-list.js' });
@@ -32,11 +32,11 @@ const view = (answer) => ctx.CBSuspenseList.html(answer, { esc: ctx.esc, tx: ctx
   await t('wears BKS004-P03 and nothing parked draws nothing', () => { assert.ok(view(ANSWER).includes('data-cbsid="BKS004-P03"')); assert.strictEqual(view({ items: [] }), ''); });
   await t('the Suspense ledger opens the list (one call, as at the end of the ledger); another ledger removes it and calls nothing', async () => {
     ctx.answer = ANSWER; calls = [];
-    await ctx.bkSuspenseAged({ account: { role: 'suspense' }, to: '2026-11-29' });
+    await ctx.bkSuspenseAged({ to: '2026-11-29' }, { code: '2900' });
     assert.deepStrictEqual(calls, [['booksSuspenseItems', '2026-11-29']]);
     assert.ok(node.parentNode.placed && node.parentNode.placed.innerHTML.includes('Parked in Suspense'));
     calls = [];
-    await ctx.bkSuspenseAged({ account: { role: 'bank' }, to: '2026-11-29' });
+    await ctx.bkSuspenseAged({ to: '2026-11-29' }, { code: '1500' });
     assert.deepStrictEqual(calls, []);
   });
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

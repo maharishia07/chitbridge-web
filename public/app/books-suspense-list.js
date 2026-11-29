@@ -4,7 +4,7 @@
  * RISK      money
  * OWNS      bkSuspenseAged(ledgerReply) · CBSuspenseList.html(answer, options) → the panel
  * CALLED BY cap-books.js (bkLtLoad, after a ledger's lines load: the ledger's reply names its role)
- * FLOW      GET /ledger/:account (account.role = suspense) → GET /suspense/items → panel above the ledger's lines. NOTHING is summed or recomputed here: the api's items, its total, and the ledger balance it reads the other way.
+ * FLOW      GET /ledger/:account (the chart's role of the open ledger = suspense) → GET /suspense/items → panel above the ledger's lines. NOTHING is summed or recomputed here: the api's items, its total, and the ledger balance it reads the other way.
  * CARD      16-finance/README
  * WORDS     "Parked in Suspense" · one row per item: day · the statement line · money in/out · amount · state (Open · Part cleared · Cleared) · days open · "Open total A$X = Suspense balance A$X ✓"
  * A list is paginated by the api (open first, 100 by default): "and n more" when there are more than the page. Clearing is a journal on the Day book that names the item (clears_suspense = its entry number): the entry number is shown on every row.
@@ -42,16 +42,20 @@
   function pageOptions() {
     return { esc: esc, tx: tx, txf: typeof txf === 'function' ? txf : tx, money: bkMoney, day: typeof shopDay === 'function' ? shopDay : plain, code: 'BKS004-P03' };
   }
-  /** does this ledger reply belong to the Suspense ledger (the api names the role) */
-  function isSuspenseLedger(reply) {
-    return !!(reply && reply.account && reply.account.role === 'suspense');
+  /** the pack role of the ledger with this code, from the chart the Ledgers tab already holds (the api's GET /accounts carries each role); null when none or unknown */
+  function roleOfCode(code) {
+    var model = (typeof BK !== 'undefined' && BK.lt && BK.lt.model) || [], found = null;
+    model.forEach(function (item) {
+      item.ctrl.concat(item.groups.reduce(function (all, entry) { return all.concat(entry.accts); }, [])).forEach(function (account) { if (String(account.code) === String(code)) found = account.role || null; });
+    });
+    return found;
   }
   /** after a ledger loads: the Suspense ledger (role suspense) shows its aged list above its lines; any other ledger removes it */
-  async function bkSuspenseAged(reply) {
+  async function bkSuspenseAged(reply, selected) {
     if (typeof EP !== 'undefined' && !EP.booksSuspenseItems) EP.booksSuspenseItems = { m: 'GET', p: '/api/books/suspense/items' }; /* the route's address, said once, when first asked */
     var host = document.getElementById('lg_out'), old = document.getElementById('lt_suspense');
     if (old) old.remove();
-    if (!host || !isSuspenseLedger(reply)) return;
+    if (!host || !selected || roleOfCode(selected.code) !== 'suspense') return;
     var panel = document.createElement('div');
     panel.id = 'lt_suspense';
     panel.innerHTML = html(await api('booksSuspenseItems', { query: { as_at: reply.to } }), pageOptions());

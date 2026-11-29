@@ -2,7 +2,7 @@
   "engines": {
     "accounts-packs": "1.79.0",
     "bank-brs": "1.98.0",
-    "bank-entry": "1.98.0",
+    "bank-entry": "1.110.14",
     "bank-files": "1.99.0",
     "bank-json": "1.98.0",
     "bank-project": "1.110.0",
@@ -27,7 +27,7 @@
     "orders": "1.5.0",
     "posting-bad-debt": "1.110.12",
     "posting-voucher": "1.110.12",
-    "posting": "1.110.12",
+    "posting": "1.110.14",
     "pricing": "1.99.0",
     "profilemap": "1.5.0",
     "qr": "unversioned",
