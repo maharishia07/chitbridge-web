@@ -140,6 +140,14 @@ const bankStoreLine = () =>
 function bankStoreOpenLines() {
   return typeof BKB !== 'undefined' && BKB && BKB.counts ? Number(BKB.counts.needs_you) || 0 : 0;
 }
+/** walk AU-R5: the statement's own last day, YYYY-MM-DD */
+function bankStoreStatementEnd() {
+  return String((bankStoreState.view.parsed && bankStoreState.view.parsed.to) || bankStoreState.view.to || '').slice(0, 10);
+}
+/** walk A06: the open-lines count the sign-off carries */
+function bankStoreUnmatchedCount() {
+  return typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0;
+}
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,
@@ -151,8 +159,8 @@ function bankStoreBody() {
     opening_minor: Number(ledger.opening_minor) || 0,
     closing_bank_minor: worked.bank_balance_minor,
     closing_books_minor: worked.book_balance_minor,
-    statement_end: String((bankStoreState.view.parsed && bankStoreState.view.parsed.to) || bankStoreState.view.to || '').slice(0, 10), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
-    unmatched_lines: typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0, /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
+    statement_end: bankStoreStatementEnd(), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
+    unmatched_lines: bankStoreUnmatchedCount(), /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
     exceptions_minor: Number(worked.computed_bank_minor) - Number(worked.book_balance_minor), /* BA-F-07: the net of the listed items, so the server can add the figures up itself and decide "tied" */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
@@ -291,10 +299,19 @@ function bankStoreExceptions() {
 }
 /** the "✓ signed off …" line, drawn on every tab but the reconciliation's own; '' when nothing is signed */
 function bankStoreSignedLine(signed) {
+  if (!signed || bankStoreState.view.tab === 'brs') return '';
   const open = bankStoreOpenLines(); /* walk A06: never "signed off" over lines still unmatched on this page: said, in the same line */
-  return signed && bankStoreState.view.tab !== 'brs'
-    ? '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + (open ? ' · ' + bksE(txf('{n} lines still unmatched', { n: open })) : '') + '</span>'
-    : '';
+  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>';
+}
+/** walk A06: ' · N lines still unmatched' after the signed words; '' when none are open */
+function bankStoreUnmatchedWords(open) {
+  return open ? ' · ' + bksE(txf('{n} lines still unmatched', { n: open })) : '';
+}
+/** the Sign off button's disabled attribute: why it cannot be pressed yet, or '' */
+function bankStoreSignDisabled(notReady) {
+  if (notReady) return ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"';
+  const open = bankStoreOpenLines();
+  return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */
 function bankStoreSignButton() {
@@ -306,7 +323,7 @@ function bankStoreSignButton() {
   return (
     bankStoreSignedLine(signed) +
     '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : bankStoreOpenLines() ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: bankStoreOpenLines() })) + '"' : '') +
+    bankStoreSignDisabled(notReady) +
     ' onclick="bankStoreSignOff(this)">' +
     bksE(tx(signed ? 'Sign off again' : 'Sign off this reconciliation')) +
     '</button>'

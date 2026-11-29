@@ -137,20 +137,35 @@ function bkshPairing(lines) {
 function bkshRefAccount() {
   return String(bkshStatementAccount().code || bkshBook().acct);
 }
+/** walk A06: true when this statement row is the very file the page is showing, signed now */
+function bkshIsOwnSignedFile(row, viewedHash) {
+  return !!(viewedHash && row.file_hash === viewedHash && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow());
+}
 /** the carried figures the statement check compares: this account, the books' balance before the statement (the ledger read, never summed here), the reconciled statements and the posted feed */
 function bkshCheckInput() {
-  const acct = bkshStatementAccount(),
-    viewedHash = bankStoreState.view && bankStoreState.view.file && bankStoreState.view.file.hash,
-    /* walk A06: the page that SHOWS a signed month from its own stored file is not loading that file again: its own sign-off is not "already reconciled" against itself (another file for the same days still is) */
-    statements = (bankStoreState.statements || []).filter((row) => !(viewedHash && row.file_hash === viewedHash && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow())).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
+  const acct = bkshStatementAccount();
   return {
     today: bkToday(),
-    accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: typeof bkbHeldNumber === 'function' && bkbHeldNumber() ? bkbHeldNumber() : null }],
+    accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
     books: { opening_minor: Number((bkshBook().ledgerRaw || {}).opening_minor) || 0 },
-    log: { statements },
+    log: { statements: bkshLoggedStatements() },
     posted: bkshPostedFeed()
   };
+}
+/** the account number the bank file carries, or null */
+function bkshHeldNumber() {
+  return typeof bkbHeldNumber === 'function' && bkbHeldNumber() ? bkbHeldNumber() : null;
+}
+/** the hash of the stored file the page is showing, if any */
+function bkshViewedHash() {
+  return bankStoreState.view && bankStoreState.view.file && bankStoreState.view.file.hash;
+}
+/** the reconciled statements the check compares against */
+function bkshLoggedStatements() {
+  const viewedHash = bkshViewedHash();
+  /* walk A06: the page that SHOWS a signed month from its own stored file is not loading that file again: its own sign-off is not "already reconciled" against itself (another file for the same days still is) */
+  return (bankStoreState.statements || []).filter((row) => !bkshIsOwnSignedFile(row, viewedHash)).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
 }
 /** the controller for this statement: the books it reads, the adapter that posts, the pack's country and the rules this device learned */
 function bkshController() {

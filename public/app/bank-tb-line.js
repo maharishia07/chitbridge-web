@@ -16,13 +16,15 @@
     if (line.state === 'none_by_date') return translate('No sign-off on or before this date');
     return null;
   }
+  /** the day a sign-off covers: its own signed_to, else the period end */
+  function signedDayOf(line) { return line.signed_to || line.period_to; }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
     var translate = options.tx, fill = options.txf;
     var unsigned = unsignedWords(line, translate);
     if (unsigned) return unsigned;
-    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(line.signed_to || line.period_to) }) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
-    if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(line.signed_to || line.period_to) }) + ' · ' + fill('Statement at {d}', { d: options.day(line.signed_to || line.period_to) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
+    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
+    if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + fill('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
