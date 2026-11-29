@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'];
 const ACCOUNT = { account_id: 'a1', code: '1020', name: 'Business bank account' };
-const SIGNED = { seq: 7, period_from: '2026-10-01', period_to: '2026-10-31', difference_minor: 7500, currency: 'AUD', at: '2026-11-29', legacy_words: 'Signed with a difference of AUD 75 (before the rule)' };
+const SIGNED = { seq: 7, period_from: '2026-10-01', period_to: '2026-10-31', difference_minor: 7500, currency: 'AUD', at: '2026-11-29', legacy_difference_minor: 7500 };
 const MONEY = (m) => 'A$' + (m / 100).toFixed(2);
 
 function page(seat) {
@@ -85,17 +85,17 @@ const grid = (ctx) => vm.runInContext('bankHomeGridHtml()', ctx);
     const root = {};
     vm.runInContext(app('bank-tb-line.js'), vm.createContext({ globalThis: root, window: undefined }));
     const mod = root.CBBankTbLine || vm.runInContext('CBBankTbLine', Object.assign(vm.createContext({}), {}));
-    const words = mod.wordsOf({ state: 'unexplained', currency: 'AUD', period_to: '2026-10-31', statement_minor: 100000, unexplained_minor: 7500, legacy_words: 'x', books_signed_minor: 92500 }, { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), day: (d) => d, money: MONEY });
+    const words = mod.wordsOf({ state: 'unexplained', currency: 'AUD', period_to: '2026-10-31', statement_minor: 100000, unexplained_minor: 7500, legacy_difference_minor: 7500, books_signed_minor: 92500 }, { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), day: (d) => d, money: MONEY });
     assert.ok(/Signed with a difference of A\$75\.00 \(before the rule\)/.test(words), words);
     const plain = mod.wordsOf({ state: 'unexplained', currency: 'AUD', period_to: '2026-10-31', statement_minor: 100000, unexplained_minor: 7500, books_signed_minor: 92500 }, { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), day: (d) => d, money: MONEY });
-    assert.ok(/unexplained A\$75\.00/.test(plain) && !/before the rule/.test(plain), 'a row without legacy_words reads as before: ' + plain);
+    assert.ok(/unexplained A\$75\.00/.test(plain) && !/before the rule/.test(plain), 'a row without legacy_difference_minor reads as before: ' + plain);
   });
   await t('the signed list line says it (cap-bank-statements.js bkstRestWords)', () => {
     const src = app('cap-bank-statements.js');
     const from = src.indexOf('function bkstRestWords'), to = src.indexOf('/** the bank balance at the period end');
     const ctx = vm.createContext({ tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k]), bkMoney: MONEY });
     vm.runInContext(src.slice(from, to), ctx);
-    assert.ok(/Signed with a difference of A\$75\.00 \(before the rule\)/.test(vm.runInContext("bkstRestWords({ unexplained_minor: 7500, legacy_words: 'x' }, 'AUD')", ctx)));
+    assert.ok(/Signed with a difference of A\$75\.00 \(before the rule\)/.test(vm.runInContext("bkstRestWords({ unexplained_minor: 7500, legacy_difference_minor: 7500 }, 'AUD')", ctx)));
     assert.ok(/unexplained A\$75\.00/.test(vm.runInContext("bkstRestWords({ unexplained_minor: 7500 }, 'AUD')", ctx)));
   });
   await t('the endpoint and the new element code are registered where the guards read them', () => {

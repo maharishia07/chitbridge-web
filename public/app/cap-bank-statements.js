@@ -72,7 +72,7 @@ function bkstPeriodEnd() {
 }
 /** the end of a sign-off line: the books have changed (WALK U U-F-03: the api re-reads the books at the period end), else what is unexplained, else nothing */
 function bkstRestWords(row, cur) {
-  const legacy = row.legacy_words && row.unexplained_minor ? txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(row.unexplained_minor, cur) }) : ''; /* made before rule 4: the api's `legacy_words` says so, shown beside everything else, never hidden */
+  const legacy = row.legacy_difference_minor ? txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(row.legacy_difference_minor, cur) }) : ''; /* made before rule 4: the api's `legacy_difference_minor` is the fact, shown beside everything else, never hidden */
   if (row.stale) return txf('the books have changed since: now {a}', { a: bkMoney(row.books_now_minor, cur) }) + (legacy ? ' · ' + legacy : '');
   if (row.unexplained_minor) return legacy || txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
   /* BD-F-03: the api carries how far the stored statement and books figures are apart; a sign-off saved before BA-F-07 can say "tied" over a gap, so the gap is named, never "nothing unexplained" */
