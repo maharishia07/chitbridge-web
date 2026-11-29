@@ -2186,6 +2186,27 @@ function bkDvGroupSummary(entries, c) {
   });
   return parts.join(' · ');
 }
+/**
+ * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
+ * account's month in Bank (#bank/<account>/<YYYY-MM>, cap-bank-home.js bankHomeRoute); with no account code it is words only. Nothing here is worked out: the api read the source_ref.
+ */
+function bkBankLineHTML(e) {
+  var b = e && e.bank_line;
+  if (!b) return '';
+  var n = b.place != null ? b.place : b.line_no;
+  var words = esc(txf('From bank line {n}', { n: n }));
+  var month = String((e.posting_date || e.date || '')).slice(0, 7);
+  var link = b.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(b.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
+  var when = '';
+  if (e.recorded_at) {
+    try {
+      when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
+    } catch (failure) {
+      bkQuiet('bank-line-recorded', failure);
+    }
+  }
+  return '<div class="sub" data-testid="db-bank-from">' + link + when + '</div>';
+}
 /** the Day book's Bill cell: a walk-in day's count link, else the bill it came from, else what the entry says (the dash when it says nothing) */
 function bkDvBillCell(e, dash) {
   var s = e.source || {},
@@ -2194,8 +2215,8 @@ function bkDvBillCell(e, dash) {
     return (
       esc(tx('Walk-in day')) + (s.count != null ? ' · ' + bkDayBillsLink(s, t) : '')
     ); /* M132: the count opens the bills list, as the statement rows do */
-  if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e);
-  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) || dash;
+  if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e);
+  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e) || dash;
 }
 /** what the Day book says about an entry — one fact a column (Athi, 2026-10-02: date · entry no · kind · party · bill · tender · counter · amount); the unit draws the caret, the header and the widths */
 function bkDvCols(c) {
