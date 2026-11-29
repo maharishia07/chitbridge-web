@@ -837,29 +837,6 @@ const BKB_BRS_ITEMS = [
   ['Credits by the bank not in your books', 'bank_credits_not_in_books'],
   ['Debits by the bank not in your books', 'bank_debits_not_in_books']
 ];
-/** the BRS as a CSV: its lines as the engine worked them, then each named reconciling item (amounts as plain decimals) */
-function bankBrsCsv(worked) {
-  const currencyCode = bkCur();
-  const rows = [[tx('Bank reconciliation statement as at'), worked.asOf], [tx('Currency'), currencyCode || '']].concat(worked.rows.map((x) => [tx(bkbBrsWord(x.label)), bkMinorText(x.minor, currencyCode)]));
-  BKB_BRS_ITEMS.forEach(([title, key]) =>
-    (worked[key] || []).forEach((x) => rows.push([tx(title), x.date || '', x.name || '', x.ref || '', bkMinorText(x.amount_minor, currencyCode)]))
-  );
-  return rows.map((row) => row.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
-}
-/** Print: the browser's own print sheet, the statement card alone (a print stylesheet hides the rest); PDF is its "Save as PDF" */
-function bankBrsPrint() {
-  const body = document.body;
-  body.classList.add('brs-printing');
-  const done = () => {
-    body.classList.remove('brs-printing');
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  window.print();
-}
-function bankBrsDownload() {
-  if (BKB.brs && BKB.brs.ok) bkSaveCsv('bank-reconciliation-' + BKB.acct + '-' + BKB.brs.asOf + '.csv', bankBrsCsv(BKB.brs));
-}
 
 /** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API */
 /** B5-07: an entry opened from a line belongs to the account the statement was read for */
@@ -893,24 +870,6 @@ function bankTodoItem() {
   };
 }
 
-/** one list of the reconciliation (cheques not presented, credits not in the books …): its title and a row per line; '' when the list is empty */
-function bkbBrsList(title, list, testId) {
-  if (!list.length) return '';
-  const rows = list
-    .map(
-      (line) =>
-        '<div class="pe-row"><span>' +
-        bkbE(bkDate(line.date)) +
-        ' · ' +
-        bkbE(line.name || '') +
-        (line.ref ? ' · ' + bkbE(line.ref) : '') +
-        '</span><span class="mono">' +
-        bkbE(bkbFig(line.amount_minor)) +
-        '</span></div>'
-    )
-    .join('');
-  return '<div class="pe-sub">' + bkbE(tx(title)) + '</div><div class="pe-rows" data-testid="' + testId + '">' + rows + '</div>';
-}
 /** the statement's own rows of the reconciliation, one line each (the engine's labels and figures) */
 function bkbBrsRows(statement) {
   return statement.rows
