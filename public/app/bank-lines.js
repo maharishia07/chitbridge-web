@@ -15,7 +15,7 @@
   /** the chip's words on a phone, where four full words do not fit on one row */
   var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement', signed: 'Signed off' };
   /** statuses that get their own chip only where a line has them (so the chips always add up to All): the owner's books-only lines, a signed-off month's open line (R7-10) */
-  var WHEN_PRESENT = ['books', 'signed'];
+  var WHEN_PRESENT = ['books', 'signed', 'lock', 'done']; /* R8-05 (P-F): lock and done too, so a line can never sit in All and in no chip */
   function chipKeysOf(rows, base) {
     return base.concat(WHEN_PRESENT.filter(function (key) { return rows.some(function (row) { return row.status === key; }); }));
   }
@@ -181,6 +181,7 @@
    *   cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: the row actions of the rail, and the rail's own state on the icon's cell)
    */
   function options(cfg) {
+    STATUS.need = SHORT.need = cfg.readOnly ? 'Not yet explained' : 'Needs you'; /* P2-10 (set where the chips are built, so options() alone says it too): a seat that cannot act is never told "Needs you" - the line is open, the owner answers it */
     var labKit = root.CBLabKit,
       extra = cfg.extra || {};
     var amountCell = function (outSide) {
@@ -224,7 +225,6 @@
    * mount(host, cfg) → { list, refresh(), openNext(afterId) }: the list, painted; refresh() paints it again from the host's rows (the open row, the filters and the search stay); openNext opens the next line that needs an answer after the one just answered
    */
   function mount(host, cfg) {
-    STATUS.need = SHORT.need = cfg.readOnly ? 'Not yet explained' : 'Needs you'; /* P2-10: a seat that cannot act is never told "Needs you" - the line is open, the owner answers it */
     root.CBList.reset && root.CBList.reset(cfg.key);
     var list = root.CBList.mount(host, options(cfg));
     return {
