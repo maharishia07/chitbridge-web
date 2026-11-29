@@ -893,10 +893,15 @@ function bkbBrsRows(statement) {
     )
     .join('');
 }
+/** R8-01: what the sheet says instead of "nothing is unexplained": a sign-off made before rule 4 says it in the ONE legacy words (bkhLegacyWords, from the api's legacy_difference_minor), or the lines that still need you; '' when neither */
+function bkbSheetGap(rec, open) {
+  if (rec && rec.legacy_difference_minor) return bkhLegacyWords({ legacy_minor: rec.legacy_difference_minor, currency: rec.currency });
+  return rec && open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : '';
+}
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
 function bkbBrsVerdict(brs) {
-  const rec = typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, recGap = rec ? Math.abs(Number(rec.difference_minor) || 0) : 0, open = typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0;
-  if (brs.tied && (recGap || (rec && open))) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(recGap ? txf('Signed off with {amount} unexplained (the sign-off record, before the rule that refuses it).', { amount: bkMoney(recGap, rec.currency) }) : txf('{n} statement lines still need you: they are not explained.', { n: open })) + '</div>'; /* R8-01: ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone */
+  const gap = brs.tied ? bkbSheetGap(typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0) : '';
+  if (gap) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(gap) + '</div>'; /* ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone */
   return brs.tied
     ? '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>'
     : '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(brs.note || '') + '</div>';
