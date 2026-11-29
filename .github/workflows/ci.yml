@@ -19,6 +19,12 @@ on:
   pull_request:
     branches: ['**']
 
+# One run per branch: a new push cancels the older run of the same branch (Athi 29 Nov: the queue was full of superseded runs).
+# develop and main are never cancelled.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
