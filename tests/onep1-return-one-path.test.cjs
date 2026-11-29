@@ -94,7 +94,7 @@ const writes = (r) => r.calls.filter((c) => c[0] === 'countrySetupSave' || c[0] 
   await ok('GUARD: the door opens the owner\'s gstclose screen in the seat, and the adviser may open it', () => {
     const view = real['books-grant-view.js'], acting = read('public/app/books-acting.js');
     assert.ok(/auditAddressOf\(.*'gstclose'/.test(view) && /id="bv_return"/.test(view) && /value: '_return'/.test(view));
-    assert.ok(/tab === 'gstclose'\) && !!context && context\.role === 'adviser'/.test(acting));
+    assert.ok(/tab === 'gstclose'\) && role === 'adviser'/.test(acting));
   });
   const mutate = (file, fn) => Object.assign({}, real, { [file]: fn(real[file]) });
   await ok('MUTATION 1: re-adding the bas report entry goes red', () => assert.ok(offenders(mutate('books-grant-reports.js', (s) => s.replace('  ];', "    { k: 'bas', label: 'Tax return' }\n  ];"))).length > 0));
