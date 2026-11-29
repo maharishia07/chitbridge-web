@@ -148,7 +148,7 @@ function bkshCheckInput() {
     today: bkToday(),
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
-    books: { opening_minor: Number((bkshBook().ledgerRaw || {}).opening_minor) || 0 },
+    books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, /* R7-02: the statement's own day before, never the window's */
     log: { statements: bkshLoggedStatements() },
     posted: bkshPostedFeed()
   };
@@ -255,6 +255,18 @@ function bkshAsk() {
   if (!said) return null;
   return { title: tx(said.title), body: said.lines.map((words) => '<p>' + bkbE(words) + '</p>').join(''), yes: tx('Add to your books'), danger: false };
 }
+/** R7-03: a press that sent nothing says why (the controller's reason, else plain words), never "0 added"; true when it said so */
+function bkshNothingSent(done) {
+  if (!done.blocked && (done.added || done.failed)) return false;
+  BKSH.posting = false;
+  bkshSay(tx(done.blocked || 'Nothing was added: no line was ready to send.'), false);
+  bkshPaint();
+  return true;
+}
+/** what an add says it did: the count added, and how many were not (each says why on its line) */
+function bkshAddedWords(done) {
+  return done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added });
+}
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
   const question = bkshAsk();
@@ -264,12 +276,13 @@ async function bkshAdd(btn) {
   bkshPaint();
   try {
     const done = await BKSH.ctl.postReady(() => {});
+    if (bkshNothingSent(done)) return;
     bkshNoteAdded();
     await bankRun();
     bkshAcceptAdded(); /* the owner's own adds read as accepted at once, whichever way the sheet is closed later */
     /* the Bank view reads the books and the rail again and repaints: its band and its counts follow what was posted (B4) */
     BKSH.ctl.answer('ledger_read', Date.now()); /* projects again over the books just read */
-    const said = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added });
+    const said = bkshAddedWords(done);
     const figures = typeof bankFigures === 'function' ? bankFigures() : null;
     if (!done.failed && figures && figures.nil) {
       /* nothing is left: the books agree with the statement, so the sheet closes itself and the Bank view offers the sign-off */

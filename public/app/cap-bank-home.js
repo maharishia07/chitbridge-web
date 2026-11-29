@@ -7,7 +7,7 @@
  * ⭐ ONE LANDING: the device's last statement never decides the landing page (cap-bank.js no longer restores it on open); it may still be picked when the account is changed on the plain picker.
  * ⭐ NO NEW READ AND NO MONEY: a month is ✓ only when GET /bank/log (the page's own sign-off record) lists a statement signed for that account whose period ends in it; kept and not signed is ●. When the log cannot be read the cell says "Kept", never ✓.
  * ⭐ A LINE COUNT only where it is known: the device's count of lines that need a person (bankTodoItem's record) is shown on the card of the statement it was counted for; else the card says "Not signed off yet".
- * IDS       BKS014-B46 (Back to the Bank home) · BKS014-B47 (a month: open its lines) · BKS014-B48 (Continue an unfinished month) · BKS014-B49 (earlier year) · BKS014-B50 (later year) · BKS014-B51 (All years) · BKS014-B52 (and n more / Show fewer) · BKS014-B53 (a year row of All years). A missing month keeps BKS014-B44 (cap-bank-statements.js).
+ * IDS       BKS014-B46 (Back to the Bank home) · BKS014-B47 (a month: open its lines) · BKS014-B65 (the chooser: which kept statement of a month) · BKS014-B48 (Continue an unfinished month) · BKS014-B49 (earlier year) · BKS014-B50 (later year) · BKS014-B51 (All years) · BKS014-B52 (and n more / Show fewer) · BKS014-B53 (a year row of All years). A missing month keeps BKS014-B44 (cap-bank-statements.js).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 'use strict';
@@ -87,6 +87,11 @@ function bkhUnexplainedIn(account, month) {
   const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const newest = covering[0];
   return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency } : null;
+}
+/** R7-09: the newest sign-off covering the month was overtaken (an entry dated in it was made after it was signed: the api's `overtaken`), so its figures are as they were, not as they are */
+function bkhOvertakenIn(account, month) {
+  const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  return !!(covering[0] && covering[0].overtaken);
 }
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
 const bkhUnexplainedWords = (un) => txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) });
@@ -238,22 +243,25 @@ function bkhGapCellHtml(state, account, month, key, mayAdd) {
   return '';
 }
 /** the mark on a kept month: open ● · signed ✓ (✓! with something unexplained) · else ◦ */
-function bkhHaveMark(state, un) {
+function bkhHaveMark(state, remainder, late) {
   if (state === 'open') return '●';
+  if (state === 'signed' && late) return '✓⟳'; /* R7-09: signed, then the books moved */
   if (state === 'signed') return (un ? '✓!' : '✓');
   return '◦';
 }
 /** the words on a kept month: signed off (and what is unexplained) · not signed off yet · else Kept */
-function bkhHaveWord(state, un) {
+function bkhHaveWord(state, remainder, late) {
+  if (state === 'signed' && late) return tx('Signed off · the books have changed since');
   if (state === 'signed') return un ? tx('Signed off') + ' · ' + bkhUnexplainedWords(un) : tx('Signed off');
   return state === 'open' ? tx('Not signed off yet') : tx('Kept');
 }
 /** a month with a statement kept: its press (open the lines), its mark, its count and the crossed-statements warning */
 function bkhHaveCellHtml(account, month, cell, state, key) {
       const crossed = cell.overlaps === true,
-  un = state === 'signed' ? bkhUnexplainedIn(account, month) : null,
-  mark = bkhHaveMark(state, un),
-  word = bkhHaveWord(state, un),
+  remainder = state === 'signed' ? bkhUnexplainedIn(account, month) : null,
+  late = state === 'signed' && bkhOvertakenIn(account, month),
+  mark = bkhHaveMark(state, un, late),
+  word = bkhHaveWord(state, un, late),
   warn = crossed ? tx('Two statements cover this month') : '';
       return (
   '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-have bkh-' + state + '" data-testid="bank-stmts-have-' + key + '"><button data-cbsid="BKS014-B47" type="button" class="bkh-cell" data-testid="bank-home-month-' + key + '" data-acct="' + bkhE(account.account_id) + '" data-month="' + bkhE(month) + '" onclick="bankHomePress(this)" title="' + bkhE(word + ' · ' + bkhMonthLong(month) + (warn ? ' · ' + warn : '')) + '" aria-label="' + bkhE(bkstAccountName(account) + ', ' + bkhMonthLong(month) + ', ' + word + (warn ? ', ' + warn : '')) + '"><span aria-hidden="true">' + mark + '</span> ' + bkhE(String(cell.file_ids.length)) + (crossed ? ' <span class="bks-flag" data-testid="bank-stmts-cross-' + key + '" aria-hidden="true">⚠</span>' : '') + '</button></td>'
@@ -290,7 +298,7 @@ function bankHomeGridHtml() {
   return (
     '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhCardFlagHtml(data) +
     '<div class="bks-wrap bkh-gridwrap"><table class="bks-grid" data-testid="bank-stmts-grid"><thead>' + bkhHeadRowHtml(data) + '</thead><tbody>' + rows + '</tbody></table></div>' +
-    '<div class="pe-note bkh-key" data-testid="bank-home-key">✓ ' + bkhE(tx('signed off')) + ' · ✓! ' + bkhE(tx('signed off, an amount still unexplained')) + ' · ● ' + bkhE(tx('not signed off')) + ' · ○ ' + bkhE(tx('no statement kept')) + '</div>'
+    '<div class="pe-note bkh-key" data-testid="bank-home-key">✓ ' + bkhE(tx('signed off')) + ' · ✓! ' + bkhE(tx('signed off, an amount still unexplained')) + ' · ✓⟳ ' + bkhE(tx('signed off, the books changed since')) + ' · ● ' + bkhE(tx('not signed off')) + ' · ○ ' + bkhE(tx('no statement kept')) + '</div>'
   );
 }
 /** a month pressed, or Continue: that statement's lines */
@@ -302,7 +310,27 @@ function bankHomeOpen(account, month) {
   const cell = account && BKST.data ? bkhCellOf(account, month) : null;
   if (!cell || cell.missing || !cell.newest_id) return peBad('bks_out', tx('That statement is no longer here.'));
   BKB.month = month; /* cleared by bankHomeShow */
+  const kept = bkhFilesOf(cell);
+  if (kept.length > 1 && typeof modal === 'function') return bkhChoose(account, month, kept); /* R7-08: several statements touch this month: the person chooses, nothing is picked silently */
   return bankStmtReadFile(cell.newest_id, { code: account.code, name: cell.newest_name, to: cell.newest_to });
+}
+/** the kept files of a month's cell, the longest period first */
+function bkhFilesOf(cell) {
+  const all = (BKST.data && BKST.data.files) || [],
+    span = (file) => String(file.period_to).localeCompare(String(file.period_from));
+  return (cell.file_ids || []).map((id) => all.filter((file) => file.id === id)[0]).filter(Boolean).sort((a, b) => (a.period_from < b.period_from ? -1 : a.period_from > b.period_from ? 1 : String(b.period_to).localeCompare(String(a.period_to))) || span(b));
+}
+/** R7-08: the chooser: one button per kept statement of the month, with its name and its days */
+function bkhChoose(account, month, kept) {
+  const rows = kept.map((file) => '<li><button data-cbsid="BKS014-B65" type="button" class="bks-btn" data-testid="bank-home-choose-' + bkhE(file.id) + '" data-acct="' + bkhE(account.account_id) + '" data-file="' + bkhE(file.id) + '" onclick="bankHomeChosen(this)">' + bkhE((file.name || tx('Statement')) + ' · ' + bkDate(file.period_from) + ' – ' + bkDate(file.period_to)) + '</button></li>').join('');
+  modal('<h3>' + bkhE(txf('{n} statements touch {m}. Which one?', { n: kept.length, m: bkhMonthLong(month) })) + '</h3><ul data-testid="bank-home-choose" class="bkh-choose">' + rows + '</ul>');
+}
+/** a statement chosen in the chooser */
+function bankHomeChosen(button) {
+  const account = bkhAccountById(button.getAttribute('data-acct')),
+    file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === button.getAttribute('data-file'))[0];
+  if (typeof closeModal === 'function') closeModal();
+  if (account && file) return bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
 }
 
 /* ── the lines view: the trail and the Back ── */
