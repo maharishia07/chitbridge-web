@@ -42,6 +42,7 @@
 @media (min-width:701px){.bb-head .act{padding-block:0}}
 .bb-right.bb-has-bad{background:var(--red-t,#fbeae3);border-color:var(--red-b,#e7b9a8)}
 .bb-has-bad .bb-ok,.bb-has-bad .bb-none{color:var(--ink,#1d1b16)}
+.bb-chk.bb-bad{white-space:normal;flex:1 1 100%;min-width:0;overflow-wrap:anywhere} /* R6 16: the red line wraps, never cut at the phone edge */
 
 /* compact (Fiori dynamic page header: one line, the detail a press away; rows ~30 px) */
 .bb{gap:4px;margin:0 0 4px}
