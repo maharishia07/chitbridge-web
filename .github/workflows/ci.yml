@@ -14,8 +14,10 @@ name: web-ci
 #   check:till      needs Playwright (a browser) — an install this job deliberately does not do
 
 on:
+  # CISPEED (29 Nov): a PR branch ran the whole CI TWICE per push (push on '**' plus pull_request) and filled the runner queue.
+  # Now: pull_request for a PR branch; push only for the branches that land (develop, batch/*, main).
   push:
-    branches: ['**']
+    branches: [main, develop, 'batch/**']
   pull_request:
     branches: ['**']
 
