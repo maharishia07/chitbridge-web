@@ -246,13 +246,13 @@ function bkhGapCellHtml(state, account, month, key, mayAdd) {
 function bkhHaveMark(state, remainder, late) {
   if (state === 'open') return '●';
   if (state === 'signed' && late) return '✓⟳'; /* R7-09: signed, then the books moved */
-  if (state === 'signed') return (un ? '✓!' : '✓');
+  if (state === 'signed') return (remainder ? '✓!' : '✓');
   return '◦';
 }
 /** the words on a kept month: signed off (and what is unexplained) · not signed off yet · else Kept */
 function bkhHaveWord(state, remainder, late) {
   if (state === 'signed' && late) return tx('Signed off · the books have changed since');
-  if (state === 'signed') return un ? tx('Signed off') + ' · ' + bkhUnexplainedWords(un) : tx('Signed off');
+  if (state === 'signed') return remainder ? tx('Signed off') + ' · ' + bkhUnexplainedWords(remainder) : tx('Signed off');
   return state === 'open' ? tx('Not signed off yet') : tx('Kept');
 }
 /** a month with a statement kept: its press (open the lines), its mark, its count and the crossed-statements warning */
@@ -260,8 +260,8 @@ function bkhHaveCellHtml(account, month, cell, state, key) {
       const crossed = cell.overlaps === true,
   remainder = state === 'signed' ? bkhUnexplainedIn(account, month) : null,
   late = state === 'signed' && bkhOvertakenIn(account, month),
-  mark = bkhHaveMark(state, un, late),
-  word = bkhHaveWord(state, un, late),
+  mark = bkhHaveMark(state, remainder, late),
+  word = bkhHaveWord(state, remainder, late),
   warn = crossed ? tx('Two statements cover this month') : '';
       return (
   '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-have bkh-' + state + '" data-testid="bank-stmts-have-' + key + '"><button data-cbsid="BKS014-B47" type="button" class="bkh-cell" data-testid="bank-home-month-' + key + '" data-acct="' + bkhE(account.account_id) + '" data-month="' + bkhE(month) + '" onclick="bankHomePress(this)" title="' + bkhE(word + ' · ' + bkhMonthLong(month) + (warn ? ' · ' + warn : '')) + '" aria-label="' + bkhE(bkstAccountName(account) + ', ' + bkhMonthLong(month) + ', ' + word + (warn ? ', ' + warn : '')) + '"><span aria-hidden="true">' + mark + '</span> ' + bkhE(String(cell.file_ids.length)) + (crossed ? ' <span class="bks-flag" data-testid="bank-stmts-cross-' + key + '" aria-hidden="true">⚠</span>' : '') + '</button></td>'
