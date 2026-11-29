@@ -7,7 +7,7 @@
  * ⭐ ONE LANDING: the device's last statement never decides the landing page (cap-bank.js no longer restores it on open); it may still be picked when the account is changed on the plain picker.
  * ⭐ NO NEW READ AND NO MONEY: a month is ✓ only when GET /bank/log (the page's own sign-off record) lists a statement signed for that account whose period ends in it; kept and not signed is ●. When the log cannot be read the cell says "Kept", never ✓.
  * ⭐ A LINE COUNT only where it is known: the device's count of lines that need a person (bankTodoItem's record) is shown on the card of the statement it was counted for; else the card says "Not signed off yet".
- * IDS       BKS014-B46 (Back to the Bank home) · BKS014-B47 (a month: open its lines) · BKS014-B65 (the chooser: which kept statement of a month) · BKS014-B48 (Continue an unfinished month) · BKS014-B49 (earlier year) · BKS014-B50 (later year) · BKS014-B51 (All years) · BKS014-B52 (and n more / Show fewer) · BKS014-B53 (a year row of All years). A missing month keeps BKS014-B44 (cap-bank-statements.js).
+ * IDS       BKS014-B46 (Back to the Bank home) · BKS014-B47 (a month: open its lines) · BKS014-B65 (the chooser: which kept statement of a month) · BKS014-B66 (Re-open a month's sign-off) · BKS014-B48 (Continue an unfinished month) · BKS014-B49 (earlier year) · BKS014-B50 (later year) · BKS014-B51 (All years) · BKS014-B52 (and n more / Show fewer) · BKS014-B53 (a year row of All years). A missing month keeps BKS014-B44 (cap-bank-statements.js).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 'use strict';
@@ -86,12 +86,48 @@ const bkhSignedIn = (account, month) => (BANK_HOME.signed[account.account_id] ||
 function bkhUnexplainedIn(account, month) {
   const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const newest = covering[0];
-  return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency } : null;
+  return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency, legacy: newest.legacy_difference_minor != null, legacy_minor: newest.legacy_difference_minor } : null;
 }
 /** R7-09: the newest sign-off covering the month was overtaken (an entry dated in it was made after it was signed: the api's `overtaken`), so its figures are as they were, not as they are */
 function bkhOvertakenIn(account, month) {
   const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   return !!(covering[0] && covering[0].overtaken);
+}
+/** a sign-off stored with a difference (made before rule 4, 29 Nov 2026), the api carries the fact (`legacy_difference_minor`), this says it in the shop's money format, never hidden: "Signed with a difference of A$75.00 (before the rule)" */
+const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(un.legacy_minor, un.currency) });
+/** the newest LIVE sign-off of an account (latest period end, then the latest made): the only one the api lets be re-opened (409 BANK_SIGNOFF_NOT_LATEST otherwise) */
+const bkhNewestSignOff = (account) => (BANK_HOME.signed[account.account_id] || []).slice().sort((a, b) => String(b.period_to || '').localeCompare(String(a.period_to || '')) || Number(b.seq) - Number(a.seq))[0] || null;
+/** who is offered Re-open: the owner and the shop's own accountant or bookkeeper (the api's bankWriter, which stays the authority); never the auditor, never an adviser firm (that door is out) */
+const bkhMayReopen = () => bankHomeMayAdd() && !(typeof bkbActing === 'function' && bkbActing());
+/** the Re-open press on the month the newest sign-off ends in (BKS014-B66); '' for everyone else */
+function bkhReopenHtml(account, month, key) {
+  const newest = bkhNewestSignOff(account);
+  if (!bkhMayReopen() || !newest || String(newest.period_to).slice(0, 7) !== month) return '';
+  return ' <button data-cbsid="BKS014-B66" type="button" class="bks-link bkh-reopen" data-testid="bank-home-reopen-' + key + '" data-acct="' + bkhE(account.account_id) + '" data-seq="' + bkhE(String(newest.seq)) + '" data-month="' + bkhE(month) + '" title="' + bkhE(tx('Undo this sign-off. Needs a reason.')) + '" onclick="bankHomeReopen(this)">' + bkhE(tx('Re-open')) + '</button>';
+}
+/** Re-open pressed: the ONE reason dialog (bkReasonDialog) with the caution, then POST /bank/statements/:seq/reopen; the grid is read again, so the month shows not signed */
+function bankHomeReopen(btn) {
+  const account = bkhAccountById(btn.getAttribute('data-acct')),
+    seq = btn.getAttribute('data-seq'),
+    month = btn.getAttribute('data-month');
+  if (!account || !seq || typeof bkReasonDialog !== 'function') return;
+  bkReasonDialog({
+    title: txf('Re-open {m}?', { m: bkhMonthLong(month) }),
+    ask: 'Why re-open this month?',
+    hint: 'Needed to correct this month',
+    yes: 'Re-open sign-off',
+    caution: tx('The month is not signed off until you sign it again. The old sign-off and your reason stay in the history. A month with a difference cannot be signed again with that difference.'),
+    go: (reason) => bkOnce('bank-reopen-' + seq, btn, async () => {
+      try {
+        await api('booksBankReopen', { params: { seq }, body: { account: String(account.code), reason } });
+        await bankHomeSigned();
+        bankStmtPaint();
+        peOk('bks_out', bkhE(txf('{m} is open again. Reason kept.', { m: bkhMonthLong(month) })));
+      } catch (failure) {
+        peBad('bks_out', failure);
+      }
+    })
+  });
 }
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
 const bkhUnexplainedWords = (un) => txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) });
@@ -251,6 +287,7 @@ function bkhHaveMark(state, remainder, late) {
 }
 /** the words on a kept month: signed off (and what is unexplained) · not signed off yet · else Kept */
 function bkhHaveWord(state, remainder, late) {
+  if (state === 'signed' && remainder && remainder.legacy) return bkhLegacyWords(remainder) + (late ? ' · ' + tx('the books have changed since') : ''); /* a before-the-rule difference is said in words, never hidden behind the late note */
   if (state === 'signed' && late) return tx('Signed off · the books have changed since');
   if (state === 'signed') return remainder ? tx('Signed off') + ' · ' + bkhUnexplainedWords(remainder) : tx('Signed off');
   return state === 'open' ? tx('Not signed off yet') : tx('Kept');
@@ -264,7 +301,7 @@ function bkhHaveCellHtml(account, month, cell, state, key) {
   word = bkhHaveWord(state, remainder, late),
   warn = crossed ? tx('Two statements cover this month') : '';
       return (
-  '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-have bkh-' + state + '" data-testid="bank-stmts-have-' + key + '"><button data-cbsid="BKS014-B47" type="button" class="bkh-cell" data-testid="bank-home-month-' + key + '" data-acct="' + bkhE(account.account_id) + '" data-month="' + bkhE(month) + '" onclick="bankHomePress(this)" title="' + bkhE(word + ' · ' + bkhMonthLong(month) + (warn ? ' · ' + warn : '')) + '" aria-label="' + bkhE(bkstAccountName(account) + ', ' + bkhMonthLong(month) + ', ' + word + (warn ? ', ' + warn : '')) + '"><span aria-hidden="true">' + mark + '</span> ' + bkhE(String(cell.file_ids.length)) + (crossed ? ' <span class="bks-flag" data-testid="bank-stmts-cross-' + key + '" aria-hidden="true">⚠</span>' : '') + '</button></td>'
+  '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-have bkh-' + state + '" data-testid="bank-stmts-have-' + key + '"><button data-cbsid="BKS014-B47" type="button" class="bkh-cell" data-testid="bank-home-month-' + key + '" data-acct="' + bkhE(account.account_id) + '" data-month="' + bkhE(month) + '" onclick="bankHomePress(this)" title="' + bkhE(word + ' · ' + bkhMonthLong(month) + (warn ? ' · ' + warn : '')) + '" aria-label="' + bkhE(bkstAccountName(account) + ', ' + bkhMonthLong(month) + ', ' + word + (warn ? ', ' + warn : '')) + '"><span aria-hidden="true">' + mark + '</span> ' + bkhE(String(cell.file_ids.length)) + (crossed ? ' <span class="bks-flag" data-testid="bank-stmts-cross-' + key + '" aria-hidden="true">⚠</span>' : '') + '</button>' + (state === 'signed' ? bkhReopenHtml(account, month, key) : '') + '</td>'
       );
 }
 /** one month of one account: a gap cell, or the press that opens its lines */
