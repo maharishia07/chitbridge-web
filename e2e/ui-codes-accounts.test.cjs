@@ -25,7 +25,7 @@ const SET = {
   'app/cap-bank-details.js': 'BKS014-B29 BKS014-B28',
   'app/cap-bank-rows.js': 'BKS014-T01 BKS014-B03 BKS014-B04 BKS014-B05 BKS014-B06 BKS014-B07',
   'app/cap-bank-store.js': 'BKS014-B08',
-  'app/cap-bank-home.js': 'BKS014-B49 BKS014-B50 BKS014-B51 BKS014-B53 BKS014-B48 BKS014-B52 BKS014-B44 BKS014-B47 BKS014-B65 BKS014-B46',
+  'app/cap-bank-home.js': 'BKS014-B66 BKS014-B49 BKS014-B50 BKS014-B51 BKS014-B53 BKS014-B48 BKS014-B52 BKS014-B44 BKS014-B47 BKS014-B65 BKS014-B46',
   'app/cap-bank-sheet.js': 'BKS014-B17 BKS014-B16',
   'app/cap-bank-sheet-lock.js': 'BKS014-B60 BKS014-B61 BKS014-B62 BKS014-B63 BKS014-B64',
   'app/cap-bank-statements.js': 'BKS014-B41 BKS014-B45 BKS014-B42 BKS014-B43',
@@ -62,7 +62,7 @@ for (const f of Object.keys(SET)) {
 }
 const dup = Object.keys(all).filter((c) => all[c] > 1);
 check(dup.length === 0, 'no code is written on two element definitions' + (dup.length ? ' (' + dup.join(',') + ')' : ''));
-check(Object.keys(all).length === 105, 'the page has 105 coded element definitions: ' + Object.keys(all).length);
+check(Object.keys(all).length === 106, 'the page has 106 coded element definitions: ' + Object.keys(all).length);
 
 for (const [f, marker, code] of NEAR) {
   const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0);

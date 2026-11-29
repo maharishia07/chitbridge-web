@@ -72,8 +72,9 @@ function bkstPeriodEnd() {
 }
 /** the end of a sign-off line: the books have changed (WALK U U-F-03: the api re-reads the books at the period end), else what is unexplained, else nothing */
 function bkstRestWords(row, cur) {
-  if (row.stale) return txf('the books have changed since: now {a}', { a: bkMoney(row.books_now_minor, cur) });
-  if (row.unexplained_minor) return txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
+  const legacy = row.legacy_words && row.unexplained_minor ? txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(row.unexplained_minor, cur) }) : ''; /* made before rule 4: the api's `legacy_words` says so, shown beside everything else, never hidden */
+  if (row.stale) return txf('the books have changed since: now {a}', { a: bkMoney(row.books_now_minor, cur) }) + (legacy ? ' · ' + legacy : '');
+  if (row.unexplained_minor) return legacy || txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
   /* BD-F-03: the api carries how far the stored statement and books figures are apart; a sign-off saved before BA-F-07 can say "tied" over a gap, so the gap is named, never "nothing unexplained" */
   if (row.apart_minor) return txf('books {b} when signed, {a} apart', { b: bkMoney(row.books_signed_minor, cur), a: bkMoney(row.apart_minor, cur) });
   return row.evidence_words ? tx('difference nil when signed') + ' · ' + String(row.evidence_words).split(' · ').map(tx).join(' · ') : tx('nothing unexplained'); /* walk AU-R5: a legacy row cannot say more than "difference nil when signed" and what it did not record */

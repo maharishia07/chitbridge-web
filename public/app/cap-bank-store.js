@@ -15,7 +15,8 @@ if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksBankLog: { m: 'GET', p: '/api/books/bank/log' },
     booksBankMarks: { m: 'POST', p: '/api/books/bank/marks' },
-    booksBankStatements: { m: 'POST', p: '/api/books/bank/statements' }
+    booksBankStatements: { m: 'POST', p: '/api/books/bank/statements' },
+    booksBankReopen: { m: 'POST', p: '/api/books/bank/statements/:seq/reopen' }
   });
 }
 
