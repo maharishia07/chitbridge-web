@@ -283,6 +283,13 @@ async function bankPick(input) {
   }
   return bankTake(text, file.name, false);
 }
+/** R8 (AU R5 #1a): a KEPT statement's own period is its as-at on BOTH sides (statement and books), never its first and last line: the Nov cell opened a file whose lines end 25 Oct and set the books at 25 Oct while the sign-off read 28 Nov. Never narrows the lines' own span. */
+function bkbKeptSpan() {
+  if (!(BKB.kept && BKB.keptPeriod)) return;
+  const keptFrom = String(BKB.keptPeriod.from || '').slice(0, 10), keptTo = String(BKB.keptPeriod.to || '').slice(0, 10);
+  if (keptFrom && (!BKB.from || keptFrom < BKB.from)) BKB.from = keptFrom;
+  if (keptTo && (!BKB.to || keptTo > BKB.to)) BKB.to = keptTo;
+}
 /** a statement's text on screen: read, remembered on this device (never uploaded), then the currency and the books. `remembered` = it came back from this device, not from the file picker */
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
@@ -303,12 +310,7 @@ async function bankTake(text, name, remembered) {
   const dates = parsed.lines.map((item) => item.date).sort();
   BKB.from = parsed.from || dates[0];
   BKB.to = parsed.to || dates[dates.length - 1];
-  /* R8 (AU R5 #1a): a KEPT statement's own period is its as-at on BOTH sides (statement and books), never its first and last line: the Nov cell opened a file whose lines end 25 Oct and set the books at 25 Oct while the sign-off read 28 Nov. Never narrows the lines' own span. */
-  if (BKB.kept && BKB.keptPeriod) {
-    const keptFrom = String(BKB.keptPeriod.from || '').slice(0, 10), keptTo = String(BKB.keptPeriod.to || '').slice(0, 10);
-    if (keptFrom && (!BKB.from || keptFrom < BKB.from)) BKB.from = keptFrom;
-    if (keptTo && (!BKB.to || keptTo > BKB.to)) BKB.to = keptTo;
-  }
+  bkbKeptSpan(); /* R8 (AU R5 #1a) */
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -934,6 +936,8 @@ function bkbBrsRows(statement) {
 }
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
 function bkbBrsVerdict(brs) {
+  const rec = typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, recGap = rec ? Math.abs(Number(rec.difference_minor) || 0) : 0, open = typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0;
+  if (brs.tied && (recGap || (rec && open))) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(recGap ? txf('Signed off with {amount} unexplained (the sign-off record, before the rule that refuses it).', { amount: bkMoney(recGap, rec.currency) }) : txf('{n} statement lines still need you: they are not explained.', { n: open })) + '</div>'; /* R8-01: ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone */
   return brs.tied
     ? '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>'
     : '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(brs.note || '') + '</div>';
