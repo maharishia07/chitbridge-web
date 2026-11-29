@@ -762,7 +762,7 @@ function bkTime(ts) {
 }
 /** the small line under a Day book entry: an adviser's "Posted by Pat Lee, Bayside Bookkeeping" (the api's posted_by), else the shop's own person who made it "Made by Ravi" (the api's made_by, the entry's created_by named; a bill the counter rang already says who rang it) */
 function bkPostedByHTML(e) {
-  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '')) : ''; /* R8-06: the ONE sentence, shared with the practice door (CBBooksActing.madeByWords) */
+  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : ''; /* R8-06: the ONE sentence, shared with the practice door (CBBooksActing.madeByWords) */
   return words ? '<div class="sub" data-testid="db-posted-by">' + esc(words) + '</div>' : '';
 }
 /**

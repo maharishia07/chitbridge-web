@@ -425,6 +425,7 @@
     }); /* the session's shop name, or the client's name while acting */
   }
   function madeByWords(entry, shopName) {
+    if (shopName && typeof shopName === 'object') shopName = shopName.entity || (shopName.role === 'entity' ? shopName.name : ''); /* the session itself may be passed, so a screen reads SESSION once */
     var posted = postedByWords(entry);
     if (posted) return posted;
     var by = entry && entry.made_by ? String(entry.made_by).trim() : '';

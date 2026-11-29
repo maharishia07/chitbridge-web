@@ -13,6 +13,7 @@ const shop = 'Banksia Corner Cafe Pty Ltd (SIT AU R5)';
 const typed = { entry_no: 'MJ/2026-27/000006', narration: 'ACCOUNT KEEPING FEE', made_by: shop, source: null, posted_by: null, recorded_at: '2026-11-29T01:00:00Z' };
 // the shop's own screen: a writer that is the shop's name says nothing a person made (RW1-14)
 assert.strictEqual(A.madeByWords(typed, shop), '');
+assert.strictEqual(A.madeByWords(typed, { role: 'entity', name: shop }), ''); // the session object itself (cap-books reads SESSION once)
 // a firm seat inside the client's books reads the writer, with the seat's role: never a bare company name
 A.enter({ id: 'S', name: shop }, 'auditor');
 assert.strictEqual(A.madeByWords(typed, ''), 'Made by ' + shop + ' (owner)');
