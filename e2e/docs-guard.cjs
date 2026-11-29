@@ -20,11 +20,8 @@ try {
     { stdio: 'pipe' });
   console.log('  \u2713 public/app/MODULES.md matches the directory');
 } catch (e) {
-  /* CIFIX (29 Nov, class 1): in a PR (CB_GENERATED=regen) a stale generated map is a warning; develop's regen job rewrites it after the merge */
-  const regen = process.env.CB_GENERATED === 'regen';
-  if (regen) console.log('  warn public/app/MODULES.md is stale (regen mode: the develop regen job rewrites it; node tools/gen-modules-doc.cjs by hand)');
-  else fail++;
-  if (!regen) console.error('  \u2717 public/app/MODULES.md has drifted from public/app/');
+  fail++;
+  console.error('  \u2717 public/app/MODULES.md has drifted from public/app/');
   console.error('    The document beside the code described a `panel-*.js` split that was never built, for');
   console.error('    weeks, saying "in progress". Regenerate: node tools/gen-modules-doc.cjs');
 }

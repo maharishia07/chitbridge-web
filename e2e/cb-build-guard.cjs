@@ -37,13 +37,7 @@ const APPDIR = path.join(PUB, 'app');
 let pass = 0, fail = 0;
 const t = (name, fn) => {
   try { fn(); console.log('  ok  ' + name); pass++; }
-  catch (e) {
-    /* CIFIX (29 Nov, class 2): CB_GENERATED=regen (every branch but main and batch/*, set in ci.yml) makes a stale cache-buster a WARNING: the stamp is written ONCE on
-       develop by the build-stamp job (tools/stamp-build.cjs), so a feature PR never edits the CB_BUILD line and two PRs never collide on it. Unset (a laptop) or
-       strict (main, batch/*, the selftest) keeps the checks red exactly as before. */
-    if (process.env.CB_GENERATED === 'regen') { console.log('  warn  ' + name + ' (regen mode: the build-stamp job bumps CB_BUILD on develop; do not edit the line in a PR)\n      ' + String(e.message).split('\n')[0]); pass++; return; }
-    console.log('  XX  ' + name + '\n      ' + e.message); fail++;
-  }
+  catch (e) { console.log('  XX  ' + name + '\n      ' + e.message); fail++; }
 };
 
 const git = (args) => {
