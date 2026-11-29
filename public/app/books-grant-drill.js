@@ -139,6 +139,10 @@
   function madeByWords(src) {
     return [src.by ? words('Made by') + ' ' + src.by : '', src.recorded_at ? words('recorded') + ' ' + whenWords(src.recorded_at) : '', src.doc_at ? words('bill') + ' ' + whenWords(src.doc_at) : ''].filter(Boolean).join(' · ');
   }
+  /** R8-04: the statement line the entry names (the same words as the Day book, CBBooksActing.bankLineWords), read from the entry the list already holds: no second fetch */
+  function bankLineLine(entry) {
+    return entry.bank_line ? '<p class="sub" data-testid="bd-bank-line">' + esc(root.CBBooksActing.bankLineWords(entry.bank_line, root.shopDay)) + '</p>' : '';
+  }
   /* ── the source document of an entry (SEC-117, P1-3): read only; the server answers only for a chit that is the source of an entry of THIS client's books ── */
   /** the entry's source link: the same element code as the Day book's (CMP044-C02); nothing when the entry names no chit */
   function sourceLink(entry) {
@@ -240,7 +244,7 @@
     show(ctx,
       (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +
       '<h2 data-testid="bd-title">' + esc(entry.entry_no) + '</h2><p class="sub">' + esc(root.shopDay(entry.posting_date) + ' · ' + entry.narration) + '</p>' +
-      (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
+      (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + bankLineLine(entry) + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
       '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', root.CBBooksActing.figure(debit, shown), 'amount') + fact('Total debit', root.CBBooksActing.figure(debit, shown), 'dr') + fact('Total credit', root.CBBooksActing.figure(credit, shown), 'cr') +
       (debit === credit ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
       '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
