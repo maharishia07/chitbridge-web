@@ -128,7 +128,7 @@
         .join(', ') || senderName
     );
   }
-  var RO = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = RO.isReadOnly, selfTest = RO.selfTest;
+  var readOnlySet = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = readOnlySet.isReadOnly, selfTest = readOnlySet.selfTest;
   function stepWords(m) { return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status)); }
   function model(r) {
     var h = (r && r.header) || r || {},
