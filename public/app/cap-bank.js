@@ -781,7 +781,7 @@ function bankAddButton(state, label) {
 function bkbPreviousStatement() {
   const from = BKB.parsed && BKB.parsed.from,
     rows = (typeof bankStoreState !== 'undefined' && bankStoreState.statements) || [];
-  const before = rows.filter((row) => row.period_to && from && row.period_to < from).sort((first, second) => (first.period_to < second.period_to ? 1 : -1))[0];
+  const before = rows.filter((row) => row.period_to && from && row.period_to < from).sort(bkhSignOffOrder)[0]; /* the api's ONE order (period end, then seq): two sign-offs of one end no longer tie in list order */
   return before ? { to: before.period_to, by: (typeof bankStoreSignerFull === 'function' && bankStoreSignerFull(before)) || '' } : null;
 }
 /** the controller's statement check for this statement (the same one the Add sheet runs), or null before it has read the file */
