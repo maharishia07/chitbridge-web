@@ -4,7 +4,7 @@
  * RISK      money
  * OWNS      bkSuspenseAged(ledgerReply) · CBSuspenseList.html(answer, options) → the panel
  * CALLED BY cap-books.js (bkLtLoad, after a ledger's lines load: the ledger's reply names its role)
- * FLOW      GET /ledger/:account (the chart's role of the open ledger = suspense) → GET /suspense/items → panel above the ledger's lines. NOTHING is summed or recomputed here: the api's items, its total, and the ledger balance it reads the other way.
+ * FLOW      GET /ledger/:account (the chart's role of the open ledger = suspense) → GET /suspense/items (its `parked` page) → panel above the ledger's lines. NOTHING is summed or recomputed here: the api's items, its total, and the ledger balance it reads the other way.
  * CARD      16-finance/README
  * WORDS     "Parked in Suspense" · one row per item: day · the statement line · money in/out · amount · state (Open · Part cleared · Cleared) · days open · "Open total A$X = Suspense balance A$X ✓"
  * A list is paginated by the api (open first, 100 by default): "and n more" when there are more than the page. Clearing is a journal on the Day book that names the item (clears_suspense = its entry number): the entry number is shown on every row.
@@ -31,10 +31,10 @@
   }
   /** the panel for one api answer; '' when nothing was ever parked */
   function html(answer, options) {
-    if (!answer || !(answer.items || []).length) return '';
+    if (!answer || !(answer.parked || []).length) return '';
     var escapeHtml = options.esc || plain, fillIn = options.txf || options.tx;
-    var rows = answer.items.map(function (item) { return rowHtml(item, answer.currency, options); }).join('');
-    var more = answer.items_total > answer.items.length ? '<div class="pe-note">' + escapeHtml(fillIn('and {n} more', { n: answer.items_total - answer.items.length })) + '</div>' : '';
+    var rows = answer.parked.map(function (item) { return rowHtml(item, answer.currency, options); }).join('');
+    var more = answer.items_total > answer.parked.length ? '<div class="pe-note">' + escapeHtml(fillIn('and {n} more', { n: answer.items_total - answer.parked.length })) + '</div>' : '';
     return '<div class="pe-note" data-cbsid="' + escapeHtml(options.code) + '" data-testid="suspense-aged"><b>' + escapeHtml(options.tx('Parked in Suspense')) + '</b><div class="pe-rows">' + rows + '</div>' + more + totalHtml(answer, options) + '</div>';
   }
   root.CBSuspenseList = { html: html };

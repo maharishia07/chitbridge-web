@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const t = async (name, fn) => { try { await fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m));
 const money = (n) => 'A$' + (n / 100).toFixed(2);
-const ANSWER = { currency: 'AUD', count: 2, total_minor: 2000, balance_minor: 2000, balanced: true, items_total: 3, limit: 100, items: [
+const ANSWER = { currency: 'AUD', count: 2, total_minor: 2000, balance_minor: 2000, balanced: true, items_total: 3, limit: 100, parked: [
   { entry_no: 'MJ/1', date: '2026-10-02', line: 'bank:0123456789abcdef01234567-4', side: 'cr', amount_minor: 7500, cleared_minor: 2500, open_minor: 5000, state: 'partly_cleared', days_open: 58 },
   { entry_no: 'MJ/2', date: '2026-10-05', line: 'bank:0123456789abcdef01234567-9', side: 'dr', amount_minor: 3000, cleared_minor: 0, open_minor: 3000, state: 'open', days_open: 55 },
   { entry_no: 'MJ/4', date: '2026-10-01', line: null, side: 'cr', amount_minor: 1000, cleared_minor: 1000, open_minor: 0, state: 'cleared', days_open: 0 }] };
@@ -29,7 +29,7 @@ const view = (answer) => ctx.CBSuspenseList.html(answer, { esc: ctx.esc, tx: ctx
   await t('the total: the open total equals the Suspense balance, and says so', () => assert.ok(view(ANSWER).includes('✓ Open total A$20.00 = Suspense balance A$20.00'), view(ANSWER)));
   await t('not balanced: said in words, never a tick', () => { const h = view(Object.assign({}, ANSWER, { balanced: false, balance_minor: 2500 })); assert.ok(h.includes('does not equal the Suspense balance A$25.00') && h.indexOf('✓') < 0, h); });
   await t('a page: "and 1 more" when the api sent fewer than all', () => assert.ok(view(Object.assign({}, ANSWER, { items_total: 4 })).includes('and 1 more') && !view(ANSWER).includes('more')));
-  await t('wears BKS004-P03 and nothing parked draws nothing', () => { assert.ok(view(ANSWER).includes('data-cbsid="BKS004-P03"')); assert.strictEqual(view({ items: [] }), ''); });
+  await t('wears BKS004-P03 and nothing parked draws nothing', () => { assert.ok(view(ANSWER).includes('data-cbsid="BKS004-P03"')); assert.strictEqual(view({ parked: [] }), ''); });
   await t('the Suspense ledger opens the list (one call, as at the end of the ledger); another ledger removes it and calls nothing', async () => {
     ctx.answer = ANSWER; calls = [];
     await ctx.bkSuspenseAged({ to: '2026-11-29' }, { code: '2900' });
