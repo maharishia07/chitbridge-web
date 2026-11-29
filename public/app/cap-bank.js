@@ -370,11 +370,20 @@ function bkbLedgerWindow(from, to, kept) {
   const periodTo = kept && kept.to ? String(kept.to).slice(0, 10) : last && monthEnd(last);
   return { from: first && periodFrom && periodFrom < first ? periodFrom : first, to: last && periodTo && periodTo > last ? periodTo : last };
 }
+/** R7-01/02: the books' figures AS AT the statement's own days, read from the ledger's OWN running balance in the one reply (nothing is added here): { ok, opening_minor (the day before the statement starts), closing_minor (its last day) } or { ok:false, why }.
+ *  Valid only for an unpaged, oldest-first reply whose lines all carry running_minor: anything else is refused in words, never guessed or read as the window's own figure. Cut on the line's DATE only. */
+function bkbAsAt(reply, from, to) {
+  const lines = (reply && reply.lines) || [];
+  if (!reply || typeof reply.opening_minor !== 'number' || reply.next || lines.some((item) => typeof item.running_minor !== 'number')) return { ok: false, why: tx('The books figure for the statement dates could not be read. Open the Bank page again.') };
+  const day = (item) => String(item.date).slice(0, 10),
+    at = (list) => (list.length ? list[list.length - 1].running_minor : reply.opening_minor);
+  return { ok: true, opening_minor: at(lines.filter((item) => day(item) < from)), closing_minor: at(lines.filter((item) => day(item) <= to)) };
+}
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   const window = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
   const reply = await api('booksLedger', { params: { account: BKB.acct }, query: { from: window.from, to: window.to } });
-  BKB.ledgerRaw = reply || {};
+  BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
     date: item.date,
@@ -553,12 +562,20 @@ function bankBrs() {
     BKB.brs = null;
     return;
   }
+  const asat = (BKB.ledgerRaw || {}).asat;
+  if (!asat || !asat.ok) {
+    BKB.brs = null;
+    BKB.asatWhy = asat ? asat.why : '';
+    return;
+  }
+  BKB.asatWhy = '';
+  const upTo = String(BKB.to || '').slice(0, 10);
   BKB.brs = CBBankRecon.brs({
     asOf: BKB.to,
-    bookBalance_minor: Number((BKB.ledgerRaw || {}).closing_minor) || 0,
+    bookBalance_minor: asat.closing_minor,
     bankBalance_minor: bank,
     country: bkbCountry(),
-    unmatched_ledger: BKB.m.unmatched_ledger || [],
+    unmatched_ledger: (BKB.m.unmatched_ledger || []).filter((item) => String(item.date).slice(0, 10) <= upTo) /* R7-01: a books line dated after the statement's last day is not a reconciling item at that day */,
     unmatched_stmt: BKB.m.unmatched_stmt || []
   });
 }
@@ -674,6 +691,7 @@ function bankPaint() {
   const lines = BKB.tab !== 'brs';
   res.innerHTML =
     warn +
+    (BKB.asatWhy ? '<div class="pe-bad" role="alert" data-testid="bank-asat-why">' + bkbE(BKB.asatWhy) + '</div>' : '') +
     bankOpeningHtml() +
     '<div id="bk_bandslot">' + bankFinish() + '</div>' +
     (lines
@@ -716,7 +734,7 @@ function bankFigures() {
 /** the opening-balance question, ON THE PAGE: the statement's own opening figure against the books' balance the day before it starts (two carried figures, compared). Unanswered, Add is held. Null when they agree or one is not stated. */
 function bankOpeningFacts() {
   const stated = BKB.parsed && BKB.parsed.opening_minor,
-    books = BKB.ledgerRaw && BKB.ledgerRaw.opening_minor;
+    books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
   if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
   return { statement: bkbFig(stated), books: bkbFig(books) };
 }
@@ -800,7 +818,7 @@ function bankBandCore() {
     actions: acts,
     right: CBBankBand.rightAccount({
       parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
-      booksOpening_minor: BKB.ledgerRaw ? BKB.ledgerRaw.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
+      booksOpening_minor: BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
     }),
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
     toGo: bkbCount('books'), inBooks: bkbCount('matched'), total: parsed.lines.length,

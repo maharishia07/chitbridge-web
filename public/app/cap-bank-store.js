@@ -156,7 +156,7 @@ function bankStoreBody() {
     account: bankStoreState.view.stmtAcct || bankStoreState.view.acct, /* B5-07: bound to the statement, not the dropdown */
     period_from: bankStoreState.view.from,
     period_to: bankStoreState.view.to,
-    opening_minor: Number(ledger.opening_minor) || 0,
+    opening_minor: Number((ledger.asat || {}).opening_minor) || 0, /* R7-02: the day before the statement */
     closing_bank_minor: worked.bank_balance_minor,
     closing_books_minor: worked.book_balance_minor,
     statement_end: bankStoreStatementEnd(), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
