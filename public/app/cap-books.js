@@ -2636,6 +2636,7 @@ function bkDvHead() {
   notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
   bkEvSummary(notices, (reply && reply.entries) || []);
+  bkDvClaimTie(notices, currency);
   if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
@@ -2712,6 +2713,16 @@ function bkDvRowsShown(all) {
   return BK.dvEv ? shown.filter(function (e) { var st = bkDvEvState(e); return !!st && st.key !== 'held'; }) : shown;
 }
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
+/** R8 (R5 #3): a purchase return the BAS netted off the claim (unsupported_input.returned_items, the server's) is listed with the purchases behind See them */
+function bkDvClaimReturn(e) {
+  var items = (BK.dvTie && BK.dvTie.returned_items) || [];
+  return items.some(function (it) { return String(it.entry_id) === String(e.entry_id); });
+}
+/** R8 (R5 #3): the line that says how the list behind See them adds up to the BAS figure; nothing when the list was not opened from the BAS */
+function bkDvClaimTie(notices, currency) {
+  var words = BK.dvTie && CBEvidence.claimTie ? CBEvidence.claimTie(BK.dvTie, function (minor) { return bkMoney(minor, currency); }) : '';
+  if (words) notices.push({ cls: 'warn', tid: 'claim-tie', text: words });
+}
 function bkDvEvState(e) {
   return e && e.evidence ? CBEvidence.stateOf(e.evidence) : null;
 }
@@ -2725,6 +2736,7 @@ function bkDvEvidenceFilter(ents) {
   ents.forEach(function (e) {
     var s = bkDvEvState(e);
     if (s) n[s.key] = (n[s.key] || 0) + 1;
+    if (bkDvClaimReturn(e)) n.flag = (n.flag || 0) + 1;
   });
   var evidenceWords = CBEvidence.words;
   return {
@@ -2733,7 +2745,7 @@ function bkDvEvidenceFilter(ents) {
     all: tx('Evidence'),
     match: function (e, v) {
       var s = bkDvEvState(e);
-      return !!s && s.key === v;
+      return (!!s && s.key === v) || (v === 'flag' && bkDvClaimReturn(e));
     },
     options: ['flag', 'none', 'nodoc', 'held']
       .filter(function (k) {
@@ -2919,7 +2931,7 @@ function bkDvMount(el) {
   var filters = bkDvFilters(d.r.entries),
     cols = bkDvColumns(currency);
   var preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
-  BK.dvPreset = null;
+  BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
   return CBList.mount(el, {
     key: 'daybook',
     preset: preset || undefined,
@@ -4130,213 +4142,6 @@ function bkLgNext(line, currency) {
         '</div>'
       : '')
   );
-}
-/** a click on a tree row: a band or group folds, a ledger or party opens; true when the click was the tree's (else the click falls to the pane's buttons) */
-function bkLtClickTree(ev, element) {
-  var id = element.getAttribute('data-tn'),
-    k = id.charAt(0),
-    v = id.slice(2),
-    exp = element.getAttribute('aria-expanded');
-  if (k === 'B' || k === 'G') {
-    bkLtSet(id, !bkLtOpenNow(id, true));
-    bkLtTreePaint(id);
-    return true;
-  }
-  if (k === 'L') {
-    if (exp != null && ev.target.closest('.tw')) {
-      bkLtSet(id, exp !== 'true');
-      bkLtTreePaint(id);
-      return true;
-    }
-    if (BK_CTRL[v]) bkLtPickCtrl(v);
-    else bkLtPick(v);
-    bkLtFocus(id);
-    return true;
-  }
-  if (k === 'P') {
-    bkLtPickParty(v, element.getAttribute('data-ctrl'));
-    bkLtFocus(id);
-    return true;
-  }
-  return false;
-}
-/** fold the tree away (its Unfold button takes the focus) or bring it back (the find box takes it); on a narrow laptop that is the overlay, elsewhere the kept width */
-function bkLtFoldSet(fold) {
-  if (bkLtOverlay()) BK.lt.over = !fold;
-  else {
-    BK.lt.folded = fold;
-    bkLtPrefsSave();
-  }
-  bkLtFoldPaint();
-  var target = fold ? document.querySelector('[data-lt="unfold"]') : document.getElementById('lt_q');
-  if (target) target.focus();
-}
-/** the tree's find box emptied and refocused, then the tree repainted in full */
-function bkLtClearFind() {
-  BK.lt.tq = '';
-  var innerNode = document.getElementById('lt_q');
-  if (innerNode) {
-    innerNode.value = '';
-    innerNode.focus();
-  }
-  bkLtTreePaint();
-}
-/** back to the tab the person came from (a return opened from another tab), once */
-function bkLtBackToTab() {
-  var back = BK.backTo;
-  BK.backTo = null;
-  if (back && typeof show === 'function') show(back.tab);
-}
-/** the Pay button on an open party ledger: opens the payment for that party */
-function bkLtPayOpenParty() {
-  var sp = BK.lt.sel && BK.lt.sel.party;
-  if (sp) payOpen(bkPartyKind(sp, BK.lt.sel.code), sp);
-}
-/** a click on one of the pane's own buttons (data-lt): clear the find box · fold / unfold the tree · back to the tree · back to where the person came from · Statement · Pay */
-function bkLtClickAction(action) {
-  if (action === 'clear') { bkLtClearFind(); return; }
-  if (action === 'act-on' || action === 'act-all') { BK.lt.all = action === 'act-all'; bkLtTreePaint(); return; }
-  if (action === 'stepback' || action === 'stepnext') { bkLgStep(action === 'stepback' ? -1 : 1); return; }
-  if (action === 'fold' || action === 'unfold') { bkLtFoldSet(action === 'fold'); return; }
-  if (action === 'back') { bkLtBack(); return; }
-  if (action === 'backto') { bkLtBackToTab(); return; }
-  if (action === 'statement') { bkLgStatement(); return; }
-  if (action === 'pay') bkLtPayOpenParty();
-}
-/** keys in the tree's find box: Escape clears it, ArrowDown steps into the tree; true when the key was handled */
-function bkLtKeySearch(event, element) {
-  if (event.key === 'Escape' && BK.lt.tq) {
-    event.preventDefault();
-    BK.lt.tq = '';
-    element.value = '';
-    bkLtTreePaint();
-    return true;
-  }
-  if (event.key === 'ArrowDown') {
-    event.preventDefault();
-    var nestedNode = document.querySelector('#lt_tree .tn');
-    if (nestedNode) bkLtFocus(nestedNode.getAttribute('data-tn'));
-    return true;
-  }
-  return false;
-}
-/** the arrow keys on a tree row: ↑ ↓ move · → open / step in · ← close / step out (to the nearest row of a lower level) */
-function bkLtArrow(key, element, all) {
-  var at = all.indexOf(element),
-    expanded = element.getAttribute('aria-expanded'),
-    level = +element.getAttribute('aria-level'),
-    id = element.getAttribute('data-tn');
-  if (key === 'ArrowDown' || key === 'ArrowUp') {
-    var neighbour = all[at + (key === 'ArrowDown' ? 1 : -1)];
-    if (neighbour) bkLtFocus(neighbour.getAttribute('data-tn'));
-  } else if (key === 'ArrowRight') {
-    if (expanded === 'false') {
-      bkLtSet(id, true);
-      bkLtTreePaint(id);
-    } else if (expanded === 'true' && all[at + 1]) bkLtFocus(all[at + 1].getAttribute('data-tn'));
-  } else if (expanded === 'true') {
-    bkLtSet(id, false);
-    bkLtTreePaint(id);
-  } else {
-    for (var up = at - 1; up >= 0; up--) {
-      if (+all[up].getAttribute('aria-level') < level) {
-        bkLtFocus(all[up].getAttribute('data-tn'));
-        break;
-      }
-    }
-  }
-}
-/** keys on a tree row: arrows move and fold, Home / End jump, Enter or Space opens; true when the key was handled */
-function bkLtKeyTree(event, element) {
-  var all = Array.prototype.slice.call(document.querySelectorAll('#lt_tree .tn'));
-  if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].indexOf(event.key) >= 0) {
-    event.preventDefault();
-    bkLtArrow(event.key, element, all);
-    return true;
-  }
-  if (event.key === 'Home' || event.key === 'End') {
-    event.preventDefault();
-    bkLtFocus(all[event.key === 'Home' ? 0 : all.length - 1].getAttribute('data-tn'));
-    return true;
-  }
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault();
-    element.click();
-    return true;
-  }
-  return false;
-}
-/** the tree's width handle: drag it (pointer) to size the tree, the width is kept on this device when the drag ends */
-function bkLtBindDrag(root) {
-  var node = root.querySelector('#lt_rz'),
-    drag = null;
-  if (node) {
-    node.addEventListener('pointerdown', function (event) {
-      event.preventDefault();
-      drag = { x: event.clientX, w: BK.lt.w };
-      node.classList.add('drag');
-      try {
-        node.setPointerCapture(event.pointerId);
-      } catch (failure) { bkQuiet('pointer-capture', failure); }
-    });
-    node.addEventListener('pointermove', function (ev) {
-      if (drag) bkLtWidth(drag.w + (ev.clientX - drag.x), true);
-    });
-    var end = function () {
-      if (!drag) return;
-      drag = null;
-      node.classList.remove('drag');
-      bkLtPrefsSave();
-    };
-    node.addEventListener('pointerup', end);
-    node.addEventListener('pointercancel', end);
-  }
-}
-/** the tree's three behaviours — click · keyboard · find box · fold · resize — bound ONCE on the pane that holds them */
-function bkLtBind(root) {
-  root.addEventListener('click', function (ev) {
-    var element = ev.target.closest('[data-tn]'),
-      nestedNode = ev.target.closest('[data-lt]');
-    if (element && root.contains(element) && bkLtClickTree(ev, element)) return;
-    if (nestedNode) bkLtClickAction(nestedNode.getAttribute('data-lt'));
-  });
-  root.addEventListener('input', function (ev) {
-    if (ev.target.id === 'lt_q') {
-      BK.lt.tq = ev.target.value;
-      bkLtTreePaint();
-    }
-  });
-  root.addEventListener('keydown', function (event) {
-    var element = event.target;
-    if (element.id === 'lt_q' && bkLtKeySearch(event, element)) return;
-    if (element.getAttribute && element.getAttribute('data-tn') && bkLtKeyTree(event, element)) return;
-    if (event.key === 'Escape' && BK.lt.over) {
-      BK.lt.over = false;
-      bkLtFoldPaint();
-      var localNode = document.querySelector('[data-lt="unfold"]');
-      if (localNode) localNode.focus();
-      return;
-    }
-    if (element.id === 'lt_rz' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      event.preventDefault();
-      bkLtWidth(BK.lt.w + (event.key === 'ArrowRight' ? 16 : -16));
-    }
-  });
-  bkLtBindDrag(root);
-}
-function bkLtWidth(w, quiet) {
-  BK.lt.w = Math.max(240, Math.min(520, Math.round(w)));
-  var el = document.getElementById('bk_lt');
-  if (el) el.style.setProperty('--lt-w', BK.lt.w + 'px');
-  var node = document.getElementById('lt_rz');
-  if (node) node.setAttribute('aria-valuenow', String(BK.lt.w));
-  if (!quiet) bkLtPrefsSave();
-}
-function bkLtFoldPaint() {
-  var el = document.getElementById('bk_lt');
-  if (!el) return;
-  el.classList.toggle('folded', bkLtFolded() && !!BK.lt.sel);
-  if (BK.lt.api) BK.lt.api.refresh(); /* the title row's ☰ Ledgers appears / goes with the fold */
 }
 /** Statement, from a party's ledger (designer extra #5): the API has no "send the statement" route yet, so this opens the party's own statement view — CB CRM's party record, whose Ledger section already carries it */
 function bkLgStatement() {

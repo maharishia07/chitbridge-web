@@ -283,6 +283,17 @@ async function bankPick(input) {
   }
   return bankTake(text, file.name, false);
 }
+/** R8 (AU R5 #1a): a KEPT statement's own period is its as-at on BOTH sides (statement and books), never its first and last line: the Nov cell opened a file whose lines end 25 Oct and set the books at 25 Oct while the sign-off read 28 Nov. Never narrows the lines' own span. */
+function bkbKeptSpan() {
+  if (!(BKB.kept && BKB.keptPeriod)) return;
+  BKB.from = bkbWiden(BKB.from, BKB.keptPeriod.from, true);
+  BKB.to = bkbWiden(BKB.to, BKB.keptPeriod.to, false);
+}
+function bkbWiden(have, kept, low) {
+  const day = String(kept || '').slice(0, 10);
+  if (!day || !have) return have || day;
+  return (low ? day < have : day > have) ? day : have;
+}
 /** a statement's text on screen: read, remembered on this device (never uploaded), then the currency and the books. `remembered` = it came back from this device, not from the file picker */
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
@@ -302,7 +313,7 @@ async function bankTake(text, name, remembered) {
   BKB.bal = '';
   const dates = parsed.lines.map((item) => item.date).sort();
   BKB.from = parsed.from || dates[0];
-  BKB.to = parsed.to || dates[dates.length - 1];
+  BKB.to = parsed.to || dates[dates.length - 1]; bkbKeptSpan();
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -628,7 +639,7 @@ const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !==
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
 function bankMoreSignAgain() {
   const fig = bankFigures();
-  if (!fig || !fig.nil || typeof bankStoreSignedNow !== 'function' || !bankStoreSignedNow() || bankStoreState.mode !== 'server') return '';
+  if (!fig || !fig.nil || typeof bankStoreSignedNow !== 'function' || !bankStoreSignedNow() || bankStoreState.mode !== 'server' || (typeof bankStoreSignedStale === 'function' && !bankStoreSignedStale())) return ''; /* R8 (AU R6 #12): only when the books moved */
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
@@ -837,29 +848,6 @@ const BKB_BRS_ITEMS = [
   ['Credits by the bank not in your books', 'bank_credits_not_in_books'],
   ['Debits by the bank not in your books', 'bank_debits_not_in_books']
 ];
-/** the BRS as a CSV: its lines as the engine worked them, then each named reconciling item (amounts as plain decimals) */
-function bankBrsCsv(worked) {
-  const currencyCode = bkCur();
-  const rows = [[tx('Bank reconciliation statement as at'), worked.asOf], [tx('Currency'), currencyCode || '']].concat(worked.rows.map((x) => [tx(bkbBrsWord(x.label)), bkMinorText(x.minor, currencyCode)]));
-  BKB_BRS_ITEMS.forEach(([title, key]) =>
-    (worked[key] || []).forEach((x) => rows.push([tx(title), x.date || '', x.name || '', x.ref || '', bkMinorText(x.amount_minor, currencyCode)]))
-  );
-  return rows.map((row) => row.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
-}
-/** Print: the browser's own print sheet, the statement card alone (a print stylesheet hides the rest); PDF is its "Save as PDF" */
-function bankBrsPrint() {
-  const body = document.body;
-  body.classList.add('brs-printing');
-  const done = () => {
-    body.classList.remove('brs-printing');
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  window.print();
-}
-function bankBrsDownload() {
-  if (BKB.brs && BKB.brs.ok) bkSaveCsv('bank-reconciliation-' + BKB.acct + '-' + BKB.brs.asOf + '.csv', bankBrsCsv(BKB.brs));
-}
 
 /** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API */
 /** B5-07: an entry opened from a line belongs to the account the statement was read for */
@@ -893,24 +881,6 @@ function bankTodoItem() {
   };
 }
 
-/** one list of the reconciliation (cheques not presented, credits not in the books …): its title and a row per line; '' when the list is empty */
-function bkbBrsList(title, list, testId) {
-  if (!list.length) return '';
-  const rows = list
-    .map(
-      (line) =>
-        '<div class="pe-row"><span>' +
-        bkbE(bkDate(line.date)) +
-        ' · ' +
-        bkbE(line.name || '') +
-        (line.ref ? ' · ' + bkbE(line.ref) : '') +
-        '</span><span class="mono">' +
-        bkbE(bkbFig(line.amount_minor)) +
-        '</span></div>'
-    )
-    .join('');
-  return '<div class="pe-sub">' + bkbE(tx(title)) + '</div><div class="pe-rows" data-testid="' + testId + '">' + rows + '</div>';
-}
 /** the statement's own rows of the reconciliation, one line each (the engine's labels and figures) */
 function bkbBrsRows(statement) {
   return statement.rows
@@ -926,8 +896,15 @@ function bkbBrsRows(statement) {
     )
     .join('');
 }
+/** R8-01: what the sheet says instead of "nothing is unexplained": a sign-off made before rule 4 says it in the ONE legacy words (bkhLegacyWords, from the api's legacy_difference_minor), or the lines that still need you; '' when neither */
+function bkbSheetGap(rec, open) {
+  if (rec && rec.legacy_difference_minor) return bkhLegacyWords({ legacy_minor: rec.legacy_difference_minor, currency: rec.currency });
+  return rec && open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : '';
+}
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
 function bkbBrsVerdict(brs) {
+  const gap = brs.tied ? bkbSheetGap(typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0) : '';
+  if (gap) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(gap) + '</div>'; /* ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone */
   return brs.tied
     ? '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>'
     : '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(brs.note || '') + '</div>';
