@@ -2636,8 +2636,7 @@ function bkDvHead() {
   notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
   bkEvSummary(notices, (reply && reply.entries) || []);
-  var tie = BK.dvTie && CBEvidence.claimTie ? CBEvidence.claimTie(BK.dvTie, function (minor) { return bkMoney(minor, currency); }) : '';
-  if (tie) notices.push({ cls: 'warn', tid: 'claim-tie', text: tie });
+  bkDvClaimTie(notices, currency);
   if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
@@ -2718,6 +2717,11 @@ function bkDvRowsShown(all) {
 function bkDvClaimReturn(e) {
   var items = (BK.dvTie && BK.dvTie.returned_items) || [];
   return items.some(function (it) { return String(it.entry_id) === String(e.entry_id); });
+}
+/** R8 (R5 #3): the line that says how the list behind See them adds up to the BAS figure; nothing when the list was not opened from the BAS */
+function bkDvClaimTie(notices, currency) {
+  var words = BK.dvTie && CBEvidence.claimTie ? CBEvidence.claimTie(BK.dvTie, function (minor) { return bkMoney(minor, currency); }) : '';
+  if (words) notices.push({ cls: 'warn', tid: 'claim-tie', text: words });
 }
 function bkDvEvState(e) {
   return e && e.evidence ? CBEvidence.stateOf(e.evidence) : null;

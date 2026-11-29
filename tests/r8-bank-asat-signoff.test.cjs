@@ -26,7 +26,7 @@ t('R6 #12: signed, nothing moved: no Sign off again; moved: offered', () => {
   h = vm.runInContext('bankStoreSignButton()', ctx);
   assert.ok(/Sign off again — the books changed since/.test(h), h);
 });
-const takeSrc = rd('cap-bank.js'); const takeCode = (code) => code.slice(code.indexOf('async function bankTake'), code.indexOf('/** FIN-111 (B5-05): a statement'));
+const takeSrc = rd('cap-bank.js'); const takeCode = (code) => code.slice(code.indexOf('function bkbKeptSpan'), code.indexOf('/** FIN-111 (B5-05): a statement'));
 /** runs the REAL bankTake on the Banksia shape: kept file 2026-10-01..2026-11-28, lines 20 and 25 Oct; returns what the reader saw as the statement's days */
 async function runTake(code, kept) {
   const seen = {}, BKB = { acct: '1500', kept, keptPeriod: kept ? { from: '2026-10-01', to: '2026-11-28' } : null, m: {} };
@@ -39,7 +39,22 @@ async function runTake(code, kept) {
   const kept = await runTake(takeSrc, true), plain = await runTake(takeSrc, false);
   await t('R5 #1a: a kept file (1 Oct to 28 Nov, lines 20 and 25 Oct) is read as 1 Oct to 28 Nov: statement and books share the as-at', () => assert.deepStrictEqual(kept, { from: '2026-10-01', to: '2026-11-28' }));
   await t('a file read from the device (not kept) keeps its own first and last line', () => assert.deepStrictEqual(plain, { from: '2026-10-20', to: '2026-10-25' }));
-  const undone = await runTake(takeSrc.replace('if (BKB.kept && BKB.keptPeriod) {', 'if (false) {'), true);
+  const undone = await runTake(takeSrc.replace('if (!(BKB.kept && BKB.keptPeriod)) return;', 'return;'), true);
   await t('UNDONE (the rule removed) the same run reads 20 Oct to 25 Oct: the test is red without the rule', () => assert.deepStrictEqual(undone, { from: '2026-10-20', to: '2026-10-25' }));
+
+  /* R8-01 / R8-05 / R8-07, Banksia October: signed 29 Nov with a 75.00 difference (bank 21,491.00, books 21,416.00), the 31 Oct 75.00 deposit still open, books now 21,361.00 */
+  const rowsCode = (() => { const c = rd('cap-bank-rows.js'); return c.slice(c.indexOf('function bkbRowStanding'), c.indexOf('/** what opens under a line')); })();
+  const rowsOf = (record) => { const ctx = { BKB: { rows: [{ id: 'l1', status: 'unmatched', date: '2026-10-31', in: true, amount_minor: 7500, narration: 'CASH DEPOSIT REF 77241' }] }, bkbGroupOf: () => 'need', bkshItemOf: () => null, bankStoreSignedNow: () => record, CBBankLines: { markLookAlikes() {} }, CBBankPreview: {} }; vm.createContext(ctx); vm.runInContext(rowsCode + ';this.run=bkbLineRows;', ctx); return ctx.run(); };
+  await t('R8-05: a month signed with an open line keeps it under Needs you (not in no tab)', () => { assert.strictEqual(rowsOf({ open_lines: 1, difference_minor: 7500 })[0].status, 'need'); assert.strictEqual(rowsOf({ open_lines: null })[0].status, 'need'); });
+  await t('R8-05: a month signed clean still shows no open line', () => assert.strictEqual(rowsOf({ open_lines: 0 })[0].status, 'signed'));
+  const verdictCode = (() => { const c = rd('cap-bank.js'); return c.slice(c.indexOf('function bkbBrsVerdict'), c.indexOf('/** the page when there is no reconciliation')); })();
+  const verdict = (rec, open, fig) => { const ctx = { tx, txf, bkbE: String, bkMoney: (m) => (m / 100).toFixed(2), bankStoreSignedNow: () => rec, bankStoreOpenLines: () => open, bankFigures: () => fig }; vm.createContext(ctx); vm.runInContext(verdictCode + ';this.run=bkbBrsVerdict;', ctx); return ctx.run({ tied: true }); };
+  await t('R8-01: the sheet says 75.00 unexplained like the Bank page and the trial balance, never Nothing is unexplained', () => { const h = verdict({ difference_minor: 7500, open_lines: 1, currency: 'AUD' }, 1, { nil: false }); assert.ok(/75.00 unexplained/.test(h) && !/Nothing is unexplained/.test(h), h); });
+  await t('R8-01: no record gap and no open line: the old tied words stand', () => assert.ok(/Nothing is unexplained/.test(verdict(null, 0, { nil: false }))));
+  await t('R8-07: the signed sentence on the sheet says the books changed (21,361.00 now), not only the grid', () => {
+    const ctx = mk();
+    vm.runInContext("bankStoreState.mode='server'; bankStoreState.view={brs:{ok:true},acct:'1500',to:'2026-10-31'}; bankStoreState.statements=[{period_from:'2026-10-08',period_to:'2026-10-31',at:'2026-11-29',open_lines:1,difference_minor:7500,currency:'AUD'}]; BKST.data.signed_as_at.accounts=[{code:'1500',period_to:'2026-10-31',stale:true,books_now_minor:2136100}]", ctx);
+    assert.ok(/the books have changed since: now 21361.00/.test(vm.runInContext('bankStoreSignedWords()', ctx)));
+  });
   console.log(String.fromCharCode(10) + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();
