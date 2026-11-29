@@ -19,3 +19,8 @@ assert.strictEqual(P.optionsOf({}, null).length, 0, 'no quarters, no years: noth
 const got = P.of('c:2026-07-01|2026-09-30', {});
 assert.deepStrictEqual([got.kind, got.from, got.to], ['custom', '2026-07-01', '2026-09-30'], 'a picked quarter is the range; the return reads the quarter holding its end');
 console.log('period-pick-quarters: ok');
+/* NOPR9 R5#12: the year line says the month in progress as its own number (0 of 4 months locked · 1 in progress), so it never sits above five listed months unexplained */
+const yr = P.optionsOf({ years: [{ fy: '2026-27', from: '2026-07-01', to: '2027-06-30', entries: 29, months: 4, running: 1, locked: 0, checked: null, of: null }], periods: [] }, null).find((o) => o.value === 'y:2026-27');
+assert.ok(/0 of 4 months locked · 1 in progress/.test(yr.label), yr.label);
+assert.ok(!/in progress/.test(P.optionsOf({ years: [{ fy: '2026-27', from: '2026-07-01', to: '2027-06-30', entries: 1, months: 4, running: 0, locked: 0 }] }, null).find((o) => o.value === 'y:2026-27').label), 'no running month: no extra words');
+console.log('period-pick-quarters: running month ok');

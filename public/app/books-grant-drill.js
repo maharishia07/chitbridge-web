@@ -51,14 +51,15 @@
 
   /* ── an account's ledger ── */
   /** ctx = { call, sheet, mountList, day } · account = { code, name } */
-  function openLedger(ctx, account) {
-    var state = { account: account, lines: [], entries: {}, answer: null, next: null };
-    show(ctx, '<h2>' + esc(account.code + ' ' + account.name) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the ledger…')) + '</p>');
+  function openLedger(ctx, account, party) {
+    var state = { account: account, party: party || null /* NOPR9 R5#14: a party's own ledger ({ id, name }): the control account read for that one party */, lines: [], entries: {}, answer: null, next: null };
+    show(ctx, '<h2>' + esc(account.code + ' ' + account.name + (party ? ' · ' + party.name : '')) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the ledger…')) + '</p>');
     return page(ctx, state, null).then(function () { paintLedger(ctx, state); }, function (failure) { refusal(ctx, failure); });
   }
   /** one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) */
   function page(ctx, state, after) {
     var query = { limit: PAGE, after: after };
+    if (state.party) query.party = state.party.id;
     if (ctx.day) query.to = ctx.day;
     else if (ctx.period && ctx.period.from && ctx.period.to) { query.from = ctx.period.from; query.to = ctx.period.to; } /* D1 (A3C): the picked period travels; a ledger is never the server's default year-to-today under a 30 June trial balance */
     return read(ctx, 'readLedger', { account: state.account.code }, query).then(function (answer) {
@@ -85,7 +86,7 @@
   }
   function paintLedger(ctx, state) {
     var answer = state.answer, currency = answer.currency, totals = answer.totals || {};
-    var head = '<h2 data-testid="bd-title">' + esc(answer.account.code + ' ' + answer.account.name) + '</h2><p class="sub">' + esc(root.shopDay(answer.from) + ' → ' + root.shopDay(answer.to)) + '</p>';
+    var head = '<h2 data-testid="bd-title">' + esc(answer.account.code + ' ' + answer.account.name + (state.party ? ' · ' + state.party.name : '')) + '</h2><p class="sub">' + esc(root.shopDay(answer.from) + ' → ' + root.shopDay(answer.to)) + '</p>';
     var facts = '<div class="nw-acts" data-testid="bd-facts">' +
       fact('Opening', root.CBBooksActing.figure(answer.opening_minor, currency), 'opening') + (totals.dr_minor != null ? fact('Total debit', root.CBBooksActing.figure(totals.dr_minor, currency), 'dr') + fact('Total credit', root.CBBooksActing.figure(totals.cr_minor, currency), 'cr') : '') + fact('Closing', root.CBBooksActing.figure(answer.closing_minor, currency), 'closing') + '</div>';
     var more = state.next ? '<div class="nw-acts"><button data-cbsid="NET005-B05" type="button" class="act quiet" id="bd_more" data-testid="bd-more">' + esc(words('Show more')) + '</button><span class="sub">' + esc(state.lines.length + ' ' + words('of') + ' ' + answer.total) + '</span></div>' : '';

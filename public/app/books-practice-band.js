@@ -59,7 +59,7 @@
     shown.tiles.forEach(function (t) { byKey[t.key] = t; });
     return spec.parts.filter(function (p) { var t = byKey[p[0]]; return TILE[p[0]] && t && typeof t.n === 'number' && t.n > 0; }).map(function (p) {
       var n = byKey[p[0]].n, word = practiceKit.translate(STAGE_WORDS[p[0]] ? stageWord(p[0]) : TILE[p[0]][0]);
-      return { kind: p[1], value: n, label: word + ': ' + n, key: p[0] };
+      return { kind: p[1], value: n, label: word + ': ' + n, short: word, key: p[0] }; /* NOPR9 R5#20: the bar's own words under it (the shared statusBar prints short beside the figure when the part is wide), so a red bar always says what red is */
     });
   }
   /* E17 (Athi 2 Nov: a code on every element): the practice pictures are on Home (HOM001), kind P = panel; CBDraw writes whichever codes it is passed (opts.codes). The same code on every part of a kind, as a tile row shares its code. */
@@ -72,7 +72,7 @@
   /** the words under a picture: "<total> [of <listed>] <unit>" when the picture has a unit, else its parts' figures side by side */
   function pictureCountText(spec, parts, total, listed) {
     if (!spec.unit) return parts.map(function (p) { return p.value; }).join(' · ');
-    return total + (listed > total ? ' ' + practiceKit.translate('of') + ' ' + listed : '') + ' ' + practiceKit.translate(spec.unit);
+    return total + (listed > total ? ' ' + practiceKit.translate('of') + ' ' + listed : '') + ' ' + practiceKit.translate(spec.unit === 'clients' && (listed > total ? listed : total) === 1 ? 'client' : spec.unit); /* NOPR9 R5#20: one client is '1 client', never '1 clients' */
   }
   function pictureHTML(shown) {
     var spec = PICTURES[shown.key];
