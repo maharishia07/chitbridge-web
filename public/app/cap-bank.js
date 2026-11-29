@@ -286,15 +286,13 @@ async function bankPick(input) {
 /** R8 (AU R5 #1a): a KEPT statement's own period is its as-at on BOTH sides (statement and books), never its first and last line: the Nov cell opened a file whose lines end 25 Oct and set the books at 25 Oct while the sign-off read 28 Nov. Never narrows the lines' own span. */
 function bkbKeptSpan() {
   if (!(BKB.kept && BKB.keptPeriod)) return;
-  const keptFrom = String(BKB.keptPeriod.from || '').slice(0, 10), keptTo = String(BKB.keptPeriod.to || '').slice(0, 10);
-  BKB.from = bkbWiden(BKB.from, keptFrom, true);
-  BKB.to = bkbWiden(BKB.to, keptTo, false);
+  BKB.from = bkbWiden(BKB.from, BKB.keptPeriod.from, true);
+  BKB.to = bkbWiden(BKB.to, BKB.keptPeriod.to, false);
 }
-/** the earlier (low) or later of two ISO dates, ignoring an empty one */
 function bkbWiden(have, kept, low) {
-  if (!kept) return have;
-  if (!have) return kept;
-  return (kept < have) === low && kept !== have ? kept : have;
+  const day = String(kept || '').slice(0, 10);
+  if (!day || !have) return have || day;
+  return (low ? day < have : day > have) ? day : have;
 }
 /** a statement's text on screen: read, remembered on this device (never uploaded), then the currency and the books. `remembered` = it came back from this device, not from the file picker */
 async function bankTake(text, name, remembered) {
@@ -315,8 +313,7 @@ async function bankTake(text, name, remembered) {
   BKB.bal = '';
   const dates = parsed.lines.map((item) => item.date).sort();
   BKB.from = parsed.from || dates[0];
-  BKB.to = parsed.to || dates[dates.length - 1];
-  bkbKeptSpan(); /* R8 (AU R5 #1a) */
+  BKB.to = parsed.to || dates[dates.length - 1]; bkbKeptSpan();
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -639,14 +636,10 @@ const bkbRowGroup = (item) => {
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
 const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : bkbCount('books'));
-/** R8 (AU R6 #12): "Sign off again" is offered only when the books moved since the sign-off; true = they did not */
-function bkbSignedUnmoved() {
-  return typeof bankStoreSignedStale === 'function' && !bankStoreSignedStale();
-}
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
 function bankMoreSignAgain() {
   const fig = bankFigures();
-  if (!fig || !fig.nil || typeof bankStoreSignedNow !== 'function' || !bankStoreSignedNow() || bankStoreState.mode !== 'server' || bkbSignedUnmoved()) return '';
+  if (!fig || !fig.nil || typeof bankStoreSignedNow !== 'function' || !bankStoreSignedNow() || bankStoreState.mode !== 'server' || (typeof bankStoreSignedStale === 'function' && !bankStoreSignedStale())) return ''; /* R8 (AU R6 #12): only when the books moved */
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
