@@ -122,6 +122,12 @@ function fcWordsHtml() {
   if (!(FC.state === 'ready' && FC.r && FC.r.words)) return '';
   return '<p class="' + (FC.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (FC.r.shortfall ? '⚠ ' : '') + esc(FC.r.words) + '</p>';
 }
+/** R8-12: where today's money sits (Opening, cash drawer, bank, in transit) is a line of its own under the sentence, drawn whenever the page is ready: the chart is skipped on a flat series and used to take this row with it */
+function fcWhereHtml() {
+  if (!(FC.state === 'ready' && FC.r)) return '';
+  var row = fcWhere(FC.r, FC.r.currency);
+  return row ? '<div data-testid="fc-where-top" style="margin:2px 20px 0">' + row + '</div>' : '';
+}
 function fcPaintTop() {
   var el = document.getElementById('fc_top');
   if (!el) return;
@@ -146,6 +152,7 @@ function fcPaintTop() {
     pill(30) +
     '</div>' +
     fcWordsHtml() +
+    fcWhereHtml() +
     '<div class="card" id="fc_chart" data-testid="fc-chart" style="margin:10px 20px 6px;max-width:none;padding:12px 16px 10px"></div>';
   fcPaintChart();
 }
@@ -253,7 +260,6 @@ function fcChart(report, width) {
     '</span><span class="mono" data-testid="fc-opening">' +
     esc(tx('Today') + ' ' + fcBal(fcHeadlineMinor(report), currency)) +
     '</span></div>' +
-    fcWhere(report, currency) +
     /* inline sizes: the page's icon rule (svg{width:18px;height:18px;stroke:currentColor}) would otherwise shrink the chart to an icon */
     '<svg viewBox="0 0 ' +
     chartWidth +
