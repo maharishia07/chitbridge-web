@@ -116,12 +116,12 @@ function fcDays(n) {
   fcLoad();
 }
 
-/* ── the toggle and the chart: the frame is the page's own (.tabs pills · .card) ── */
 /** the server's sentence on top at every width: the lowest day, or the day the money runs short (a shortfall is warned in red, good news is plain) */
 function fcWordsHtml() {
   if (!(FC.state === 'ready' && FC.r && FC.r.words)) return '';
   return '<p class="' + (FC.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (FC.r.shortfall ? '⚠ ' : '') + esc(FC.r.words) + '</p>';
 }
+/* ── the toggle and the chart: the frame is the page's own (.tabs pills · .card) ── */
 function fcPaintTop() {
   var el = document.getElementById('fc_top');
   if (!el) return;
