@@ -550,6 +550,8 @@ jobs:
         run: node e2e/docs-guard.cjs
       - name: The seam index and its drift check do what they say (tools/seams.cjs, DOC-68)
         run: node e2e/seams-guard.cjs
+      - name: The pre-push gate says red for a CRLF or broken file (tools/prepush.cjs, cispeed)
+        run: node e2e/prepush-guard.cjs
       # ⭐ READ-GUARD (DISCIPLINES §6, 15 Oct): every §6 rule bites once on a fixture, then the guard judges ONLY the code this push/PR
       # touched — a hard limit crossed, a NEW cryptic name, a new empty catch, a module with no header / CARD line / test row (trace.json,
       # built fresh from KG1), a file scoring worse than readability.ratchet.json. Today's backlog blocks nobody: untouched code is not judged.
