@@ -286,8 +286,9 @@ function bankStoreBalancesWords(item) {
 /** R8 (AU R5 #1b): a sign-off row says "Tied" only while the server says the books still read what they read at sign-off; once signed_as_at says stale the row says so with the books' figure now (the server's, never added here) */
 function bankStoreStaleNow(item) {
   const lines = (typeof BKST !== 'undefined' && BKST && BKST.data && BKST.data.signed_as_at && BKST.data.signed_as_at.accounts) || [],
-    acct = String(bankStoreState.view ? bankStoreState.view.acct : '');
-  return lines.filter((line) => line.stale === true && line.period_to === item.period_to && (!acct || String(line.code) === acct || String(line.account_id) === acct))[0] || null;
+    acct = String(bankStoreState.view ? bankStoreState.view.acct || '' : '');
+  if (!acct) return null; /* no account on the page: no line is its own */
+  return lines.filter((line) => line.stale === true && line.period_to === item.period_to && (String(line.code) === acct || String(line.account_id) === acct))[0] || null;
 }
 /** the tail of a signed row: Tied, a difference, or the books-changed words */
 function bankStoreRowTail(item) {

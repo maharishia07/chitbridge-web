@@ -34,7 +34,7 @@ t('12 a month signed to 30 Sep holds the statement to 25 Sep; nothing changed si
   const ctx = page12();
   assert.ok(vm.runInContext('bankStoreSignedNow()', ctx));
   const h = vm.runInContext('bankStoreSignButton()', ctx);
-  assert.ok(!/bank-signoff"/.test(h) && !/Sign off again/.test(h) && /Signed off/.test(h) || !/<button/.test(h), h);
+  assert.ok(!/<button/.test(h) && !/Sign off again/.test(h) && /Signed off/.test(h), h);
   vm.runInContext("bankStoreState.view.from='2026-10-01'; bankStoreState.view.to='2026-10-25';", ctx);
   assert.ok(!vm.runInContext('bankStoreSignedNow()', ctx));
 });
