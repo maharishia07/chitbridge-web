@@ -417,7 +417,7 @@ function bkbNextAsked(line) {
     bkbE(
       txf('{party} on {d}. Their payment advice will settle it.', {
         party: (line.asked.party && line.asked.party.name) || tx('The party'),
-        d: bkDate(String(line.asked.at || '').slice(0, 10))
+        d: bkDate(bankStoreDayOf(line.asked.at))
       })
     )
   );
@@ -477,14 +477,14 @@ function bkbNextNotes(line) {
   if (!notes.length) return '';
   return (
     '<div data-testid="bank-notes-' + bkbE(line.id) + '">' +
-    notes.map((item) => bkbNextRow('Note', bkbE(item.text) + (item.at ? ' · ' + bkbE(bkDate(String(item.at).slice(0, 10))) : ''))).join('') +
+    notes.map((item) => bkbNextRow('Note', bkbE(item.text) + (item.at ? ' · ' + bkbE(bkDate(bankStoreDayOf(item.at))) : ''))).join('') +
     '</div>'
   );
 }
 /** the open row of a rail line (BR1): what the chit says, what the books say, and the one next step — the words only; no money is worked out here */
 function bankNext(line) {
   const accepted = line.accepted && line.accepted.by
-    ? bkbNextRow('Accepted by', bkbE(txf('{who} · {date}', { who: line.accepted.by, date: bkDate(String(line.accepted.at || '').slice(0, 10)) }))) /* W15-71: who matched it and when, whatever its state before */
+    ? bkbNextRow('Accepted by', bkbE(txf('{who} · {date}', { who: line.accepted.by, date: bkDate(bankStoreDayOf(line.accepted.at)) }))) /* W15-71: who matched it and when, whatever its state before */
     : '';
   return '<div data-testid="bank-next-' + bkbE(line.id) + '">' + bkbNextByStatus(line) + accepted + bkbNextNotes(line) + '</div>';
 }

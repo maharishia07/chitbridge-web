@@ -239,6 +239,8 @@ function bankStoreSignerFull(item) {
   return who && item && item.by_firm && item.by_firm !== who ? who + ', ' + item.by_firm : who; /* a firm that signs as itself is said once */
 }
 /** the sign-off of THIS statement's period, newest first, or null */
+/** the SHOP's day of the moment a sign-off was saved (the one reader, CBShopTime.today): the UTC slice of the stamp read 28 Nov for a sign-off made at 00:06 on 29 Nov Sydney time (walk AU-R5) */
+const bankStoreDayOf = (moment) => (moment && typeof CBShopTime !== 'undefined' ? CBShopTime.today(moment) : String(moment || '').slice(0, 10) /* utc-ok: the shop clock is not loaded */);
 const bankStoreSignedNow = () => {
   const view = bankStoreState.view;
   if (!view) return null;
@@ -258,7 +260,7 @@ function bankStoreSignedWords() {
   const item = bankStoreSignedNow();
   if (!item) return '';
   const who = bankStoreSignerFull(item),
-    date = bkDate(String(item.at || '').slice(0, 10));
+    date = bkDate(bankStoreDayOf(item.at));
   const said = who && item.by_firm ? txf('Reconciled by {who} on {date}', { who, date }) /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
     : who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
   return said + bankStoreOpenWords(item);
@@ -286,7 +288,7 @@ function bankStoreSigned() {
       .map((item) =>
         bksRow(
           'bank-signed-row',
-          bkDate(String(item.at || '').slice(0, 10)) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
+          bkDate(bankStoreDayOf(item.at)) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
           bankStoreBalancesWords(item) + (item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency))
         )
       )
