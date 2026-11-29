@@ -2384,19 +2384,19 @@ function bkDvReversed(id, r) {
   return true;
 }
 /** its next level: the gist (the lines merged by ledger), then the Dr/Cr lines — each tax and sales line with its rate, as the line carries it */
-function bkDvGistHTML(e, c) {
+/** R7-12: each ledger of the gist says its side (Dr or Cr), the same words the day's header and the entry's lines use; ONE reader for the page (escaped) and the CSV (plain) */
+function bkDvGistWords(e, c, safe) {
   return bkDvGist(e)
     .map(function (x) {
-      return esc(x.name) + ' ' + esc(bkMoney(x.amt, c));
+      return safe(x.name) + ' ' + safe(bkMoney(x.amt, c)) + ' ' + safe(tx(x.cr > 0 ? 'Cr' : 'Dr'));
     })
     .join(' · ');
 }
+function bkDvGistHTML(e, c) {
+  return bkDvGistWords(e, c, esc);
+}
 function bkDvGistText(e, c) {
-  return bkDvGist(e)
-    .map(function (x) {
-      return x.name + ' ' + bkMoney(x.amt, c);
-    })
-    .join(' · ');
+  return bkDvGistWords(e, c, String);
 }
 /* the Details cell of one day-book entry: kind, party, the entry's lines with their rate */
 function bkDvNext(e, c, lines, noParty, mine) {

@@ -26,8 +26,7 @@
   var EVIDENCE_WORDS = {
     flag: 'No tax invoice',
     none: 'No file',
-    nodoc: 'No source',
-    noReceipt: 'No receipt',
+    nodoc: 'No receipt', /* R7-12: ONE name for this count (the chip said No receipt, the attention strip No source) */
     evidence: 'Evidence',
     head: 'Evidence for {no}',
     source: 'Source document',
@@ -97,7 +96,7 @@
     var look = stateOf(record);
     if (look.key !== 'nodoc') return look;
     var mayAttach = control.cfg.attach && control.cfg.mayAttach && control.cfg.mayAttach();
-    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.noReceipt), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
+    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.nodoc), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
   }
 
   /** UX-198: the mark on the chip: the ONE attach clip (cbAttachClip, app/attach-ui.js) for a file state, a warning sign for a flag; with no clip drawer on the page, the word alone */
@@ -326,5 +325,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.noReceipt, held: 'File attached' } };
+  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File attached' } };
 })(typeof window !== 'undefined' ? window : globalThis);

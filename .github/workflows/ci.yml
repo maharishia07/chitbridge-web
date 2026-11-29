@@ -434,6 +434,7 @@ jobs:
           node e2e/web02b-fixes.test.cjs
           node e2e/bank-chips-add-up.test.cjs
           node e2e/bank-brs-words.test.cjs
+          node e2e/daybook-words-r712.test.cjs
           node e2e/bank-split.test.cjs
           node e2e/bank-seat-may.test.cjs
           node e2e/be-1129.test.cjs
