@@ -515,6 +515,7 @@ jobs:
           node tests/acc342-todo-no-action.test.cjs
           node tests/shop-bookkeeper.test.cjs
           node tests/p2-seat-rule.test.cjs
+          node tests/p2-pl-foot.test.cjs
           node tests/wx-chit-door.test.cjs
           node tests/wx-pay-name.test.cjs
           node tests/till-pay-qr-link.test.cjs
