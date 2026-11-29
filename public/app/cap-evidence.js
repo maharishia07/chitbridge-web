@@ -42,7 +42,9 @@
     ended: 'Access to these books has ended.',
     claimOne: '{amount} input tax claimed on 1 purchase without a tax invoice. You need the tax invoice to claim it.',
     claimMany: '{amount} input tax claimed on {n} purchases without a tax invoice. You need the tax invoice to claim it.',
-    claimLess: '{gross} input tax claimed on {n} purchases without a tax invoice, less {returned} handed back by returns against them: {amount} at risk. You need the tax invoice to claim it.',
+    claimLessOne: '{gross} input tax claimed on 1 purchase without a tax invoice, less {returned} handed back by a return against it: {amount} claimed on the BAS. You need the tax invoice to claim it.',
+    claimLess: '{gross} input tax claimed on {n} purchases without a tax invoice, less {returned} handed back by returns against them: {amount} claimed on the BAS. You need the tax invoice to claim it.',
+    claimTie: 'Claimed {gross} less {returned} handed back ({items}) = {amount} claimed on the BAS',
     claimRiskOne: '{amount}{kind} if it is not claimed',
     claimRiskMany: '{amount}{kind} if they are not claimed',
     boxWord: 'Box',
@@ -321,10 +323,17 @@
     if (!claim || !(claim.count > 0) || !(claim.tax_minor > 0)) return null;
     addCss(); /* the warning band is painted by a page that has not opened the chip yet */
     var net = claim.returned_minor > 0 && claim.gross_minor > 0; /* AU R8 (R5 #3): the list behind See them adds up to gross; the return handed back is said beside it, all three the server's, so 75.00 - 30.00 = 45.00 reads on the banner */
-    var text = net ? evidenceText(EVIDENCE_WORDS.claimLess).replace('{gross}', money(claim.gross_minor)).replace('{returned}', money(claim.returned_minor)).replace('{amount}', money(claim.tax_minor)).replace('{n}', String(claim.count)) : evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany)
+    var text = net ? evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimLessOne : EVIDENCE_WORDS.claimLess).replace('{gross}', money(claim.gross_minor)).replace('{returned}', money(claim.returned_minor)).replace('{amount}', money(claim.tax_minor)).replace('{n}', String(claim.count)) : evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany)
       .replace('{amount}', money(claim.tax_minor))
       .replace('{n}', String(claim.count));
     return { text: text, see: evidenceText(EVIDENCE_WORDS.claimSee) };
+  }
+
+  /** AU R8 (R5 #3): the line that makes the list behind See them add up: claimed - the returns listed with it = the figure on the BAS; all four are the server's (unsupported_input), worded, none added here. '' with no return. */
+  function claimTie(claim, money) {
+    if (!claim || !(claim.returned_minor > 0) || !(claim.returned_items || []).length) return '';
+    var items = claim.returned_items.map(function (it) { return (it.entry_no || '') + (it.against_no ? ' against ' + it.against_no : ''); }).join(', ');
+    return evidenceText(EVIDENCE_WORDS.claimTie).replace('{gross}', money(claim.gross_minor)).replace('{returned}', money(claim.returned_minor)).replace('{items}', items).replace('{amount}', money(claim.tax_minor));
   }
 
   /**
@@ -341,5 +350,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
+  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimTie: claimTie, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
 })(typeof window !== 'undefined' ? window : globalThis);

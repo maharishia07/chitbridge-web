@@ -2636,6 +2636,8 @@ function bkDvHead() {
   notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
   bkEvSummary(notices, (reply && reply.entries) || []);
+  var tie = BK.dvTie && CBEvidence.claimTie ? CBEvidence.claimTie(BK.dvTie, function (minor) { return bkMoney(minor, currency); }) : '';
+  if (tie) notices.push({ cls: 'warn', tid: 'claim-tie', text: tie });
   if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
@@ -2712,6 +2714,11 @@ function bkDvRowsShown(all) {
   return BK.dvEv ? shown.filter(function (e) { var st = bkDvEvState(e); return !!st && st.key !== 'held'; }) : shown;
 }
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
+/** R8 (R5 #3): a purchase return the BAS netted off the claim (unsupported_input.returned_items, the server's) is listed with the purchases behind See them */
+function bkDvClaimReturn(e) {
+  var items = (BK.dvTie && BK.dvTie.returned_items) || [];
+  return items.some(function (it) { return String(it.entry_id) === String(e.entry_id); });
+}
 function bkDvEvState(e) {
   return e && e.evidence ? CBEvidence.stateOf(e.evidence) : null;
 }
@@ -2725,6 +2732,7 @@ function bkDvEvidenceFilter(ents) {
   ents.forEach(function (e) {
     var s = bkDvEvState(e);
     if (s) n[s.key] = (n[s.key] || 0) + 1;
+    if (bkDvClaimReturn(e)) n.flag = (n.flag || 0) + 1;
   });
   var evidenceWords = CBEvidence.words;
   return {
@@ -2733,7 +2741,7 @@ function bkDvEvidenceFilter(ents) {
     all: tx('Evidence'),
     match: function (e, v) {
       var s = bkDvEvState(e);
-      return !!s && s.key === v;
+      return (!!s && s.key === v) || (v === 'flag' && bkDvClaimReturn(e));
     },
     options: ['flag', 'none', 'nodoc', 'held']
       .filter(function (k) {
@@ -2919,7 +2927,7 @@ function bkDvMount(el) {
   var filters = bkDvFilters(d.r.entries),
     cols = bkDvColumns(currency);
   var preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
-  BK.dvPreset = null;
+  BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
   return CBList.mount(el, {
     key: 'daybook',
     preset: preset || undefined,
