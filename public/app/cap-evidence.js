@@ -26,8 +26,7 @@
   var EVIDENCE_WORDS = {
     flag: 'No tax invoice',
     none: 'No file',
-    nodoc: 'No source',
-    noReceipt: 'No receipt',
+    nodoc: 'No receipt', /* R7-12: ONE name for this count (chip, strip and export); SRC-1 keeps it, a bank line is its own word below */
     bankLine: 'Bank line',
     evidence: 'Evidence',
     head: 'Evidence for {no}',
@@ -340,5 +339,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.noReceipt, held: 'File or bank line' } };
+  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
 })(typeof window !== 'undefined' ? window : globalThis);
