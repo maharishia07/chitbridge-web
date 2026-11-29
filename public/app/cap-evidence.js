@@ -28,6 +28,7 @@
     none: 'No file',
     nodoc: 'No source',
     noReceipt: 'No receipt',
+    bankLine: 'Bank line',
     evidence: 'Evidence',
     head: 'Evidence for {no}',
     source: 'Source document',
@@ -92,12 +93,25 @@
   function stateOf(ev) {
     if (ev.flag === 'no_tax_invoice') return { key: 'flag', rank: 0, tone: 'warn', word: evidenceText(EVIDENCE_WORDS.flag), sym: '⚠' };
     if (ev.count > 0) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.evidence) + ' ' + ev.count, sym: 'clip', count: ev.count };
+    if (!ev.doc && ev.bank_line) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.bankLine), sym: '🏦' }; /* SRC-1: the statement line IS the source of an entry posted from it (the api's evidence.bank_line); it is held, never No source / No receipt */
     if (ev.doc) return { key: 'none', rank: 1, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.none), sym: 'clip', count: 0 };
     return { key: 'nodoc', rank: 2, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.nodoc), sym: 'clip', count: 0 };
   }
+  /** "Bank line 31 Oct": the word and the entry's own day (the statement line's date the books took it on); just "Bank line" when the entry carries no day */
+  function bankLineWord(entry) {
+    var day = String((entry && (entry.doc_date || entry.posting_date)) || '').slice(0, 10);
+    var shown = '';
+    try {
+      shown = day && root.CBLocale && root.CBLocale.date ? root.CBLocale.date(day, { day: 'numeric', month: 'short' }) : '';
+    } catch (failure) {
+      if (root.cbQuiet) root.cbQuiet('evidence:bank-day', failure); /* the word without a day */
+    }
+    return evidenceText(EVIDENCE_WORDS.bankLine) + (shown ? ' ' + shown : '');
+  }
   /** the look of the chip: the state's own, but a "no source" chip says what to do (the chip's word only; stateOf for filter, sort and count stays No source) */
-  function chipLook(control, record) {
+  function chipLook(control, record, entry) {
     var look = stateOf(record);
+    if (record.bank_line && look.key === 'held' && !record.count) return { key: look.key, tone: look.tone, sym: look.sym, word: bankLineWord(entry), hint: bankLineWord(entry) }; /* "Bank line 31 Oct": the statement line named, with the entry's day */
     if (look.key !== 'nodoc') return look;
     var mayAttach = control.cfg.attach && control.cfg.mayAttach && control.cfg.mayAttach();
     return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.noReceipt), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
@@ -114,7 +128,7 @@
   }
   /** the chip's button: the mark (a circle when the page draws none), the word when it is said, the word or the attach hint in its title */
   function chipButton(entry, look, mark, said) {
-    var title = look.tone === 'quiet' || look.sym === 'clip' ? ' title="' + esc(look.hint || look.word) + '" aria-label="' + esc(look.hint || look.word) + '"' : '';
+    var title = look.tone === 'quiet' || look.sym === 'clip' || look.hint ? ' title="' + esc(look.hint || look.word) + '" aria-label="' + esc(look.hint || look.word) + '"' : '';
     return '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + title + '>' +
       (mark || '<span aria-hidden="true">○</span>') + (said ? ' ' + esc(look.word) : '') + '</button>';
   }
@@ -146,7 +160,7 @@
         var record = entry && entry.evidence;
         if (!record || !entry.entry_id) return '';
         if (!seen[String(entry.entry_id)]) control.ingest([entry]);
-        var look = chipLook(control, record), mark = chipMark(look);
+        var look = chipLook(control, record, entry), mark = chipMark(look);
         return chipButton(entry, look, mark, saysWord(control, look, mark));
       },
       sheet: function (entry, o) {
@@ -337,5 +351,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.noReceipt, held: 'File attached' } };
+  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.noReceipt, held: 'File or bank line' } };
 })(typeof window !== 'undefined' ? window : globalThis);
