@@ -72,7 +72,7 @@ function fcHeadlineMinor(report) {
 /** the owner picked settlement groups into the headline: say so, and that the running balance below starts from cash only (the forecast is built on dated items, never on a settlement balance) */
 function fcHeadlineNote(answer) {
   if (!answer || !(answer.headline_includes || []).length) return '';
-  return '<div class="sub" data-testid="fc-headline-note">' + esc(tx('The figure above includes settlements not yet banked. The running balance starts from cash only.')) + '</div>';
+  return '<div class="sub" data-testid="fc-headline-note">' + esc(tx('Includes settlements not yet banked. The running balance starts from cash.')) + '</div>';
 }
 
 /** read the cash-flow answer for the chosen number of days and repaint; an older read that returns late is ignored */
