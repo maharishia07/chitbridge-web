@@ -257,10 +257,14 @@ var CRM_SEG = { new: 'New customer', regular: 'Regular', inactive: 'Inactive', h
 function crmSegChip(p) {
   return p.segment && !crmIsLead(p) ? '<span class="tag seg">' + esc(tx(CRM_SEG[p.segment] || p.segment)) + '</span>' : '';
 }
-/** CRM-2: the cell for a party owing nothing: a customer the server counts no bill for (customer.txn_count 0) who is not a supplier (a supplier's bills are not in that count) has nothing to settle, so "Nothing yet", else "Settled" */
+/** CRM-2: the cell for a party owing nothing: a customer the server counts no bill for (customer.txn_count 0) who is not a supplier (a supplier's bills are not in that count) has nothing to settle, so "Nothing yet", else "Settled".
+ *  Q4 (cold walk 29 Nov): a party the books wrote off as a bad debt is not only "Settled" (that says paid): the server's dues.written_off_minor (the bad_debts ledger, shop currency) is said beside it. */
 function crmNothingDueCell(party, testAttr) {
-  var never = party.customer && !party.supplier && Number(party.txn_count) === 0;
-  return '<span class="due ' + (never ? 'sub' : 'settled') + '"' + testAttr + '>' + esc(tx(never ? 'Nothing yet' : 'Settled')) + '</span>';
+  var never = party.customer && !party.supplier && Number(party.txn_count) === 0,
+    off = Number(party.written_off_minor) || 0,
+    said = !never && off > 0 ? ' · ' + bkMoney(off, CRM.currency) + ' ' + tx('written off') : '',
+    title = said ? ' title="' + esc(tx("Written off as a bad debt. The amount is in the shop's currency.")) + '"' : '';
+  return '<span class="due ' + (never ? 'sub' : 'settled') + '"' + testAttr + title + '>' + esc(tx(never ? 'Nothing yet' : 'Settled') + said) + '</span>';
 }
 /** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
  *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
@@ -276,6 +280,8 @@ function crmDueCell(p) {
         (p.oldest_due ? ' ' + esc(bkDate(p.oldest_due)) : '') +
         '</span>'
       : '';
+  /* Q3: no terms = no due date = never "late" (the books' own rule, dues.no_terms); say so instead */
+  if (!late && p.no_terms && b) late = ' <span class="sub" data-testid="party-due-noterms-' + esc(p.party_id) + '">· ' + esc(tx('no terms set')) + '</span>';
   var tid = ' data-testid="party-due-' + esc(p.party_id) + '"',
     oldest = p.oldest_due ? ' · ' + tx('oldest due') + ' ' + bkDate(p.oldest_due) : '';
   if (!b) return crmNothingDueCell(p, tid);
@@ -395,6 +401,8 @@ function crmPartyFrom(p) {
   if (q.balance_minor === undefined) {
     q.balance_minor = d ? d.balance_minor : null;
     q.oldest_due = d ? d.oldest_due : null;
+    q.no_terms = !!(d && d.no_terms);
+    q.written_off_minor = d ? Number(d.written_off_minor) || 0 : 0;
   }
   if (q.segment === undefined) q.segment = c ? c.segment : null;
   if (q.groups === undefined) q.groups = c && Array.isArray(c.groups) ? c.groups : [];
