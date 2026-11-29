@@ -493,3 +493,19 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{font-size:var(--fs-2)}
 @media (max-width:700px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{gap:2px 6px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:28px;max-height:32px}}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}
+
+/* FIT390 (R8-09, R8-17; 2026-11-29): the headline of a circle screen is on the FIRST screen at 390x844 (guard: e2e/circle-first-screen.cjs; the rule: desktop app / mobile app, no scroll for the headline).
+   ONE place for the phone fold, not per screen:
+   - a report's Total (TB, P&L, Balance sheet, party statement): the phone fold makes tfoot a block, so the sticky td of .bk-scroll tfoot pinned inside a box as small as itself and the Total sat after the last card; the tfoot itself is pinned now.
+   - the BAS: the pickers share rows (period, then how often + labels) and the pinned Close card keeps its button only, so G1, 1A and 1B (the boxes) sit above the fold. */
+@media (max-width:620px){
+  #bk_body .bk-scroll tfoot{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line-3)}
+  #bk_body .bk-scroll tfoot td{position:static;border-top:0}
+  #bk_body .bk-scroll tfoot tr{margin-bottom:0;border:0;border-radius:0}
+  #bk_body .pe-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+  #bk_body .pe-form>.pe-f:first-child{grid-column:1/-1}
+  #bk_body .pe-form .pe-f .inp{min-height:40px}
+  .pe-card.pe-sticky-foot{padding:6px 12px;gap:4px}
+  .pe-card.pe-sticky-foot>.pe-note:not([data-testid="pr-close-why"]){display:none}
+  .pe-card.pe-sticky-foot .pe-sub{font-size:12px}
+}
