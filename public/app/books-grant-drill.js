@@ -144,6 +144,12 @@
   function bankLineLine(entry) {
     return entry.bank_line ? '<p class="sub" data-testid="bd-bank-line">' + esc(root.CBBooksActing.bankLineWords(entry.bank_line, root.shopDay)) + '</p>' : '';
   }
+  /** R8-11: who made an entry and when, for the entry panel: the chit's till person and times, the time the ledger took a typed entry (it has no chit), and the owner's one 'made by' sentence (CBBooksActing.madeByWords) */
+  function entryMadeBy(entry) {
+    var source = entry.source || {};
+    var timed = source.recorded_at ? source : Object.assign({}, source, { recorded_at: entry.recorded_at });
+    return [madeByWords(timed), root.CBBooksActing.madeByWords(entry, '')].filter(Boolean).join(' · ');
+  }
   /* ── the source document of an entry (SEC-117, P1-3): read only; the server answers only for a chit that is the source of an entry of THIS client's books ── */
   /** the entry's source link: the same element code as the Day book's (CMP044-C02); nothing when the entry names no chit */
   function sourceLink(entry) {
@@ -240,11 +246,7 @@
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
-<<<<<<< HEAD
-    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(entry), root.CBBooksActing.postedByWords(entry)].filter(Boolean).join(' · ');
-=======
-    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(Object.assign({}, entry.source || {}, entry.source && entry.source.recorded_at ? {} : { recorded_at: entry.recorded_at })), root.CBBooksActing.madeByWords(entry, '')].filter(Boolean).join(' · '); /* R8-11: the owner's one 'made by' sentence (CBBooksActing.madeByWords), not only the chit's till person */
->>>>>>> 42df90a23 (R8 accounting: one name for the no-receipt count (R8-13), ledger lines name their entry (R8-10), one 'made by' sentence for shop, door and sign-off (R8-06/11), plain sign-off words (R8-16))
+    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = entryMadeBy(entry);
     var reversal = entry.reversed_by ? '<div class="nw-why" role="status" data-testid="bd-reversed">' + esc(words('Reversed by') + ' ' + entry.reversed_by) + '</div>' : '';
     show(ctx,
       (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +

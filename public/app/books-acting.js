@@ -419,14 +419,18 @@
    * "Made by <the entry's writer>" (the api's made_by), else '' (a bill the counter rang already names who rang it: source.by). A writer that is the shop's OWN name is not a person: the shop's own
    * screen says nothing (RW1-14, the row stays two lines), a firm seat reads "Made by <shop> (owner)" so the auditor sees the seat's role, never a bare company name as if it were a preparer.
    */
+  function isShopName(name, shopName) {
+    return [shopName, context && context.store && context.store.name].some(function (own) {
+      return !!own && name === String(own).trim();
+    }); /* the session's shop name, or the client's name while acting */
+  }
   function madeByWords(entry, shopName) {
     var posted = postedByWords(entry);
     if (posted) return posted;
     var by = entry && entry.made_by ? String(entry.made_by).trim() : '';
     if (!by || (entry.source && entry.source.by)) return '';
-    var own = [shopName, context && context.store && context.store.name].some(function (name) { return !!name && by === String(name).trim(); }); /* the session's shop name, or the client's name while acting */
-    if (own) return context ? fill('Made by {name}', { name: by + ' ' + words('(owner)') }) : '';
-    return fill('Made by {name}', { name: by });
+    if (!isShopName(by, shopName)) return fill('Made by {name}', { name: by });
+    return context ? fill('Made by {name}', { name: by + ' ' + words('(owner)') }) : '';
   }
   /**
    * SEAT RULE (DISCIPLINES 3b, Fable walk AU R4 P2-6/P2-7): a control the server would refuse this seat is GREYED with this sentence, never drawn live.
