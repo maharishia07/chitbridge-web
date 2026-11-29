@@ -10,7 +10,7 @@ const band = { document: undefined }; band.globalThis = band;
 const Band = (() => { const ctx = { module: { exports: {} }, esc: (x) => x }; ctx.globalThis = ctx; vm.runInNewContext(read('public/app/bank-band.js'), ctx); return ctx.CBBankBand; })();
 ok(Band.seatWords('In your books') === 'In the books' && Band.seatWords('2 of 8 in your books') === '2 of 8 in the books', '"in your books" becomes "in the books"');
 ok(!/your books|that need you/i.test(Band.seatWords('Ask the party which bill, or add it in your books.') + Band.seatWords('No line is ready to add yet: answer the lines that need you first.')), 'the owner-only asks are dropped for a reader');
-ok(/bkbReadOnly\(\) && typeof CBBankBand[^;]*CBBankBand\.watch\(/.test(read('public/app/cap-bank.js')), 'the Bank page says the words for a read-only seat (the one sweep)');
+ok(/CBBankBand\.watchSeat\(bkbReadOnly\(\)/.test(read('public/app/cap-bank.js')) && /function watchSeat\(readOnly, el\) \{\s*if \(readOnly\) watch\(el\)/.test(read('public/app/bank-band.js')), 'the Bank page says the words for a read-only seat (the one sweep)');
 
 /* FIG-r02/r03 (P-O): the statement's own money in and out are on the band */
 const bank = read('public/app/cap-bank.js');

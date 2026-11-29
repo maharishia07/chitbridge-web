@@ -255,6 +255,10 @@
     sweepOnce();
     watcher.observe(el, { childList: true, subtree: true });
   }
+  /** watchSeat(readOnly, el): only a read-only seat (the auditor) is watched; the owner's page is left as it is */
+  function watchSeat(readOnly, el) {
+    if (readOnly) watch(el);
+  }
   /** FIG-r02/r03 (P-O): the statement's own money in (its credits) and out (its debits), carried from the parsed lines' minor amounts and said by the host's one money reader `fmt`; '' for no lines. */
   function totalsLine(parsed, fmt, say) {
     var lines = (parsed && parsed.lines) || [];
@@ -272,6 +276,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, watchSeat: watchSeat, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

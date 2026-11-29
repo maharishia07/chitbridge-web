@@ -671,15 +671,11 @@ document.addEventListener('click', (event) => {
   }
 });
 
-/** R8-14: a read-only seat (the auditor) reads the owner's words as the books' words: the band watches the page and says them in the seat's (bank-band.js watch) */
-function bankWatchSeat(res) {
-  if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res);
-}
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
   const res = bkbEl('bk_res');
   if (!res) return;
-  bankWatchSeat(res);
+  if (typeof CBBankBand !== 'undefined') CBBankBand.watchSeat(bkbReadOnly(), document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words */
   const parsed = BKB.parsed;
   if (!parsed) {
     res.innerHTML = '';
