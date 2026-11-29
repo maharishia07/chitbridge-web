@@ -23,6 +23,12 @@
     var apart = line.signed_to && line.period_to && line.signed_to !== line.period_to;
     return apart ? ' · ' + options.txf('statement to {d}', { d: options.day(line.period_to) }) : '';
   }
+  /** what a signed account says after its sign-off day: the difference it was signed with, or the books figure when apart, or that nothing is unexplained */
+  function restWords(line, options, currency) {
+    var fill = options.txf, translate = options.tx;
+    return line.state === 'unexplained' ? (line.legacy_difference_minor ? fill('Signed with a difference of {a} (before the rule)', { a: options.money(line.legacy_difference_minor, currency) }) /* made before rule 4: said in words, never hidden */ : fill('unexplained {a}', { a: options.money(line.unexplained_minor, currency) }))
+      : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : line.evidence_words ? translate('difference nil when signed') : translate('nothing unexplained');
+  }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
     var translate = options.tx, fill = options.txf;
@@ -33,8 +39,7 @@
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
-    var rest = line.state === 'unexplained' ? (line.legacy_difference_minor ? fill('Signed with a difference of {a} (before the rule)', { a: options.money(line.legacy_difference_minor, currency) }) /* made before rule 4: said in words, never hidden */ : fill('unexplained {a}', { a: options.money(line.unexplained_minor, currency) }))
-      : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : line.evidence_words ? translate('difference nil when signed') : translate('nothing unexplained');
+    var rest = restWords(line, options, currency);
     /* walk AU-R5: a row that cannot prove its statement end or its open lines says so, never a clean claim past its evidence */
     return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '') + (line.moved_minor ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
   }

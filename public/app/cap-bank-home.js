@@ -108,18 +108,18 @@ function bkhReopenHtml(account, month, key) {
 /** Re-open pressed: the ONE reason dialog (bkReasonDialog) with the caution, then POST /bank/statements/:seq/reopen; the grid is read again, so the month shows not signed */
 function bankHomeReopen(btn) {
   const account = bkhAccountById(btn.getAttribute('data-acct')),
-    seq = btn.getAttribute('data-seq'),
+    signoffSeq = btn.getAttribute('data-seq'),
     month = btn.getAttribute('data-month');
-  if (!account || !seq || typeof bkReasonDialog !== 'function') return;
+  if (!account || !signoffSeq || typeof bkReasonDialog !== 'function') return;
   bkReasonDialog({
     title: txf('Re-open {m}?', { m: bkhMonthLong(month) }),
     ask: 'Why re-open this month?',
     hint: 'Needed to correct this month',
     yes: 'Re-open sign-off',
     caution: tx('The month is not signed off until you sign it again. The old sign-off and your reason stay in the history. A month with a difference cannot be signed again with that difference.'),
-    go: (reason) => bkOnce('bank-reopen-' + seq, btn, async () => {
+    go: (reason) => bkOnce('bank-reopen-' + signoffSeq, btn, async () => {
       try {
-        await api('booksBankReopen', { params: { seq }, body: { account: String(account.code), reason } });
+        await api('booksBankReopen', { params: { seq: signoffSeq }, body: { account: String(account.code), reason } });
         await bankHomeSigned();
         bankStmtPaint();
         peOk('bks_out', bkhE(txf('{m} is open again. Reason kept.', { m: bkhMonthLong(month) })));
