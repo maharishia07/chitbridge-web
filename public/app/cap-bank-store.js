@@ -136,6 +136,10 @@ const bankStoreLine = () =>
       : tx('Could not reach the shared record. Saved on this device for now.'); /* FIN-118: never the server's raw sentence (it named a route); the words are ours */
 
 /* ── the sign-off: the figures the Statement tab shows, carried, never worked out again ── */
+/** walk A06: how many statement lines still need a decision (the page's own "Needs you" count, BKB.counts.needs_you); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
+function bankStoreOpenLines() {
+  return typeof BKB !== 'undefined' && BKB && BKB.counts ? Number(BKB.counts.needs_you) || 0 : 0;
+}
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,
@@ -147,6 +151,8 @@ function bankStoreBody() {
     opening_minor: Number(ledger.opening_minor) || 0,
     closing_bank_minor: worked.bank_balance_minor,
     closing_books_minor: worked.book_balance_minor,
+    statement_end: String((bankStoreState.view.parsed && bankStoreState.view.parsed.to) || bankStoreState.view.to || '').slice(0, 10), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
+    unmatched_lines: typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0, /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
     exceptions_minor: Number(worked.computed_bank_minor) - Number(worked.book_balance_minor), /* BA-F-07: the net of the listed items, so the server can add the figures up itself and decide "tied" */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
@@ -232,8 +238,15 @@ function bankStoreSignedWords() {
   if (!item) return '';
   const who = bankStoreSignerFull(item),
     date = bkDate(String(item.at || '').slice(0, 10));
-  if (who && item.by_firm) return txf('Reconciled by {who} on {date}', { who, date }); /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
-  return who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
+  const said = who && item.by_firm ? txf('Reconciled by {who} on {date}', { who, date }) /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
+    : who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
+  return said + bankStoreOpenWords(item);
+}
+/** walk AU-R5: a stored sign-off never repeats a claim the live lines contradict. Lines still needing a decision NOW (the page holds them) are said first; a row signed before the count was kept says so. '' when clean. */
+function bankStoreOpenWords(item) {
+  const live = bankStoreOpenLines();
+  if (live > 0) return ' · ' + txf('{n} statement lines still need you', { n: live });
+  return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('open lines not counted') : '';
 }
 /** W4-11: a sign-off record names the two balances it was signed on (as carried, never recomputed): "Bank A$1,000.00 · Books A$645.68 · "; '' for a record that carries neither */
 function bankStoreBalancesWords(item) {
@@ -278,7 +291,10 @@ function bankStoreExceptions() {
 }
 /** the "✓ signed off …" line, drawn on every tab but the reconciliation's own; '' when nothing is signed */
 function bankStoreSignedLine(signed) {
-  return signed && bankStoreState.view.tab !== 'brs' ? '<span class="bk-signed" data-testid="bank-signed-line">✓ ' + bksE(signed) + '</span>' : '';
+  const open = bankStoreOpenLines(); /* walk A06: never "signed off" over lines still unmatched on this page: said, in the same line */
+  return signed && bankStoreState.view.tab !== 'brs'
+    ? '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + (open ? ' · ' + bksE(txf('{n} lines still unmatched', { n: open })) : '') + '</span>'
+    : '';
 }
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */
 function bankStoreSignButton() {
@@ -290,7 +306,7 @@ function bankStoreSignButton() {
   return (
     bankStoreSignedLine(signed) +
     '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : '') +
+    (notReady ? ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"' : bankStoreOpenLines() ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: bankStoreOpenLines() })) + '"' : '') +
     ' onclick="bankStoreSignOff(this)">' +
     bksE(tx(signed ? 'Sign off again' : 'Sign off this reconciliation')) +
     '</button>'

@@ -140,7 +140,9 @@ function bkshRefAccount() {
 /** the carried figures the statement check compares: this account, the books' balance before the statement (the ledger read, never summed here), the reconciled statements and the posted feed */
 function bkshCheckInput() {
   const acct = bkshStatementAccount(),
-    statements = (bankStoreState.statements || []).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
+    viewedHash = bankStoreState.view && bankStoreState.view.file && bankStoreState.view.file.hash,
+    /* walk A06: the page that SHOWS a signed month from its own stored file is not loading that file again: its own sign-off is not "already reconciled" against itself (another file for the same days still is) */
+    statements = (bankStoreState.statements || []).filter((row) => !(viewedHash && row.file_hash === viewedHash && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow())).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
   return {
     today: bkToday(),
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: typeof bkbHeldNumber === 'function' && bkbHeldNumber() ? bkbHeldNumber() : null }],

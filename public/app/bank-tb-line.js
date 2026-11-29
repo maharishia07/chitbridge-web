@@ -21,14 +21,15 @@
     var translate = options.tx, fill = options.txf;
     var unsigned = unsignedWords(line, translate);
     if (unsigned) return unsigned;
-    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(line.period_to) }) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
-    if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(line.period_to) }) + ' · ' + fill('Statement at {d}', { d: options.day(line.period_to) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
+    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(line.signed_to || line.period_to) }) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
+    if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(line.signed_to || line.period_to) }) + ' · ' + fill('Statement at {d}', { d: options.day(line.signed_to || line.period_to) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
     var rest = line.state === 'unexplained' ? fill('unexplained {a}', { a: options.money(line.unexplained_minor, currency) })
-      : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : translate('nothing unexplained');
-    return sign + ' · ' + rest + (line.moved_minor ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
+      : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : line.evidence_words ? translate('difference nil when signed') : translate('nothing unexplained');
+    /* walk AU-R5: a row that cannot prove its statement end or its open lines says so, never a clean claim past its evidence */
+    return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '') + (line.moved_minor ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
   }
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);
