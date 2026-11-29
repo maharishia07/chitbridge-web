@@ -54,7 +54,7 @@ function fcWhere(answer, currency) {
     })
     .join('');
   return (
-    '<div class="sub" data-testid="fc-where" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span data-testid="fc-drawer">' +
+    '<div class="sub" data-testid="fc-where" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span data-testid="fc-opening-row"><b>' + esc(tx('Opening')) + '</b></span><span data-testid="fc-drawer">' +
     esc(tx('Cash drawer') + ' ' + fcBal(answer.drawer_minor, currency)) +
     '</span>' +
     '<span data-testid="fc-bank">' +
@@ -117,6 +117,11 @@ function fcDays(n) {
 }
 
 /* ── the toggle and the chart: the frame is the page's own (.tabs pills · .card) ── */
+/** the server's sentence on top at every width: the lowest day, or the day the money runs short (a shortfall is warned in red, good news is plain) */
+function fcWordsHtml() {
+  if (!(FC.state === 'ready' && FC.r && FC.r.words)) return '';
+  return '<p class="' + (FC.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (FC.r.shortfall ? '⚠ ' : '') + esc(FC.r.words) + '</p>';
+}
 function fcPaintTop() {
   var el = document.getElementById('fc_top');
   if (!el) return;
@@ -140,6 +145,7 @@ function fcPaintTop() {
     pill(7) +
     pill(30) +
     '</div>' +
+    fcWordsHtml() +
     '<div class="card" id="fc_chart" data-testid="fc-chart" style="margin:10px 20px 6px;max-width:none;padding:12px 16px 10px"></div>';
   fcPaintChart();
 }
@@ -389,17 +395,7 @@ function fcHead() {
     notices = [],
     chips = [];
   if (reply && FC.state === 'ready') {
-    /* R75: a shortfall is a WARNING notice; good news ("You stay above zero…") is a plain chip — never the amber ⚠ */
-    if (reply.shortfall)
-      notices.push({
-        cls: 'warn',
-        tid: 'fc-words',
-        text: reply.words,
-        onOpen: function () {
-          if (FC.api) FC.api.refresh();
-        }
-      });
-    else chips.push({ tid: 'fc-words', text: reply.words });
+    /* R8-19 (P-J): the server's sentence ("Lowest ... on ..." / the shortfall) is the key figure of this page: it is drawn on top by fcPaintTop at every width, never folded into a phone's one "details" chip */
     var quiet = (reply.series || []).filter(function (d) {
       return !(d.items && d.items.length) && d.date !== (reply.asOf || bkToday());
     }).length;
