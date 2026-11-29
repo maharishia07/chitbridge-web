@@ -257,10 +257,8 @@ const bankStoreSignedNow = () => {
 };
 /** R6-12: the SERVER's word that the books moved since this sign-off (signed_as_at line: stale, from the api re-reading the books at the period end); false when the page holds no such line. Never a web guess */
 function bankStoreSignedStale() {
-  const signed = bankStoreSignedNow(),
-    lines = (typeof BKST !== 'undefined' && BKST && BKST.data && BKST.data.signed_as_at && BKST.data.signed_as_at.accounts) || [],
-    acct = String(bankStoreState.view.acct);
-  return !!(signed && lines.some((line) => line.stale === true && line.period_to === signed.period_to && (String(line.code) === acct || String(line.account_id) === acct)));
+  const signed = bankStoreSignedNow();
+  return !!(signed && bankStoreStaleNow(signed));
 }
 /** "Signed off by <name> on <date>", the one sentence the lines view and the statement both print; '' while the period is not signed */
 function bankStoreSignedWords() {
@@ -270,7 +268,7 @@ function bankStoreSignedWords() {
     date = bankStoreStamp(item.at);
   const said = who && item.by_firm ? txf('Reconciled by {who} on {date}', { who, date }) /* W15-75: a bookkeeper signs as the preparer, the firm named; the owner or auditor reviews */
     : who ? txf('Signed off by {who} on {date}', { who, date }) : txf('Signed off on {date}', { date });
-  return said + bankStoreOpenWords(item);
+  return said + bankStoreOpenWords(item) + bankStoreMovedWords(item);
 }
 /** walk AU-R5: a stored sign-off never repeats a claim the live lines contradict. Lines still needing a decision NOW (the page holds them) are said first; a row signed before the count was kept says so. '' when clean. */
 function bankStoreOpenWords(item) {
@@ -282,6 +280,24 @@ function bankStoreOpenWords(item) {
 function bankStoreBalancesWords(item) {
   if (item.closing_bank_minor == null || item.closing_books_minor == null) return '';
   return txf('Bank {a} · Books {b}', { a: bkMoney(item.closing_bank_minor, item.currency), b: bkMoney(item.closing_books_minor, item.currency) }) + ' · ';
+}
+/** R8 (AU R5 #1b): a sign-off row says "Tied" only while the server says the books still read what they read at sign-off; once signed_as_at says stale the row says so with the books' figure now (the server's, never added here) */
+function bankStoreStaleNow(item) {
+  const lines = (typeof BKST !== 'undefined' && BKST && BKST.data && BKST.data.signed_as_at && BKST.data.signed_as_at.accounts) || [],
+    acct = String((bankStoreState.view || {}).acct || '');
+  const own = (line) => acct && (String(line.code) === acct || String(line.account_id) === acct); /* no account on the page: no line is its own */
+  return lines.filter((line) => line.stale === true && line.period_to === item.period_to && own(line))[0] || null;
+}
+/** R8-07: ' · the books have changed since: now <figure>' when the server says so, else '' (the sheet and the list say it the same way) */
+function bankStoreMovedWords(item) {
+  const moved = bankStoreStaleNow(item);
+  return moved && moved.books_now_minor != null ? ' · ' + txf('the books have changed since: now {a}', { a: bkMoney(moved.books_now_minor, item.currency) }) : '';
+}
+/** the tail of a signed row: Tied, a difference, or the books-changed words */
+function bankStoreRowTail(item) {
+  const moved = bankStoreMovedWords(item);
+  if (moved) return moved.slice(3);
+  return item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency);
 }
 /** the signed statements, newest first, the first few */
 function bankStoreSigned() {
@@ -296,7 +312,7 @@ function bankStoreSigned() {
         bksRow(
           'bank-signed-row',
           bankStoreStamp(item.at) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
-          bankStoreBalancesWords(item) + (item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency))
+          bankStoreBalancesWords(item) + bankStoreRowTail(item)
         )
       )
       .join('') +
@@ -349,6 +365,18 @@ function bankStoreSignDisabled(notReady, signed) {
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }
+/** the signed line, the button and why it is greyed, as one block */
+function bankStoreSignControl(signed, notReady) {
+  return (
+    bankStoreSignedLine(signed) +
+    '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
+    bankStoreSignDisabled(notReady, signed) +
+    ' onclick="bankStoreSignOff(this)">' +
+    bksE(tx(signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
+    '</button>' +
+    (bankStoreDifferenceWords() && !notReady ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
+  );
+}
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */
 function bankStoreSignButton() {
   const worked = bankStoreState.view.brs;
@@ -356,15 +384,8 @@ function bankStoreSignButton() {
   if (!worked || !worked.ok) return '';
   const notReady = bankStoreState.mode !== 'server',
     signed = bankStoreSignedWords();
-  return (
-    bankStoreSignedLine(signed) +
-    '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    bankStoreSignDisabled(notReady, signed) +
-    ' onclick="bankStoreSignOff(this)">' +
-    bksE(tx(signed ? (bankStoreSignedStale() ? 'Sign off again — the books changed since' : 'Sign off again') : 'Sign off this reconciliation')) +
-    '</button>' +
-    (bankStoreDifferenceWords() && !notReady ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
-  );
+  if (signed && !bankStoreSignedStale()) return bankStoreSignedLine(signed); /* R8 (AU R6 #12): a signed month the books have not moved since is not offered again (a greyed button is still an offer); re-opening it is the one way back (api #1503, web #873) */
+  return bankStoreSignControl(signed, notReady);
 }
 /** the whole panel: the line, the signed list, the exceptions */
 const bankStorePanel = () =>
