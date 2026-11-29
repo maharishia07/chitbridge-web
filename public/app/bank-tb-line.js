@@ -43,6 +43,30 @@
     /* walk AU-R5: a row that cannot prove its statement end or its open lines says so, never a clean claim past its evidence */
     return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '') + (line.moved_minor ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
   }
+  /** the months before the one shown that still hold parked items: [{ ym: '2026-10', minor }] oldest first (the api's items carry the day each was parked; money is credit minus debit, shown as an amount) */
+  function broughtForward(caveat, monthStart) {
+    var months = {}, order = [];
+    ((caveat && caveat.items) || []).forEach(function (item) {
+      var ym = String(item.date || '').slice(0, 7);
+      if (!ym || !monthStart || String(item.date) >= String(monthStart)) return;
+      if (!(ym in months)) { months[ym] = 0; order.push(ym); }
+      months[ym] += item.side === 'dr' ? -item.amount_minor : item.amount_minor;
+    });
+    return order.sort().map(function (ym) { return { ym: ym, minor: Math.abs(months[ym]) }; });
+  }
+  /**
+   * SUSPENSE: what sat in Suspense (2900) from this bank account, in the api's own words (caveat.words), and "A$75.00 brought forward from October" for the items parked before the month shown (o.monthStart, the first day of it).
+   * One drawing for the sign-off, the reconciliation and the trial balance; nothing is worked out here (the api's caveat reader read the ledger). '' when nothing is parked.
+   * o { money(minor, currency), tx, txf, esc, currency, monthStart, monthName(ym), code }
+   */
+  function caveatHtml(caveat, o) {
+    if (!caveat || !caveat.words) return '';
+    var fill = o.txf || o.tx, esc = o.esc || function (s) { return String(s); };
+    var forward = broughtForward(caveat, o.monthStart).map(function (m) { return fill('{amount} brought forward from {month}', { amount: o.money(m.minor, o.currency), month: (o.monthName || monthNameOf)(m.ym) }); });
+    return '<div class="pe-note bk-caveat" data-cbsid="' + esc(o.code) + '" data-testid="' + esc(o.testid || 'bank-signoff-caveat') + '"><b>' + esc(o.tx('Reconciled with exceptions')) + '</b> · ' + esc(caveat.words) + (forward.length ? '<br><span data-testid="bank-caveat-forward">' + esc(forward.join(' · ')) + '</span>' : '') + '</div>';
+  }
+  /** the month's own name in the reader's language: '2026-10' → October */
+  function monthNameOf(ym) { return new Date(ym + '-01T00:00:00Z').toLocaleString(undefined, { month: 'long', timeZone: 'UTC' }); }
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);
     if (!lines.length) return '';
@@ -50,7 +74,7 @@
       var id = esc(options.ids + String(line.account_id)), act = '';
       if (line.state === 'earlier') act = '<button type="button" class="act quiet" id="' + id + '_at" data-cbsid="' + esc(options.codes.at) + '" data-testid="bv-tb-bank-at-' + esc(line.account_id) + '" data-day="' + esc(line.period_to) + '">' + esc(options.txf('See the trial balance at {d}', { d: options.day(line.period_to) })) + '</button>';
       else if (line.state !== 'not_shared') act = '<button type="button" class="act quiet" id="' + id + '_open" data-cbsid="' + esc(options.codes.open) + '" data-testid="bv-tb-bank-open-' + esc(line.account_id) + '" data-account="' + esc(line.account_id) + '">' + esc(options.tx('Open Bank')) + '</button>';
-      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '<b>' + esc(line.name || line.code) + '</b> · ' /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + '</div>';
+      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '<b>' + esc(line.name || line.code) + '</b> · ' /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + caveatHtml(line.suspense_caveat, Object.assign({ esc: typeof esc === 'function' ? esc : undefined, currency: line.currency, code: options.codes.caveat || 'BKS004-P02', testid: 'bv-tb-bank-caveat-' + line.account_id, monthName: monthNameOf }, options)) + '</div>';
     }).join('') + '</div>';
   }
   /** wire the buttons of a painted note: onOpen(line) and onDay(day); the lines are looked up by account id from the same `bank` */
@@ -62,5 +86,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, caveatHtml: caveatHtml, broughtForward: broughtForward };
 })(typeof window !== 'undefined' ? window : globalThis);
