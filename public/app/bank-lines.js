@@ -219,6 +219,7 @@
    * mount(host, cfg) → { list, refresh(), openNext(afterId) }: the list, painted; refresh() paints it again from the host's rows (the open row, the filters and the search stay); openNext opens the next line that needs an answer after the one just answered
    */
   function mount(host, cfg) {
+    STATUS.need = SHORT.need = cfg.readOnly ? 'Not yet explained' : 'Needs you'; /* P2-10: a seat that cannot act is never told "Needs you" - the line is open, the owner answers it */
     root.CBList.reset && root.CBList.reset(cfg.key);
     var list = root.CBList.mount(host, options(cfg));
     return {

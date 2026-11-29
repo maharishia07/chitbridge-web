@@ -272,6 +272,13 @@ function bkhAccountRowHtml(data, account, mayAdd) {
   const cells = data.months.map((month) => bkhMonthCellHtml(account, month, mayAdd)).join('');
   return '<tr><th scope="row" title="' + bkhE(bkstAccountName(account)) + '">' + bkhE(bkstAccountName(account)) + '</th>' + cells + '<td class="bkh-tally" data-testid="bank-home-tally-' + bkhE(account.account_id) + '">' + bkhE(bkhTallyWords(bkhTally(data, [account]))) + '</td></tr>';
 }
+/** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */
+function bkhCardFlagHtml(data) {
+  const owed = (data.card_unsettled && data.card_unsettled.accounts) || [];
+  return owed
+    .map((item) => '<div class="pe-note bkh-cardflag" role="status" data-testid="bank-home-card-unsettled-' + bkhE(item.account_id) + '">⚠ ' + bkhE(txf('{account}: {amount} of card takings not yet settled to the bank, the oldest from {day} ({days} days). Check the settlements against the bank statement.', { account: item.name || item.code, amount: bkMoney(item.aged_minor, item.currency), day: bkDate(item.since), days: item.age_days })) + '</div>')
+    .join('');
+}
 /** the grid: one row per account, the shown year's months across, the year's count at the end; a month with a statement opens its lines */
 function bankHomeGridHtml() {
   const data = BKST.data;
@@ -281,7 +288,7 @@ function bankHomeGridHtml() {
   if (folded) return folded;
   const rows = data.accounts.map((account) => bkhAccountRowHtml(data, account, mayAdd)).join('');
   return (
-    '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' +
+    '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhCardFlagHtml(data) +
     '<div class="bks-wrap bkh-gridwrap"><table class="bks-grid" data-testid="bank-stmts-grid"><thead>' + bkhHeadRowHtml(data) + '</thead><tbody>' + rows + '</tbody></table></div>' +
     '<div class="pe-note bkh-key" data-testid="bank-home-key">✓ ' + bkhE(tx('signed off')) + ' · ✓! ' + bkhE(tx('signed off, an amount still unexplained')) + ' · ● ' + bkhE(tx('not signed off')) + ' · ○ ' + bkhE(tx('no statement kept')) + '</div>'
   );
@@ -294,16 +301,19 @@ function bankHomePress(button) {
 function bankHomeOpen(account, month) {
   const cell = account && BKST.data ? bkhCellOf(account, month) : null;
   if (!cell || cell.missing || !cell.newest_id) return peBad('bks_out', tx('That statement is no longer here.'));
+  BKB.month = month; /* cleared by bankHomeShow */
   return bankStmtReadFile(cell.newest_id, { code: account.code, name: cell.newest_name, to: cell.newest_to });
 }
 
 /* ── the lines view: the trail and the Back ── */
+/** P2-10: the month the person PRESSED names the page (a statement kept across two months opens under each cell's own month); the file's last day is only the fallback for a reload */
+const bkhMonthOf = () => BKB.month || String(BKB.to || '').slice(0, 7);
 /** the one line over a statement's lines: ← Bank › account › Month YYYY */
 function bankHomeTrailHtml() {
   const account = bkhAccountByCode(BKB.acct),
     ledger = (BKB.accts || []).filter((item) => String(item.code) === String(BKB.acct))[0] || {},
     name = account ? bkstAccountName(account) : ledger.name || '',
-    month = String(BKB.to || '').slice(0, 7);
+    month = bkhMonthOf();
   return (
     '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' +
     '<span class="bkh-crumbs" aria-current="page"><span aria-hidden="true">›</span> ' + bkhE(name) + (month ? ' <span aria-hidden="true">›</span> ' + bkhE(bkhMonthLong(month)) : '') + '</span></nav>'
@@ -317,7 +327,7 @@ function bankHomeEnter() {
     BANK_HOME.noPush = false; /* the browser's Forward brought us here: the entry is in the history already */
     return;
   }
-  const month = String(BKB.to || '').slice(0, 7);
+  const month = bkhMonthOf();
   try {
     history.pushState({ bk: 1 }, '', '#bank/' + encodeURIComponent(BKB.acct) + (month ? '/' + month : ''));
   } catch (failure) {
@@ -332,6 +342,7 @@ function bankHomeBack() {
 /** the home over everything: the lines are cleared from the screen, the box is read again (a sign-off just made shows) */
 function bankHomeShow() {
   BKB.view = 'home';
+  BKB.month = '';
   try {
     if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
   } catch (failure) {
@@ -358,7 +369,7 @@ function bankHomeFocus() {
 }
 /** is this account and month the statement whose lines are on screen */
 function bkhShowing(code, month) {
-  return BKB.view === 'lines' && String(BKB.acct) === code && String(BKB.to || '').slice(0, 7) === month;
+  return BKB.view === 'lines' && String(BKB.acct) === code && bkhMonthOf() === month;
 }
 /** the browser's Back and Forward: #bank is the home, #bank/<code>/<YYYY-MM> is that statement's lines */
 function bankHomeRoute() {
