@@ -17,10 +17,10 @@ function page() {
   vm.runInContext("BANK_HOME.known = true; BANK_HOME.signed = { a1: [{ period_from: '2026-10-01', period_to: '2026-10-31', difference_minor: 35432, currency: 'AUD', at: '2026-11-26' }] };", ctx);
   return ctx;
 }
-t('W4-10 the count is of months due: 1 of 4, with the remainder named', () => {
+t('W4-10 the count is of months due: 0 of 4 hold (bankfix2: a month signed with a difference no longer holds), with the remainder named', () => {
   const ctx = page();
   const h = vm.runInContext('bkhSignedLinesHtml(BKST.data)', ctx);
-  assert.ok(/Monthly sign-offs: 1 of 4/.test(h) && /Oct: A\$354\.32 unexplained/.test(h), h);
+  assert.ok(/Monthly sign-offs: 0 of 4 · 1 no longer hold/.test(h) && /Oct: A\$354\.32 unexplained/.test(h), h);
 });
 t('W4-10 the key names every symbol the cells use: ✓ ✓! ● ○', () => {
   const ctx = page();

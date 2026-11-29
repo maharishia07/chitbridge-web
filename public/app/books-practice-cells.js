@@ -117,11 +117,13 @@
     return ' · ' + practiceKit.escapeHtml(left) + ' ' + practiceKit.escapeHtml(practiceKit.translate(left === 1 ? 'month not locked' : 'months not locked'));
   }
   /** F1 (17 Nov): the bank's words from the one answer the Bank page reads (the client's newest sign-off, bank.state / unexplained_minor / reconciled_to): the same words the Bank page uses ('{a} unexplained' · 'Signed off to {d}'), never a second wording; 'bank not to year end' only when the answer carries no sign-off figure */
+  /** bankfix2: the api's ONE status of a not-reconciled bank (b.why + b.words with {a}): the books moved since the sign-off is said so, never plain "unexplained"; '' when the api gave no why (an older answer) */
+  function whyWords(b, amount) { return b && b.why && b.words ? practiceKit.translate(b.words).replace('{a}', amount) : ''; }
   function bankWords(r) {
     var b = r.bank || {};
     if (b.state === 'none') return practiceKit.translate('no bank statement signed');
     if (b.state === 'no_run') return practiceKit.translate(b.words);
-    if (b.state === 'unexplained') return practiceKit.translate('{a} unexplained').replace('{a}', bankLeft(r));
+    if (b.state === 'unexplained') return whyWords(b, bankLeft(r)) || practiceKit.translate('{a} unexplained').replace('{a}', bankLeft(r));
     return b.reconciled_to ? practiceKit.translate('Signed off to {d}').replace('{d}', practiceKit.dayWords(b.reconciled_to)) : practiceKit.translate('bank not to year end');
   }
   function shortDay(iso) {
@@ -208,6 +210,7 @@
     if (client.bank.state === 'none') return practiceKit.escapeHtml(practiceKit.translate('No statement'));
     if (client.bank.state === 'no_run') return practiceKit.escapeHtml(practiceKit.translate(client.bank.words));
     if (client.bank.state === 'reconciled') return practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' ' + practiceKit.escapeHtml(practiceKit.translate('to')) + ' ' + practiceKit.escapeHtml(practiceKit.dayWords(client.bank.reconciled_to));
+    if (whyWords(client.bank, bankLeft(client))) return practiceKit.escapeHtml(whyWords(client.bank, bankLeft(client)));
     return practiceKit.escapeHtml(bankLeft(client)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained'));
   }
   function detailHTML(client, band) {
@@ -241,7 +244,7 @@
     if (b.state === 'none') return '<span class="sub">' + practiceKit.escapeHtml(practiceKit.translate('No statement')) + '</span>';
     if (b.state === 'no_run') return '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '" class="sub">' + practiceKit.escapeHtml(practiceKit.translate(b.words)) + '</span>'; /* W4-02/W4-12: signed months, none in an unbroken run: the one sentence the Bank page and the trial balance use */
     var to = b.reconciled_to ? practiceKit.escapeHtml(practiceKit.translate('to')) + ' ' + practiceKit.escapeHtml(practiceKit.dayWords(b.reconciled_to)) : practiceKit.escapeHtml(practiceKit.translate(b.words || 'bank not to year end'));
-    return b.state === 'unexplained' ? '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(bankLeft(r)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained')) + '</span><br><span class="sub">' + to + '</span>' : practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' <span class="sub">' + to + '</span>';
+    return b.state === 'unexplained' ? '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '">' + (whyWords(b, bankLeft(r)) ? practiceKit.escapeHtml(whyWords(b, bankLeft(r))) : practiceKit.escapeHtml(bankLeft(r)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained'))) + '</span><br><span class="sub">' + to + '</span>' : practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' <span class="sub">' + to + '</span>';
   }
   /** rank 10: the quiet warning on a row, the server's own count (never added up here): 'N since I checked', or 'N since access began' before the first Mark as checked; a link to the changed entries (the Day book, newest first). Nothing shows when it is 0. */
   var CHANGED_LINK = 'HOM001-B05';
