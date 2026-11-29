@@ -46,7 +46,7 @@
     show(ctx, '<h2>' + esc(words('Not shown')) + '</h2><div class="nw-why" role="status" data-testid="bd-why">' + esc((failure && failure.message) || words("Couldn't open this. Nothing was changed.")) + '</div>');
   }
   function fact(label, text, tid) {
-    return '<span class="tag" data-testid="bd-fact-' + tid + '">' + esc(words(label)) + ': ' + esc(text) + '</span>';
+    return '<span class="tag" data-testid="bd-fact-' + tid + '">' + esc(label) + ': ' + esc(text) + '</span>';
   }
 
   /* ── an account's ledger ── */
@@ -163,14 +163,18 @@
       return '<div data-testid="bd-src-line-' + n + '">' + esc(text) + '</div>';
     }).join('') + '</div>';
   }
+  /** the ONE back button of the drill (its code NET005-B04 is written here only): the ledger, an entry and a source document all go back through it */
+  function backButton(id, testid, label) {
+    return '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="' + id + '" data-testid="' + testid + '">← ' + esc(words(label)) + '</button>';
+  }
   /** one chit of the books under review, read only: who sent it, what it says, its lines and its files. The words and figures are the server's; nothing is computed here */
   function openSource(ctx, entry, back) {
     var source = entry.source || {};
-    show(ctx, '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_src_back" data-testid="bd-src-back">← ' + esc(words('Back to the entry')) + '</button><h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the document…')) + '</p>');
+    show(ctx, '' + backButton('bd_src_back', 'bd-src-back', words('Back to the entry')) + '<h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2><p class="sub" data-testid="bd-loading">' + esc(words('Opening the document…')) + '</p>');
     if ($('bd_src_back')) $('bd_src_back').onclick = back;
     return read(ctx, 'readChit', { id: source.chit_id }, {}).then(function (chit) {
       var sentBy = sourceSentBy(chit.header || {}), files = sourceFilesText(chit.attachments || []);
-      show(ctx, '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_src_back" data-testid="bd-src-back">← ' + esc(words('Back to the entry')) + '</button><h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2>' +
+      show(ctx, '' + backButton('bd_src_back', 'bd-src-back', words('Back to the entry')) + '<h2 data-testid="bd-src-title">' + esc(source.ref || words('Source document')) + '</h2>' +
         (sentBy ? '<p class="sub" data-testid="bd-src-who">' + esc(sentBy) + '</p>' : '') +
         sourceLinesHtml((chit.detail && chit.detail.line_items) || []) +
         (files ? '<p class="sub" data-testid="bd-src-files">' + esc(words('Files')) + ': ' + files + '</p>' : ''));
@@ -183,7 +187,7 @@
     var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(entry.source || {}), root.CBBooksActing.postedByWords(entry)].filter(Boolean).join(' · ');
     var reversal = entry.reversed_by ? '<div class="nw-why" role="status" data-testid="bd-reversed">' + esc(words('Reversed by') + ' ' + entry.reversed_by) + '</div>' : '';
     show(ctx,
-      (back ? '<button data-cbsid="NET005-B04" type="button" class="act quiet" id="bd_back" data-testid="bd-back">← ' + esc(words('Back to the ledger')) + '</button>' : '') +
+      (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +
       '<h2 data-testid="bd-title">' + esc(entry.entry_no) + '</h2><p class="sub">' + esc(root.shopDay(entry.posting_date) + ' · ' + entry.narration) + '</p>' +
       (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
       '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', root.CBBooksActing.figure(debit, shown), 'amount') + fact('Total debit', root.CBBooksActing.figure(debit, shown), 'dr') + fact('Total credit', root.CBBooksActing.figure(credit, shown), 'cr') +
