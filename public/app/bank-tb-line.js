@@ -43,9 +43,11 @@
     var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
     return head + (line.moved_minor ? ', ' + fill('{a} booked since the sign-off', { a: options.money(line.moved_minor, currency) }) : ' · ' + fill('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }));
   }
+  /** the ONE sentence for an account the books cannot be compared with (another currency); the Bank home status reads it here too */
+  function notComparableWords(translate) { return translate('The books could not be compared with the statement (another currency)'); }
   /** the lines that are not the plain "signed off to" sentence: another currency, an earlier sign-off day (the books as at that day when they moved, else the old words); null for the plain ones */
   function apartWords(line, options, currency) {
-    if (line.state === 'not_comparable') return options.tx('The books could not be compared with the statement (another currency)');
+    if (line.state === 'not_comparable') return notComparableWords(options.tx);
     if (line.state !== 'earlier') return null;
     if (line.status === 'not_reconciled' || line.moved_minor) return earlierMovedWords(line, options, currency);
     return options.txf('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + options.txf('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + options.tx('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
@@ -83,5 +85,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, notComparableWords: notComparableWords };
 })(typeof window !== 'undefined' ? window : globalThis);
