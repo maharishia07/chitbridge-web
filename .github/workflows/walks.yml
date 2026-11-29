@@ -3,6 +3,8 @@ name: walks
 # database and no secret, and GitHub's runners are free on this public repo. Six machines share the list (e2e/run-shard.cjs).
 on:
   pull_request:
+    # CISPEED opt1: a draft PR runs no walk; ready_for_review starts it
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, develop]
   # CISPEED: a nightly full walk set (the select job answers mode=all for any event but pull_request)
@@ -16,6 +18,7 @@ jobs:
   # CISPEED (29 Nov): on a PR only the walks the change reaches (e2e/walks-select.cjs): none when no served page, app file or walk tool changed, the walks that
   # name a changed page, every walk when anything shared changed. develop, batch/*, the main push and a dispatch always walk everything.
   select:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

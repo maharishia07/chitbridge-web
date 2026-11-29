@@ -1,0 +1,86 @@
+name: web-scan
+
+# CISPEED opt1 (29 Nov): the dependency + secret scan moved out of ci.yml so a PR only starts it when it can matter.
+#   pull_request: only when a package file, a lockfile or the gitleaks config changes (paths filter); develop and main on every push; nightly; by hand.
+#   A PR that touches no package file adds no dependency, so npm audit has nothing new to say, and every commit is scanned by gitleaks again the moment it reaches develop.
+#   (Branch protection that REQUIRES "scan (npm audit + gitleaks)" would wait for a check that a paths-skipped PR never reports: develop is unprotected by decision, 29 Nov.)
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: ['**']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['package.json', 'package-lock.json', '**/package.json', '**/package-lock.json', '.gitleaks.toml', '.github/workflows/scan.yml']
+  schedule:
+    - cron: '45 20 * * *'   # 02:15 IST
+  workflow_dispatch:
+
+concurrency:
+  group: scan-${{ github.workflow }}-${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
+    # E02 — dependency + secret scanning on every push/PR.
+    #  1) npm audit: shipped (production) dependencies must carry no high/critical advisory. Dev-only tooling is
+    #     listed in RETIRED.md instead of gating (a dev tool is never deployed).
+    #  2) gitleaks-action: the commits this push/PR adds.
+    #  3) gitleaks on the WHOLE working tree (not history). .gitleaks.toml names the only allowed files.
+    name: scan (npm audit + gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: npm audit (production dependencies, high and above)
+        run: npm audit --omit=dev --audit-level=high
+      # 8 Nov 2026 (Athi): GitHub release downloads 504'd for hours and turned every scan red. The binary is now CACHED between runs,
+      # the download is RETRIED, and if GitHub releases are still down it is copied from the OFFICIAL image ghcr.io/gitleaks/gitleaks at the
+      # SAME version. The version is asserted either way; the scan itself is unchanged.
+      - name: gitleaks binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/gl-bin
+          key: gitleaks-8.24.3-linux-x64
+      - name: gitleaks (whole working tree, no history)
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+        run: |
+          set -e
+          bin="$RUNNER_TEMP/gl-bin/gitleaks"; mkdir -p "$RUNNER_TEMP/gl-bin"
+          if [ ! -x "$bin" ]; then
+            base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+            get() { curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o "$1" "$2"; }
+            if get "$RUNNER_TEMP/gl.tgz" "$base/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" && get "$RUNNER_TEMP/gl.sum" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"; then
+              grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz\$" "$RUNNER_TEMP/gl.sum" | sed "s|  .*|  $RUNNER_TEMP/gl.tgz|" | sha256sum -c -
+              tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP/gl-bin" gitleaks
+            else
+              echo "::warning::GitHub release download failed; using the official image ghcr.io/gitleaks/gitleaks:v${GITLEAKS_VERSION}"
+              img="ghcr.io/gitleaks/gitleaks:v${GITLEAKS_VERSION}"; docker pull -q "$img"
+              cid=$(docker create "$img"); docker cp "$cid:/usr/bin/gitleaks" "$bin"; docker rm "$cid" >/dev/null
+            fi
+          fi
+          ln -sf "$bin" "$RUNNER_TEMP/gitleaks"
+          "$RUNNER_TEMP/gitleaks" version | grep -q "${GITLEAKS_VERSION}" || { echo "gitleaks is not ${GITLEAKS_VERSION}"; exit 1; }
+          "$RUNNER_TEMP/gitleaks" detect --no-git --source . --config .gitleaks.toml --redact --verbose --exit-code 2
+      # 14 Oct: the commits of this push / PR through the FREE CLI (gitleaks-action@v2 demanded a paid licence whenever its owner lookup
+      # failed — a flake that blocked green PRs). Same binary as the step above; same config.
+      - name: gitleaks (commits in this push / PR)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -e
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then RANGE="$HEAD~1..$HEAD"; else RANGE="$BASE..$HEAD"; fi
+          echo "scanning commits $RANGE"
+          "$RUNNER_TEMP/gitleaks" detect --source . --log-opts="$RANGE" --config .gitleaks.toml --redact --verbose --exit-code 2

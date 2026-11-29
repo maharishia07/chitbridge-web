@@ -20,6 +20,8 @@ on:
     branches: [main, develop, 'batch/**']
   pull_request:
     branches: ['**']
+    # CISPEED opt1 (29 Nov): a DRAFT PR runs nothing; marking it ready (ready_for_review) starts the one run. Lanes open drafts and mark ready once, at the end.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # One run per branch: a new push cancels the older run of the same branch (Athi 29 Nov: the queue was full of superseded runs).
 # develop and main are never cancelled.
@@ -30,6 +32,7 @@ concurrency:
 
 jobs:
   check:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -621,6 +624,7 @@ jobs:
     # are generated from it. vendor.lock.json names ONE merged api commit; this job vendors from THAT commit and fails if a copy differs (a hand-edited
     # copy, or a forgotten re-vendor). The api moving on never reds this job; a master change on the api is a pin bump: node tools/vendor-pin.cjs bump <api checkout>.
     # The api is public (no token); its own CI no longer reads this repo for these copies (api scripts/vendor-till.cjs --kit-only).
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -657,7 +661,7 @@ jobs:
     # ⭐ PLT-92 (9 Nov): a vendored copy (public/till.html, promo.html, app/their-bill.js ... the api's vendor-till COPIES list, read from api main, never copied)
     # may only change after its api master on api main holds the same bytes. Web #510 changed promo.html alone and every api PR went red.
     name: twin-master-first (a vendored copy follows its api master)
-    if: github.event_name == 'pull_request'
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -683,6 +687,7 @@ jobs:
     # DOC-68 (docs truth): docs/SEAMS.md is GENERATED (node C:/dev/seams.cjs --write), so a drift check fails the build the way MODULES.md does.
     # ONE copy of the logic: tools/seams.cjs in the web repo (this repo).
     # It reads only THIS repo's checkout, so a change in the sibling repo can never turn this red. Refresh: node C:/dev/seams.cjs --write (LF checkout).
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -732,7 +737,7 @@ jobs:
     # `node tools/readability.cjs --changed --ratchet --md`. Skipped for a dependency bot's PR and for a docs-only PR (tools/pr-checklist.cjs decides).
     # The body travels in an env var, never inside a shell line.
     name: pr-checklist (§6 numbers in the PR body)
-    if: github.event_name == 'pull_request'
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -747,64 +752,3 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: node tools/pr-checklist.cjs --author "$PR_AUTHOR" --base "$PR_BASE"
-
-  scan:
-    # E02 — dependency + secret scanning on every push/PR.
-    #  1) npm audit: shipped (production) dependencies must carry no high/critical advisory. Dev-only tooling is
-    #     listed in RETIRED.md instead of gating (a dev tool is never deployed).
-    #  2) gitleaks-action: the commits this push/PR adds.
-    #  3) gitleaks on the WHOLE working tree (not history). .gitleaks.toml names the only allowed files.
-    name: scan (npm audit + gitleaks)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: npm audit (production dependencies, high and above)
-        run: npm audit --omit=dev --audit-level=high
-      # 8 Nov 2026 (Athi): GitHub release downloads 504'd for hours and turned every scan red. The binary is now CACHED between runs,
-      # the download is RETRIED, and if GitHub releases are still down it is copied from the OFFICIAL image ghcr.io/gitleaks/gitleaks at the
-      # SAME version. The version is asserted either way; the scan itself is unchanged.
-      - name: gitleaks binary cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/gl-bin
-          key: gitleaks-8.24.3-linux-x64
-      - name: gitleaks (whole working tree, no history)
-        env:
-          GITLEAKS_VERSION: "8.24.3"
-        run: |
-          set -e
-          bin="$RUNNER_TEMP/gl-bin/gitleaks"; mkdir -p "$RUNNER_TEMP/gl-bin"
-          if [ ! -x "$bin" ]; then
-            base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
-            get() { curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o "$1" "$2"; }
-            if get "$RUNNER_TEMP/gl.tgz" "$base/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" && get "$RUNNER_TEMP/gl.sum" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"; then
-              grep " gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz\$" "$RUNNER_TEMP/gl.sum" | sed "s|  .*|  $RUNNER_TEMP/gl.tgz|" | sha256sum -c -
-              tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP/gl-bin" gitleaks
-            else
-              echo "::warning::GitHub release download failed; using the official image ghcr.io/gitleaks/gitleaks:v${GITLEAKS_VERSION}"
-              img="ghcr.io/gitleaks/gitleaks:v${GITLEAKS_VERSION}"; docker pull -q "$img"
-              cid=$(docker create "$img"); docker cp "$cid:/usr/bin/gitleaks" "$bin"; docker rm "$cid" >/dev/null
-            fi
-          fi
-          ln -sf "$bin" "$RUNNER_TEMP/gitleaks"
-          "$RUNNER_TEMP/gitleaks" version | grep -q "${GITLEAKS_VERSION}" || { echo "gitleaks is not ${GITLEAKS_VERSION}"; exit 1; }
-          "$RUNNER_TEMP/gitleaks" detect --no-git --source . --config .gitleaks.toml --redact --verbose --exit-code 2
-      # 14 Oct: the commits of this push / PR through the FREE CLI (gitleaks-action@v2 demanded a paid licence whenever its owner lookup
-      # failed — a flake that blocked green PRs). Same binary as the step above; same config.
-      - name: gitleaks (commits in this push / PR)
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -e
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then RANGE="$HEAD~1..$HEAD"; else RANGE="$BASE..$HEAD"; fi
-          echo "scanning commits $RANGE"
-          "$RUNNER_TEMP/gitleaks" detect --source . --log-opts="$RANGE" --config .gitleaks.toml --redact --verbose --exit-code 2
