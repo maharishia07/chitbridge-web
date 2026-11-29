@@ -132,6 +132,7 @@ of file each thing is; this says what already does the job.
 | 35 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 34 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
 | 34 | `governance` | `home-facts.js` |  |
+| 33 | `form` | `accounts-shell-unsaved.js` |  |
 | 33 | `bkDate` | `cap-books.js` |  |
 | 33 | `next` | `cap-stock.js` | the next level: |
 | 33 | `control` | `period-pick.js` | the control: |
@@ -142,15 +143,14 @@ of file each thing is; this says what already does the job.
 | 33 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 33 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 33 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
-| 32 | `form` | `accounts-shell-unsaved.js` |  |
 | 32 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 32 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
+| 31 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 31 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ? '' : |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
 | 31 | `group` | `identity.js` | again in a different costume. |
-| 30 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 30 | `card` | `cap-shop.js` |  |
 | 30 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 30 | `head` | `list-ctl.js` |  |
@@ -163,11 +163,11 @@ of file each thing is; this says what already does the job.
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 29 | `step` | `cart.js` |  |
+| 29 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 29 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 29 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 28 | `cblog` | `core.js` | const __cblog = []; |
 | 28 | `chart` | `fx-rates.js` |  |
-| 27 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 27 | `more` | `lab-kit.js` | idKey: |
 | 27 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 27 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
