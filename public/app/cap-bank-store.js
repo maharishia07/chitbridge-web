@@ -283,6 +283,18 @@ function bankStoreBalancesWords(item) {
   if (item.closing_bank_minor == null || item.closing_books_minor == null) return '';
   return txf('Bank {a} · Books {b}', { a: bkMoney(item.closing_bank_minor, item.currency), b: bkMoney(item.closing_books_minor, item.currency) }) + ' · ';
 }
+/** R8 (AU R5 #1b): a sign-off row says "Tied" only while the server says the books still read what they read at sign-off; once signed_as_at says stale the row says so with the books' figure now (the server's, never added here) */
+function bankStoreStaleNow(item) {
+  const lines = (typeof BKST !== 'undefined' && BKST && BKST.data && BKST.data.signed_as_at && BKST.data.signed_as_at.accounts) || [],
+    acct = String(bankStoreState.view ? bankStoreState.view.acct : '');
+  return lines.filter((line) => line.stale === true && line.period_to === item.period_to && (!acct || String(line.code) === acct || String(line.account_id) === acct))[0] || null;
+}
+/** the tail of a signed row: Tied, a difference, or the books-changed words */
+function bankStoreRowTail(item) {
+  const stale = bankStoreStaleNow(item);
+  if (stale && stale.books_now_minor != null) return txf('the books have changed since: now {a}', { a: bkMoney(stale.books_now_minor, item.currency) });
+  return item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency);
+}
 /** the signed statements, newest first, the first few */
 function bankStoreSigned() {
   if (!bankStoreState.statements.length) return '';
@@ -296,7 +308,7 @@ function bankStoreSigned() {
         bksRow(
           'bank-signed-row',
           bankStoreStamp(item.at) + (bankStoreSignerFull(item) ? ' · ' + bankStoreSignerFull(item) : '') + ' · ' + tx('as at') + ' ' + bkDate(item.period_to),
-          bankStoreBalancesWords(item) + (item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency))
+          bankStoreBalancesWords(item) + bankStoreRowTail(item)
         )
       )
       .join('') +
@@ -356,6 +368,7 @@ function bankStoreSignButton() {
   if (!worked || !worked.ok) return '';
   const notReady = bankStoreState.mode !== 'server',
     signed = bankStoreSignedWords();
+  if (signed && !bankStoreSignedStale()) return bankStoreSignedLine(signed); /* R8 (AU R6 #12): a signed month the books have not moved since is not offered again (a greyed button is still an offer); re-opening it is the one way back (api #1503, web #873) */
   return (
     bankStoreSignedLine(signed) +
     '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +

@@ -42,6 +42,7 @@
     ended: 'Access to these books has ended.',
     claimOne: '{amount} input tax claimed on 1 purchase without a tax invoice. You need the tax invoice to claim it.',
     claimMany: '{amount} input tax claimed on {n} purchases without a tax invoice. You need the tax invoice to claim it.',
+    claimLess: '{gross} input tax claimed on {n} purchases without a tax invoice, less {returned} handed back by returns against them: {amount} at risk. You need the tax invoice to claim it.',
     claimRiskOne: '{amount}{kind} if it is not claimed',
     claimRiskMany: '{amount}{kind} if they are not claimed',
     boxWord: 'Box',
@@ -319,7 +320,8 @@
   function claimWarning(claim, money) {
     if (!claim || !(claim.count > 0) || !(claim.tax_minor > 0)) return null;
     addCss(); /* the warning band is painted by a page that has not opened the chip yet */
-    var text = evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany)
+    var net = claim.returned_minor > 0 && claim.gross_minor > 0; /* AU R8 (R5 #3): the list behind See them adds up to gross; the return handed back is said beside it, all three the server's, so 75.00 - 30.00 = 45.00 reads on the banner */
+    var text = net ? evidenceText(EVIDENCE_WORDS.claimLess).replace('{gross}', money(claim.gross_minor)).replace('{returned}', money(claim.returned_minor)).replace('{amount}', money(claim.tax_minor)).replace('{n}', String(claim.count)) : evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany)
       .replace('{amount}', money(claim.tax_minor))
       .replace('{n}', String(claim.count));
     return { text: text, see: evidenceText(EVIDENCE_WORDS.claimSee) };

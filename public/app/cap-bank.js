@@ -303,6 +303,12 @@ async function bankTake(text, name, remembered) {
   const dates = parsed.lines.map((item) => item.date).sort();
   BKB.from = parsed.from || dates[0];
   BKB.to = parsed.to || dates[dates.length - 1];
+  /* R8 (AU R5 #1a): a KEPT statement's own period is its as-at on BOTH sides (statement and books), never its first and last line: the Nov cell opened a file whose lines end 25 Oct and set the books at 25 Oct while the sign-off read 28 Nov. Never narrows the lines' own span. */
+  if (BKB.kept && BKB.keptPeriod) {
+    const keptFrom = String(BKB.keptPeriod.from || '').slice(0, 10), keptTo = String(BKB.keptPeriod.to || '').slice(0, 10);
+    if (keptFrom && (!BKB.from || keptFrom < BKB.from)) BKB.from = keptFrom;
+    if (keptTo && (!BKB.to || keptTo > BKB.to)) BKB.to = keptTo;
+  }
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -628,7 +634,7 @@ const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !==
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
 function bankMoreSignAgain() {
   const fig = bankFigures();
-  if (!fig || !fig.nil || typeof bankStoreSignedNow !== 'function' || !bankStoreSignedNow() || bankStoreState.mode !== 'server') return '';
+  if (!fig || !fig.nil || typeof bankStoreSignedNow !== 'function' || !bankStoreSignedNow() || bankStoreState.mode !== 'server' || (typeof bankStoreSignedStale === 'function' && !bankStoreSignedStale())) return ''; /* R8 (AU R6 #12): offered only when the books moved since the sign-off */
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
