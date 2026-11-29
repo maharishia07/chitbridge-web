@@ -76,8 +76,8 @@ of file each thing is; this says what already does the job.
 | 58 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 57 | `sheet` | `cap-employees.js` |  |
 | 56 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
+| 54 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
-| 53 | `closeModal` | `app.html` |  |
 | 53 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
 | 53 | `statement` | `books-practice.js` | the one statement a client's books answer ($1 the client, $2 today). |
 | 52 | `status` | `books-backfill.js` | read: |
@@ -112,9 +112,9 @@ of file each thing is; this says what already does the job.
 | 41 | `guard` | `amend.js` | would disturb what has gone out. |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 41 | `entries` | `books-store.js` |  |
+| 40 | `modal` | `app.html` |  |
 | 40 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 40 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
-| 39 | `modal` | `app.html` |  |
 | 39 | `escJs` | `helpers.js` | A value placed inside a JS string literal of an inline handler, onclick="fn('" + escJs(x) + "')": |
 | 39 | `says` | `adopt.js` |  |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
@@ -188,6 +188,7 @@ of file each thing is; this says what already does the job.
 | 25 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 24 | `done` | `attach-ui.js` |  |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
+| 24 | `send` | `cap-quotes.js` |  |
 | 24 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 24 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
 | 24 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
@@ -202,7 +203,6 @@ of file each thing is; this says what already does the job.
 | 24 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
 | 23 | `held` | `books-grant-api.js` |  |
 | 23 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
-| 23 | `send` | `cap-quotes.js` |  |
 | 23 | `account` | `cap-settings.js` |  |
 | 23 | `said` | `cap-shop.js` |  |
 | 23 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
