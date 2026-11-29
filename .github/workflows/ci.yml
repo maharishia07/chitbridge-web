@@ -71,6 +71,8 @@ jobs:
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
+      - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
+        run: node tests/r6-quarter-signoff.test.cjs
       - name: Misfix 1121 (F-54 menu fits 1366x768, F-67 P&L head to today)
         run: node tests/misfix-1121-web.test.cjs
       - name: Proofs 2026-11-14 (AI-13 promptAsk · DOC-5/68 seams and MODULES · DOC-7 glossary tap · JAN-7 method models · MNT-16 checklist anchor · PM-8 verdict+incident build · PM-53 edition chip)

@@ -479,7 +479,7 @@ function bkPartyLabel(partyId, fallbackName) {
   var d = partyId && BK.dues && BK.dues[partyId];
   var name = (d && d.name) || fallbackName || '',
     no = d && d.party_no;
-  return no && name ? no + ' · ' + name : name || no || '';
+  return CBLineWords.partyWords(no, name);
 }
 /** the balances arrived: the open Dues list and the party lists paint again (each on its own, a failure is logged, never thrown) */
 function bkDuesRepaintLists() {
@@ -2383,8 +2383,7 @@ function bkDvNext(e, c, lines, noParty, mine) {
   var gist = bkDvGistHTML(e, c);
   /* ⭐ THE RATE (Athi, 2026-10-02): "Output CGST 6%", "Sales @12%" — as the line (the frozen invoice's) carries it, never worked out here */
   var rate = function (l) {
-    var r = l.rate != null ? l.rate : l.rate_pct;
-    return r != null && r !== '' && !/%/.test(String(l.name)) ? (/^4/.test(String(l.code)) ? ' @' : ' ') + esc(String(r)) + '%' : '';
+    return esc(CBLineWords.lineWords(l).rate); /* R6 P2-13: the one rule, CBLineWords.lineWords */
   };
   var grey = 'color:var(--grey);font-size:var(--fs-1);text-transform:uppercase';
   return (
@@ -2406,7 +2405,7 @@ function bkDvNext(e, c, lines, noParty, mine) {
               '</span> ' +
               esc(item.name) +
               rate(item) + (item.fx ? ' · ' + esc(bkFxText(item.fx)) : '') + /* C4: AUD 350.00 @ 54.60 */
-              (item.party_name && !noParty ? ' · ' + esc(bkPartyLabel(item.party_id, item.party_name)) : ''),
+              (item.party_name && !noParty ? ' · ' + esc(CBLineWords.lineWords(item, { no: (BK.dues && BK.dues[item.party_id] || {}).party_no }).party) : ''),
             item.dr_minor ? esc(bkMoney(item.dr_minor, c)) : '',
             item.cr_minor ? esc(bkMoney(item.cr_minor, c)) : ''
           ],
