@@ -13,7 +13,12 @@
   /** pending first: what a person must still answer sits at the top */
   var ORDER = { lock: 0, need: 0, ready: 1, books: 2, done: 3, signed: 4, in: 4 };
   /** the chip's words on a phone, where four full words do not fit on one row */
-  var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement' };
+  var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement', signed: 'Signed off' };
+  /** statuses that get their own chip only where a line has them (so the chips always add up to All): the owner's books-only lines, a signed-off month's open line (R7-10) */
+  var WHEN_PRESENT = ['books', 'signed'];
+  function chipKeysOf(rows, base) {
+    return base.concat(WHEN_PRESENT.filter(function (key) { return rows.some(function (row) { return row.status === key; }); }));
+  }
   var KIND_WORDS = {
     transfer: 'Transfer between your accounts', tax_payment: 'Tax paid to the tax office', card_settlement: 'Card takings', cash: 'Cash', loan_received: 'Loan received', loan_repaid: 'Loan repaid',
     expense: 'Expense', other_income: 'Other income', payment_received: 'Customer receipt', payment_made: 'Supplier payment', contra: 'Transfer', cheque_dishonoured: 'Returned cheque'
@@ -151,7 +156,7 @@
       });
     };
     return [
-      { key: 'status', label: 'Status', all: 'All', options: function (rows) { return ['need', 'ready', 'in', 'books'].filter(function (key) { return key !== 'books' || rows.some(function (row) { return row.status === 'books'; }); }).map(function (key) { return { v: key, label: sayText(STATUS[key]) }; }); }, match: function (row, value) { return row.status === value || (value === 'in' && row.status === 'done') || (value === 'need' && row.status === 'lock'); } },
+      { key: 'status', label: 'Status', all: 'All', options: function (rows) { return chipKeysOf(rows, ['need', 'ready', 'in']).map(function (key) { return { v: key, label: sayText(STATUS[key]) }; }); }, match: function (row, value) { return row.status === value || (value === 'in' && row.status === 'done') || (value === 'need' && row.status === 'lock'); } },
       { key: 'dir', label: 'Money', all: 'In and out', options: function (rows) { return distinct(rows, function (row) { return row.out ? 'out' : 'in'; }, function (value) { return sayText(value === 'out' ? 'Money out' : 'Money in'); }); }, match: function (row, value) { return (row.out ? 'out' : 'in') === value; } },
       { key: 'week', label: 'Date', all: 'Any date', options: weeks, match: function (row, value) { return weekOf(row.date) === value; } },
       { key: 'band', label: 'Amount', all: 'Any amount', options: function (rows) { return BANDS.filter(function (band) { return rows.some(function (row) { return band[2](row.amount_minor); }); }).map(function (band) { return { v: band[0], label: sayText(band[1]) }; }); }, match: function (row, value) { return bandOf(row.amount_minor) === value; } },
@@ -164,11 +169,11 @@
   /** the status chips: the list's own saved views, merged with the filters, each with its icon and its count (CMP036) */
   function viewsOf(cfg) {
     var kit = root.CBLabKit,
-      onlyBooks = cfg.rows().some(function (row) { return row.status === 'books'; }); /* "Not on the statement": a chip only where the page has such lines (the owner's page) */
+      keys = chipKeysOf(cfg.rows(), ['in', 'ready', 'need']); /* "Not on the statement" and "Signed off": a chip only where the page has such lines; every line sits in one chip */
     var chip = function (key, label, status) {
       return { key: key, label: sayText(label), iconHtml: status ? kit.statusIcon({ status: status, name: '' }).replace(/<span class="lk-sr">[^<]*<\/span>/, '') : '', labelHtml: '<span class="bl-chip-l"><span class="bl-lg">' + root.esc(sayText(label)) + '</span><span class="bl-sh">' + root.esc(sayText(SHORT[key] || label)) + '</span></span>', filt: status ? { status: status } : {}, tip: '' };
     };
-    return { merge: true, tid: 'bank-status', items: [chip('all', 'All', ''), chip('in', STATUS.in, 'in'), chip('ready', STATUS.ready, 'ready'), chip('need', STATUS.need, 'need')].concat(onlyBooks ? [chip('books', STATUS.books, 'books')] : []) };
+    return { merge: true, tid: 'bank-status', items: [chip('all', 'All', '')].concat(keys.map(function (key) { return chip(key, STATUS[key], key); })) };
   }
   /**
    * options(cfg) → the options of CBList.mount
