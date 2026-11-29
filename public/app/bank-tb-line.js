@@ -23,25 +23,46 @@
     var apart = line.signed_to && line.period_to && line.signed_to !== line.period_to;
     return apart ? ' · ' + options.txf('statement to {d}', { d: options.day(line.period_to) }) : '';
   }
+  /** bankfix2: the api's ONE status (why): the books moved after the sign-off is said as booked since it, an untied earlier month as such, never "nothing unexplained"; null for the older reasons */
+  function whyWords(line, options, currency) {
+    if (line.state !== 'unexplained') return null;
+    if (line.why === 'books_moved') return options.txf('books now {b}, {a} booked since the sign-off', { b: options.money(line.books_now_minor, currency), a: options.money(line.moved_minor, currency) });
+    return line.why === 'earlier_untied' ? options.txf('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }) : null;
+  }
   /** what a signed account says after its sign-off day: the difference it was signed with, or the books figure when apart, or that nothing is unexplained */
   function restWords(line, options, currency) {
     var fill = options.txf, translate = options.tx;
+    var said = whyWords(line, options, currency);
+    if (said) return said;
     return line.state === 'unexplained' ? (line.legacy_difference_minor ? fill('Signed with a difference of {a} (before the rule)', { a: options.money(line.legacy_difference_minor, currency) }) /* made before rule 4: said in words, never hidden */ : fill('unexplained {a}', { a: options.money(line.unexplained_minor, currency) }))
       : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : line.evidence_words ? translate('difference nil when signed') : translate('nothing unexplained');
   }
+  /** bankfix2: an earlier sign-off day under a later trial balance: the statement and the BOOKS AS AT THE SIGNED DAY (never a later day's balance), what was booked since, or the earlier month still untied; never "no difference" */
+  function earlierMovedWords(line, options, currency) {
+    var fill = options.txf, day = options.day(signedDayOf(line));
+    var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
+    return head + (line.moved_minor ? ', ' + fill('{a} booked since the sign-off', { a: options.money(line.moved_minor, currency) }) : ' · ' + fill('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }));
+  }
+  /** the lines that are not the plain "signed off to" sentence: another currency, an earlier sign-off day (the books as at that day when they moved, else the old words); null for the plain ones */
+  function apartWords(line, options, currency) {
+    if (line.state === 'not_comparable') return options.tx('The books could not be compared with the statement (another currency)');
+    if (line.state !== 'earlier') return null;
+    if (line.status === 'not_reconciled' || line.moved_minor) return earlierMovedWords(line, options, currency);
+    return options.txf('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + options.txf('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + options.tx('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
+  }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
-    var translate = options.tx, fill = options.txf;
-    var unsigned = unsignedWords(line, translate);
-    if (unsigned) return unsigned;
-    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
-    if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + fill('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
+    var translate = options.tx, fill = options.txf, currency = line.currency;
+    var apart = unsignedWords(line, translate) || apartWords(line, options, currency);
+    if (apart) return apart;
+    var sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
     var rest = restWords(line, options, currency);
     /* walk AU-R5: a row that cannot prove its statement end or its open lines says so, never a clean claim past its evidence */
-    return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '') + (line.moved_minor ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
+    return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '')
+      + (line.moved_minor && line.why !== 'books_moved' ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
   }
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);

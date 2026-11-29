@@ -267,10 +267,30 @@ function bankHomeStateOf(data, account, month) {
 }
 /** W4-10: the months that are DUE to be signed (the ones before this month began), never the twelve of the year: a month not begun or in progress is not owed yet; a sign-off already made on a later month still counts, so the count never passes the total */
 const bkhMonthsDue = (data) => Math.max(data.months.filter((month) => month < bkhThisMonth()).length, ...data.accounts.map((account) => { const t = bkhTally(data, [account]); return t.signed + t.unfiled; }));
+/** bankfix2: the signed months that still HOLD (not overtaken by a later entry, no difference carried) + the signed-no-file ones: the "n of m" counts these, never a month the books moved under */
+function bkhHeldCount(data, account) {
+  const t = bkhTally(data, [account]);
+  const lapsed = data.months.filter((month) => bankHomeStateOf(data, account, month) === 'signed' && (bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month))).length;
+  return { held: t.signed + t.unfiled - lapsed, lapsed };
+}
+/** bankfix2: months where two statements cover the month (the cell's ⚠), said in words beside the count, never a bare mark */
+function bkhCrossedWords(data, account) {
+  return data.months.filter((month) => (bkhCellOf(account, month) || {}).overlaps === true).map((month) => ' · ' + bkstMonth(month) + ': ' + tx('two statements cover this month')).join('');
+}
+/** bankfix2 (FABLE-1130-1/-3): the api's ONE status of an account (unexplained.accounts[]): when the books changed after the sign-off or a month is untied, the amount in words and the entries that make it up; '' when reconciled */
+function bkhStatusHtml(data) {
+  const status = (data.unexplained && data.unexplained.accounts) || [];
+  return status.filter((one) => one.status === 'not_reconciled' && data.accounts.some((account) => account.account_id === one.account_id)).map((one) => {
+    const sentence = one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: bkMoney(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: bkMoney(one.apart_minor, one.currency) });
+    const items = (one.since || []).map((item) => '<li data-testid="bank-home-since-item">' + bkhE(bkDate(item.date) + ' · ' + (item.narration || item.entry_no) + ' · ' + bkMoney(item.amount_minor, one.currency)) + '</li>').join('');
+    const more = one.since_n > (one.since || []).length ? '<li>' + bkhE(txf('and {n} more', { n: one.since_n - one.since.length })) + '</li>' : '';
+    return '<div class="pe-note bkh-status" role="status" data-testid="bank-home-status">⚠ ' + bkhE(sentence) + (items ? '<div class="sub">' + bkhE(tx('Entries made after the sign-off:')) + '</div><ul>' + items + more + '</ul>' : '') + '</div>';
+  }).join('');
+}
 /** one line per account: its monthly sign-offs "n of m" (named when there is more than one account) */
 function bkhSignedLinesHtml(data) {
   const many = data.accounts.length > 1;
-  return data.accounts.map((account) => { const t = bkhTally(data, [account]); return '<div data-testid="bank-home-signed-' + bkhE(account.account_id) + '">' + (many ? bkhE(bkstAccountName(account)) + ' · ' : '') + bkhE(txf('Monthly sign-offs: {n} of {m}', { n: t.signed + t.unfiled, m: bkhMonthsDue(data) })) + bkhE(bkhUnexplainedMonths(data, account)) + bkhE(t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : '') /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */ + '</div>'; }).join('');
+  return data.accounts.map((account) => { const t = bkhTally(data, [account]); return '<div data-testid="bank-home-signed-' + bkhE(account.account_id) + '">' + (many ? bkhE(bkstAccountName(account)) + ' · ' : '') + bkhE(txf('Monthly sign-offs: {n} of {m}', { n: bkhHeldCount(data, account).held, m: bkhMonthsDue(data) })) + bkhE(bkhHeldCount(data, account).lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: bkhHeldCount(data, account).lapsed }) : '') + bkhE(bkhUnexplainedMonths(data, account)) + bkhE(bkhCrossedWords(data, account)) + bkhE(t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : '') /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */ + '</div>'; }).join('');
 }
 /** a month with no statement: the month in progress, a month not yet due, a month signed off with no file kept, or a gap (the person who may add gets the button to add it) */
 function bkhGapCellHtml(state, account, month, key, mayAdd) {
@@ -338,9 +358,9 @@ function bankHomeGridHtml() {
   if (folded) return folded;
   const rows = data.accounts.map((account) => bkhAccountRowHtml(data, account, mayAdd)).join('');
   return (
-    '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhCardFlagHtml(data) +
+    '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) +
     '<div class="bks-wrap bkh-gridwrap"><table class="bks-grid" data-testid="bank-stmts-grid"><thead>' + bkhHeadRowHtml(data) + '</thead><tbody>' + rows + '</tbody></table></div>' +
-    '<div class="pe-note bkh-key" data-testid="bank-home-key">✓ ' + bkhE(tx('signed off')) + ' · ✓! ' + bkhE(tx('signed off, an amount still unexplained')) + ' · ✓⟳ ' + bkhE(tx('signed off, the books changed since')) + ' · ● ' + bkhE(tx('not signed off')) + ' · ○ ' + bkhE(tx('no statement kept')) + '</div>'
+    '<div class="pe-note bkh-key" data-testid="bank-home-key">✓ ' + bkhE(tx('signed off')) + ' · ✓! ' + bkhE(tx('signed off, an amount still unexplained')) + ' · ✓⟳ ' + bkhE(tx('signed off, the books changed since')) + ' · ● ' + bkhE(tx('not signed off')) + ' · ○ ' + bkhE(tx('no statement kept')) + ' · ⚠ ' + bkhE(tx('two statements cover the month')) + '</div>'
   );
 }
 /** a month pressed, or Continue: that statement's lines */
