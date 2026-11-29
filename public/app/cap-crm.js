@@ -86,7 +86,7 @@ var CRM_PAGE = 300; /* one page of follow-ups or calls asked of the server (its 
 
 /* ── who is looking: the SERVER's may/why (CRM.may, from the first read) decides; the session's role is the guess until it lands ── */
 function crmOwner() {
-  return SESSION.role === 'entity';
+  return typeof bkIsOwner === 'function' ? bkIsOwner() : SESSION.role === 'entity'; /* P-E: the books' one owner test (cap-books.js bkIsOwner) */
 }
 /** the server's `may` rides every CRM read (GET /parties · /parties/:id · /followups · /calls): kept once, so every screen asks the same answer */
 function crmMaySet(mayAnswer) {

@@ -181,7 +181,7 @@ ok('"Keep them out" takes it back');
     const at = src.indexOf('function bkshLockNotice()'), body = src.slice(at, src.indexOf('\n}\n', at) + 3);
     const group = { key: '2026-09', label: 'September 2026', name: 'September', may: true, next: { name: 'October', date: '2026-10-01' }, moved: false, count: 1, by: null, at: null };
     const seat = (signed) => {
-      const sb = { bkshSignedIn: () => signed, bkshLockGroups: () => [group], CBBankLock: L, bkbE: (x) => x, tx: (x) => x, txf: (x) => x };
+      const sb = { bkshSignedIn: () => signed, bkshLockGroups: () => [group], CBBankLock: L, CBBankPost: require(pub('app/cap-bank-post.js')), bkbE: (x) => x, tx: (x) => x, txf: (x) => x };
       vm.createContext(sb);
       vm.runInContext(body + '\nthis.out = bkshLockNotice();', sb);
       return { reopen: /bank-lock-reopen-0/.test(sb.out), move: /bank-lock-move-0/.test(sb.out) };
@@ -190,6 +190,7 @@ ok('"Keep them out" takes it back');
     assert.deepStrictEqual(seat({ role: 'adviser', posts: true }), { reopen: false, move: true });
     assert.deepStrictEqual(seat({ role: 'adviser', posts: false }), { reopen: false, move: false });
     assert.deepStrictEqual(seat({ role: 'other' }), { reopen: false, move: false });
+    assert.deepStrictEqual(seat({ role: 'bookkeeper' }), { reopen: false, move: true }); /* P-E: the Bookkeeper posts, never reopens: the adapter's one answer */
     ok('the owner may Reopen and Post in the next month; the accountant who posts may only Post in the next month; one who may not post, and anyone else, is told and offered neither');
   }
   console.log('\n' + ran + ' checks passed');
