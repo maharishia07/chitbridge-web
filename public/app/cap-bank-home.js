@@ -91,7 +91,12 @@ const bkhNewestCovering = (account, month) => (BANK_HOME.signed[account.account_
 /** RW2-02 (SUPERSEDED for new sign-offs by RULEQ-4, 29 Nov: the api now refuses a sign-off with a difference; this reads the OLD records already stored with one): a month signed off WITH a difference still counts as signed (the rw1fin decision) but never reads clean: the newest sign-off covering the month, when it carries an unexplained remainder, { minor, currency }; else null. The api's difference_minor as carried, never recomputed. */
 function bkhUnexplainedIn(account, month) {
   const newest = bkhNewestCovering(account, month);
-  return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency, legacy: newest.legacy_difference_minor != null, legacy_minor: newest.legacy_difference_minor } : null;
+  if (!newest) return null;
+  /* BANKGRID1: the api lays the ONE status on every sign-off row (lib/bank-status statusOfRow: carried difference first, then the books moved since the sign-off). The cell reads it: books_moved is not reconciled either. A row from an older api (no status) falls back to its carried difference. */
+  const carried = Math.abs(Number(newest.difference_minor || 0));
+  const own = newest.why === 'unexplained' || newest.why === 'books_moved';
+  const minor = newest.status === undefined ? carried : own ? Number(newest.apart_now_minor || 0) : 0;
+  return minor ? { minor, currency: newest.currency, why: own ? newest.why : 'unexplained', legacy: newest.legacy_difference_minor != null, legacy_minor: newest.legacy_difference_minor } : null;
 }
 /** R7-09: the newest sign-off covering the month was overtaken (an entry dated in it was made after it was signed: the api's `overtaken`), so its figures are as they were, not as they are */
 function bkhOvertakenIn(account, month) {
@@ -135,7 +140,7 @@ function bankHomeReopen(btn) {
   });
 }
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
-const bkhUnexplainedWords = (un) => txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) });
+const bkhUnexplainedWords = (un) => (un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
 /** the state of a month with no statement: still to come, in progress (not due yet, never Missing) or missing */
 function bkhGapState(month) {
   const now = bkhThisMonth();
