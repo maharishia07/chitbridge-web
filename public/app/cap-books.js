@@ -682,9 +682,13 @@ function bkShortRef(r) {
 }
 var BK_SRC_WORD = { bill: 'Bill', purchase: 'Bill', receipt: 'Receipt', payment: 'Payment', credit_note: 'Credit note', expense: 'Expense', income: 'Income' };
 /** the person who serviced it IS the shop itself (an owner, not a counter hand) — the shop's own name, as the session knows it */
+/** the shop's own name as this session knows it ('' when none) */
+function bkShopName() {
+  if (typeof SESSION === 'undefined') return '';
+  return SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '') || '';
+}
 function bkIsShopName(n) {
-  if (typeof SESSION === 'undefined') return false;
-  var shop = SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '');
+  var shop = bkShopName();
   return !!shop && String(n || '').trim() === String(shop).trim();
 }
 /** the bill's number as a link that opens the chit sheet, with its time — "Bill C2/26-27/0002 12:30" (the word is the caller's) */
@@ -762,8 +766,7 @@ function bkTime(ts) {
 }
 /** the small line under a Day book entry: an adviser's "Posted by Pat Lee, Bayside Bookkeeping" (the api's posted_by), else the shop's own person who made it "Made by Ravi" (the api's made_by, the entry's created_by named; a bill the counter rang already says who rang it) */
 function bkPostedByHTML(e) {
-  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.postedByWords(e) : '';
-  if (!words && e && e.made_by && e.made_by !== SESSION.entity && !(e.source && e.source.by)) words /* RW1-14: a made_by that is the shop's own name says nothing a person made: no line, so the row stays two lines */ = txf('Made by {name}', { name: e.made_by });
+  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, bkShopName()) : ''; /* R8-06: the ONE sentence, shared with the practice door (CBBooksActing.madeByWords) */
   return words ? '<div class="sub" data-testid="db-posted-by">' + esc(words) + '</div>' : '';
 }
 /**
@@ -3610,7 +3613,7 @@ function bkLgCols(c, kind) {
     avail = box ? box.clientWidth : 0,
     bank = bkLgIsBank(kind),
     moneyW = bank ? 2 * BK_LG_MONEY_W : BK_LG_MONEY_W,
-    whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + (ctrl ? 250 : 0)) - 12));
+    whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + 170 + (ctrl ? 250 : 0)) - 12)); /* 170: the Entry no. column (R8-10) */
   var cols = bkLgLeadCols(ctrl);
   cols.push(
     {
@@ -3629,7 +3632,7 @@ function bkLgCols(c, kind) {
     {
       key: 'entry',
       label: tx('Entry no.'),
-      prio: 5,
+      prio: 2 /* R8-10: with Details (the narrowest screen drops the others first), never the 5th column to go: a line is vouched by its entry number */,
       sort: 'entry',
       w: 170,
       html: true,
@@ -4516,6 +4519,11 @@ function bkDrillLink(code, name, tid, from, to, tab, label, members) {
     escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + (members && members.length > 1 ? '' : '<span class="bk-code">' + esc(code) + ' · </span>') /* FABLE-1130-13: a netted line (2200 less 2210) names no single ledger; its members each carry their own code when it opens */ + esc(name) + ' ▸</button>'
   );
 }
+/** R8-10: a ledger line names its entry — the number the Day book and the party ledger show (vouching a line to its voucher); '' when the line carries none */
+function bkDrillEntryNo(line) {
+  var no = line && (line.entry_no || line.ref);
+  return no ? '<span class="mono" data-testid="drill-entry-no">' + esc(no) + '</span> · ' : '';
+}
 /** open or close the entries of one ledger under its row: one read of ten, then the count and "Open all" */
 async function bkDrillToggle(btn, code, from, to, fromTab, label) {
   var row = btn.closest('tr'),
@@ -4566,7 +4574,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
             .map(function (l, at) {
               return (
                 '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + at + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
-                esc(bkDate(l.date)) + ' · ' + esc(l.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(l.dr_minor ? l.dr_minor : l.cr_minor, currency)) + ' ' + esc(tx(l.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
+                esc(bkDate(l.date)) + ' · ' + bkDrillEntryNo(l) + esc(l.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(l.dr_minor ? l.dr_minor : l.cr_minor, currency)) + ' ' + esc(tx(l.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
               );
             })
             .join('')

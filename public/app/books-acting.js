@@ -415,6 +415,20 @@
     return how && table && table[how] ? words(table[how]) : '';
   }
   /**
+   * R8-06 / R8-11: WHO MADE AN ENTRY, said ONE way for every screen that shows an entry (the shop's Day book, the acting Day book, the practice door's entry panel): an adviser's posted_by words, else
+   * "Made by <the entry's writer>" (the api's made_by), else '' (a bill the counter rang already names who rang it: source.by). A writer that is the shop's OWN name is not a person: the shop's own
+   * screen says nothing (RW1-14, the row stays two lines), a firm seat reads "Made by <shop> (owner)" so the auditor sees the seat's role, never a bare company name as if it were a preparer.
+   */
+  function madeByWords(entry, shopName) {
+    var posted = postedByWords(entry);
+    if (posted) return posted;
+    var by = entry && entry.made_by ? String(entry.made_by).trim() : '';
+    if (!by || (entry.source && entry.source.by)) return '';
+    var own = [shopName, context && context.store && context.store.name].some(function (name) { return !!name && by === String(name).trim(); }); /* the session's shop name, or the client's name while acting */
+    if (own) return context ? fill('Made by {name}', { name: by + ' ' + words('(owner)') }) : '';
+    return fill('Made by {name}', { name: by });
+  }
+  /**
    * SEAT RULE (DISCIPLINES 3b, Fable walk AU R4 P2-6/P2-7): a control the server would refuse this seat is GREYED with this sentence, never drawn live.
    * An auditor's grant reads only (the grant's route list answers every write with GRANT_ROUTE_NOT_LISTED), so every write control asks here and greys itself.
    * '' = the seat may try (the server still decides). The Month lock does the same from the server's own per-month verdict.
@@ -439,5 +453,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { madeByWords: madeByWords, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

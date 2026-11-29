@@ -240,7 +240,11 @@
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
+<<<<<<< HEAD
     var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(entry), root.CBBooksActing.postedByWords(entry)].filter(Boolean).join(' · ');
+=======
+    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(Object.assign({}, entry.source || {}, entry.source && entry.source.recorded_at ? {} : { recorded_at: entry.recorded_at })), root.CBBooksActing.madeByWords(entry, '')].filter(Boolean).join(' · '); /* R8-11: the owner's one 'made by' sentence (CBBooksActing.madeByWords), not only the chit's till person */
+>>>>>>> 42df90a23 (R8 accounting: one name for the no-receipt count (R8-13), ledger lines name their entry (R8-10), one 'made by' sentence for shop, door and sign-off (R8-06/11), plain sign-off words (R8-16))
     var reversal = entry.reversed_by ? '<div class="nw-why" role="status" data-testid="bd-reversed">' + esc(words('Reversed by') + ' ' + entry.reversed_by) + '</div>' : '';
     show(ctx,
       (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +

@@ -15,8 +15,8 @@ const base = { account_id: 'a', code: '1500', name: 'Bank', currency: 'AUD', sta
 const words = (over) => Tb.html([Object.assign({}, base, over)], options);
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
 ok('1 a legacy row says what it did not record and never "nothing unexplained"', () => {
-  const html = words({ statement_end: null, signed_to: '2026-11-28', open_lines: null, evidence_words: 'statement end not recorded · open lines not counted' });
-  assert.ok(/statement end not recorded/.test(html) && /open lines not counted/.test(html) && /difference nil when signed/.test(html), html);
+  const html = words({ statement_end: null, signed_to: '2026-11-28', open_lines: null, evidence_words: 'the last day of the statement was not recorded · lines still open were not counted' });
+  assert.ok(/the last day of the statement was not recorded/.test(html) && /lines still open were not counted/.test(html) && /difference nil when signed/.test(html), html);
   assert.ok(!/nothing unexplained/.test(html), html);
 });
 ok('2 the day said is signed_to, not a later period_to', () => {
