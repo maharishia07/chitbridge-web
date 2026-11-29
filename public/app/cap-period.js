@@ -927,7 +927,7 @@ function peReturnPaint(r) {
 }
 /** W15-91: the credit claimed with no tax invoice — the server carried it (the Day book's own flag over this period); the words are CBEvidence's, "See them" opens the Day book on the same days, Evidence = No tax invoice. The return's figures and the lodging are not touched. */
 function peReturnClaim(r) {
-  return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency)) : null; /* AC-F-04: the box is named "Box 13", the figure is the server's (never above the box) */
+  return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency)) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
