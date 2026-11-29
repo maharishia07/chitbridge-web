@@ -27,6 +27,7 @@
   practiceKit.sheetAddress = sheetAddress;
   practiceKit.sheetHTML = sheetHTML;
   practiceKit.detailHTML = detailHTML;
+  practiceKit.whyBesideName = whyBesideName;
   practiceKit.bankCell = bankCell;
   practiceKit.changedCell = changedCell;
   practiceKit.readOnlyChip = readOnlyChip;
@@ -36,6 +37,12 @@
     /* A3P rank 1: on Year end the Status is a chip only (the reasons move to the opened row), so Due fits at 1366 */
     var why = practiceKit.bandNow() !== 'pipeline' && r.health.reasons && r.health.reasons.length ? ' <span class="sub">· ' + practiceKit.escapeHtml(r.health.reasons.slice(0, 2).join(' · ')) + '</span>' : '';
     return '<span class="tag ' + (practiceKit.STATUS_CLASS[r.health.status] || '') + '" data-testid="practice-status-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(practiceKit.translate(r.health.words)) + '</span>' + why;
+  }
+  /** FABLE-1130-9: on Year end the group heading says Needs help or Watch and the Status column is gone, so the server's own reasons (health.reasons, no new key) ride beside the client's name; other bands keep them in the Status column */
+  function whyBesideName(r) {
+    var status = r.health && r.health.status;
+    if (r.pack_missing || practiceKit.bandNow() !== 'pipeline' || (status !== 'help' && status !== 'watch') || !r.health.reasons || !r.health.reasons.length) return '';
+    return ' <span class="sub bp-why" data-testid="practice-why-' + practiceKit.escapeHtml(r.entity_id) + '">· ' + practiceKit.escapeHtml(r.health.reasons.slice(0, 2).join(' · ')) + '</span>';
   }
   /** the Status column once the list is grouped by health (the group heading says Needs help · Watch · Doing well, so the row never repeats it): only what the heading cannot say, the pack sentence or the reasons; blank otherwise */
   function statusWhy(r) {
