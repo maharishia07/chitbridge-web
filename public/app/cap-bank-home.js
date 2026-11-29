@@ -362,8 +362,9 @@ function bkhShowing(code, month) {
 }
 /** the browser's Back and Forward: #bank is the home, #bank/<code>/<YYYY-MM> is that statement's lines */
 function bankHomeRoute() {
-  if (!/^#bank(\/|$)/.test(location.hash) || !bkbEl('bk_stmts')) return;
-  const route = /^#bank\/([^/]+)\/(\d{4}-\d{2})$/.exec(location.hash);
+  const hash = (location.hash || '').replace(/^#\/?/, '#'); /* R7-13: '#/bank/…' (the form the firm and auditor doors write, auditAddressOf) and '#bank/…' are ONE address, as the page's own router reads them */
+  if (!/^#bank(\/|$)/.test(hash) || !bkbEl('bk_stmts')) return;
+  const route = /^#bank\/([^/]+)\/(\d{4}-\d{2})$/.exec(hash);
   if (!route) return BKB.view === 'lines' ? bankHomeShow() : undefined;
   const code = decodeURIComponent(route[1]);
   if (bkhShowing(code, route[2])) return;
