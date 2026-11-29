@@ -27,14 +27,9 @@ const over = W({ count: 2, tax_minor: 7500, box: '1B', gross_minor: 7500, return
 ok('a figure above the box reads the same and names no box', over && over.text === 'A$75.00 input tax claimed on 2 purchases without a tax invoice.' + TAIL && !/1B|Box|of the tax in/.test(over.text), over && over.text);
 const ae = W({ count: 2, tax_minor: 3500, box: '13', currency: 'AED' }, money);
 ok('AE: the same neutral sentence, no "Box 13"', ae && ae.text === 'A$35.00 input tax claimed on 2 purchases without a tax invoice.' + TAIL && !/Box|13/.test(ae.text), ae && ae.text);
-/* AU R8 (R5 #3) Banksia, the real shape: PY/2026-27/000001 GST 15.00 + PV/2026-27/000001 GST 60.00 = 75.00 (what See them lists), a 30.00 return against PV, 1B 45.00. The three figures are the server's, worded side by side, none added here. */
-const bank = W({ count: 2, tax_minor: 4500, gross_minor: 7500, returned_minor: 3000, returned_items: [{ entry_id: 'e-mj3', entry_no: 'MJ/2026-27/000003', against_entry_id: 'e-pv1', against_no: 'PV/2026-27/000001', tax_minor: 3000 }], box: '1B' }, money);
-ok('Banksia: the banner says 75.00 claimed, 30.00 handed back, 45.00 at risk', bank && bank.text.indexOf('A$75.00 input tax claimed on 2 purchases') === 0 && bank.text.includes('less A$30.00 handed back') && bank.text.includes('A$45.00 claimed on the BAS'), bank && bank.text);
-const tie = sandbox.CBEvidence.claimTie({ count: 2, tax_minor: 4500, gross_minor: 7500, returned_minor: 3000, returned_items: [{ entry_no: 'MJ/2026-27/000003', against_no: 'PV/2026-27/000001', tax_minor: 3000 }] }, money);
-ok('See them tie line: claimed 75.00 less 30.00 handed back (MJ/…003 against PV/…001) = 45.00 on the BAS', tie === 'Claimed A$75.00 less A$30.00 handed back (MJ/2026-27/000003 against PV/2026-27/000001) = A$45.00 claimed on the BAS', tie);
-ok('one purchase says purchase, not purchases', W({ count: 1, tax_minor: 3000, gross_minor: 6000, returned_minor: 3000 }, money).text.indexOf('on 1 purchase without') > 0);
-ok('no return, no tie line', sandbox.CBEvidence.claimTie({ count: 1, tax_minor: 5000, gross_minor: 5000, returned_minor: 0, returned_items: [] }, money) === '');
-ok('no return: the plain claim words, unchanged', W({ count: 2, tax_minor: 7500, gross_minor: 7500, returned_minor: 0 }, money).text.indexOf('A$75.00 input tax claimed on 2 purchases without a tax invoice.') === 0);
+/* read, not computed: gross/returned ride along but are never added up or subtracted; only the server's tax_minor is worded */
+const skew = W({ count: 2, tax_minor: 4000, gross_minor: 9999, returned_minor: 1234, box: '1B' }, money);
+ok('the amount is the servers tax_minor exactly, whatever gross and returned say', skew && skew.text.indexOf('A$40.00 ') === 0 && !/99.99|12.34|87.65/.test(skew.text), skew && skew.text);
 ok('nothing without its invoice: no warning (count 0)', W({ count: 0, tax_minor: 0, box: '1B' }, money) === null);
 ok('a count with no tax claimed: no warning', W({ count: 2, tax_minor: 0, box: '1B' }, money) === null);
 ok('an older server (no field): no warning, no error', W(undefined, money) === null && W(null, money) === null);
@@ -42,7 +37,7 @@ ok('the amount is exactly what the formatter gave for the servers minor (carried
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-evidence.js'), 'utf8');
 const claimFns = src.slice(src.indexOf('function claimWarning'), src.indexOf('root.CBEvidence ='));
 ok('the claim words do arithmetic on no server figure (no + - * / next to a claim field; only Math.abs for the sign word)', !/(tax_minor|gross_minor|returned_minor|net_if_unclaimed_minor|netMinor)[ ]*[-+*/]|[-+*/][ ]*(claim|u)[.](tax_minor|gross_minor|returned_minor|net_if_unclaimed_minor)/.test(claimFns));
-ok('the old box wording is gone from the words', !/of the tax in|claimBox/.test(src));
+ok('the old box wording is gone from the words', !/of the tax in|claimBox|claimNet/.test(src));
 /* ACC-357 / W15-103: the money at risk on the To pay line - both figures the server's; the page words them */
 const R = sandbox.CBEvidence.claimRisk;
 const risk = R({ count: 2, tax_minor: 242520, net_if_unclaimed_minor: 600000 }, 357480, money);

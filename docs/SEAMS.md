@@ -19,18 +19,18 @@ of file each thing is; this says what already does the job.
 | 145 | `item` | `bank-band.js` |  |
 | 136 | `money` | `bill-privacy.js` | the api's line money: |
 | 124 | `list` | `cap-flag.js` |  |
-| 117 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
+| 118 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 116 | `entry` | `books-store.js` |  |
 | 115 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
-| 106 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 106 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
+| 105 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 104 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 103 | `next` | `dayopen.js` | the next thing to do — |
 | 95 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 95 | `pack` | `books-store-packs.js` |  |
 | 94 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 94 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 94 | `again` | `signin-ui.js` |  |
+| 93 | `again` | `signin-ui.js` |  |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 87 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 86 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
@@ -92,11 +92,11 @@ of file each thing is; this says what already does the job.
 | 50 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 50 | `hold` | `orders.js` |  |
 | 49 | `shell` | `pick.js` |  |
-| 49 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 49 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 49 | `rules` | `docnumber.js` | the rule set for a country — |
 | 48 | `sentence` | `one-person.js` |  |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
+| 47 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 47 | `mine` | `crm.js` | `opt.removedOk`: |
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 45 | `order` | `cap-iddocs.js` | var LIST = null; |
@@ -160,9 +160,9 @@ of file each thing is; this says what already does the job.
 | 30 | `summary` | `catalogue-read.js` | A count a person can act on: |
 | 30 | `move` | `rail.js` | Order = the order the server refused in: |
 | 30 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
+| 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 29 | `step` | `cart.js` |  |
-| 29 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 29 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 29 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 28 | `cblog` | `core.js` | const __cblog = []; |
