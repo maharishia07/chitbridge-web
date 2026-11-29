@@ -24,7 +24,7 @@ t('October still says the books changed since (seq 295 is overtaken)', () => ass
 t('September: its own sign-off, not overtaken', () => assert.strictEqual(run("bkhOvertakenIn(ACCOUNT, '2026-09')"), false));
 t('a later re-sign of the SAME period end wins (seq), whenever it was made', () => {
   ctx.window.BKH.signed = { [account.account_id]: [{ seq: '10', period_from: '2026-10-01', period_to: '2026-10-31', difference_minor: 0, currency: 'AUD', at: '2026-11-30T00:00:00Z' }, { seq: '11', period_from: '2026-10-01', period_to: '2026-10-31', difference_minor: 500, legacy_difference_minor: 500, currency: 'AUD', at: '2026-11-01T00:00:00Z' }] };
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(run("bkhUnexplainedIn(ACCOUNT, '2026-10')"))), { minor: 500, currency: 'AUD', legacy: true, legacy_minor: 500 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(run("bkhUnexplainedIn(ACCOUNT, '2026-10')"))), { minor: 500, currency: 'AUD', why: 'unexplained', legacy: true, legacy_minor: 500 });
   ctx.window.BKH.signed = { [account.account_id]: signOffs };
 });
 t('ONE order: no sign-off sort in the file reads when it was made (.at)', () => assert.ok(!/localeCompare\(String\(a\.at/.test(src) && (src.match(/\.sort\(bkhSignOffOrder\)/g) || []).length >= 2, 'every covering read goes through bkhSignOffOrder'));
