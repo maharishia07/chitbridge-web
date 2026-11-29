@@ -4844,9 +4844,11 @@ function bkPlWindow(from, to) {
   var real = function (d) { return iso.test(d) && !isNaN(Date.parse(d)); };
   return real(from) && real(to) && from <= to ? [from, to] : null;
 }
+/** HELD (batch auditor-1129b): the P&L foot (Profit row), the one-date-line change and the no-comparison note of web #843 move the accountant's P&L first row past its W19 ceiling (198px = 25.8% against 25% at 1366; 304px = 36% against 30% at 390; walk-books-adviser W19). Switch on when the first data row fits the budget again. The "Profit and loss" word is not held. */
+var BK_PL_FOOT_ON = false;
 /** the P&L's range line: a range running past today is read to the day the server says (period.through, F-67), with "year to date", never the year to come */
 function bkPlRangeHTML(reply, period, comparison, custom) {
-  var days = custom ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
+  var days = custom && BK_PL_FOOT_ON ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
   return days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
 }
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
@@ -4918,6 +4920,7 @@ function bkPlLeadHTML(reply, cmp, c) {
 }
 /** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
 function bkPlProfitRow(reply, cmp, c) {
+  if (!BK_PL_FOOT_ON) return '';
   var profit = Number(reply.profit_minor);
   var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
   if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
@@ -4926,7 +4929,7 @@ function bkPlProfitRow(reply, cmp, c) {
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote() {
-  if (BK_PL.compare === 'none') return '';
+  if (!BK_PL_FOOT_ON || BK_PL.compare === 'none') return '';
   return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx('No comparison column: the books hold no figures for those earlier days.')) + '</div>';
 }
 /** the P&L's gross profit line, the server's own (reply.gross_profit: sales less cost of sales, null when the period has no sales account): a cost of sales of 0 says it equals sales (W4-16), never a margin fact */

@@ -16,7 +16,7 @@ if (M === 'note') cap = cap.replace("if (BK_PL.compare === 'none') return '';", 
 if (M === 'vocab') html = html.replace("['pl', 'Profit and loss'", "['pl', 'P&L'");
 const NL = String.fromCharCode(10);
 const fn = (name) => { const at = cap.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return cap.slice(at, cap.indexOf(NL + '}' + NL, at) + 2); };
-const ctx = { esc: String, tx: (s) => s, BK_PL: { compare: 'year' }, bkFig: (m) => 'F' + m, bkPct: (b) => (b == null ? '' : 'P' + b), bkSpan: (a, b) => a + '..' + b,
+const ctx = { BK_PL_FOOT_ON: true, esc: String, tx: (s) => s, BK_PL: { compare: 'year' }, bkFig: (m) => 'F' + m, bkPct: (b) => (b == null ? '' : 'P' + b), bkSpan: (a, b) => a + '..' + b,
   bkStRow: (cls, label, cells) => cls + '|' + label + '|' + cells.map((c) => c.v).join(',') };
 vm.createContext(ctx); vm.runInContext(fn('bkPlProfitRow') + fn('bkPlNoCompareNote') + fn('bkPlRangeHTML'), ctx);
 let n = 0; const ok = (name, f) => { f(); n++; console.log('  ok   ' + name); };

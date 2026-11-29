@@ -39,7 +39,7 @@ async function open(seat, search, over, shared, extra) {
     bkPeriodBar: (o) => '[bar ' + o.cur + ' ' + o.range + ']'
   };
   if (!shared && extra) Object.assign(ctx, extra);
-  if (!shared) { vm.createContext(ctx); vm.runInContext(blPl + FN + '\n;globalThis.__go = bkPL; globalThis.__pl = BK_PL;', ctx); }
+  if (!shared) { vm.createContext(ctx); vm.runInContext('var BK_PL_FOOT_ON = true; ' + blPl + FN + '\n;globalThis.__go = bkPL; globalThis.__pl = BK_PL;', ctx); }
   ctx.location = { search };
   ctx.api = async (name, o) => { calls.push([name, JSON.stringify((o && o.query) || null), seat ? 'X-Books-For' : '-']); return REPLY(over); };
   await ctx.__go(body);
