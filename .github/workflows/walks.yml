@@ -10,7 +10,29 @@ concurrency:
   group: walks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # CISPEED (29 Nov): on a PR only the walks the change reaches (e2e/walks-select.cjs): none when no served page, app file or walk tool changed, the walks that
+  # name a changed page, every walk when anything shared changed. develop, batch/*, the main push and a dispatch always walk everything.
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.pick.outputs.mode }}
+      files: ${{ steps.pick.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: pick
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then echo "mode=all" >> "$GITHUB_OUTPUT"; echo "files=" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch origin "${{ github.base_ref }}" --depth=1000 || true
+          node e2e/walks-select.cjs --base "origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
   walk:
+    needs: select
+    if: ${{ needs.select.outputs.mode != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -50,6 +72,8 @@ jobs:
         working-directory: e2e
         run: npm ci && sh ci-browser.sh
       - name: Run shard ${{ matrix.shard }} of 6
+        env:
+          WALKS_ONLY: ${{ needs.select.outputs.mode == 'list' && needs.select.outputs.files || '' }}
         run: node e2e/run-shard.cjs ${{ matrix.shard }} 6
       - name: Keep the screenshots of a failed shard
         if: failure()
@@ -62,6 +86,8 @@ jobs:
   # ⭐ K2b (2026-10-14): a harness that once flaked proves it is steady — every file on run-shard.cjs's REPEAT list, 20 runs in a
   # row, all must pass. Inside the shards above the same files run REPEAT's own count (3). Fixed is shown, never a re-run habit.
   steady:
+    needs: select
+    if: ${{ needs.select.outputs.mode != 'none' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
