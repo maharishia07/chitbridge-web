@@ -135,9 +135,10 @@
     var chip = ctx.ev && ctx.ev.chip(entry);
     return chip ? '<div class="nw-acts" data-testid="bd-evidence">' + chip + '</div>' : '';
   }
-  /** who made an entry and when: the source the server carried, in words */
-  function madeByWords(src) {
-    return [src.by ? words('Made by') + ' ' + src.by : '', src.recorded_at ? words('recorded') + ' ' + whenWords(src.recorded_at) : '', src.doc_at ? words('bill') + ' ' + whenWords(src.doc_at) : ''].filter(Boolean).join(' · ');
+  /** who made an entry and when, in words. R8-11: the entry's own made_by + recorded_at (what the owner's Day book reads: cap-books bkPostedByHTML), else the source the server carried (a bill the counter rang: source.by); an entry from a bank line or a manual journal has source null, so reading source alone drew nothing for the auditor */
+  function madeByWords(entry) {
+    var src = entry.source || {}, by = src.by || entry.made_by, recorded = src.recorded_at || entry.recorded_at;
+    return [by ? words('Made by') + ' ' + by : '', recorded ? words('recorded') + ' ' + whenWords(recorded) : '', src.doc_at ? words('bill') + ' ' + whenWords(src.doc_at) : ''].filter(Boolean).join(' · ');
   }
   /** R8-04: the statement line the entry names (the same words as the Day book, CBBooksActing.bankLineWords), read from the entry the list already holds: no second fetch */
   function bankLineLine(entry) {
@@ -239,7 +240,7 @@
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
-    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(entry.source || {}), root.CBBooksActing.postedByWords(entry)].filter(Boolean).join(' · ');
+    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = [madeByWords(entry), root.CBBooksActing.postedByWords(entry)].filter(Boolean).join(' · ');
     var reversal = entry.reversed_by ? '<div class="nw-why" role="status" data-testid="bd-reversed">' + esc(words('Reversed by') + ' ' + entry.reversed_by) + '</div>' : '';
     show(ctx,
       (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +
