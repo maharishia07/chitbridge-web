@@ -393,10 +393,17 @@
     grantKit.viewState.day = $('bv_day').value;
     reload();
   }
+  /** NOPR9 R5#14: a Who owes whom row opens its party's ledger on the control account the server names (tb_control.<side>.code); a total row has no party */
+  function openParty(ctx, row) {
+    var control = ((grantKit.viewState.answer || {}).tb_control || {})[row.side === 'supplier' ? 'supplier' : 'customer'];
+    if (!row.party_id || !control || !control.code) return;
+    root.CBBooksGrantDrill.openLedger(ctx, { code: control.code, name: grantKit.words(row.side === 'supplier' ? 'Creditors' : 'Debtors') }, { id: row.party_id, name: row.name || '' });
+  }
   /** a row opens what is behind it (ACC-176c): an account's ledger (a code on the row), or the journal entry a Day book row is; books-grant-drill.js paints both, read only */
   function drill(report, row) {
     var ctx = { mk: grantKit.viewState.mk, ev: grantKit.viewState.ev, call: grantKit.viewState.o.call, sheet: grantKit.viewState.o.sheet, mountList: grantKit.viewState.o.mountList, day: grantKit.viewState.day, period: grantKit.viewState.period /* D1 (A3C): the ledger opens on the period the trial balance was read for, not on this year to today */, currency: grantKit.viewState.answer && grantKit.viewState.answer.currency };
     if (report.drill === 'entry') root.CBBooksGrantDrill.openEntry(ctx, row, ctx.currency, null);
+    else if (report.drill === 'party') openParty(ctx, row);
     else if (row.code) root.CBBooksGrantDrill.openLedger(ctx, { code: row.code, name: row.name });
   }
   /** E9: the client is still open (CBBooksActing holds its context). After "← Clients" the context is gone: a read still in flight must neither be sent without the store's header nor paint a band that names it */

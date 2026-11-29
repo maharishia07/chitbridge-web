@@ -227,20 +227,26 @@ function bkLtNodes() {
 }
 /** the "With activity" switch: a ledger that moved in the period shows, one that did not hides until "All ledgers"; the open one always shows; without the opening read nothing hides */
 function bkLtShown(code) {
+  return BK.lt.all || bkLtActive(code);
+}
+/** the ONE 'with activity' rule (the tree and its count both ask it): moved in the period, or the open ledger; with no opening read every ledger counts */
+function bkLtActive(code) {
   var b = BK.lt.bal,
     sel = BK.lt.sel;
-  if (BK.lt.all || !b || !b.act) return true;
+  if (!b || !b.act) return true;
   return !!b.act[String(code)] || !!(sel && !sel.party && sel.code === String(code));
 }
-/** the two counts of the switch, from the model's own ledgers (a control account and its parties are always listed, so not counted) */
+/** the two counts of the switch: NOPR9 R5#17 one count, read from the SAME ledgers bkLtNodes lists: the control accounts (always listed, with their parties) count as ledgers, and 'with activity' asks bkLtShown, the rule the tree itself uses (so the open ledger counts too; before, '14' stood over 16 listed) */
 function bkLtCounts() {
   var total = 0,
     active = 0;
   (BK.lt.model || []).forEach(function (band) {
+    total += band.ctrl.length;
+    active += band.ctrl.length;
     band.groups.forEach(function (g) {
       g.accts.forEach(function (a) {
         total++;
-        if (!BK.lt.bal || !BK.lt.bal.act || BK.lt.bal.act[String(a.code)]) active++;
+        if (bkLtActive(a.code)) active++;
       });
     });
   });

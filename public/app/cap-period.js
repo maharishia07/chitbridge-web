@@ -784,11 +784,13 @@ function peReturnWord(r) {
   const node = document.getElementById('title');
   if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = word;
 }
+/** the picks that change the list of periods itself (monthly or quarterly, the tax-year stagger); every other pick keeps the period the person chose */
+const PE_RET_PERIOD_RESETS = ['frequency', 'stagger'];
 /** a pick changed (period · frequency · labels · stagger · Emirate): ask again, repaint; the server's refusal is one sentence in the slot */
 async function peReturnPick(k, v) {
   if ((k === 'stagger' || k === 'emirate' ? await peSetupKeep(PE_RET.r, k === 'stagger' ? v : '', k === 'emirate' ? v : '') : null) === null) PE_RET.q[k] = v; /* a pick for the shop's setup is kept there (peSetupKeep); only a refused save stays this view's own pick */
   if (k !== 'period') {
-    delete PE_RET.q.period;
+    if (PE_RET_PERIOD_RESETS.indexOf(k) >= 0) delete PE_RET.q.period; /* NOPR9 R5#8: only a pick that changes WHICH periods exist drops the chosen one; the Labels (Simpler / Full) and the Emirate keep it */
     peRetRemember();
   }
   const host = peEl('pr_host');

@@ -18,12 +18,17 @@
   }
   /** the day a sign-off covers: its own signed_to, else the period end */
   function signedDayOf(line) { return line.signed_to || line.period_to; }
+  /** NOPR9 R5#16: the statement's own period end, said when the sign-off day is another day; '' otherwise */
+  function statementEnd(line, options) {
+    var apart = line.signed_to && line.period_to && line.signed_to !== line.period_to;
+    return apart ? ' · ' + options.txf('statement to {d}', { d: options.day(line.period_to) }) : '';
+  }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
     var translate = options.tx, fill = options.txf;
     var unsigned = unsignedWords(line, translate);
     if (unsigned) return unsigned;
-    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
+    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
     if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + fill('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
@@ -36,12 +41,11 @@
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);
     if (!lines.length) return '';
-    var many = lines.length > 1;
     return '<div class="pe-note bv-bankline" data-cbsid="' + esc(options.codes.note) + '" data-testid="bv-tb-bank">' + lines.map(function (line) {
       var id = esc(options.ids + String(line.account_id)), act = '';
       if (line.state === 'earlier') act = '<button type="button" class="act quiet" id="' + id + '_at" data-cbsid="' + esc(options.codes.at) + '" data-testid="bv-tb-bank-at-' + esc(line.account_id) + '" data-day="' + esc(line.period_to) + '">' + esc(options.txf('See the trial balance at {d}', { d: options.day(line.period_to) })) + '</button>';
       else if (line.state !== 'not_shared') act = '<button type="button" class="act quiet" id="' + id + '_open" data-cbsid="' + esc(options.codes.open) + '" data-testid="bv-tb-bank-open-' + esc(line.account_id) + '" data-account="' + esc(line.account_id) + '">' + esc(options.tx('Open Bank')) + '</button>';
-      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + (many ? '<b>' + esc(line.name || line.code) + '</b> · ' : '') + esc(wordsOf(line, options)) + ' ' + act + '</div>';
+      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '<b>' + esc(line.name || line.code) + '</b> · ' /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + '</div>';
     }).join('') + '</div>';
   }
   /** wire the buttons of a painted note: onOpen(line) and onDay(day); the lines are looked up by account id from the same `bank` */
