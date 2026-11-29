@@ -45,8 +45,8 @@ function mk() {
 }
 
 /** the guard's verdict in the scratch repo: exit code */
-function verdict(dir, ci) {
-  const env = Object.assign({}, process.env, { CB_BUILD_GUARD_ROOT: dir, CI: ci ? 'true' : '' });
+function verdict(dir, ci, mode) {
+  const env = Object.assign({}, process.env, { CB_BUILD_GUARD_ROOT: dir, CI: ci ? 'true' : '', CB_GENERATED: mode || 'strict' });
   const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: env });
   return { code: r.status, out: r.stdout + r.stderr };
 }
@@ -64,6 +64,12 @@ function pointMainAt(s, ref) { s.run(['update-ref', 'refs/remotes/origin/develop
   const s = mk(); pointMainAt(s, 'HEAD');
   s.put('public/app/cap-x.js', '// x changed\n'); s.commit('cap change', D('05'));
   expect('1. a fresh cap-*.js change with no bump', verdict(s.dir), true);
+}
+{ // 1b. CIFIX (29 Nov): the same fresh change is a WARNING in regen mode (a PR does not bump; develop stamps), red in strict mode (main, batch/*)
+  const s = mk(); pointMainAt(s, 'HEAD');
+  s.put('public/app/cap-x.js', '// x changed\n'); s.commit('cap change', D('05'));
+  expect('1b. regen mode: a cap-*.js change with no bump is a warning, not red', verdict(s.dir, false, 'regen'), false);
+  expect('1c. strict mode: the same change is red', verdict(s.dir, false, 'strict'), true);
 }
 { // 2. back-dated commit, main bumped after the branch was cut, merged after
   const s = mk();
@@ -103,6 +109,14 @@ function pointMainAt(s, ref) { s.run(['update-ref', 'refs/remotes/origin/develop
   s.put('public/app/cap-x.js', '// x changed\n'); s.put('public/app.html', big + s.shell('B')); s.commit('cap change + bump on a big shell', D('05'));
   expect('6. a cap-*.js change with a bump, app.html over 1 MB', verdict(s.dir), false);
 }
+{ // 8. CIFIX: the one stamp writer counts a, b .. z, aa, ab and never goes back before the date already in the file
+  const st = require('../tools/stamp-build.cjs');
+  const shell = (v) => "const CB_BUILD =\n  '" + v + "';";
+  const ok = st.nextLetter('') === 'a' && st.nextLetter('a') === 'b' && st.nextLetter('z') === 'aa' && st.nextLetter('aa') === 'ab'
+    && st.nextStamp(shell('2026-11-29c'), '2026-11-29').to === '2026-11-29d' && st.nextStamp(shell('2026-11-29c'), '2026-11-30').to === '2026-11-30a'
+    && st.nextStamp(shell('2026-12-03x'), '2026-11-29').to === '2026-12-03y' && st.nextStamp('no stamp here', '2026-11-29') === null;
+  expect('8. tools/stamp-build.cjs: next letter, next day, never back before the file', { code: ok ? 0 : 1, out: '' }, false);
+}
 
-console.log('\n  ' + (bad ? bad + ' case(s) wrong' : 'all 7 cases come out as stated'));
+console.log('\n  ' + (bad ? bad + ' case(s) wrong' : 'all 10 cases come out as stated'));
 process.exit(bad ? 1 : 0);

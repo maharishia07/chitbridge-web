@@ -21,6 +21,12 @@ on:
   pull_request:
     branches: ['**']
 
+# CB_GENERATED (CIFIX 29 Nov; same name and meaning as the api's ci.yml): strict = main and batch/*, where every "committed = generated" check (MODULES.md, the CB_BUILD stamp) is red;
+# regen = every other branch (a PR, develop): a stale generated file or CB_BUILD is a WARNING, because job seams-regen rewrites them on develop after each merge.
+# Unset (a laptop) means strict. Product checks do not read it.
+env:
+  CB_GENERATED: ${{ ((github.head_ref || github.ref_name) == 'main' || startsWith(github.head_ref || github.ref_name, 'batch/')) && 'strict' || 'regen' }}
+
 # One run per branch: a new push cancels the older run of the same branch (Athi 29 Nov: the queue was full of superseded runs).
 # develop and main are never cancelled.
 concurrency:
@@ -710,6 +716,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # tools/stamp-build.cjs --if-stale asks git when the CB_BUILD line last changed
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -722,12 +730,18 @@ jobs:
         env:
           SEAMS_ROOT_API: ${{ github.workspace }}/.side/chitbridge-api
         run: node tools/seams.cjs --write --repo web
-      - name: Commit it when it changed
+      - name: Regenerate public/app/MODULES.md (a PR only warns when it is stale)
+        run: node tools/gen-modules-doc.cjs
+      - name: Stamp CB_BUILD once when a versioned file changed since the last stamp (tools/stamp-build.cjs; a PR never edits the line)
+        run: node tools/stamp-build.cjs --if-stale
+      - name: Commit them when they changed (a push race is retried; a refusal only warns)
         continue-on-error: true
         run: |
-          git diff --quiet -- docs/SEAMS.md && { echo "SEAMS.md is current"; exit 0; }
+          git diff --quiet -- docs/SEAMS.md public/app/MODULES.md public/app.html && { echo "generated files are current"; exit 0; }
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/SEAMS.md; git commit -m "docs: regenerate SEAMS.md (develop, bot)"; git push origin HEAD:develop
+          git add docs/SEAMS.md public/app/MODULES.md public/app.html
+          git commit -m "docs: regenerate SEAMS.md, MODULES.md and the CB_BUILD stamp (develop, bot)"
+          for i in 1 2 3; do git push origin HEAD:develop && exit 0; git pull --rebase origin develop || exit 1; done; exit 1
 
   pr-checklist:
     # ⭐ READ-GUARD (DISCIPLINES §6): a PR's body carries the §6 checklist WITH NUMBERS (.github/pull_request_template.md), filled from
