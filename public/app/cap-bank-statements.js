@@ -78,7 +78,7 @@ function bkstRestWords(row, cur) {
   if (row.unexplained_minor) return txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
   /* BD-F-03: the api carries how far the stored statement and books figures are apart; a sign-off saved before BA-F-07 can say "tied" over a gap, so the gap is named, never "nothing unexplained" */
   if (row.apart_minor) return txf('books {b} when signed, {a} apart', { b: bkMoney(row.books_signed_minor, cur), a: bkMoney(row.apart_minor, cur) });
-  return tx('nothing unexplained');
+  return row.evidence_words ? tx('difference nil when signed') + ' · ' + String(row.evidence_words).split(' · ').map(tx).join(' · ') : tx('nothing unexplained'); /* walk AU-R5: a legacy row cannot say more than "difference nil when signed" and what it did not record */
 }
 /** the bank balance at the period end, READ from the sign-off the api chose (GET /bank/statement-files asOf → signed_as_at: the ONE rule, the newest period end on or before the day; no choosing, no sum here).
  *  The words: the statement figure and "nothing unexplained" / "unexplained A$Y" (the absolute remainder after the timing items; it is NOT statement minus books, so no Books or Difference figure is shown). '' when no account was signed by then. */
@@ -90,7 +90,7 @@ function bkstBalanceHtml() {
         const row = signed.filter((item) => item.account_id === account.account_id)[0];
         if (!row) return '';
         const cur = row.currency || BKST.data.currency,
-          day = typeof shopDay === 'function' ? shopDay(String(row.period_to).slice(0, 10)) : String(row.period_to).slice(0, 10),
+          day = typeof shopDay === 'function' ? shopDay(String(row.signed_to || row.period_to).slice(0, 10)) : String(row.signed_to || row.period_to).slice(0, 10),
           rest = bkstRestWords(row, cur);
         return '<div data-testid="bank-stmts-bal-' + bkstE(account.account_id) + '">' + (accounts.length > 1 ? '<b>' + bkstE(account.name || account.code) + '</b> · ' : '') + bkstE(txf('Signed off to {d}', { d: day }) + ' · ' + tx('Statement') + ' ' + bkMoney(row.statement_minor, cur) + ' · ' + rest) + '</div>';
       })

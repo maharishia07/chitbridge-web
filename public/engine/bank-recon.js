@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.110.0 · bank-recon · sha256 d94a687e6d57769eb71afc9d39572de9f879c34ba30cf9f5e4f5c7b448121d04 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.110.13 · bank-recon · sha256 377cfe4965a98451da384aa52d9ba604a88cc3ae93faf4547b6bddd593e5b36b — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -842,16 +842,16 @@
           again = true;
         }
       });
-      if (!again)
-        list.forEach(function (item) {
-          if (!item.used && cand[item.i] && cand[item.i].length)
-            ambiguous.push({
-              stmt: item.i,
-              candidates: cand[item.i].map(function (x) {
-                return x.line.id;
-              })
-            });
-        });
+      /* (b2) same-amount lines a few days apart tie inside the window: a line and an entry on the SAME DAY, each the other's only same-day candidate, pair when the WHOLE tie resolves by exact days and the tied entries are 2+ days apart (B14b keeps consecutive-day equal receipts for a person; never nearest day: a lagging bank would settle the wrong party; a gap tie stays ambiguous). */
+      if (!again) list.forEach(function (item) {
+        var all = cand[item.i] || [], day0 = function (x, other) { return dayGap_(other, x) === 0; }, mine = all.filter(function (x) { return day0(x, item); });
+        if (item.used || all.length < 2 || mine.length !== 1) return;
+        var same = back[mine[0].k].filter(function (other) { return day0(mine[0], other); });
+        if (same.length === 1 && all.every(function (x) { return (x === mine[0] || dayGap_(x, mine[0]) > 1) && back[x.k].some(function (other) { return day0(x, other); }); })) { takeMatch_(matched, [item], [mine[0]], 'amount+date'); again = true; }
+      });
+      if (!again) list.forEach(function (item) {
+        if (!item.used && cand[item.i] && cand[item.i].length) ambiguous.push({ stmt: item.i, candidates: cand[item.i].map(function (x) { return x.line.id; }) });
+      });
     }
     return ambiguous;
   }
