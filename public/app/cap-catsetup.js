@@ -128,7 +128,7 @@ function catsetDefRetire(kind, id, name) {
   });
 }
 /** The shared list body for a definition-backed section. */
-function catsetDefListHTML(kind, one) {
+function catsetDefListHTML(kind, singleKey) {
   var rows = CATSET_DEFS[kind];
   if (rows === undefined) {
     catsetDefsLoad(kind).then(catsetPaintDetail);
@@ -144,25 +144,25 @@ function catsetDefListHTML(kind, one) {
   var live = rows.filter(function (item) {
     return !item.governance && item.status !== 'retired';
   });
-  var ret = rows.filter(function (item) {
+  var retained = rows.filter(function (item) {
     return !item.governance && item.status === 'retired';
   });
-  var row = function (d) {
-    if (d.governance) {
-      var g = d.governance;
+  var row = function (definition) {
+    if (definition.governance) {
+      var governance = definition.governance;
       return (
         '<div class="catset-drow gov" data-testid="catset-' +
         kind +
         '-' +
-        esc(d.id) +
+        esc(definition.id) +
         '" style="opacity:.85">' +
         '<span class="dn">' +
-        esc(d.name) +
+        esc(definition.name) +
         '</span>' +
         '<span class="dst live" title="' +
         esc(tx('Declared by the jurisdiction — inherited, not editable here')) +
         '">' +
-        esc(((g.jurisdiction || '') + ' ' + (g.scheme || '')).trim()) +
+        esc(((governance.jurisdiction || '') + ' ' + (governance.scheme || '')).trim()) +
         ' · ' +
         esc(tx('governance')) +
         '</span>' +
@@ -171,32 +171,32 @@ function catsetDefListHTML(kind, one) {
     }
     return (
       '<div class="catset-drow' +
-      (d.status === 'retired' ? ' ret' : '') +
+      (definition.status === 'retired' ? ' ret' : '') +
       '" data-testid="catset-' +
       kind +
       '-' +
-      esc(d.id) +
+      esc(definition.id) +
       '">' +
       '<span class="dn">' +
-      esc(d.name) +
+      esc(definition.name) +
       '</span>' +
-      catsetDefRowDetail(kind, d) +
-      (d.sub ? '<code class="dk">' + esc(d.sub) + '</code>' : '') +
+      catsetDefRowDetail(kind, definition) +
+      (definition.sub ? '<code class="dk">' + esc(definition.sub) + '</code>' : '') +
       '<span class="dst ' +
-      esc(d.status) +
+      esc(definition.status) +
       '">' +
-      esc(d.status) +
+      esc(definition.status) +
       '</span>' +
-      (kind === 'offer' && d.status === 'live' && typeof netRelChip === 'function' ? netRelChip(d.network, d.id) : '') +
+      (kind === 'offer' && definition.status === 'live' && typeof netRelChip === 'function' ? netRelChip(definition.network, definition.id) : '') +
       /* ⭐ REINSTATE. Athi, 2026-09-05: "only option to retire is there, but there is no way to reinstate" — a retired
          row goes back to live from here; products that still cite it resolve again on the next paint. */
-      (d.status === 'retired'
+      (definition.status === 'retired'
         ? '<span data-cbsid="CAT004-C01" class="da" data-testid="catset-' +
           kind +
           '-reinstate-' +
-          esc(d.id) +
+          esc(definition.id) +
           '" onclick="catsetDefStatus(\'' +
-          escJs(d.id) +
+          escJs(definition.id) +
           "','live')\">" +
           tx('Reinstate') +
           '</span>'
@@ -206,27 +206,27 @@ function catsetDefListHTML(kind, one) {
           '<span data-cbsid="CAT004-C02" class="da" data-testid="catset-' +
           kind +
           '-live-' +
-          esc(d.id) +
+          esc(definition.id) +
           '" onclick="catsetDefStatus(\'' +
-          escJs(d.id) +
+          escJs(definition.id) +
           "','" +
-          (d.status === 'live' ? 'draft' : 'live') +
+          (definition.status === 'live' ? 'draft' : 'live') +
           '\')">' +
-          (d.status === 'live' ? tx('Back to draft') : tx('Make live')) +
+          (definition.status === 'live' ? tx('Back to draft') : tx('Make live')) +
           '</span>' +
           '<span data-cbsid="CMP012" class="da" onclick="catsetDefEdit(\'' +
           kind +
           "','" +
-          escJs(d.id) +
+          escJs(definition.id) +
           '\')">' +
           tx('Edit') +
           '</span>' +
           '<span data-cbsid="CAT004-C03" class="da" onclick="catsetDefRetire(\'' +
           kind +
           "','" +
-          escJs(d.id) +
+          escJs(definition.id) +
           "','" +
-          escJs(String(d.name).replace(/'/g, '')) +
+          escJs(String(definition.name).replace(/'/g, '')) +
           '\')">' +
           tx('Retire') +
           '</span>') +
@@ -236,7 +236,7 @@ function catsetDefListHTML(kind, one) {
        * form itself, so it was a field that swallowed what you typed. This is the list it belongs on: the
        * author's own, beside the offer it is about, and never anywhere a buyer looks.
        */
-      (d.note ? '<div class="dnote">' + esc(d.note) + '</div>' : '') +
+      (definition.note ? '<div class="dnote">' + esc(definition.note) + '</div>' : '') +
       '</div>'
     );
   };
@@ -283,7 +283,7 @@ function catsetDefListHTML(kind, one) {
         'Either change the selling method back, or move those products onto a supported model.</div>';
     }
   }
-  return orphanNote + '<div class="catset-dlist">' + list.map(row).join('') + live.map(row).join('') + ret.map(row).join('') + '</div>';
+  return orphanNote + '<div class="catset-dlist">' + list.map(row).join('') + live.map(row).join('') + retained.map(row).join('') + '</div>';
 }
 
 function catsetSec() {
@@ -316,8 +316,8 @@ function catsetOn(fn) {
   };
 }
 /** the name a column row shows (its label, else its key) */
-function catsetColName(c) {
-  return String(c.field_name || c.field_key);
+function catsetColName(column) {
+  return String(column.field_name || column.field_key);
 }
 /** the rename box of a column row saves the new label */
 function catsetRename(key, value) {
@@ -325,8 +325,8 @@ function catsetRename(key, value) {
 }
 /** the name of a plan row for a screen reader: its number and its product (or every product), so each From and To is its own */
 function catsetPlanLabel(item, prods, index) {
-  var made = (prods || []).filter(function (p) {
-    return (p.item_id || p.id) === item.product;
+  var made = (prods || []).filter(function (product) {
+    return (product.item_id || product.id) === item.product;
   })[0];
   return '#' + (index + 1) + ' ' + (made ? (made.item_data || made).name || '' : tx('every product'));
 }
@@ -380,12 +380,12 @@ function catsetRegistry(keys) {
        * checkbox that cannot mean anything is worse than no checkbox.
        */
       var flag = CATSET_SELECTABLE[item.key];
-      var sel = flag ? _CATSEL[flag] : null;
-      if (flag && sel === undefined) {
+      var selected = flag ? _CATSEL[flag] : null;
+      if (flag && selected === undefined) {
         catsetSelLoad();
       }
-      var picked = Array.isArray(sel) ? sel : null;
-      var n = picked ? picked.length : rows.length;
+      var picked = Array.isArray(selected) ? selected : null;
+      var count = picked ? picked.length : rows.length;
       return (
         '<div class="catset-reg">' +
         '<div class="catset-regh">' +
@@ -393,7 +393,7 @@ function catsetRegistry(keys) {
         ' ' +
         esc(item.title) +
         '<span class="catset-regn">' +
-        (picked ? n + ' / ' + rows.length : rows.length) +
+        (picked ? count + ' / ' + rows.length : rows.length) +
         '</span></div>' +
         '<div class="catset-regb">' +
         esc(item.blurb) +
@@ -515,8 +515,8 @@ async function catsetSelLoad(force) {
     .then(function (reply) {
       var flags = (reply && reply.flags) || {};
       Object.keys(CATSET_SELECTABLE).forEach(function (item) {
-        var fl = CATSET_SELECTABLE[item];
-        _CATSEL[fl] = Array.isArray(flags[fl]) ? flags[fl] : [];
+        var flagDef = CATSET_SELECTABLE[item];
+        _CATSEL[flagDef] = Array.isArray(flags[flagDef]) ? flags[flagDef] : [];
       });
       _catselReq = null;
       catsetPaintDetail();
@@ -565,20 +565,20 @@ var _UNITRULES = null;
  * should be able to flip. The kinds come from the catalogue model, not a second list here.
  */
 var _MEASURED_KINDS = ['Weight', 'Volume', 'Length', 'Area'];
-function catsetUnitMeasured(u) {
-  var M = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
-  if (!M || typeof M.unitKind !== 'function') return false;
-  var k = M.unitKind(u);
+function catsetUnitMeasured(unit) {
+  var catalogueApi = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
+  if (!catalogueApi || typeof catalogueApi.unitKind !== 'function') return false;
+  var k = catalogueApi.unitKind(unit);
   return !!k && _MEASURED_KINDS.indexOf(k.label || k.key) >= 0;
 }
 /** the effective answer for a unit: what is declared, else what its kind implies — the cart's own fallback */
-function catsetUnitRule(u) {
-  var r = (_UNITRULES && _UNITRULES[u]) || null;
+function catsetUnitRule(unit) {
+  var rule = (_UNITRULES && _UNITRULES[unit]) || null;
   return {
-    decimals: r && r.decimals != null ? !!r.decimals : catsetUnitMeasured(u),
-    tol: r && r.tol != null ? Number(r.tol) : 0.01,
-    min_qty: r && r.min_qty != null ? Number(r.min_qty) : 0,
-    declared: !!r
+    decimals: rule && rule.decimals != null ? !!rule.decimals : catsetUnitMeasured(unit),
+    tol: rule && rule.tol != null ? Number(rule.tol) : 0.01,
+    min_qty: rule && rule.min_qty != null ? Number(rule.min_qty) : 0,
+    declared: !!rule
   };
 }
 var _LANGSEL = ['en']; // the entity's languages — a READING preference, never a parsing rule
@@ -595,36 +595,36 @@ var _LANGSEL = ['en']; // the entity's languages — a READING preference, never
  * column at all is not a state worth being able to reach.
  */
 function catsetLangBar() {
-  var M = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
-  var langs = (M && M.UNIT_LANGS) || [];
+  var catalogueApi = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
+  var langs = (catalogueApi && catalogueApi.UNIT_LANGS) || [];
   if (!langs.length) return '';
   var have = {};
   /* Mark the languages we actually hold spellings for, so an empty pick is explained rather than puzzling. */
-  Object.keys((M && M.UNIT_ALIASES) || {}).forEach(function (item) {
-    Object.keys(M.UNIT_ALIASES[item] || {}).forEach(function (lg) {
-      if ((M.UNIT_ALIASES[item][lg] || []).length) have[lg] = 1;
+  Object.keys((catalogueApi && catalogueApi.UNIT_ALIASES) || {}).forEach(function (item) {
+    Object.keys(catalogueApi.UNIT_ALIASES[item] || {}).forEach(function (langCode) {
+      if ((catalogueApi.UNIT_ALIASES[item][langCode] || []).length) have[langCode] = 1;
     });
   });
-  var chip = function (l) {
-    var on = _LANGSEL.indexOf(l.code) >= 0,
-      fixed = l.code === 'en';
+  var chip = function (lang) {
+    var on = _LANGSEL.indexOf(lang.code) >= 0,
+      fixed = lang.code === 'en';
     return (
       '<span data-cbsid="CAT004-C04" class="lang-chip' +
       (on ? ' on' : '') +
       (fixed ? ' fixed' : '') +
       '"' +
-      (fixed ? ' title="English always shows — it is what every list falls back to"' : ' onclick="catsetLangToggle(\'' + escJs(l.code) + '\')"') +
+      (fixed ? ' title="English always shows — it is what every list falls back to"' : ' onclick="catsetLangToggle(\'' + escJs(lang.code) + '\')"') +
       '>' +
       (on ? '✓ ' : '') +
-      esc(l.label) +
-      (have[l.code] ? '' : '<span class="lang-none">no words yet</span>') +
+      esc(lang.label) +
+      (have[lang.code] ? '' : '<span class="lang-none">no words yet</span>') +
       '</span>'
     );
   };
   var groups = ['Common', 'Indian', 'Foreign']
     .map(function (item) {
-      var list = langs.filter(function (l) {
-        return l.group === item;
+      var list = langs.filter(function (lang) {
+        return lang.group === item;
       });
       if (!list.length) return '';
       return '<div class="lang-g"><span class="lang-gh">' + esc(item) + '</span>' + list.map(chip).join('') + '</div>';
@@ -668,44 +668,44 @@ async function catsetLangToggle(code) {
  * ⭐ ROUNDING IS DOWNWARD ONLY, and the sentence says so: the excess above a whole number is dropped, the
  * shortfall below one is kept, so a customer is never billed for grams the scale did not weigh.
  */
-function catsetUomRuleHTML(u) {
-  if (!catsetUnitMeasured(u)) {
+function catsetUomRuleHTML(unit) {
+  if (!catsetUnitMeasured(unit)) {
     /* ⚠️ Said, not hidden. A row that simply lacks the controls reads as an oversight; this reads as a rule. */
     return '<div class="uom-rule flat"><span class="urn">Whole numbers — a count cannot be half.</span></div>';
   }
-  var r = catsetUnitRule(u),
-    id = 'uomr_' + u;
+  var rule = catsetUnitRule(unit),
+    id = 'uomr_' + unit;
   return (
     '<div class="uom-rule">' +
     '<label class="urk">' +
-    ui.field({ mount: 'CAT004-U02', kind: 'checkbox', density: 'compact', key: u, label: 'Decimal allowed', of: u, value: r.decimals, onChange: catsetOn(catsetUomRuleSet, u, 'decimals') }) +
+    ui.field({ mount: 'CAT004-U02', kind: 'checkbox', density: 'compact', key: unit, label: 'Decimal allowed', of: unit, value: rule.decimals, onChange: catsetOn(catsetUomRuleSet, unit, 'decimals') }) +
     ' ' +
     tx('Decimal allowed') +
     '</label>' +
-    (r.decimals
+    (rule.decimals
       ? '<span class="urf"><label for="' +
         id +
         '_t">' +
         tx('Round down within') +
         '</label>' +
-        ui.field({ mount: 'CAT004-U03', kind: 'number', density: 'compact', id: id + '_t', min: '0', step: '0.001', label: 'Round down within', of: u, value: String(r.tol), testid: 'uom-tol-' + u,
-        onChange: catsetOn(catsetUomRuleSet, u, 'tol') }) +
+        ui.field({ mount: 'CAT004-U03', kind: 'number', density: 'compact', id: id + '_t', min: '0', step: '0.001', label: 'Round down within', of: unit, value: String(rule.tol), testid: 'uom-tol-' + unit,
+        onChange: catsetOn(catsetUomRuleSet, unit, 'tol') }) +
         '<span class="uru">' +
-        esc(u) +
+        esc(unit) +
         '</span></span>' +
         '<span class="urf"><label for="' +
         id +
         '_m">' +
         tx('from') +
         '</label>' +
-        ui.field({ mount: 'CAT004-U04', kind: 'number', density: 'compact', id: id + '_m', min: '0', step: '0.001', label: 'from', of: u, value: String(r.min_qty), testid: 'uom-min-' + u,
-        onChange: catsetOn(catsetUomRuleSet, u, 'min_qty') }) +
+        ui.field({ mount: 'CAT004-U04', kind: 'number', density: 'compact', id: id + '_m', min: '0', step: '0.001', label: 'from', of: unit, value: String(rule.min_qty), testid: 'uom-min-' + unit,
+        onChange: catsetOn(catsetUomRuleSet, unit, 'min_qty') }) +
         '<span class="uru">' +
-        esc(u) +
+        esc(unit) +
         '</span></span>' +
         '<span class="urn">' +
         txf('{ex} becomes {r} — downward only, so {lo} stays {lo}.', {
-          ex: '<b>' + esc(String(1 + (Number(r.tol) || 0))) + '</b>',
+          ex: '<b>' + esc(String(1 + (Number(rule.tol) || 0))) + '</b>',
           r: '<b>1</b>',
           lo: '<b>0.995</b>'
         }) +
@@ -720,24 +720,24 @@ function catsetUomRuleHTML(u) {
  * other unit's row with it, and a second tab's edit would be overwritten by whatever this tab last read.
  * [[feedback-partial-writes-merge-patch]]
  */
-async function catsetUomRuleSet(u, field, value) {
+async function catsetUomRuleSet(unit, field, value) {
   _UNITRULES = _UNITRULES || {};
-  var row = _UNITRULES[u] || {};
+  var row = _UNITRULES[unit] || {};
   if (field === 'decimals') row.decimals = !!value;
   else {
-    var n = Number(value);
-    if (!isFinite(n) || n < 0) {
+    var count = Number(value);
+    if (!isFinite(count) || count < 0) {
       if (typeof toast === 'function') toast('That needs to be a number, zero or more.');
       return;
     }
-    row[field] = n;
+    row[field] = count;
   }
   /* ⭐ a row that has been touched declares all three, so what the cart reads is what the screen showed */
-  var eff = catsetUnitRule(u);
-  if (row.decimals == null) row.decimals = eff.decimals;
-  if (row.tol == null) row.tol = eff.tol;
-  if (row.min_qty == null) row.min_qty = eff.min_qty;
-  _UNITRULES[u] = row;
+  var effectiveRule = catsetUnitRule(unit);
+  if (row.decimals == null) row.decimals = effectiveRule.decimals;
+  if (row.tol == null) row.tol = effectiveRule.tol;
+  if (row.min_qty == null) row.min_qty = effectiveRule.min_qty;
+  _UNITRULES[unit] = row;
   /* ⚠️ the SWITCH repaints the row (its two boxes appear or go); a number does not — repainting under a
      cursor is how a half-typed value is lost. [[feedback-repaint-locally]] */
   if (field === 'decimals') catsetPaintDetail();
@@ -750,20 +750,20 @@ async function catsetUomRuleSet(u, field, value) {
 }
 
 function catsetUnitsHTML() {
-  var M = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
-  if (!M || !M.UNIT_KINDS) return catsetCard('⚖️ Units of measure', '<div class="catset-none">not loaded</div>');
+  var catalogueApi = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
+  if (!catalogueApi || !catalogueApi.UNIT_KINDS) return catsetCard('⚖️ Units of measure', '<div class="catset-none">not loaded</div>');
   if (_UNITSEL === null) {
     catsetUnitsLoad();
     return catsetCard('⚖️ Units of measure', '<div class="catset-load">reading…</div>');
   }
 
-  var sel = _UNITSEL,
-    aliases = M.UNIT_ALIASES || {},
-    names = M.UNIT_NAMES || {};
-  var groups = M.UNIT_KINDS.map(function (item) {
+  var selected = _UNITSEL,
+    aliases = catalogueApi.UNIT_ALIASES || {},
+    names = catalogueApi.UNIT_NAMES || {};
+  var groups = catalogueApi.UNIT_KINDS.map(function (item) {
     var rows = item.units
       .map(function (entry) {
-        var on = sel.indexOf(entry) >= 0;
+        var on = selected.indexOf(entry) >= 0;
         /* ⭐ THE SPELLINGS GO ON THEIR OWN LINE (Athi: *"each line item below show what the enumerations are"*).
          Squeezed into a right-hand column they were truncated at four and ellipsed — which hid the very thing
          worth seeing, that கிலோ and kilo and kgs all mean this row. On its own line the whole set fits. */
@@ -816,8 +816,8 @@ function catsetUnitsHTML() {
     return '<div class="uom-g"><div class="uom-gh">' + esc(item.label) + '</div>' + rows + '</div>';
   }).join('');
 
-  var n = sel.length,
-    total = M.UNIT_KINDS.reduce(function (sum, item) {
+  var count = selected.length,
+    total = catalogueApi.UNIT_KINDS.reduce(function (sum, item) {
       return sum + item.units.length;
     }, 0);
   return catsetCard(
@@ -826,7 +826,7 @@ function catsetUnitsHTML() {
       tx('Tick the ones you trade in') +
       '</b> — the product form ' +
       'and the catalogue wizard offer only those. <b>' +
-      n +
+      count +
       ' of ' +
       total +
       '</b> selected.</div>' +
@@ -849,11 +849,11 @@ function catsetUnitsHTML() {
 async function catsetUnitsLoad() {
   try {
     var reply = await api('policyGet');
-    var fl = (reply && reply.flags) || {};
-    _UNITSEL = fl.units || [];
-    _UNITRULES = fl.unit_rules && typeof fl.unit_rules === 'object' ? fl.unit_rules : {};
+    var flags = (reply && reply.flags) || {};
+    _UNITSEL = flags.units || [];
+    _UNITRULES = flags.unit_rules && typeof flags.unit_rules === 'object' ? flags.unit_rules : {};
     /* ⚠️ English is forced in even if the stored set somehow lacks it — see catsetLangBar(). */
-    var list = Array.isArray(fl.languages) && fl.languages.length ? fl.languages.slice() : ['en'];
+    var list = Array.isArray(flags.languages) && flags.languages.length ? flags.languages.slice() : ['en'];
     if (list.indexOf('en') < 0) list.unshift('en');
     _LANGSEL = list;
   } catch (e) {
@@ -912,11 +912,11 @@ function catsetRecheckSet(button, value) {
     }
   );
 }
-async function catsetUnitToggle(u, on) {
+async function catsetUnitToggle(unit, on) {
   var next = (_UNITSEL || []).filter(function (x) {
-    return x !== u;
+    return x !== unit;
   });
-  if (on) next.push(u);
+  if (on) next.push(unit);
   /* ⚠️ REFUSE THE EMPTY SET HERE TOO, not only on the server. The server already rejects it, but a silent
      server-side rejection would leave the box unticked on screen and the value unchanged underneath — the two
      would disagree and only one of them is real. */
@@ -961,13 +961,13 @@ var CATSET_FACE;
  */
 var _catsetFaceGen = 0;
 function catsetFaceLoad() {
-  var gen = _catsetFaceGen;
+  var generation = _catsetFaceGen;
   return api('catFaceGet')
     .then(function (reply) {
-      if (gen === _catsetFaceGen) CATSET_FACE = (reply && reply.face) || null;
+      if (generation === _catsetFaceGen) CATSET_FACE = (reply && reply.face) || null;
     })
     .catch(function () {
-      if (gen === _catsetFaceGen) CATSET_FACE = null;
+      if (generation === _catsetFaceGen) CATSET_FACE = null;
     });
 }
 /**
@@ -975,9 +975,9 @@ function catsetFaceLoad() {
  * ⚠️ It also INVALIDATES any read in flight — see above. Setting the face locally is a statement that what we
  * hold is newer than anything the server was asked for before now.
  */
-function catsetFaceSet(f) {
+function catsetFaceSet(face) {
   _catsetFaceGen++;
-  CATSET_FACE = f || null;
+  CATSET_FACE = face || null;
 }
 function catsetVariantStateHTML() {
   if (CATSET_FACE === undefined) {
@@ -999,10 +999,10 @@ function catsetVariantStateHTML() {
   );
 }
 function catsetCard(title, body, actions) {
-  var sec = CATSET_SECS.filter(function (x) {
+  var section = CATSET_SECS.filter(function (x) {
     return x.key === catsetSec();
   })[0];
-  var dupe = sec && String(sec.q || '').trim() === String(title || '').trim();
+  var dupe = section && String(section.q || '').trim() === String(title || '').trim();
   return (
     '<div class="catset-card">' +
     (dupe ? '' : '<div class="catset-ct">' + title + '</div>') +
@@ -1284,14 +1284,14 @@ function catsetBody(k) {
 var CATCOL = { v: null, sel: null, starter: null };
 
 async function catcolPick() {
-  var r;
+  var rule;
   try {
-    r = await api('prodStarters');
+    rule = await api('prodStarters');
   } catch (e) {
     if (typeof toast === 'function') toast(typeof friendlyErr === 'function' ? friendlyErr(e) : (e && e.message) || '');
     return;
   }
-  var verts = (r && r.verticals) || [];
+  var verts = (rule && rule.verticals) || [];
   if (!verts.length) {
     if (typeof toast === 'function') toast('No standard sets are available.');
     return;
@@ -1346,19 +1346,19 @@ async function catcolPick() {
 }
 
 /** One trade's columns, with what this catalogue already has marked — so nothing looks like a fresh choice twice. */
-async function catcolLoad(v) {
-  CATCOL.v = v;
+async function catcolLoad(view) {
+  CATCOL.v = view;
   CATCOL.sel = null;
   var body = document.getElementById('catcol_body');
   if (body) body.innerHTML = tx('loading…');
-  var r;
+  var rule;
   try {
-    r = await api('prodStarters', { query: { vertical: v } });
+    rule = await api('prodStarters', { query: { vertical: view } });
   } catch (e) {
     if (body) body.innerHTML = '<div style="color:var(--disp)">' + esc((e && e.message) || 'Could not read that set.') + '</div>';
     return;
   }
-  var set = (r && r.starter) || {};
+  var set = (rule && rule.starter) || {};
   var fields = set.fields || [];
   CATCOL.starter = fields;
   /* Everything ticked, which is what "Add these columns" always did — the old behaviour is one press away. */
@@ -1419,10 +1419,10 @@ async function catcolLoad(v) {
 }
 
 function catcolCount() {
-  var n = Object.keys(CATCOL.sel || {}).length,
-    tot = (CATCOL.starter || []).length;
+  var count = Object.keys(CATCOL.sel || {}).length,
+    total = (CATCOL.starter || []).length;
   var el = document.getElementById('catcol_n');
-  if (el) el.textContent = txf('{n} of {tot} selected', { n: n, tot: tot });
+  if (el) el.textContent = txf('{n} of {tot} selected', { n: count, tot: total });
 }
 function catcolTick(k, on) {
   if (on) CATCOL.sel[k] = 1;
@@ -1444,7 +1444,7 @@ async function catcolGo() {
   var ownEl = document.getElementById('catcol_own');
   var typeEl = document.getElementById('catcol_owntype');
   var type = (typeEl && typeEl.value) || 'text';
-  var own = ((ownEl && ownEl.value) || '')
+  var ownerText = ((ownEl && ownEl.value) || '')
     .split(/[\n,]/)
     .map(function (item) {
       return item.trim();
@@ -1454,7 +1454,7 @@ async function catcolGo() {
       return { field_name: item, field_type: type };
     });
   var fields = Object.keys(CATCOL.sel || {});
-  if (!fields.length && !own.length) {
+  if (!fields.length && !ownerText.length) {
     if (typeof toast === 'function') toast(tx('Nothing selected.'), true);
     return;
   }
@@ -1464,7 +1464,7 @@ async function catcolGo() {
     btn.textContent = tx('Adding…');
   }
   try {
-    var reply = await api('prodStarterAdopt', { body: { vertical: CATCOL.v, fields: fields, custom: own } });
+    var reply = await api('prodStarterAdopt', { body: { vertical: CATCOL.v, fields: fields, custom: ownerText } });
     UI._catFields = null; // the product form renders declared columns from this; it must not keep the old list
     closeModal();
     if (typeof toast === 'function') {
@@ -1654,16 +1654,16 @@ async function catsetFieldPatch(key, patch) {
   }
   await catsetFieldsLoad(true);
 }
-function catsetColRow(c, i, n) {
-  var key = esc(c.field_key),
-    used = Number(c.used_by || 0),
-    can = !!c.removable,
-    t = catsetColTab();
-  var name = esc(c.field_name || c.field_key);
-  if (t === 'types') {
+function catsetColRow(column, i, count) {
+  var key = esc(column.field_key),
+    used = Number(column.used_by || 0),
+    removable = !!column.removable,
+    entry = catsetColTab();
+  var name = esc(column.field_name || column.field_key);
+  if (entry === 'types') {
     var types = ['text', 'number', 'choice', 'date'];
-    var lockedType = !c.retypable;
-    var lockedReq = c.field_key === 'name' || c.field_key === 'price';
+    var lockedType = !column.retypable;
+    var lockedReq = column.field_key === 'name' || column.field_key === 'price';
     var ready = !!CATSET.attrsReady;
     return (
       '<div class="bulkrow" data-testid="catset-col-' +
@@ -1677,22 +1677,22 @@ function catsetColRow(c, i, n) {
       '"' +
       (lockedType ? ' disabled' : '') +
       ' title="' +
-      esc(lockedType ? c.retype_because || '' : tx('What kind of value this column holds')) +
+      esc(lockedType ? column.retype_because || '' : tx('What kind of value this column holds')) +
       '"' +
       ' onchange="catsetFieldPatch(\'' +
       key +
       '\',{field_type:this.value})" style="font-size:var(--fs-1);padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--on-card)">' +
       types
         .map(function (x) {
-          return '<option value="' + x + '"' + ((c.field_type || 'text') === x ? ' selected' : '') + '>' + x + '</option>';
+          return '<option value="' + x + '"' + ((column.field_type || 'text') === x ? ' selected' : '') + '>' + x + '</option>';
         })
         .join('') +
-      (types.indexOf(c.field_type) < 0 && c.field_type ? '<option value="' + esc(c.field_type) + '" selected>' + esc(c.field_type) + '</option>' : '') +
+      (types.indexOf(column.field_type) < 0 && column.field_type ? '<option value="' + esc(column.field_type) + '" selected>' + esc(column.field_type) + '</option>' : '') +
       '</select>' +
       '<input data-cbsid="CAT004-I08" list="cb-rec20" data-testid="catset-unit-' +
       key +
       '" value="' +
-      esc(c.unit || '') +
+      esc(column.unit || '') +
       '" placeholder="' +
       esc(tx('unit · KGM')) +
       '"' +
@@ -1706,7 +1706,7 @@ function catsetColRow(c, i, n) {
       '<input data-cbsid="CAT004-I09" type="checkbox" data-testid="catset-req-' +
       key +
       '"' +
-      (c.required ? ' checked' : '') +
+      (column.required ? ' checked' : '') +
       (lockedReq ? ' disabled' : '') +
       ' onchange="catsetFieldPatch(\'' +
       key +
@@ -1716,8 +1716,8 @@ function catsetColRow(c, i, n) {
       '</div>'
     );
   }
-  if (t === 'usage') {
-    var erp = (typeof CATSET_FACE !== 'undefined' && CATSET_FACE && CATSET_FACE.erp && CATSET_FACE.erp[c.field_key]) || '';
+  if (entry === 'usage') {
+    var erpInfo = (typeof CATSET_FACE !== 'undefined' && CATSET_FACE && CATSET_FACE.erp && CATSET_FACE.erp[column.field_key]) || '';
     return (
       '<div class="bulkrow" data-testid="catset-col-' +
       key +
@@ -1729,19 +1729,19 @@ function catsetColRow(c, i, n) {
       (used ? txn('used by {count} product', 'used by {count} products', used) : tx('unused')) +
       ' · ' +
       tx('in the upload template') +
-      (erp ? ' · ERP: <span class="mono">' + esc(erp) + '</span>' : '') +
+      (erpInfo ? ' · ERP: <span class="mono">' + esc(erpInfo) + '</span>' : '') +
       '</span>' +
       '<button data-cbsid="CAT004-B16" type="button" class="badd" data-testid="catset-rm-' +
       key +
       '"' +
-      (can ? '' : ' disabled') +
+      (removable ? '' : ' disabled') +
       ' title="' +
-      esc(can ? tx('Remove this column') : c.locked_because || tx('This column cannot be removed.')) +
+      esc(removable ? tx('Remove this column') : column.locked_because || tx('This column cannot be removed.')) +
       '"' +
       ' onclick="catsetDrop(\'' +
       key +
       '\')">' +
-      (can ? '✕' : '🔒') +
+      (removable ? '✕' : '🔒') +
       '</button>' +
       '</div>'
     );
@@ -1752,9 +1752,9 @@ function catsetColRow(c, i, n) {
     key +
     '">' +
     ui.field({ mount: 'CAT004-U07', kind: 'text', density: 'compact', key: key, label: 'Column name', of: key, hint: 'Rename — every screen and sheet follows; the key stays', cls: 'bn catset-rename',
-      value: catsetColName(c), testid: 'catset-name-' + key, onChange: catsetOn(catsetRename, key) }) +
+      value: catsetColName(column), testid: 'catset-name-' + key, onChange: catsetOn(catsetRename, key) }) +
     '<span class="bh">' +
-    (c.required ? tx('required') : '') +
+    (column.required ? tx('required') : '') +
     '</span>' +
     '<button data-cbsid="CAT004-B17" type="button" title="' +
     esc(tx('Move up')) +
@@ -1770,11 +1770,11 @@ function catsetColRow(c, i, n) {
     '" data-testid="catset-dn-' +
     key +
     '"' +
-    (i === n - 1 ? ' disabled' : '') +
+    (i === count - 1 ? ' disabled' : '') +
     ' onclick="catsetMove(\'' +
     key +
     '\',1)">↓</button>' +
-    (can ? '' : '<button data-cbsid="CAT004-B19" type="button" class="badd" disabled title="' + esc(c.locked_because || '') + '">🔒</button>') +
+    (removable ? '' : '<button data-cbsid="CAT004-B19" type="button" class="badd" disabled title="' + esc(column.locked_because || '') + '">🔒</button>') +
     '</div>'
   );
 }
@@ -1786,14 +1786,14 @@ function catsetColsHTML() {
   }
   if (!list.length) return '<div style="font-size:var(--fs-2);color:var(--grey)">' + tx('No columns declared yet.') + '</div>';
 
-  var t = catsetColTab();
+  var column = catsetColTab();
   var rows = list
     .map(function (item, index) {
       return catsetColRow(item, index, list.length);
     })
     .join('');
   var tabNote =
-    t === 'types'
+    column === 'types'
       ? '<div style="font-size:var(--fs-1);color:var(--grey);margin:0 0 6px">' +
         esc(
           tx('Type is fixed once a product records a value. Unit is a UN/ECE Rec 20 code (KGM · LTR · MTK · H87 = piece) so a sheet stays machine-readable.')
@@ -1805,7 +1805,7 @@ function catsetColsHTML() {
           return '<option value="' + item[0] + '">' + esc(item[1]) + '</option>';
         }).join('') +
         '</datalist>'
-      : t === 'usage'
+      : column === 'usage'
         ? '<div style="font-size:var(--fs-1);color:var(--grey);margin:0 0 6px">' +
           esc(tx('A column can be removed only while no product records a value in it. Nothing stored is deleted either way.')) +
           '</div>'
@@ -1815,7 +1815,7 @@ function catsetColsHTML() {
 
   /* ⭐ AND THE ONES THE SYSTEM KEEPS, beside them — a product records these too, so a list headed "what every
      product records" that omits them is short by three. Locked, and each says where it IS set. */
-  var sys = ((CATSET && CATSET.system) || [])
+  var systemName = ((CATSET && CATSET.system) || [])
     .map(function (item) {
       return (
         '<div class="bulkrow" style="opacity:.72" data-testid="catset-sys-' +
@@ -1873,13 +1873,13 @@ function catsetColsHTML() {
     '<div class="bulklist">' +
     rows +
     '</div>' +
-    (sys
+    (systemName
       ? '<div style="font-size:var(--fs-1);font-weight:700;color:var(--grey-2);text-transform:uppercase;' +
         'letter-spacing:.04em;margin:12px 0 5px">' +
         tx('Kept by the system') +
         '</div>' +
         '<div class="bulklist">' +
-        sys +
+        systemName +
         '</div>'
       : '') +
     (undec
@@ -1929,9 +1929,9 @@ async function catsetMove(key, dir) {
   });
   var j = i + dir;
   if (i < 0 || j < 0 || j >= list.length) return;
-  var t = list[i];
+  var column = list[i];
   list[i] = list[j];
-  list[j] = t;
+  list[j] = column;
   CATSET.fields = list;
   catsetPaintDetail(); // move first, so the screen answers the press at once
   try {
@@ -1950,12 +1950,12 @@ async function catsetMove(key, dir) {
 }
 
 function catsetDrop(key) {
-  var c =
+  var column =
     (CATSET.fields || []).find(function (x) {
       return x.field_key === key;
     }) || {};
   confirmAsk(
-    txf('Remove the {name} column?', { name: '"' + esc(c.field_name || key) + '"' }),
+    txf('Remove the {name} column?', { name: '"' + esc(column.field_name || key) + '"' }),
     tx('Nothing recorded in it is deleted — the column stops being part of your catalogue, and re-adding it ' + 'brings back anything products still hold.'),
     tx('Remove'),
     function () {
@@ -2037,16 +2037,16 @@ function catsetErpHTML() {
 
   var map = (CATSET_FACE && CATSET_FACE.erpMap) || {};
   var mapped = Object.keys(map).filter(function (item) {
-    var m = map[item];
-    return m && m.system && m.system !== '—';
+    var meta = map[item];
+    return meta && meta.system && meta.system !== '—';
   }).length;
 
   return (
     '<div class="bulklist">' +
     cols
       .map(function (item) {
-        var m = map[item.field_key] || {};
-        var sys = m.system || '—';
+        var meta = map[item.field_key] || {};
+        var systemName = meta.system || '—';
         return (
           '<div class="bulkrow" data-testid="catset-erp-' +
           esc(item.field_key) +
@@ -2062,14 +2062,14 @@ function catsetErpHTML() {
           "','system',this.value)\"" +
           ' style="font-size:var(--fs-1);padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--on-card)">' +
           CATSET_SYS.map(function (entry) {
-            return '<option' + (entry === sys ? ' selected' : '') + '>' + esc(entry) + '</option>';
+            return '<option' + (entry === systemName ? ' selected' : '') + '>' + esc(entry) + '</option>';
           }).join('') +
           '</select>' +
           /* ⚠️ The name box only appears once a system is named: asking "what is it called there" before "where" is
          a question with no context, and an answer typed against "—" would be stored against nothing. */
-          (sys !== '—'
+          (systemName !== '—'
             ? ui.field({ mount: 'CAT004-U08', kind: 'text', density: 'compact', key: item.field_key, label: 'Their field name', of: item.field_key, placeholder: 'their field name', cls: 'inp catset-erp',
-                value: m.ref || '', testid: 'catset-erpref-' + item.field_key, onChange: catsetOn(catsetErpSet, item.field_key, 'ref') })
+                value: meta.ref || '', testid: 'catset-erpref-' + item.field_key, onChange: catsetOn(catsetErpSet, item.field_key, 'ref') })
             : '<span class="bh">' + tx('not mapped') + '</span>') +
           '</div>'
         );
@@ -2082,15 +2082,15 @@ function catsetErpHTML() {
   );
 }
 
-function catsetErpSet(key, prop, val) {
+function catsetErpSet(key, prop, value) {
   var face = CATSET_FACE || {};
   var map = Object.assign({}, face.erpMap || {});
-  var m = Object.assign({}, map[key] || {});
-  m[prop] = val;
+  var meta = Object.assign({}, map[key] || {});
+  meta[prop] = value;
   /* A column set back to "—" is UNMAPPED, not mapped to a dash — otherwise the count and any exporter reading
      this would treat the placeholder as a destination. */
-  if (prop === 'system' && val === '—') delete map[key];
-  else map[key] = m;
+  if (prop === 'system' && value === '—') delete map[key];
+  else map[key] = meta;
   catsetFaceSave({ erpMap: map });
   catsetPaintDetail();
 }
@@ -2124,8 +2124,8 @@ function catsetErpSet(key, prop, val) {
  * status (Scheduled · Active · Expired, the words Shopify/WooCommerce/Google Merchant use — a second axis beside
  * draft · live · retired); where it applies = the products or category it targets, else every product.
  */
-function catsetOfferShape(d) {
-  return Object.assign({ id: d.id, kind: d.sub, label: d.name }, d.rules || {});
+function catsetOfferShape(definition) {
+  return Object.assign({ id: definition.id, kind: definition.sub, label: definition.name }, definition.rules || {});
 }
 function catsetOfferAppliesHTML(rules) {
   var at = (rules && rules.applies_to) || {};
@@ -2142,19 +2142,19 @@ function catsetOfferAppliesHTML(rules) {
   }
   var catIds = [].concat(at.category ? [String(at.category)] : [], Array.isArray(at.category_ids) ? at.category_ids.map(String) : []);
   catIds.forEach(function (catId) {
-    var c = ((typeof cbDefsCached === 'function' && cbDefsCached('category')) || []).filter(function (x) {
+    var column = ((typeof cbDefsCached === 'function' && cbDefsCached('category')) || []).filter(function (x) {
       return String(x.definition_id || x.id) === catId;
     })[0];
     at = Object.assign({}, at, { category: catId });
     /* the products this category offer reaches — one list, so its applicability is confirmed by looking (Athi, 2026-09-05) */
     var prods = catsetProdsEnsure() || [];
     var inCat = prods.filter(function (item) {
-      var d = item.item_data || item;
-      return (typeof catgIdsOf === 'function' ? catgIdsOf(d) : []).indexOf(String(at.category)) >= 0;
+      var definition = item.item_data || item;
+      return (typeof catgIdsOf === 'function' ? catgIdsOf(definition) : []).indexOf(String(at.category)) >= 0;
     });
     bits.push(
       '<span class="pill" style="font-size:var(--fs-1)">' +
-        esc(tx('category') + ': ' + (c ? c.name : at.category)) +
+        esc(tx('category') + ': ' + (column ? column.name : at.category)) +
         ' · ' +
         esc(txf('{n} product(s)', { n: String(inCat.length) })) +
         '</span>' +
@@ -2164,8 +2164,8 @@ function catsetOfferAppliesHTML(rules) {
             '</summary><div data-testid="catset-offer-reach" style="font-size:var(--fs-1);padding:4px 0 0 8px">' +
             inCat
               .map(function (item) {
-                var d = item.item_data || item;
-                return '<div>' + esc(d.name || '') + ' <span style="color:var(--grey)">' + esc(typeof inr === 'function' ? inr(d.price) : '') + '</span></div>';
+                var definition = item.item_data || item;
+                return '<div>' + esc(definition.name || '') + ' <span style="color:var(--grey)">' + esc(typeof inr === 'function' ? inr(definition.price) : '') + '</span></div>';
               })
               .join('') +
             '</div></details>'
@@ -2175,16 +2175,16 @@ function catsetOfferAppliesHTML(rules) {
   return bits.length ? bits.join(' ') : '<span style="color:var(--grey)">' + tx('every product') + '</span>';
 }
 function catsetOfferWindowHTML(rules, status) {
-  var r = rules || {};
+  var rule = rules || {};
   if (typeof CBOffers === 'undefined') return '';
-  var t = CBOffers.timeStatus(r);
-  var word = { scheduled: tx('Scheduled'), active: tx('Active'), expired: tx('Expired') }[t] || t;
-  var col = { scheduled: 'var(--blue)', active: 'var(--ok, #2e7d32)', expired: 'var(--grey)' }[t] || 'var(--grey)';
-  var win = r.valid_from || r.valid_to ? esc((r.valid_from || '…') + ' → ' + (r.valid_to || '…')) : esc(tx('no dates — always'));
+  var column = CBOffers.timeStatus(rule);
+  var word = { scheduled: tx('Scheduled'), active: tx('Active'), expired: tx('Expired') }[column] || column;
+  var col = { scheduled: 'var(--blue)', active: 'var(--ok, #2e7d32)', expired: 'var(--grey)' }[column] || 'var(--grey)';
+  var win = rule.valid_from || rule.valid_to ? esc((rule.valid_from || '…') + ' → ' + (rule.valid_to || '…')) : esc(tx('no dates — always'));
   /* a draft or retired offer has a window but does not APPLY; say the time word only for live ones */
   return (
     '<span data-testid="catset-offer-time" data-time="' +
-    esc(t) +
+    esc(column) +
     '" style="color:' +
     col +
     ';font-weight:700">' +
@@ -2193,33 +2193,33 @@ function catsetOfferWindowHTML(rules, status) {
     (status === 'live' ? ' <span style="color:var(--grey)">' + win + '</span>' : '')
   );
 }
-function catsetDefRowDetail(kind, d) {
+function catsetDefRowDetail(kind, definition) {
   if (kind !== 'offer') return '';
-  var o = catsetOfferShape(d);
+  var offer = catsetOfferShape(definition);
   var terms =
     typeof CBOffers !== 'undefined' && CBOffers.terms
-      ? CBOffers.terms(o, {
-          money: function (n) {
-            return typeof inr === 'function' ? inr(n) : String(n);
+      ? CBOffers.terms(offer, {
+          money: function (count) {
+            return typeof inr === 'function' ? inr(count) : String(count);
           }
         })
       : null;
   return (
     '<div class="dn-detail" data-testid="catset-offer-detail-' +
-    esc(d.id) +
+    esc(definition.id) +
     '" style="flex-basis:100%;font-size:var(--fs-1);display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:2px 0 0">' +
     '<span data-testid="catset-offer-terms">' +
     (terms
-      ? esc(terms) + ' <span style="color:var(--grey)">' + esc(tx(CBOffers.scopeLabel(o))) + '</span>'
+      ? esc(terms) + ' <span style="color:var(--grey)">' + esc(tx(CBOffers.scopeLabel(offer))) + '</span>'
       : '<span style="color:var(--warn-3)">' + tx('no terms yet') + '</span>') +
     '</span>' +
     '<span>' +
-    catsetOfferWindowHTML(d.rules, d.status) +
+    catsetOfferWindowHTML(definition.rules, definition.status) +
     '</span>' +
     '<span data-testid="catset-offer-applies"><span style="color:var(--grey)">' +
     tx('on') +
     '</span> ' +
-    catsetOfferAppliesHTML(d.rules) +
+    catsetOfferAppliesHTML(definition.rules) +
     '</span>' +
     '</div>'
   );
@@ -2242,21 +2242,21 @@ function catsetOfferPlanHTML() {
     months = [];
   for (var index = 0; index < 6; index++) {
     var date = new Date(now.getFullYear(), now.getMonth() + index, 1),
-      m1 = new Date(now.getFullYear(), now.getMonth() + index + 1, 0, 23, 59, 59);
-    months.push({ from: date, to: m1, label: CBShopTime.day(date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2), { month: 'short', year: 'numeric' }) });
+      monthEnd = new Date(now.getFullYear(), now.getMonth() + index + 1, 0, 23, 59, 59);
+    months.push({ from: date, to: monthEnd, label: CBShopTime.day(date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2), { month: 'short', year: 'numeric' }) });
   }
-  var touches = function (d, m) {
-    var r = d.rules || {};
-    var f = r.valid_from ? new Date(r.valid_from) : null,
-      t = r.valid_to ? new Date(r.valid_to + 'T23:59:59') : null;
-    if (f && f > m.to) return false;
-    if (t && t < m.from) return false;
+  var touches = function (definition, meta) {
+    var rule = definition.rules || {};
+    var validFrom = rule.valid_from ? new Date(rule.valid_from) : null,
+      column = rule.valid_to ? new Date(rule.valid_to + 'T23:59:59') : null;
+    if (validFrom && validFrom > meta.to) return false;
+    if (column && column < meta.from) return false;
     return true;
   };
   var cells = months
     .map(function (item, position) {
-      var on = live.filter(function (d) {
-        return touches(d, item);
+      var on = live.filter(function (definition) {
+        return touches(definition, item);
       });
       return (
         '<div data-testid="catset-plan-month-' +
@@ -2302,12 +2302,12 @@ function catsetPlanOpen() {
 }
 function catsetPlanRow(i) {
   var date = new Date();
-  var f = new Date(date.getFullYear(), date.getMonth() + i, 1),
-    t = new Date(date.getFullYear(), date.getMonth() + i + 1, 0);
-  var iso = function (x) {
+  var face = new Date(date.getFullYear(), date.getMonth() + i, 1),
+    column = new Date(date.getFullYear(), date.getMonth() + i + 1, 0);
+  var isoText = function (x) {
     return x.toISOString().slice(0, 10);
   };
-  return { name: '', kind: 'percent_off', value: '', product: '', from: iso(f), to: iso(t) };
+  return { name: '', kind: 'percent_off', value: '', product: '', from: isoText(face), to: isoText(column) };
 }
 function catsetPlanPaint() {
   var kinds = [
@@ -2353,9 +2353,9 @@ function catsetPlanPaint() {
       esc(tx('every product')) +
       '</option>' +
       prods
-        .map(function (p) {
-          var id = p.item_id || p.id;
-          return '<option value="' + esc(id) + '"' + (item.product === id ? ' selected' : '') + '>' + esc((p.item_data || p).name || '') + '</option>';
+        .map(function (product) {
+          var id = product.item_id || product.id;
+          return '<option value="' + esc(id) + '"' + (item.product === id ? ' selected' : '') + '>' + esc((product.item_data || product).name || '') + '</option>';
         })
         .join('') +
       '</select>' +
@@ -2413,16 +2413,16 @@ async function catsetPlanGo() {
     return;
   }
   for (var index = 0; index < rows.length; index++) {
-    var r = rows[index];
-    if (!r.name.trim()) {
+    var rule = rows[index];
+    if (!rule.name.trim()) {
       if (err) err.textContent = tx('Row {n}: a name buyers will see.').replace('{n}', String(index + 1));
       return;
     }
-    if (!(Number(r.value) > 0)) {
+    if (!(Number(rule.value) > 0)) {
       if (err) err.textContent = tx('Row {n}: a value above 0.').replace('{n}', String(index + 1));
       return;
     }
-    if (r.from && r.to && r.to < r.from) {
+    if (rule.from && rule.to && rule.to < rule.from) {
       if (err) err.textContent = tx('Row {n}: “to” is before “from”.').replace('{n}', String(index + 1));
       return;
     }
@@ -2488,10 +2488,10 @@ function catsetProdsEnsure() {
   return null;
 }
 function catsetProdName(id) {
-  var p = (UI.prods || []).filter(function (x) {
+  var product = (UI.prods || []).filter(function (x) {
     return String(x.item_id || x.id) === String(id);
   })[0];
-  return p ? (p.item_data || p).name || id : id;
+  return product ? (product.item_data || product).name || id : id;
 }
 function catsetTaxRows() {
   var prods = catsetProdsEnsure();
@@ -2519,22 +2519,22 @@ function catsetTaxRows() {
   }
   var face = CATSET_FACE || {};
   return prods.map(function (item) {
-    var d = item.item_data || item,
+    var definition = item.item_data || item,
       id = item.item_id || item.id;
-    var r =
-      typeof CBTaxSlab !== 'undefined' ? CBTaxSlab.resolve({ item_data: d, face: face, slabs: slabs, categories: cats || [] }) : { rate: null, source: 'none' };
+    var rule =
+      typeof CBTaxSlab !== 'undefined' ? CBTaxSlab.resolve({ item_data: definition, face: face, slabs: slabs, categories: cats || [] }) : { rate: null, source: 'none' };
     var on = (offers || []).filter(function (entry) {
       var at = (entry.rules && entry.rules.applies_to) || {};
       return Array.isArray(at.item_ids) && at.item_ids.indexOf(id) >= 0;
     });
     return {
       id: id,
-      name: typeof pName === 'function' ? pName(d) : d.name || '',
-      code: d.hsn || d.code || d.sku || '',
-      cats: typeof catgNamesOf === 'function' ? catgNamesOf(d) : [],
-      catIds: typeof catgIdsOf === 'function' ? catgIdsOf(d) : [],
-      price: d.price,
-      r: r,
+      name: typeof pName === 'function' ? pName(definition) : definition.name || '',
+      code: definition.hsn || definition.code || definition.sku || '',
+      cats: typeof catgNamesOf === 'function' ? catgNamesOf(definition) : [],
+      catIds: typeof catgIdsOf === 'function' ? catgIdsOf(definition) : [],
+      price: definition.price,
+      r: rule,
       offers: on.map(function (entry) {
         return entry.name;
       })
@@ -2562,7 +2562,7 @@ function catsetTaxCatgChipsHTML(rows) {
       count[id] = (count[id] || 0) + 1;
     });
   });
-  var chip = function (id, name, n) {
+  var chip = function (id, name, total) {
     var on = CATSET_TAX_CATG === id;
     return (
       '<span data-cbsid="CAT004-C07" class="pill" data-testid="catset-tax-catg-' +
@@ -2573,7 +2573,7 @@ function catsetTaxCatgChipsHTML(rows) {
       (on ? 'background:var(--accent);color:#fff;' : 'color:var(--on-bg);') +
       '">' +
       esc(name) +
-      (n != null ? ' · ' + n : '') +
+      (total != null ? ' · ' + total : '') +
       '</span>'
     );
   };
@@ -2604,34 +2604,34 @@ function catsetTaxRegisterHTML() {
     : all;
   var chips = catsetTaxCatgChipsHTML(all);
   if (!rows.length) return chips + '<div class="catset-none">' + tx('No product in this category.') + '</div>';
-  var src = { product: tx('on the product'), category: tx('from category'), catalogue: tx('catalogue default'), none: tx('not set') };
-  var cell = function (h, extra) {
-    return '<td style="padding:6px 8px;border-top:1px solid var(--line);vertical-align:top' + (extra || '') + '">' + h + '</td>';
+  var sourceLabels = { product: tx('on the product'), category: tx('from category'), catalogue: tx('catalogue default'), none: tx('not set') };
+  var cell = function (headText, extra) {
+    return '<td style="padding:6px 8px;border-top:1px solid var(--line);vertical-align:top' + (extra || '') + '">' + headText + '</td>';
   };
   var dead = 0,
     clash = 0;
   var body = rows
     .map(function (x) {
-      var r = x.r || {};
-      var isDead = r.unresolved && r.cited;
+      var rule = x.r || {};
+      var isDead = rule.unresolved && rule.cited;
       if (isDead) dead++;
-      var tax =
-        r.rate === null || r.rate === undefined
+      var taxCell =
+        rule.rate === null || rule.rate === undefined
           ? '<span style="color:var(--warn-3)">' + tx('no rate') + '</span>'
-          : '<b><bdi>' + esc(String(r.rate)) + '%</bdi></b> <span style="color:var(--grey)">' + esc(r.name || '') + '</span>';
+          : '<b><bdi>' + esc(String(rule.rate)) + '%</bdi></b> <span style="color:var(--grey)">' + esc(rule.name || '') + '</span>';
       var from =
         '<span class="pill" style="font-size:var(--fs-1)">' +
-        esc(src[r.source] || r.source || '') +
-        (r.source === 'category' && r.via_category_name ? ' · ' + esc(r.via_category_name) : '') +
+        esc(sourceLabels[rule.source] || rule.source || '') +
+        (rule.source === 'category' && rule.via_category_name ? ' · ' + esc(rule.via_category_name) : '') +
         '</span>';
-      var warn = isDead ? '<div style="color:var(--warn-3);font-size:var(--fs-1)">⚠️ ' + esc(txf('cites “{s}”, not active', { s: r.cited })) + '</div>' : '';
-      if (Array.isArray(r.conflict) && r.conflict.length > 1) {
+      var warn = isDead ? '<div style="color:var(--warn-3);font-size:var(--fs-1)">⚠️ ' + esc(txf('cites “{s}”, not active', { s: rule.cited })) + '</div>' : '';
+      if (Array.isArray(rule.conflict) && rule.conflict.length > 1) {
         clash++;
         warn +=
           '<div data-testid="catset-tax-conflict" style="color:var(--warn-3);font-size:var(--fs-1)">⚠️ ' +
           esc(
             tx('categories disagree: ') +
-              r.conflict
+              rule.conflict
                 .map(function (item) {
                   return (item.category_name || item.category_id) + ' ' + (item.rate == null ? '?' : item.rate + '%');
                 })
@@ -2646,7 +2646,7 @@ function catsetTaxRegisterHTML() {
         escJs(id(x)) +
         '\')">' +
         cell('<b>' + esc(x.name) + '</b>' + (x.code ? '<div style="color:var(--grey);font-size:var(--fs-1)"><code>' + esc(x.code) + '</code></div>' : '')) +
-        cell(tax + ' ' + from + warn) +
+        cell(taxCell + ' ' + from + warn) +
         cell(
           x.offers.length
             ? x.offers
@@ -2711,10 +2711,10 @@ function catsetTaxCountsHTML() {
   var keys = Object.keys(by);
   if (!keys.length) return '';
   var name = function (k) {
-    var d = (CATSET_DEFS.tax || []).filter(function (item) {
+    var definition = (CATSET_DEFS.tax || []).filter(function (item) {
       return item.id === k;
     })[0];
-    return d ? d.name : k;
+    return definition ? definition.name : k;
   };
   return (
     '<div data-testid="catset-tax-counts" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:var(--fs-1)">' +
@@ -2747,8 +2747,8 @@ function catsetTaxHTML() {
   }
   /* who may set a rate (CATSET_MAY) is read on the FIRST PICK, not here: the card costs the two reads it always did (the face, the slabs) and the
      gate is on the write — until the server has answered, Save stays greyed and nothing can be sent */
-  var t = catsetTaxFace_(),
-    stored = t.default_slab || '',
+  var column = catsetTaxFace_(),
+    stored = column.default_slab || '',
     picked = CATSET_TAX_PICK === undefined ? stored : CATSET_TAX_PICK,
     verdict = cbRateMay(CATSET_MAY);
   var live = rows.filter(function (item) {
@@ -2780,9 +2780,9 @@ function catsetTaxHTML() {
     /* ⚠️ SAID ONCE, ONLY WHERE IT HAPPENED. The old free-text treatment is kept in the face rather than deleted —
        it is the owner's words — but nothing reads it any more, and a value nobody reads must not sit on a screen
        looking authoritative. */
-    (t.treatment
+    (column.treatment
       ? '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:8px">⚠️ ' +
-        txf('Your old typed treatment ({t}) is kept but no longer read — cite a slab instead.', { t: esc(t.treatment) }) +
+        txf('Your old typed treatment ({t}) is kept but no longer read — cite a slab instead.', { t: esc(column.treatment) }) +
         '</div>'
       : '')
   );
@@ -2809,8 +2809,8 @@ var CATSET_TAX_PICK; /* the slab picked but not yet saved: undefined = nothing p
 var CATSET_MAY = null; /* GET /entities/me/can-see-costs as read: is_owner · may_set_rate (api #429) — who may set a rate here; null = not read yet */
 /** the face's tax object as an object (an old face kept a free-text treatment string there) */
 function catsetTaxFace_() {
-  var t = (CATSET_FACE && CATSET_FACE.tax) || {};
-  return typeof t === 'string' ? { treatment: t } : t;
+  var column = (CATSET_FACE && CATSET_FACE.tax) || {};
+  return typeof column === 'string' ? { treatment: column } : column;
 }
 /** the server's answer to "may this login set a rate", read once (the same field catalogue.html reads); a failed read leaves it unknown, and Save stays greyed */
 function catsetMayLoad() {
@@ -2898,18 +2898,18 @@ function catsetTaxSave(button) {
 /* ── render ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 function catsetDetailHTML() {
   var k = catsetSec();
-  var s =
+  var snapshot =
     CATSET_SECS.filter(function (x) {
       return x.key === k;
     })[0] || CATSET_SECS[0];
   return (
     '<div class="dh"><button data-cbsid="CAT004-B23" class="dback" onclick="catsetBack()">‹ Catalogue setup</button>' +
     '<div class="dt">' +
-    s.icon +
+    snapshot.icon +
     ' ' +
-    esc(s.name) +
+    esc(snapshot.name) +
     '</div><div class="ds">' +
-    esc(s.q) +
+    esc(snapshot.q) +
     '</div></div>' +
     '<div class="db" tabindex="0" role="region" aria-label="' + esc(tx('Category setup details')) + '" id="catsetbody">' +
     catsetBody(k) +
@@ -2942,11 +2942,11 @@ function catsetPaint() {
   catsetPaintDetail();
 }
 function catsetRowsHTML() {
-  var cur = catsetSec();
+  var currentSection = catsetSec();
   return CATSET_SECS.map(function (item) {
     return (
       '<div data-cbsid="CAT004-C08" class="row' +
-      (item.key === cur ? ' sel' : '') +
+      (item.key === currentSection ? ' sel' : '') +
       '" data-testid="catset-sec-' +
       item.key +
       '"' +
@@ -3007,12 +3007,12 @@ function catalogueSetupHubScreen() {
    * Still draggable, and still clamped to 42% of the window so it can never swallow the detail again.
    */
   if (UI.catsetLw == null) UI.catsetLw = 320;
-  var lw = Math.min(UI.catsetLw, Math.max(260, Math.round((window.innerWidth || 1200) * 0.42)));
+  var leftWidth = Math.min(UI.catsetLw, Math.max(260, Math.round((window.innerWidth || 1200) * 0.42)));
   return (
     '<div class="panel ' +
     (showDetail ? 'showdetail' : '') +
     '" id="panel" style="--lw:' +
-    lw +
+    leftWidth +
     'px;--lh:' +
     UI.lh +
     'px">' +
@@ -3176,16 +3176,16 @@ function catsetSfHTML() {
    */
   var _loading = CATSET_FACE === undefined;
   if (_loading) catsetFaceLoad().then(catsetPaintDetail);
-  var f = CATSET_FACE || {};
-  var P = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
-  if (!P) return '<div class="catset-none">' + tx('The catalogue model is not loaded.') + '</div>';
+  var face = CATSET_FACE || {};
+  var catalogueApi = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
+  if (!catalogueApi) return '<div class="catset-none">' + tx('The catalogue model is not loaded.') + '</div>';
 
-  var method = f.method || (f.order_input && f.order_input.preset) || '';
-  var units = Array.isArray(f.units) ? f.units : [];
-  var facets = f.facets && typeof f.facets === 'object' ? f.facets : {};
-  var defUnit = (f.defaults && f.defaults.unit) || '';
+  var method = face.method || (face.order_input && face.order_input.preset) || '';
+  var units = Array.isArray(face.units) ? face.units : [];
+  var facets = face.facets && typeof face.facets === 'object' ? face.facets : {};
+  var defUnit = (face.defaults && face.defaults.unit) || '';
 
-  var methods = (P.METHODS || [])
+  var methods = (catalogueApi.METHODS || [])
     .map(function (item) {
       return (
         '<div data-cbsid="CAT004-C11" class="bulkrow' +
@@ -3207,7 +3207,7 @@ function catsetSfHTML() {
     .join('');
 
   /* The catalogue's ALLOWED SET. An item picks from it; with exactly one, nobody is asked per product. */
-  var known = (P.UNITS || []).slice();
+  var known = (catalogueApi.UNITS || []).slice();
   units.forEach(function (item) {
     if (known.indexOf(item) < 0) known.push(item);
   });
@@ -3264,7 +3264,7 @@ function catsetSfHTML() {
     defRow = '<div class="catset-std">' + esc(tx('One unit, so every product uses it — nothing to choose.')) + '</div>';
   }
 
-  var facetRows = (P.FACETS || [])
+  var facetRows = (catalogueApi.FACETS || [])
     .map(function (item) {
       var on = !!facets[item];
       return (
@@ -3315,38 +3315,38 @@ function catsetSfHTML() {
 
 /** ⚠️ order_input is written BESIDE method, because the server resolves the contract from it — see order-input.js. */
 function catsetSfMethod(k) {
-  var f = CATSET_FACE || {};
-  var oi = Object.assign({}, f.order_input || {}, { preset: k });
-  catsetFaceSave({ method: k, order_input: oi }).then(catsetPaintDetail);
+  var face = CATSET_FACE || {};
+  var orderInput = Object.assign({}, face.order_input || {}, { preset: k });
+  catsetFaceSave({ method: k, order_input: orderInput }).then(catsetPaintDetail);
 }
 
-function catsetSfUnit(u) {
-  var f = CATSET_FACE || {};
-  var units = (Array.isArray(f.units) ? f.units : []).slice();
-  var i = units.indexOf(u);
+function catsetSfUnit(unit) {
+  var face = CATSET_FACE || {};
+  var units = (Array.isArray(face.units) ? face.units : []).slice();
+  var i = units.indexOf(unit);
   if (i >= 0) units.splice(i, 1);
-  else units.push(u);
+  else units.push(unit);
   /**
    * ⚠️ A DEFAULT THAT IS NO LONGER ALLOWED IS NOT A DEFAULT. Removing the unit that products inherit would leave
    * every silent row pointing at something this catalogue no longer trades in — so it is cleared here rather than
    * left dangling, and with one unit remaining that unit becomes the answer on its own.
    */
-  var d = Object.assign({}, f.defaults || {});
-  if (d.unit && units.indexOf(d.unit) < 0) delete d.unit;
-  catsetFaceSave({ units: units, defaults: d }).then(catsetPaintDetail);
+  var definition = Object.assign({}, face.defaults || {});
+  if (definition.unit && units.indexOf(definition.unit) < 0) delete definition.unit;
+  catsetFaceSave({ units: units, defaults: definition }).then(catsetPaintDetail);
 }
 
-function catsetSfDefUnit(u) {
-  var f = CATSET_FACE || {};
-  var d = Object.assign({}, f.defaults || {});
-  d.unit = d.unit === u ? '' : u; /* pressing the current one clears it — a default is optional */
-  if (!d.unit) delete d.unit;
-  catsetFaceSave({ defaults: d }).then(catsetPaintDetail);
+function catsetSfDefUnit(unit) {
+  var face = CATSET_FACE || {};
+  var definition = Object.assign({}, face.defaults || {});
+  definition.unit = definition.unit === unit ? '' : unit; /* pressing the current one clears it — a default is optional */
+  if (!definition.unit) delete definition.unit;
+  catsetFaceSave({ defaults: definition }).then(catsetPaintDetail);
 }
 
 function catsetSfFacet(k) {
-  var f = CATSET_FACE || {};
-  var fa = Object.assign({}, f.facets || {});
-  fa[k] = !fa[k];
-  catsetFaceSave({ facets: fa }).then(catsetPaintDetail);
+  var face = CATSET_FACE || {};
+  var facets = Object.assign({}, face.facets || {});
+  facets[k] = !facets[k];
+  catsetFaceSave({ facets: facets }).then(catsetPaintDetail);
 }
