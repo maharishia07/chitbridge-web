@@ -67,7 +67,7 @@ of file each thing is; this says what already does the job.
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 64 | `view` | `country-ready.js` |  |
 | 64 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
-| 62 | `account` | `home-facts.js` | OMITTED: |
+| 63 | `account` | `home-facts.js` | OMITTED: |
 | 62 | `live` | `receivables.js` | the allocations that still count: |
 | 61 | `note` | `dbwatch.js` |  |
 | 60 | `lines` | `cart.js` |  |
@@ -146,11 +146,11 @@ of file each thing is; this says what already does the job.
 | 32 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 32 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
+| 32 | `group` | `identity.js` | again in a different costume. |
 | 32 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 31 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 31 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ? '' : |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
-| 31 | `group` | `identity.js` | again in a different costume. |
 | 30 | `card` | `cap-shop.js` |  |
 | 30 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 30 | `head` | `list-ctl.js` |  |
@@ -172,6 +172,7 @@ of file each thing is; this says what already does the job.
 | 27 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 27 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 27 | `plan` | `crm-leads.js` | versus new is the owner's decision (docs/critique/CRM-247-248.md), never made here. |
+| 27 | `match` | `itemmatch.js` | actually state. |
 | 27 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 26 | `figures` | `bank-demo.js` |  |
 | 26 | `side` | `books-grant-reports.js` |  |
@@ -183,9 +184,9 @@ of file each thing is; this says what already does the job.
 | 26 | `receipt` | `books-events-batch.js` | the receipt: |
 | 26 | `payment` | `books-store.js` |  |
 | 26 | `assist` | `home-facts.js` | The library is the platform's, not the shop's, so it is read without a shop context. |
-| 26 | `match` | `itemmatch.js` | actually state. |
 | 26 | `reply` | `private-flag.js` | Refused in words: |
 | 26 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
+| 25 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
 | 25 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 25 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
 | 25 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
@@ -194,7 +195,6 @@ of file each thing is; this says what already does the job.
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
 | 24 | `send` | `cap-quotes.js` |  |
 | 24 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
-| 24 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
 | 24 | `update` | `folder-rules.js` |  |
 | 24 | `connectors` | `home-facts.js` | declare (said in words — |
 | 24 | `totals` | `orders.js` | ONE READER for what an order comes to, so no screen adds up its own version |
