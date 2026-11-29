@@ -5,6 +5,9 @@ on:
   pull_request:
   push:
     branches: [main, develop]
+  # CISPEED: a nightly full walk set (the select job answers mode=all for any event but pull_request)
+  schedule:
+    - cron: '17 19 * * *'   # 00:47 IST
   workflow_dispatch:
 concurrency:
   group: walks-${{ github.ref }}
