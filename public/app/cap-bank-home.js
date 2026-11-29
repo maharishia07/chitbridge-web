@@ -86,7 +86,7 @@ const bkhSignedIn = (account, month) => (BANK_HOME.signed[account.account_id] ||
 function bkhUnexplainedIn(account, month) {
   const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const newest = covering[0];
-  return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency, legacy: newest.legacy_difference_minor != null } : null;
+  return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency, legacy: newest.legacy_difference_minor != null, legacy_minor: newest.legacy_difference_minor } : null;
 }
 /** R7-09: the newest sign-off covering the month was overtaken (an entry dated in it was made after it was signed: the api's `overtaken`), so its figures are as they were, not as they are */
 function bkhOvertakenIn(account, month) {
@@ -94,7 +94,7 @@ function bkhOvertakenIn(account, month) {
   return !!(covering[0] && covering[0].overtaken);
 }
 /** a sign-off stored with a difference (made before rule 4, 29 Nov 2026), the api carries the fact (`legacy_difference_minor`), this says it in the shop's money format, never hidden: "Signed with a difference of A$75.00 (before the rule)" */
-const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(un.minor, un.currency) });
+const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(un.legacy_minor, un.currency) });
 /** the newest LIVE sign-off of an account (latest period end, then the latest made): the only one the api lets be re-opened (409 BANK_SIGNOFF_NOT_LATEST otherwise) */
 const bkhNewestSignOff = (account) => (BANK_HOME.signed[account.account_id] || []).slice().sort((a, b) => String(b.period_to || '').localeCompare(String(a.period_to || '')) || Number(b.seq) - Number(a.seq))[0] || null;
 /** who is offered Re-open: the owner and the shop's own accountant or bookkeeper (the api's bankWriter, which stays the authority); never the auditor, never an adviser firm (that door is out) */
