@@ -18,12 +18,17 @@
   }
   /** the day a sign-off covers: its own signed_to, else the period end */
   function signedDayOf(line) { return line.signed_to || line.period_to; }
+  /** NOPR9 R5#16: the statement's own period end, said when the sign-off day is another day; '' otherwise */
+  function statementEnd(line, options) {
+    var apart = line.signed_to && line.period_to && line.signed_to !== line.period_to;
+    return apart ? ' · ' + options.txf('statement to {d}', { d: options.day(line.period_to) }) : '';
+  }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
     var translate = options.tx, fill = options.txf;
     var unsigned = unsignedWords(line, translate);
     if (unsigned) return unsigned;
-    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + (line.signed_to && line.period_to && line.signed_to !== line.period_to ? ' · ' + fill('statement to {d}', { d: options.day(line.period_to) }) : '') /* NOPR9 R5#16: the statement's own period end when the sign-off day is another */ + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
+    var currency = line.currency, sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
     if (line.state === 'earlier') return fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + fill('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + translate('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */

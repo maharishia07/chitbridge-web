@@ -21,6 +21,6 @@ const ctx = { call: () => {}, sheet: (h) => shown.push(h), mountList: () => {}, 
   assert.ok(shown.some((h) => /1300 Debtors · Harbour Cafe/.test(h)), 'the title names the party');
   await root.CBBooksGrantDrill.openLedger(ctx, { code: '1300', name: 'Debtors' });
   assert.strictEqual(calls[calls.length - 1].query.party, undefined, 'an account ledger carries no party');
-  assert.ok(/report\.drill === 'party'[\s\S]*tb_control[\s\S]*control\.code[\s\S]*party_id/.test(view), 'the view opens the party on the server-named control account, and only a row with a party');
+  assert.ok(view.includes("report.drill === 'party') openParty(ctx, row)") && /function openParty[\s\S]*tb_control[\s\S]*control\.code[\s\S]*row\.party_id/.test(view), 'the view opens the party on the server-named control account, and only a row with a party');
   console.log('nopr9-dues-party-drill: ok');
 })();

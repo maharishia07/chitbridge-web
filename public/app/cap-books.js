@@ -4722,7 +4722,7 @@ function bkDrillMembers(btn, code) {
   try {
     var named = JSON.parse(btn.getAttribute('data-members') || 'null');
     if (Array.isArray(named) && named.length > 1) return named;
-  } catch (_) { /* a damaged attribute: the line's own ledger */ }
+  } catch (failure) { if (window.cbQuiet) window.cbQuiet('drill:members', failure); /* a damaged attribute: the line's own ledger is read */ }
   return [{ code: code }];
 }
 /** one ledger's entries under a line: its carried opening words, its newest ten, "Open all"; a member of a netted line also says its own balance, so the members read against the line */
