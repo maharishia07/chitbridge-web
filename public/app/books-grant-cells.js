@@ -41,10 +41,12 @@
   function riskCount(n) {
     return typeof root.txn === 'function' ? root.txn('{count} risk', '{count} risks', n) : n + (n === 1 ? ' risk' : ' risks');
   }
+  var riskSeq = 0; /* the running number that gives each drawn Risk count its own id */
   /** the Risk cell: the count, with the rules it counts as its title and as words for a reader; none = a dash */
   function riskCell(row) {
     var list = row.risk_list || [];
-    return list.length ? '<button type="button" class="bv-risk" data-cbsid="NET005-P04" data-testid="bv-risk" onclick="event.stopPropagation();CBBooksGrantCells.riskWhy(this)" aria-label="' + esc(riskCount(list.length) + ': ' + list.join(', ')) + '" title="' + esc(list.join(', ')) + '">' + list.length + '</button>' : '—';
+    riskSeq += 1; /* a control carries an id (acc-176): one per drawn count */
+    return list.length ? '<button type="button" id="bv_risk_' + riskSeq + '" class="bv-risk" data-cbsid="NET005-P04" data-testid="bv-risk" onclick="event.stopPropagation();CBBooksGrantCells.riskWhy(this)" aria-label="' + esc(riskCount(list.length) + ': ' + list.join(', ')) + '" title="' + esc(list.join(', ')) + '">' + list.length + '</button>' : '—';
   }
   /** P2-9: pressing the count says WHICH of the six rules this entry trips (the same words as the hover title, one toast; a touch screen has no hover) */
   function riskWhy(node) {

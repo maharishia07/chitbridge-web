@@ -16,7 +16,7 @@ const fs = require('fs'), path = require('path');
 const mutate = process.env.ACC_ID_MUTATE || '';
 const PUB = path.join(__dirname, '..', 'public');
 const SET = {
-  'accounts.html': 'BKS001-B01 BKS001-B02 BKS001-B03 BKS001-B04 BKS001-B05 BKS001-B06 BKS001-B07',
+  'accounts.html': 'BKS001-B01 BKS001-B02 BKS001-B03 BKS001-B12 BKS001-B04 BKS001-B05 BKS001-B06 BKS001-B07',
   'app/books-held-ok.js': 'BKS001-B08 BKS001-B09 BKS001-I01 BKS001-B10 BKS001-B11',
   'app/cap-period.js': 'BKS016-B01 BKS016-I01 BKS016-S01 BKS016-B02 BKS016-B03 BKS016-B05 BKS016-B10 BKS016-B13 BKS016-B06 BKS016-B11 BKS016-I02',
   'app/cap-period-year.js': 'BKS016-B07 BKS016-B08 BKS016-B09 BKS016-B12',
@@ -62,7 +62,7 @@ for (const f of Object.keys(SET)) {
 }
 const dup = Object.keys(all).filter((c) => all[c] > 1);
 check(dup.length === 0, 'no code is written on two element definitions' + (dup.length ? ' (' + dup.join(',') + ')' : ''));
-check(Object.keys(all).length === 105, 'the page has 105 coded element definitions: ' + Object.keys(all).length);
+check(Object.keys(all).length === 106, 'the page has 106 coded element definitions: ' + Object.keys(all).length);
 
 for (const [f, marker, code] of NEAR) {
   const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0);

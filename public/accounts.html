@@ -423,7 +423,7 @@ function seatTabsPaint(active) {
   row.setAttribute('aria-label', tx('Books'));
   row.innerHTML = SEAT_TAB_IDS.map((id) => NAV.find((item) => item[0] === id))
     .filter(Boolean)
-    .map(([id, label]) => `<button data-cbsid="BKS001-B03" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
+    .map(([id, label]) => `<button data-cbsid="BKS001-B12" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
     .join('');
 }
 function chrome(view) {
