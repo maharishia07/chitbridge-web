@@ -325,6 +325,23 @@ function crmFuCell(p) {
     ); /* one line, as the due form is (the one face wraps it otherwise) */
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
+/** cold walk 29 Nov #5: the server's possible_duplicates (same tax id, or the same name bar case · suffix · note) as ONE quiet tag; a hint, never a block: the owner decides (merge is the record's, PATCH merged_into) */
+function crmTwinChip(p) {
+  var t = (p && p.possible_duplicates) || [];
+  if (!t.length) return '';
+  var who = t
+    .map(function (x) {
+      return (x.name || '') + (x.party_no ? ' ' + x.party_no : '');
+    })
+    .join(', ');
+  return (
+    '<span class="tag amber" data-testid="crm-twin" title="' +
+    esc(tx(t[0].why === 'tax_id' ? 'Same tax ID as' : 'Looks like the same party as') + ' ' + who) +
+    '">' +
+    esc(tx('Possible duplicate')) +
+    '</span>'
+  );
+}
 /** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns) */
 function crmPartyCell(p) {
   return (
@@ -334,6 +351,7 @@ function crmPartyCell(p) {
     esc(p.display_name) +
     '</span>' +
     (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
+    crmTwinChip(p) +
     '</span></span>'
   );
 }
