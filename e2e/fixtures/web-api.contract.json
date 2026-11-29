@@ -1289,13 +1289,12 @@
        "overdue": 1,
        "overdue_minor": 118000
       },
-      "balance_words": "they owe you ₹1,180",
+      "balance_words": "they owe you ₹1,180.00",
       "credit_limit_minor": null,
       "credit_limit_from": null,
       "over_limit": false,
       "last_remind": null,
       "payable": {
-       "total_minor": 59000,
        "buckets": {
         "not_due": 0,
         "d0_30": 0,
@@ -1303,6 +1302,13 @@
         "d61_90": 0,
         "d90_plus": 59000
        },
+       "buckets_msme": {
+        "0_30": 0,
+        "31_45": 0,
+        "46_60": 0,
+        "60_plus": 59000
+       },
+       "total_minor": 59000,
        "msme": true,
        "msme_risk": true,
        "msme_words": "Day 45 was 6 Oct 2026 — this bill is an expense only in the year you pay it (Income-tax s.43B(h)).",
@@ -1353,7 +1359,6 @@
          "due_date": "2026-10-06",
          "open_minor": 59000,
          "age_days": 216,
-         "bucket": "d90_plus",
          "overdue": true,
          "msme_day45": "2026-10-06",
          "msme_days_left": -186,
@@ -1389,16 +1394,11 @@
            "say": "Ask Kumar Traders for a GST credit note. You confirm it when it comes."
           }
          },
-         "note": null,
-         "bucket_msme": "60_plus"
+         "bucket": "d90_plus",
+         "bucket_msme": "60_plus",
+         "note": null
         }
-       ],
-       "buckets_msme": {
-        "0_30": 0,
-        "31_45": 0,
-        "46_60": 0,
-        "60_plus": 59000
-       }
+       ]
       },
       "interest_minor": null,
       "interest_state": "not_set",
@@ -1472,22 +1472,6 @@
         {
          "key": "not_due",
          "label": "Not due yet"
-        },
-        {
-         "key": "d0_30",
-         "label": "0–30 days late"
-        },
-        {
-         "key": "d31_60",
-         "label": "31–60 days late"
-        },
-        {
-         "key": "d61_90",
-         "label": "61–90 days late"
-        },
-        {
-         "key": "d90_plus",
-         "label": "Over 90 days late"
         }
        ]
       },
@@ -1499,18 +1483,6 @@
         {
          "key": "0_30",
          "label": "0–30 days"
-        },
-        {
-         "key": "31_45",
-         "label": "31–45 days"
-        },
-        {
-         "key": "46_60",
-         "label": "46–60 days"
-        },
-        {
-         "key": "60_plus",
-         "label": "Over 60 days"
         }
        ]
       }
@@ -1525,15 +1497,6 @@
      "worst": "d90_plus",
      "no_terms_minor": 0,
      "terms": "ok"
-    },
-    "tb_control": {
-     "customer": {
-      "code": "1300",
-      "list_minor": 118000,
-      "tb_minor": 118000,
-      "differs_minor": 0
-     },
-     "supplier": null
     }
    },
    "optional": [
@@ -1554,7 +1517,15 @@
     "parties[].payable.bills[].early.record.body.lines[].party",
     "parties[].payable.bills[].held_words",
     "parties[].payable.early.record.body.lines[].party",
-    "payables"
+    "payables",
+    "tb_control",
+    "tb_control.customer",
+    "tb_control.customer.code",
+    "tb_control.customer.differs_minor",
+    "tb_control.customer.list_minor",
+    "tb_control.customer.tb_minor",
+    "tb_control.supplier",
+    "tb_control.supplier.code"
    ],
    "also_optional": [
     "parties[].payable.bills[].disputed",
