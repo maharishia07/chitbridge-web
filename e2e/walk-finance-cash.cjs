@@ -95,8 +95,9 @@ W.run('finance-cash', async (w) => {
 
   await open();
   await w.step('C1', 'Finance -> Cash -> the shortfall sentence is on top, word for word the server\'s; the Cash nav is the current one', async () => {
-    const words = await txt('[data-testid="fc-words"]'), cur = await page.locator('[data-testid="fin-nav-cash"][aria-current="page"]').count();
-    return { ok: words === 'On ' + DMY(D3) + ' you will be ₹15,000 short — Sri Traders’ ₹90,000 is due that day.' && cur === 1, saw: '"' + words + '"; nav current ' + cur };
+    /* R8-19 (web #893): a shortfall is drawn with a leading warning mark (cap-finance-cash.js fcWhereHtml); the words after the mark are the server's, byte for byte */
+    const shown = await txt('[data-testid="fc-words"]'), mark = /^⚠ /.test(shown), words = shown.replace(/^⚠ /, ''), cur = await page.locator('[data-testid="fin-nav-cash"][aria-current="page"]').count();
+    return { ok: words === 'On ' + DMY(D3) + ' you will be ₹15,000 short — Sri Traders’ ₹90,000 is due that day.' && mark && cur === 1, saw: '"' + shown + '"; nav current ' + cur };
   });
   await w.step('C2', 'Cash -> the page asked for 7 days and only READ: nothing was written', async () => {
     return { ok: /days=7/.test(S.asked[0] || '') && S.writes.length === 0, saw: 'asked ' + (S.asked[0] || 'nothing') + '; writes ' + S.writes.length };
