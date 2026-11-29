@@ -168,6 +168,7 @@
   }
   /** the status chips: the list's own saved views, merged with the filters, each with its icon and its count (CMP036) */
   function viewsOf(cfg) {
+    STATUS.need = SHORT.need = cfg.readOnly ? 'Not yet explained' : 'Needs you'; /* P2-10 (set where the chips are built, so options() alone says it too): a seat that cannot act is never told "Needs you" - the line is open, the owner answers it */
     var kit = root.CBLabKit,
       keys = chipKeysOf(cfg.rows(), ['in', 'ready', 'need']); /* "Not on the statement" and "Signed off": a chip only where the page has such lines; every line sits in one chip */
     var chip = function (key, label, status) {
@@ -181,7 +182,6 @@
    *   cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: the row actions of the rail, and the rail's own state on the icon's cell)
    */
   function options(cfg) {
-    STATUS.need = SHORT.need = cfg.readOnly ? 'Not yet explained' : 'Needs you'; /* P2-10 (set where the chips are built, so options() alone says it too): a seat that cannot act is never told "Needs you" - the line is open, the owner answers it */
     var labKit = root.CBLabKit,
       extra = cfg.extra || {};
     var amountCell = function (outSide) {
