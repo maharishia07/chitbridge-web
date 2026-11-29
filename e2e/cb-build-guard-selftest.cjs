@@ -45,8 +45,8 @@ function mk() {
 }
 
 /** the guard's verdict in the scratch repo: exit code */
-function verdict(dir, ci) {
-  const env = Object.assign({}, process.env, { CB_BUILD_GUARD_ROOT: dir, CI: ci ? 'true' : '' });
+function verdict(dir, ci, mode) {
+  const env = Object.assign({}, process.env, { CB_BUILD_GUARD_ROOT: dir, CI: ci ? 'true' : '', CB_GENERATED: mode || 'strict' });
   const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: env });
   return { code: r.status, out: r.stdout + r.stderr };
 }
@@ -64,6 +64,12 @@ function pointMainAt(s, ref) { s.run(['update-ref', 'refs/remotes/origin/develop
   const s = mk(); pointMainAt(s, 'HEAD');
   s.put('public/app/cap-x.js', '// x changed\n'); s.commit('cap change', D('05'));
   expect('1. a fresh cap-*.js change with no bump', verdict(s.dir), true);
+}
+{ // 1b. CIFIX (29 Nov): the same fresh change is a WARNING in regen mode (a PR does not bump; develop stamps), red in strict mode (main, batch/*)
+  const s = mk(); pointMainAt(s, 'HEAD');
+  s.put('public/app/cap-x.js', '// x changed\n'); s.commit('cap change', D('05'));
+  expect('1b. regen mode: a cap-*.js change with no bump is a warning, not red', verdict(s.dir, false, 'regen'), false);
+  expect('1c. strict mode: the same change is red', verdict(s.dir, false, 'strict'), true);
 }
 { // 2. back-dated commit, main bumped after the branch was cut, merged after
   const s = mk();
@@ -104,5 +110,5 @@ function pointMainAt(s, ref) { s.run(['update-ref', 'refs/remotes/origin/develop
   expect('6. a cap-*.js change with a bump, app.html over 1 MB', verdict(s.dir), false);
 }
 
-console.log('\n  ' + (bad ? bad + ' case(s) wrong' : 'all 7 cases come out as stated'));
+console.log('\n  ' + (bad ? bad + ' case(s) wrong' : 'all 10 cases come out as stated'));
 process.exit(bad ? 1 : 0);
