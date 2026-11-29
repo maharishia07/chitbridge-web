@@ -322,9 +322,22 @@ function bankStoreSignedLine(signed) {
 function bankStoreUnmatchedWords(open) {
   return open ? ' · ' + bksE(txf('{n} lines still unmatched', { n: open })) : '';
 }
+/**
+ * RULEQ-4 (Athi 29 Nov 2026, supersedes RW2-02 "a month may be signed with a difference"): the words for a bank/books difference that blocks the sign-off, or '' when the month agrees. The api's own figure as carried
+ * (brs.difference_minor), never recomputed; the server refuses the same thing (409 BANK_SIGNOFF_DIFFERENCE).
+ */
+function bankStoreDifferenceWords() {
+  const worked = bankStoreState.view && bankStoreState.view.brs,
+    gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
+  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
+}
+/** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
+const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');
 /** the Sign off button's disabled attribute: why it cannot be pressed yet, or '' */
 function bankStoreSignDisabled(notReady, signed) {
   if (notReady) return ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"';
+  const gap = bankStoreDifferenceWords();
+  if (gap) return ' disabled aria-disabled="true" title="' + bksE(gap) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
@@ -342,7 +355,8 @@ function bankStoreSignButton() {
     bankStoreSignDisabled(notReady, signed) +
     ' onclick="bankStoreSignOff(this)">' +
     bksE(tx(signed ? (bankStoreSignedStale() ? 'Sign off again — the books changed since' : 'Sign off again') : 'Sign off this reconciliation')) +
-    '</button>'
+    '</button>' +
+    (bankStoreDifferenceWords() && !notReady ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
   );
 }
 /** the whole panel: the line, the signed list, the exceptions */
