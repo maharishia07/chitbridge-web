@@ -155,7 +155,7 @@ const CODES = [
   ['app/cap-network.js', 'BUS004-I40', 'input', 'oninput="netSetCert'],
   ['app/cap-network.js', 'BUS004-C47', 'span', 'onclick="netDelCert'],
   ['app/cap-network.js', 'BUS004-C48', 'div', 'onclick="netAddCert'],
-  ['app/cap-network.js', 'BUS004-I41', 'input', 'esc(val == null'],
+  ['app/cap-network.js', 'BUS004-I41', 'input', 'esc(value == null'],
   ['app/cap-network.js', 'BUS004-C49', 'div', 'onclick="netSetNetworkVisibility'],
   ['app/cap-network.js', 'BUS004-B09', 'button', 'disabled title="Not available'],
   ['app/cap-network.js', 'BUS004-B10', 'button', 'onclick="netSetExposure'],
