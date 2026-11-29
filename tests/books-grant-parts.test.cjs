@@ -150,10 +150,10 @@ t('a supplier\'s balance is what is owed (no minus); an empty aged bucket is bla
   assert.strictEqual(kit.figure({ age_d0_30: '0' }, ['age_d0_30', '1–30', kit.MONEY]), '');
   assert.strictEqual(kit.figure({}, ['age_d0_30', '1–30', kit.MONEY]), '—');
 });
-t('the risk cell is a labelled image, never colour alone; no risk is a dash (contrast)', () => {
+t('the risk cell is a labelled button (P2-9: pressing it says which rules), never colour alone; no risk is a dash (contrast)', () => {
   state({});
   const cell = kit.figure({ risk_list: ['a weekend', 'a round sum'] }, ['risk', 'Risk', 'risk']);
-  assert.ok(/role="img"/.test(cell) && /aria-label="/.test(cell) && />2</.test(cell));
+  assert.ok(/<button/.test(cell) && /aria-label="/.test(cell) && />2</.test(cell));
   assert.strictEqual(kit.figure({ risk_list: [] }, ['risk', 'Risk', 'risk']), '—');
 });
 t('every word goes through the string layer T(: the marking tx shows on the notes', () => {
