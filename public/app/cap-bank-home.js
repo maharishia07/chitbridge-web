@@ -82,21 +82,26 @@ function bkhCanStep(step) {
 /** a sign-off covers every month from its period_from to its period_to (a year signed in one go is twelve months signed, not one); a record with no period_from covers its own end month only */
 const bkhCovers = (item, month) => String(item.period_from || item.period_to || '').slice(0, 7) <= month && month <= String(item.period_to || '').slice(0, 7);
 const bkhSignedIn = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
+/** ⭐ THE ONE ORDER OF SIGN-OFFS, the api's (lib/bank-rec-log LATEST_SQL: the one signed to the LATEST PERIOD END, a later re-sign of the same end winning: period_to DESC, seq DESC; never the last one MADE).
+ *  Cold walk 29 Nov, finding 1: the month cells sorted by when a sign-off was made, so October read a later Oct-only sign-off (A$75, before the rule) over the Oct–28 Nov statement that ties the
+ *  bank to the books, and the grid said "Oct: A$75.00 unexplained" while the api, Home and the practice list said nothing is unexplained. A later statement that ties clears the earlier difference. */
+const bkhSignOffOrder = (a, b) => String(b.period_to || '').localeCompare(String(a.period_to || '')) || Number(b.seq) - Number(a.seq);
+/** the sign-off that answers for a month: of those covering it, the first in THE ONE ORDER; null when none covers it */
+const bkhNewestCovering = (account, month) => (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort(bkhSignOffOrder)[0] || null;
 /** RW2-02 (SUPERSEDED for new sign-offs by RULEQ-4, 29 Nov: the api now refuses a sign-off with a difference; this reads the OLD records already stored with one): a month signed off WITH a difference still counts as signed (the rw1fin decision) but never reads clean: the newest sign-off covering the month, when it carries an unexplained remainder, { minor, currency }; else null. The api's difference_minor as carried, never recomputed. */
 function bkhUnexplainedIn(account, month) {
-  const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-  const newest = covering[0];
+  const newest = bkhNewestCovering(account, month);
   return newest && Number(newest.difference_minor || 0) !== 0 ? { minor: Math.abs(Number(newest.difference_minor)), currency: newest.currency, legacy: newest.legacy_difference_minor != null, legacy_minor: newest.legacy_difference_minor } : null;
 }
 /** R7-09: the newest sign-off covering the month was overtaken (an entry dated in it was made after it was signed: the api's `overtaken`), so its figures are as they were, not as they are */
 function bkhOvertakenIn(account, month) {
-  const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-  return !!(covering[0] && covering[0].overtaken);
+  const newest = bkhNewestCovering(account, month);
+  return !!(newest && newest.overtaken);
 }
 /** a sign-off stored with a difference (made before rule 4, 29 Nov 2026), the api carries the fact (`legacy_difference_minor`), this says it in the shop's money format, never hidden: "Signed with a difference of A$75.00 (before the rule)" */
 const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(un.legacy_minor, un.currency) });
 /** the newest LIVE sign-off of an account (latest period end, then the latest made): the only one the api lets be re-opened (409 BANK_SIGNOFF_NOT_LATEST otherwise) */
-const bkhNewestSignOff = (account) => (BANK_HOME.signed[account.account_id] || []).slice().sort((a, b) => String(b.period_to || '').localeCompare(String(a.period_to || '')) || Number(b.seq) - Number(a.seq))[0] || null;
+const bkhNewestSignOff = (account) => (BANK_HOME.signed[account.account_id] || []).slice().sort(bkhSignOffOrder)[0] || null;
 /** who is offered Re-open: the owner and the shop's own accountant or bookkeeper (the api's bankWriter, which stays the authority); never the auditor, never an adviser firm (that door is out) */
 const bkhMayReopen = () => bankHomeMayAdd() && !(typeof bkbActing === 'function' && bkbActing());
 /** the Re-open press on the month the newest sign-off ends in (BKS014-B66); '' for everyone else */
