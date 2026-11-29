@@ -253,7 +253,7 @@ const bankStoreSignedNow = () => {
   if (!view) return null;
   const hash = view.file && view.file.hash;
   /* R6-12: a sign-off holds the page's month when it is of the file shown, ends the same day, or spans the whole of it (a statement to 25 Sept inside a month signed to 30 Sept is signed) */
-  return bankStoreState.statements.filter((item) => item.period_to && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from)))[0] || null;
+  return bankStoreState.statements.filter((item) => item.period_to && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from))).sort(bkhSignOffOrder)[0] || null; /* BANK HARD (29 Nov): the api's ONE order of sign-offs (cap-bank-home.js bkhSignOffOrder), never the list's own seq-DESC order: an old Oct-only sign-off made later must not beat the Oct-Nov 28 statement that ties */
 };
 /** R6-12: the SERVER's word that the books moved since this sign-off (signed_as_at line: stale, from the api re-reading the books at the period end); false when the page holds no such line. Never a web guess */
 function bankStoreSignedStale() {
