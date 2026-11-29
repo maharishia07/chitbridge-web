@@ -12,6 +12,7 @@
  */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const bank = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
+const brs = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'); // the BRS csv/print/list moved here verbatim (offset1)
 const engine = fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'bank-brs.js'), 'utf8');
 const lift = (from, to) => { const a = bank.indexOf(from), b = bank.indexOf(to, a); assert(a >= 0 && b > a, from); return bank.slice(a, b); };
 const sandbox = {};
@@ -34,6 +35,6 @@ ok('every engine row that names cheques is re-worded; the lists use the same wor
 
 const painters = bank.slice(bank.indexOf('function bkbBrsRows'), bank.indexOf('function bkbBrsRows') + 600) + bank.slice(bank.indexOf('function bankBrsPaint'), bank.indexOf('function bankBrsPaint') + 1800);
 assert.ok(/bkbBrsWord\(line\.label\)/.test(painters) && /bkbBrsList\(BKB_ISSUED/.test(painters) && /bkbBrsList\(BKB_DEPOSITED/.test(painters), 'the rows and the lists read the one set of words');
-assert.ok(/tx\(bkbBrsWord\(x\.label\)\)/.test(bank), 'the CSV reads the one set of words');
+assert.ok(/tx\(bkbBrsWord\(x\.label\)\)/.test(bank + brs), 'the CSV reads the one set of words');
 ok('rows, lists and CSV read the one set of words');
 console.log('\n  ' + ran + ' passed · ' + ran + ' checks');

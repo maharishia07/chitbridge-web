@@ -93,10 +93,10 @@ async function cbcatCounts() {
     }
     /* ⚠️ an older server: count what we can reach and SAY that it is a page, not the shop */
     if (!UI.prods || !UI.prods.length) {
-      var l = await api('prodList');
-      UI.prods = l || UI.prods || [];
+      var listReply = await api('prodList');
+      UI.prods = listReply || UI.prods || [];
     }
-    var n = {},
+    var byParent = {},
       none = 0;
     (UI.prods || []).forEach(function (item) {
       var ids = catgIdsOf((item && (item.item_data || item)) || {});
@@ -105,10 +105,10 @@ async function cbcatCounts() {
         return;
       }
       ids.forEach(function (id) {
-        n[id] = (n[id] || 0) + 1;
+        byParent[id] = (byParent[id] || 0) + 1;
       });
     });
-    CBCAT_UI.counts = { by: n, none: none, total: (UI.prods || []).length, partial: true };
+    CBCAT_UI.counts = { by: byParent, none: none, total: (UI.prods || []).length, partial: true };
   } catch (e) {
     CBCAT_UI.counts = null;
   }
@@ -151,20 +151,20 @@ async function cbcatCounts() {
 var CBCAT_SORTS = {
   az: {
     label: 'Name A–Z',
-    cmp: function (a, b) {
-      return a.name.localeCompare(b.name);
+    cmp: function (first, second) {
+      return first.name.localeCompare(second.name);
     }
   },
   za: {
     label: 'Name Z–A',
-    cmp: function (a, b) {
-      return b.name.localeCompare(a.name);
+    cmp: function (first, second) {
+      return second.name.localeCompare(first.name);
     }
   },
   most: {
     label: 'Most products',
-    cmp: function (a, b) {
-      return cbcatCount(b.id) - cbcatCount(a.id);
+    cmp: function (first, second) {
+      return cbcatCount(second.id) - cbcatCount(first.id);
     }
   }
 };
@@ -176,9 +176,9 @@ function cbcatSortKey() {
 }
 function cbcatCmp() {
   var inner = CBCAT_SORTS[cbcatSortKey()].cmp;
-  return function (a, b) {
-    if ((a.status === 'retired') !== (b.status === 'retired')) return a.status === 'retired' ? 1 : -1;
-    return inner(a, b);
+  return function (first, second) {
+    if ((first.status === 'retired') !== (second.status === 'retired')) return first.status === 'retired' ? 1 : -1;
+    return inner(first, second);
   };
 }
 function cbcatSortSelect() {
@@ -197,8 +197,8 @@ function cbcatSortSelect() {
 }
 /* ⚠️ cbcatOrder REWRITES CBCAT_UI.list and every row's depth, so the reveal count must go back to the top —
    50 rows of a newly ordered tree are 50 different rows. */
-function cbcatSetSort(v) {
-  CBCAT_UI.sort = v;
+function cbcatSetSort(value) {
+  CBCAT_UI.sort = value;
   cbcatOrder();
   try {
     if (LAZY) delete LAZY.cbcat;
@@ -224,10 +224,10 @@ function cbcatOrder() {
       (byParent._root = byParent._root || []).push(item);
     }
   });
-  var cmp = cbcatCmp();
+  var comparer = cbcatCmp();
   var out = [];
   (function walk(key, depth) {
-    (byParent[key] || []).sort(cmp).forEach(function (item) {
+    (byParent[key] || []).sort(comparer).forEach(function (item) {
       if (seen[item.id]) return;
       seen[item.id] = 1;
       item.depth = depth;
@@ -251,10 +251,10 @@ function cbcatWouldCycle(id, parentId) {
     by[item.id] = item;
   });
   var hops = 0,
-    p = parentId;
-  while (p && hops++ < 64) {
-    if (p === id) return true;
-    p = by[p] ? by[p].parent : null;
+    parentKey = parentId;
+  while (parentKey && hops++ < 64) {
+    if (parentKey === id) return true;
+    parentKey = by[parentKey] ? by[parentKey].parent : null;
   }
   return false;
 }
@@ -272,9 +272,9 @@ function cbcatParentOptions(id) {
 
 /* ── write ───────────────────────────────────────────────────────────────────────────────────────────────────── */
 async function cbcatSave() {
-  var f = CBCAT_UI.form;
-  if (!f) return;
-  var name = (f.name || '').trim();
+  var form = CBCAT_UI.form;
+  if (!form) return;
+  var name = (form.name || '').trim();
   var err = document.getElementById('cbcat_err');
   if (name.length < 2) {
     if (err) err.textContent = 'Give it a name of at least 2 characters.';
@@ -293,21 +293,21 @@ async function cbcatSave() {
    * exactly what the server would refuse, instead of offering something that fails on save.
    */
   var clash = (CBCAT_UI.list || []).filter(function (item) {
-    return item.id !== f.id && item.status !== 'retired' && item.name.toLowerCase() === name.toLowerCase();
+    return item.id !== form.id && item.status !== 'retired' && item.name.toLowerCase() === name.toLowerCase();
   })[0];
   if (clash) {
     if (err) err.textContent = 'You already have a live category called “' + clash.name + '”.';
     return;
   }
   try {
-    if (f.id) {
+    if (form.id) {
       /* ⚠️⚠️ EVERY RULE KEY IS RE-SENT, ALWAYS. PUT /definitions/:id replaces `rules` wholesale (it writes a new
          version row from exactly what it is given), so sending `{parent}` alone would silently DROP the default
          slab the moment anyone renamed a category — data loss with no error and nothing on screen to show it. */
-      await api('defSave', { params: { id: f.id }, body: { name: name, note: f.note || '', rules: cbcatRules(f) } });
+      await api('defSave', { params: { id: form.id }, body: { name: name, note: form.note || '', rules: cbcatRules(form) } });
       toast('Renamed — every product that cites it follows.');
     } else {
-      var reply = await api('defAdd', { body: { kind: 'category', sub_kind: null, name: name, note: f.note || '', rules: cbcatRules(f) } });
+      var reply = await api('defAdd', { body: { kind: 'category', sub_kind: null, name: name, note: form.note || '', rules: cbcatRules(form) } });
       var id = reply && (reply.definition_id || (reply.definition && reply.definition.definition_id));
       /* Live immediately: a draft category cannot be attached to anything, so it would be a shelf you cannot use. */
       if (id) await api('defSave', { params: { id: id }, body: { status: 'live' } });
@@ -323,19 +323,19 @@ async function cbcatSave() {
   }
 }
 function cbcatRetire(id) {
-  var c = (CBCAT_UI.list || []).filter(function (x) {
+  var matches = (CBCAT_UI.list || []).filter(function (x) {
     return x.id === id;
   })[0];
-  if (!c) return;
-  var n = (CBCAT_UI.counts && CBCAT_UI.counts.by[id]) || 0;
+  if (!matches) return;
+  var count = (CBCAT_UI.counts && CBCAT_UI.counts.by[id]) || 0;
   confirmAsk(
-    'Retire “' + esc(c.name) + '”?',
+    'Retire “' + esc(matches.name) + '”?',
     'It leaves the shelf and cannot be attached to anything new.' +
-      (n
+      (count
         ? '<div style="margin-top:7px"><b>' +
-          n +
+          count +
           ' product' +
-          (n === 1 ? '' : 's') +
+          (count === 1 ? '' : 's') +
           '</b> currently cite it. ' +
           'They keep the citation and will say the category is no longer live — nothing is unlinked and nothing ' +
           'is deleted.</div>'
@@ -390,13 +390,13 @@ function cbcatSeedAsk() {
   }
   var opts = Object.keys(CB_STARTER_CATEGORIES)
     .map(function (item) {
-      var s = CB_STARTER_CATEGORIES[item];
+      var starterDef = CB_STARTER_CATEGORIES[item];
       return (
         '<div class="bulkrow"><span class="bn">' +
-        esc(s.title) +
+        esc(starterDef.title) +
         '</span>' +
         '<span class="bh">' +
-        s.nodes.length +
+        starterDef.nodes.length +
         ' categories</span>' +
         /* ⭐ "See these" — Athi, 2026-09-02: *"there is no way of knowing what they are."* The button used to add
          all 26 sight unseen; it now opens the list, which is where the choosing happens. Same testid, because
@@ -455,13 +455,13 @@ function cbcatSeedAsk() {
 var CBCAT_SEED = { v: null, sel: null };
 
 /** Children of a node, and their children — used by both cascade directions. */
-function cbcatSeedKids(nodes, gid) {
+function cbcatSeedKids(nodes, groupId) {
   var out = [],
-    list = [gid];
+    list = [groupId];
   while (list.length) {
-    var g = list.shift();
+    var group = list.shift();
     nodes.forEach(function (item) {
-      if (item.parent === g) {
+      if (item.parent === group) {
         out.push(item.gid);
         list.push(item.gid);
       }
@@ -470,20 +470,20 @@ function cbcatSeedKids(nodes, gid) {
   return out;
 }
 
-function cbcatSeedPick(v) {
-  var set = CB_STARTER_CATEGORIES[v];
+function cbcatSeedPick(value) {
+  var set = CB_STARTER_CATEGORIES[value];
   if (!set) return;
-  CBCAT_SEED = { v: v, sel: {} };
+  CBCAT_SEED = { v: value, sel: {} };
   set.nodes.forEach(function (item) {
     CBCAT_SEED.sel[item.gid] = 1;
   }); // everything, as "Add these" always did
 
   var rows = set.nodes
     .map(function (item) {
-      var kid = !!item.parent;
+      var isChild = !!item.parent;
       return (
         '<label class="bulkrow" style="cursor:pointer' +
-        (kid ? ';padding-inline-start:30px' : '') +
+        (isChild ? ';padding-inline-start:30px' : '') +
         '">' +
         '<input data-cbsid="CTG002-I01" type="checkbox" checked data-seedgid="' +
         esc(item.gid) +
@@ -495,7 +495,7 @@ function cbcatSeedPick(v) {
         escJs(item.gid) +
         '\', this.checked)">' +
         '<span class="bn" style="font-weight:' +
-        (kid ? '400' : '700') +
+        (isChild ? '400' : '700') +
         '">' +
         esc(item.name) +
         '</span>' +
@@ -582,13 +582,13 @@ function cbcatSeedPick(v) {
 /** The counter and the primary's label — the only two things a tick changes. */
 function cbcatSeedCount() {
   var set = CB_STARTER_CATEGORIES[CBCAT_SEED.v] || { nodes: [] };
-  var n = Object.keys(CBCAT_SEED.sel || {}).length,
-    tot = set.nodes.length;
+  var count = Object.keys(CBCAT_SEED.sel || {}).length,
+    total = set.nodes.length;
   var el = document.getElementById('cbcat_seed_n');
-  if (el) el.textContent = txf('{n} of {tot} selected', { n: n, tot: tot });
+  if (el) el.textContent = txf('{n} of {tot} selected', { n: count, tot: total });
   var node = document.getElementById('cbcat_seed_go');
   if (node) {
-    node.textContent = n ? txn('Add {count} category', 'Add {count} categories', n) : tx('Add your own only');
+    node.textContent = count ? txn('Add {count} category', 'Add {count} categories', count) : tx('Add your own only');
     node.disabled = false;
   }
 }
@@ -597,13 +597,13 @@ function cbcatSeedCount() {
  * ⚠️ THE DOM IS UPDATED DIRECTLY, NOT BY REPAINTING THE LIST. Re-rendering would throw away whatever has been
  * typed into "add your own" and drop the reader back at the top of a 26-row list mid-decision.
  */
-function cbcatSeedTick(gid, on) {
+function cbcatSeedTick(groupId, on) {
   var set = CB_STARTER_CATEGORIES[CBCAT_SEED.v];
   if (!set) return;
-  var touch = [gid].concat(
+  var touch = [groupId].concat(
     on
-      ? cbcatSeedAncestors(set.nodes, gid) // a child needs its parent
-      : cbcatSeedKids(set.nodes, gid)
+      ? cbcatSeedAncestors(set.nodes, groupId) // a child needs its parent
+      : cbcatSeedKids(set.nodes, groupId)
   ); // a parent's children cannot outlive it
   touch.forEach(function (item) {
     if (on) CBCAT_SEED.sel[item] = 1;
@@ -614,16 +614,16 @@ function cbcatSeedTick(gid, on) {
   cbcatSeedCount();
 }
 
-function cbcatSeedAncestors(nodes, gid) {
+function cbcatSeedAncestors(nodes, groupId) {
   var out = [],
     by = {};
   nodes.forEach(function (item) {
     by[item.gid] = item;
   });
-  var cur = by[gid];
-  while (cur && cur.parent) {
-    out.push(cur.parent);
-    cur = by[cur.parent];
+  var current = by[groupId];
+  while (current && current.parent) {
+    out.push(current.parent);
+    current = by[current.parent];
   }
   return out;
 }
@@ -643,18 +643,18 @@ function cbcatSeedAll(on) {
 
 function cbcatSeedGo() {
   var el = document.getElementById('cbcat_seed_own');
-  var own = (el ? el.value : '')
+  var ownText = (el ? el.value : '')
     .split(/[\n,]/)
     .map(function (item) {
       return item.trim();
     })
     .filter(Boolean);
-  var sel = Object.assign({}, CBCAT_SEED.sel || {});
-  if (!Object.keys(sel).length && !own.length) {
+  var selection = Object.assign({}, CBCAT_SEED.sel || {});
+  if (!Object.keys(selection).length && !ownText.length) {
     toast(tx('Nothing selected.'), true);
     return;
   }
-  cbcatSeedRun(CBCAT_SEED.v, sel, own);
+  cbcatSeedRun(CBCAT_SEED.v, selection, ownText);
 }
 
 /**
@@ -662,7 +662,7 @@ function cbcatSeedGo() {
  *              caller that has not learned about the picker still works exactly as it did.
  * @param own   names the reader typed, created at the top level with no standard code.
  */
-async function cbcatSeedRun(vertical, only, own) {
+async function cbcatSeedRun(vertical, only, ownText) {
   var set = CB_STARTER_CATEGORIES[vertical];
   if (!set) return;
   closeModal();
@@ -672,7 +672,7 @@ async function cbcatSeedRun(vertical, only, own) {
         return !!only[item.gid];
       })
     : set.nodes.slice();
-  var ownNames = (own || []).slice();
+  var ownNames = (ownText || []).slice();
   showBusy(txn('Adding {count} category…', 'Adding {count} categories…', picked.length + ownNames.length));
   var made = {},
     added = 0,
@@ -688,23 +688,23 @@ async function cbcatSeedRun(vertical, only, own) {
       return (first.parent ? 1 : 0) - (second.parent ? 1 : 0);
     });
     for (var index = 0; index < ordered.length; index++) {
-      var n = ordered[index];
-      if (have[n.name.toLowerCase()]) {
-        made[n.gid] = have[n.name.toLowerCase()];
+      var orderedNode = ordered[index];
+      if (have[orderedNode.name.toLowerCase()]) {
+        made[orderedNode.gid] = have[orderedNode.name.toLowerCase()];
         skipped++;
         continue;
       }
-      var parentId = n.parent ? made[n.parent] || null : null;
+      var parentId = orderedNode.parent ? made[orderedNode.parent] || null : null;
       try {
         var reply = await api('defAdd', {
           body: {
             kind: 'category',
             sub_kind: null,
-            name: n.name,
+            name: orderedNode.name,
             note: '',
             /* ⚠️ `gpc` keeps the taxonomy id beside the parent, so a category can later carry its standard code
              instead of being re-matched by name. Costs nothing now and is the hook backlog 22 step 4 needs. */
-            rules: { parent: parentId, gpc: n.gid }
+            rules: { parent: parentId, gpc: orderedNode.gid }
           }
         });
         var id = reply && (reply.definition_id || (reply.definition && reply.definition.definition_id));
@@ -713,8 +713,8 @@ async function cbcatSeedRun(vertical, only, own) {
           continue;
         }
         await api('defSave', { params: { id: id }, body: { status: 'live' } });
-        made[n.gid] = id;
-        have[n.name.toLowerCase()] = id;
+        made[orderedNode.gid] = id;
+        have[orderedNode.name.toLowerCase()] = id;
         added++;
       } catch (e) {
         failed++;
@@ -735,14 +735,14 @@ async function cbcatSeedRun(vertical, only, own) {
         continue;
       }
       try {
-        var ro = await api('defAdd', { body: { kind: 'category', sub_kind: null, name: text, note: '', rules: { parent: null } } });
-        var oid = ro && (ro.definition_id || (ro.definition && ro.definition.definition_id));
-        if (!oid) {
+        var addReply = await api('defAdd', { body: { kind: 'category', sub_kind: null, name: text, note: '', rules: { parent: null } } });
+        var definitionId = addReply && (addReply.definition_id || (addReply.definition && addReply.definition.definition_id));
+        if (!definitionId) {
           failed++;
           continue;
         }
-        await api('defSave', { params: { id: oid }, body: { status: 'live' } });
-        have[text.toLowerCase()] = oid;
+        await api('defSave', { params: { id: definitionId }, body: { status: 'live' } });
+        have[text.toLowerCase()] = definitionId;
         added++;
       } catch (e) {
         failed++;
@@ -774,8 +774,8 @@ function cbcatSelect(id) {
   cbcatPaint();
 }
 /** The whole `rules` object a category writes. ⚠️ ONE builder, both call sites — see the note in cbcatSave. */
-function cbcatRules(f) {
-  return { parent: f.parent || null, default_slab: f.default_slab || null };
+function cbcatRules(form) {
+  return { parent: form.parent || null, default_slab: form.default_slab || null };
 }
 function cbcatNew() {
   CBCAT_UI.mode = 'edit';
@@ -789,12 +789,12 @@ function cbcatNew() {
   cbcatPaint();
 }
 function cbcatEdit(id) {
-  var c = (CBCAT_UI.list || []).filter(function (x) {
+  var matches = (CBCAT_UI.list || []).filter(function (x) {
     return x.id === id;
   })[0];
-  if (!c) return;
+  if (!matches) return;
   CBCAT_UI.mode = 'edit';
-  CBCAT_UI.form = { id: c.id, name: c.name, note: c.note, parent: c.parent || null, default_slab: c.default_slab || null };
+  CBCAT_UI.form = { id: matches.id, name: matches.name, note: matches.note, parent: matches.parent || null, default_slab: matches.default_slab || null };
   cbcatPaint();
 }
 function cbcatCancel() {
@@ -802,11 +802,11 @@ function cbcatCancel() {
   CBCAT_UI.form = null;
   cbcatPaint();
 }
-function cbcatField(k, v) {
-  if (CBCAT_UI.form) CBCAT_UI.form[k] = v;
+function cbcatField(k, value) {
+  if (CBCAT_UI.form) CBCAT_UI.form[k] = value;
 }
-function cbcatSearch(v) {
-  CBCAT_UI.q = v;
+function cbcatSearch(value) {
+  CBCAT_UI.q = value;
   cbcatPaintList();
 }
 function cbcatBack() {
@@ -817,13 +817,13 @@ function cbcatBack() {
 
 /* ── render ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 function cbcatVisible() {
-  var q = (CBCAT_UI.q || '').trim().toLowerCase();
-  var a = CBCAT_UI.list || [];
-  return q
-    ? a.filter(function (item) {
-        return (item.name + ' ' + item.note).toLowerCase().indexOf(q) >= 0;
+  var query = (CBCAT_UI.q || '').trim().toLowerCase();
+  var categoryList = CBCAT_UI.list || [];
+  return query
+    ? categoryList.filter(function (item) {
+        return (item.name + ' ' + item.note).toLowerCase().indexOf(query) >= 0;
       })
-    : a;
+    : categoryList;
 }
 function cbcatRowsHTML() {
   if (CBCAT_UI.busy && !CBCAT_UI.list) return '<div class="loadwrap"><span class="spin"></span> loading…</div>';
@@ -840,38 +840,38 @@ function cbcatRowsHTML() {
         });
   }
   /* ⭐ lazyWrap draws 50 and reveals the rest — a shop with a deep scheme can carry hundreds of shelves. */
-  return lazyWrap('cbcat', rows, function (c) {
-    var n = (CBCAT_UI.counts && CBCAT_UI.counts.by[c.id]) || 0;
-    var ret = c.status === 'retired';
+  return lazyWrap('cbcat', rows, function (category) {
+    var count = (CBCAT_UI.counts && CBCAT_UI.counts.by[category.id]) || 0;
+    var retired = category.status === 'retired';
     return (
       '<div data-cbsid="CTG002-C01" class="row' +
-      (c.id === CBCAT_UI.sel ? ' sel' : '') +
+      (category.id === CBCAT_UI.sel ? ' sel' : '') +
       '" data-testid="catg-row-' +
-      esc(c.id) +
+      esc(category.id) +
       '"' +
       ' onclick="cbcatSelect(\'' +
-      escJs(c.id) +
+      escJs(category.id) +
       '\')"' +
-      (ret ? ' style="opacity:.72"' : '') +
+      (retired ? ' style="opacity:.72"' : '') +
       '>' +
       '<div style="flex:1;min-width:0;padding-inline-start:' +
-      (c.depth || 0) * 16 +
+      (category.depth || 0) * 16 +
       'px">' +
       '<div style="display:flex;align-items:center;gap:7px">' +
       '<b style="font-size:var(--fs-3)' +
-      (ret ? ';text-decoration:line-through' : '') +
+      (retired ? ';text-decoration:line-through' : '') +
       '">' +
-      esc(c.name) +
+      esc(category.name) +
       '</b>' +
-      (ret ? '<span class="cbcat-badge ret">retired</span>' : '') +
+      (retired ? '<span class="cbcat-badge ret">retired</span>' : '') +
       '</div>' +
-      (c.note ? '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:1px">' + esc(c.note) + '</div>' : '') +
-      cbcatOfferLinesHTML(c.id) +
+      (category.note ? '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:1px">' + esc(category.note) + '</div>' : '') +
+      cbcatOfferLinesHTML(category.id) +
       '</div>' +
       /* The count is the reason to look at this list at all — which shelves are actually carrying anything. */
-      cbcatTaxChipHTML(c.id) +
+      cbcatTaxChipHTML(category.id) +
       '<span class="cbcat-n" title="products in this category">' +
-      n +
+      count +
       '</span>' +
       '</div>'
     );
@@ -879,8 +879,8 @@ function cbcatRowsHTML() {
 }
 function cbcatDetailHTML() {
   if (CBCAT_UI.mode === 'edit') {
-    var f = CBCAT_UI.form || { name: '', note: '' };
-    var editing = !!f.id;
+    var form = CBCAT_UI.form || { name: '', note: '' };
+    var editing = !!form.id;
     return (
       '<div class="dh"><button data-cbsid="CTG002-B07" class="dback" onclick="cbcatBack()">‹ Categories</button>' +
       /* ⭐ "EDIT", NOT "RENAME". Athi, 2026-09-03: *"You are bringing category organization (sits under) under
@@ -894,8 +894,8 @@ function cbcatDetailHTML() {
       (editing ? tx('name · parent · note — products follow') : tx('goes on the shelf live')) +
       '</div></div>' +
       '<div class="db" tabindex="0" role="region" aria-label="' + esc(tx('Category details')) + '">' +
-      (editing ? cbcatEditTabsHTML(f.id) : '') +
-      (editing && (CBCAT_UI.etab || 'category') === 'products' ? cbcatProductTicksHTML(f.id) : '') +
+      (editing ? cbcatEditTabsHTML(form.id) : '') +
+      (editing && (CBCAT_UI.etab || 'category') === 'products' ? cbcatProductTicksHTML(form.id) : '') +
       '<div data-testid="catg-eform"' +
       (editing && (CBCAT_UI.etab || 'category') === 'products' ? ' hidden' : '') +
       '>' +
@@ -915,34 +915,34 @@ function cbcatDetailHTML() {
       tx('Name') +
       '</label>' +
       '<input data-cbsid="CTG002-I03" class="inp" id="cbcat_name" data-testid="catg-name" value="' +
-      esc(f.name || '') +
+      esc(form.name || '') +
       '"' +
       ' placeholder="Grains" oninput="cbcatField(\'name\',this.value)">' +
       '<label class="fl">' +
       tx('Parent category') +
       '</label>' +
-      cbcatParentPickHTML(f) +
+      cbcatParentPickHTML(form) +
       (editing
         ? '<div style="font-size:var(--fs-1);color:var(--grey);margin:-4px 0 8px">' +
           txf('Changing the parent MOVES this category — {n} product(s) travel with it, and every product under it inherits the new branch.', {
-            n: String((CBCAT_UI.counts && CBCAT_UI.counts.by && CBCAT_UI.counts.by[f.id]) || 0)
+            n: String((CBCAT_UI.counts && CBCAT_UI.counts.by && CBCAT_UI.counts.by[form.id]) || 0)
           }) +
           '</div>'
         : '') +
       '<label class="fl">' +
       tx('Default tax slab') +
       '</label>' +
-      cbcatSlabPickHTML(f) +
+      cbcatSlabPickHTML(form) +
       /* ⭐ THE OFFERS SIT BESIDE THE SLAB ON THE EDIT FORM TOO — Athi, 2026-09-05: "the right side shows the tax but not
          the offer attached?" A tick saves to the OFFER straight away (its targets), not with this form's Save. */
-      (editing ? cbcatOfferTicksHTML(f.id) : '') +
+      (editing ? cbcatOfferTicksHTML(form.id) : '') +
       '</div>' +
       (false ? '' : '') +
       '<label class="fl">' +
       tx('Note') +
       '</label>' +
       '<input data-cbsid="CTG002-I04" class="inp" value="' +
-      esc(f.note || '') +
+      esc(form.note || '') +
       '" placeholder="optional — what belongs here"' +
       ' oninput="cbcatField(\'note\',this.value)">' +
       '<div class="err" id="cbcat_err" style="margin-top:8px"></div>' +
@@ -955,10 +955,10 @@ function cbcatDetailHTML() {
     );
   }
 
-  var c = (CBCAT_UI.list || []).filter(function (x) {
+  var matches = (CBCAT_UI.list || []).filter(function (x) {
     return x.id === CBCAT_UI.sel;
   })[0];
-  if (!c) {
+  if (!matches) {
     /* ⚠️ THE SCHEMES SHOW HERE TOO. They describe classification in general, not one category — so hanging them
        only off a selected row meant they were invisible on the screen someone lands on. */
     /* ⭐ 'Or make a new one' was prose pointing at a button elsewhere. It is the button now. */
@@ -972,41 +972,41 @@ function cbcatDetailHTML() {
       '</div>'
     );
   }
-  var n = (CBCAT_UI.counts && CBCAT_UI.counts.by[c.id]) || 0;
-  var ret = c.status === 'retired';
+  var count = (CBCAT_UI.counts && CBCAT_UI.counts.by[matches.id]) || 0;
+  var retired = matches.status === 'retired';
   var mine = (UI.prods || []).filter(function (item) {
-    return catgIdsOf((item && (item.item_data || item)) || {}).indexOf(c.id) >= 0;
+    return catgIdsOf((item && (item.item_data || item)) || {}).indexOf(matches.id) >= 0;
   });
   return (
     '<div class="dh"><button data-cbsid="CTG002-B10" class="dback" onclick="cbcatBack()">‹ Categories</button>' +
     '<div class="dt">' +
-    esc(c.name) +
-    (ret ? ' <span class="cbcat-badge ret">retired</span>' : '') +
+    esc(matches.name) +
+    (retired ? ' <span class="cbcat-badge ret">retired</span>' : '') +
     '</div>' +
     '<div class="ds">' +
-    (c.note ? esc(c.note) : n + ' product' + (n === 1 ? '' : 's')) +
+    (matches.note ? esc(matches.note) : count + ' product' + (count === 1 ? '' : 's')) +
     '</div></div>' +
     '<div class="db" tabindex="0" role="region" aria-label="' + esc(tx('Category details')) + '">' +
-    (ret
+    (retired
       ? '<div class="cbcat-note warn">This category is <b>retired</b>. It cannot be attached to anything new. ' +
         'Products that already cite it keep the citation.</div>'
       : '') +
     (function () {
-      var t = cbcatTaxOf(c.id);
+      var taxInfo = cbcatTaxOf(matches.id);
       return (
         '<div class="sec">' +
         tx('Applied here') +
         '</div>' +
         '<div class="cbcat-stat" data-testid="catg-tax-applied"><span class="v">' +
-        (t === null ? '…' : t ? (t.dead ? '⚠️' : t.rate === null || t.rate === undefined ? '?' : t.rate + '%') : '—') +
+        (taxInfo === null ? '…' : taxInfo ? (taxInfo.dead ? '⚠️' : taxInfo.rate === null || taxInfo.rate === undefined ? '?' : taxInfo.rate + '%') : '—') +
         '</span>' +
         '<span class="k">' +
-        (t === null
+        (taxInfo === null
           ? tx('reading the slabs…')
-          : t
-            ? t.dead
+          : taxInfo
+            ? taxInfo.dead
               ? tx('cites a slab that is not active')
-              : esc(t.name || '') + (t.inherited_from ? ' · ' + esc(tx('inherited from') + ' ' + t.inherited_from) : ' · ' + tx('set on this category'))
+              : esc(taxInfo.name || '') + (taxInfo.inherited_from ? ' · ' + esc(tx('inherited from') + ' ' + taxInfo.inherited_from) : ' · ' + tx('set on this category'))
             : tx('no slab here or above — products fall to the catalogue default')) +
         '</span></div>'
       );
@@ -1014,14 +1014,14 @@ function cbcatDetailHTML() {
     /* ⚠️ the space is written, not left to the flex gap — it read "363products in this category" on the live
        screen, and a number welded to its noun is the kind of small wrongness that makes a figure look unchecked */
     '<div class="cbcat-stat"><span class="v">' +
-    n +
+    count +
     '</span> <span class="k">product' +
-    (n === 1 ? '' : 's') +
+    (count === 1 ? '' : 's') +
     ' in this category</span></div>' +
     /* ⭐ THE REVERSE VIEW. An offer can target a category ("10% off Paints") and until now only the offer knew.
        Athi, 2026-09-03: *"if we want to manage products at category level, can we add here, like this category is
        under offer."* Same live-offers read the product page uses — one loader, one cache. */
-    cbcatOffersHereHTML(c.id) +
+    cbcatOffersHereHTML(matches.id) +
     /* View shows what APPLIES (the line above); the ticks to change it live on Edit — Athi, 2026-09-05 */
     '<div class="sec">' +
     tx('Products') +
@@ -1031,11 +1031,11 @@ function cbcatDetailHTML() {
         mine
           .slice(0, 60)
           .map(function (item) {
-            var d = item.item_data || item,
-              also = catgIdsOf(d).length - 1;
+            var data = item.item_data || item,
+              also = catgIdsOf(data).length - 1;
             return (
               '<div class="cbcat-prow"><span>' +
-              esc(d.name || d.product || 'item') +
+              esc(data.name || data.product || 'item') +
               '</span>' +
               /* ⚠️ Say when a product is ALSO elsewhere. Without it this list reads as a partition, and someone
                  retiring a category would think they were emptying a shelf rather than removing one label. */
@@ -1051,23 +1051,23 @@ function cbcatDetailHTML() {
          * ten-thousand-product shop those differ by a lot, and a heading reading "400 products" above three
          * names is the kind of quiet contradiction that makes somebody distrust every other number on the page.
          */
-        (n > mine.length
+        (count > mine.length
           ? '<div class="cbcat-prow" style="color:var(--grey)">' +
-            (n - mine.length) +
+            (count - mine.length) +
             ' more in this category, not loaded on this screen — open ' +
             '<span data-cbsid="CTG002-C02" onclick="navTo(\'catalogue\')" style="color:var(--blue);font-weight:600;cursor:pointer">' +
             tx('Catalogue') +
             '</span> to search them</div>'
           : '') +
         '</div>'
-      : n > 0
+      : count > 0
         ? /* ⚠️ counted but none loaded: "nothing here yet" would be a flat lie */
           '<div class="cbcat-none">' +
-          n +
+          count +
           ' product' +
-          (n === 1 ? '' : 's') +
+          (count === 1 ? '' : 's') +
           ' ' +
-          (n === 1 ? 'is' : 'are') +
+          (count === 1 ? 'is' : 'are') +
           ' filed here. None of them are loaded on this screen — open ' +
           '<span data-cbsid="CTG002-C03" onclick="navTo(\'catalogue\')" style="color:var(--blue);font-weight:600;cursor:pointer">' +
           tx('Catalogue') +
@@ -1084,15 +1084,15 @@ function cbcatDetailHTML() {
     '</details>' +
     '</div>' +
     '<div class="actbar">' +
-    (ret
-      ? '<button data-cbsid="CTG002-B11" class="pri" data-testid="catg-relive" onclick="cbcatRelive(\'' + escJs(c.id) + '\')">' + tx('Put back on the shelf') + '</button>'
+    (retired
+      ? '<button data-cbsid="CTG002-B11" class="pri" data-testid="catg-relive" onclick="cbcatRelive(\'' + escJs(matches.id) + '\')">' + tx('Put back on the shelf') + '</button>'
       : '<button data-cbsid="CTG002-B12" class="pri" data-testid="catg-edit" onclick="cbcatEdit(\'' +
-        escJs(c.id) +
+        escJs(matches.id) +
         '\')">' +
         tx('Edit') +
         '</button>' +
         '<button data-cbsid="CTG002-B13" data-testid="catg-retire" onclick="cbcatRetire(\'' +
-        escJs(c.id) +
+        escJs(matches.id) +
         '\')">' +
         tx('Retire') +
         '</button>') +
@@ -1112,7 +1112,7 @@ function cbcatById(id) {
     })[0] || null
   );
 }
-function cbcatTaxOf(cid) {
+function cbcatTaxOf(categoryId) {
   var slabs = (typeof cbDefsCached === 'function' && cbDefsCached('tax')) || null;
   if (slabs === null && typeof cbDefsLive === 'function') {
     cbDefsLive('tax')
@@ -1124,44 +1124,44 @@ function cbcatTaxOf(cid) {
   (slabs || []).forEach(function (item) {
     by[String(item.definition_id || item.id)] = item;
   });
-  var c = cbcatById(cid),
+  var category = cbcatById(categoryId),
     hops = 0,
     from = null;
-  while (c && hops++ < 16) {
-    var sid = c.default_slab || c.slab || (c.rules && c.rules.default_slab);
-    if (sid && by[String(sid)]) {
-      var d = by[String(sid)];
-      return { slab_id: String(sid), name: d.name, rate: d.rules && d.rules.rate, inherited_from: from };
+  while (category && hops++ < 16) {
+    var slabId = category.default_slab || category.slab || (category.rules && category.rules.default_slab);
+    if (slabId && by[String(slabId)]) {
+      var slabRow = by[String(slabId)];
+      return { slab_id: String(slabId), name: slabRow.name, rate: slabRow.rules && slabRow.rules.rate, inherited_from: from };
     }
-    if (sid && !by[String(sid)]) return { slab_id: String(sid), name: null, rate: null, dead: true, inherited_from: from };
-    from = c.name;
-    c = c.parent ? cbcatById(c.parent) : null;
+    if (slabId && !by[String(slabId)]) return { slab_id: String(slabId), name: null, rate: null, dead: true, inherited_from: from };
+    from = category.name;
+    category = category.parent ? cbcatById(category.parent) : null;
   }
   return null;
 }
-function cbcatAncestorIds(cid) {
+function cbcatAncestorIds(categoryId) {
   var out = [],
-    c = cbcatById(cid),
+    category = cbcatById(categoryId),
     hops = 0;
-  while (c && c.parent && hops++ < 16) {
-    out.push(c.parent);
-    c = cbcatById(c.parent);
+  while (category && category.parent && hops++ < 16) {
+    out.push(category.parent);
+    category = cbcatById(category.parent);
   }
   return out;
 }
-function cbcatTaxChipHTML(cid) {
-  var t = cbcatTaxOf(cid);
-  if (t === null) return '';
-  if (t.dead) return '<span class="cbcat-badge" data-testid="catg-tax-' + esc(cid) + '" style="color:var(--warn-3)">⚠️ ' + tx('slab not active') + '</span>';
+function cbcatTaxChipHTML(categoryId) {
+  var taxInfo = cbcatTaxOf(categoryId);
+  if (taxInfo === null) return '';
+  if (taxInfo.dead) return '<span class="cbcat-badge" data-testid="catg-tax-' + esc(categoryId) + '" style="color:var(--warn-3)">⚠️ ' + tx('slab not active') + '</span>';
   return (
     '<span class="cbcat-badge" data-testid="catg-tax-' +
-    esc(cid) +
+    esc(categoryId) +
     '" title="' +
-    esc(t.name || '') +
-    (t.inherited_from ? ' · ' + tx('inherits') + ' ' + esc(t.inherited_from) : '') +
+    esc(taxInfo.name || '') +
+    (taxInfo.inherited_from ? ' · ' + tx('inherits') + ' ' + esc(taxInfo.inherited_from) : '') +
     '">' +
-    esc(cbcatTaxChipWords(t)) +
-    (t.inherited_from ? ' <span style="opacity:.7">↑</span>' : '') +
+    esc(cbcatTaxChipWords(taxInfo)) +
+    (taxInfo.inherited_from ? ' <span style="opacity:.7">↑</span>' : '') +
     '</span>'
   );
 }
@@ -1187,13 +1187,13 @@ function cbcatEditTab(k) {
   CBCAT_UI.etab = k;
   cbcatPaintDetail();
 }
-function cbcatEditTabsHTML(cid) {
+function cbcatEditTabsHTML(categoryId) {
   var k = CBCAT_UI.etab || 'category';
   var prods = UI.prods || [];
   var inCat = prods.filter(function (item) {
-    return catgIdsOf((item && (item.item_data || item)) || {}).indexOf(String(cid)) >= 0;
+    return catgIdsOf((item && (item.item_data || item)) || {}).indexOf(String(categoryId)) >= 0;
   }).length;
-  var tab = function (key, label) {
+  var tabButton = function (key, label) {
     return (
       '<button data-cbsid="CTG002-B14" type="button" class="' +
       (k === key ? 'on' : '') +
@@ -1208,34 +1208,34 @@ function cbcatEditTabsHTML(cid) {
   };
   return (
     '<div class="dtabs" data-testid="catg-etabs" style="margin:0 0 10px">' +
-    tab('category', tx('Category')) +
-    tab('products', tx('Products') + (cid ? ' · ' + inCat + ' ' + tx('of') + ' ' + prods.length : '')) +
+    tabButton('category', tx('Category')) +
+    tabButton('products', tx('Products') + (categoryId ? ' · ' + inCat + ' ' + tx('of') + ' ' + prods.length : '')) +
     '</div>'
   );
 }
 /** The context the catalogue renderer takes: this category's search · chip · tick · click (see prodRowsHTML(ctx) in app.html). */
-function cbcatProdCtx(cid) {
+function cbcatProdCtx(categoryId) {
   return {
     q: CBCAT_UI.pq || '',
     catg: CBCAT_UI.pcatg || '',
     picking: true,
     noRef: true,
     isTicked: function (id) {
-      var p = (UI.prods || []).filter(function (x) {
+      var products = (UI.prods || []).filter(function (x) {
         return prodId(x) === id;
       })[0];
-      return !!p && catgIdsOf(pData(p)).indexOf(String(cid)) >= 0;
+      return !!products && catgIdsOf(pData(products)).indexOf(String(categoryId)) >= 0;
     },
     onToggle: function (id) {
-      return "cbcatProductToggle('" + cid + "','" + id + "', this)";
+      return "cbcatProductToggle('" + categoryId + "','" + id + "', this)";
     },
-    onPick: function (v) {
-      return "cbcatProdCatg('" + v + "')";
+    onPick: function (value) {
+      return "cbcatProdCatg('" + value + "')";
     }
   };
 }
-function cbcatProdCatg(v) {
-  CBCAT_UI.pcatg = CBCAT_UI.pcatg === v ? '' : v;
+function cbcatProdCatg(value) {
+  CBCAT_UI.pcatg = CBCAT_UI.pcatg === value ? '' : value;
   cbcatProdTicksRepaint(CBCAT_UI.form && CBCAT_UI.form.id);
 }
 /**
@@ -1244,7 +1244,7 @@ function cbcatProdCatg(v) {
  * screen — rendered by the same functions with a context — and a click on a row ticks it: the product's categories
  * are written at once (whole record, same PATCH), so the product page, the catalogue row and the storefront follow.
  */
-function cbcatProductTicksHTML(cid) {
+function cbcatProductTicksHTML(categoryId) {
   if (!UI.prods) {
     if (typeof loadCatalogue === 'function')
       loadCatalogue().then(function () {
@@ -1252,7 +1252,7 @@ function cbcatProductTicksHTML(cid) {
       });
     return '<div class="cbcat-none">' + tx('reading the catalogue…') + '</div>';
   }
-  var ctx = cbcatProdCtx(cid);
+  var ctx = cbcatProdCtx(categoryId);
   return (
     '<div class="catlist" data-testid="catg-prod-pane" style="border:1px solid var(--line);border-radius:10px;overflow:hidden">' +
     '<div style="padding:8px 10px;border-bottom:1px solid var(--line)"><input data-cbsid="CTG002-I05" class="inp" data-testid="catg-prod-search" placeholder="' +
@@ -1260,7 +1260,7 @@ function cbcatProductTicksHTML(cid) {
     '" value="' +
     esc(CBCAT_UI.pq || '') +
     '" oninput="CBCAT_UI.pq=this.value; cbcatProdTicksRepaint(\'' +
-    escJs(cid) +
+    escJs(categoryId) +
     '\')"></div>' +
     '<div id="cbcat_prodstrip" style="padding:6px 10px 0">' +
     (typeof prodCatgStripHTML === 'function' ? prodCatgStripHTML(ctx) : '') +
@@ -1276,42 +1276,42 @@ function cbcatProductTicksHTML(cid) {
     '</div>'
   );
 }
-function cbcatProdTicksRepaint(cid) {
+function cbcatProdTicksRepaint(categoryId) {
   var node = document.getElementById('cbcat_prodticks');
-  if (node && typeof prodRowsHTML === 'function') node.innerHTML = prodRowsHTML(cbcatProdCtx(cid));
-  var st = document.getElementById('cbcat_prodstrip');
-  if (st && typeof prodCatgStripHTML === 'function') st.innerHTML = prodCatgStripHTML(cbcatProdCtx(cid));
+  if (node && typeof prodRowsHTML === 'function') node.innerHTML = prodRowsHTML(cbcatProdCtx(categoryId));
+  var strip = document.getElementById('cbcat_prodstrip');
+  if (strip && typeof prodCatgStripHTML === 'function') strip.innerHTML = prodCatgStripHTML(cbcatProdCtx(categoryId));
 }
-async function cbcatProductToggle(cid, pid, btn) {
-  var p = (UI.prods || []).filter(function (x) {
+async function cbcatProductToggle(categoryId, pid, btn) {
+  var parent = (UI.prods || []).filter(function (x) {
     return prodId(x) === pid;
   })[0];
-  if (!p) return;
-  var d = Object.assign({}, pData(p));
-  var ids = catgIdsOf(d).map(String);
-  var on = ids.indexOf(String(cid)) >= 0;
+  if (!parent) return;
+  var data = Object.assign({}, pData(parent));
+  var ids = catgIdsOf(data).map(String);
+  var on = ids.indexOf(String(categoryId)) >= 0;
   ids = on
     ? ids.filter(function (x) {
-        return x !== String(cid);
+        return x !== String(categoryId);
       })
-    : ids.concat([String(cid)]);
-  d.categories = ids;
-  delete d.category;
+    : ids.concat([String(categoryId)]);
+  data.categories = ids;
+  delete data.category;
   if (btn) btn.disabled = true;
   try {
-    await api('prodEdit', { params: { id: pid }, body: { item_data: d } }); /* the whole record — the PATCH validates it as one */
+    await api('prodEdit', { params: { id: pid }, body: { item_data: data } }); /* the whole record — the PATCH validates it as one */
     toast(on ? tx('Detached') : tx('Attached ✓'));
     if (typeof loadCatalogue === 'function') await loadCatalogue('fresh');
     cbcatPaintList();
-    cbcatProdTicksRepaint(cid);
+    cbcatProdTicksRepaint(categoryId);
     var node = document.querySelector('[data-testid="catg-etabs"]');
-    if (node) node.outerHTML = cbcatEditTabsHTML(cid);
+    if (node) node.outerHTML = cbcatEditTabsHTML(categoryId);
   } catch (e) {
     toast((e && e.message) || tx('Could not change the product'), true);
     if (btn) btn.disabled = false;
   }
 }
-function cbcatOfferTicksHTML(cid) {
+function cbcatOfferTicksHTML(categoryId) {
   var list =
     typeof ctOffersEnsure === 'function'
       ? ctOffersEnsure(function () {
@@ -1341,12 +1341,12 @@ function cbcatOfferTicksHTML(cid) {
     '<div class="ctcatgs" data-testid="catg-offer-ticks" style="padding:4px 12px">' +
     list
       .map(function (item) {
-        var on = cbcatOfferCats(item.rules).indexOf(String(cid)) >= 0;
+        var on = cbcatOfferCats(item.rules).indexOf(String(categoryId)) >= 0;
         var terms =
           typeof CBOffers !== 'undefined' && CBOffers.terms
             ? CBOffers.terms(Object.assign({ kind: item.rules && item.rules.kind }, item.rules || {}), {
-                money: function (n) {
-                  return typeof inr === 'function' ? inr(n) : String(n);
+                money: function (count) {
+                  return typeof inr === 'function' ? inr(count) : String(count);
                 }
               }) || ''
             : '';
@@ -1356,7 +1356,7 @@ function cbcatOfferTicksHTML(cid) {
           '" data-testid="catg-offer-' +
           esc(item.id) +
           '" onclick="cbcatOfferToggle(\'' +
-          escJs(cid) +
+          escJs(categoryId) +
           "','" +
           escJs(item.id) +
           '\',this)">' +
@@ -1401,15 +1401,15 @@ function cbcatOfferReach(categoryId) {
 /** The offer's current rules, read from its definition; null when it has no kind (the caller says so and changes nothing). */
 async function cbcatOfferRulesOf(offerId) {
   const reply = await api('defGet', { params: { id: offerId } });
-  const d = (reply && reply.definition) || {};
+  const data = (reply && reply.definition) || {};
   const vers = (reply && reply.versions) || [];
   const curV =
     vers.filter(function (item) {
-      return item.version === d.current_version;
+      return item.version === data.current_version;
     })[0] ||
     vers[0] ||
     {};
-  const rules = Object.assign({ kind: d.sub_kind }, curV.rules || d.rules || {});
+  const rules = Object.assign({ kind: data.sub_kind }, curV.rules || data.rules || {});
   return rules.kind ? rules : null;
 }
 /** The rules with this category added to (or taken off) applies_to.category_ids; the form's single `category` joins the array on first touch, so nothing is lost and one shape remains. */
@@ -1457,7 +1457,7 @@ async function _cbcatOfferSave(categoryId, offerId, btn, removing) {
  * <date>; Expired → not shown. The words are the engine's (CBOffers.terms / timeStatus), so the chip cannot disagree
  * with the basket.
  */
-function cbcatOffersReaching(cid) {
+function cbcatOffersReaching(categoryId) {
   var list =
     typeof ctOffersEnsure === 'function'
       ? ctOffersEnsure(function () {
@@ -1465,36 +1465,36 @@ function cbcatOffersReaching(cid) {
         })
       : null;
   if (!list) return null;
-  var anc = cbcatAncestorIds(cid);
+  var ancestors = cbcatAncestorIds(categoryId);
   return list
     .map(function (item) {
       var rows = cbcatOfferCats(item.rules);
-      var own = rows.indexOf(String(cid)) >= 0;
-      var viaId = own
+      var ownText = rows.indexOf(String(categoryId)) >= 0;
+      var viaId = ownText
         ? null
         : rows.filter(function (entry) {
-            return anc.indexOf(entry) >= 0;
+            return ancestors.indexOf(entry) >= 0;
           })[0];
-      if (!own && !viaId) return null;
-      var r = item.rules || {};
-      var t = typeof CBOffers !== 'undefined' && CBOffers.timeStatus ? CBOffers.timeStatus(r) : 'active';
+      if (!ownText && !viaId) return null;
+      var rules = item.rules || {};
+      var timeState = typeof CBOffers !== 'undefined' && CBOffers.timeStatus ? CBOffers.timeStatus(rules) : 'active';
       var terms =
         typeof CBOffers !== 'undefined' && CBOffers.terms
-          ? CBOffers.terms(Object.assign({ kind: r.kind }, r), {
-              money: function (n) {
-                return typeof inr === 'function' ? inr(n) : String(n);
+          ? CBOffers.terms(Object.assign({ kind: rules.kind }, rules), {
+              money: function (count) {
+                return typeof inr === 'function' ? inr(count) : String(count);
               }
             }) || ''
           : '';
-      var scope = typeof CBOffers !== 'undefined' && CBOffers.scopeLabel ? CBOffers.scopeLabel(Object.assign({ kind: r.kind }, r)) : '';
+      var scope = typeof CBOffers !== 'undefined' && CBOffers.scopeLabel ? CBOffers.scopeLabel(Object.assign({ kind: rules.kind }, rules)) : '';
       return {
         id: item.id,
         name: item.name,
         terms: terms,
         scope: scope,
-        time: t,
-        from: r.valid_from || null,
-        to: r.valid_to || null,
+        time: timeState,
+        from: rules.valid_from || null,
+        to: rules.valid_to || null,
         via: viaId ? (cbcatById(viaId) || {}).name || null : null
       };
     })
@@ -1505,12 +1505,12 @@ function cbcatOffersReaching(cid) {
 }
 /* ⭐ ONE EXPLICIT LINE PER OFFER, under the category name — Athi, 2026-09-05: "if ₹100 off is on the total bill that
    should be explicit … bring the offer detail below the category name, so if more than one applies it can be shown". */
-function cbcatOfferLinesHTML(cid) {
-  var here = cbcatOffersReaching(cid);
+function cbcatOfferLinesHTML(categoryId) {
+  var here = cbcatOffersReaching(categoryId);
   if (!here || !here.length) return '';
   return (
     '<div data-testid="catg-offer-lines-' +
-    esc(cid) +
+    esc(categoryId) +
     '" style="margin-top:3px;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-1)">' +
     here
       .map(function (x) {
@@ -1536,7 +1536,7 @@ function cbcatOfferLinesHTML(cid) {
     '</div>'
   );
 }
-function cbcatOffersHereHTML(cid) {
+function cbcatOffersHereHTML(categoryId) {
   var list =
     typeof ctOffersEnsure === 'function'
       ? ctOffersEnsure(function () {
@@ -1544,18 +1544,18 @@ function cbcatOffersHereHTML(cid) {
         })
       : null;
   if (!list) return '';
-  var anc = cbcatAncestorIds(cid);
-  var reach = cbcatOffersReaching(cid) || [];
+  var ancestors = cbcatAncestorIds(categoryId);
+  var reach = cbcatOffersReaching(categoryId) || [];
   var here = list.filter(function (item) {
     return reach.some(function (x) {
       return x.id === item.id;
     });
   });
   if (!here.length) return '';
-  var timeWord = function (o) {
+  var timeWord = function (offer) {
     var x =
       reach.filter(function (y) {
-        return y.id === o.id;
+        return y.id === offer.id;
       })[0] || {};
     return x.time === 'scheduled'
       ? ' <span style="color:var(--blue)">' + esc(tx('Scheduled from') + ' ' + (x.from || '')) + '</span>'
@@ -1573,19 +1573,19 @@ function cbcatOffersHereHTML(cid) {
       .map(function (item) {
         var rows = cbcatOfferCats(item.rules);
         var viaId =
-          rows.indexOf(String(cid)) >= 0
+          rows.indexOf(String(categoryId)) >= 0
             ? null
             : rows.filter(function (entry) {
-                return anc.indexOf(entry) >= 0;
+                return ancestors.indexOf(entry) >= 0;
               })[0];
         var viaP = viaId ? (cbcatById(viaId) || {}).name : null;
-        var sc =
+        var scope =
           reach.filter(function (y) {
             return y.id === item.id;
           })[0] || {};
         return (
           esc(item.name) +
-          (sc.terms ? ' <b>' + esc(sc.terms) + '</b> <span style="color:var(--grey)">' + esc(tx(sc.scope || '')) + '</span>' : '') +
+          (scope.terms ? ' <b>' + esc(scope.terms) + '</b> <span style="color:var(--grey)">' + esc(tx(scope.scope || '')) + '</span>' : '') +
           timeWord(item) +
           (viaP ? ' <span style="color:var(--grey)">(' + esc(tx('via') + ' ' + viaP) + ')</span>' : '')
         );
@@ -1600,14 +1600,14 @@ function cbcatOffersHereHTML(cid) {
  * as a shop that has lost 36 of them. [[feedback-silence-is-the-bug]]
  */
 function cbcatCountHTML() {
-  var n = cbcatVisible().length,
+  var count = cbcatVisible().length,
     all = (CBCAT_UI.list || []).length;
   return (
     '<span style="font-size:var(--fs-1);color:var(--grey)">' +
-    n +
+    count +
     ' categor' +
-    (n === 1 ? 'y' : 'ies') +
-    (n !== all ? ' <span style="color:var(--grey-4)">' + tx('of') + ' ' + all + '</span>' : '') +
+    (count === 1 ? 'y' : 'ies') +
+    (count !== all ? ' <span style="color:var(--grey-4)">' + tx('of') + ' ' + all + '</span>' : '') +
     '</span>'
   );
 }
@@ -1645,19 +1645,19 @@ function cbcatSchemesHTML() {
     });
     return '';
   }
-  var s = cbDefRegistries().filter(function (x) {
+  var registries = cbDefRegistries().filter(function (x) {
     return x.key === 'standard';
   })[0];
-  if (!s || !(s.rows || []).length) return '';
+  if (!registries || !(registries.rows || []).length) return '';
   return (
     '<div class="sec" style="margin-top:14px">' +
     tx('Classification schemes') +
     '</div>' +
     '<div class="cbcat-note" style="margin-bottom:8px">' +
-    esc(s.blurb) +
+    esc(registries.blurb) +
     '</div>' +
     '<div class="cbcat-plist">' +
-    s.rows
+    registries.rows
       .map(function (item) {
         /**
          * ⭐ THE NAME ON ONE LINE, THE EXPLANATION UNDER IT — Athi, 2026-09-01: *"bring the explanation below the
@@ -1668,13 +1668,13 @@ function cbcatSchemesHTML() {
          * ⚠️ And the name is printed ONCE — `cbDefLabelOnce` drops the `HS — ` the label carries for use
          * elsewhere. That is the *"do we need two HS?"* he asked about.
          */
-        var lab = typeof cbDefLabelOnce === 'function' ? cbDefLabelOnce(item) : item.label || '';
+        var label = typeof cbDefLabelOnce === 'function' ? cbDefLabelOnce(item) : item.label || '';
         return (
           '<div class="cbcat-prow" style="display:block">' +
           '<div><code style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:var(--fs-1)">' +
           esc(item.code) +
           '</code>' +
-          (lab ? '<span style="margin-inline-start:8px;font-weight:600">' + esc(lab) + '</span>' : '') +
+          (label ? '<span style="margin-inline-start:8px;font-weight:600">' + esc(label) + '</span>' : '') +
           '</div>' +
           /**
            * ⚠️ `white-space:normal` AND `margin-inline-start:0` OVERRIDE THE SHARED CLASS ON PURPOSE.
@@ -1706,7 +1706,7 @@ function cbcatSchemesHTML() {
      * verifiable and stops being a footnote on everybody else's screen.
      */
     (typeof specOn === 'function' && specOn()
-      ? '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:5px">read from <code>' + esc(s.source) + '</code></div>'
+      ? '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:5px">read from <code>' + esc(registries.source) + '</code></div>'
       : '')
   );
 }
@@ -1714,8 +1714,8 @@ function cbcatSchemesHTML() {
  * The parent picker. ⚠️ Options are indented with the same depth the list uses, so "sits under" is answered by
  * the shape of the dropdown rather than by remembering what the tree looked like a moment ago.
  */
-function cbcatParentPickHTML(f) {
-  var opts = cbcatParentOptions(f.id);
+function cbcatParentPickHTML(form) {
+  var opts = cbcatParentOptions(form.id);
   if (!opts.length)
     return '<div style="font-size:var(--fs-2);color:var(--grey);margin:2px 0 4px">Becomes a top-level category</div>';
   return (
@@ -1723,8 +1723,8 @@ function cbcatParentPickHTML(f) {
     '<option value="">— top level —</option>' +
     opts
       .map(function (item) {
-        var pad = new Array((item.depth || 0) + 1).join('  ');
-        return '<option value="' + esc(item.id) + '"' + (f.parent === item.id ? ' selected' : '') + '>' + pad + esc(item.name) + '</option>';
+        var padding = new Array((item.depth || 0) + 1).join('  ');
+        return '<option value="' + esc(item.id) + '"' + (form.parent === item.id ? ' selected' : '') + '>' + padding + esc(item.name) + '</option>';
       })
       .join('') +
     '</select>'
@@ -1733,8 +1733,8 @@ function cbcatParentPickHTML(f) {
 function cbcatPaintList() {
   var node = document.getElementById('cbcat_rows');
   if (node) node.innerHTML = cbcatRowsHTML();
-  var s = document.getElementById('cbcat_stats');
-  if (s) s.innerHTML = cbcatStatsHTML();
+  var starter = document.getElementById('cbcat_stats');
+  if (starter) starter.innerHTML = cbcatStatsHTML();
 }
 function cbcatPaintDetail() {
   if (typeof UI !== 'undefined' && UI.nav !== 'categories') return;
