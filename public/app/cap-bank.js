@@ -551,7 +551,6 @@ function bankExplain() {
   if (typeof bkshTodo !== 'function') bkbSave('todo', { n: explained.counts.needs_you, acct: BKB.acct, to: BKB.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
 }
 
-
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BKB.accts || []).filter((item) => String(item.code) === String(BKB.stmtAcct || BKB.acct))[0] || {}).name || '';
 /** the Bank Reconciliation Statement: the books' balance is the API's ledger closing figure; the bank's is the statement's (or typed); the engine states the difference */
@@ -593,7 +592,6 @@ function bkbBankClosing(parsed) {
   }
   return bank;
 }
-
 /** the page is "loaded" once a statement is on screen: the load form folds to one line and the lines fill the screen (body.bk-on, accounts.html); the Statement view scrolls as a page */
 function bankLayout(loaded, fill) {
   const pane = document.querySelector('.pe-bank');
@@ -656,7 +654,7 @@ function bankMoreToggle(want) {
   const open = want === undefined ? pop.hidden : !!want;
   pop.hidden = !open;
   btn.setAttribute('aria-expanded', String(open));
-  if (open) (pop.querySelector('button') || btn).focus();
+  if (open) (CBBankBand.keepInside(pop), pop.querySelector('button') || btn).focus(); /* S1-sheet390: the menu is slid inside the page box */
   else btn.focus();
 }
 document.addEventListener('keydown', (event) => {
@@ -677,6 +675,7 @@ document.addEventListener('click', (event) => {
 function bankPaint() {
   const res = bkbEl('bk_res');
   if (!res) return;
+  if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words (bank-band.js seatWords) */
   const parsed = BKB.parsed;
   if (!parsed) {
     res.innerHTML = '';
@@ -821,6 +820,7 @@ function bankBandCore() {
       parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
       booksOpening_minor: BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
     }),
+    totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
     toGo: bkbCount('books'), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
