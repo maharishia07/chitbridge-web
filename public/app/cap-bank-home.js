@@ -82,7 +82,7 @@ function bkhCanStep(step) {
 /** a sign-off covers every month from its period_from to its period_to (a year signed in one go is twelve months signed, not one); a record with no period_from covers its own end month only */
 const bkhCovers = (item, month) => String(item.period_from || item.period_to || '').slice(0, 7) <= month && month <= String(item.period_to || '').slice(0, 7);
 const bkhSignedIn = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
-/** RW2-02: a month signed off WITH a difference still counts as signed (the rw1fin decision) but never reads clean: the newest sign-off covering the month, when it carries an unexplained remainder, { minor, currency }; else null. The api's difference_minor as carried, never recomputed. */
+/** RW2-02 (SUPERSEDED for new sign-offs by RULEQ-4, 29 Nov: the api now refuses a sign-off with a difference; this reads the OLD records already stored with one): a month signed off WITH a difference still counts as signed (the rw1fin decision) but never reads clean: the newest sign-off covering the month, when it carries an unexplained remainder, { minor, currency }; else null. The api's difference_minor as carried, never recomputed. */
 function bkhUnexplainedIn(account, month) {
   const covering = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   const newest = covering[0];
