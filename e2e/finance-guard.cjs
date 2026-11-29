@@ -42,7 +42,8 @@ const ft = read('public/app/cap-finance-terms.js') + read('public/app/cap-financ
 const ftc = ft.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
 if (page.indexOf('/app/cap-finance-terms.js') < 0 || page.indexOf('data-testid="fin-nav-terms"') < 0 || page.indexOf('href="#/terms"') < 0) bad('finance.html must load cap-finance-terms.js and carry the Terms nav'); else ok('Terms tab: script + nav');
 const ftCalls = [...ftc.matchAll(/\bapi\('(\w+)'/g)].map((m) => m[1]).filter((v, i, a) => a.indexOf(v) === i).sort().join();
-if (ftCalls !== 'booksTerms,booksTermsSet,crmParties') bad('the Terms tab calls booksTerms · booksTermsSet · crmParties, found ' + ftCalls); else ok('Terms calls: booksTerms · booksTermsSet · crmParties');
+/* CRM-261: the party list is read through the shared paged helper crmPartiesAll (accounts-shell.js), not a direct api('crmParties') */
+if (ftCalls !== 'booksTerms,booksTermsSet' || !ftc.includes('crmPartiesAll(api')) bad('the Terms tab calls booksTerms · booksTermsSet · crmPartiesAll (paged crmParties), found ' + ftCalls); else ok('Terms calls: booksTerms · booksTermsSet · crmPartiesAll');
 if (!/CBAction\.run\(\s*btn/.test(ftc) || (ftc.match(/CBAction\.run\(/g) || []).length < 2) bad('both Saves (shop, party) go through CBAction.run (M64)'); else ok('Saves are M64 actions');
 if (!/bkMoneyInput\(/.test(ftc) || !/bkMoneyRead\(/.test(ftc)) bad('the limit is the M36 money unit (bkMoneyInput / bkMoneyRead)'); else ok('the limit is the money unit');
 if (/_minor\s*[*\/+\-]|[*\/]\s*\w+\.\w*_minor|\*\s*100\b/.test(ftc)) bad('the Terms tab must not compute money'); else ok('Terms: no money computed');
