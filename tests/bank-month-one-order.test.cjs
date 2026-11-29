@@ -28,4 +28,21 @@ t('a later re-sign of the SAME period end wins (seq), whenever it was made', () 
   ctx.window.BKH.signed = { [account.account_id]: signOffs };
 });
 t('ONE order: no sign-off sort in the file reads when it was made (.at)', () => assert.ok(!/localeCompare\(String\(a\.at/.test(src) && (src.match(/\.sort\(bkhSignOffOrder\)/g) || []).length >= 2, 'every covering read goes through bkhSignOffOrder'));
+/* BANK HARD (29 Nov): the SAME box rows through the Bank page's two other pickers. The api lists statements seq DESC, so the first match was seq 303 (Oct only, A$75): the page said "signed, A$75" beside a grid that says tied. */
+const storeSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-store.js'), 'utf8');
+const store = { window: {}, document: { addEventListener() {} }, tx: (x) => x, txf: (x) => x };
+vm.createContext(store);
+vm.runInContext(src.match(/const bkhSignOffOrder = .*;/)[0], store);
+vm.runInContext(storeSrc, store, { filename: 'cap-bank-store.js' });
+store.rows = signOffs.map((item) => Object.assign({ file_hash: 'h-' + item.seq }, item)); /* the api's answer order: seq 303, 295, 292 */
+store.run = (call) => vm.runInContext(call, store);
+t('the Bank page shows October through THE ONE ORDER: seq 295 (Oct-Nov 28, ties), not the later Oct-only seq 303', () => {
+  store.run("bankStoreState.mode = 'server'; bankStoreState.view = { acct: '1500', from: '2026-10-01', to: '2026-10-31', file: { hash: 'none' } }; bankStoreState.statements = rows;");
+  assert.strictEqual(store.run('bankStoreSignedNow().seq'), '295');
+});
+t('previous statement: two sign-offs of one period end, the later seq answers', () => {
+  const capSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
+  assert.ok(capSrc.includes('.sort(bkhSignOffOrder)[0]') && !capSrc.includes('first.period_to < second.period_to'), 'bkbPreviousStatement sorts through bkhSignOffOrder');
+  assert.ok(storeSrc.includes('.sort(bkhSignOffOrder)[0]'), 'bankStoreSignedNow sorts through bkhSignOffOrder');
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
