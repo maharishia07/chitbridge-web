@@ -826,16 +826,21 @@ function bankBandCore() {
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
 }
+/* R7-11: the two timing items are not only cheques (an EFT, a card or cash takings are in the books before the bank shows them), so they are named by what they are. ONE place for the words: the rows, the lists and the CSV read them here. */
+const BKB_ISSUED = 'Payments in your books, not yet on the statement';
+const BKB_DEPOSITED = 'Receipts in your books, not yet on the statement';
+const BKB_BRS_WORDS = { 'Add: cheques issued but not presented': 'Add: ' + BKB_ISSUED, 'Less: cheques deposited but not credited': 'Less: ' + BKB_DEPOSITED }; /* the engine's row labels (bank-brs.js) → the words shown */
+const bkbBrsWord = (label) => BKB_BRS_WORDS[label] || label;
 const BKB_BRS_ITEMS = [
-  ['Cheques issued, not yet presented', 'issued_not_presented'],
-  ['Cheques deposited, not yet credited', 'deposited_not_credited'],
+  [BKB_ISSUED, 'issued_not_presented'],
+  [BKB_DEPOSITED, 'deposited_not_credited'],
   ['Credits by the bank not in your books', 'bank_credits_not_in_books'],
   ['Debits by the bank not in your books', 'bank_debits_not_in_books']
 ];
 /** the BRS as a CSV: its lines as the engine worked them, then each named reconciling item (amounts as plain decimals) */
 function bankBrsCsv(worked) {
   const currencyCode = bkCur();
-  const rows = [[tx('Bank reconciliation statement as at'), worked.asOf], [tx('Currency'), currencyCode || '']].concat(worked.rows.map((x) => [tx(x.label), bkMinorText(x.minor, currencyCode)]));
+  const rows = [[tx('Bank reconciliation statement as at'), worked.asOf], [tx('Currency'), currencyCode || '']].concat(worked.rows.map((x) => [tx(bkbBrsWord(x.label)), bkMinorText(x.minor, currencyCode)]));
   BKB_BRS_ITEMS.forEach(([title, key]) =>
     (worked[key] || []).forEach((x) => rows.push([tx(title), x.date || '', x.name || '', x.ref || '', bkMinorText(x.amount_minor, currencyCode)]))
   );
@@ -914,7 +919,7 @@ function bkbBrsRows(statement) {
         '<div class="pe-row" data-testid="brs-row-' +
         index +
         '"><span>' +
-        bkbE(tx(line.label === 'Difference' ? 'Unexplained' : line.label)) + /* C-F-04: the engine's remainder after the timing items is the UNEXPLAINED figure; "Difference" is not used for two figures */
+        bkbE(tx(line.label === 'Difference' ? 'Unexplained' : bkbBrsWord(line.label))) + /* C-F-04: the engine's remainder after the timing items is the UNEXPLAINED figure; "Difference" is not used for two figures */
         '</span><span class="mono">' +
         bkbE(bkbFig(Math.abs(line.minor)) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
         '</span></div>'
@@ -966,8 +971,8 @@ function bankBrsPaint() {
     bkbBrsRows(statement) +
     '</div>' +
     bkbBrsVerdict(statement) +
-    bkbBrsList('Cheques issued, not yet presented', statement.issued_not_presented || [], 'brs-issued') +
-    bkbBrsList('Cheques deposited, not yet credited', statement.deposited_not_credited || [], 'brs-deposited') +
+    bkbBrsList(BKB_ISSUED, statement.issued_not_presented || [], 'brs-issued') +
+    bkbBrsList(BKB_DEPOSITED, statement.deposited_not_credited || [], 'brs-deposited') +
     bkbBrsList('Credits by the bank not in your books', statement.bank_credits_not_in_books || [], 'brs-bankcr') +
     bkbBrsList('Debits by the bank not in your books', statement.bank_debits_not_in_books || [], 'brs-bankdr') +
     '</div>';
