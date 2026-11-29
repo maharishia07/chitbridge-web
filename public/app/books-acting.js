@@ -8,7 +8,7 @@
  *
  * Why one object: data must never mix between clients. A request is never built from two places (a header from one, a body from another); both come from the same context, and the server refuses a mismatch with STORE_MISMATCH.
  * The owner works in his own books: role 'owner', no header, his own entity as the store. The server decides who may; nothing here grants anything.
- *   CBBooksActing.confirmGrant · .openPage · .firstTab · .posts · .keepTabs · .mayCall · .guard · .enter · .leave · .current · .headers · .body · .onClear · .setCurrency · .banner · .wireBanner · .figure · .postAsk · .ownStore · .isAdviser · .prepare · .paintPrepared · .startPage · .roleOf · .clientStores · .refusals · .hides · .refusedFor
+ *   CBBooksActing.confirmGrant · .openPage · .firstTab · .posts · .keepTabs · .mayCall · .guard · .enter · .leave · .current · .headers · .body · .onClear · .setCurrency · .banner · .wireBanner · .figure · .postAsk · .ownStore · .isAdviser · .prepare · .paintPrepared · .startPage · .roleOf · .clientStores · .refusals · .hides · .seatRefusal · .ownerChores · .refusedFor
  */
 (function (root) {
   'use strict';
@@ -395,6 +395,18 @@
     if (context && context.role === 'adviser') return short ? fill('by {name}', { name: actingTag.name }) : fill('by {name} for {client}', { name: actingTag.name, client: context.store.name });
     return actingTag.firm && actingTag.firm !== actingTag.name ? fill('Posted by {name}, {firm}', { name: actingTag.name, firm: actingTag.firm }) : fill('Posted by {name}', { name: actingTag.name });
   }
+  /**
+   * SEAT RULE (DISCIPLINES 3b, Fable walk AU R4 P2-6/P2-7): a control the server would refuse this seat is GREYED with this sentence, never drawn live.
+   * An auditor's grant reads only (the grant's route list answers every write with GRANT_ROUTE_NOT_LISTED), so every write control asks here and greys itself.
+   * '' = the seat may try (the server still decides). The Month lock does the same from the server's own per-month verdict.
+   */
+  function seatRefusal() {
+    return context && context.role === 'auditor' ? words('Read only: an auditor cannot add or change entries.') : '';
+  }
+  /** the owner's chores and nags (close the day, customers overdue, bills to accept) are for the owner: a seat inside a client's books is shown none, and never a link to the firm's own till */
+  function ownerChores() {
+    return !context || context.role === 'owner';
+  }
   /** a tab this page does not offer while acting for a client (the bank for neither role now; the books-only pages for both) */
   function hides(tab) {
     return !!context && context.role !== 'owner' && !tabOpen(tab);
@@ -408,5 +420,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

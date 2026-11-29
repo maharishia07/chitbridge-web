@@ -147,8 +147,17 @@ function enClose() {
 /** enOpen() opens the sheet at "What happened?". enOpen({ kind, v, ref }) opens it with an entry already suggested (Bank → "Add missing"): kind = the event, v = its
  *  answers (date · amount · class · paid_from …), ref = the client_ref the entry will carry. A suggestion with a kind goes straight to the server's preview; the person
  *  still presses Save. One without a kind keeps what it knows (date, amount, note) and asks "What happened?". */
-async function enOpen(preset) {
-  var node = enDlg();
+/** SEAT RULE: a read-only seat is told why before any request (the grant would answer 403 and log it); true = the sheet now says it */
+function enSeatDenied() {
+  var why = typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
+  if (!why) return false;
+  EN.denied = true;
+  EN.deniedWhy = why;
+  enPaint();
+  return true;
+}
+/** a fresh sheet: nothing chosen, nothing saved, no refusal yet (the opener's preset gives the reference, the first values and what to do after) */
+function enReset(preset) {
   EN.step = 1;
   EN.ev = null;
   EN.v = {};
@@ -162,6 +171,10 @@ async function enOpen(preset) {
   EN.pre = (preset && preset.v) || null;
   EN.after = enAfterOf(preset);
   EN.items = [];
+}
+async function enOpen(preset) {
+  var node = enDlg();
+  enReset(preset);
   enPaint();
   try {
     document.documentElement.style.overflow = 'hidden';
@@ -170,6 +183,7 @@ async function enOpen(preset) {
     if (node.showModal) { node.setAttribute('data-pop', 'POP120'); node.showModal(); }
     else node.setAttribute('open', '');
   }
+  if (enSeatDenied()) return;
   try {
     var rr = await Promise.all([
       api('booksEvents'),

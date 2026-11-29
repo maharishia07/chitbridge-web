@@ -17,6 +17,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
+  var EXCEPTION_MOST = 3; /* the standing rule: no label repeats more than three times on a screen */
   var seen = {}; /* entry_id → { entry, ctl }: the entries the page ingested, so a press finds its row */
 
   function evidenceText(s) {
@@ -99,7 +100,7 @@
     var look = stateOf(record);
     if (look.key !== 'nodoc') return look;
     var mayAttach = control.cfg.attach && control.cfg.mayAttach && control.cfg.mayAttach();
-    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(mayAttach ? EVIDENCE_WORDS.attach : EVIDENCE_WORDS.noReceipt) };
+    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.noReceipt), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
   }
 
   /** UX-198: the mark on the chip: the ONE attach clip (cbAttachClip, app/attach-ui.js) for a file state, a warning sign for a flag; with no clip drawer on the page, the word alone */
@@ -107,26 +108,46 @@
     if (look.sym !== 'clip') return '<span aria-hidden="true">' + look.sym + '</span>';
     return typeof root.cbAttachClip === 'function' ? root.cbAttachClip({ count: look.count, name: look.word }) : '';
   }
+  /** P2-8: a word on the rows whose state is the exception on this page (a warning, three or fewer alike, or no mark to draw); the common state is the mark, never an empty oval, and the head's summary says its count once */
+  function saysWord(control, look, mark) {
+    return look.tone === 'warn' || !mark || control.stateCounts()[look.key] <= EXCEPTION_MOST;
+  }
+  /** the chip's button: the mark (a circle when the page draws none), the word when it is said, the word or the attach hint in its title */
+  function chipButton(entry, look, mark, said) {
+    var title = look.tone === 'quiet' || look.sym === 'clip' ? ' title="' + esc(look.hint || look.word) + '" aria-label="' + esc(look.hint || look.word) + '"' : '';
+    return '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + title + '>' +
+      (mark || '<span aria-hidden="true">○</span>') + (said ? ' ' + esc(look.word) : '') + '</button>';
+  }
   function useEvidence(cfg) {
     addCss();
     var control = {
       cfg: cfg || {},
       /** remember the page's entries (the rows the chips stand on) */
       ingest: function (list) {
+        control.states = null; /* the page's state counts are read again at the next chip */
         (list || []).forEach(function (entry) {
           if (entry && entry.entry_id) seen[String(entry.entry_id)] = { entry: entry, ctl: control };
         });
       },
       /** the chip for an entry (html); empty when the server sent no evidence (an older server) */
+      /** how many of this page's entries hold each chip state (flag · none · nodoc · held): the exception test of a chip's word, counted once per ingest */
+      stateCounts: function () {
+        if (control.states) return control.states;
+        var counts = {};
+        Object.keys(seen).forEach(function (id) {
+          if (seen[id].ctl !== control || !seen[id].entry.evidence) return;
+          var key = stateOf(seen[id].entry.evidence).key;
+          counts[key] = (counts[key] || 0) + 1;
+        });
+        control.states = counts;
+        return counts;
+      },
       chip: function (entry) {
         var record = entry && entry.evidence;
         if (!record || !entry.entry_id) return '';
         if (!seen[String(entry.entry_id)]) control.ingest([entry]);
-        var look = chipLook(control, record);
-        return (
-          '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + (look.tone === 'quiet' || look.sym === 'clip' ? ' title="' + esc(look.word) + '" aria-label="' + esc(look.word) + '"' : '') + '>' +
-          chipMark(look) + (look.tone === 'quiet' || look.sym === 'clip' ? '' : ' ' + esc(look.word)) + '</button>' /* a REPEATED state (no file / no source) is a mark, its word in the title and for a screen reader: 50 rows said 'Attach receipt' 50 times; the Needs-attention chips say it once with the count */
-        );
+        var look = chipLook(control, record), mark = chipMark(look);
+        return chipButton(entry, look, mark, saysWord(control, look, mark));
       },
       sheet: function (entry, o) {
         return openSheet(control, entry, o || {});
