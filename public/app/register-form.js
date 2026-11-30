@@ -85,7 +85,7 @@ function regOfferOf(code) {
 function regFirstCountry() {
   var inst = regInstCountry(),
     br = regBrowserCountry();
-  if (inst) return inst;
+  if (inst && regPackOf(inst)) return inst;
   if (br && (!REG.spin || !REG.spin.countries || regPackOf(br))) return br;
   return '';
 }
@@ -173,24 +173,8 @@ function regSpinRows() {
 function regCountryChoice() {
   var inst = regInstCountry(),
     br = regBrowserCountry(),
-    list = (REG.spin && REG.spin.countries) || [],
     h = '';
   if (inst && br && br !== inst) h += '<div data-testid="reg-gov-browser">' + esc(txf('Your browser says {c}', { c: regCountryName(br) })) + '</div>';
-  if (list.length > 1) {
-    h +=
-      '<label style="display:block;margin-top:4px">' +
-      esc(tx('Another country')) +
-      ' <select data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" style="width:auto;max-width:100%;display:inline-block;padding:4px 8px" onchange="REG.country=this.value;REG.agreed=false;renderRegister()">' +
-      (REG.country ? '' : '<option value="" selected>' + esc(tx('Pick one')) + '</option>') +
-      list
-        .map(function (item) {
-          return '<option value="' + esc(item.code) + '"' + (item.code === REG.country ? ' selected' : '') + '>' + esc(item.name || item.code) + '</option>';
-        })
-        .join('') +
-      '</select></label>';
-  } else if (inst && br && br !== inst) {
-    h += '<div data-testid="reg-gov-why">' + esc(txf('This ChitBridge serves {c} only.', { c: regCountryName(inst) })) + '</div>';
-  }
   return h;
 }
 function govPanel() {
@@ -268,7 +252,7 @@ function renderRegister() {
            acmetraders.clothing   a NETWORK node — . binds a store to its network
        Only the entity ever registers. Employees are created by the business, network stores are minted by their
        parent, and customers register at a storefront automatically. */
-    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField()}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -344,6 +328,90 @@ function regFormWhy(shop, name, email) {
   /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
   return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
 }
+/** REQ-COUNTRY-FIRST: the country the form asks first comes from the SERVER's one list (GET /entities/constitutions countries[]); nothing is preselected, and no list is built here */
+function regCountryWhy() {
+  if (REG.choicesErr || !REG.spin) return tx('The countries are not loaded yet. Try again in a moment.');
+  return REG.country ? '' : tx('Pick your country first.');
+}
+/** GREY-VERT: the default setup is never one that is not ready (the answer's `ready`; an older answer without it reads as ready) → its key, or null */
+function regDefaultSetup(list) {
+  const dv =
+    list.find(function (x) {
+      return x.is_default && x.ready !== false;
+    }) ||
+    list.find(function (x) {
+      return x.ready !== false;
+    }) ||
+    null;
+  return dv ? dv.key : null;
+}
+/** GET /entities/constitutions with the device's zone (each country row then carries the zone the server WILL store, countries[].offer); an answer with no country is a failure */
+async function regFetchChoices() {
+  /* STD2: the device's zone rides along, so each country row carries the zone the server WILL store (countries[].offer) */
+  const tz = (govCtx() && govCtx().timezone && govCtx().timezone.value) || '';
+  const answer = await api('constitutions', tz ? { query: { tz: tz } } : undefined);
+  if (!(answer && Array.isArray(answer.countries) && answer.countries.length)) throw new Error('the server offered no country');
+  /* the country names and months are Country setup's (cap-country.js) — fetched on demand where the page does not carry it (app.html) */
+  if (typeof csuCountryName !== 'function' && typeof ensureCap === 'function')
+    await ensureCap('country').catch(function (e) {
+      cblog('warn', 'register: Country setup unloaded — the panel shows country codes, not names: ' + (e && e.message));
+    });
+  return answer;
+}
+/** fetch the server's choices (setups and countries) BEFORE the form asks anything; no list = a sentence and a retry, never an empty or guessed one (fail loud) */
+async function regLoadChoices() {
+  if (REG.spin || REG.loading) return;
+  REG.loading = true;
+  try {
+    const answer = await regFetchChoices();
+    REG.verticals = (answer && answer.constitutions) || [];
+    REG.constitution = regDefaultSetup(REG.verticals);
+    /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
+    REG.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
+    REG.country = '';
+    REG.choicesErr = '';
+  } catch (e) {
+    cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
+    REG.verticals = [];
+    REG.spin = null;
+    REG.choicesErr = tx('We could not load the countries.');
+  }
+  REG.loading = false;
+  renderRegister();
+}
+/** the retry link of a failed load, and the select's change: keep what was typed, then repaint */
+function regRetry() {
+  REG.choicesErr = '';
+  regLoadChoices();
+}
+function regCountryPicked(code) {
+  REG.shop = val('r_shop');
+  REG.name = val('r_name');
+  REG.email = val('r_email');
+  REG.country = code;
+  REG.err = '';
+  renderRegister();
+}
+/** step 1 of the form: the country, first. The select holds the server's list only; "Pick one" stays until a country is chosen (nothing is preselected) */
+function regCountryField() {
+  if (!REG.spin && !REG.loading && !REG.choicesErr) regLoadChoices(); /* the first paint starts the one fetch */
+  if (REG.choicesErr)
+    return '<div class="err" role="alert" data-testid="reg-country-err">' + esc(REG.choicesErr) + ' <a onclick="regRetry()" style="cursor:pointer;font-weight:600">' + esc(tx('Try again')) + '</a></div>';
+  if (!REG.spin) return '<div data-testid="reg-country-loading" style="color:var(--grey);margin-bottom:8px">' + esc(tx('Loading countries…')) + '</div>';
+  const suggested = regFirstCountry();
+  return (
+    '<label class="fl" for="r_country">' + esc(tx('Country')) + '</label>' +
+    '<select id="r_country" data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" style="width:100%;margin-bottom:4px" onchange="regCountryPicked(this.value)">' +
+    (REG.country ? '' : '<option value="" selected>' + esc(tx('Pick one')) + '</option>') +
+    REG.spin.countries
+      .map(function (item) {
+        return '<option value="' + esc(item.code) + '"' + (item.code === REG.country ? ' selected' : '') + '>' + esc(item.name || item.code) + '</option>';
+      })
+      .join('') +
+    '</select>' +
+    (suggested && !REG.country ? '<div data-testid="reg-country-suggest" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px">' + esc(txf('Suggested: {c}', { c: regCountryName(suggested) })) + '</div>' : '')
+  );
+}
 async function doRegister() {
   const R = REG;
   const v_shop = val('r_shop'),
@@ -352,7 +420,7 @@ async function doRegister() {
     v_otp = val('r_otp');
   if (R.step === 'form') {
     R.shop = (v_shop || '').trim();
-    const refusal = regFormWhy(R.shop, v_name, v_email);
+    const refusal = regCountryWhy() || regFormWhy(R.shop, v_name, v_email);
     if (refusal) {
       R.err = refusal;
       return renderRegister();
@@ -369,41 +437,11 @@ async function doRegister() {
       /* ⭐ FX-AU1: the guess the governance panel SHOWED travels with the registration — the server names it in the write that creates the
          shop (routes/entities.registerNew), so the column default never decides a Sydney shop is Indian. Verify still sends it (COALESCE). */
       const response = await api('register', {
-        body: { user_id: R.name, display_name: R.shop || R.name, email: R.email, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
+        body: { user_id: R.name, display_name: R.shop || R.name, email: R.email, country: R.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
       });
       R.email = (response && response.email) || R.email;
       R.busy = false;
       R.step = 'otp';
-      try {
-        /* STD2: the device's zone rides along, so each country row carries the zone the server WILL store (countries[].offer) */
-        const tz = (govCtx() && govCtx().timezone && govCtx().timezone.value) || '';
-        const answer = await api('constitutions', tz ? { query: { tz: tz } } : undefined);
-        /* the country names and months are Country setup's (cap-country.js) — fetched on demand where the page does not carry it (app.html) */
-        if (typeof csuCountryName !== 'function' && typeof ensureCap === 'function')
-          await ensureCap('country').catch(function (e) {
-            cblog('warn', 'register: Country setup unloaded — the panel shows country codes, not names: ' + (e && e.message));
-          });
-        REG.verticals = (answer && answer.constitutions) || [];
-        /* GREY-VERT: the default is never a setup that is not ready (the answer's `ready`; an older answer without it reads as ready) */
-        const dv =
-          REG.verticals.find(function (x) {
-            return x.is_default && x.ready !== false;
-          }) ||
-          REG.verticals.find(function (x) {
-            return x.ready !== false;
-          }) ||
-          null;
-        REG.constitution = dv ? dv.key : null;
-        /* GOV-SPIN: the installation's country and the packs a registrant may choose — the panel's first country is the installation's */
-        REG.spin =
-          answer && Array.isArray(answer.countries)
-            ? { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries }
-            : null;
-        REG.country = regFirstCountry();
-      } catch (_) {
-        REG.verticals = [];
-        REG.spin = null;
-      }
       return renderRegister();
     }
     /**
