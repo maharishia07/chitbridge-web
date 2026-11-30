@@ -12,6 +12,7 @@
  * main and batch/* (CB_GENERATED=strict) are not judged here: there the strict checks compare the committed files to the code and the batch build stamps once.
  */
 const { spawnSync } = require('child_process');
+const { defaultBase } = require('./base-ref.cjs');
 
 /** files the seams-regen job writes: a feature PR leaves them as they are on its merge-base */
 const DERIVED_FILES = ['docs/SEAMS.md'];
@@ -38,7 +39,7 @@ const runGit = (args) => { const result = spawnSync('git', args, { encoding: 'ut
 
 /** the command line: --base <ref>; exit code 0 = nothing derived carried */
 function main(argv) {
-  const baseRef = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'origin/' + (process.env.CB_BASE_BRANCH || 'develop');
+  const baseRef = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : defaultBase();
   if (process.env.CB_GENERATED && process.env.CB_GENERATED !== 'regen') { console.log('generated-guard: CB_GENERATED=' + process.env.CB_GENERATED + ' (batch/* or main): the strict checks compare the derived files to the code; nothing to guard here'); return 0; }
   const names = runGit(['diff', '--name-only', baseRef + '...HEAD']);
   if (names === null) { console.log('generated-guard: cannot diff ' + baseRef + '...HEAD (fetch the base with full history)'); return 1; }
