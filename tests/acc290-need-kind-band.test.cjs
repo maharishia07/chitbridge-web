@@ -4,7 +4,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const text = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-period.js'), 'utf8');
+const text = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-period-year.js'), 'utf8');
 const at = text.indexOf('function peReturnNeedBand'), open = text.indexOf('{', at); let depth = 0, i = open;
 for (; i < text.length; i++) { if (text[i] === '{') depth++; else if (text[i] === '}' && --depth === 0) break; }
 const ctx = { esc: (x) => String(x), tx: (x) => x, txf: (x, v) => x.replace(/\{(\w+)\}/g, (m, k) => v[k]), peMoney: (m) => 'A$' + (m / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }) };

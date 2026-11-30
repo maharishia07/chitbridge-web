@@ -31,8 +31,7 @@
     moneyText = Line.moneyText,
     dateText = Line.dateText,
     lineOf_ = Line.lineOf;
-  var MAX_FILE_BYTES = 2 * 1024 * 1024;
-  var BATCH_MAX = 100, MATCH_WINDOW_DAYS = 3; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
+  var MAX_FILE_BYTES = 2 * 1024 * 1024, BATCH_MAX = 100, MATCH_WINDOW_DAYS = 3; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
   /* ── the controller's steps, each on its own: they take the options and the one state object `preview`, so create() only joins them ── */
   /** the words for why the page cannot work yet (the engine did not load); null when it can */
   function engineRefusal(opts) {

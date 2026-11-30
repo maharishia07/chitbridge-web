@@ -262,17 +262,6 @@ function crmNothingDueCell(party, testAttr) {
   var never = party.customer && !party.supplier && Number(party.txn_count) === 0;
   return '<span class="due ' + (never ? 'sub' : 'settled') + '"' + testAttr + '>' + esc(tx(never ? 'Nothing yet' : 'Settled')) + '</span>';
 }
-/** net-gross #4 (Xero contact · MYOB card): a party on BOTH lists says each half beside the net: "They owe you A · You owe them B" (the server's dues.sides, signed: customer + , supplier −); the net is the figure the cell above leads with.
- *  '' for any other party, or when the server sent no halves (an older server, or a reader who may not see supplier money). */
-function crmHalvesLine(p) {
-  var sides = p && p.dues && p.dues.sides;
-  if (!sides || !sides.customer || !sides.supplier || sides.customer.balance_minor == null || sides.supplier.balance_minor == null) return '';
-  return (
-    ' <span class="sub" data-testid="party-due-halves-' + esc(p.party_id) + '">' +
-    esc(tx('They owe you') + ' ' + bkMoney(sides.customer.balance_minor, CRM.currency) + ' · ' + tx('You owe them') + ' ' + bkMoney(Math.abs(sides.supplier.balance_minor), CRM.currency) + ' · ' + tx('Net') + ' ' + bkMoney(Math.abs(Number(p.balance_minor || 0)), CRM.currency) + ' ' + tx(Number(p.balance_minor || 0) >= 0 ? "you'll get" : "you'll give")) +
-    '</span>'
-  );
-}
 /** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
  *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
 function crmDueCell(p) {

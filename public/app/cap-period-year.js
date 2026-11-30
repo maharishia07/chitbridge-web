@@ -1,5 +1,5 @@
 /* app/cap-period-year.js — the YEAR-CLOSE CHECKS capability: the checks of a year still open (every month locked, what else stands in the way, each with the tab that fixes it), the actions under them, the evidence of a closed year and Reopen. Split out of cap-period.js, code moved verbatim; every sentence and figure is the server's.
- * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml
+ * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee (ACC-290 B, the BAS "0% sales name no tax kind" band)
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peYearStatus calls it at run time; its functions are global
  * FLOW      peYearStatus (cap-period.js) → peYearChecksHtml (→ peYearFix, peYearWhy, peYearWarnLines) → peYearActionsHtml (→ peYearReopenHtml) · closed: peYearClosedEvidence
  * CARD      14-accounting/README
@@ -101,4 +101,28 @@ function peYearReopenHtml(yearState) {
   return (
     '<div class="supacts"><button data-cbsid="BKS016-B12" type="button" data-testid="py-reopen" onclick="peYearReopen(this)" title="' + esc(tx('Only the latest closed year can be reopened, with a reason; it is logged.')) + '">🔓 ' + esc(tx('Reopen year')) + '</button></div>'
   );
+}
+/** ACC-290 (B): the api's `needs_answer` — 0% sales that name no GST kind, so no box holds them. Shown as the same warning band as the claim band, with the server's count, total and question; "Answer in the catalogue" opens the catalogue, where the kind is set. Nothing is added up here. */
+function peReturnNeedBand(r) {
+  const need = r.needs_answer;
+  if (!need || !(need.count > 0)) return '';
+  const words = txf(need.count === 1 ? '1 sale at 0% names no tax kind: {amount} is in no box of this return. {ask}' : '{n} sales at 0% name no tax kind: {amount} is in no box of this return. {ask}', { n: String(need.count), amount: peMoney(need.total_minor, need.currency || r.currency), ask: need.ask || '' });
+  return (
+    '<div class="ev-warnbox" role="status" data-testid="pr-need-kind">' +
+    esc(words) +
+    ' <button data-cbsid="BKS016-B14" type="button" class="optchip" data-testid="pr-need-kind-see" onclick="peReturnNeedSee()">' +
+    esc(tx('Answer in the catalogue')) +
+    '</button></div>'
+  );
+}
+/** "Answer in the catalogue": the 0% kind is set on the tax rate or product there */
+function peReturnNeedSee() {
+  if (typeof show === 'function') show('catalogue');
+}
+/** net-gross #5: what "and n more" adds up to, the server's own figures (accounts_more_amount_minor, accounts_more_tax_minor), so the shown lines + this = the box; '' when the server sent none */
+function peMoreSum(b, currency, taxColumns) {
+  const amount = b.accounts_more_amount_minor,
+    tax = b.accounts_more_tax_minor,
+    said = (taxColumns ? [amount, tax] : [amount != null ? amount : tax]).filter((minor) => minor != null).map((minor) => peMoney(minor, currency));
+  return said.length ? ' <span data-testid="pr-more-sum-' + esc(b.code) + '">' + esc(said.join(' · ')) + '</span>' : '';
 }
