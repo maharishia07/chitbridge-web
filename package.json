@@ -4,6 +4,7 @@
   "description": "Chit and Bridge — React Web Application",
   "type": "module",
   "scripts": {
+    "green": "node tools/prepush.cjs --fix",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
