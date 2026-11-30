@@ -28,7 +28,7 @@ of file each thing is; this says what already does the job.
 | 101 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 97 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 96 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 95 | `again` | `signin-ui.js` |  |
+| 96 | `again` | `signin-ui.js` |  |
 | 94 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 89 | `pack` | `books-store-packs.js` |  |
@@ -181,14 +181,14 @@ of file each thing is; this says what already does the job.
 | 26 | `payment` | `books-store.js` |  |
 | 26 | `assist` | `home-facts.js` | The library is the platform's, not the shop's, so it is read without a shop context. |
 | 26 | `match` | `itemmatch.js` | actually state. |
+| 25 | `said` | `cap-shop.js` |  |
+| 25 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 25 | `reply` | `private-flag.js` | Refused in words: |
 | 25 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 25 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 24 | `done` | `attach-ui.js` |  |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
 | 24 | `send` | `cap-quotes.js` |  |
-| 24 | `said` | `cap-shop.js` |  |
-| 24 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 24 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
 | 24 | `receipt` | `books-events-batch.js` | the receipt: |
 | 24 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |

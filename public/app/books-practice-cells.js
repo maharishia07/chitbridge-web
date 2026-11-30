@@ -125,7 +125,7 @@
   }
   /** F1 (17 Nov): the bank's words from the one answer the Bank page reads (the client's newest sign-off, bank.state / unexplained_minor / reconciled_to): the same words the Bank page uses ('{a} unexplained' · 'Signed off to {d}'), never a second wording; 'bank not to year end' only when the answer carries no sign-off figure */
   /** bankfix2: the api's ONE status of a not-reconciled bank (b.why + b.words with {a}): the books moved since the sign-off is said so, never plain "unexplained"; '' when the api gave no why (an older answer) */
-  function whyWords(b, amount) { return b && b.why && b.words ? practiceKit.translate(b.words).replace('{a}', amount) : ''; }
+  function whyWords(b, amount) { return b && b.why && b.words ? practiceKit.translate(b.words).replace('{a}', amount).replace('{file}', (b.later_statement && b.later_statement.name) || '') : ''; }
   function bankWords(r) {
     var b = r.bank || {};
     if (b.state === 'none') return practiceKit.translate('no bank statement signed');
@@ -243,6 +243,7 @@
   /** what is left unexplained, as the api carries it: one figure per currency (CUR-1), never two currencies added; an older answer's one figure in the client's currency */
   function bankLeft(r) {
     var b = r.bank, lines = b.by_currency || [];
+    if (b.why === 'contradicted') return ''; /* FABLE-1130C-01: no figure beside a later statement; the words carry the file */
     return lines.length ? lines.map(function (l) { return practiceKit.money(l.unexplained_minor, l.currency); }).join(' · ') : practiceKit.money(b.unexplained_minor, b.currency || r.currency);
   }
   /** the bank as the client's signed statements carry it: reconciled to a date, or the amount left unexplained, or no statement signed */
