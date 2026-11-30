@@ -98,6 +98,66 @@ function csuTaxSummary(e, india) {
       (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: e.registeredOn })) : '')
     : esc(tx('Not registered'));
 }
+/** the registered pick (no default): not registered, or registered for this country's scheme */
+function csuTaxRegPick(e) {
+  return csuSel(
+    'cs-tax-reg',
+    'registered',
+    [
+      { v: '', t: tx('Pick one'), off: e.registered !== null },
+      { v: 'no', t: tx('Not registered') },
+      { v: 'yes', t: txf('Registered for {s}', { s: csuScheme(e.country) }) }
+    ],
+    e.registered === null ? '' : e.registered ? 'yes' : 'no'
+  );
+}
+/** India's regular / composition pick, with its info mark; empty unless registered under a pack that offers a choice */
+function csuTaxSchemePick(e, india) {
+  if (!(e.registered && india)) return '';
+  return (
+    '<span style="display:flex;align-items:center;gap:6px">' +
+    csuSel(
+      'cs-tax-scheme',
+      'scheme',
+      [
+        { v: 'regular', t: tx('Regular'), title: tx(CSU_SCHEME_WHY.regular) },
+        { v: 'composition', t: tx('Composition'), title: tx(CSU_SCHEME_WHY.composition) }
+      ],
+      e.scheme
+    ) +
+    csuSchemeInfo(e.scheme) +
+    '</span>'
+  );
+}
+/** the tax number box; empty unless registered */
+function csuTaxNumberInput(e) {
+  if (!e.registered) return '';
+  return (
+    '<input data-cbsid="ACC002-I06" class="inp" id="cs-tax-number" data-testid="cs-tax-number" placeholder="' +
+    esc(csuTaxIdHint(e.country)) +
+    '" value="' +
+    esc(e.number) +
+    '" onchange="csuSet('number', this.value)">'
+  );
+}
+/** the registered-since date box; empty unless registered */
+function csuTaxSinceInput(e) {
+  if (!e.registered) return '';
+  return (
+    '<label style="display:flex;align-items:center;gap:6px;font-size:.9em">' +
+    esc(tx('Registered since')) +
+    '<input data-cbsid="ACC002-I07" class="inp" type="date" id="cs-tax-registered-on" data-testid="cs-tax-registered-on" max="' +
+    esc(csuTodayISO()) +
+    '" value="' +
+    esc(e.registeredOn) +
+    '" onchange="csuSet('registeredOn', this.value)"></label>'
+  );
+}
+/** the tax number's error line; empty unless registered and one is held */
+function csuTaxErrorLine(e) {
+  if (!(e.registered && CSU.taxErr)) return '';
+  return '<span data-testid="cs-tax-error" role="alert" style="color:var(--red,#b3261e);font-size:.9em">' + esc(CSU.taxErr) + '</span>';
+}
 /** the Tax row painted: the registered pick (no default), India's scheme, and the number once registered */
 function csuTaxRowHTML(e, sources, india, summary) {
   return csuRow(
@@ -106,49 +166,11 @@ function csuTaxRowHTML(e, sources, india, summary) {
     summary,
     sources.tax,
     '<div style="display:grid;gap:6px">' +
-      csuSel(
-        'cs-tax-reg',
-        'registered',
-        [
-          { v: '', t: tx('Pick one'), off: e.registered !== null },
-          { v: 'no', t: tx('Not registered') },
-          { v: 'yes', t: txf('Registered for {s}', { s: csuScheme(e.country) }) }
-        ],
-        e.registered === null ? '' : e.registered ? 'yes' : 'no'
-      ) +
-      (e.registered && india
-        ? '<span style="display:flex;align-items:center;gap:6px">' +
-          csuSel(
-            'cs-tax-scheme',
-            'scheme',
-            [
-              { v: 'regular', t: tx('Regular'), title: tx(CSU_SCHEME_WHY.regular) },
-              { v: 'composition', t: tx('Composition'), title: tx(CSU_SCHEME_WHY.composition) }
-            ],
-            e.scheme
-          ) +
-          csuSchemeInfo(e.scheme) +
-          '</span>'
-        : '') +
-      (e.registered
-        ? '<input data-cbsid="ACC002-I06" class="inp" id="cs-tax-number" data-testid="cs-tax-number" placeholder="' +
-          esc(csuTaxIdHint(e.country)) +
-          '" value="' +
-          esc(e.number) +
-          '" onchange="csuSet(\'number\', this.value)">'
-        : '') +
-      (e.registered
-        ? '<label style="display:flex;align-items:center;gap:6px;font-size:.9em">' +
-          esc(tx('Registered since')) +
-          '<input data-cbsid="ACC002-I07" class="inp" type="date" id="cs-tax-registered-on" data-testid="cs-tax-registered-on" max="' +
-          esc(csuTodayISO()) +
-          '" value="' +
-          esc(e.registeredOn) +
-          '" onchange="csuSet(\'registeredOn\', this.value)"></label>'
-        : '') +
-      (e.registered && CSU.taxErr
-        ? '<span data-testid="cs-tax-error" role="alert" style="color:var(--red,#b3261e);font-size:.9em">' + esc(CSU.taxErr) + '</span>'
-        : '') +
+      csuTaxRegPick(e) +
+      csuTaxSchemePick(e, india) +
+      csuTaxNumberInput(e) +
+      csuTaxSinceInput(e) +
+      csuTaxErrorLine(e) +
       '</div>'
   );
 }
