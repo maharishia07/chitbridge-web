@@ -28,9 +28,9 @@ of file each thing is; this says what already does the job.
 | 103 | `next` | `dayopen.js` | the next thing to do — |
 | 97 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 96 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 95 | `again` | `signin-ui.js` |  |
 | 95 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 95 | `pack` | `books-store-packs.js` |  |
-| 94 | `again` | `signin-ui.js` |  |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 87 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 86 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
