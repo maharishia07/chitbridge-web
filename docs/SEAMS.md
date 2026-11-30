@@ -22,7 +22,7 @@ of file each thing is; this says what already does the job.
 | 116 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 112 | `entry` | `books-store.js` |  |
 | 112 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
-| 107 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
+| 108 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 106 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 102 | `next` | `dayopen.js` | the next thing to do — |
 | 101 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
@@ -124,8 +124,8 @@ of file each thing is; this says what already does the job.
 | 37 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 37 | `note` | `device-id.js` | note(where, problem) — |
 | 37 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
+| 36 | `bkMoney` | `cap-books.js` |  |
 | 36 | `reason` | `lab-kit.js` | W9: |
-| 35 | `bkMoney` | `cap-books.js` |  |
 | 35 | `shown` | `country-compare.js` | one side's value for the line: |
 | 35 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 34 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
