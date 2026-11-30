@@ -30,7 +30,7 @@ of file each thing is; this says what already does the job.
 | 96 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 95 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 95 | `pack` | `books-store-packs.js` |  |
-| 94 | `again` | `signin-ui.js` |  |
+| 95 | `again` | `signin-ui.js` |  |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 87 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 86 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
@@ -194,8 +194,8 @@ of file each thing is; this says what already does the job.
 | 24 | `done` | `attach-ui.js` |  |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
 | 24 | `send` | `cap-quotes.js` |  |
-| 24 | `said` | `cap-shop.js` |  |
-| 24 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
+| 25 | `said` | `cap-shop.js` |  |
+| 25 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 24 | `label` | `bill-privacy.js` | label(step, mine) — |
 | 24 | `update` | `folder-rules.js` |  |
 | 24 | `connectors` | `home-facts.js` | declare (said in words — |
