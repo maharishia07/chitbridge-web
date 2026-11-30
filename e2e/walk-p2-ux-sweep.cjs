@@ -35,7 +35,7 @@ function cutFn(src, name) {
 function dueCell(party) {
   const src = read('app/cap-crm-dues.js');
   const box = { CRM: { ledger: true, currency: 'INR' }, esc: (s) => String(s), tx: (s) => s, bkMoney: (n) => String(n), bkDate: (d) => d, out: '', P: party };
-  vm.runInNewContext(cutFn(src, 'crmNothingDueCell') + cutFn(src, 'crmDueCell') + ';out = crmDueCell(P);', box);
+  vm.runInNewContext(cutFn(src, 'crmMoneyWord') + cutFn(src, 'crmNothingDueCell') + cutFn(src, 'crmDueLate') + cutFn(src, 'crmDueCell') + ';out = crmDueCell(P);', box);
   return box.out;
 }
 
