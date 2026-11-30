@@ -17,8 +17,6 @@
   "public/app/cap-books.js :: check = total === closing ? { agree: true } : { agree: false, amount: closing - total, n: none };": 1,
   "public/app/cap-books.js :: ok = reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor) /* the server's own verdict (routes/": 1,
   "public/app/cap-books.js :: return total + Number(item.balance_minor || 0);": 1,
-  "public/app/cap-crm-record.js :: else if (un.minor != null) un.minor += Number(e.amount_minor || 0);": 1,
-  "public/app/cap-crm.js :: if (b > 0) get += b;": 1,
   "public/app/cap-finance-pay.js :: return total + Number(item.payable.total_minor || 0);": 1,
   "public/app/cap-finance.js :: return total + Number(item.balance_minor || 0);": 1,
   "public/app/cap-mark-sheet.js :: if (minor == null && Array.isArray(e.lines)) minor = e.lines.reduce(function (sum, l) { return sum + Number(l.dr_minor || 0); }, 0); /* the Day book's own amoun": 1,
