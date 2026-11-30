@@ -250,7 +250,7 @@ async function bankView(body) {
     ) +
     peField(
       'bk_file',
-      'Statement file (CSV, JSON, OFX, QIF)',
+      CBBankWords.say('fileLabel'),
       '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
     )].join('')) +
     '</div>' + (bkbReadOnly() ? '' : '<div class="pe-note" data-testid="bank-private">🔒 ' + bkbE(tx('The file is read on this device and is never uploaded. This device keeps the latest one.')) + '</div>') +
@@ -279,7 +279,7 @@ async function bankPick(input) {
   try {
     text = await file.text();
   } catch (_) {
-    return peBad('bk_out', tx('That file could not be read.'));
+    return peBad('bk_out', CBBankWords.say('unreadable'));
   }
   return bankTake(text, file.name, false);
 }
@@ -332,7 +332,7 @@ function bankCurrencyAsk() {
   bkbEl('bk_res').innerHTML = '';
   bkbEl('bk_out').innerHTML =
     '<div class="pe-note" data-testid="bank-currency-ask">' +
-    bkbE(tx(shopCurrency ? 'This statement is in the currency below (your shop\'s). Change it if the file is in another.' : 'Which currency is this statement in? Nothing is assumed.')) +
+    bkbE(tx(shopCurrency ? 'This statement is in the currency below (your shop\'s). Change it if the file is in another.' : CBBankWords.W.whichCurrency)) +
     ' <input class="inp" id="bk_cur" type="text" maxlength="3" size="4" autocomplete="off" value="' + bkbE(shopCurrency) + '" data-testid="bank-currency" data-cbsid="BKS014-S01" aria-label="' + bkbE(tx('Statement currency, three capital letters')) + '"> <button data-cbsid="BKS014-B09" type="button" class="act" data-testid="bank-currency-go" onclick="bankCurrencyUse()">' +
     bkbE(tx('Read this statement')) +
     '</button></div>';
@@ -856,7 +856,7 @@ function bankAddBound(r) {
 }
 /** Add missing (on a line) and the Add button both open the one sheet: every line against the books, each with what it needs (FIN-117; the sheet is cap-bank-sheet.js) */
 function bankAdd(row) {
-  if (typeof bankSheetOpen !== 'function') return toast(tx('This starts after an update'));
+  if (typeof bankSheetOpen !== 'function') return toast(CBBankWords.say('afterUpdate'));
   if (bkbActRefusal()) return toast(bkbActRefusal());
   bankSheetOpen(row).catch((failure) => bkQuiet('bank-add', failure));
 }

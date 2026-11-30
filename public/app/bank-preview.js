@@ -21,6 +21,7 @@
  */
 (function (root) {
   'use strict';
+  var BankWords = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* loaded first: app/bank-words.js — the Bank page's repeated sentences */
   var Line = root.CBBankPreviewLine || (typeof require === 'function' ? require('./bank-preview-line.js') : null); /* loaded first: app/bank-preview-line.js — a line's words and its shape */
   var Reach = root.CBBankPreviewReach || (typeof require === 'function' ? require('./bank-preview-reach.js') : null); /* loaded first: app/bank-preview-reach.js — what a press reaches, the popup's words */
   var readyItems = Reach.readyItems, reachOf = Reach.reachOf, confirmWords = Reach.confirmWords;
@@ -515,7 +516,7 @@
   /** the owner said no: an expense is posted as a new one (not_this_bill, noted by the api); a payment asks which account instead */
   function billNo_(preview, key, asked) {
     if (asked.via !== 'event') {
-      preview.results[key] = { ok: false, why: 'Which account is this for?', needs: 'which_account', bill: null };
+      preview.results[key] = { ok: false, why: BankWords.say('whichAccount'), needs: 'which_account', bill: null };
       return;
     }
     preview.notBill[key] = true; /* "no, it is a new expense": the next Add sends not_this_bill and the api posts it, noting it */

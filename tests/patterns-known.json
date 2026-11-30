@@ -14,34 +14,10 @@
    "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
   },
   {
-   "fp": "PA public/app/bank-demo.js :: sentence in two files: The engine sent no figures for this press, so nothing was added.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/bank-demo.js :: sentence in two files: We could not tell which column is which in that file.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
    "fp": "PA public/app/bank-preview-line.js :: money by hand: var text = (Math.abs(minor) / Math.pow(10, digits)).toLocaleString('en-AU', { minimumFractionDigits: digi",
    "verdict": "FINE",
    "where": "-",
    "why": "the demo page's own default; the in-app Bank sheet passes amountText: bkshAmountText (the one reader) in cap-bank-sheet.js:184"
-  },
-  {
-   "fp": "PA public/app/bank-preview-line.js :: sentence in two files: Which account is this for?",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/bank-preview.js :: sentence in two files: Which account is this for?",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
   },
   {
    "fp": "PA public/app/books-grant-edit.js :: sentence in two files: They can see my costs and margins",
@@ -98,36 +74,6 @@
    "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
   },
   {
-   "fp": "PA public/app/cap-bank-home.js :: sentence in two files: That statement is no longer here.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-map.js :: sentence in two files: That file could not be read as a bank statement.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-map.js :: sentence in two files: We could not tell which column is which in that file.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-post.js :: sentence in two files: Which account is this for?",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-rows.js :: sentence in two files: This starts after an update",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
    "fp": "PA public/app/cap-bank-sheet-lock.js :: sentence in two files: Needed to open a month again",
    "verdict": "SAME FAULT",
    "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
@@ -135,72 +81,6 @@
   },
   {
    "fp": "PA public/app/cap-bank-sheet-lock.js :: sentence in two files: Say why — the reason is kept",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-sheet.js :: sentence in two files: The engine sent no figures for this press, so nothing was added.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-statements-add.js :: sentence in two files: Statement file (CSV, JSON, OFX, QIF)",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-statements-add.js :: sentence in two files: That file could not be read as a bank statement.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-statements-add.js :: sentence in two files: That file could not be read.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-statements-add.js :: sentence in two files: Which currency is this statement in? Nothing is assumed.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-statements.js :: sentence in two files: That statement is no longer here.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank-statements.js :: sentence in two files: That statement is no longer here.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank.js :: sentence in two files: Statement file (CSV, JSON, OFX, QIF)",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank.js :: sentence in two files: That file could not be read.",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank.js :: sentence in two files: This starts after an update",
-   "verdict": "SAME FAULT",
-   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
-   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
-  },
-  {
-   "fp": "PA public/app/cap-bank.js :: sentence in two files: Which currency is this statement in? Nothing is assumed.",
    "verdict": "SAME FAULT",
    "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
    "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
@@ -750,6 +630,30 @@
    "verdict": "FINE",
    "where": "-",
    "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PA public/app/books-grant-marks.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/books-grant-marks.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/books-practice.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/bank-words.js :: sentence in two files: That file could not be read.",
+   "verdict": "FINE",
+   "where": "OUTSIDE (CRM leads import, cb-crm)",
+   "why": "the standard failed-read line, said by the Bank words file and by the CRM lead import; the two never show together and no figure or status hangs on it"
   }
  ]
 }
