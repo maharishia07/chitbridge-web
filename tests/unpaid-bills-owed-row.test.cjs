@@ -20,7 +20,7 @@ ok('an unpaid bill shows its amount with no "of"', full && full.owed === 220 && 
 ok('a row with no books fact keeps its own value (no books, "In your books")', accBillOwed({ value: 330, bill: { step: 'accepted' } }) === null && accBillOwed({ value: 5 }) === null);
 ok('the date cell reads bill.bill_date before the chit filing day', /\(c\.bill \|\| \{\}\)\.bill_date \|\| c\.created_at/.test(src));
 ok('the amount sort reads the owed amount', /accBillOwed\(c\) \? accBillOwed\(c\)\.owed : Number\(c\.value\)/.test(src));
-ok('a party the books owe is hidden only when its chit rows carry what the books owe (not by name alone)', /chitOwed\.get\(nameKey\) !== Math\.abs\(Number\(p\.balance_minor\)\)/.test(src));
+ok('a party the books owe is matched by party id and the page SHOWS the api uncovered figure (no browser sum or compare)', src.includes('bill.party_uncovered_minor') && src.includes('uncovered.get(String(p.party_id)) > 0') && !src.includes('chitOwed'));
 ok('a pointer to To do for bills waiting to be accepted, from the api counts', /bills-waiting-pointer/.test(src) && /counts\.waiting/.test(src));
 console.log(fail ? fail + ' FAILED' : 'all ok');
 process.exitCode = fail ? 1 : 0;

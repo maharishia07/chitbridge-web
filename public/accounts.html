@@ -642,20 +642,18 @@ async function accBillsFromBooks(folder, list) {
       return null;
     }),
     dueParties = ((owed && owed.parties) || []).filter((p) => Number(p.balance_minor) !== 0),
-    /* U11 (critic): a party's "In your books" row was hidden by ANY chit of the same name, so a party the books owe vanished behind a paid or unrelated chit. A chit row now hides it only when the chit rows of that name carry the books' owed (the api's per-bill owed_minor, compared, never shown). A chit with no books fact (no books) keeps the old name rule. */
-    chitOwed = new Map(),
+    /* U11 (critic): a party's "In your books" row was hidden by ANY chit of the same name, so a party the books owe vanished behind a paid or unrelated chit. The api now says, per chit, which party holds it
+       (bill.party_id) and what the books owe that party beyond its open chits (bill.party_uncovered_minor, decided server-side, REQ-UNPAID-BILLS): the page matches by party id and SHOWS that figure, it adds and compares nothing. A chit with no party fact (no books) keeps the old name rule. */
+    uncovered = new Map(),
     haveChit = new Set(),
     _fold = list.forEach((c) => {
-      const nameKey = String(c.counterparty_name || '').trim().toLowerCase();
-      haveChit.add(nameKey);
-      if ((c.bill || {}).owed_minor != null) chitOwed.set(nameKey, (chitOwed.get(nameKey) || 0) + Number(c.bill.owed_minor));
+      const bill = c.bill || {};
+      haveChit.add(String(c.counterparty_name || '').trim().toLowerCase());
+      if (bill.party_id) uncovered.set(String(bill.party_id), Number(bill.party_uncovered_minor || 0));
     }),
     bookRows = dueParties
-      .filter((p) => {
-        const nameKey = String(p.name || '').trim().toLowerCase();
-        return !haveChit.has(nameKey) || (chitOwed.has(nameKey) && chitOwed.get(nameKey) !== Math.abs(Number(p.balance_minor)));
-      })
-      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: Math.abs(Number(p.balance_minor)) / Math.pow(10, bkDec(owed.currency)), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
+      .filter((p) => (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) > 0 : !haveChit.has(String(p.name || '').trim().toLowerCase())))
+      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor))) / Math.pow(10, bkDec(owed.currency)), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
     rowsAll = list.concat(bookRows),
     /* BF-F-01: the sentence is the api's total_minor read by its sign (bkDuesWords, the one wording Payables shares) - never abs() */
     booksWords = dueParties.length ? bkDuesWords(supplierSide ? 'supplier' : 'customer', owed.total_minor, owed.currency) : '',
