@@ -268,6 +268,11 @@ function crmNothingDueCell(party, testAttr) {
 function crmMoneyWord(minor) {
   return bkMoney(minor < 0 ? 0 - minor : minor, CRM.currency);
 }
+/** the Dues column's sort key: the figure the column shows, as the server sent it, with no sign change: what we owe them when the party is only a supplier, else what they owe us (a both-sides party sorts by its customer half, never by 0) */
+function crmDuesSortKey(p) {
+  var supplierOnly = !(p.roles || []).includes('customer') && (p.roles || []).includes('supplier');
+  return Number((supplierOnly ? p.we_owe_minor : p.owes_us_minor) || 0);
+}
 function crmDueCell(p) {
   if (!CRM.ledger) return '<span class="sub">—</span>';
   if (p.balance_minor == null) return p.dues && p.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(p.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
@@ -1193,9 +1198,9 @@ function crmPartySorts() {
       key: 'dues',
       label: tx('Dues'),
       cmp: by(function (p) {
-        return Math.abs(p.balance_minor || 0);
+        return crmDuesSortKey(p);
       }, true)
-    }, // an ordering of the server's figures, not a sum
+    }, // an ordering by a figure the server sent (the one the column shows), not a sum
     {
       key: 'newest',
       label: tx('Newest'),

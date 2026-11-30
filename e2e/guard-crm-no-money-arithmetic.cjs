@@ -17,8 +17,7 @@ const REVIEWED = [ /* lines that carry a money word but make no party money figu
   { file: 'public/app/cap-crm-groups-send.js', snippet: 'return total + (Number(group.n) || 0);', why: 'a count of people, not money' },
   { file: 'public/app/cap-crm-privacy-register.js', snippet: 'Math.ceil(PRV.total / PRV.limit)', why: 'a page count' },
   { file: 'public/app/cap-crm-record.js', snippet: "crmKV('Points'", why: 'reward POINTS and a sentence joined with + (a string), not money' },
-  { file: 'public/app/cap-crm-record.js', snippet: "crmKV('Credit limit'", why: 'a sentence built with + (a string) around the credit limit the server sent; nothing is added' },
-  { file: 'public/app/cap-crm.js', snippet: 'return Math.abs(p.balance_minor || 0);', why: 'a SORT KEY (the Dues column orders by size); it makes no figure that is shown' }
+  { file: 'public/app/cap-crm-record.js', snippet: "crmKV('Credit limit'", why: 'a sentence built with + (a string) around the credit limit the server sent; nothing is added' }
 ];
 const MONEY = String.raw`(?:\w*_minor\b|\w*balance\w*|\w*outstanding\w*|by_party|\w*debit\w*|\w*credit(?!_days)\w*|\bdr\b|\bcr\b|\bowed\w*|\w*_owed\b|\bowes\w*|\w*_owes\w*|\w*total\w*|\w*amount\w*)`;
 const TOKEN = String.raw`[\w.\])\[(]*` + MONEY + String.raw`[\w.\])\[]*`;
