@@ -912,6 +912,7 @@ function peReturnPaint(r) {
     peReturnRisk(r) +
     '</div>' +
     peReturnClaimBand(r) +
+    peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
     '</div>' +
@@ -942,6 +943,23 @@ function peReturnClaimBand(answer) {
     esc(claimed.see) +
     '</button></div>'
   );
+}
+/** ACC-290 (B): the api's `needs_answer` — 0% sales that name no GST kind, so no box holds them. Shown as the same warning band as the claim band, with the server's count, total and question; "Answer in the catalogue" opens the catalogue, where the kind is set. Nothing is added up here. */
+function peReturnNeedBand(r) {
+  const need = r.needs_answer;
+  if (!need || !(need.count > 0)) return '';
+  const words = txf(need.count === 1 ? '1 sale at 0% names no GST kind: {amount} is in no box of this return. {ask}' : '{n} sales at 0% name no GST kind: {amount} is in no box of this return. {ask}', { n: String(need.count), amount: peMoney(need.total_minor, need.currency || r.currency), ask: need.ask || '' });
+  return (
+    '<div class="ev-warnbox" role="status" data-testid="pr-need-kind">' +
+    esc(words) +
+    ' <button data-cbsid="BKS016-B14" type="button" class="optchip" data-testid="pr-need-kind-see" onclick="peReturnNeedSee()">' +
+    esc(tx('Answer in the catalogue')) +
+    '</button></div>'
+  );
+}
+/** "Answer in the catalogue": the 0% kind is set on the tax rate or product there */
+function peReturnNeedSee() {
+  if (typeof show === 'function') show('catalogue');
 }
 /** a phone: the period words drop their months in brackets so the due date shows whole (shorten words, never clip) */
 const peNarrow = () => typeof matchMedia === 'function' && matchMedia('(max-width:620px)').matches;
