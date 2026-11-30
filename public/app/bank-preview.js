@@ -424,8 +424,8 @@
   function answerReceiptMethods(opts, preview) {
     return {
       receiptChoices: function (line) {
-        var figure = Math.abs((+line.credit_minor || 0) - (+line.debit_minor || 0));
-        return ((opts.suggestOpts && opts.suggestOpts.receipts) || []).filter(function (one) { return +one.amount_minor === figure; });
+        var figure = +line.debit_minor || +line.credit_minor || 0; /* the line's own one figure (a statement line has one side), never a difference */
+        return ((opts.suggestOpts && opts.suggestOpts.receipts) || []).filter(function (one) { return +one.amount_minor === figure; }); /* sum-ok: a list filter, the line's figure against each receipt's own; the api should send the pre-matched list (area-queue/bank.md) */
       },
       receiptOf: function (key) { return preview.receipt[key] || ''; },
       receipt: function (key, ref) {

@@ -243,8 +243,8 @@
   /** the cleared customer receipts a returned cheque can reverse: the BANK ledger's money-in lines of a payment received, not itself reversed and not a reversal (the bank line carries no party), each joined by its entry id to the DEBTORS ledger's line that names the party → the engine's options.receipts [{ ref (the entry id), party, party_name, amount_minor, cheque_no, date }] */
   function receiptsOf(lines, debtorLines) {
     var partyOf = {};
-    (debtorLines || []).forEach(function (one) { if (one.party_id && one.entry_id && Number(one.cr_minor) > 0) partyOf[one.entry_id] = one.party_id; });
-    return (lines || []).filter(function (one) { return Number(one.dr_minor) > 0 && partyOf[one.entry_id] && !one.reversed_by && !one.reverses_entry_id && one.event_type === 'payment_received'; }).map(function (one) {
+    (debtorLines || []).forEach(function (one) { if (one.party_id && one.entry_id && Number(one.cr_minor) > 0) partyOf[one.entry_id] = one.party_id; }); /* sum-ok: an id join, no figure added */
+    return (lines || []).filter(function (one) { return Number(one.dr_minor) > 0 && partyOf[one.entry_id] && !one.reversed_by && !one.reverses_entry_id && one.event_type === 'payment_received'; }) /* sum-ok: a list filter by the api's own fields */.map(function (one) {
       return { ref: one.entry_id, party: partyOf[one.entry_id], party_name: one.party_name || '', amount_minor: Number(one.dr_minor), cheque_no: (one.source && one.source.how_ref) || null, date: one.date };
     });
   }
