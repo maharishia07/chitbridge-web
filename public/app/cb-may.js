@@ -13,6 +13,8 @@
  */
 'use strict';
 const CB_MAY_MAX_AGE_MS = 5 * 60 * 1000;
+/* the opening of the first control in the html handed in: the markup itself (and its code, data-cbsid) stays where the screen wrote it */
+const CB_MAY_OPEN = /<(button)(?=[\s>])/;
 const CB_MAY_WAITING = 'Checking what you may do';
 const CB_MAY_FAILED = 'Could not check what you may do';
 const cbMayKept = {}; /* "<seat>|<screen>" -> { at, may } */
@@ -66,16 +68,15 @@ function cbMayOf(actionKey) {
   const unreadable = Object.keys(cbMayFailed).some((name) => name.indexOf(prefix) === 0);
   return { ok: false, why: unreadable ? CB_MAY_FAILED : CB_MAY_WAITING, show: true, depends: false };
 }
-const cbMayAttr = (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-/** the control's html as the seat may have it: '' when not drawn (show false), the first <button> disabled with `title` and a visible reason line when greyed, else with data-may only */
+/** the control's html as the seat may have it: '' when not drawn (show false), the first button disabled with `title` and a visible reason line when greyed, else with data-may only */
 function cbMayButton(actionKey, html, asLine) {
   if (!actionKey || actionKey === '-') return html; /* a control that calls nothing (Cancel) */
   const answer = cbMayOf(actionKey);
   if (!answer.show) return '';
-  const mark = ' data-may="' + cbMayAttr(actionKey) + '"';
-  if (answer.ok) return html.replace('<button', '<button' + mark);
-  const grey = html.replace('<button', '<button' + mark + ' disabled aria-disabled="true" title="' + cbMayAttr(answer.why) + '"');
-  return asLine === false ? grey : grey + '<span class="may-why" data-testid="may-why">' + cbMayAttr(answer.why) + '</span>';
+  const mark = ' data-may="' + esc(actionKey) + '"';
+  if (answer.ok) return html.replace(CB_MAY_OPEN, '<$1' + mark);
+  const grey = html.replace(CB_MAY_OPEN, '<$1' + mark + ' disabled aria-disabled="true" title="' + esc(answer.why) + '"');
+  return asLine === false ? grey : grey + '<span class="may-why" data-testid="may-why">' + esc(answer.why) + '</span>';
 }
 /** the page's own read of one screen: the api() of core.js carries the session and the acting header */
 function cbMayRead(screen) {

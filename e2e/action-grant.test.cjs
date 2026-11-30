@@ -17,6 +17,7 @@ const read = (file) => fs.readFileSync(path.join(root, 'public', file), 'utf8');
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (!ok) failures++; };
 
+require('vm').runInThisContext(fs.readFileSync(path.join(root, 'public', 'app', 'helpers.js'), 'utf8')); /* the page's own esc(), which cb-may.js uses (one escaper, not a copy) */
 const CBMay = require('../public/app/cb-may.js');
 const KEYS = [
   'GET /assets', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run', 'GET /depreciation/schedule',
