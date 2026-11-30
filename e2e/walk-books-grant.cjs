@@ -13,6 +13,7 @@
 'use strict';
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');   /* every /api/books answer the stand-in serves is held to the api's own examples */
+const books = require('./lib/books-api.cjs');
 const T = (id) => '[data-testid="' + id + '"]';
 const WIDE = { width: 1366, height: 768 }, NARROW = { width: 390, height: 844 };
 const MEMBER = 'a0000000-0000-4000-8000-000000000001', OTHER = 'a0000000-0000-4000-8000-000000000002', BRAND = 'b0000000-0000-4000-8000-000000000009';
@@ -32,6 +33,7 @@ W.run('books-grant', async (w) => {
   await ctx.route(base + '/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method(), h = q.headers();
     S.calls.push({ m, p, q: u.search, h });
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: !h['x-books-for'] })); /* CBMay: what this seat may do on the screen; {} greys every control */
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Fixture Shop', currency_code: 'INR' } }); /* ONEP-2: the owner's page the statement doors open (accounts.html) asks for the shop's name */
     if (p === '/api/network-offers') { const ex = example('GET /api/network-offers'); ex.store.networks = [Object.assign({}, ex.store.networks[0], { brand_id: BRAND, brand_name: 'Acme Brand', membership: Object.assign({}, ex.store.networks[0].membership, { state: 'active' }), offers: [] })]; ex.may_design = { ok: false, why: 'Only the owner designs a network.' }; return J(r, 200, ex); }
     /* AUD-RC-2 (18 Nov): a firm note on an entry OUTSIDE the Day book's window: only POST /flags/query (by id, not windowed by year) holds it */
