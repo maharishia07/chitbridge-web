@@ -108,7 +108,7 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
   const roleSites = lines.filter((l) => /role === 'entity'/.test(l)).length;
   const ownerCalls = lines.reduce((n, l) => n + (l.match(/peOwner\(\)|bkIsOwner\(\)/g) || []).length, 0);
   check(roleSites <= 11, 'role === \'entity\' sites ' + roleSites + ' <= 11 (baseline 30 Nov 2026, may only shrink)');
-  check(ownerCalls <= 23, 'peOwner()/bkIsOwner() sites ' + ownerCalls + ' <= 23 (21 call sites by git grep -c on 30 Nov plus the 2 definitions; may only shrink)');
+  check(ownerCalls <= 17, 'peOwner()/bkIsOwner() occurrences ' + ownerCalls + ' <= 17 (the 21 call sites of 30 Nov by git grep -c lines, 17 occurrences by this count after the two screens moved; may only shrink)');
   console.log(failures ? failures + ' failed' : 'all passed');
   process.exitCode = failures ? 1 : 0;
 })();
