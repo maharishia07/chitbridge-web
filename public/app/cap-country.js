@@ -27,6 +27,7 @@
  * ── WALK-REG (2026-10-16, R8 R10 R10b R10c R14 R16 R46) — ONE RULE PER ROW: not yet answered → the picker inline (as "Big numbers"); answered →
  *   the value + Change. No "not said yet", no Done, no grey provenance line (the label's hover holds it); money = one "Looks like" line; 🔒 on
  *   Country and Money only; "Save & continue" the first time, "Save" + "Saved ✓" (stays) after; AU zones by city and state first.
+ * The TAX ROW (registered · scheme · number · registered since, its checks and the tax body of the write) lives in cap-country-tax.js — loaded first, same screen.
  * OWNS the Country step (country · money · year · time zone · tax · supplies) · CALLED BY app.html's #/country (ensureCap('country')) and settings.html (CBCountry.mount).
  * FLOW  renderCountrySetup → csuRead (3 reads) → csuPrefill (server → clock → pack) → rows → csuSet per change → csuSave (the one write)      CARD 28-platform-and-operations/country-setup
  */
@@ -205,6 +206,7 @@ function csuStoredFields(answer, edit) {
   edit.registered = answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null; /* SET-49: unknown stays null, never false */
   edit.number = (answer.tax && answer.tax.number) || '';
   edit.scheme = (answer.tax && answer.tax.scheme) || 'regular';
+  edit.registeredOn = (answer.tax && answer.tax.registered_on) || ''; /* SET-87: the day the registration began, kept as the server stored it */
   edit.asked = Object.assign({}, answer.asked || {}); /* AE-F-03: the pack's own setup answers (emirate · period · zone · form) */
 }
 /** each stored value's source in words; a value with no source is "not confirmed yet" until the step is done */
@@ -282,6 +284,7 @@ function csuPrefill() {
     registered: null /* SET-49: no default — unknown until the owner picks */,
     number: '',
     scheme: 'regular',
+    registeredOn: '',
     timezone: '',
     words: (CSU.flags && CSU.flags.number_words) || 'pack',
     supplies: csuStoredSupplies() || 'goods'
@@ -534,6 +537,9 @@ var CSU_CLEAN = {
   scheme: function (typed) {
     return String(typed || 'regular');
   },
+  registeredOn: function (typed) {
+    return String(typed || '').slice(0, 10);
+  },
   timezone: function (typed) {
     return String(typed || '');
   },
@@ -552,60 +558,13 @@ var CSU_SOURCE_KEY = {
   registered: 'tax',
   number: 'tax',
   scheme: 'tax',
+  registeredOn: 'tax',
   timezone: 'timezone',
   words: 'words',
   supplies: 'supplies'
 };
-/** the row a field belongs to — the tax row holds three fields (registered · number · scheme) */
-var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax' };
-/**
- * R49 · R7: THE TAX NUMBER IS CHECKED WHEN THE PERSON LEAVES THE BOX, by the checker the server uses for that country (api profile.taxIdRefusal): a GSTIN by
- * profile-map.gstinChecksum (the engine /engine/profilemap.js, loaded on first need), an ABN / TRN by the pack's own check() (CBRegulation, /engine/tax.js).
- * Returns '' when fine (or when the checker is not here — the server still refuses on Save), else the reason in words. A GSTIN's 'format' answer covers a
- * wrong shape AND a holder letter outside CPHFATBLJG; they are told apart as the server does (api profile.gstinCheck): swap in a valid letter and ask again.
- */
-function csuGstinWhy(number, country) {
-  var profileMap = window.CBProfileMap;
-  if (!profileMap) return '';
-  var checked = profileMap.gstinChecksum(number),
-    idWord = taxIdWord(country);
-  if (checked.ok) return '';
-  if (checked.reason !== 'format') return txf('That {id} does not check out — look at the last character.', { id: idWord });
-  var upper = String(number).trim().toUpperCase();
-  return profileMap.gstinChecksum(upper.slice(0, 5) + 'C' + upper.slice(6)).reason === 'format'
-    ? txf('That does not look like a {id} (15 characters, e.g. 27AAPFU0939F1ZV).', { id: idWord })
-    : txf(
-        'Place 6 of the {id} is the holder type and is not valid here — P person, C company, F firm, H HUF, T trust, A association, B body of individuals, L local authority, J juridical person, G government.',
-        { id: idWord }
-      );
-}
-function csuTaxIdWhy(country, number) {
-  var typed = String(number == null ? '' : number).trim();
-  if (!typed) return '';
-  if (packRegForm(country).idCheck === 'profilemap') {
-    if (!window.CBProfileMap) {
-      /* load the engine once, then check again */
-      if (!CSU.pmLoading) {
-        CSU.pmLoading = true;
-        var script = document.createElement('script');
-        script.src = '/engine/profilemap.js';
-        script.onload = function () {
-          if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
-        };
-        document.head.appendChild(script);
-      }
-      return '';
-    }
-    return csuGstinWhy(typed, country);
-  }
-  var pack = csuPack(country),
-    taxId = pack && (pack.abn || pack.trn || pack.gstin);
-  if (taxId && typeof taxId.check === 'function') {
-    var verdict = taxId.check(typed);
-    if (!verdict.ok) return tx(verdict.why || 'That tax number does not check out.');
-  }
-  return '';
-}
+/** the row a field belongs to — the tax row holds four fields (registered · number · scheme · registered since) */
+var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax' };
 /** a row after a change: a tax number the checker refuses keeps the tax row open; otherwise the row counts as answered and closes (the tax row only once it has its number) */
 function csuSettleRow(row) {
   if (CSU.taxErr) { CSU.open.tax = true; CSU.answered.tax = false; }
@@ -622,7 +581,7 @@ function csuSet(field, typed) {
   CSU.src[CSU_SOURCE_KEY[field]] = tx('you chose');
   var row = CSU_ROW_OF[field] || field;
   /* R49: a number the checker refuses keeps the row OPEN with the reason on it; any other change to the row re-reads the held number */
-  if (row === 'tax') CSU.taxErr = CSU.edit.registered && CSU.edit.number ? csuTaxIdWhy(CSU.edit.country, CSU.edit.number) : '';
+  if (row === 'tax') CSU.taxErr = (CSU.edit.registered && CSU.edit.number ? csuTaxIdWhy(CSU.edit.country, CSU.edit.number) : '') || (CSU.edit.registered ? csuRegisteredOnWhy(CSU.edit.registeredOn) : '');
   if (field === 'country') CSU.taxErr = '';
   csuSettleRow(row);
   CSU.touched = true; /* W24: something moved since the read */
@@ -784,78 +743,6 @@ function csuTimezoneRow(e, sources) {
     sources.timezone,
     csuSel('cs-timezone', 'timezone', zoneOpts, e.timezone),
     zones.length <= 1 && !!e.timezone
-  );
-}
-/** WALK-REG R8: what Regular and Composition mean — an ⓘ, never a line under the row (India's GST; AU and AE have no composition) */
-var CSU_SCHEME_WHY = {
-  regular: 'GST on every bill, input credit, tax invoice',
-  composition: 'flat % of turnover, no GST on the bill, bill of supply, no input credit, no inter-state sales'
-};
-/** the ⓘ beside a scheme word: its meaning on hover */
-function csuSchemeInfo(scheme) {
-  return (
-    ' <span data-testid="cs-scheme-info" title="' +
-    esc(tx(CSU_SCHEME_WHY[scheme] || CSU_SCHEME_WHY.regular)) +
-    '" style="cursor:help;color:var(--grey)">ⓘ</span>'
-  );
-}
-/** the tax registration row: registered or not, India's regular / composition scheme, and the number */
-function csuTaxRow(e, sources) {
-  var india = packRegForm(e.country).schemes.length > 1; /* the pack offers a choice of scheme (India: regular · composition) */
-  var summary = csuTaxSummary(e, india);
-  return csuTaxRowHTML(e, sources, india, summary);
-}
-/** what the Tax row says once answered: "Not set yet" while unknown (SET-49), else the scheme and number, or "Not registered" */
-function csuTaxSummary(e, india) {
-  if (e.registered === null) return esc(tx('Not set yet'));
-  return e.registered
-    ? (india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) + ' · ' : esc(tx('Registered')) + ' · ') +
-      esc(e.number || '')
-    : esc(tx('Not registered'));
-}
-/** the Tax row painted: the registered pick (no default), India's scheme, and the number once registered */
-function csuTaxRowHTML(e, sources, india, summary) {
-  return csuRow(
-    'tax',
-    csuScheme(e.country),
-    summary,
-    sources.tax,
-    '<div style="display:grid;gap:6px">' +
-      csuSel(
-        'cs-tax-reg',
-        'registered',
-        [
-          { v: '', t: tx('Pick one'), off: e.registered !== null },
-          { v: 'no', t: tx('Not registered') },
-          { v: 'yes', t: txf('Registered for {s}', { s: csuScheme(e.country) }) }
-        ],
-        e.registered === null ? '' : e.registered ? 'yes' : 'no'
-      ) +
-      (e.registered && india
-        ? '<span style="display:flex;align-items:center;gap:6px">' +
-          csuSel(
-            'cs-tax-scheme',
-            'scheme',
-            [
-              { v: 'regular', t: tx('Regular'), title: tx(CSU_SCHEME_WHY.regular) },
-              { v: 'composition', t: tx('Composition'), title: tx(CSU_SCHEME_WHY.composition) }
-            ],
-            e.scheme
-          ) +
-          csuSchemeInfo(e.scheme) +
-          '</span>'
-        : '') +
-      (e.registered
-        ? '<input data-cbsid="ACC002-I06" class="inp" id="cs-tax-number" data-testid="cs-tax-number" placeholder="' +
-          esc(csuTaxIdHint(e.country)) +
-          '" value="' +
-          esc(e.number) +
-          '" onchange="csuSet(\'number\', this.value)">'
-        : '') +
-      (e.registered && CSU.taxErr
-        ? '<span data-testid="cs-tax-error" role="alert" style="color:var(--red,#b3261e);font-size:.9em">' + esc(CSU.taxErr) + '</span>'
-        : '') +
-      '</div>'
   );
 }
 /** WALK-REG R14: the 🔒 on the two rows that lock — Country and Money, at the first product or transaction (server isConstituted); once fixed, why */
@@ -1063,7 +950,7 @@ function csuSaveBody(e, confirmed) {
     country: e.country,
     currency: e.currency,
     fy_start_month: e.fy,
-    tax: { registered: e.registered, number: e.registered ? e.number : null, scheme: e.registered ? e.scheme : null },
+    tax: csuTaxBody(e),
     timezone: e.timezone || null,
     source: CSU.src
   };
@@ -1073,26 +960,9 @@ function csuSaveBody(e, confirmed) {
   if (confirmed === true && csuDeregisters(e)) body.confirm_deregister = true;
   return body;
 }
-/** SET-86: this save would take a shop the server holds as registered off its tax (registered true → not registered): the money promise asks first, naming its reach */
-function csuDeregisters(e) {
-  return e.registered === false && !!(CSU.p && CSU.p.tax && CSU.p.tax.registered === true);
-}
-/** SET-86: the one confirm for csuDeregisters — what happens (every new invoice carries no tax) and who learns when (an open till at its next refresh) */
-function csuDeregisterConfirm() {
-  return {
-    title: tx('Stop charging tax?'),
-    body: esc(tx('Every new invoice from now on carries no tax. A till that is already open keeps the old answer until it refreshes.')),
-    yes: tx('Not registered'),
-    danger: true
-  };
-}
 /** WALK-REG R16: the first setup is the one before the server holds the owner's answer (country_setup_at) */
 function csuFirstSetup() {
   return !(CSU.p && CSU.p.done);
-}
-/** SET-49: Tax is unanswered (null) yet the owner opened or touched its row — Save asks instead of sending */
-function csuTaxNeedsPick(e) {
-  return e.registered === null && !!(CSU.open.tax || CSU.answered.tax);
 }
 /** the one write — M64: one press, one call; a server refusal is said in the form, in its own words */
 function csuSave() {
@@ -1106,6 +976,11 @@ function csuSave() {
   /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
   if (csuTaxNeedsPick(e)) {
     CSU.err = tx('Pick registered or not registered for tax.');
+    return renderCountrySetup();
+  }
+  var dayWhy = e.registered ? csuRegisteredOnWhy(e.registeredOn) : ''; /* SET-87: a registration day in the future is said here, never sent */
+  if (dayWhy) {
+    CSU.err = dayWhy;
     return renderCountrySetup();
   }
   var deregisters = csuDeregisters(e);

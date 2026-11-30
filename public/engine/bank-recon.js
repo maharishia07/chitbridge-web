@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.110.13 · bank-recon · sha256 377cfe4965a98451da384aa52d9ba604a88cc3ae93faf4547b6bddd593e5b36b — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon · sha256 32ee0ea4cd5cfb68914e2c9cdb2e6a31697720480c1a7d7451fa7b1756645374 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -61,6 +61,7 @@
     JSON_ = null,
     FILES_ = null,
     BRS_ = null,
+    MATCH_ = null,
     LOAD_FAILURES_ = {}; /* a sibling engine that would not load: file → why, one entry per file (a later call tries again, as before); the callers still get null and say so in plain words */
   function dep_(file, globalName) {
     var globalScope = typeof globalThis !== 'undefined' ? globalThis : root;
@@ -88,6 +89,10 @@
   /** the JSON statement reader (bank-json.js) and the BRS builder (bank-brs.js): siblings, loaded like bank-entry */
   function bankJson_() {
     return JSON_ || (JSON_ = dep_('./bank-json', 'CBBankJson'));
+  }
+  /** the matching step (bank-recon-match.js): a sibling, loaded like bank-brs; it never reads this file */
+  function bankMatch_() {
+    return MATCH_ || (MATCH_ = dep_('./bank-recon-match', 'CBBankReconMatch'));
   }
   function bankBrs_() {
     return BRS_ || (BRS_ = dep_('./bank-brs', 'CBBankBrs'));
@@ -640,312 +645,40 @@
   }
 
   /* ═══ match ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
-  /** the side of money a line moves, in one word: out of the bank, or into it (one place, so the core names the direction once) */
-  var SIDE_ = function (out) {
-    return out ? 'out' : 'in';
-  };
-  /** a statement line's money out and in, in minor units (0 for a figure it does not carry) */
-  function lineMoney_(line) {
-    return { debit: +line.debit_minor || 0, credit: +line.credit_minor || 0 };
+  /* the matching vocabulary lives in bank-recon-match.js (the one direction: this file reads it); named here so the suggest step reads as before */
+  function SIDE_() {
+    return bankMatch_().side.apply(null, arguments);
   }
-  var dayNo_ = function (isoDay) {
-    var millis = Date.parse(String(isoDay) + 'T00:00:00Z');
-    return isFinite(millis) ? Math.round(millis / 86400000) : NaN;
-  };
-  /** a reference reduced to what both sides can agree on: upper-case alphanumerics, leading zeros off a pure number */
-  var refKey_ = function (printed) {
-    var text = String(printed == null ? '' : printed)
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '');
-    return /^\d+$/.test(text) ? text.replace(/^0+(?=\d)/, '') : text;
-  };
-  /** the reference keys one side offers: its ref, its cheque no., and any 6+ digit run in its narration (a transaction reference) */
-  function keysOf_(ref, chequeNo, narration) {
-    var list = [],
-      addKey = function (value) {
-        var normalised = refKey_(value);
-        if (normalised && normalised.length >= 3 && list.indexOf(normalised) < 0) list.push(normalised);
-      };
-    addKey(ref);
-    addKey(chequeNo);
-    String(narration || '').replace(/\d{6,}/g, function (digitRun) {
-      addKey(digitRun);
-      return digitRun;
-    });
-    return list;
+  function lineMoney_() {
+    return bankMatch_().lineMoney.apply(null, arguments);
   }
-  var share_ = function (ours, theirs) {
-    for (var index = 0; index < ours.length; index++) if (theirs.indexOf(ours[index]) >= 0) return true;
-    return false;
-  };
-
-  /** the first subset (in index order, smallest sizes first) of `items` whose minor sum is `target`, 2+ members — or the whole set when it sums */
-  function subset_(items, target) {
-    if (items.length < 2 || items.length > 20) return null;
-    var total = items.reduce(function (sum, x) {
-      return sum + x.m;
-    }, 0);
-    if (total === target) return items.slice();
-    for (var size = 2; size < items.length; size++) {
-      var pick = [],
-        found = null;
-      /* choose `left` more members from index `from` on, lowest indexes first, stopping at the first set that sums to the target */
-      (function rec(from, left, sum) {
-        if (found) return;
-        if (left === 0) {
-          if (sum === target) found = pick.slice();
-          return;
-        }
-        for (var at = from; at <= items.length - left; at++) {
-          if (sum + items[at].m > target) continue;
-          pick.push(items[at]);
-          rec(at + 1, left - 1, sum + items[at].m);
-          pick.pop();
-          if (found) return;
-        }
-      })(0, size, 0);
-      if (found) return found;
-    }
-    return null;
+  function dayNo_() {
+    return bankMatch_().dayNo.apply(null, arguments);
   }
-
-  /**
-   * ⭐ match(stmtLines, ledgerLines, { window_days = 3 }) → { matched: [{ stmt: [i…], ledger: [id…], how }], unmatched_stmt: [{ i, …line }],
-   *   unmatched_ledger: [ledger line], ambiguous: [{ stmt: i, candidates: [id…] }] }
-   * Passes, in order: (a) 'ref' — the same reference (ref / cheque no. / a UTR in the narration) and the same amount and side;
-   * (b) 'amount+date' — the same amount and side within the window, where the pair is each other's only candidate (repeated until
-   * nothing more resolves; what stays tied is listed under `ambiguous` and left unmatched, never guessed); (c) 'one-to-many' — one
-   * statement line is the sum of several ledger lines of one day (a deposit of several receipts) and 'many-to-one' the reverse.
-   * A ledger line is matched at most once; the same inputs always give the same answer. Nothing is edited: a match is a record
-   * of statement line numbers against ledger line ids.
-   */
+  function refKey_() {
+    return bankMatch_().refKey.apply(null, arguments);
+  }
+  function keysOf_() {
+    return bankMatch_().keysOf.apply(null, arguments);
+  }
+  function share_() {
+    return bankMatch_().share.apply(null, arguments);
+  }
+  function subset_() {
+    return bankMatch_().subset.apply(null, arguments);
+  }
+  function dayGap_() {
+    return bankMatch_().dayGap.apply(null, arguments);
+  }
+  function byProximity_() {
+    return bankMatch_().byProximity.apply(null, arguments);
+  }
+  /** the one public match: bank-recon-match.js owns the whole matching step */
   function match(stmtLines, ledgerLines, opts) {
-    var win = opts && opts.window_days != null ? Math.max(0, +opts.window_days) : 3;
-    var list = statementRows_(stmtLines);
-    var ledgerRows = ledgerRowsOf_(ledgerLines);
-    var matched = [];
-    matchByPostedRef_(list, ledgerRows, matched, opts);
-    matchByRef_(list, ledgerRows, matched);
-    var ambiguous = matchByAmountDate_(list, ledgerRows, matched, win);
-    matchOneToMany_(list, ledgerRows, matched, win);
-    matchManyToOne_(list, ledgerRows, matched, win);
-    return matchResult_(list, ledgerRows, matched, ambiguous);
+    return bankMatch_().match(stmtLines, ledgerLines, opts);
   }
-  /** each statement line as a row to match: its index, side, minor amount, day number and reference keys; a line that moves no money starts used */
-  function statementRows_(stmtLines) {
-    return (stmtLines || []).map(function (item, index) {
-      var debit = +item.debit_minor || 0,
-        credit = +item.credit_minor || 0;
-      return {
-        i: index,
-        line: item,
-        side: SIDE_(debit),
-        m: debit || credit,
-        day: dayNo_(item.date),
-        keys: keysOf_(item.ref, item.cheque_no, item.narration),
-        used: !debit && !credit
-      };
-    });
-  }
-  /** each ledger line as a row to match (the same shape, `k` for its index); a line whose Dr equals its Cr starts used */
-  function ledgerRowsOf_(ledgerLines) {
-    return (ledgerLines || []).map(function (item, index) {
-      var debit = +item.dr_minor || 0,
-        credit = +item.cr_minor || 0;
-      return { k: index, line: item, side: SIDE_(credit > debit), m: Math.abs(debit - credit), day: dayNo_(item.date), keys: keysOf_(item.ref, null, ''), used: debit === credit };
-    });
-  }
-  /** record a match: mark both sides used and add { stmt: [row indexes], ledger: [ledger line ids], how } to `matched` */
-  function takeMatch_(matched, rows, entries, pass) {
-    rows.forEach(function (item) {
-      item.used = true;
-    });
-    entries.forEach(function (x) {
-      x.used = true;
-    });
-    matched.push({
-      stmt: rows.map(function (item) {
-        return item.i;
-      }),
-      ledger: entries.map(function (x) {
-        return x.line.id;
-      }),
-      how: pass
-    });
-  }
-  /** the days between a statement row and another row */
-  function dayGap_(statementRow, other) {
-    return Math.abs(statementRow.day - other.day);
-  }
-  /** nearest day first, then ledger order — the sort that picks among ledger rows sharing a reference */
-  function byProximity_(statementRow, first, second) {
-    return dayGap_(statementRow, first) - dayGap_(statementRow, second) || first.k - second.k;
-  }
-  /** the dates of a day-grouped pool, nearest to `day` first (the earlier date first on a tie) */
-  function daysNearestFirst_(byDay, dayNumber) {
-    return Object.keys(byDay).sort(function (first, second) {
-      return Math.abs(dayNo_(first) - dayNumber) - Math.abs(dayNo_(second) - dayNumber) || (first < second ? -1 : 1);
-    });
-  }
-  /**
-   * (0) v1.98.0 (B5 / Fable 30-SECONDS): a line that was ADDED from this very statement is paired with the entry it made, ONE TO ONE BY OCCURRENCE. opts.line_refs = the line's own client_ref per statement line
-   * (bank-project refsOf: 'bank:<fingerprint>-<n>', n = its place among identical lines) and opts.posted = { <client_ref>: <entry_no> } (the books' own record of what each ref posted). Two equal lines on
-   * one day (Bunnings 96.80 twice) carry two refs and made two entries: each pairs with its own, so neither is left 'missing in the bank' nor 'missing in the books'. Same amount and side only (a
-   * mismatch is left to the later passes and the statement check); a ref with no entry in the ledger given changes nothing.
-   */
-  function matchByPostedRef_(list, ledgerRows, matched, opts) {
-    var refs = opts && opts.line_refs,
-      posted = opts && opts.posted;
-    if (!refs || !posted) return;
-    list.forEach(function (item) {
-      var entryNo = posted[refs[item.i]];
-      if (item.used || entryNo == null) return;
-      var hit = ledgerRows.filter(function (x) {
-        return !x.used && x.side === item.side && x.m === item.m && String(x.line.entry_no) === String(entryNo);
-      })[0];
-      if (hit) takeMatch_(matched, [item], [hit], 'posted');
-    });
-  }
-  /** (a) the same reference and amount */
-  function matchByRef_(list, ledgerRows, matched) {
-    list.forEach(function (item) {
-      if (item.used || !item.keys.length) return;
-      var candidates = ledgerRows.filter(function (x) {
-        return !x.used && x.side === item.side && x.m === item.m && share_(item.keys, x.keys);
-      }).sort(function (first, second) {
-        return byProximity_(item, first, second);
-      });
-      if (candidates.length) takeMatch_(matched, [item], [candidates[0]], 'ref');
-    });
-  }
-  /** (b) the same amount inside the window, each the other's only candidate; repeated until nothing more resolves → the lines still tied, as [{ stmt, candidates: [ledger ids] }] */
-  function matchByAmountDate_(list, ledgerRows, matched, win) {
-    var ambiguous = [];
-    for (var again = true; again;) {
-      again = false;
-      ambiguous = [];
-      var cand = {},
-        back = {};
-      list.forEach(function (item) {
-        if (item.used) return;
-        cand[item.i] = ledgerRows.filter(function (x) {
-          return !x.used && x.side === item.side && x.m === item.m && dayGap_(item, x) <= win;
-        });
-        cand[item.i].forEach(function (x) {
-          (back[x.k] = back[x.k] || []).push(item);
-        });
-      });
-      list.forEach(function (item) {
-        if (item.used || !cand[item.i] || !cand[item.i].length) return;
-        if (cand[item.i].length === 1 && back[cand[item.i][0].k].length === 1) {
-          takeMatch_(matched, [item], [cand[item.i][0]], 'amount+date');
-          again = true;
-        }
-      });
-      /* (b2) same-amount lines a few days apart tie inside the window: a line and an entry on the SAME DAY, each the other's only same-day candidate, pair when the WHOLE tie resolves by exact days and the tied entries are 2+ days apart (B14b keeps consecutive-day equal receipts for a person; never nearest day: a lagging bank would settle the wrong party; a gap tie stays ambiguous). */
-      if (!again) list.forEach(function (item) {
-        var all = cand[item.i] || [], day0 = function (x, other) { return dayGap_(other, x) === 0; }, mine = all.filter(function (x) { return day0(x, item); });
-        if (item.used || all.length < 2 || mine.length !== 1) return;
-        var same = back[mine[0].k].filter(function (other) { return day0(mine[0], other); });
-        if (same.length === 1 && all.every(function (x) { return (x === mine[0] || dayGap_(x, mine[0]) > 1) && back[x.k].some(function (other) { return day0(x, other); }); })) { takeMatch_(matched, [item], [mine[0]], 'amount+date'); again = true; }
-      });
-      if (!again) list.forEach(function (item) {
-        if (!item.used && cand[item.i] && cand[item.i].length) ambiguous.push({ stmt: item.i, candidates: cand[item.i].map(function (x) { return x.line.id; }) });
-      });
-    }
-    return ambiguous;
-  }
-  /** (c) one statement line = several ledger lines of one day */
-  function matchOneToMany_(list, ledgerRows, matched, win) {
-    list.forEach(function (item) {
-      if (item.used) return;
-      var byDay = {};
-      ledgerRows.forEach(function (x) {
-        if (!x.used && x.side === item.side && dayGap_(item, x) <= win) (byDay[x.line.date] = byDay[x.line.date] || []).push(x);
-      });
-      var days = daysNearestFirst_(byDay, item.day);
-      for (var count = 0; count < days.length; count++) {
-        var group = subset_(byDay[days[count]], item.m);
-        if (group) {
-          takeMatch_(matched, [item], group, 'one-to-many');
-          return;
-        }
-      }
-    });
-  }
-  /** (c) the reverse: one ledger line = several statement lines of one day */
-  function matchManyToOne_(list, ledgerRows, matched, win) {
-    ledgerRows.forEach(function (x) {
-      if (x.used) return;
-      var byDay = {};
-      list.forEach(function (item) {
-        if (!item.used && item.side === x.side && dayGap_(item, x) <= win) (byDay[item.line.date] = byDay[item.line.date] || []).push(item);
-      });
-      var days = daysNearestFirst_(byDay, x.day);
-      for (var count = 0; count < days.length; count++) {
-        var group = subset_(byDay[days[count]], x.m);
-        if (group) {
-          takeMatch_(matched, group, [x], 'many-to-one');
-          return;
-        }
-      }
-    });
-  }
-  /** what match() returns: the matches, what is left on each side, and the ties that stayed tied */
-  function matchResult_(list, ledgerRows, matched, ambiguous) {
-    ambiguous = ambiguous.filter(function (item) {
-      return !list[item.stmt].used;
-    });
-    return {
-      matched: matched,
-      unmatched_stmt: list
-        .filter(function (item) {
-          return !item.used;
-        })
-        .map(function (item) {
-          return Object.assign({ i: item.i }, item.line);
-        }),
-      unmatched_ledger: ledgerRows.filter(function (x) {
-        return !x.used;
-      }).map(function (x) {
-        return x.line;
-      }),
-      ambiguous: ambiguous
-    };
-  }
-
-  /**
-   * ⭐ nearMatches(unmatched_stmt, unmatched_ledger, { look_back_days? = 45 }) → { <statement line index>: [{ id, date, entry_no, narration, gap_days }] } (B5-02)
-   * match() pairs only inside its small window and only when a pair is each other's sole candidate, so a books entry that cleared late (a cheque, a card settlement) or one of two equal
-   * amounts is left unmatched, and the statement line would be proposed AGAIN and posted twice. This reads what match() left over (its unmatched_stmt, each carrying its own `i`, and its
-   * unmatched_ledger): a statement line whose amount and side equal an unmatched books entry's within the look-back is listed with those entries, nearest day first, so a screen can say
-   * "may already be in your books" and let the person PAIR them or say it is new. Never pairs anything itself; a ledger line may be offered to several statement lines (two equal amounts).
-   */
   function nearMatches(unmatchedStmt, unmatchedLedger, opts) {
-    var lookBack = opts && opts.look_back_days != null ? Math.max(0, +opts.look_back_days) : 45,
-      books = ledgerRowsOf_(unmatchedLedger).filter(function (row) {
-        return !row.used;
-      }),
-      found = {};
-    (unmatchedStmt || []).forEach(function (line, at) {
-      var money = lineMoney_(line),
-        out = money.debit > 0,
-        minor = money.debit || money.credit,
-        day = dayNo_(line.date);
-      if (!minor) return;
-      var hits = books
-        .filter(function (row) {
-          return row.side === SIDE_(out) && row.m === minor && Math.abs(row.day - day) <= lookBack;
-        })
-        .sort(function (first, second) {
-          return Math.abs(first.day - day) - Math.abs(second.day - day) || first.k - second.k;
-        });
-      if (hits.length)
-        found[line.i != null ? line.i : at] = hits.map(function (row) {
-          return { id: row.line.id, date: row.line.date, entry_no: row.line.entry_no || null, narration: row.line.narration || '', gap_days: Math.abs(row.day - day) };
-        });
-    });
-    return found;
+    return bankMatch_().nearMatches(unmatchedStmt, unmatchedLedger, opts);
   }
 
   /* ═══ suggest ═════════════════════════════════════════════════════════════════════════════════════════════════════ */
@@ -1046,7 +779,7 @@
       event.amount = minor / Math.pow(10, decimals);
       if (ref) event.ref = String(ref);
       event.narration = 'Bank statement ' + date + ': ' + String(line.narration || '').slice(0, 120);
-      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice });
+      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, input_credit: options.input_credit });
       return finish_(taxed.event, rule, confidence, reason, minor, Object.assign({ tax: taxed.tax, confirmed: !!options.confirmed }, extra), currency, bankRules.pack);
     };
     return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none };
