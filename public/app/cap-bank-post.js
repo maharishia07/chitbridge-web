@@ -291,9 +291,14 @@
     var one = Date.parse(String(first || '').slice(0, 10) + 'T00:00:00Z'), two = Date.parse(String(second || '').slice(0, 10) + 'T00:00:00Z');
     return isNaN(one) || isNaN(two) ? null : Math.abs(Math.round((one - two) / 86400000));
   }
+  /** the day the books say a receipt was already reversed, from the 409 answer (its data, or the answer itself); null when it names none */
+  function returnedDay(failure) {
+    var data = (failure && failure.data) || {};
+    return data.posting_date || (failure && failure.posting_date) || null;
+  }
   /** a second press on a receipt the books already reversed (409 ALREADY_REVERSED): done only when that reversal sits inside the statement match window of THIS line (then it matches it), else said plainly; never "Added" for nothing */
   function alreadyReturned(failure, line) {
-    var day = (failure && ((failure.data && failure.data.posting_date) || failure.posting_date)) || null,
+    var day = returnedDay(failure),
       window = (root.CBBankPreviewLine && root.CBBankPreviewLine.MATCH_WINDOW_DAYS) || 0,
       apart = daysApart(day, line.date);
     if (apart != null && apart <= window) return { ok: true, duplicate: true, entry_no: (failure.data && failure.data.entry_no) || null, posting_date: day };

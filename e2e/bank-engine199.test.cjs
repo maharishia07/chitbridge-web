@@ -45,11 +45,11 @@ const ok = (n) => console.log('ok  ' + n) || ran++;
   assert.strictEqual(LINE.sentenceOf('balance_break'), WORDS.balance_break);
   delete globalThis.CBBankProject;
   assert.strictEqual(LINE.sentenceOf('balance_break'), '', 'an engine copy without the words shows the label alone, never a copy');
-  const src = fs.readFileSync(pub('app/bank-preview-line.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8');
+  const src = fs.readFileSync(pub('app/bank-preview-line.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-asks.js'), 'utf8');
   assert.ok(!/does not follow from the line before/.test(src) && !/Say which tax liability/.test(src), 'no engine sentence is copied into web');
   ok('balance_break and which_liability are asked, with the engine\'s sentence read from BLOCKER_WORDS');
 
-  const ui = fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui.js'), 'utf8');
+  const ui = fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-asks.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui.js'), 'utf8');
   assert.ok(/stays on the/.test(ui) && /item\.what\.options/.test(ui) && /act="liability"/.test(ui));
   assert.ok(!/gst_collected|payg/i.test(ui), 'no liability name or role is written in web: the options are the engine\'s');
   assert.ok(/choice.note/.test(ui) && /bd-choice-note/.test(ui), 'the engine note is rendered with its choice');

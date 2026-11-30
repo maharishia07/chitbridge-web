@@ -16,6 +16,8 @@
     if (line.state === 'none_by_date') return translate('No sign-off on or before this date');
     return null;
   }
+  /** the statement's closing figure in words; BLANK when the api sent none (a statement with no closing figure is null, never 0.00) */
+  function statementFigure(line, options, currency) { return line.statement_minor == null ? '' : options.money(line.statement_minor, currency); }
   /** the day a sign-off covers: its own signed_to, else the period end */
   function signedDayOf(line) { return line.signed_to || line.period_to; }
   /** NOPR9 R5#16: the statement's own period end, said when the sign-off day is another day; '' otherwise */
@@ -42,7 +44,7 @@
   function earlierMovedWords(line, options, currency) {
     var fill = options.txf, day = options.day(signedDayOf(line));
     if (line.why === 'contradicted') return fill('Signed off to {d}', { d: day }) + ' · ' + laterWords(fill, line.later_statement);
-    var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
+    var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + statementFigure(line, options, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
     return head + (line.moved_minor ? ', ' + fill('{a} booked since the sign-off', { a: options.money(line.moved_minor, currency) }) : ' · ' + fill('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }));
   }
   /** the ONE sentence for an account the books cannot be compared with (another currency); the Bank home status reads it here too */
@@ -68,14 +70,14 @@
     if (line.state === 'not_comparable') return notComparableWords(options.tx);
     if (line.state !== 'earlier') return null;
     if (line.status === 'not_reconciled' || line.moved_minor) return earlierMovedWords(line, options, currency);
-    return options.txf('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + options.txf('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + options.tx('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
+    return options.txf('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + options.txf('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + statementFigure(line, options, currency) + ' · ' + options.tx('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
   }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
     var translate = options.tx, fill = options.txf, currency = line.currency;
     var apart = unsignedWords(line, translate) || apartWords(line, options, currency);
     if (apart) return apart;
-    var sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
+    var sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + statementFigure(line, options, currency);
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
