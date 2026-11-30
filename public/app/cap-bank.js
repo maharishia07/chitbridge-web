@@ -141,7 +141,7 @@ const bkbMayAct = () => peOwner() || bkbActing() || (typeof bkIsBookkeeper === '
 const bkbReadOnly = () => typeof bkReadOnlySeat === 'function' && bkReadOnlySeat();
 /** the sentence for an adviser whose grant does not post straight into these books ('' when the person may act) */
 function bkbActRefusal() {
-  return bkbActing() && !CBBooksActing.posts() ? tx('The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.') : '';
+  return bkbActing() && !CBBooksActing.posts() ? CBBankWords.say('adviserCannotPost') : '';
 }
 /** BB-P1-2: the sentence for the Add press only: an adviser whose grant neither posts nor proposes ('' when the press may open the sheet). Under owner_approves the press OPENS: the lines are sent to the owner to approve, and the server decides */
 function bkbAddRefusal() {

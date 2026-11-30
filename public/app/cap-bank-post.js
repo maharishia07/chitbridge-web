@@ -10,12 +10,13 @@
  */
 (function (root) {
   'use strict';
+  var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
   function adviserRefusal(who) {
     if (who.posts || who.proposes) return null;
-    return catalogueText('The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.');
+    return Words.say('adviserCannotPost');
   }
   /** why this login may not post (the server decides; this only says it first, once); null when it may */
   function ownerRefusal(who) {
