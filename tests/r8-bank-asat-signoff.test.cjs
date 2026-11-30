@@ -26,7 +26,7 @@ t('R6 #12: signed, nothing moved: no Sign off again; moved: offered', () => {
   h = vm.runInContext('bankStoreSignButton()', ctx);
   assert.ok(/Sign off again — the books changed since/.test(h), h);
 });
-const takeSrc = rd('cap-bank.js'); const takeCode = (code) => code.slice(code.indexOf('function bkbKeptSpan'), code.indexOf('/** FIN-111 (B5-05): a statement'));
+const takeSrc = rd('cap-bank.js'); const takeCode = (code) => code.slice(code.indexOf('function bkbKeptSpan'), code.indexOf('/** the digits of an account number or name'));
 /** runs the REAL bankTake on the Banksia shape: kept file 2026-10-01..2026-11-28, lines 20 and 25 Oct; returns what the reader saw as the statement's days */
 async function runTake(code, kept) {
   const seen = {}, BKB = { acct: '1500', kept, keptPeriod: kept ? { from: '2026-10-01', to: '2026-11-28' } : null, m: {} };

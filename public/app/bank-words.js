@@ -18,6 +18,7 @@
     whichColumn: 'We could not tell which column is which in that file.',
     noFigures: 'The engine sent no figures for this press, so nothing was added.',
     statementGone: 'That statement is no longer here.',
+    adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
     afterUpdate: 'This starts after an update'
   };
   function say(name) {

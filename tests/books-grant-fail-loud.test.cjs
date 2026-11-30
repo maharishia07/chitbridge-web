@@ -23,7 +23,7 @@ function world(markupThere, role, view, acting) {
     location: { search: '', pathname: '/network.html', hash: '' }, history: {}, matchMedia: undefined,
     cblog: (lvl, msg) => logs.push(lvl + ' ' + msg),
     CBShell: { readFailed: (h, o) => { h.innerHTML = '<div data-testid="read-failed">' + o.what + ' could not be read</div>'; return h; } },
-    CBBooksActing: Object.assign({ setCurrency() {}, enter() {}, onClear: () => () => {}, current: () => ({ currency: 'AUD', store: { id: 's1', name: 'Shop' } }), leave() {}, css() {}, crumbs: () => '', periodSlot: () => '', banner: () => '<div id="ba_band"></div>', wireBanner() {}, figure: (m) => String(m), headers: () => ({}), postedByWords: () => '' }, acting || {}),
+    CBBooksActing: Object.assign({ roleOpens: (role, tab) => role === 'adviser' || tab !== 'bank', setCurrency() {}, enter() {}, onClear: () => () => {}, current: () => ({ currency: 'AUD', store: { id: 's1', name: 'Shop' } }), leave() {}, css() {}, crumbs: () => '', periodSlot: () => '', banner: () => '<div id="ba_band"></div>', wireBanner() {}, figure: (m) => String(m), headers: () => ({}), postedByWords: () => '' }, acting || {}),
     CBPeriodPick: { control: () => '', same: () => true, filled: (p) => p, toAddress: () => '' },
     Promise, Date, JSON, Math, Object, Array, String, Number, RegExp, Error, URLSearchParams, setTimeout, Proxy,
   };
