@@ -81,13 +81,17 @@ function bkshModeOf(body) {
   if (!mode) return body;
   return Object.assign({}, body, { paid_from: swap('paid_from'), into: swap('into'), from: swap('from'), to: swap('to') });
 }
+/** FIN-116: a shop that SAID it is not registered claims no tax credit on a charge (the engine reads input_credit:false); registered, unknown or unread passes nothing, so the engine's own default stands */
+function bkshInputCredit() {
+  return BKSH.taxRegistered === false ? { input_credit: false } : {};
+}
 /** the registration answer the preview takes: an unread answer asks each charge its tax kind (true), a said answer stands, unknown stays unknown */
 function bkshTaxRegisteredFor(answer) {
   return answer === true || answer === 'unread' ? true : answer;
 }
 /** who is signed in, as the post adapter reads it: the shop's own login is the owner */
 function bkshSignedIn() {
-  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser()) return { role: 'adviser', posts: CBBooksActing.posts() }; /* the grant's posting, known up front; the server decides */
+  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser()) return { role: 'adviser', posts: CBBooksActing.posts(), proposes: typeof CBBooksActing.proposes === 'function' && CBBooksActing.proposes() }; /* the grant's posting, known up front; the server decides */
   if (bkshIsOwner()) return { role: 'owner' };
   return { role: typeof bkIsBookkeeper === 'function' && bkIsBookkeeper() && BK_SEAT.post ? 'bookkeeper' : 'other' }; /* W26: may record entries (the server's may.post), not lock or reopen */
 }
@@ -187,7 +191,8 @@ function bkshController() {
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
-    suggestOpts: Object.defineProperty({ country, lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), open_items: bkbOpenItems(), card_sales: bkshCardSales() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }) /* read per answer: an account added in this sheet is on the list at once */,
+    loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
+    suggestOpts: Object.defineProperty({ country, ...bkshInputCredit(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems(), card_sales: bkshCardSales() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -257,15 +262,16 @@ function bkshAsk() {
 }
 /** R7-03: a press that sent nothing says why (the controller's reason, else plain words), never "0 added"; true when it said so */
 function bkshNothingSent(done) {
-  if (!done.blocked && (done.added || done.failed)) return false;
+  if (!done.blocked && (done.added || done.failed || done.held)) return false;
   BKSH.posting = false;
   bkshSay(tx(done.blocked || 'Nothing was added: no line was ready to send.'), false);
   bkshPaint();
   return true;
 }
-/** what an add says it did: the count added, and how many were not (each says why on its line) */
+/** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve */
 function bkshAddedWords(done) {
-  return done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added });
+  const sent = done.held ? ' ' + txf('{h} sent to the owner to approve: they join your books when the owner accepts.', { h: done.held }) : '';
+  return (done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added })) + sent;
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
@@ -327,7 +333,7 @@ function bkshKeepTaught(items, results) {
   BKSH.ruleOf = BKSH.ruleOf || {};
   const taught = (BKSH.ctl && BKSH.ctl.view().taught) || {};
   items.forEach((item) => {
-    if (!(results[item.key] && results[item.key].ok)) return;
+    if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
     if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */
     if (item.rule === 'learned' && item.learned_id) BKSH.ruleOf[item.key] = item.learned_id; /* the audit: this line was decided by a rule */
   });
@@ -347,7 +353,7 @@ function bkshNoteAdded() {
   bkshBook().postedLocal = bkshBook().postedLocal || {};
   bkshKeepTaught(items, results);
   Object.keys(results).forEach((ref) => {
-    if (results[ref] && results[ref].ok) {
+    if (results[ref] && results[ref].ok && !results[ref].held) {
       BKSH.added[ref] = true;
       if (results[ref].entry_no) bkshBook().postedLocal[ref] = results[ref].entry_no;
     }
@@ -437,12 +443,20 @@ function bkshPageUi(host, changed) {
     say: (words) => { if (words) toast(words); }, changed
   });
 }
-/** open the sheet for the statement on screen, or for ONE line of it (Add missing on a line: that line alone) */
+/** BB-P1-1: the books' cleared customer receipts a returned-cheque line can reverse, read from the bank ledger from 90 days before the statement; a failure is quiet and leaves none (the line then asks, nothing is guessed) */
+async function bkshReceipts() {
+  const days = bkbReadOnly() ? null : CBBankPost.receiptWindow(BKB.from, (BKB.keptPeriod && BKB.keptPeriod.to) || BKB.to);
+  const read = (account) => api('booksLedger', { params: { account }, query: days }).catch((failure) => bkQuiet('bank-receipts', failure));
+  const [bank, debtors] = days ? await Promise.all([read(BKB.acct), read('debtors')]) : [null, null]; /* the bank line carries no party: the debtors ledger's line of the same entry does */
+  return CBBankPost.receiptsOf(bank && bank.lines, debtors && debtors.lines);
+}
+/** open the sheet for the statement on screen, or for ONE line of it (Add missing on a line: that line alone): read the books it needs, keep the answers of the same statement, mount the lines */
 async function bankSheetOpen(row) {
   if (!bkbBound()) return;
   if (!bkshReady()) return toast(tx('Load the statement file again to add its lines.'));
   BKSH.taxRegistered = await bkshRegistered();
   await bkshReadMonths();
+  BKB.receipts = await bkshReceipts();
   BKSH.refs = null;
   const kept = !!BKSH.ctl && BKSH.key === bkshKey();
   if (!kept) {
