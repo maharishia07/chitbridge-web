@@ -63,7 +63,7 @@ ok('guard: no bank file reads ledgerRaw opening/closing outside the as-at pair (
 
 /* R7-03: the sheet says why, never "0 added" */
 const sheet = fs.readFileSync(path.join(root, 'app', 'cap-bank-sheet.js'), 'utf8');
-assert(sheet.includes('if (bkshNothingSent(done)) return;') && sheet.includes('!done.blocked && (done.added || done.failed)'));
+assert(sheet.includes('if (bkshNothingSent(done)) return;') && sheet.includes('!done.blocked && (done.added || done.failed || done.held)'));
 ok('R7-03: a press that sent nothing says the reason');
 /* R7-08: the chooser */
 const home = fs.readFileSync(path.join(root, 'app', 'cap-bank-home.js'), 'utf8');

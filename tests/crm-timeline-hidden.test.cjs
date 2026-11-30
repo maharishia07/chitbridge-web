@@ -24,9 +24,10 @@ globalThis.crmRolesList = (r) => r; globalThis.crmRealEmail = (v) => v; globalTh
 globalThis.crmDocWord = () => 'Bill'; globalThis.crmWhen = (s) => s; globalThis.crmDocDay = (s) => s; globalThis.crmLocalISO = (d) => d.toISOString().slice(0, 10);
 globalThis.crmNoDate = (s) => s; globalThis.crmEntryWhat = globalThis.crmEntryState = () => '';
 eval(
-  [fn(crm, 'crmMoneyWord'), fn(crm, 'crmNothingDueCell'), fn(crm, 'crmDueLate'), fn(crm, 'crmDueCell'), fn(crm, 'crmDuesFrom'), fn(crm, 'crmUnbilledSaid'), fn(crm, 'crmUnbilledMoney'), fn(crm, 'crmDueListCell'), fn(rec, 'crmDueChip'), fn(crm, 'crmPartyFrom'), fn(rec, 'crmUnbilledFrom'), fn(rec, 'crmBillFacts'), fn(rec, 'crmEntryFrom'), fn(rec, 'crmMarkHidden'), fn(rec, 'crmLedgerLine'), fn(rec, 'crmWhenCell'), fn(rec, 'crmTlCols')].join(NL) +
+  [fn(crm, 'crmMoneyWord'), fn(crm, 'crmNothingDueCell'), fn(crm, 'crmDueLate'), fn(crm, 'crmDueCell'), fn(crm, 'crmDuesFrom'), fn(crm, 'crmUnbilledSaid'), fn(crm, 'crmUnbilledMoney'), fn(crm, 'crmDueListCell'), fn(rec, 'crmDueChip'), fn(crm, 'crmPartyFrom'), fn(rec, 'crmBillFacts'), fn(rec, 'crmEntryFrom'), fn(rec, 'crmMarkHidden'), fn(rec, 'crmLedgerLine'), fn(rec, 'crmWhenCell'), fn(rec, 'crmTlCols')].join(NL) +
     NL + 'globalThis.dueCell = crmDueCell; globalThis.partyFrom = crmPartyFrom; globalThis.facts = crmBillFacts; globalThis.unbilledMoney = crmUnbilledMoney; globalThis.chip = crmDueChip; globalThis.listCell = crmDueListCell; globalThis.entry = crmEntryFrom; globalThis.cols = crmTlCols;'
 );
+const U = (n, minor, more) => Object.assign({ n: n, minor: minor, currency: 'INR' }, more || {}); /* RC13: the SERVER's unbilled answer, handed to crmBillFacts as-is */
 const amountCell = (e) => cols().filter((c) => c.key === 'amount')[0].cell(e);
 const order = (o) => Object.assign({ kind: 'chit', at: '2026-11-01T10:00:00Z', chit_id: 'c1', purpose: 'order', title: 'Order', currency: 'INR', direction: 'out' }, o);
 
@@ -38,14 +39,14 @@ const ledBlind = entry({ kind: 'ledger', at: '2026-11-01T10:00:00Z', ledger_kind
 assert(/>hidden</.test(amountCell(ledBlind)), 'a hidden ledger amount says hidden too');
 /* the sum: 1000.00 shown + one hidden order -> the figure and "some hidden"; all hidden -> "hidden"; hidden is not added as 0 */
 const shown = entry(order({ chit_id: 'c2', value: 1000 }), 2);
-let f = facts([shown, blind], null, { n: 2, minor: 100000, hidden: 1, currency: 'INR' }); /* the unbilled figure is the SERVER's (CRM-PARTY-MONEY C5): the browser sums nothing */
+let f = facts([], null, U(2, 100000, { hidden: 1 }));
 assert.deepStrictEqual([f.unbilled.n, f.unbilled.minor, f.unbilled.hidden], [2, 100000, 1], 'the hidden order is counted, its money left out of the sum');
 assert.strictEqual(unbilledMoney(f.unbilled), '\u20b91,000 \u00b7 some hidden');
-f = facts([blind, entry(order({ chit_id: 'c3', value: null, cost_hidden: true }), 3)], null, { n: 2, minor: null, cost_hidden: true, currency: 'INR' });
+f = facts([], null, U(2, null, { cost_hidden: true }));
 assert.strictEqual(unbilledMoney(f.unbilled), 'hidden', 'all hidden: the word, not a made-up zero');
 /* the owner / cost-allowed reader: the same bytes as before - the figure, no "hidden" anywhere */
-f = facts([shown], null, { n: 1, minor: 100000, currency: 'INR' });
-assert.strictEqual(unbilledMoney(f.unbilled), '\u20b91,000'); assert.strictEqual(f.unbilled.hidden, 0);
+f = facts([], null, U(1, 100000));
+assert.strictEqual(unbilledMoney(f.unbilled), '\u20b91,000'); assert.strictEqual(f.unbilled.hidden, undefined);
 assert(!/hidden/.test(amountCell(shown)) && /\u20b91,000/.test(amountCell(shown)), 'owner: the figure');
 assert(/>\u2014</.test(amountCell(entry(order({ chit_id: 'c4', value: null }), 4))), 'a null value WITHOUT cost_hidden is still a dash (a note has no amount)');
 /* the party list: dues.cost_hidden -> "hidden" in the Dues cell; a plain null balance is still a dash; the owner's figure unchanged */
@@ -54,10 +55,10 @@ assert(/>hidden</.test(dueCell(row({ balance_minor: null, oldest_due: null, cost
 assert(/>\u2014</.test(dueCell(row({ balance_minor: null }))), 'no figure and not hidden: a dash');
 assert(/you'll get/.test(dueCell(row({ balance_minor: 100000 }))), 'owner: the figure and its word');
 /* the chip (record header) and the list cell are the same ONE painter: all hidden -> "hidden" never 0; some hidden -> the figure + "some hidden" */
-const allHidden = facts([blind, entry(order({ chit_id: 'c5', value: null, cost_hidden: true }), 5)], null, { n: 2, minor: null, cost_hidden: true, currency: 'INR' });
+const allHidden = facts([], null, U(2, null, { cost_hidden: true }));
 let h = chip({ party_id: 'pid-1', balance_minor: 0, billFacts: allHidden });
 assert(/2 orders not billed yet hidden/.test(h) && !/₹0/.test(h), 'chip, all hidden: ' + h);
-h = chip({ party_id: 'pid-1', balance_minor: 0, billFacts: facts([shown, blind], null, { n: 2, minor: 100000, hidden: 1, currency: 'INR' }) });
+h = chip({ party_id: 'pid-1', balance_minor: 0, billFacts: facts([], null, U(2, 100000, { hidden: 1 })) });
 assert(/₹1,000 · some hidden/.test(h), 'chip, some hidden: ' + h);
 h = listCell({ party_id: 'pid-1', balance_minor: 0, unbilled: { n: 2, minor: null, currency: 'INR', cost_hidden: true } });
 assert(/2 orders not billed yet hidden/.test(h) && !/₹0/.test(h), 'list cell, the SERVER shape for a blind reader (api rail146e): ' + h);
@@ -69,10 +70,15 @@ h = listCell({ party_id: 'pid-1', balance_minor: 0, unbilled: { n: 2, minor: 100
 assert(/₹1,000 · some hidden/.test(h), 'list cell, some hidden: ' + h);
 /* the OWNER's unpriced order (value null, NO cost_hidden) is not "hidden": it adds 0 exactly as before, in the sum, the chip and the cell */
 const unpriced = entry(order({ chit_id: 'c6', value: null }), 6);
-f = facts([unpriced], null, { n: 1, minor: 0, currency: 'INR' });
-assert.deepStrictEqual([f.unbilled.n, f.unbilled.minor, f.unbilled.hidden], [1, 0, 0], 'unpriced, no flag: counted, adds 0, not hidden');
+f = facts([], null, U(1, 0));
+assert.deepStrictEqual([f.unbilled.n, f.unbilled.minor, f.unbilled.hidden], [1, 0, undefined], 'unpriced, no flag: counted, adds 0, not hidden');
 h = chip({ party_id: 'pid-1', balance_minor: 0, billFacts: f });
 assert(/1 order not billed yet ₹0/.test(h) && !/hidden/.test(h), 'owner chip unchanged: ' + h);
-assert(/₹1,000/.test(chip({ party_id: 'pid-1', balance_minor: 0, billFacts: facts([shown], null, { n: 1, minor: 100000, currency: 'INR' }) })) && !/hidden/.test(chip({ party_id: 'pid-1', balance_minor: 0, billFacts: facts([shown], null, { n: 1, minor: 100000, currency: 'INR' }) })), 'owner chip with a price unchanged');
+assert(/₹1,000/.test(chip({ party_id: 'pid-1', balance_minor: 0, billFacts: facts([], null, U(1, 100000)) })) && !/hidden/.test(chip({ party_id: 'pid-1', balance_minor: 0, billFacts: facts([], null, U(1, 100000)) })), 'owner chip with a price unchanged');
 assert(!/hidden/.test(listCell({ party_id: 'pid-1', balance_minor: 0, unbilled: { n: 1, minor: 42000, currency: 'INR' } })), 'owner list cell unchanged (the server sends no hidden)');
+/* RC13: the web never re-adds orders from the timeline page: with orders on the page and NO server figure the answer is none, and the server's figure passes through untouched */
+const pageOrders = [shown, entry(order({ chit_id: 'c7', value: 500 }), 7)];
+assert.deepStrictEqual([facts(pageOrders).unbilled.n, facts(pageOrders).unbilled.minor], [0, 0], 'no second sum from the timeline');
+const serverSays = U(5, 987600);
+assert.strictEqual(facts(pageOrders, null, serverSays).unbilled, serverSays, "the API's unbilled answer is the one shown");
 console.log('crm-timeline-hidden: all ok');

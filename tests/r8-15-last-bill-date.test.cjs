@@ -7,8 +7,8 @@ const cut = (src, from, to) => { const a = src.indexOf(from); assert(a >= 0, 'mi
 
 /* R8-15 (P-C): "Last bill" is the bill's own date */
 const crm = read('public/app/cap-crm-record.js');
-const bf = {}; vm.runInNewContext(cut(crm, 'function crmUnbilledFrom', '/** bills only') + cut(crm, 'function crmBillFacts', 'var CRM_CHAN'), bf);
-const facts = vm.runInNewContext(cut(crm, 'function crmUnbilledFrom', '/** bills only') + cut(crm, 'function crmBillFacts', 'var CRM_CHAN') + ';crmBillFacts([{kind:"bill",src:"ledger",at:"2026-11-29T01:00:00.000Z",doc_date:"2026-10-12"}],null)', {});
+const bf = {}; vm.runInNewContext(cut(crm, 'function crmCountUnbilled', '/** bills only') + cut(crm, 'function crmBillFacts', 'var CRM_CHAN'), bf);
+const facts = vm.runInNewContext(cut(crm, 'function crmCountUnbilled', '/** bills only') + cut(crm, 'function crmBillFacts', 'var CRM_CHAN') + ';crmBillFacts([{kind:"bill",src:"ledger",at:"2026-11-29T01:00:00.000Z",doc_date:"2026-10-12"}],null)', {});
 ok(facts.lastBill === '2026-10-12', 'the last bill is the 12 Oct bill date, not the 29 Nov recording day');
 
 console.log(n + ' checks passed');

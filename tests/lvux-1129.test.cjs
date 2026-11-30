@@ -13,7 +13,7 @@ let n = 0; const ok = (m) => { n++; console.log('  ok  ' + m); };
 /* 1 */
 const rec = read('public/app/cap-crm-record.js');
 const ctx1 = {}; vm.createContext(ctx1);
-vm.runInContext(cut(rec, 'crmUnbilledFrom') + '\n' + cut(rec, 'crmBillFacts') + '\nthis.f = crmBillFacts;', ctx1);
+vm.runInContext(cut(rec, 'crmBillFacts') + '\nthis.f = crmBillFacts;', ctx1);
 const hundred = []; for (let i = 0; i < 100; i++) hundred.push({ kind: 'bill', src: 'chit', at: '2026-03-' + String(1 + (i % 28)).padStart(2, '0') });
 assert.strictEqual(ctx1.f(hundred).bills, 100, 'the page alone can say only 100');
 assert.strictEqual(ctx1.f(hundred, { n: 150, last_at: '2026-06-30T00:00:00.000Z' }).bills, 150, 'the server count wins'); ok('a busy party: 150 bills, not the 100 of a timeline page');

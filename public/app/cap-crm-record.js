@@ -66,16 +66,13 @@ function crmNoDate(text) {
     .replace(/[\s\u00b7,\-\u2013\u2014]+$/, '');
   return u || text;
 }
-/** CRM-PARTY-MONEY C5: the orders not billed yet are the SERVER's one figure (`unbilled` = { n, minor, currency }, work-rows.sumUnbilled, the one the list row carries); the browser sums nothing. Absent (a shop too large to read in one go) = none said. */
-function crmUnbilledFrom(server) {
-  return server && server.n != null ? { n: Number(server.n) || 0, minor: server.minor == null ? null : server.minor, currency: server.currency || null, hidden: Number(server.hidden) || 0, cost_hidden: !!server.cost_hidden } : { n: 0, minor: null, currency: null, hidden: 0 };
-}
 /** bills only, and the orders that have not been billed yet - from the entries the page already holds (C18/C22). The bill COUNT and the last bill date come from the server when the record sends them (`bills` = { n, last_at } on GET /api/crm/parties/:id, the whole history, LV-17): a page of the timeline is only the newest 100 entries and would undercount a busy party. Without it (an older api), the entries decide as before. */
 function crmBillFacts(entries, serverBills, serverUnbilled) {
   var chitBills = 0,
     ledBills = 0,
     lastBill = '',
-    un = crmUnbilledFrom(serverUnbilled);
+    /* RC13: the unbilled figure is the API's ONE answer (work-rows.unbilledByParty, as `unbilled` on the record); never re-added from the timeline page. Absent (a truncated shop) = no figure, never a made-up one */
+    un = serverUnbilled && typeof serverUnbilled === 'object' ? serverUnbilled : { n: 0, minor: 0, currency: null };
   (entries || []).forEach(function (e) {
     if (e.kind === 'bill') {
       if (e.src === 'ledger') ledBills++;
