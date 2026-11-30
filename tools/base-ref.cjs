@@ -2,6 +2,7 @@
 /**
  * tools/base-ref.cjs — the ONE default for "the branch this change is judged against" (develop since 28 Nov; main is frozen).
  *
+ * OWNER     cb-maintainability
  * OWNS      defaultBase(env): origin/<the PR's base branch from GITHUB_BASE_REF, else CB_BASE_BRANCH, else develop>. Never a literal main.
  * CALLED BY tools/readability.cjs (--changed) · tools/readability/filesize.cjs · tools/prepush.cjs · tools/pr-ready.cjs · tools/generated-guard.cjs ·
  *           tests/base-ref-default.test.cjs (fails when a tool's default goes back to main)
