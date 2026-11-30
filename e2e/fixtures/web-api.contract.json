@@ -798,6 +798,8 @@
     "in_transit_minor": 0,
     "headline_includes": [],
     "headline_minor": 0,
+    "overdraft_minor": 0,
+    "overdraft_words": null,
     "opening": [],
     "in_minor": 0,
     "out_minor": 3059000,
@@ -1516,7 +1518,9 @@
         }
        ]
       }
-     }
+     },
+     "held_minor": 0,
+     "held_bills": 0
     },
     "follow_up_total": {
      "not_due": 0,
@@ -1983,7 +1987,9 @@
     },
     "to_pay": {
      "minor": 59000,
-     "parties": 1
+     "parties": 1,
+     "held_minor": 0,
+     "held_bills": 0
     },
     "income": {
      "minor": 0,
@@ -2018,6 +2024,8 @@
      "in_transit_minor": 0,
      "headline_includes": [],
      "headline_minor": 0,
+     "overdraft_minor": 0,
+     "overdraft_words": null,
      "closing_minor": -3559000,
      "series": [
       {
@@ -2904,7 +2912,7 @@
   },
   "GET /api/crm/parties": {
    "status": 200,
-   "note": "roles is an OBJECT, never a list. dues is one nested object (null when the Ledger is off). A walk-in is in walk_ins, not parties. No unread count, no next follow-up, no late-dues flag, no per-kind counts are sent.",
+   "note": "roles is an OBJECT, never a list. dues is one nested object (null when the Ledger is off). A walk-in is in walk_ins, not parties. dues carries the books' named figures (owes_us_minor, we_owe_minor, net_minor, net_label, customer_oldest_due), never a merged due day; ?heads=1 adds heads (the books' totals over the filtered set). No unread count, no next follow-up, no late-dues flag, no per-kind counts are sent.",
    "example": {
     "parties": [
      {
@@ -2974,7 +2982,12 @@
       },
       "dues": {
        "balance_minor": 38165,
-       "oldest_due": "2026-08-15",
+       "net_minor": 38165,
+       "owes_us_minor": 100000,
+       "we_owe_minor": 61835,
+       "net_label": "they owe you",
+       "customer_oldest_due": "2026-09-01",
+       "customer_no_terms": false,
        "side": "both",
        "open_side": true,
        "overdue": true
@@ -3195,7 +3208,12 @@
     },
     "dues": {
      "balance_minor": 38165,
-     "oldest_due": "2026-08-15",
+     "net_minor": 38165,
+     "owes_us_minor": 100000,
+     "we_owe_minor": 61835,
+     "net_label": "they owe you",
+     "customer_oldest_due": "2026-09-01",
+     "customer_no_terms": false,
      "side": "both",
      "open_side": true,
      "overdue": true

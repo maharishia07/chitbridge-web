@@ -35,7 +35,7 @@ const headers = require('./readability/headers.cjs');
 
 const WEB_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_ROOTS = 'web=.,api=../chitbridge-api,engines=../chitbridge-engines';
-const DEFAULT_BASE = 'origin/develop';
+const { defaultBase } = require('./base-ref.cjs');
 const TRACE_TOOL = path.join(__dirname, 'graph', 'trace.cjs');
 const TRACE_TIMEOUT_MS = 120000;
 const EXIT_FAIL = 1,
@@ -94,7 +94,7 @@ function judgeChange(repo, root) {
   const result = guard.judgeChange({
     repo,
     root,
-    baseRef: String(flag('base', DEFAULT_BASE)),
+    baseRef: String(flag('base', defaultBase())),
     trace: trace.trace,
     today: typeof today === 'string' ? today : undefined,
     ratchetRows: flag('ratchet') ? undefined : null,

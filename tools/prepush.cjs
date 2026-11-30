@@ -21,7 +21,7 @@ const flag = (name) => { const at = args.indexOf('--' + name); return at < 0 ? n
 const ROOT = path.resolve(flag('root') || process.cwd());
 const webRoot = path.resolve(__dirname, '..');
 const REPO = flag('repo') || (fs.existsSync(path.join(ROOT, 'public', 'app')) ? 'web' : 'api');
-const BASE = flag('base') || 'origin/develop';
+const BASE = flag('base') || require('./base-ref.cjs').defaultBase();
 const prNumber = flag('pr');
 const fixSeams = args.includes('--fix');
 /* CIFIX (29 Nov): a lane's pre-push is PR mode: the generated files and CB_BUILD are warnings here exactly as in a PR's CI (strict only on main and batch/*) */
