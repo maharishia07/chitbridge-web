@@ -414,7 +414,7 @@ async function route(S, r) {
     await p.click('[data-testid="lg-acc-1500"]'); await p.waitForFunction(() => /Balance/.test((document.querySelector('[data-testid="lg-sum"]') || {}).textContent || ''), null, { timeout: 8000 });
     ok(await p.locator('[data-testid="lg-sum"]').count() === 1 && /^Balance ₹5,000\.00 Dr$/.test((await p.textContent('[data-testid="lg-sum"]')).trim()), 'opening = closing → ONE word "Balance ₹5,000.00 Dr", said once');
     await p.click('[data-testid="lg-acc-1400"]'); await p.waitForSelector('[data-testid="stmt-row-0"]');
-    ok(await p.locator('.lt-tree [data-testid="lg-acc-1400"] .am').evaluate((e) => !e.textContent.trim()), 'the open ledger shows no figure in the tree — the title row beside it already does');
+    ok(await p.locator('.lt-tree [data-testid="lg-acc-1400"] .am').evaluate((e) => !!e.textContent.trim()), 'FABLE-1130-11: the open ledger keeps its balance in the tree, like every other row');
     await p.screenshot({ path: path.join(SHOTS, 'ledgers-plain.png') });
 
     /* ── 2a · THE LEDGERS QUICK FIXES (2026-10-03): nothing repeated, Dr/Cr, nothing cut off ── */

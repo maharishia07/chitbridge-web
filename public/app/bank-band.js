@@ -1,6 +1,7 @@
 /* bank-band.js — THE BAND over a bank statement's lines: the ONE painter shared by the no-login demo, the owner's Bank page and the adviser's seat of the same page (W15-18 to W15-23, W15-27).
  * OWNS      the band's words and shape: the account named large, the statement period and the number of lines, the presentation currency said ONCE ("All amounts in Australian dollars (AUD)", IAS 1 para 51(d)-(e)),
  *           the "Right account?" line, three equal slim tiles (Statement · Your books · Difference), the "n lines to go" line under them and the "n of m in your books" progress bar.
+ *           seatWords / watch: a read-only seat reads the owner's "your books" as "the books" (R8-14).
  * CALLED BY public/app/bank-demo.js · public/app/cap-bank.js (bankFinish). Loaded after lab-kit.js (the tiles are CBLabKit.figure CMP060, the bar its .lk-bar).
  * FLOW      a host gathers CARRIED facts (the parse, the statement check, the engine's figures) → rightAccount(facts) → html(band) → the host puts the string in its slot.
  * ⭐ NO MONEY IS COMPUTED HERE. Every figure arrives as text its host made with the ONE money formatter; every "agrees" is a comparison of two carried figures or the engine check's own item. A fact the file or the books
@@ -185,6 +186,7 @@
     return (
       '<div class="bb-head"><h2 class="bb-name" data-testid="' + root.esc(prefix) + '-account">' + root.esc(fact.account || '') + '</h2>' +
       '<span class="bb-period" data-testid="' + root.esc(prefix) + '-period">' + root.esc(periodText(fact.from, fact.to)) + (fact.count != null ? ' · ' + root.esc(many(fact.count, 'line', 'lines')) : '') + '</span>' +
+      (fact.totalsLine ? '<span class="bb-totals" data-testid="' + root.esc(prefix) + '-totals">' + root.esc(fact.totalsLine) + '</span>' : '') +
       (fact.change || '') + toggleHtml(fact.right, prefix) +
       (hasTiles ? '' : curHtml) +
       (fact.actions ? '<span class="bb-acts">' + fact.actions + '</span>' : '') + '</div>'
@@ -194,7 +196,7 @@
    * html(f) → the band
    *   f.account name · f.from · f.to · f.count lines · f.currency · f.change (html of the way back, "Wrong account? Change") · f.actions (html at the right of the figures: Add, Sign off, More)
    *   f.right [item] (rightAccount) · f.statement · f.books · f.difference (the host's money text, or '' when the statement's closing was not given) · f.differenceWords (differenceWords(): who shows more)
-   *   f.toGo · f.inBooks · f.total lines · f.unexplained (text shown only when it is not nil) · f.nil · f.tid (prefix of the testids)
+   *   f.totalsLine (the statement's money in and out, said once, from the host's one reader) · f.toGo · f.inBooks · f.total lines · f.unexplained (text shown only when it is not nil) · f.nil · f.tid (prefix of the testids)
    */
   function html(fact) {
     var prefix = fact.tid || 'bank-band',
@@ -218,6 +220,58 @@
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
   });
-  root.CBBankBand = { html: html, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  /* ⭐ SEAT WORDS (R8-14, P-I): the screen is written to the owner ("your books", "answer the lines that need you"). A read-only seat (the auditor) reads the SAME screen in the books' words. ONE table, ONE sweep: seatWords(text) says a string, watch(el) says every text and label under el now and after each repaint (the list control redraws its rows). Nothing else rewrites owner words, so a new owner sentence on the Bank page is covered without being listed. */
+  var SEAT_RULES = [
+    [/,? or add it in your books/gi, ''],
+    [/\s*Add it in your books instead\./gi, ''],
+    [/:?\s*answer the lines that need you first/gi, ''],
+    [/\byour books\b/gi, function (hit) { return hit.charAt(0) === 'Y' ? 'The books' : 'the books'; }]
+  ];
+  function seatWords(text) {
+    var out = String(text == null ? '' : text);
+    if (!/your books|that need you/i.test(out)) return out;
+    SEAT_RULES.forEach(function (rule) { out = out.replace(rule[0], rule[1]); });
+    return out;
+  }
+  function sweepSeat(el) {
+    if (!el || !root.document) return;
+    var walker = root.document.createTreeWalker(el, 4), node, nodes = [];
+    while ((node = walker.nextNode())) if (/your books|that need you/i.test(node.nodeValue)) nodes.push(node);
+    nodes.forEach(function (n) { n.nodeValue = seatWords(n.nodeValue); });
+    Array.prototype.forEach.call(el.querySelectorAll('[aria-label],[title]'), function (e) {
+      ['aria-label', 'title'].forEach(function (a) { var v = e.getAttribute(a); if (v && /your books|that need you/i.test(v)) e.setAttribute(a, seatWords(v)); });
+    });
+  }
+  /** watch(el): say el in seat words now and after every change under it (idempotent; one observer per element) */
+  function watch(el) {
+    if (!el || el.__cbSeatWatch || !root.MutationObserver) return;
+    var busy = false, run = function () {
+      if (busy) return;
+      busy = true;
+      try { sweepSeat(el); } finally { busy = false; }
+    };
+    var obs = new root.MutationObserver(function () { obs.disconnect(); run(); obs.observe(el, { childList: true, subtree: true }); });
+    el.__cbSeatWatch = true;
+    run();
+    obs.observe(el, { childList: true, subtree: true });
+  }
+  /** FIG-r02/r03 (P-O): the statement's own money in (its credits) and out (its debits), carried from the parsed lines' minor amounts and said by the host's one money reader `fmt`; '' for no lines. */
+  function totalsLine(parsed, fmt, say) {
+    var lines = (parsed && parsed.lines) || [];
+    if (!lines.length) return '';
+    var sum = function (field) { return lines.reduce(function (total, line) { return total + (Number(line[field]) || 0); }, 0); };
+    return say('Money in') + ' ' + fmt(sum('credit_minor')) + ' · ' + say('Money out') + ' ' + fmt(sum('debit_minor'));
+  }
+  /** S1-sheet390 (P-J): the More menu hangs from its button's end; at 390 the button sits near the start and the menu ran off the left edge, under the nav. It is slid back inside the page's own box (#bk_body), at any width. */
+  function keepInside(pop) {
+    pop.style.transform = '';
+    var box = (pop.closest('#bk_body') || root.document.body).getBoundingClientRect(),
+      rect = pop.getBoundingClientRect(),
+      left = Math.max(box.left, 0) + 8,
+      right = Math.min(box.right, root.innerWidth) - 8,
+      shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
+    if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
+  }
+  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -396,6 +396,51 @@
     return actingTag.firm && actingTag.firm !== actingTag.name ? fill('Posted by {name}, {firm}', { name: actingTag.name, firm: actingTag.firm }) : fill('Posted by {name}', { name: actingTag.name });
   }
   /**
+   * R8-04: the words naming the statement line an entry names (the api's bank_line { via, file_name, line_no, date, how }): "From bank line 6" (posted from it), "On bank statement <file>, line 7 · matched by
+   * the same amount and date · 30 Oct" (accepted against it). Nothing is invented for a part the api left null. ONE wording for the shop's Day book and the practice door's entry panel (dayWords = the screen's own date words).
+   */
+  function bankLineWords(line, dayWords) {
+    var lineNo = line.place != null ? line.place : line.line_no; /* develop's place (the line's position on the statement) wins over line_no, as bkBankLineHTML read it */
+    if (line.via !== 'accepted') return lineNo != null ? fill('From bank line {n}', { n: lineNo }) : words('From a bank line');
+    var head = line.file_name ? fill('On bank statement {file}', { file: line.file_name }) : words('On a bank statement'),
+      parts = [head + (lineNo != null ? fill(', line {n}', { n: lineNo }) : '')],
+      how = matchWords(line.how);
+    if (how) parts.push(fill('matched by {how}', { how: how }));
+    if (line.date) parts.push(dayWords ? dayWords(line.date) : line.date);
+    return parts.join(' · ');
+  }
+  /** how a line was matched, in the Bank page's own words (its table, when that page's script is loaded); '' when none is known */
+  function matchWords(how) {
+    var table = typeof BKB_HOW !== 'undefined' ? BKB_HOW : null;
+    return how && table && table[how] ? words(table[how]) : '';
+  }
+  /**
+   * R8-06 / R8-11: WHO MADE AN ENTRY, said ONE way for every screen that shows an entry (the shop's Day book, the acting Day book, the practice door's entry panel): an adviser's posted_by words, else
+   * "Made by <the entry's writer>" (the api's made_by), else '' (a bill the counter rang already names who rang it: source.by). A writer that is the shop's OWN name is not a person: the shop's own
+   * screen says nothing (RW1-14, the row stays two lines), a firm seat reads "Made by <shop> (owner)" so the auditor sees the seat's role, never a bare company name as if it were a preparer.
+   */
+  /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat's handle in `entity`, which never equals the name the api writes into made_by / by_name) */
+  function signedInShop() {
+    var token = typeof SESSION !== 'undefined' && SESSION ? SESSION.token : '',
+      claims = token && typeof jwtPayload === 'function' ? jwtPayload(token) : null;
+    return claims && claims.identity_type === 'entity' && claims.display_name ? String(claims.display_name).trim() : '';
+  }
+  function isShopName(name, shopName) {
+    var seen = String(name || '').trim();
+    return !!seen && [shopName, context && context.store && context.store.name, signedInShop()].some(function (own) {
+      return !!own && seen === String(own).trim();
+    }); /* the session's shop name, the client's name while acting, or the shop the token signed in as */
+  }
+  function madeByWords(entry, shopName) {
+    if (shopName && typeof shopName === 'object') shopName = shopName.entity || (shopName.role === 'entity' ? shopName.name : ''); /* the session itself may be passed, so a screen reads SESSION once */
+    var posted = postedByWords(entry);
+    if (posted) return posted;
+    var by = entry && entry.made_by ? String(entry.made_by).trim() : '';
+    if (!by || (entry.source && entry.source.by)) return '';
+    if (!isShopName(by, shopName)) return fill('Made by {name}', { name: by });
+    return context ? fill('Made by {name}', { name: by + ' ' + words('(owner)') }) : '';
+  }
+  /**
    * SEAT RULE (DISCIPLINES 3b, Fable walk AU R4 P2-6/P2-7): a control the server would refuse this seat is GREYED with this sentence, never drawn live.
    * An auditor's grant reads only (the grant's route list answers every write with GRANT_ROUTE_NOT_LISTED), so every write control asks here and greys itself.
    * '' = the seat may try (the server still decides). The Month lock does the same from the server's own per-month verdict.
@@ -420,5 +465,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isShopName: isShopName, madeByWords: madeByWords, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

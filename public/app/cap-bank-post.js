@@ -252,7 +252,7 @@
   function paymentQuestion(failure) {
     var asked = needsOf(failure);
     if (!asked || (asked.needs === 'which_bill' && !asked.bill)) throw failure;
-    return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : 'Which account is this for?' }, asked);
+    return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : CBBankWords.say('whichAccount') }, asked);
   }
   /** one receipt or payment through POST /payments, the door Dues records through; a bank line the api cannot place asks its question (nothing posted) and is never marked added */
   async function postPayment(deps, item, partyId) {

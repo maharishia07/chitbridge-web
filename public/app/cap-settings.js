@@ -39,80 +39,80 @@
 /** the flags' rows from the server's answer: schema[key].ui (+ bound_schema for the locked ones), in the server's order */
 function polDefsOf(schema, bound) {
   var out = [];
-  function add(key, f) {
-    if (!f || !f.ui) return;
-    var u = f.ui;
+  function addRow(key, fieldDef) {
+    if (!fieldDef || !fieldDef.ui) return;
+    var agent = fieldDef.ui;
     out.push({
       key: key,
-      label: u.label,
-      type: f.type,
-      options: u.options || f.options,
-      labels: u.labels,
-      def: f.def,
-      level: u.level,
-      gov: u.gov,
-      help: u.help,
-      scale: u.scale,
-      suffix: u.suffix,
-      step: u.step,
-      order: u.order
+      label: agent.label,
+      type: fieldDef.type,
+      options: agent.options || fieldDef.options,
+      labels: agent.labels,
+      def: fieldDef.def,
+      level: agent.level,
+      gov: agent.gov,
+      help: agent.help,
+      scale: agent.scale,
+      suffix: agent.suffix,
+      step: agent.step,
+      order: agent.order
     });
   }
-  var s = schema || {},
-    b = bound || {};
-  Object.keys(s).forEach(function (item) {
-    add(item, s[item]);
+  var text = schema || {},
+    second = bound || {};
+  Object.keys(text).forEach(function (item) {
+    addRow(item, text[item]);
   });
-  Object.keys(b).forEach(function (item) {
-    add(item, b[item]);
+  Object.keys(second).forEach(function (item) {
+    addRow(item, second[item]);
   });
   return out.sort(function (x, y) {
     return (x.order || 0) - (y.order || 0);
   });
 }
 /** a flag's value as a person reads it: a scaled number in its human unit (50 bp → 0.5), an enum's label */
-function polShown(def, v) {
-  if (def && def.type === 'number' && def.scale) return Number(v) / def.scale;
-  return v;
+function polShown(definition, value) {
+  if (definition && definition.type === 'number' && definition.scale) return Number(value) / definition.scale;
+  return value;
 }
 /**
  * ⚠️ A SCALED FIELD IS STORED IN ITS OWN UNIT, NOT THE ONE ON SCREEN. 0.50% is shown, 50 is stored — and the
  * rounding is deliberate: the flag type truncates, so 0.505% would land as 50 either way, and doing it here
  * means the number that comes back matches the number that was typed.
  */
-function polStored(def, v) {
-  if (def && def.type === 'number' && def.scale) return v === '' ? 0 : Math.round(Number(v) * def.scale);
-  if (def && def.type === 'number') return v === '' ? 0 : Number(v);
-  return v;
+function polStored(definition, value) {
+  if (definition && definition.type === 'number' && definition.scale) return value === '' ? 0 : Math.round(Number(value) * definition.scale);
+  if (definition && definition.type === 'number') return value === '' ? 0 : Number(value);
+  return value;
 }
 
 function _keySeenAt(k) {
   return k && k.seen && k.seen.at ? new Date(k.seen.at).getTime() : 0;
 }
-function _keyAgo(iso) {
-  if (!iso) return '';
-  var s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 90) return tx('just now');
-  if (s < 5400) return Math.round(s / 60) + ' min ago';
-  if (s < 172800) return Math.round(s / 3600) + ' h ago';
-  return Math.round(s / 86400) + ' days ago';
+function _keyAgo(isoDate) {
+  if (!isoDate) return '';
+  var schema = Math.round((Date.now() - new Date(isoDate).getTime()) / 1000);
+  if (schema < 90) return tx('just now');
+  if (schema < 5400) return Math.round(schema / 60) + ' min ago';
+  if (schema < 172800) return Math.round(schema / 3600) + ' h ago';
+  return Math.round(schema / 86400) + ' days ago';
 }
 /** ⭐ a user-agent is unreadable; the shop only needs to recognise WHICH MACHINE this was */
-function _agentName(ua) {
-  var u = String(ua || '');
-  var os = /Windows/.test(u)
+function _agentName(userAgent) {
+  var agent = String(userAgent || '');
+  var os = /Windows/.test(agent)
     ? 'Windows'
-    : /Android/.test(u)
+    : /Android/.test(agent)
       ? 'Android'
-      : /iPhone|iPad/.test(u)
+      : /iPhone|iPad/.test(agent)
         ? 'iPhone/iPad'
-        : /Mac OS X/.test(u)
+        : /Mac OS X/.test(agent)
           ? 'Mac'
-          : /Linux/.test(u)
+          : /Linux/.test(agent)
             ? 'Linux'
             : '';
-  var br = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
-  return [os, br].filter(Boolean).join(' · ') || tx('unknown');
+  var browser = /Edg\//.test(agent) ? 'Edge' : /Chrome\//.test(agent) ? 'Chrome' : /Firefox\//.test(agent) ? 'Firefox' : /Safari\//.test(agent) ? 'Safari' : '';
+  return [os, browser].filter(Boolean).join(' · ') || tx('unknown');
 }
 /* what a minted key may do — [value, words]; a connector key also evaluates offers (routes/keys.js · middleware/auth.js KEY_ROUTES) */
 var KEY_SCOPES = [
@@ -125,8 +125,8 @@ var KEY_SCOPES = [
   ['connector', 'connector — products, orders, the bell, and the services'],
   ['testing', 'testing — a build posts test results to the board']
 ];
-function keyScopesOf(sc) {
-  return sc === 'connector' ? ['connector', 'services'] : [sc || 'offers'];
+function keyScopesOf(scopes) {
+  return scopes === 'connector' ? ['connector', 'services'] : [scopes || 'offers'];
 }
 
 /**
@@ -207,45 +207,45 @@ var CBSettings = (function () {
       ? [hereRow()].concat(rows)
       : rows;
   }
-  function T(s) {
-    return typeof tx === 'function' ? tx(s) : s;
+  function translate(schema) {
+    return typeof tx === 'function' ? tx(schema) : schema;
   }
   function $(id) {
     return document.getElementById(id);
   }
-  function btnOf(act, id) {
-    return document.querySelector('[data-act="' + act + '"][data-actrow="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+  function btnOf(action, id) {
+    return document.querySelector('[data-act="' + action + '"][data-actrow="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
   }
-  function grey(may) {
-    return may && may.ok === false ? may.why || T('Not allowed for this sign-in.') : '';
+  function grey(allowed) {
+    return allowed && allowed.ok === false ? allowed.why || translate('Not allowed for this sign-in.') : '';
   }
-  function when(iso) {
-    if (!iso) return '';
+  function when(isoDate) {
+    if (!isoDate) return '';
     try {
-      return CBLocale.datetime(iso, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return CBLocale.datetime(isoDate, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     } catch (e) {
-      return String(iso).slice(0, 16).replace('T', ' ');
+      return String(isoDate).slice(0, 16).replace('T', ' ');
     }
   }
-  function day(iso) {
-    if (!iso) return '';
+  function dayText(isoDate) {
+    if (!isoDate) return '';
     try {
-      return CBLocale.date(iso, { day: '2-digit', month: 'short', year: 'numeric' });
+      return CBLocale.date(isoDate, { day: '2-digit', month: 'short', year: 'numeric' });
     } catch (e) {
-      return String(iso).slice(0, 10);
+      return String(isoDate).slice(0, 10);
     }
   }
   /** a read that failed is said in words, never painted as an empty list */
   function failWords(e) {
     return e && e.status === 403
       ? { title: (typeof CBRoles !== 'undefined' ? CBRoles.refusal('any') : ''), sub: CBAction.words(e, '') }
-      : { title: T('Could not read this'), sub: T('Nothing was lost. Try again in a moment.') };
+      : { title: translate('Could not read this'), sub: translate('Nothing was lost. Try again in a moment.') };
   }
-  function list(el, o) {
+  function list(el, options) {
     /* WALK-REG R39/R41 (Athi, 16 Oct): every settings list OPENS in the grid — aligned, resizable columns; ☰ lines stays one click away */
-    var l = CBList.mount(el, Object.assign({ t: T, view: 'grid' }, o));
-    H.lists.push(l);
-    return l;
+    var listCtl = CBList.mount(el, Object.assign({ t: translate, view: 'grid' }, options));
+    H.lists.push(listCtl);
+    return listCtl;
   }
   function frame(parts) {
     H.host.innerHTML = parts.join('');
@@ -256,21 +256,21 @@ var CBSettings = (function () {
   function bar(inner) {
     return '<div class="sx-bar">' + inner + '</div>';
   }
-  function btn(id, label, may, cls, stampCode) {
-    var why = grey(may);
+  function btn(id, label, allowed, cssClass, stampCode) {
+    var reason = grey(allowed);
     return (
       '<span class="sx-act"><button data-cbsid="' + stampCode + '" type="button" class="act' +
-      (cls ? ' ' + cls : '') +
+      (cssClass ? ' ' + cssClass : '') +
       '" id="' +
       id +
       '" data-testid="' +
       id.replace(/_/g, '-') +
       '"' +
-      (why ? ' disabled aria-disabled="true" title="' + esc(why) + '"' : '') +
+      (reason ? ' disabled aria-disabled="true" title="' + esc(reason) + '"' : '') +
       '>' +
       esc(label) +
       '</button>' +
-      (why ? '<span class="sx-why" data-testid="' + id.replace(/_/g, '-') + '-why">' + esc(why) + '</span>' : '') +
+      (reason ? '<span class="sx-why" data-testid="' + id.replace(/_/g, '-') + '-why">' + esc(reason) + '</span>' : '') +
       '</span>'
     );
   }
@@ -296,8 +296,8 @@ var CBSettings = (function () {
     );
   }
   function listState(key) {
-    var d = H.data[key] || {};
-    return d.state === 'loading' ? 'loading' : d.state === 'error' ? 'error' : null;
+    var data = H.data[key] || {};
+    return data.state === 'loading' ? 'loading' : data.state === 'error' ? 'error' : null;
   }
   function listErr(key) {
     return failWords((H.data[key] || {}).err);
@@ -306,19 +306,19 @@ var CBSettings = (function () {
   /* ═════ COUNTERS & KEYS ═════ */
   function counters() {
     frame([
-      '<h1 class="sx-h" data-testid="sx-title">' + esc(T('Counters')) + '</h1>',
+      '<h1 class="sx-h" data-testid="sx-title">' + esc(translate('Counters')) + '</h1>',
       '',
       '<div id="sx_ctr_bar"></div>',
       lineOut('sx_ctr_out'),
       '<div class="sx-list" id="sx_ctr_list" data-testid="sx-ctr-list"></div>',
       '<details data-testid="sx-ctr-adv" style="margin-top:18px"><summary style="cursor:pointer;opacity:.75">' +
-        esc(T('Advanced')) +
+        esc(translate('Advanced')) +
         '</summary>' +
         '<div style="margin:10px 0;display:flex;gap:10px;align-items:center"><button data-cbsid="ACC002-B14" class="btn" type="button" id="sx_ctr_app" data-testid="sx-ctr-app">' +
-        esc(T('Install the counter')) +
+        esc(translate('Install the counter')) +
         '</button>' +
         '<span class="sx-why" title="' +
-        esc(T('Opens the counter; use its Install button. It bills without the internet. Sign in once on that PC to pair it.')) +
+        esc(translate('Opens the counter; use its Install button. It bills without the internet. Sign in once on that PC to pair it.')) +
         '" style="cursor:help;opacity:.7">ⓘ</span></div></details>'
     ]);
     /* WALK-REG R53 (Athi: "no one will install if it has too many files"): the counter is an installable web app (till.webmanifest + till-sw.js) —
@@ -327,14 +327,14 @@ var CBSettings = (function () {
       window.open('/till.html', '_blank', 'noopener');
     };
     /* WALK-REG R29/R31: the keys for other systems are no longer on this page — they sit with the connectors (keysSection, below) */
-    var cl = null;
+    var closeBtn = null;
     var manage = function () {
-      var d = H.data.ctr;
-      return (d && d.r && d.r.may && d.r.may.manage) || null;
+      var data = H.data.ctr;
+      return (data && data.r && data.r.may && data.r.may.manage) || null;
     };
     var ctrRows = function () {
-      var d = H.data.ctr;
-      return (d && d.r && d.r.counters) || [];
+      var data = H.data.ctr;
+      return (data && data.r && data.r.counters) || [];
     };
     function paintCtrBar() {
       var rows = ctrRows(),
@@ -345,22 +345,22 @@ var CBSettings = (function () {
         '<span class="sx-count" data-testid="sx-ctr-count"><b>' +
           rows.length +
           '</b> ' +
-          esc(T(rows.length === 1 ? 'counter' : 'counters')) +
+          esc(translate(rows.length === 1 ? 'counter' : 'counters')) +
           ' · <b>' +
           open +
           '</b> ' +
-          esc(T('open')) +
+          esc(translate('open')) +
           '</span>' +
           '<span class="sx-add"><label class="sx-lbl" for="sx_ctr_name">' +
-          esc(T('New counter')) +
+          esc(translate('New counter')) +
           ' <span class="tag" data-testid="sx-ctr-optional">' +
-          esc(T('Optional')) +
+          esc(translate('Optional')) +
           '</span></label><input data-cbsid="ACC002-I08" class="inp" id="sx_ctr_name" data-testid="sx-ctr-name" placeholder="' +
-          esc(T('Front desk')) +
+          esc(translate('Front desk')) +
           '" maxlength="40"' +
           (grey(manage()) ? ' disabled' : '') +
           '>' +
-          btn('sx_ctr_add', T('Add a counter'), manage(), '', 'ACC002-B15') +
+          btn('sx_ctr_add', translate('Add a counter'), manage(), '', 'ACC002-B15') +
           '</span>'
       );
       var node = $('sx_ctr_add');
@@ -373,52 +373,52 @@ var CBSettings = (function () {
             },
             {
               key: 'sx-ctr-add',
-              failed: T('Could not add the counter'),
+              failed: translate('Could not add the counter'),
               out: 'sx_ctr_out',
-              outcome: function (r) {
-                $('sx_ctr_out').textContent = T('Counter added') + (r && r.counter ? ': ' + r.counter.id : '') + '.';
+              outcome: function (reply) {
+                $('sx_ctr_out').textContent = translate('Counter added') + (reply && reply.counter ? ': ' + reply.counter.id : '') + '.';
                 readCtr();
               }
             }
           );
         };
     }
-    function where(c) {
-      var h = c.held_by || {};
-      if (c.state === 'break') return '☕ ' + T('On break') + (h.name ? ' · ' + h.name : '');
-      if (c.state === 'open') return T('Open on') + ' ' + (h.name || T('a PC'));
-      if (c.state === 'opening') return T('Opening…');
-      return c.closed_at ? T('Closed') + ' ' + _keyAgo(c.closed_at) : T('Not opened yet');
+    function where(row) {
+      var holder = row.held_by || {};
+      if (row.state === 'break') return '☕ ' + translate('On break') + (holder.name ? ' · ' + holder.name : '');
+      if (row.state === 'open') return translate('Open on') + ' ' + (holder.name || translate('a PC'));
+      if (row.state === 'opening') return translate('Opening…');
+      return row.closed_at ? translate('Closed') + ' ' + _keyAgo(row.closed_at) : translate('Not opened yet');
     }
-    function stateTag(c) {
-      var on = c.state === 'open',
-        br = c.state === 'break';
+    function stateTag(row) {
+      var on = row.state === 'open',
+        browser = row.state === 'break';
       return (
         '<span class="tag' +
-        (on ? ' green' : br ? ' amber' : '') +
+        (on ? ' green' : browser ? ' amber' : '') +
         '" data-testid="sx-ctr-state-' +
-        esc(c.id) +
+        esc(row.id) +
         '"><span aria-hidden="true">' +
-        (on || br ? '●' : '○') +
+        (on || browser ? '●' : '○') +
         '</span> ' +
-        esc(where(c)) +
+        esc(where(row)) +
         '</span>'
       );
     }
     function readCtr() {
       return load('ctr', 'counters', null, function () {
         paintCtrBar();
-        if (cl) cl.refresh();
+        if (closeBtn) closeBtn.refresh();
       });
     }
-    cl = list($('sx_ctr_list'), {
+    closeBtn = list($('sx_ctr_list'), {
       key: 'set-counters',
       rows: ctrRows,
-      id: function (c) {
-        return c.id;
+      id: function (row) {
+        return row.id;
       },
-      rowTid: function (c) {
-        return 'sx-ctr-' + c.id;
+      rowTid: function (row) {
+        return 'sx-ctr-' + row.id;
       },
       state: function () {
         return listState('ctr');
@@ -429,83 +429,83 @@ var CBSettings = (function () {
       onRetry: function () {
         readCtr();
       },
-      empty: { title: T('No counters yet'), sub: T('Add one above.') },
+      empty: { title: translate('No counters yet'), sub: translate('Add one above.') },
       columns: [
         {
           key: 'id',
-          label: T('Counter'),
+          label: translate('Counter'),
           prio: 1,
           w: 210,
           sort: 'id',
           html: true,
-          value: function (c) {
-            return c.id + ' ' + c.name;
+          value: function (row) {
+            return row.id + ' ' + row.name;
           },
-          cell: function (c) {
-            return '<b class="mono">' + esc(c.id) + '</b> ' + esc(c.name);
+          cell: function (row) {
+            return '<b class="mono">' + esc(row.id) + '</b> ' + esc(row.name);
           }
         },
         {
           key: 'state',
-          label: T('Now'),
+          label: translate('Now'),
           prio: 2,
           w: 230,
           html: true,
           cell: stateTag,
-          value: function (c) {
-            return where(c);
+          value: function (row) {
+            return where(row);
           }
         },
         {
           key: 'last',
-          label: T('Last bill'),
+          label: translate('Last bill'),
           prio: 3,
           w: 150,
           mono: true,
-          cell: function (c) {
-            return c.last_no || '—';
+          cell: function (row) {
+            return row.last_no || '—';
           }
         }
       ],
-      search: function (c) {
-        return [c.id, c.name, where(c)].join(' ');
+      search: function (row) {
+        return [row.id, row.name, where(row)].join(' ');
       },
       filters: [
         {
           key: 'st',
-          label: T('Open or closed'),
-          all: T('All'),
+          label: translate('Open or closed'),
+          all: translate('All'),
           options: [
-            { v: 'open', label: T('Open') },
-            { v: 'closed', label: T('Closed') }
+            { v: 'open', label: translate('Open') },
+            { v: 'closed', label: translate('Closed') }
           ],
-          match: function (c, v) {
-            var o = c.state === 'open' || c.state === 'break' || c.state === 'opening';
-            return v === 'open' ? o : !o;
+          match: function (row, value) {
+            var options = row.state === 'open' || row.state === 'break' || row.state === 'opening';
+            return value === 'open' ? options : !options;
           }
         }
       ],
-      next: function (c) {
-        var h = c.held_by || {};
+      next: function (row) {
+        var holder = row.held_by || {};
         return (
           '<div class="sx-next" data-testid="sx-ctr-next-' +
-          esc(c.id) +
+          esc(row.id) +
           '">' +
-          (c.next ? '<div>' + esc(T('Next bill number')) + ': <b class="mono">' + esc(String(c.next).padStart(4, '0')) + '</b></div>' : '') +
-          (h.seen && (h.seen.ip || h.seen.at)
-            ? '<div class="sub">' + esc([h.seen.ip, h.seen.at ? _keyAgo(h.seen.at) : ''].filter(Boolean).join(' · ')) + '</div>'
+          (row.next ? '<div>' + esc(translate('Next bill number')) + ': <b class="mono">' + esc(String(row.next).padStart(4, '0')) + '</b></div>' : '') +
+          (holder.seen && (holder.seen.ip || holder.seen.at)
+            ? '<div class="sub">' + esc([holder.seen.ip, holder.seen.at ? _keyAgo(holder.seen.at) : ''].filter(Boolean).join(' · ')) + '</div>'
             : '') +
-          (h.diag && h.diag.verdict ? '<div class="sub">🩺 ' + esc(h.diag.verdict) + '</div>' : '') +
+          (holder.diag && holder.diag.verdict ? '<div class="sub">🩺 ' + esc(holder.diag.verdict) + '</div>' : '') +
           '<label class="sx-lbl" for="sx_ren_' +
-          esc(c.id) +
+          esc(row.id) +
           '">' +
-          esc(T('Name')) +
+          esc(translate('Name')) +
           '</label><input data-cbsid="ACC002-I09" class="inp" id="sx_ren_' +
-          esc(c.id) +
+          esc(row.id) +
           '" data-testid="sx-ctr-rename-' +
-          esc(c.id) +
+          esc(row.id) +
           '" maxlength="40" value="' +
-          esc(c.name) +
+          esc(row.name) +
           '"' +
           (grey(manage()) ? ' disabled' : '') +
           '></div>'
@@ -514,31 +514,31 @@ var CBSettings = (function () {
       actions: [
         {
           id: 'open',
-          label: T('Open on this PC'),
+          label: translate('Open on this PC'),
           tid: 'sx-ctr-open',
-          when: function (c) {
-            return c.state === 'closed';
+          when: function (row) {
+            return row.state === 'closed';
           },
           why: function () {
             return grey(manage());
           },
-          run: function (c) {
+          run: function (row) {
             CBAction.run(
-              btnOf('open', c.id),
+              btnOf('open', row.id),
               function () {
-                return api('counterOpen', { params: { id: c.id } });
+                return api('counterOpen', { params: { id: row.id } });
               },
               {
-                key: 'sx-ctr-open-' + c.id,
-                failed: T('Could not open the counter'),
+                key: 'sx-ctr-open-' + row.id,
+                failed: translate('Could not open the counter'),
                 out: 'sx_ctr_out',
-                outcome: function (r) {
-                  if (!r || !r.key) {
-                    $('sx_ctr_out').textContent = T('No key came back — try again.');
+                outcome: function (reply) {
+                  if (!reply || !reply.key) {
+                    $('sx_ctr_out').textContent = translate('No key came back — try again.');
                     return;
                   }
-                  ctrOpenTill(r.key);
-                  $('sx_ctr_out').textContent = T('Opened in a new tab.');
+                  ctrOpenTill(reply.key);
+                  $('sx_ctr_out').textContent = translate('Opened in a new tab.');
                   readCtr();
                 }
               }
@@ -547,32 +547,32 @@ var CBSettings = (function () {
         },
         {
           id: 'release',
-          label: T('Release'),
+          label: translate('Release'),
           tid: 'sx-ctr-release',
-          when: function (c) {
-            return c.state !== 'closed';
+          when: function (row) {
+            return row.state !== 'closed';
           },
           why: function () {
             return grey(manage());
           },
-          run: function (c) {
+          run: function (row) {
             CBAction.run(
-              btnOf('release', c.id),
+              btnOf('release', row.id),
               function () {
-                return api('counterRelease', { params: { id: c.id } });
+                return api('counterRelease', { params: { id: row.id } });
               },
               {
-                key: 'sx-ctr-release-' + c.id,
+                key: 'sx-ctr-release-' + row.id,
                 confirm: {
-                  title: T('Release counter') + ' ' + c.id + '?',
-                  body: esc(T('Only for a PC that cannot close it. Bills that PC has not sent stay on it.')),
-                  yes: T('Release'),
+                  title: translate('Release counter') + ' ' + row.id + '?',
+                  body: esc(translate('Only for a PC that cannot close it. Bills that PC has not sent stay on it.')),
+                  yes: translate('Release'),
                   danger: true
                 },
-                failed: T('Could not release it'),
+                failed: translate('Could not release it'),
                 out: 'sx_ctr_out',
                 outcome: function () {
-                  $('sx_ctr_out').textContent = T('Counter released.');
+                  $('sx_ctr_out').textContent = translate('Counter released.');
                   readCtr();
                 }
               }
@@ -581,24 +581,24 @@ var CBSettings = (function () {
         },
         {
           id: 'rename',
-          label: T('Save the name'),
+          label: translate('Save the name'),
           tid: 'sx-ctr-save',
           why: function () {
             return grey(manage());
           },
-          run: function (c) {
-            var v = (($('sx_ren_' + c.id) || {}).value || '').trim();
+          run: function (row) {
+            var value = (($('sx_ren_' + row.id) || {}).value || '').trim();
             CBAction.run(
-              btnOf('rename', c.id),
+              btnOf('rename', row.id),
               function () {
-                return api('counterRename', { params: { id: c.id }, body: { name: v } });
+                return api('counterRename', { params: { id: row.id }, body: { name: value } });
               },
               {
-                key: 'sx-ctr-ren-' + c.id,
-                failed: T('Could not rename it'),
+                key: 'sx-ctr-ren-' + row.id,
+                failed: translate('Could not rename it'),
                 out: 'sx_ctr_out',
                 outcome: function () {
-                  $('sx_ctr_out').textContent = T('Saved.');
+                  $('sx_ctr_out').textContent = translate('Saved.');
                   readCtr();
                 }
               }
@@ -618,9 +618,9 @@ var CBSettings = (function () {
   function keysHead() {
     return (
       '<h2 class="sx-h2">' +
-      esc(T('Keys for other systems')) +
+      esc(translate('Keys for other systems')) +
       ' <span class="sx-why" title="' +
-      esc(T('A key lets another system or a counter PC sign in as your shop.')) +
+      esc(translate('A key lets another system or a counter PC sign in as your shop.')) +
       '" style="cursor:help;opacity:.7">ⓘ</span></h2>'
     );
   }
@@ -632,7 +632,7 @@ var CBSettings = (function () {
   /** put a text on the clipboard and say so on the button; a browser that refuses leaves the text on screen to select (SET-34) */
   function copyText(text, node) {
     var said = function (words) {
-      if (node) node.textContent = T(words);
+      if (node) node.textContent = translate(words);
     };
     if (!(navigator.clipboard && navigator.clipboard.writeText)) return said('Select it and copy');
     navigator.clipboard.writeText(String(text || '')).then(
@@ -648,42 +648,42 @@ var CBSettings = (function () {
   function paintKeyOnce(key) {
     $('sx_key_out').innerHTML =
       '<b>' +
-      esc(T('Copy it now — it is shown once.')) +
+      esc(translate('Copy it now — it is shown once.')) +
       '</b><div class="mono sx-secret" data-testid="sx-key-value">' +
       esc(key || '') +
       '</div><button data-cbsid="ACC002-B26" type="button" class="act quiet" id="sx_key_copy" data-testid="sx-key-copy">' +
-      esc(T('Copy')) +
+      esc(translate('Copy')) +
       '</button>';
     $('sx_key_copy').onclick = function () {
       copyText(key, this);
     };
   }
   function keysSection(after) {
-    var kl = null;
+    var keysList = null;
     var keyRows = function () {
-      var d = H.data.keys;
-      return (d && d.r && d.r.keys) || [];
+      var data = H.data.keys;
+      return (data && data.r && data.r.keys) || [];
     };
     function heard(k) {
-      return k.seen && k.seen.at ? _keyAgo(k.seen.at) + (k.seen.ip ? ' · ' + k.seen.ip : '') : T('Never reached us');
+      return k.seen && k.seen.at ? _keyAgo(k.seen.at) + (k.seen.ip ? ' · ' + k.seen.ip : '') : translate('Never reached us');
     }
     function paintKeyBar() {
       $('sx_key_bar').innerHTML = bar(
         '<span class="sx-add"><label class="sx-lbl" for="sx_key_name">' +
-          esc(T('New key')) +
+          esc(translate('New key')) +
           '</label><input data-cbsid="ACC002-I10" class="inp" id="sx_key_name" data-testid="sx-key-name" placeholder="' +
-          esc(T('Which system')) +
+          esc(translate('Which system')) +
           '" maxlength="80">' +
           '<label class="sx-lbl" for="sx_key_scope">' +
-          esc(T('This key can')) +
+          esc(translate('This key can')) +
           '</label><select data-cbsid="ACC002-S05" class="inp" id="sx_key_scope" data-testid="sx-key-scope">' +
           keyKinds()
             .map(function (kind) {
-              return '<option value="' + esc(kind[0]) + '">' + esc(T(kind[1])) + '</option>';
+              return '<option value="' + esc(kind[0]) + '">' + esc(translate(kind[1])) + '</option>';
             })
             .join('') +
           '</select>' +
-          btn('sx_key_mint', T('Make a key'), null, '', 'ACC002-B16') +
+          btn('sx_key_mint', translate('Make a key'), null, '', 'ACC002-B16') +
           '</span>'
       );
       $('sx_key_mint').onclick = function () {
@@ -695,10 +695,10 @@ var CBSettings = (function () {
           },
           {
             key: 'sx-key-mint',
-            failed: T('Could not make the key'),
+            failed: translate('Could not make the key'),
             out: 'sx_key_out',
-            outcome: function (r) {
-              paintKeyOnce(r && r.key);
+            outcome: function (reply) {
+              paintKeyOnce(reply && reply.key);
               readKeys();
             }
           }
@@ -708,10 +708,10 @@ var CBSettings = (function () {
     function readKeys() {
       return load('keys', 'keysList', null, function () {
         paintKeyBar();
-        if (kl) kl.refresh();
+        if (keysList) keysList.refresh();
       });
     }
-    kl = list($('sx_key_list'), {
+    keysList = list($('sx_key_list'), {
       key: 'set-keys',
       rows: keyRows,
       id: function (k) {
@@ -729,11 +729,11 @@ var CBSettings = (function () {
       onRetry: function () {
         readKeys();
       },
-      empty: { title: T('No keys yet') },
+      empty: { title: translate('No keys yet') },
       columns: [
         {
           key: 'name',
-          label: T('Name'),
+          label: translate('Name'),
           prio: 1,
           w: 230,
           sort: 'name',
@@ -743,7 +743,7 @@ var CBSettings = (function () {
         },
         {
           key: 'scopes',
-          label: T('This key can'),
+          label: translate('This key can'),
           prio: 3,
           w: 150,
           cell: function (k) {
@@ -752,7 +752,7 @@ var CBSettings = (function () {
         },
         {
           key: 'seen',
-          label: T('Last heard'),
+          label: translate('Last heard'),
           prio: 2,
           w: 190,
           sort: 'seen',
@@ -767,27 +767,27 @@ var CBSettings = (function () {
         },
         {
           key: 'made',
-          label: T('Made'),
+          label: translate('Made'),
           prio: 4,
           w: 130,
           cell: function (k) {
-            return day(k.created_at);
+            return dayText(k.created_at);
           }
         }
       ],
       sorts: [
         {
           key: 'name',
-          label: T('Name'),
-          cmp: function (a, b) {
-            return String(a.name).localeCompare(String(b.name));
+          label: translate('Name'),
+          cmp: function (first, second) {
+            return String(first.name).localeCompare(String(second.name));
           }
         },
         {
           key: 'seen',
-          label: T('Last heard'),
-          cmp: function (a, b) {
-            return _keySeenAt(b) - _keySeenAt(a);
+          label: translate('Last heard'),
+          cmp: function (first, second) {
+            return _keySeenAt(second) - _keySeenAt(first);
           }
         }
       ],
@@ -803,14 +803,14 @@ var CBSettings = (function () {
           '</div>' +
           (k.seen && k.seen.agent ? '<div class="sub">' + esc(_agentName(k.seen.agent)) + '</div>' : '') +
           (k.diag && k.diag.verdict ? '<div class="sub">🩺 ' + esc(k.diag.verdict) + '</div>' : '') +
-          (!k.seen || !k.seen.at ? '<div class="sub">' + esc(T('Check the network on that PC.')) + '</div>' : '') +
+          (!k.seen || !k.seen.at ? '<div class="sub">' + esc(translate('Check the network on that PC.')) + '</div>' : '') +
           '</div>'
         );
       },
       actions: [
         {
           id: 'revoke',
-          label: T('Revoke'),
+          label: translate('Revoke'),
           tid: 'sx-key-revoke',
           run: function (k) {
             var till = (k.scopes || []).indexOf('till') >= 0;
@@ -822,15 +822,15 @@ var CBSettings = (function () {
               {
                 key: 'sx-key-revoke-' + k.jti,
                 confirm: {
-                  title: T('Revoke') + ' ' + (k.name || 'key') + '?',
-                  body: esc(T(till ? 'That PC stops billing. Bills it has not sent stay on it.' : 'That system can no longer sign in.')),
-                  yes: T('Revoke'),
+                  title: translate('Revoke') + ' ' + (k.name || 'key') + '?',
+                  body: esc(translate(till ? 'That PC stops billing. Bills it has not sent stay on it.' : 'That system can no longer sign in.')),
+                  yes: translate('Revoke'),
                   danger: true
                 },
-                failed: T('Could not revoke'),
+                failed: translate('Could not revoke'),
                 out: 'sx_key_out',
                 outcome: function () {
-                  $('sx_key_out').textContent = T('Key revoked.');
+                  $('sx_key_out').textContent = translate('Key revoked.');
                   readKeys();
                   if (after) after();
                 }
@@ -848,7 +848,7 @@ var CBSettings = (function () {
   var MAY_WORDS = { NOT_FOR_COUNTRY: 'Not for your country', NOT_YET_FOR_COUNTRY: 'Not yet for your country', NOT_YET: 'Not built yet' };
   /** the Get-it column and Guide action of the connector list (cap-settings-guide.js) */
   function guideKit() {
-    return CBSettingsGuide.make({ T: T, grey: grey });
+    return CBSettingsGuide.make({ T: translate, grey: grey });
   }
   /** the connectors the shop uses with one connector put on or taken off the list */
   function useListWith(inUseNow, connectorId, on) {
@@ -861,7 +861,7 @@ var CBSettings = (function () {
   /** the list the shop uses was never read: writing now would replace it with this one connector (GF-14 M2 / EL-14 M7); says so and tells the caller to stop */
   function useListUnread(pol) {
     if (pol !== null) return false;
-    $('sx_con_out').textContent = T('Could not read which ones you use.');
+    $('sx_con_out').textContent = translate('Could not read which ones you use.');
     return true;
   }
   /** the server's flags after a save become the policy read's own; EL-14 M8: a flag just saved IS answered — else the row kept saying "Not answered yet" beside "Saved" until a reload */
@@ -877,21 +877,21 @@ var CBSettings = (function () {
     if ($('sx_key_bar')) keysSection(after);
   }
   function mayWords(verdict) {
-    return T(MAY_WORDS[(verdict && verdict.code) || ''] || 'Not for your shop');
+    return translate(MAY_WORDS[(verdict && verdict.code) || ''] || 'Not for your shop');
   }
   /* ═════ CONNECTORS ═════ */
   function connectors() {
     frame(
       [
         '<h1 class="sx-h" data-testid="sx-title">' +
-          esc(T('Connectors')) +
+          esc(translate('Connectors')) +
           ' <span class="sx-why" title="' +
-          esc(T('A small program beside Tally, Zoho or a folder of files. Your key is inside the download.')) +
+          esc(translate('A small program beside Tally, Zoho or a folder of files. Your key is inside the download.')) +
           '" style="cursor:help;font-size:.55em;opacity:.7">ⓘ</span></h1>',
-        '<h2 class="sx-h2">' + esc(T('Running on your PCs')) + '</h2>',
+        '<h2 class="sx-h2">' + esc(translate('Running on your PCs')) + '</h2>',
         lineOut('sx_run_out'),
         '<div class="sx-list" id="sx_run_list" data-testid="sx-run-list"></div>' /* WALK-REG R35: what is RUNNING sits at the top of the page, never under the list */,
-        '<h2 class="sx-h2">' + esc(T('All connectors')) + '</h2>',
+        '<h2 class="sx-h2">' + esc(translate('All connectors')) + '</h2>',
         lineOut('sx_con_out'),
         '<div class="sx-list" id="sx_con_list" data-testid="sx-con-list"></div>'
       ].concat(keysHTML())
@@ -911,22 +911,22 @@ var CBSettings = (function () {
         return connector.id !== 'till';
       });
     }; /* WALK-REG R51: our own counter lives on Counters › Advanced */
-    var cl = null,
-      rl = null;
+    var closeBtn = null,
+      runList = null;
     function readCat() {
       return Promise.all([
         load('cat', 'intCatalogue', null, function () {
-          if (cl) cl.refresh();
+          if (closeBtn) closeBtn.refresh();
         }),
         api('policyGet').then(
           function (reply) {
             pol = (reply && reply.flags) || {};
             H.polMay = (reply && reply.may) || {};
-            if (cl) cl.refresh();
+            if (closeBtn) closeBtn.refresh();
           },
           function (e) {
             if (typeof cblog === 'function') cblog('error', 'settings connectors in use: ' + ((e && e.message) || e));
-            $('sx_con_out').textContent = T('Could not read which ones you use.');
+            $('sx_con_out').textContent = translate('Could not read which ones you use.');
           }
         )
       ]);
@@ -934,35 +934,35 @@ var CBSettings = (function () {
     function useMay() {
       return (H.polMay && H.polMay.connectors_in_use) || null;
     }
-    function setUse(c, on) {
+    function setUse(row, on) {
       if (useListUnread(pol)) return;
-      var now = useListWith(inUse(), c.id, on);
+      var now = useListWith(inUse(), row.id, on);
       CBAction.run(
-        btnOf(on ? 'use' : 'unuse', c.id),
+        btnOf(on ? 'use' : 'unuse', row.id),
         function () {
           return api('policySet', { body: { connectors_in_use: now.length ? now : ['none'] } });
         },
         {
-          key: 'sx-con-use-' + c.id,
-          failed: T('Could not save'),
+          key: 'sx-con-use-' + row.id,
+          failed: translate('Could not save'),
           out: 'sx_con_out',
-          outcome: function (r) {
-            pol = (r && r.flags) || pol;
+          outcome: function (reply) {
+            pol = (reply && reply.flags) || pol;
             if (typeof SESSION !== 'undefined') SESSION.policy_flags = pol;
-            $('sx_con_out').textContent = T('Saved.');
-            cl.refresh();
+            $('sx_con_out').textContent = translate('Saved.');
+            closeBtn.refresh();
           }
         }
       );
     }
-    cl = list($('sx_con_list'), {
+    closeBtn = list($('sx_con_list'), {
       key: 'set-connectors',
       rows: catRows,
-      id: function (c) {
-        return c.id;
+      id: function (row) {
+        return row.id;
       },
-      rowTid: function (c) {
-        return 'sx-con-' + c.id;
+      rowTid: function (row) {
+        return 'sx-con-' + row.id;
       },
       state: function () {
         return listState('cat');
@@ -973,44 +973,44 @@ var CBSettings = (function () {
       onRetry: function () {
         readCat();
       },
-      empty: { title: T('No connectors published yet') },
+      empty: { title: translate('No connectors published yet') },
       columns: [
         {
           key: 'name',
-          label: T('Connector'),
+          label: translate('Connector'),
           prio: 1,
           w: 200,
           sort: 'name',
           html: true,
-          value: function (c) {
-            return c.name;
+          value: function (row) {
+            return row.name;
           },
-          cell: function (c) {
+          cell: function (row) {
             return (
               '<b>' +
-              esc(c.name) +
+              esc(row.name) +
               '</b>' +
-              (inUse().indexOf(c.id) >= 0 ? ' <span class="tag green" data-testid="sx-con-inuse-' + esc(c.id) + '">' + esc(T('We use this')) + '</span>' : '')
+              (inUse().indexOf(row.id) >= 0 ? ' <span class="tag green" data-testid="sx-con-inuse-' + esc(row.id) + '">' + esc(translate('We use this')) + '</span>' : '')
             );
           }
         },
         {
           key: 'does',
-          label: T('What it does'),
+          label: translate('What it does'),
           prio: 3,
           w: 300,
-          cell: function (c) {
-            return c.does || '';
+          cell: function (row) {
+            return row.does || '';
           }
         },
         {
           key: 'here',
-          label: T('For your shop'),
+          label: translate('For your shop'),
           prio: 2,
           w: 170,
           html: true,
-          value: function (c) {
-            return c.may && c.may.ok === false ? 'no' : 'yes';
+          value: function (row) {
+            return row.may && row.may.ok === false ? 'no' : 'yes';
           },
           cell: function (connector) {
             var no = connector.may && connector.may.ok === false;
@@ -1022,40 +1022,40 @@ var CBSettings = (function () {
               '" data-code="' +
               esc((connector.may && connector.may.code) || '') +
               '">' +
-              esc(no ? mayWords(connector.may) : T('Available')) +
+              esc(no ? mayWords(connector.may) : translate('Available')) +
               '</span>'
             );
           }
         },
         guideKit().getItColumn()
       ],
-      search: function (c) {
-        return [c.name, c.does].join(' ');
+      search: function (row) {
+        return [row.name, row.does].join(' ');
       },
       filters: [
         {
           key: 'use',
-          label: T('In use'),
-          all: T('All'),
+          label: translate('In use'),
+          all: translate('All'),
           options: [
-            { v: 'yes', label: T('We use these') },
-            { v: 'no', label: T('Not used') }
+            { v: 'yes', label: translate('We use these') },
+            { v: 'no', label: translate('Not used') }
           ],
-          match: function (c, v) {
-            var u = inUse().indexOf(c.id) >= 0;
-            return v === 'yes' ? u : !u;
+          match: function (row, value) {
+            var agent = inUse().indexOf(row.id) >= 0;
+            return value === 'yes' ? agent : !agent;
           }
         }
       ],
-      next: function (c) {
-        var grp = function (title, lines) {
+      next: function (row) {
+        var group = function (title, lines) {
           return lines && lines.length
             ? '<div class="sx-grp"><b>' +
-                esc(T(title)) +
+                esc(translate(title)) +
                 '</b><ul>' +
                 lines
                   .map(function (item) {
-                    return '<li>' + esc(T(item)) + '</li>';
+                    return '<li>' + esc(translate(item)) + '</li>';
                   })
                   .join('') +
                 '</ul></div>'
@@ -1063,20 +1063,20 @@ var CBSettings = (function () {
         };
         return (
           '<div class="sx-next" data-testid="sx-con-next-' +
-          esc(c.id) +
+          esc(row.id) +
           '">' +
-          (c.may && c.may.ok === false && c.may.why ? '<div class="sub" data-testid="sx-con-why-' + esc(c.id) + '">' + esc(c.may.why) + '</div>' : '') +
-          grp('Before you start', c.needs) +
-          grp('What to do', c.steps) +
-          grp('If it does not work', c.watch_out) +
-          (c.runs_on ? '<div class="sub">' + esc(T('Runs on')) + ': ' + esc(c.runs_on) + '</div>' : '') +
+          (row.may && row.may.ok === false && row.may.why ? '<div class="sub" data-testid="sx-con-why-' + esc(row.id) + '">' + esc(row.may.why) + '</div>' : '') +
+          group('Before you start', row.needs) +
+          group('What to do', row.steps) +
+          group('If it does not work', row.watch_out) +
+          (row.runs_on ? '<div class="sub">' + esc(translate('Runs on')) + ': ' + esc(row.runs_on) + '</div>' : '') +
           '</div>'
         );
       },
       actions: [
         {
           id: 'kit',
-          label: T('Download'),
+          label: translate('Download'),
           tid: 'sx-con-kit',
           when: function () {
             return false;
@@ -1084,19 +1084,19 @@ var CBSettings = (function () {
           why: function (connector) {
             return grey(connector.may);
           },
-          run: function (c) {
-            var ad = c.default_adapter || (c.adapters || [])[0] || c.id;
+          run: function (row) {
+            var adapter = row.default_adapter || (row.adapters || [])[0] || row.id;
             CBAction.run(
-              btnOf('kit', c.id),
+              btnOf('kit', row.id),
               function () {
-                return kitDownload(c.id, ad);
+                return kitDownload(row.id, adapter);
               },
               {
-                key: 'sx-con-kit-' + c.id,
-                failed: T('Could not download'),
+                key: 'sx-con-kit-' + row.id,
+                failed: translate('Could not download'),
                 out: 'sx_con_out',
                 outcome: function () {
-                  $('sx_con_out').textContent = T('Downloaded. Unzip it and start it.');
+                  $('sx_con_out').textContent = translate('Downloaded. Unzip it and start it.');
                   readRun();
                 }
               }
@@ -1106,30 +1106,30 @@ var CBSettings = (function () {
         guideKit().guideAction(),
         {
           id: 'use',
-          label: T('We use this'),
+          label: translate('We use this'),
           tid: 'sx-con-use',
-          when: function (c) {
-            return inUse().indexOf(c.id) < 0;
+          when: function (row) {
+            return inUse().indexOf(row.id) < 0;
           },
           why: function () {
             return grey(useMay());
           },
-          run: function (c) {
-            setUse(c, true);
+          run: function (row) {
+            setUse(row, true);
           }
         },
         {
           id: 'unuse',
-          label: T('We do not use this'),
+          label: translate('We do not use this'),
           tid: 'sx-con-unuse',
-          when: function (c) {
-            return inUse().indexOf(c.id) >= 0;
+          when: function (row) {
+            return inUse().indexOf(row.id) >= 0;
           },
           why: function () {
             return grey(useMay());
           },
-          run: function (c) {
-            setUse(c, false);
+          run: function (row) {
+            setUse(row, false);
           }
         }
       ]
@@ -1137,28 +1137,28 @@ var CBSettings = (function () {
     readCat();
 
     var runRows = function () {
-      var d = H.data.run;
-      return (d && d.r && d.r.connectors) || [];
+      var data = H.data.run;
+      return (data && data.r && data.r.connectors) || [];
     };
-    function waiting(r) {
-      return !!(r.enrol && r.enrol.approved === false);
+    function waiting(reply) {
+      return !!(reply.enrol && reply.enrol.approved === false);
     }
-    function lastSeen(r) {
-      return r.last_seen ? _keyAgo(r.last_seen) : T('Not yet');
+    function lastSeen(reply) {
+      return reply.last_seen ? _keyAgo(reply.last_seen) : translate('Not yet');
     }
     function readRun() {
       return load('run', 'intStatus', null, function () {
-        if (rl) rl.refresh();
+        if (runList) runList.refresh();
       });
     }
-    rl = list($('sx_run_list'), {
+    runList = list($('sx_run_list'), {
       key: 'set-running',
       rows: runRows,
-      id: function (r) {
-        return r.actor_id || r.id;
+      id: function (reply) {
+        return reply.actor_id || reply.id;
       },
-      rowTid: function (r) {
-        return 'sx-run-' + (r.actor_id || r.id);
+      rowTid: function (reply) {
+        return 'sx-run-' + (reply.actor_id || reply.id);
       },
       state: function () {
         return listState('run');
@@ -1169,87 +1169,87 @@ var CBSettings = (function () {
       onRetry: function () {
         readRun();
       },
-      empty: { title: T('None has checked in yet') },
+      empty: { title: translate('None has checked in yet') },
       columns: [
         {
           key: 'name',
-          label: T('Connector'),
+          label: translate('Connector'),
           prio: 1,
           w: 200,
           sort: 'name',
-          cell: function (r) {
-            return r.name || r.id;
+          cell: function (reply) {
+            return reply.name || reply.id;
           }
         },
         {
           key: 'where',
-          label: T('Where'),
+          label: translate('Where'),
           prio: 3,
           w: 200,
-          cell: function (r) {
-            return [r.adapter, r.host].filter(Boolean).join(' · ');
+          cell: function (reply) {
+            return [reply.adapter, reply.host].filter(Boolean).join(' · ');
           }
         },
-        { key: 'seen', label: T('Last heard'), prio: 2, w: 150, cell: lastSeen },
+        { key: 'seen', label: translate('Last heard'), prio: 2, w: 150, cell: lastSeen },
         {
           key: 'ok',
-          label: T('Approval'),
+          label: translate('Approval'),
           prio: 2,
           w: 170,
           html: true,
-          value: function (r) {
-            return waiting(r) ? 'waiting' : 'approved';
+          value: function (reply) {
+            return waiting(reply) ? 'waiting' : 'approved';
           },
-          cell: function (r) {
-            var w = waiting(r);
+          cell: function (reply) {
+            var waitText = waiting(reply);
             return (
               '<span class="tag' +
-              (w ? ' amber' : ' green') +
+              (waitText ? ' amber' : ' green') +
               '" data-testid="sx-run-ok-' +
-              esc(r.actor_id || r.id) +
+              esc(reply.actor_id || reply.id) +
               '">' +
-              esc(w ? T('Waiting for you') : T('Approved')) +
+              esc(waitText ? translate('Waiting for you') : translate('Approved')) +
               '</span>'
             );
           }
         }
       ],
-      search: function (r) {
-        return [r.name, r.adapter, r.host].join(' ');
+      search: function (reply) {
+        return [reply.name, reply.adapter, reply.host].join(' ');
       },
-      next: function (r) {
-        var e = r.enrol || {},
-          sc = r.source || {};
+      next: function (reply) {
+        var e = reply.enrol || {},
+          scopes = reply.source || {};
         return (
           '<div class="sx-next" data-testid="sx-run-next-' +
-          esc(r.actor_id || r.id) +
+          esc(reply.actor_id || reply.id) +
           '">' +
           ([e.host, e.company, e.gstin].filter(Boolean).length
             ? '<div class="sub">' + esc([e.host, e.company, e.gstin].filter(Boolean).join(' · ')) + '</div>'
             : '') +
-          (sc.ok === true ? '<div>✓ ' + esc(T('The other system answered')) + (sc.at ? ' · ' + esc(when(sc.at)) : '') + '</div>' : '') +
-          (sc.ok === false ? '<div>⚠ ' + esc(T('The other system did not answer')) + (sc.why ? ' · ' + esc(sc.why) : '') + '</div>' : '') +
+          (scopes.ok === true ? '<div>✓ ' + esc(translate('The other system answered')) + (scopes.at ? ' · ' + esc(when(scopes.at)) : '') + '</div>' : '') +
+          (scopes.ok === false ? '<div>⚠ ' + esc(translate('The other system did not answer')) + (scopes.why ? ' · ' + esc(scopes.why) : '') + '</div>' : '') +
           '</div>'
         );
       },
       actions: [
         {
           id: 'approve',
-          label: T('Approve this PC'),
+          label: translate('Approve this PC'),
           tid: 'sx-run-approve',
           when: waiting,
-          run: function (r) {
+          run: function (reply) {
             CBAction.run(
-              btnOf('approve', r.actor_id || r.id),
+              btnOf('approve', reply.actor_id || reply.id),
               function () {
-                return api('intApprove', { params: { id: r.actor_id } });
+                return api('intApprove', { params: { id: reply.actor_id } });
               },
               {
-                key: 'sx-run-approve-' + r.actor_id,
-                failed: T('Could not approve'),
+                key: 'sx-run-approve-' + reply.actor_id,
+                failed: translate('Could not approve'),
                 out: 'sx_run_out',
                 outcome: function () {
-                  $('sx_run_out').textContent = T('Approved — it starts within a minute.');
+                  $('sx_run_out').textContent = translate('Approved — it starts within a minute.');
                   readRun();
                 }
               }
@@ -1258,24 +1258,24 @@ var CBSettings = (function () {
         },
         {
           id: 'reject',
-          label: T('Reject'),
+          label: translate('Reject'),
           tid: 'sx-run-reject',
-          when: function (r) {
-            return waiting(r) && !!r.key_jti;
+          when: function (reply) {
+            return waiting(reply) && !!reply.key_jti;
           },
-          run: function (r) {
+          run: function (reply) {
             CBAction.run(
-              btnOf('reject', r.actor_id || r.id),
+              btnOf('reject', reply.actor_id || reply.id),
               function () {
-                return api('keysRevoke', { params: { jti: r.key_jti } });
+                return api('keysRevoke', { params: { jti: reply.key_jti } });
               },
               {
-                key: 'sx-run-reject-' + r.actor_id,
-                confirm: { title: T('Reject this PC?'), body: esc(T('Its key is revoked. That kit can no longer connect.')), yes: T('Reject'), danger: true },
-                failed: T('Could not reject'),
+                key: 'sx-run-reject-' + reply.actor_id,
+                confirm: { title: translate('Reject this PC?'), body: esc(translate('Its key is revoked. That kit can no longer connect.')), yes: translate('Reject'), danger: true },
+                failed: translate('Could not reject'),
                 out: 'sx_run_out',
                 outcome: function () {
-                  $('sx_run_out').textContent = T('Rejected.');
+                  $('sx_run_out').textContent = translate('Rejected.');
                   readRun();
                 }
               }
@@ -1295,36 +1295,36 @@ var CBSettings = (function () {
   /** a rule's value in the words the row shows: the enum's label, a named number, or the number with its unit */
   function policyShown(x) {
     /* CTR-212: a flag the server says nobody answered reads "Not answered yet", never its default word ("Off") */
-    if (x.asked === false) return T('Not answered yet');
+    if (x.asked === false) return translate('Not answered yet');
     var rule = x.def,
       shown = polShown(rule, x.v);
-    if (rule.type === 'enum') return T((rule.labels && rule.labels[x.v]) || String(x.v));
+    if (rule.type === 'enum') return translate((rule.labels && rule.labels[x.v]) || String(x.v));
     /* FW-41: a set (Sign in with) reads as its members' words, "Google, Microsoft", never the stored keys "google,microsoft" */
-    if (rule.type === 'set' && Array.isArray(x.v)) return x.v.map(function (k) { return T((rule.labels && rule.labels[k]) || String(k)); }).join(', ');
+    if (rule.type === 'set' && Array.isArray(x.v)) return x.v.map(function (k) { return translate((rule.labels && rule.labels[k]) || String(k)); }).join(', ');
     /* AU-WORDS: a number the server names (ui.labels[value] — "No expiry", "Keep — the law here asks 5 years") reads as its word, never "0" */
-    if (rule.labels && rule.labels[String(x.v)] !== undefined) return T(rule.labels[String(x.v)]);
-    return String(shown) + (rule.suffix ? ' ' + T(rule.suffix) : '');
+    if (rule.labels && rule.labels[String(x.v)] !== undefined) return translate(rule.labels[String(x.v)]);
+    return String(shown) + (rule.suffix ? ' ' + translate(rule.suffix) : '');
   }
   /** the row's editor: a select for a choice, a number box otherwise; data-orig holds the painted value so a draft can be told from it */
   function policyControl(x) {
-    var d = x.def,
-      id = 'sx_pol_' + d.key,
-      dis = grey(x.may) ? ' disabled' : '';
-    if (d.type === 'enum')
+    var data = x.def,
+      id = 'sx_pol_' + data.key,
+      disabledAttr = grey(x.may) ? ' disabled' : '';
+    if (data.type === 'enum')
       return (
         '<select data-cbsid="ACC002-S06" class="inp" id="' +
         id +
         '" data-testid="sx-pol-in-' +
-        esc(d.key) +
+        esc(data.key) +
         '" data-orig="' +
         esc(x.asked === false ? '' : String(x.v)) +
         '"' +
-        dis +
+        disabledAttr +
         ' aria-label="' +
-        esc(T(d.label)) +
+        esc(translate(data.label)) +
         '">' +
-        (x.asked === false ? '<option value="" disabled selected>' + esc(T('Not answered yet')) + '</option>' : '') +
-        d.options
+        (x.asked === false ? '<option value="" disabled selected>' + esc(translate('Not answered yet')) + '</option>' : '') +
+        data.options
           .map(function (item) {
             return (
               '<option value="' +
@@ -1332,7 +1332,7 @@ var CBSettings = (function () {
               '"' +
               (x.asked !== false && String(x.v) === String(item) ? ' selected' : '') +
               '>' +
-              esc(T((d.labels && d.labels[item]) || item)) +
+              esc(translate((data.labels && data.labels[item]) || item)) +
               '</option>'
             );
           })
@@ -1343,18 +1343,18 @@ var CBSettings = (function () {
       '<span class="sx-num"><input data-cbsid="ACC002-I11" class="inp" type="number" min="0" id="' +
       id +
       '" data-testid="sx-pol-in-' +
-      esc(d.key) +
+      esc(data.key) +
       '"' +
-      (d.step ? ' step="' + esc(String(d.step)) + '"' : '') +
-      dis +
+      (data.step ? ' step="' + esc(String(data.step)) + '"' : '') +
+      disabledAttr +
       ' value="' +
-      esc(String(polShown(d, x.v))) +
+      esc(String(polShown(data, x.v))) +
       '" data-orig="' +
-      esc(String(polShown(d, x.v))) +
+      esc(String(polShown(data, x.v))) +
       '" aria-label="' +
-      esc(T(d.label)) +
+      esc(translate(data.label)) +
       '">' +
-      (d.suffix ? '<span class="sub">' + esc(T(d.suffix)) + '</span>' : '') +
+      (data.suffix ? '<span class="sub">' + esc(translate(data.suffix)) + '</span>' : '') +
       '</span>'
     );
   }
@@ -1405,8 +1405,8 @@ var CBSettings = (function () {
   }
   /** "Change Order overdue after from 7 days to 10 days?" — both values in the words the row shows */
   function policyAsk(row, shown, newStored) {
-    return T('Change {rule} from {from} to {to}?')
-      .replace('{rule}', T(row.def.label))
+    return translate('Change {rule} from {from} to {to}?')
+      .replace('{rule}', translate(row.def.label))
       .replace('{from}', shown(row))
       .replace('{to}', shown({ def: row.def, v: newStored }));
   }
@@ -1421,8 +1421,8 @@ var CBSettings = (function () {
       },
       {
         key: 'sx-pol-save-' + key,
-        confirm: { title: title, body: '', yes: T('Save'), danger: false },
-        failed: T('Could not save that rule'),
+        confirm: { title: title, body: '', yes: translate('Save'), danger: false },
+        failed: translate('Could not save that rule'),
         onFail: done.onFail,
         outcome: done.outcome
       }
@@ -1442,7 +1442,7 @@ var CBSettings = (function () {
       outcome: function (answer) {
         ctx.onSaved(answer);
         var savedMark = $('sx_pol_ok_' + key);
-        if (savedMark) savedMark.textContent = '✓ ' + T('Saved');
+        if (savedMark) savedMark.textContent = '✓ ' + translate('Saved');
       }
     });
   }
@@ -1471,55 +1471,55 @@ var CBSettings = (function () {
   function policy() {
     frame([
       '<h1 class="sx-h" data-testid="sx-title">' +
-        esc(T('Policy')) +
+        esc(translate('Policy')) +
         ' <span class="sx-opt" data-testid="sx-pol-optional" title="' +
-        esc(T('Defaults are set. Change any of them when you need to.')) +
+        esc(translate('Defaults are set. Change any of them when you need to.')) +
         '" style="font-size:.55em;font-weight:500;opacity:.7">(' +
-        esc(T('optional')) +
+        esc(translate('optional')) +
         ')</span></h1>',
-      '<p class="sub"><a class="sx-link" href="/settings.html#/country" data-testid="sx-pol-country">' + esc(T('Country, money and year')) + ' ›</a></p>',
+      '<p class="sub"><a class="sx-link" href="/settings.html#/country" data-testid="sx-pol-country">' + esc(translate('Country, money and year')) + ' ›</a></p>',
       lineOut('sx_pol_out'),
       '<div class="sx-list sx-tall" id="sx_pol_list" data-testid="sx-pol-list"></div>'
     ]);
-    var pl = null;
+    var planList = null;
     var answer = function () {
-      var d = H.data.pol;
-      return (d && d.r) || {};
+      var data = H.data.pol;
+      return (data && data.r) || {};
     };
     function rows() {
-      var r = answer(),
-        flags = r.flags || {},
-        may = r.may || {};
-      if (!r.flags) return [];
+      var reply = answer(),
+        flags = reply.flags || {},
+        allowed = reply.may || {};
+      if (!reply.flags) return [];
       /* WALK-REG R36/R37 (Athi, 16 Oct): rows not shown here — the keys stay on the server. trade_cover · chit_expiry_days: nothing reads them yet;
        * trade_side: decided, sell is the default */
       var HIDDEN = { trade_cover: 1, chit_expiry_days: 1, trade_side: 1 };
       /* the rows ARE the server's (schema[key].ui + bound_schema, T2-POLICY) — the same reader the workshop's Business rules card uses */
-      return polDefsOf(r.schema, r.bound_schema || r.bound)
+      return polDefsOf(reply.schema, reply.bound_schema || reply.bound)
         .filter(function (policyDef) {
           return !HIDDEN[policyDef.key];
         })
         .map(function (item) {
-          var v = flags[item.key] !== undefined ? flags[item.key] : item.def;
+          var value = flags[item.key] !== undefined ? flags[item.key] : item.def;
           /* the server's answer when it gives one; an older server: the class the list states (bound · protected · inherited are locked) — the PATCH still decides */
-          var m =
-            may[item.key] ||
+          var meter =
+            allowed[item.key] ||
             (item.gov === 'bound' || item.gov === 'protected' || item.gov === 'inherited'
-              ? { ok: false, why: T('Set by the platform for every shop.') }
+              ? { ok: false, why: translate('Set by the platform for every shop.') }
               : { ok: true });
           /* W11: the registration is set in ONE place — Country setup (PUT /governance/country-setup writes the flag); here it is read, with the door */
-          if (item.key === 'gst_registration') m = { ok: false, code: 'SET_IN_COUNTRY', why: T('Set under Country, with the registration number.') };
-          return { key: item.key, def: item, v: v, may: m, asked: (r.asked || {})[item.key] };
+          if (item.key === 'gst_registration') meter = { ok: false, code: 'SET_IN_COUNTRY', why: translate('Set under Country, with the registration number.') };
+          return { key: item.key, def: item, v: value, may: meter, asked: (reply.asked || {})[item.key] };
         });
     }
     var shown = policyShown,
       control = policyControl;
     function read() {
       return load('pol', 'policyGet', null, function () {
-        if (pl) pl.refresh();
+        if (planList) planList.refresh();
       });
     }
-    pl = list($('sx_pol_list'), {
+    planList = list($('sx_pol_list'), {
       key: 'set-policy',
       rows: rows,
       id: function (x) {
@@ -1537,25 +1537,25 @@ var CBSettings = (function () {
       onRetry: function () {
         read();
       },
-      empty: { title: T('No rules to set') },
+      empty: { title: translate('No rules to set') },
       columns: [
         {
           key: 'label',
-          label: T('Rule'),
+          label: translate('Rule'),
           prio: 1,
           w: 260,
           sort: 'label',
           cell: function (x) {
-            return T(x.def.label);
+            return translate(x.def.label);
           },
           value: function (x) {
-            return T(x.def.label);
+            return translate(x.def.label);
           }
         },
-        { key: 'value', label: T('Now'), prio: 2, w: 170, cell: shown, value: shown },
+        { key: 'value', label: translate('Now'), prio: 2, w: 170, cell: shown, value: shown },
         {
           key: 'who',
-          label: T('Who may change it'),
+          label: translate('Who may change it'),
           prio: 3,
           w: 200,
           html: true,
@@ -1571,7 +1571,7 @@ var CBSettings = (function () {
               esc(x.key) +
               '">' +
               esc(
-                no ? (x.may.code === 'PLATFORM_BOUND' ? T('The platform') : x.may.code === 'SET_IN_COUNTRY' ? T('Country setup') : T('The owner')) : T('You')
+                no ? (x.may.code === 'PLATFORM_BOUND' ? translate('The platform') : x.may.code === 'SET_IN_COUNTRY' ? translate('Country setup') : translate('The owner')) : translate('You')
               ) +
               '</span>'
             );
@@ -1579,19 +1579,19 @@ var CBSettings = (function () {
         }
       ],
       search: function (x) {
-        return [T(x.def.label), x.def.help, shown(x)].join(' ');
+        return [translate(x.def.label), x.def.help, shown(x)].join(' ');
       },
       filters: [
         {
           key: 'who',
-          label: T('Who may change it'),
-          all: T('Anyone'),
+          label: translate('Who may change it'),
+          all: translate('Anyone'),
           options: [
-            { v: 'you', label: T('You') },
-            { v: 'not', label: T('Not you') }
+            { v: 'you', label: translate('You') },
+            { v: 'not', label: translate('Not you') }
           ],
-          match: function (x, v) {
-            return v === 'you' ? x.may.ok !== false : x.may.ok === false;
+          match: function (x, value) {
+            return value === 'you' ? x.may.ok !== false : x.may.ok === false;
           }
         }
       ],
@@ -1599,14 +1599,14 @@ var CBSettings = (function () {
        * draft differs; Save asks first, then "✓ Saved" beside it. A rule set elsewhere shows only the door to where it is set. */
       next: function (x) {
         var helpTip = x.def.help
-          ? ' <span class="sx-why" title="' + esc(T(x.def.help)) + '" data-testid="sx-pol-why-' + esc(x.key) + '" style="cursor:help;opacity:.7">ⓘ</span>'
+          ? ' <span class="sx-why" title="' + esc(translate(x.def.help)) + '" data-testid="sx-pol-why-' + esc(x.key) + '" style="cursor:help;opacity:.7">ⓘ</span>'
           : '';
         if (x.may.code === 'SET_IN_COUNTRY')
           return (
             '<div class="sx-next" data-testid="sx-pol-next-' +
             esc(x.key) +
             '"><a class="sx-link" href="/settings.html#/country" data-testid="sx-pol-country-door">' +
-            esc(T('Change it under Country')) +
+            esc(translate('Change it under Country')) +
             ' ›</a>' +
             helpTip +
             '</div>'
@@ -1638,7 +1638,7 @@ var CBSettings = (function () {
         var policyData = H.data.pol;
         if (policyData && policyData.r && saved && saved.flags) keepSavedFlags(policyData.r, saved.flags);
         if (typeof SESSION !== 'undefined' && saved && saved.flags) SESSION.policy_flags = saved.flags;
-        if (pl) pl.refresh();
+        if (planList) planList.refresh();
       }
     });
     read();
@@ -1648,9 +1648,9 @@ var CBSettings = (function () {
   /** FW-41: a usage meter in words ("chit.send" -> "Chits sent"); a meter not listed reads humanised ("ai.draft" -> "Ai draft"), never a dotted key */
   var USE_WORDS = { 'chit.send': 'Chits sent', 'coassist.create': 'CB Assist answers', 'ai.draft': 'Drafts written for you' };
   function useWord(meter) {
-    var m = String(meter || '');
-    if (USE_WORDS[m]) return USE_WORDS[m];
-    var plain = m.replace(/[._]+/g, ' ').trim();
+    var method = String(meter || '');
+    if (USE_WORDS[method]) return USE_WORDS[method];
+    var plain = method.replace(/[._]+/g, ' ').trim();
     return plain ? plain.charAt(0).toUpperCase() + plain.slice(1) : '';
   }
   var QUOTA_WORDS = {
@@ -1672,70 +1672,70 @@ var CBSettings = (function () {
   }
   function plan() {
     frame([
-      '<h1 class="sx-h" data-testid="sx-title">' + esc(T('Plan & usage')) + '</h1>',
+      '<h1 class="sx-h" data-testid="sx-title">' + esc(translate('Plan & usage')) + '</h1>',
       '<div id="sx_plan_head" data-testid="sx-plan-head"></div>',
       '<div class="sx-list" id="sx_quota_list" data-testid="sx-quota-list"></div>',
-      '<h2 class="sx-h2">' + esc(T('Usage')) + '</h2>',
+      '<h2 class="sx-h2">' + esc(translate('Usage')) + '</h2>',
       '<div id="sx_use_head" data-testid="sx-use-head"></div>',
       '<div class="sx-list" id="sx_use_list" data-testid="sx-use-list"></div>'
     ]);
-    var ql = null,
+    var quotaList = null,
       ul = null;
-    var ent = function () {
-      var d = H.data.ent;
-      return (d && d.r) || null;
+    var entitlement = function () {
+      var data = H.data.ent;
+      return (data && data.r) || null;
     };
-    var use = function () {
-      var d = H.data.use;
-      return (d && d.r) || null;
+    var usage = function () {
+      var data = H.data.use;
+      return (data && data.r) || null;
     };
     function quotaRows() {
-      var e = ent();
+      var e = entitlement();
       if (!e || !e.quotas) return [];
       return Object.keys(e.quotas).map(function (item) {
-        var q = e.quotas[item] || {};
-        return { key: item, state: q.state, limit: q.limit };
+        var quota = e.quotas[item] || {};
+        return { key: item, state: quota.state, limit: quota.limit };
       });
     }
-    function allows(q) {
-      return q.state === 'capped' ? T('Up to') + ' ' + q.limit : q.state === 'unlimited' ? T('No limit') : T('Not decided yet');
+    function allows(quota) {
+      return quota.state === 'capped' ? translate('Up to') + ' ' + quota.limit : quota.state === 'unlimited' ? translate('No limit') : translate('Not decided yet');
     }
     function paintHead() {
-      var e = ent(),
-        d = H.data.ent || {};
+      var e = entitlement(),
+        data = H.data.ent || {};
       $('sx_plan_head').innerHTML =
-        d.state === 'error'
+        data.state === 'error'
           ? '<div class="err" data-testid="sx-plan-err">' + esc(listErr('ent').title) + '</div>'
           : !e
-            ? '<div class="loadwrap"><span class="spin"></span> ' + esc(T('Reading your plan…')) + '</div>'
+            ? '<div class="loadwrap"><span class="spin"></span> ' + esc(translate('Reading your plan…')) + '</div>'
             : '<div class="sx-card"><div class="sx-big" data-testid="sx-plan-name">' +
               esc(e.name || e.plan) +
               '</div>' +
               '<p class="sub" data-testid="sx-plan-enforced">' +
-              esc(e.enforced ? T('Your plan sets limits') : T('Nothing is limited yet')) +
+              esc(e.enforced ? translate('Your plan sets limits') : translate('Nothing is limited yet')) +
               '</p></div>';
     }
     function paintUse() {
-      var u = use(),
-        d = H.data.use || {};
+      var agent = usage(),
+        data = H.data.use || {};
       $('sx_use_head').innerHTML =
-        d.state === 'error'
+        data.state === 'error'
           ? '<div class="err" data-testid="sx-use-err">' + esc(listErr('use').title) + '</div>'
-          : !u
-            ? '<div class="loadwrap"><span class="spin"></span> ' + esc(T('Reading your usage…')) + '</div>'
-            : u.not_enabled
-              ? '<p class="sub" data-testid="sx-use-off">' + esc(T('Usage not recorded yet')) + '</p>'
+          : !agent
+            ? '<div class="loadwrap"><span class="spin"></span> ' + esc(translate('Reading your usage…')) + '</div>'
+            : agent.not_enabled
+              ? '<p class="sub" data-testid="sx-use-off">' + esc(translate('Usage not recorded yet')) + '</p>'
               : '<div class="sx-card"><div class="sx-big" data-testid="sx-use-total">' +
-                esc(usDollars(u.total_cost_usd)) +
+                esc(usDollars(agent.total_cost_usd)) +
                 '</div>' +
                 '<p class="sub" data-testid="sx-use-billed">' +
-                esc(((u.counts && u.counts.billed) || 0) + ' ' + T('events billed in') + ' ' + (u.window_days || 0) + ' ' + T('days')) +
+                esc(((agent.counts && agent.counts.billed) || 0) + ' ' + translate('events billed in') + ' ' + (agent.window_days || 0) + ' ' + translate('days')) +
                 '</p></div>';
     }
     function readEnt() {
       return load('ent', 'entitlements', null, function () {
         paintHead();
-        if (ql) ql.refresh();
+        if (quotaList) quotaList.refresh();
       });
     }
     function readUse() {
@@ -1744,14 +1744,14 @@ var CBSettings = (function () {
         if (ul) ul.refresh();
       });
     }
-    ql = list($('sx_quota_list'), {
+    quotaList = list($('sx_quota_list'), {
       key: 'set-quotas',
       rows: quotaRows,
-      id: function (q) {
-        return q.key;
+      id: function (quota) {
+        return quota.key;
       },
-      rowTid: function (q) {
-        return 'sx-quota-' + q.key;
+      rowTid: function (quota) {
+        return 'sx-quota-' + quota.key;
       },
       state: function () {
         return listState('ent');
@@ -1762,32 +1762,32 @@ var CBSettings = (function () {
       onRetry: function () {
         readEnt();
       },
-      empty: { title: T('Your plan names no limits') },
+      empty: { title: translate('Your plan names no limits') },
       columns: [
         {
           key: 'what',
-          label: T('What'),
+          label: translate('What'),
           prio: 1,
           w: 220,
-          cell: function (q) {
-            return T(QUOTA_WORDS[q.key] || q.key);
+          cell: function (quota) {
+            return translate(QUOTA_WORDS[quota.key] || quota.key);
           }
         },
         {
           key: 'allows',
-          label: T('Your plan allows'),
+          label: translate('Your plan allows'),
           prio: 2,
           w: 200,
           html: true,
           value: allows,
-          cell: function (q) {
+          cell: function (quota) {
             return (
               '<span class="tag' +
-              (q.state === 'unset' ? ' amber' : ' green') +
+              (quota.state === 'unset' ? ' amber' : ' green') +
               '" data-testid="sx-quota-state-' +
-              esc(q.key) +
+              esc(quota.key) +
               '">' +
-              esc(allows(q)) +
+              esc(allows(quota)) +
               '</span>'
             );
           }
@@ -1797,14 +1797,14 @@ var CBSettings = (function () {
     ul = list($('sx_use_list'), {
       key: 'set-usage',
       rows: function () {
-        var u = use();
-        return (u && u.by_meter) || [];
+        var agent = usage();
+        return (agent && agent.by_meter) || [];
       },
-      id: function (m) {
-        return m.meter;
+      id: function (meter) {
+        return meter.meter;
       },
-      rowTid: function (m) {
-        return 'sx-use-' + m.meter;
+      rowTid: function (meter) {
+        return 'sx-use-' + meter.meter;
       },
       state: function () {
         return listState('use');
@@ -1815,33 +1815,33 @@ var CBSettings = (function () {
       onRetry: function () {
         readUse();
       },
-      empty: { title: T('Nothing billed yet') },
+      empty: { title: translate('Nothing billed yet') },
       columns: [
         {
           key: 'meter',
-          label: T('Kind'),
+          label: translate('Kind'),
           prio: 1,
           w: 220,
-          cell: function (m) {
-            return T(useWord(m.meter));
+          cell: function (meter) {
+            return translate(useWord(meter.meter));
           }
         },
         {
           key: 'events',
-          label: T('Events'),
+          label: translate('Events'),
           prio: 2,
           w: 110,
           num: true,
-          cell: function (m) {
-            return String(m.events || 0);
+          cell: function (meter) {
+            return String(meter.events || 0);
           },
-          value: function (m) {
-            return Number(m.events) || 0;
+          value: function (meter) {
+            return Number(meter.events) || 0;
           }
         },
         {
           key: 'cost',
-          label: T('Cost'),
+          label: translate('Cost'),
           prio: 3,
           w: 130,
           num: true,
@@ -1882,25 +1882,25 @@ var CBSettings = (function () {
   function deviceListLegacyNote() {
     var sessions = H.data.ses;
     return sessions && sessions.r && sessions.r.legacy
-      ? ' · <span class="tag amber" data-testid="sx-dev-legacy">' + esc(T('This browser is not counted — only counters name their device')) + '</span>'
+      ? ' · <span class="tag amber" data-testid="sx-dev-legacy">' + esc(translate('This browser is not counted — only counters name their device')) + '</span>'
       : '';
   }
   /** the Account page's frame: where you are signed in · Sign in with Google · every device · keys · the vault */
   function accountFrame() {
     return [
-      '<h1 class="sx-h" data-testid="sx-title">' + esc(T('Account')) + '</h1>',
+      '<h1 class="sx-h" data-testid="sx-title">' + esc(translate('Account')) + '</h1>',
       '<h2 class="sx-h2">' +
-        esc(T('Where you are signed in')) +
+        esc(translate('Where you are signed in')) +
         ' <span class="sx-why" title="' +
-        esc(T('Sign one out if a device is lost or shared.')) +
+        esc(translate('Sign one out if a device is lost or shared.')) +
         '" style="cursor:help;opacity:.7">ⓘ</span></h2>',
       '<div id="sx_ses_bar"></div>',
       lineOut('sx_ses_out'),
       '<div class="sx-list" id="sx_ses_list" data-testid="sx-ses-list"></div>',
-      '<h2 class="sx-h2">' + esc(T('Sign in with Google')) + '</h2>',
+      '<h2 class="sx-h2">' + esc(translate('Sign in with Google')) + '</h2>',
       '<div id="sx_prov_bar"></div>',
       lineOut('sx_prov_out'),
-      '<h2 class="sx-h2">' + esc(T('Every device of the shop')) + '</h2>',
+      '<h2 class="sx-h2">' + esc(translate('Every device of the shop')) + '</h2>',
       '<div id="sx_dev_bar"></div>',
       lineOut('sx_dev_out'),
       '<div class="sx-list" id="sx_dev_list" data-testid="sx-dev-list"></div>',
@@ -1908,50 +1908,50 @@ var CBSettings = (function () {
       '<div id="sx_key_bar"></div>',
       lineOut('sx_key_out'),
       '<div class="sx-list" id="sx_key_list" data-testid="sx-key-list"></div>',
-      '<div data-testid="sx-vault-wrap"><h2 class="sx-h2">' + esc(T('Vault')) + '</h2>',
-      '<p class="sub"><a class="sx-link" href="/authority-forms.html" data-testid="sx-vault-forms">' + esc(T('Forms for an authority')) + ' ›</a></p>',
+      '<div data-testid="sx-vault-wrap"><h2 class="sx-h2">' + esc(translate('Vault')) + '</h2>',
+      '<p class="sub"><a class="sx-link" href="/authority-forms.html" data-testid="sx-vault-forms">' + esc(translate('Forms for an authority')) + ' ›</a></p>',
       '<div id="vaulthost" data-testid="sx-vault"></div></div>'
     ];
   }
   function account() {
     frame(accountFrame());
-    var sl = null,
-      dl = null;
+    var sessionList = null,
+      deviceList = null;
     var sesRows = sessionRows;
     var devMay = function () {
-      var d = H.data.ses;
-      return (d && d.r && d.r.may && d.r.may.devices) || null;
+      var data = H.data.ses;
+      return (data && data.r && data.r.may && data.r.may.devices) || null;
     };
     var devRows = function () {
-      var d = H.data.dev;
-      return (d && d.r && d.r.devices) || [];
+      var data = H.data.dev;
+      return (data && data.r && data.r.devices) || [];
     };
-    function surface(s) {
-      return T(SURFACE_WORDS[s] || s || 'Web');
+    function surface(schema) {
+      return translate(SURFACE_WORDS[schema] || schema || 'Web');
     }
-    function deviceOf(s) {
-      var d = s.device || {};
-      return d.label || (d.kind === 'till' ? T('Counter phone or PC') : T('A browser'));
+    function deviceOf(schema) {
+      var data = schema.device || {};
+      return data.label || (data.kind === 'till' ? translate('Counter phone or PC') : translate('A browser'));
     }
-    function sinceOf(s) {
-      return s.iat ? when(new Date(Number(s.iat) * 1000).toISOString()) : '';
+    function sinceOf(schema) {
+      return schema.iat ? when(new Date(Number(schema.iat) * 1000).toISOString()) : '';
     }
-    function untilOf(s) {
-      return s.exp ? day(new Date(Number(s.exp) * 1000).toISOString()) : '';
+    function untilOf(schema) {
+      return schema.exp ? dayText(new Date(Number(schema.exp) * 1000).toISOString()) : '';
     }
     function paintSesBar() {
-      var d = H.data.ses || {},
+      var data = H.data.ses || {},
         rows = sesRows();
       $('sx_ses_bar').innerHTML = bar(
         '<span class="sx-count" data-testid="sx-ses-count"><b>' +
           rows.length +
           '</b> ' +
-          esc(T(rows.length === 1 ? 'sign-in' : 'sign-ins')) +
-          (d.r && d.r.legacy
+          esc(translate(rows.length === 1 ? 'sign-in' : 'sign-ins')) +
+          (data.r && data.r.legacy
             ? ' · <span class="tag amber" data-testid="sx-ses-legacy" title="' +
-              esc(T('Shown from this device.')) +
+              esc(translate('Shown from this device.')) +
               '">' +
-              esc(T('This browser signs in without a device name — shown from this device only')) +
+              esc(translate('This browser signs in without a device name — shown from this device only')) +
               '</span>'
             : '') +
           '</span>'
@@ -1966,20 +1966,20 @@ var CBSettings = (function () {
         null,
         function () {
           paintSesBar();
-          if (sl) sl.refresh();
+          if (sessionList) sessionList.refresh();
           paintDevBar();
-          if (dl) dl.refresh();
+          if (deviceList) deviceList.refresh();
         }
       );
     }
-    sl = list($('sx_ses_list'), {
+    sessionList = list($('sx_ses_list'), {
       key: 'set-sessions',
       rows: sesRows,
-      id: function (s) {
-        return s.jti;
+      id: function (schema) {
+        return schema.jti;
       },
-      rowTid: function (s) {
-        return 'sx-ses-' + s.jti;
+      rowTid: function (schema) {
+        return 'sx-ses-' + schema.jti;
       },
       state: function () {
         return listState('ses');
@@ -1990,111 +1990,111 @@ var CBSettings = (function () {
       onRetry: function () {
         readSes();
       },
-      empty: { title: T('No listed sign-in'), sub: T('Sign in again and this device is listed here.') },
+      empty: { title: translate('No listed sign-in'), sub: translate('Sign in again and this device is listed here.') },
       columns: [
         {
           key: 'device',
-          label: T('Device'),
+          label: translate('Device'),
           prio: 1,
           w: 220,
           html: true,
           value: deviceOf,
-          cell: function (s) {
+          cell: function (schema) {
             return (
               '<b>' +
-              esc(deviceOf(s)) +
+              esc(deviceOf(schema)) +
               '</b>' +
-              (s.current ? ' <span class="tag green" data-testid="sx-ses-current-' + esc(s.jti) + '">' + esc(T('This one')) + '</span>' : '')
+              (schema.current ? ' <span class="tag green" data-testid="sx-ses-current-' + esc(schema.jti) + '">' + esc(translate('This one')) + '</span>' : '')
             );
           }
         },
         {
           key: 'where',
-          label: T('Where'),
+          label: translate('Where'),
           prio: 2,
           w: 150,
-          cell: function (s) {
-            return surface(s.surface);
+          cell: function (schema) {
+            return surface(schema.surface);
           }
         },
         {
           key: 'since',
-          label: T('Signed in'),
+          label: translate('Signed in'),
           prio: 3,
           w: 170,
           sort: 'since',
           cell: sinceOf,
-          value: function (s) {
-            return Number(s.iat) || 0;
+          value: function (schema) {
+            return Number(schema.iat) || 0;
           }
         },
-        { key: 'until', label: T('Ends'), prio: 4, w: 130, cell: untilOf }
+        { key: 'until', label: translate('Ends'), prio: 4, w: 130, cell: untilOf }
       ],
       sorts: [
         {
           key: 'since',
-          label: T('Signed in'),
-          cmp: function (a, b) {
-            return (Number(b.iat) || 0) - (Number(a.iat) || 0);
+          label: translate('Signed in'),
+          cmp: function (first, second) {
+            return (Number(second.iat) || 0) - (Number(first.iat) || 0);
           }
         }
       ],
-      search: function (s) {
-        return [deviceOf(s), surface(s.surface), s.device_id].join(' ');
+      search: function (schema) {
+        return [deviceOf(schema), surface(schema.surface), schema.device_id].join(' ');
       },
       filters: [
         {
           key: 'kind',
-          label: T('Kind'),
-          all: T('All'),
+          label: translate('Kind'),
+          all: translate('All'),
           options: [
-            { v: 'till', label: T('Counter') },
-            { v: 'web', label: T('Browser') }
+            { v: 'till', label: translate('Counter') },
+            { v: 'web', label: translate('Browser') }
           ],
-          match: function (s, v) {
-            var k = (s.device && s.device.kind) || 'web';
-            return v === 'till' ? k === 'till' : k !== 'till';
+          match: function (schema, value) {
+            var k = (schema.device && schema.device.kind) || 'web';
+            return value === 'till' ? k === 'till' : k !== 'till';
           }
         }
       ],
-      next: function (s) {
-        var d = s.device || {};
+      next: function (schema) {
+        var data = schema.device || {};
         return (
           '<div class="sx-next" data-testid="sx-ses-next-' +
-          esc(s.jti) +
+          esc(schema.jti) +
           '"><div class="mono sub">' +
-          esc(s.device_id || '') +
+          esc(schema.device_id || '') +
           '</div>' +
-          (d.seen ? '<div class="sub">' + esc(T('Last seen') + ' ' + _keyAgo(d.seen)) + '</div>' : '') +
+          (data.seen ? '<div class="sub">' + esc(translate('Last seen') + ' ' + _keyAgo(data.seen)) + '</div>' : '') +
           '</div>'
         ); /* the current device's reason is the Sign out button's own (why) — not a second time here */
       },
       actions: [
         {
           id: 'signout',
-          label: T('Sign out this device'),
+          label: translate('Sign out this device'),
           tid: 'sx-ses-signout',
           why: function (device) {
-            return device.current ? T(CURRENT_WHY) : device.legacy ? T('Sign in again first.') : '';
+            return device.current ? translate(CURRENT_WHY) : device.legacy ? translate('Sign in again first.') : '';
           },
-          run: function (s) {
+          run: function (schema) {
             CBAction.run(
-              btnOf('signout', s.jti),
+              btnOf('signout', schema.jti),
               function () {
-                return api('sessionRevoke', { body: { jti: s.jti } });
+                return api('sessionRevoke', { body: { jti: schema.jti } });
               },
               {
-                key: 'sx-ses-signout-' + s.jti,
+                key: 'sx-ses-signout-' + schema.jti,
                 confirm: {
-                  title: T('Sign out') + ' ' + deviceOf(s) + '?',
-                  body: esc(T('That device is signed out now. Nothing on it is lost.')),
-                  yes: T('Sign out'),
+                  title: translate('Sign out') + ' ' + deviceOf(schema) + '?',
+                  body: esc(translate('That device is signed out now. Nothing on it is lost.')),
+                  yes: translate('Sign out'),
                   danger: true
                 },
-                failed: T('Could not sign it out'),
+                failed: translate('Could not sign it out'),
                 out: 'sx_ses_out',
                 outcome: function () {
-                  $('sx_ses_out').textContent = T('Signed out.');
+                  $('sx_ses_out').textContent = translate('Signed out.');
                   readSes();
                 }
               }
@@ -2106,33 +2106,33 @@ var CBSettings = (function () {
 
     /* every device of the shop — the owner's list (GET /signin/devices); anyone else sees it greyed with the server's sentence (may.devices), never hidden */
     function paintDevBar() {
-      var m = devMay(),
+      var meter = devMay(),
         rows = devRows(),
         live = rows.filter(function (item) {
           return !item.revoked_at && Number(item.sessions) > 0;
         }).length;
       $('sx_dev_bar').innerHTML = bar(
         '<span class="sx-count" data-testid="sx-dev-count">' +
-          (m && m.ok === false
-            ? '<span class="sx-why" data-testid="sx-dev-why">' + esc(m.why || T('Not allowed for this sign-in.')) + '</span>'
+          (meter && meter.ok === false
+            ? '<span class="sx-why" data-testid="sx-dev-why">' + esc(meter.why || translate('Not allowed for this sign-in.')) + '</span>'
             : '<b>' +
               rows.length +
               '</b> ' +
-              esc(T(rows.length === 1 ? 'device' : 'devices')) +
+              esc(translate(rows.length === 1 ? 'device' : 'devices')) +
               ' · <b>' +
               live +
               '</b> ' +
-              esc(T('signed in now')) +
+              esc(translate('signed in now')) +
               deviceListLegacyNote()) +
           '</span>'
       );
     }
     function readDev() {
-      var m = devMay();
-      if (m && m.ok === false) {
-        H.data.dev = { state: 'error', err: { status: 403, message: m.why } };
+      var meter = devMay();
+      if (meter && meter.ok === false) {
+        H.data.dev = { state: 'error', err: { status: 403, message: meter.why } };
         paintDevBar();
-        if (dl) dl.refresh();
+        if (deviceList) deviceList.refresh();
         return Promise.resolve();
       }
       return load(
@@ -2143,21 +2143,21 @@ var CBSettings = (function () {
         null,
         function () {
           paintDevBar();
-          if (dl) dl.refresh();
+          if (deviceList) deviceList.refresh();
         }
       );
     }
-    function devState(d) {
-      return d.revoked_at ? T('Removed') : Number(d.sessions) > 0 ? T('Signed in') : T('Nobody signed in');
+    function devState(data) {
+      return data.revoked_at ? translate('Removed') : Number(data.sessions) > 0 ? translate('Signed in') : translate('Nobody signed in');
     }
-    dl = list($('sx_dev_list'), {
+    deviceList = list($('sx_dev_list'), {
       key: 'set-devices',
       rows: devRows,
-      id: function (d) {
-        return d.device_id;
+      id: function (data) {
+        return data.device_id;
       },
-      rowTid: function (d) {
-        return 'sx-dev-' + d.device_id;
+      rowTid: function (data) {
+        return 'sx-dev-' + data.device_id;
       },
       state: function () {
         return listState('dev');
@@ -2168,139 +2168,139 @@ var CBSettings = (function () {
       onRetry: function () {
         readDev();
       },
-      empty: { title: T('No device listed yet') },
+      empty: { title: translate('No device listed yet') },
       columns: [
         {
           key: 'id',
-          label: T('Device'),
+          label: translate('Device'),
           prio: 1,
           w: 220,
           html: true,
-          value: function (d) {
-            return d.label || d.device_id;
+          value: function (data) {
+            return data.label || data.device_id;
           },
-          cell: function (d) {
+          cell: function (data) {
             return (
               '<b>' +
-              esc(d.label || (d.kind === 'till' ? T('Counter phone or PC') : T('A browser'))) +
+              esc(data.label || (data.kind === 'till' ? translate('Counter phone or PC') : translate('A browser'))) +
               '</b> <span class="mono sub">' +
-              esc(String(d.device_id || '').slice(0, 12)) +
+              esc(String(data.device_id || '').slice(0, 12)) +
               '</span>'
             );
           }
         },
         {
           key: 'state',
-          label: T('Now'),
+          label: translate('Now'),
           prio: 2,
           w: 170,
           html: true,
           value: devState,
-          cell: function (d) {
-            var on = !d.revoked_at && Number(d.sessions) > 0;
+          cell: function (data) {
+            var on = !data.revoked_at && Number(data.sessions) > 0;
             return (
               '<span class="tag' +
-              (d.revoked_at ? '' : on ? ' green' : ' amber') +
+              (data.revoked_at ? '' : on ? ' green' : ' amber') +
               '" data-testid="sx-dev-state-' +
-              esc(d.device_id) +
+              esc(data.device_id) +
               '">' +
-              esc(devState(d)) +
-              (on ? ' · ' + d.sessions : '') +
+              esc(devState(data)) +
+              (on ? ' · ' + data.sessions : '') +
               '</span>'
             );
           }
         },
         {
           key: 'seen',
-          label: T('Last seen'),
+          label: translate('Last seen'),
           prio: 3,
           w: 150,
           sort: 'seen',
-          cell: function (d) {
-            return d.seen ? _keyAgo(d.seen) : T('Never');
+          cell: function (data) {
+            return data.seen ? _keyAgo(data.seen) : translate('Never');
           },
-          value: function (d) {
-            return d.seen ? new Date(d.seen).getTime() : 0;
+          value: function (data) {
+            return data.seen ? new Date(data.seen).getTime() : 0;
           }
         },
         {
           key: 'first',
-          label: T('First seen'),
+          label: translate('First seen'),
           prio: 4,
           w: 150,
-          cell: function (d) {
-            return day(d.first_seen);
+          cell: function (data) {
+            return dayText(data.first_seen);
           }
         }
       ],
       sorts: [
         {
           key: 'seen',
-          label: T('Last seen'),
-          cmp: function (a, b) {
-            return (b.seen ? new Date(b.seen).getTime() : 0) - (a.seen ? new Date(a.seen).getTime() : 0);
+          label: translate('Last seen'),
+          cmp: function (first, second) {
+            return (second.seen ? new Date(second.seen).getTime() : 0) - (first.seen ? new Date(first.seen).getTime() : 0);
           }
         }
       ],
-      search: function (d) {
-        return [d.label, d.device_id, d.kind, d.till_prefix].join(' ');
+      search: function (data) {
+        return [data.label, data.device_id, data.kind, data.till_prefix].join(' ');
       },
       filters: [
         {
           key: 'st',
-          label: T('State'),
-          all: T('All'),
+          label: translate('State'),
+          all: translate('All'),
           options: [
-            { v: 'on', label: T('Signed in') },
-            { v: 'off', label: T('Nobody signed in') },
-            { v: 'gone', label: T('Removed') }
+            { v: 'on', label: translate('Signed in') },
+            { v: 'off', label: translate('Nobody signed in') },
+            { v: 'gone', label: translate('Removed') }
           ],
-          match: function (d, v) {
-            return v === 'gone' ? !!d.revoked_at : v === 'on' ? !d.revoked_at && Number(d.sessions) > 0 : !d.revoked_at && !(Number(d.sessions) > 0);
+          match: function (data, value) {
+            return value === 'gone' ? !!data.revoked_at : value === 'on' ? !data.revoked_at && Number(data.sessions) > 0 : !data.revoked_at && !(Number(data.sessions) > 0);
           }
         }
       ],
-      next: function (d) {
+      next: function (data) {
         return (
           '<div class="sx-next" data-testid="sx-dev-next-' +
-          esc(d.device_id) +
+          esc(data.device_id) +
           '"><div class="mono sub">' +
-          esc(d.device_id || '') +
+          esc(data.device_id || '') +
           '</div>' +
-          (d.till_prefix ? '<div class="sub">' + esc(T('Bills as') + ' ' + d.till_prefix) + '</div>' : '') +
-          (d.revoked_at ? '<div class="sub">' + esc(T('Removed') + ' ' + when(d.revoked_at)) + '</div>' : '') +
+          (data.till_prefix ? '<div class="sub">' + esc(translate('Bills as') + ' ' + data.till_prefix) + '</div>' : '') +
+          (data.revoked_at ? '<div class="sub">' + esc(translate('Removed') + ' ' + when(data.revoked_at)) + '</div>' : '') +
           '</div>'
         ); /* what Remove does is said once, in its confirm */
       },
       actions: [
         {
           id: 'remove',
-          label: T('Remove this device'),
+          label: translate('Remove this device'),
           tid: 'sx-dev-remove',
-          when: function (d) {
-            return !d.revoked_at;
+          when: function (data) {
+            return !data.revoked_at;
           },
           why: function () {
             return grey(devMay());
           },
-          run: function (d) {
+          run: function (data) {
             CBAction.run(
-              btnOf('remove', d.device_id),
+              btnOf('remove', data.device_id),
               function () {
-                return api('sessionRevoke', { body: { device_id: d.device_id } });
+                return api('sessionRevoke', { body: { device_id: data.device_id } });
               },
               {
-                key: 'sx-dev-remove-' + d.device_id,
+                key: 'sx-dev-remove-' + data.device_id,
                 confirm: {
-                  title: T('Remove this device?'),
-                  body: esc(T('Everyone on it is signed out now, and it cannot sign in again. Bills it has not sent stay on it.')),
-                  yes: T('Remove'),
+                  title: translate('Remove this device?'),
+                  body: esc(translate('Everyone on it is signed out now, and it cannot sign in again. Bills it has not sent stay on it.')),
+                  yes: translate('Remove'),
                   danger: true
                 },
-                failed: T('Could not remove it'),
+                failed: translate('Could not remove it'),
                 out: 'sx_dev_out',
                 outcome: function () {
-                  $('sx_dev_out').textContent = T('Device removed.');
+                  $('sx_dev_out').textContent = translate('Device removed.');
                   readDev();
                   readSes();
                 }
@@ -2324,7 +2324,7 @@ var CBSettings = (function () {
   }
 
   var PAINT = { counters: counters, connectors: connectors, policy: policy, plan: plan, account: account };
-  function mount(host, sec) {
+  function mount(host, section) {
     H.lists.forEach(function (item) {
       try {
         item.destroy();
@@ -2336,8 +2336,8 @@ var CBSettings = (function () {
     H.data = {};
     H.gen = (H.gen || 0) + 1;
     H.host = host;
-    H.sec = sec;
-    (PAINT[sec] || counters)();
+    H.sec = section;
+    (PAINT[section] || counters)();
   }
   /* policyRun · policySave · policyControl · policyShown · policyEditButtons · policyRowEdit: the draft-and-Save path the workshop's Business rules card (cap-admin.js) draws with too (R121b) */
   return {

@@ -84,7 +84,7 @@ function crmBillFacts(entries, serverBills) {
     if (e.kind === 'bill') {
       if (e.src === 'ledger') ledBills++;
       else chitBills++;
-      if (!lastBill || e.at > lastBill) lastBill = e.at;
+      if (!lastBill || String(e.doc_date || e.at).slice(0, 10) > String(lastBill).slice(0, 10)) lastBill = e.doc_date || e.at; /* the bill's own date, not the day it was recorded (CIR-R8-15) */
     } else if (e.src === 'chit' && e.kind === 'chit' && /order/i.test(e.purpose || '') && !/cancel|reject|declin/i.test((e.state && e.state.word) || '')) crmCountUnbilled(un, e);
   });
   if (serverBills && serverBills.n != null) return { bills: Number(serverBills.n) || 0, lastBill: serverBills.last_at || '', unbilled: un };
@@ -1080,7 +1080,7 @@ function crmRecordPaint(p, rec) {
   /* Ledger — cap-books.js's own block; off → one line and the owner's switch */
   if (p.kind !== 'walk-in') {
     if (CRM.ledger)
-      secs.push(crmSec('ledger', 'Ledger', p.balance_minor != null ? crmDueCell(p) : '', '<div id="crm_ledger" data-testid="crm-ledger"></div>', false));
+      secs.push(crmSec('ledger', 'Ledger', p.balance_minor != null ? crmDueCell(p) + crmHalvesLine(p) : '', '<div id="crm_ledger" data-testid="crm-ledger"></div>', false));
     else
       secs.push(
         crmSec(
@@ -1250,7 +1250,7 @@ function crmLedgerRepaint(pid) {
       crmSegChip(R) +
       crmStageChip(R.lead);
   var fact = document.querySelector('[data-testid="crm-sec-fact-ledger"]');
-  if (fact) fact.innerHTML = has ? crmDueCell(p) : '';
+  if (fact) fact.innerHTML = has ? crmDueCell(p) + crmHalvesLine(p) : '';
   var led = document.getElementById('crm_ledger');
   if (led) led.innerHTML = partyBooksHTML(rec.customer ? 'customer' : 'supplier', pid, crmLedgerRow(p, rec), true);
 }

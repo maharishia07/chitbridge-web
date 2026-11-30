@@ -22,7 +22,7 @@ check('a part period says "So far, to 29 Nov 2026" and offers no lodge', () => {
 check('an ended unclosed period still says the server words and offers lodge', () => { const s = pbox.peReturnStage({ stage: { code: 'overdue', words: 'Overdue - prepared, not lodged' } }); assert.strictEqual(s.lodge, true); });
 check('the BAS sends no busiest day over the default (no peBusyDay left)', () => assert.ok(!/peBusyDay/.test(period)));
 /* P2-9 */
-check('the risk cell is a button that names the rules on press', () => { assert.ok(/<button type="button" class="bv-risk"/.test(cells)); assert.ok(/riskWhy\(this\)/.test(cells)); });
+check('the risk cell is a button that names the rules on press', () => { assert.ok(cells.includes('<button type="button" id="bv_risk_') && cells.includes('class="bv-risk"')); assert.ok(/riskWhy\(this\)/.test(cells)); });
 const toasts = [], cbox = { toast: (m) => toasts.push(m), txn: (a, b, n) => (n === 1 ? a : b).replace('{count}', n), document: {}, root: null };
 cbox.root = cbox;
 const inner = (name) => { const i = cells.indexOf(NL + '  function ' + name + '('); const j = cells.slice(i + 1).indexOf(NL + '  }' + NL); return cells.slice(i, i + 1 + j + 4); };

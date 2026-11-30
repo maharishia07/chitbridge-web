@@ -3473,8 +3473,8 @@ function iamLoadUsage() {
 }
 
 function _usageMoney(n) {
-  var v = Number(n || 0);
-  return '$' + (Math.round(v * 10000) / 10000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '.00');
+  if (n === null) return tx('hidden'); // drift 15: the api withholds cost from a seat the books refuse (null + cost_hidden); Number(null) would draw $0 — the same lie again
+  return '$' + (Math.round(Number(n || 0) * 10000) / 10000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '.00');
 }
 
 /**

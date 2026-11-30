@@ -13,9 +13,9 @@
   /** pending first: what a person must still answer sits at the top */
   var ORDER = { lock: 0, need: 0, ready: 1, books: 2, done: 3, signed: 4, in: 4 };
   /** the chip's words on a phone, where four full words do not fit on one row */
-  var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement', signed: 'Signed off' };
+  var SHORT = { in: 'In books', ready: 'Ready', need: 'Needs you', books: 'Not on statement', signed: 'Signed off', done: 'Added', lock: 'Month locked' };
   /** statuses that get their own chip only where a line has them (so the chips always add up to All): the owner's books-only lines, a signed-off month's open line (R7-10) */
-  var WHEN_PRESENT = ['books', 'signed'];
+  var WHEN_PRESENT = ['books', 'signed', 'done', 'lock']; /* P-F: every status a line can have (STATUS) sits in a chip, so the chips add up to All: a line just added and a line in a locked month included */
   function chipKeysOf(rows, base) {
     return base.concat(WHEN_PRESENT.filter(function (key) { return rows.some(function (row) { return row.status === key; }); }));
   }
