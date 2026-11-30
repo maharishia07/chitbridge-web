@@ -357,7 +357,7 @@ function bankStoreCaveatHtml() {
   if (!caveat || !caveat.words) return '';
   const cur = String(caveat.currency || view.currency || (typeof bkCur === 'function' ? bkCur() : '') || '').toUpperCase();
   if (typeof CBBankTbLine === 'undefined') return '<div class="pe-note bk-caveat" data-cbsid="BKS014-N30" data-testid="bank-signoff-caveat">' + bksE(caveat.words) + '</div>'; /* the page without the shared drawing says the server's words */
-  return CBBankTbLine.caveatHtml(caveat, { money: bkMoney, tx: tx, txf: txf, esc: bksE, currency: cur, monthStart: String(view.from || ''), code: 'BKS014-N30', testid: 'bank-signoff-caveat' });
+  return CBBankTbLine.caveatHtml(caveat, { money: bkMoney, tx: tx, txf: txf, esc: bksE, currency: cur, code: 'BKS014-N30', testid: 'bank-signoff-caveat' });
 }
 /** walk A06: ' · N lines still unmatched' after the signed words; '' when none are open */
 function bankStoreUnmatchedWords(open) {
