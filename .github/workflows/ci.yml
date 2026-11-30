@@ -232,6 +232,7 @@ jobs:
           node e2e/cart-api.cjs
           node e2e/cart-page-needs.cjs
           node e2e/chart-smoke.cjs
+          node tests/write-door-receipts.test.cjs
           node e2e/crm-groups-guard.cjs
           node e2e/messages-threads.test.cjs
           node e2e/tb-change.test.cjs
