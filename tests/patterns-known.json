@@ -750,6 +750,24 @@
    "verdict": "FINE",
    "where": "-",
    "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PA public/app/books-grant-marks.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/books-grant-marks.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/books-practice.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
   }
  ]
 }

@@ -42,4 +42,31 @@ t('no listed occurrence is gone (it was fixed: delete its line so the list only 
 });
 const SAME_FAULT_MAX = 26; /* lower it when an occurrence is fixed; never raise it without a reason in the PR */
 t('the SAME FAULT count is on record', () => assert.ok(known.filter((e) => e.verdict === 'SAME FAULT').length <= SAME_FAULT_MAX));
+/* 3 · P-F (counts that do not partition): a strip of tabs or chips must hold every row exactly once, so its parts add up to All.
+   Not a code shape: a PROPERTY over each circle strip's builder, with one fixture row per value the row's vocabulary can take (and each pair), so a status added later with no chip fails here.
+   Add a strip = one entry in STRIPS (name, the vocabulary, build(rows) -> chips, holds(chip, row)). Strips not unit-reachable yet are listed in PM/patterns (one backlog line each). */
+const partitionFaults = (rows, chips, holds) => rows.filter((row) => chips.filter((chip) => holds(chip, row)).length !== 1).map((row) => JSON.stringify(row));
+t('P-F hostile: a builder that forgets a value is caught, one that covers all is quiet', () => {
+  const rows = [{ v: 'a' }, { v: 'b' }, { v: 'c' }];
+  assert.deepStrictEqual(partitionFaults(rows, [{ v: 'a' }, { v: 'b' }], (chip, row) => chip.v === row.v), ['{"v":"c"}']);
+  assert.deepStrictEqual(partitionFaults(rows, [{ v: 'a' }, { v: 'b' }, { v: 'c' }], (chip, row) => chip.v === row.v), []);
+});
+const STRIPS = [{
+  name: 'bank statement lines: status chips (public/app/bank-lines.js, AU-C1/C2)',
+  load() {
+    globalThis.esc = (text) => String(text); globalThis.CBLabKit = { statusIcon: () => '' }; globalThis.CBBankPreview = { dateText: (d) => d };
+    let seen = null;
+    globalThis.CBList = { reset() {}, mount: (host, opts) => { seen = opts; return { open() {}, refresh() {} }; } };
+    const Lines = require('../public/app/bank-lines.js');
+    return { vocabulary: Object.keys(Lines.STATUS), build: (rows) => { Lines.mount({}, { key: 'k', rows: () => rows, fmt: String }); return seen.views.items.filter((chip) => chip.key !== 'all'); }, holds: (chip, row) => !chip.filt.status || chip.filt.status === row.status };
+  }
+}];
+STRIPS.forEach((strip) => t('P-F ' + strip.name + ': every value sits in exactly one chip (the chips add up to All)', () => {
+  const kit = strip.load();
+  const one = (value) => ({ id: value, status: value, date: '2026-10-01' });
+  const rows = kit.vocabulary.map(one);
+  assert.ok(rows.length >= 5, 'the vocabulary was read from the module');
+  assert.deepStrictEqual(partitionFaults(rows, kit.build(rows), kit.holds), []);
+  kit.vocabulary.forEach((value) => { const pair = [one(value), one('in')]; assert.deepStrictEqual(partitionFaults(pair, kit.build(pair), kit.holds), [], value); });
+}));
 console.log(process.exitCode ? 'patterns FAILED' : 'patterns ok (' + pass + ' checks; ' + known.length + ' listed, ' + known.filter((e) => e.verdict === 'SAME FAULT').length + ' still to fix)');
