@@ -839,7 +839,7 @@
   function hintOne(el) {
     el.setAttribute('data-cbsh-hint', '1');
     el.setAttribute('title', T(W.unfinishedShort));
-    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+–—$₹€-]+$/.test(String(el.textContent || '').trim())));
+    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim())));
   }
   /* every in-page link and every sidebar section / Setup tab (settings.html#/counters: this page + #/<key>) whose ADDRESS is not ready carries the hint; none is blocked */
   function hintLinks(doc, manifest, win) {
