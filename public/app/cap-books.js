@@ -3560,7 +3560,7 @@ function bkNoWrap(html) {
 }
 /** the columns a ledger opens with (the opened entry's facts line reads the same list) */
 function bkLgDefaultCols(kind) {
-  return kind === 'control' ? ['date', 'party', 'what', 'amount'] : bkLgIsBank(kind) ? ['date', 'what', 'spent', 'received', 'bal'] : ['date', 'what', 'amount', 'bal'];
+  return kind === 'control' ? ['date', 'party', 'what', 'amount', 'entry'] : bkLgIsBank(kind) ? ['date', 'what', 'spent', 'received', 'bal', 'entry'] : ['date', 'what', 'amount', 'bal', 'entry']; /* R8-10: a line is vouched by its entry number, so the column is OPEN by default (prio 2 only decides what a narrow screen drops) */
 }
 /** the money columns, in the order a ledger reads: Spent · Received (a cash or bank ledger) or Amount Dr/Cr (every other), then the running Balance — all one-line */
 function bkLgMoneyCols(currency, ctrl, bank) {
