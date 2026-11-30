@@ -1159,6 +1159,7 @@
     'You owe, by age': 'Vous devez, par ancienneté',
     'bank not to year end': 'banque non rapprochée à la fin d\'exercice',
     'books began part-way': 'livres commencés en cours d\'exercice',
+    'includes the year start': 'inclut le début de l'exercice',
     'no bank statement signed': 'aucun relevé bancaire validé',
     'no statement kept': 'aucun relevé conservé',
     'not signed off': 'pas encore validé',
