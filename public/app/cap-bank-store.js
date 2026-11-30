@@ -246,11 +246,9 @@ function bankStoreStamp(at) {
     time = text.indexOf('T') > 0 && typeof bkTime === 'function' ? bkTime(text) : '';
   return bkDate(text.slice(0, 10)) + (time ? ' ' + time : '');
 }
-/** R8-06: is this name the shop's own (the client's while acting, else this session's shop)? the same test the Day book's "made by" uses */
+/** R8-06: is this name the shop's own? ONE test, CBBooksActing.isShopName (the client's name while acting, the session's, the signed-in token's): the Day book's "made by" asks the same */
 function bankStoreIsShopName(name) {
-  const acting = typeof CBBooksActing !== 'undefined' && CBBooksActing.current();
-  const shop = acting ? (acting.store || {}).name : typeof bkShopName === 'function' ? bkShopName() : '';
-  return !!shop && String(name || '').trim() === String(shop).trim();
+  return typeof CBBooksActing !== 'undefined' && CBBooksActing.isShopName(name, '');
 }
 /** the sign-off of THIS statement's period, newest first, or null */
 /** the SHOP's day of the moment a sign-off was saved (the one reader, CBShopTime.today): the UTC slice of the stamp read 28 Nov for a sign-off made at 00:06 on 29 Nov Sydney time (walk AU-R5) */

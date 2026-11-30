@@ -419,10 +419,17 @@
    * "Made by <the entry's writer>" (the api's made_by), else '' (a bill the counter rang already names who rang it: source.by). A writer that is the shop's OWN name is not a person: the shop's own
    * screen says nothing (RW1-14, the row stays two lines), a firm seat reads "Made by <shop> (owner)" so the auditor sees the seat's role, never a bare company name as if it were a preparer.
    */
+  /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat's handle in `entity`, which never equals the name the api writes into made_by / by_name) */
+  function signedInShop() {
+    var token = typeof SESSION !== 'undefined' && SESSION ? SESSION.token : '',
+      claims = token && typeof jwtPayload === 'function' ? jwtPayload(token) : null;
+    return claims && claims.identity_type === 'entity' && claims.display_name ? String(claims.display_name).trim() : '';
+  }
   function isShopName(name, shopName) {
-    return [shopName, context && context.store && context.store.name].some(function (own) {
-      return !!own && name === String(own).trim();
-    }); /* the session's shop name, or the client's name while acting */
+    var seen = String(name || '').trim();
+    return !!seen && [shopName, context && context.store && context.store.name, signedInShop()].some(function (own) {
+      return !!own && seen === String(own).trim();
+    }); /* the session's shop name, the client's name while acting, or the shop the token signed in as */
   }
   function madeByWords(entry, shopName) {
     if (shopName && typeof shopName === 'object') shopName = shopName.entity || (shopName.role === 'entity' ? shopName.name : ''); /* the session itself may be passed, so a screen reads SESSION once */
@@ -458,5 +465,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { madeByWords: madeByWords, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isShopName: isShopName, madeByWords: madeByWords, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

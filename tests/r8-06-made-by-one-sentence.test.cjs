@@ -32,7 +32,7 @@ console.log('  ok  R8-06/R8-11 who made an entry: one sentence, both screens');
 // the sign-off: "signed off by <company>" is not a person an auditor can ask (R8-06)
 const store = fs.readFileSync(path.join(APP, 'cap-bank-store.js'), 'utf8');
 const body = /function bankStoreSignerFull\(item\) \{[^]*?\r?\n\}\r?\n/.exec(store)[0] + /function bankStoreIsShopName\(name\) \{[^]*?\r?\n\}\r?\n/.exec(store)[0];
-const box = { tx: (s) => s, CBBooksActing: { current: () => ({ store: { name: shop } }) }, bankStoreSigner: (item) => item.by_name || '' };
+const box = { tx: (s) => s, CBBooksActing: { isShopName: (n) => String(n).trim() === shop }, bankStoreSigner: (item) => item.by_name || '' };
 vm.runInNewContext(body + ';this.f = bankStoreSignerFull;', box);
 assert.strictEqual(box.f({ by_name: shop }), shop + ' (owner)');
 assert.strictEqual(box.f({ by_name: 'Alex Accountant', by_firm: 'Bayside' }), 'Alex Accountant, Bayside');
