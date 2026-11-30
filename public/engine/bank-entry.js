@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.98.0 · bank-entry · sha256 2be543dacee8719f2d706e9e3581b819a9566c8448caa8088a6e8b74367d880e — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.111.1 · bank-entry · sha256 4cc399745f7bca9a7e8f0cfa6b2fe71966a9a363d65950cc7bf1ccb21e8a7129 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -52,7 +52,15 @@
    * B5-03: ctx.invoice = 'held' (the person holds the tax invoice: the credit stands) | 'none' (no invoice: the whole figure is the expense, no credit) | undefined (asked: bank-recon says needs 'tax_invoice').
    */
   function withTax(event, ctx) {
-    return taxOf_(amountsOf_(event, ctx), ctx);
+    return withoutCredit_(taxOf_(amountsOf_(event, ctx), ctx), ctx);
+  }
+  /** FIN-116: a shop that may not claim input credit (not GST-registered; ctx.input_credit === false) claims none: the whole statement figure is the expense, no tax is split out, the same answer as no tax invoice */
+  function withoutCredit_(res, ctx) {
+    if (ctx.input_credit !== false || !res.tax || res.tax.direction !== 'input') return res;
+    var posted = Object.assign({}, res.event);
+    delete posted.input_tax;
+    posted.amount = ctx.minor / Math.pow(10, ctx.decimals);
+    return { event: posted, tax: Object.assign({}, res.tax, { credit: false, tax_minor: 0, invoice: null, invoice_answer: null }) };
   }
   function taxOf_(event, ctx) {
     var income = !!event && event.type === 'other_income',
@@ -274,6 +282,7 @@
         { id: 'card_settlement', words: 'Card or EFTPOS takings paid to the bank', side: 'in', event: 'contra', ask: null, accounts: only('card'), fixed: 'card' },
         { id: 'cash', words: 'Cash taken out of or paid into the bank', side: 'both', event: 'contra', ask: null, accounts: only('cash'), fixed: 'cash' },
         { id: 'tax_payment', words: 'Tax paid to the tax office', side: 'out', event: 'tax_payment', ask: null, accounts: [], fixed: null, head: (pack.payHeads || [])[0] || null },
+        { id: 'park', words: 'I do not know what it is yet (park it in Suspense)', side: 'both', event: 'contra', ask: 'account', accounts: accountsIn_(pack, ['suspense']), fixed: null },
         { id: 'loan_taken', words: 'A loan received', side: 'in', event: 'loan_taken', ask: 'account', accounts: loans, fixed: null },
         { id: 'loan_repaid', words: 'A loan repayment', side: 'out', event: 'loan_repaid', ask: 'account', accounts: loans, fixed: null }
       ],
