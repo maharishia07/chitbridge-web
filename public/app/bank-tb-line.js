@@ -56,7 +56,11 @@
     if (row.status === undefined || row.status === null) return row.tied ? { tied: true, words: options.tx('Tied') } : { tied: false, words: options.tx('Difference') + ' ' + options.money(minor, row.currency) };
     if (row.status === 'reconciled') return { tied: true, words: options.tx('Tied') };
     if (row.status === 'not_comparable') return { tied: false, words: notComparableWords(options.tx) };
-    if (row.why === 'contradicted') return { tied: false, words: laterWords(options.txf, row.later_statement) }; /* FABLE-1130C-01: the later file named, no figure */
+    return unexplainedRow(row, options, apart);
+  }
+  /** FABLE-1130C-01: an untied row says why in words; a contradicted one names the later file and carries NO figure */
+  function unexplainedRow(row, options, apart) {
+    if (row.why === 'contradicted') return { tied: false, words: laterWords(options.txf, row.later_statement) };
     return { tied: false, words: options.txf(ROW_WHY_WORDS[row.why] || ROW_WHY_WORDS.unexplained, { a: options.money(apart, row.currency) }) };
   }
   /** the lines that are not the plain "signed off to" sentence: another currency, an earlier sign-off day (the books as at that day when they moved, else the old words); null for the plain ones */
