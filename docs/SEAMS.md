@@ -68,8 +68,8 @@ of file each thing is; this says what already does the job.
 | 64 | `view` | `country-ready.js` |  |
 | 64 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 64 | `account` | `home-facts.js` | OMITTED: |
+| 62 | `note` | `dbwatch.js` |  |
 | 62 | `live` | `receivables.js` | the allocations that still count: |
-| 61 | `note` | `dbwatch.js` |  |
 | 60 | `lines` | `cart.js` |  |
 | 60 | `name` | `role-names.js` | the one word for the role |
 | 60 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
