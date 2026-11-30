@@ -4,7 +4,8 @@
    Run: node tests/set87-registered-on-form.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
-const src = fs.readFileSync(__dirname + '/../public/app/cap-country.js', 'utf8');
+/* CAP_WITH.country: the tax row (cap-country-tax.js) loads before cap-country.js; one vm sees both, as the browser does */
+const src = ['cap-country-tax.js', 'cap-country.js'].map((n) => fs.readFileSync(__dirname + '/../public/app/' + n, 'utf8')).join('\n');
 function load(taxAnswer) {
   const sent = []; const nodes = {}; const runs = [];
   const sb = {
