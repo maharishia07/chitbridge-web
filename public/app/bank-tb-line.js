@@ -106,8 +106,8 @@
     var forward = broughtForward(caveat, o.monthStart).map(function (m) { return fill('{amount} brought forward from {month}', { amount: o.money(m.minor, o.currency), month: (o.monthName || monthNameOf)(m.ym) }); });
     return '<div class="pe-note bk-caveat" data-cbsid="' + esc(o.code) + '" data-testid="' + esc(o.testid || 'bank-signoff-caveat') + '"><b>' + esc(o.tx('Reconciled with exceptions')) + '</b> · ' + esc(caveat.words) + (forward.length ? '<br><span data-testid="bank-caveat-forward">' + esc(forward.join(' · ')) + '</span>' : '') + '</div>';
   }
-  /** the month's own name in the reader's language: '2026-10' → October */
-  function monthNameOf(ym) { return new Date(ym + '-01T00:00:00Z').toLocaleString(undefined, { month: 'long', timeZone: 'UTC' }); }
+  /** the month's own name in the reader's language, from the one date reader (CBShopTime.month): '2026-10' → October; the bare 'YYYY-MM' when that is not loaded */
+  function monthNameOf(ym) { var shopTime = root.CBShopTime; return shopTime && shopTime.month ? shopTime.month(Number(String(ym).slice(5, 7)) - 1, 'long') : String(ym); }
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);
     if (!lines.length) return '';

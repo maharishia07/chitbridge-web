@@ -12,7 +12,7 @@ const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } ca
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m));
 const money = (n) => 'A$' + (n / 100).toFixed(2);
 const ctx = { esc: (s) => String(s).replace(/</g, '&lt;'), tx: (s) => s, txf: fill, bkbE: (s) => String(s).replace(/</g, '&lt;'), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: money, bkbFig: (n) => String(n), BKB: { counts: { needs_you: 0 } } };
-ctx.window = {}; ctx.document = { addEventListener() {} };
+ctx.window = { CBShopTime: { month: (i) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][i] } }; ctx.document = { addEventListener() {} };
 vm.createContext(ctx);
 vm.runInContext(app('bank-tb-line.js'), ctx, { filename: 'bank-tb-line.js' });
 ctx.CBBankTbLine = ctx.window.CBBankTbLine;
