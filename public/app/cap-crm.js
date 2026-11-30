@@ -264,6 +264,10 @@ function crmNothingDueCell(party, testAttr) {
 }
 /** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
  *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
+/** a figure said without its sign (the words "you'll get / you'll give" carry the direction): a display of the server's number, never a new one */
+function crmMoneyWord(minor) {
+  return bkMoney(minor < 0 ? 0 - minor : minor, CRM.currency);
+}
 function crmDueCell(p) {
   if (!CRM.ledger) return '<span class="sub">—</span>';
   if (p.balance_minor == null) return p.dues && p.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(p.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
@@ -295,7 +299,7 @@ function crmDueCell(p) {
         ' title="' +
         esc(tx('You owe them') + oldest) +
         '"><span aria-hidden="true">↑</span> ' +
-        esc(bkMoney(Math.abs(b), CRM.currency)) +
+        esc(crmMoneyWord(b)) +
         ' <span class="w">' +
         esc(tx("you'll give")) +
         '</span>' +
@@ -393,7 +397,8 @@ function crmPartyFrom(p) {
   q.email = crmRealEmail(p.email) || null;
   if (q.balance_minor === undefined) {
     q.balance_minor = d ? d.balance_minor : null;
-    q.oldest_due = d ? d.oldest_due : null; q.no_terms = !!(d && d.no_terms);
+    q.oldest_due = d ? d.customer_oldest_due : null; q.no_terms = !!(d && d.customer_no_terms); /* what a CUSTOMER owes is late by the customer half's own due day */
+    q.owes_us_minor = d ? d.owes_us_minor : null; q.we_owe_minor = d ? d.we_owe_minor : null; q.net_label = d ? d.net_label : null;
   }
   if (q.segment === undefined) q.segment = c ? c.segment : null;
   if (q.groups === undefined) q.groups = c && Array.isArray(c.groups) ? c.groups : [];
@@ -608,7 +613,8 @@ async function crmLoad(quiet) {
     crmRefresh();
   }
   try {
-    var reply = await crmPartiesAll(api); /* CRM-261: every page of the list, 500 at a time */
+    var reply = await crmPartiesAll(api, { heads: '1' }); /* CRM-261: every page of the list, 500 at a time; the first asks for the server's head */
+    CRM.heads = (reply && reply.heads) || null; /* the books' totals over the whole list, or null (hidden / not read) */
     if (g !== CRM.loadGen) return;
     var rows = ((reply && reply.parties) || (Array.isArray(reply) ? reply : [])).concat(((reply && reply.walk_ins) || []).map(crmWalkInFrom));
     CRM.rows = crmNormalize(rows);
@@ -1461,18 +1467,15 @@ function crmMiniActions() {
     }
   ];
 }
-/** the people-lists' group head: "5 parties · ₹12,450 you'll get · ₹4,816 you'll give" — the server's stored balances, added by sign; no other figure is made here */
+/** the people-lists' group head: "5 parties · ₹12,450 you'll get · ₹4,816 you'll give". The money part is the SERVER's head over the whole list (`heads`, the books' own sum), shown only on the head that IS the whole
+ *  list; a smaller group (by role, connection, segment) says its count and no money, because no figure is made here (DESIGN-CRM-PARTY-MONEY section 4). `partial` says the list was cut at the server's cap. */
 function crmGroupFig(rows) {
-  var get = 0,
-    give = 0;
-  rows.forEach(function (item) {
-    var b = Number(item.balance_minor || 0);
-    if (b > 0) get += b;
-    else if (b < 0) give -= b;
-  });
+  var heads = CRM.heads,
+    whole = !!heads && rows.length === CRM.rows.length;
   var out = [crmPlural(rows.length, 'party', 'parties')];
-  if (CRM.ledger && get) out.push(bkMoney(get, CRM.currency) + ' ' + tx("you'll get"));
-  if (CRM.ledger && give) out.push(bkMoney(give, CRM.currency) + ' ' + tx("you'll give"));
+  if (CRM.ledger && whole && heads.owes_us_minor) out.push(bkMoney(heads.owes_us_minor, CRM.currency) + ' ' + tx("you'll get"));
+  if (CRM.ledger && whole && heads.we_owe_minor) out.push(bkMoney(heads.we_owe_minor, CRM.currency) + ' ' + tx("you'll give"));
+  if (CRM.ledger && whole && heads.partial) out.push(tx('partial'));
   return out.join(' · ');
 }
 /** the saved views: one tap sets the list's own filters */

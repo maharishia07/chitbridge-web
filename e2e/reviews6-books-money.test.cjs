@@ -45,12 +45,15 @@ vm.runInContext(liftFns('public/app/cap-admin.js', ['misTaxMonth', 'misTaxSetMon
   t('a typed 0 and a typed 5000 pass', emi(0) === null && emi(500000) === null, emi(0) + '|' + emi(500000));
   // GF-08 M3 two currencies are never one unbilled sum
   const cx4 = vm.createContext({});
-  vm.runInContext(liftFns('public/app/cap-crm-record.js', ['crmCountUnbilled', 'crmBillFacts']) + '\nthis.f = { crmBillFacts };', cx4);
+  vm.runInContext(liftFns('public/app/cap-crm-record.js', ['crmUnbilledFrom', 'crmBillFacts']) + '\nthis.f = { crmBillFacts };', cx4);
   const ord = (minor, currency) => ({ kind: 'chit', src: 'chit', purpose: 'order', state: { word: 'open' }, amount_minor: minor, currency });
-  const one = cx4.f.crmBillFacts([ord(100000, 'inr'), ord(5000, 'inr')]).unbilled;
-  t('one currency still adds', one.minor === 105000 && one.n === 2, JSON.stringify(one));
-  const two = cx4.f.crmBillFacts([ord(100000, 'inr'), ord(5000, 'usd'), ord(700, 'usd')]).unbilled;
-  t('INR + USD orders give the count alone (minor null)', two.minor === null && two.n === 3, JSON.stringify(two));
+  /* CRM-PARTY-MONEY C5: the browser sums NOTHING; the unbilled figure is the server's one (rec.unbilled), whatever the timeline holds */
+  const one = cx4.f.crmBillFacts([ord(100000, 'inr'), ord(5000, 'inr')], null, { n: 2, minor: 105000, currency: 'inr' }).unbilled;
+  t('the unbilled figure is the server\'s (2 orders, 105000), not a sum of the timeline entries', one.minor === 105000 && one.n === 2, JSON.stringify(one));
+  const two = cx4.f.crmBillFacts([ord(100000, 'inr'), ord(5000, 'usd'), ord(700, 'usd')], null, { n: 3, minor: null, currency: null }).unbilled;
+  t('the server\'s count alone (minor null) is said as it came; three entries on the page do not make a sum', two.minor === null && two.n === 3, JSON.stringify(two));
+  const none = cx4.f.crmBillFacts([ord(100000, 'inr')]).unbilled;
+  t('no server figure (a shop too large to read in one go): none said, never a browser sum', none.n === 0 && none.minor === null, JSON.stringify(none));
   // GF-07 M14 a null price is no price (static: Number(null) is 0 and 0 is finite)
   const chit2 = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-chit2.js'), 'utf8');
   t('cap-chit2 reads a line price with null as NaN, never Number(null)', !/\bp = Number\(l\.price\)/.test(chit2) && /\.price == null/.test(chit2));

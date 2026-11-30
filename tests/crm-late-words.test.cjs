@@ -16,11 +16,11 @@ globalThis.tx = (s) => s; globalThis.esc = (s) => String(s);
 globalThis.bkMoney = (m, c) => (c === 'AUD' ? 'A$' : c + ' ') + (m / 100).toFixed(2);
 globalThis.bkDate = (d) => d;
 globalThis.CRM = { ledger: true, currency: 'AUD' }; globalThis.crmRolesList = (r) => r; globalThis.crmRealEmail = (e) => e;
-eval(['crmNothingDueCell', 'crmDueCell', 'crmPartyFrom'].map(fn).join('\n') + '\nglobalThis.due = crmDueCell; globalThis.from = crmPartyFrom;');
+eval(['crmMoneyWord', 'crmNothingDueCell', 'crmDueCell', 'crmPartyFrom'].map(fn).join('\n') + '\nglobalThis.due = crmDueCell; globalThis.from = crmPartyFrom;');
 const P = (o) => Object.assign({ party_id: 'p1', balance_minor: 0, customer: {}, txn_count: 3 }, o);
 
 let h = due(P({ balance_minor: -5000, no_terms: true, dues_overdue: false, oldest_due: null }));
 assert(/no terms set/.test(h) && !/late/.test(h), 'no terms: "no terms set", never late (' + h + ')');
 assert(/late since 2026-07-08/.test(due(P({ balance_minor: 5000, dues_overdue: true, oldest_due: '2026-07-08' }))), 'a real due date past still says late since');
-assert(from({ party_id: 'p1', dues: { balance_minor: 5, oldest_due: null, no_terms: true }, customer: {} }).no_terms === true, 'the API row maps dues.no_terms once');
+assert(from({ party_id: 'p1', dues: { balance_minor: 5, customer_oldest_due: null, customer_no_terms: true }, customer: {} }).no_terms === true, 'the API row maps dues.customer_no_terms once');
 console.log('crm-late-words: all ok');
