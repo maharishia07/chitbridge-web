@@ -40,7 +40,7 @@ run('REG.country = "IN"');
 ok(run('regCountryWhy(REG)') === '', 'a chosen country: no refusal');
 run('REG = { step: "form", country: "IN", spin: null, choicesErr: "x" }');
 ok(/not loaded/.test(run('regCountryWhy(REG)')), 'no list loaded: the form does not submit');
-ok(/regCountryWhy\(\) \|\| regFormWhy\(/.test(SRC), 'doRegister checks the country before the round trip');
+ok(/regCountryWhy\(REG\) \|\| regFormWhy\(/.test(SRC), 'doRegister checks the country before the round trip');
 ok(/body: \{ user_id: R\.name, display_name: R\.shop \|\| R\.name, email: R\.email, country: R\.country,/.test(SRC), 'POST register carries body.country');
 
 console.log('\n== the choices are fetched before the form asks, and only from the server ==');
