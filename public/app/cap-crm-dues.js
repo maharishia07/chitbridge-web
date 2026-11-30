@@ -28,8 +28,6 @@ function crmNothingDueCell(party, testAttr) {
   var never = party.customer && !party.supplier && Number(party.txn_count) === 0;
   return '<span class="due ' + (never ? 'sub' : 'settled') + '"' + testAttr + '>' + esc(tx(never ? 'Nothing yet' : 'Settled')) + '</span>';
 }
-/** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
- *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
 /** a figure said without its sign (the words "you'll get / you'll give" carry the direction): a display of the server's number, never a new one */
 function crmMoneyWord(minor) {
   return bkMoney(minor < 0 ? 0 - minor : minor, CRM.currency);
@@ -48,18 +46,24 @@ function crmDuesSortKey(party) {
   var supplierOnly = !(party.roles || []).includes('customer') && (party.roles || []).includes('supplier');
   return Number((supplierOnly ? party.we_owe_minor : party.owes_us_minor) || 0);
 }
-function crmDueCell(party) {
-  if (!CRM.ledger) return '<span class="sub">—</span>';
-  if (party.balance_minor == null) return party.dues && party.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(party.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
-  var balance = Number(party.balance_minor || 0),
-    late = party.dues_overdue
-      ? ' <span class="late red" data-testid="party-due-late-' +
+/** the late / no-terms words beside a due: the server's own flag (dues.overdue) and its oldest due day; no terms = never late (Q3) */
+function crmDueLate(party, balance) {
+  return party.dues_overdue
+    ? ' <span class="late red" data-testid="party-due-late-' +
         esc(party.party_id) +
         '">· ' +
         esc(tx(party.oldest_due ? 'late since' : 'late')) +
         (party.oldest_due ? ' ' + esc(bkDate(party.oldest_due)) : '') +
         '</span>'
-      : party.no_terms && balance ? ' <span class="sub" data-testid="party-due-noterms-' + esc(party.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : ''; /* Q3: no terms = never late */
+    : party.no_terms && balance ? ' <span class="sub" data-testid="party-due-noterms-' + esc(party.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : '';
+}
+/** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
+ *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
+function crmDueCell(party) {
+  if (!CRM.ledger) return '<span class="sub">—</span>';
+  if (party.balance_minor == null) return party.dues && party.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(party.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
+  var balance = Number(party.balance_minor || 0),
+    late = crmDueLate(party, balance);
   var testAttr = ' data-testid="party-due-' + esc(party.party_id) + '"', oldest = party.oldest_due ? ' · ' + tx('oldest due') + ' ' + bkDate(party.oldest_due) : '';
   if (!balance) return crmNothingDueCell(party, testAttr);
   return balance > 0
