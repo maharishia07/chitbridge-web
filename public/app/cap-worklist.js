@@ -87,8 +87,8 @@ function wlPaint() {
   var el = document.getElementById('mainbody');
   if (el) el.innerHTML = worklistScreen();
 }
-function wlDue(v) {
-  WL.due = v || '';
+function wlDue(value) {
+  WL.due = value || '';
   wlLoad();
 }
 function wlPrimary(k) {
@@ -127,8 +127,8 @@ function wlToggle(id) {
   wlPaint();
 }
 function wlAllIds() {
-  var d = WL.data || {};
-  return wlIds(wlRows(d), wlKeys(!!d.scoped_to_self));
+  var data = WL.data || {};
+  return wlIds(wlRows(data), wlKeys(!!data.scoped_to_self));
 }
 /**
  * ⚠️ EXPAND-ALL WALKS THE DATA, NOT THE SCREEN. The first version collected ids as it PAINTED, which meant a
@@ -167,8 +167,8 @@ function wlIds(rows, keys, path) {
  * were the SAME id: opening one opened both, and no child id began with its parent's, so opening a date could not
  * open what was inside it. Both symptoms, one cause — a path that named the levels but not which branch.
  */
-function wlId(path, key, val) {
-  return (path || []).concat([key, String(val)]).join('␟');
+function wlId(path, key, value) {
+  return (path || []).concat([key, String(value)]).join('␟');
 }
 /**
  * The active key order. Defaults differ by WHO is looking — an actor's own list is short and wants the date first;
@@ -178,9 +178,9 @@ function wlId(path, key, val) {
  * falsy value would make the checkbox unable to express the thing it exists for: turning the second key off.
  */
 function wlKeys(mine) {
-  var p = WL.primary || (mine ? 'date' : 'who');
-  var t = WL.then === undefined ? (p === 'who' ? 'date' : 'who') : WL.then;
-  var keys = t && t !== p ? [p, t] : [p];
+  var primary = WL.primary || (mine ? 'date' : 'who');
+  var thenKey = WL.then === undefined ? (primary === 'who' ? 'date' : 'who') : WL.then;
+  var keys = thenKey && thenKey !== primary ? [primary, thenKey] : [primary];
   /**
    * ⭐ THIS IS A PIVOT, NOT A NESTED LIST — Athi, 2026-08-14: *"when i remove the date, all the same item should
    * group together … if i remove the date, what my demand for that particular product?"*
@@ -213,12 +213,12 @@ function wlKeys(mine) {
  * So done work is out of the list AND out of the counts by default, and `show done` brings it back — which keeps
  * the "someone already has this" answer available without letting it corrupt the arithmetic.
  */
-function wlRows(d) {
+function wlRows(data) {
   var out = [];
-  (d.people || []).forEach(function (item) {
-    (item.lines || []).forEach(function (l) {
-      if (!WL.showDone && l.state === 'done') return;
-      out.push(Object.assign({}, l, { who: item.name || 'Unassigned', actor_id: item.actor_id || null }));
+  (data.people || []).forEach(function (item) {
+    (item.lines || []).forEach(function (line) {
+      if (!WL.showDone && line.state === 'done') return;
+      out.push(Object.assign({}, line, { who: item.name || 'Unassigned', actor_id: item.actor_id || null }));
     });
   });
   return out;
@@ -229,9 +229,9 @@ function wlDone() {
   wlPaint();
 }
 /** How many are hidden right now — stated plainly, because silently dropping rows is its own kind of lying. */
-function wlDoneCount(d) {
+function wlDoneCount(data) {
   var index = 0;
-  ((d || {}).people || []).forEach(function (item) {
+  ((data || {}).people || []).forEach(function (item) {
     (item.lines || []).forEach(function (entry) {
       if (entry.state === 'done') index++;
     });
@@ -239,29 +239,29 @@ function wlDoneCount(d) {
   return index;
 }
 
-function wlDateLabel(d) {
-  if (!d) return 'No date';
+function wlDateLabel(data) {
+  if (!data) return 'No date';
   try {
-    var t = new Date(String(d).slice(0, 10) + 'T00:00:00');
+    var dayStart = new Date(String(data).slice(0, 10) + 'T00:00:00');
     var today = new Date();
     today.setHours(0, 0, 0, 0);
-    var days = Math.round((t - today) / 86400000);
-    var when = CBLocale.date(t, { weekday: 'short', day: '2-digit', month: 'short' });
-    var rel = days < 0 ? 'Overdue' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days <= 7 ? 'This week' : 'Later';
-    return { text: when, rel: rel, overdue: days < 0, today: days === 0 };
+    var days = Math.round((dayStart - today) / 86400000);
+    var when = CBLocale.date(dayStart, { weekday: 'short', day: '2-digit', month: 'short' });
+    var relative = days < 0 ? 'Overdue' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days <= 7 ? 'This week' : 'Later';
+    return { text: when, rel: relative, overdue: days < 0, today: days === 0 };
   } catch (e) {
-    return { text: String(d), rel: '', overdue: false, today: false };
+    return { text: String(data), rel: '', overdue: false, today: false };
   }
 }
 
 /* One row. It drops whatever the headings above it already said — the same rule as the Work tab, for the same
    reason: a heading that reads "Raman" over a row that says "Raman" is noise where the item should be. */
-function wlRow(r, ctx, depth) {
-  var due = r.due_date ? wlDateLabel(r.due_date) : null;
+function wlRow(row, ctx, depth) {
+  var dueLabel = row.due_date ? wlDateLabel(row.due_date) : null;
   var named = ctx.indexOf('item') >= 0; // an item heading above already said WHAT this is
   var ordered = ctx.indexOf('chit') >= 0; // …and a chit heading already said which order
-  var order = esc(r.subject || 'chit') + wlWho(r.counterparty);
-  var done = r.state === 'done';
+  var order = esc(row.subject || 'chit') + wlWho(row.counterparty);
+  var done = row.state === 'done';
   /**
    * ⭐ WHAT IS LEFT, NOT WHAT WAS ORDERED — Athi, 2026-08-14: *"partial deliver, and the remaining qty to be
    * visible with history."*
@@ -270,23 +270,23 @@ function wlRow(r, ctx, depth) {
    * working the list must not be given on its own: it is right at the start, wrong ever after, and wrong in the
    * direction that sends someone to fetch a full load twice.
    */
-  var qty = esc(
-    [r.quantity, r.unit]
+  var quantity = esc(
+    [row.quantity, row.unit]
       .filter(function (x) {
         return x != null && x !== '';
       })
       .join(' ')
   );
-  if (r.delivered > 0 && r.left != null) {
-    qty =
+  if (row.delivered > 0 && row.left != null) {
+    quantity =
       '<b style="color:' +
-      (r.left === 0 ? 'var(--ok-2)' : 'var(--warn-2)') +
+      (row.left === 0 ? 'var(--ok-2)' : 'var(--warn-2)') +
       '">' +
-      (r.left === 0 ? 'all out' : esc(String(r.left)) + ' ' + esc(r.unit || '') + ' left') +
+      (row.left === 0 ? 'all out' : esc(String(row.left)) + ' ' + esc(row.unit || '') + ' left') +
       '</b> <span style="color:var(--grey)">· ' +
-      esc(String(r.delivered)) +
+      esc(String(row.delivered)) +
       ' of ' +
-      esc(String(r.quantity)) +
+      esc(String(row.quantity)) +
       '</span>';
   }
 
@@ -295,18 +295,18 @@ function wlRow(r, ctx, depth) {
    * "Rice Ponni Boiled" is the total repeated back at you. What the row is for there is WHICH ORDER this slice of
    * the total came from — you cannot ring a heading.
    */
-  var lead = named ? (ordered ? qty : order) : esc(r.particulars || '');
-  var tail = named ? (ordered ? '' : ' · ' + qty) : ' · ' + qty;
+  var lead = named ? (ordered ? quantity : order) : esc(row.particulars || '');
+  var tail = named ? (ordered ? '' : ' · ' + quantity) : ' · ' + quantity;
 
   var bits = [];
-  if (ctx.indexOf('who') < 0 && r.who) bits.push(esc(r.who));
-  if (ctx.indexOf('date') < 0 && due) bits.push((due.overdue ? '⚠️ ' : '') + esc(due.text));
-  if (r.task) bits.push(esc(r.task));
+  if (ctx.indexOf('who') < 0 && row.who) bits.push(esc(row.who));
+  if (ctx.indexOf('date') < 0 && dueLabel) bits.push((dueLabel.overdue ? '⚠️ ' : '') + esc(dueLabel.text));
+  if (row.task) bits.push(esc(row.task));
 
   /* ⚠️ THE LEAF IS BODY TEXT, AND MUST BE QUIETER THAN EVERY HEADING ABOVE IT. It used to be 14.5px bold — larger
      than the two levels it sat under — so the eye landed here first and then had to climb. Regular weight is what
      separates content from heading now, not size alone. */
-  var ind = 16 + (depth || 0) * 15;
+  var indent = 16 + (depth || 0) * 15;
   /* ⚠️ A DONE LINE STAYS ON THE LIST, GREYED — it does not vanish. Athi's reason for the state is *"so others
      should not do that"*, and a row that disappears cannot say "someone already has this". Removing it would
      make two people picking the same sack MORE likely, not less. */
@@ -314,10 +314,10 @@ function wlRow(r, ctx, depth) {
     '<div data-cbsid="RAL002-C01" data-testid="wl-row" data-state="' +
     (done ? 'done' : 'open') +
     '" onclick="wlLine(&quot;' +
-    escJs(r.line_id) +
+    escJs(row.line_id) +
     '&quot;)"' +
     ' style="padding:9px 16px 9px ' +
-    (ind + 13) +
+    (indent + 13) +
     'px;border-bottom:1px solid var(--line);cursor:pointer' +
     (done ? ';opacity:.5' : '') +
     '">' +
@@ -341,7 +341,7 @@ function wlRow(r, ctx, depth) {
      * make, on every row.
      */
     '<span data-cbsid="RAL002-C02" data-testid="wl-done" title="Open this line — history, delivery, cost, who has it" onclick="event.stopPropagation();wlLine(&quot;' +
-    escJs(r.line_id) +
+    escJs(row.line_id) +
     '&quot;)"' +
     ' style="cursor:pointer;font-size:var(--fs-2);padding:2px 9px;border-radius:6px;color:var(--blue-2);background:var(--blue-tint-bg);font-weight:800">⋯</span>' +
     '<span style="color:var(--grey);font-size:var(--fs-2);padding-inline-start:3px">›</span></span></div>' +
@@ -376,9 +376,9 @@ function wlRollup(rows) {
     overdue = 0,
     undated = 0;
   rows.forEach(function (item) {
-    var u = item.unit || '';
-    var q = Number(item.quantity);
-    if (isFinite(q)) units[u] = (units[u] || 0) + q;
+    var unit = item.unit || '';
+    var quantityNum = Number(item.quantity);
+    if (isFinite(quantityNum)) units[unit] = (units[unit] || 0) + quantityNum;
     if (!item.due_date) {
       undated++;
       return;
@@ -387,17 +387,17 @@ function wlRollup(rows) {
     if (date < today) overdue++;
   });
   var keys = Object.keys(units);
-  var qty = keys.length === 1 ? Math.round(units[keys[0]] * 1000) / 1000 + (keys[0] ? ' ' + keys[0] : '') : null;
-  return { lines: rows.length, qty: qty, mixed: keys.length > 1, overdue: overdue, undated: undated };
+  var quantity = keys.length === 1 ? Math.round(units[keys[0]] * 1000) / 1000 + (keys[0] ? ' ' + keys[0] : '') : null;
+  return { lines: rows.length, qty: quantity, mixed: keys.length > 1, overdue: overdue, undated: undated };
 }
 function wlRollupText(rows) {
-  var r = wlRollup(rows);
-  var bits = [r.lines + ' line' + (r.lines === 1 ? '' : 's')];
-  if (r.qty) bits.push(r.qty);
-  else if (r.mixed) bits.push('mixed units'); // said plainly rather than adding numbers that do not add
-  if (r.undated) bits.push(r.undated + ' undated');
+  var rollup = wlRollup(rows);
+  var bits = [rollup.lines + ' line' + (rollup.lines === 1 ? '' : 's')];
+  if (rollup.qty) bits.push(rollup.qty);
+  else if (rollup.mixed) bits.push('mixed units'); // said plainly rather than adding numbers that do not add
+  if (rollup.undated) bits.push(rollup.undated + ' undated');
   var text = bits.join(' · ');
-  if (r.overdue) text += ' · <span style="color:var(--disp);font-weight:700">' + r.overdue + ' overdue</span>';
+  if (rollup.overdue) text += ' · <span style="color:var(--disp);font-weight:700">' + rollup.overdue + ' overdue</span>';
   return text;
 }
 function wlHead(title, right, tone, id) {
@@ -424,22 +424,22 @@ function worklistScreen() {
   if (WL.busy && !WL.data) body = '<div style="padding:18px 16px;color:var(--grey);font-size:var(--fs-2)"><span class="spin"></span> reading your work…</div>';
   else if (WL.err) body = '<div style="padding:18px 16px;color:var(--disp);font-size:var(--fs-2)">' + esc(WL.err) + '</div>';
   else {
-    var d = WL.data || {};
-    var mine = !!d.scoped_to_self;
-    var rows = wlRows(d);
+    var data = WL.data || {};
+    var mine = !!data.scoped_to_self;
+    var rows = wlRows(data);
 
-    if (!d.migrated) {
+    if (!data.migrated) {
       body = '<div style="padding:18px 16px;font-size:var(--fs-2);color:var(--grey)">Per-line assignment is not available here yet.</div>';
     } else if (!rows.length) {
       /* ⚠️ TWO DIFFERENT EMPTIES. "Nothing is assigned to you" and "nothing is assigned to anyone" send opposite
          signals — one means you are free, the other means the work has not been handed out. */
       /* ⚠️ THREE DIFFERENT EMPTIES NOW. "Nothing assigned to you", "nothing assigned to anyone", and "everything
          you had is finished" mean completely different things, and the third is the one worth saying out loud. */
-      var hid = wlDoneCount(d);
+      var hiddenCount = wlDoneCount(data);
       body =
         '<div style="padding:18px 16px;font-size:var(--fs-2);color:var(--grey)">' +
-        (hid
-          ? 'Everything here is done — ' + hid + ' finished line' + (hid === 1 ? '' : 's') + ' hidden. Tick “show ' + hid + ' done” to see them.'
+        (hiddenCount
+          ? 'Everything here is done — ' + hiddenCount + ' finished line' + (hiddenCount === 1 ? '' : 's') + ' hidden. Tick “show ' + hiddenCount + ' done” to see them.'
           : mine
             ? 'Nothing is assigned to you right now.'
             : 'No lines are assigned to anyone yet — open a chit and assign its lines.') +
@@ -451,8 +451,8 @@ function worklistScreen() {
     }
   }
 
-  var d2 = WL.data || {};
-  var mine2 = !!d2.scoped_to_self;
+  var worklistData = WL.data || {};
+  var mine2 = !!worklistData.scoped_to_self;
   var KEYS = [
     ['who', 'person'],
     ['date', 'date'],
@@ -462,7 +462,7 @@ function worklistScreen() {
   var active = wlKeys(mine2);
   var prim = active[0];
   /* `item` is appended by wlKeys, not chosen — it must not appear as the "then split by" tick. */
-  var sec = active[1] && active[1] !== 'item' ? active[1] : null;
+  var sectionKey = active[1] && active[1] !== 'item' ? active[1] : null;
 
   var chip = function (k, label, on, fn, testid) {
     return (
@@ -483,7 +483,7 @@ function worklistScreen() {
      person" — presenting it as another radio would make the one thing Athi asked for unreachable. */
   var box = function (k, label) {
     if (k === prim || k === 'item') return ''; // item has its own switch — it is a roll-up, not a split
-    var on = sec === k;
+    var on = sectionKey === k;
     return (
       '<label style="display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--ink-2,#41474e);cursor:pointer">' +
       '<input data-cbsid="RAL002-I01" type="checkbox" data-testid="wl-then-' +
@@ -525,7 +525,7 @@ function worklistScreen() {
     KEYS.map(function (x) {
       return box(x[0], x[1]);
     }).join('') +
-    (sec
+    (sectionKey
       ? ''
       : '<span style="font-size:var(--fs-1);color:var(--grey);font-style:italic">not split — every line under its ' +
         esc(prim === 'who' ? 'person' : prim === 'date' ? 'date' : prim === 'item' ? 'product' : 'order') +
@@ -540,12 +540,12 @@ function worklistScreen() {
         ' onchange="wlByItem()" style="width:15px;height:15px;accent-color:var(--blue)">total by product</label>') +
     /* ⚠️ SAY HOW MANY ARE HIDDEN. A list that quietly drops rows is a list people stop trusting the moment they
        notice — and they always notice. The count is the honest half of the filter. */
-    (wlDoneCount(d2)
+    (wlDoneCount(worklistData)
       ? '<label style="display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--ink-2,#41474e);cursor:pointer">' +
         '<input data-cbsid="RAL002-I04" type="checkbox" data-testid="wl-showdone" ' +
         (WL.showDone ? 'checked' : '') +
         ' onchange="wlDone()" style="width:15px;height:15px;accent-color:var(--blue)">show ' +
-        wlDoneCount(d2) +
+        wlDoneCount(worklistData) +
         ' done</label>'
       : '') +
     '<span style="margin-inline-start:auto;display:flex;gap:10px">' +
@@ -564,8 +564,8 @@ function worklistScreen() {
  */
 var WLG = {
   who: {
-    of: function (r) {
-      return r.who || 'Unassigned';
+    of: function (row) {
+      return row.who || 'Unassigned';
     },
     label: function (k) {
       return esc(k);
@@ -578,13 +578,13 @@ var WLG = {
     }
   },
   date: {
-    of: function (r) {
-      return r.due_date ? String(r.due_date).slice(0, 10) : '';
+    of: function (row) {
+      return row.due_date ? String(row.due_date).slice(0, 10) : '';
     },
     label: function (k) {
       if (!k) return 'No date';
-      var l = wlDateLabel(k);
-      return esc(l.text) + ' <span style="font-size:.86em;font-weight:600;color:' + (l.overdue ? 'var(--disp)' : 'var(--grey)') + '">· ' + l.rel + '</span>';
+      var dateLabel = wlDateLabel(k);
+      return esc(dateLabel.text) + ' <span style="font-size:.86em;font-weight:600;color:' + (dateLabel.overdue ? 'var(--disp)' : 'var(--grey)') + '">· ' + dateLabel.rel + '</span>';
     },
     last: function (k) {
       return !k;
@@ -602,8 +602,8 @@ var WLG = {
    * `of` is the one place that changes.
    */
   item: {
-    of: function (r) {
-      return String(r.particulars || '').trim() || '—';
+    of: function (row) {
+      return String(row.particulars || '').trim() || '—';
     },
     label: function (k) {
       return esc(k);
@@ -613,11 +613,11 @@ var WLG = {
     }
   },
   chit: {
-    of: function (r) {
-      return r.chit_id;
+    of: function (row) {
+      return row.chit_id;
     },
-    label: function (k, rs) {
-      return esc((rs[0] && rs[0].subject) || 'chit') + wlWho(rs[0] && rs[0].counterparty);
+    label: function (k, rows) {
+      return esc((rows[0] && rows[0].subject) || 'chit') + wlWho(rows[0] && rows[0].counterparty);
     },
     tone: function () {
       return null;
@@ -653,31 +653,31 @@ function wlWho(name) {
  * only as the tie-break, which is where it belongs.
  */
 function wlOrder(buckets, key) {
-  var G = WLG[key];
+  var group = WLG[key];
   var soon = function (rows) {
-    var m = null;
+    var match = null;
     rows.forEach(function (item) {
       if (!item.due_date) return;
-      var d = String(item.due_date).slice(0, 10);
-      if (!m || d < m) m = d;
+      var data = String(item.due_date).slice(0, 10);
+      if (!match || data < match) match = data;
     });
-    return m;
+    return match;
   };
   return Object.keys(buckets)
     .map(function (item) {
       return { k: item, first: soon(buckets[item]) };
     })
-    .sort(function (a, second) {
+    .sort(function (first, second) {
       /* "Unassigned" and "No date" are answers about absence — they belong last whatever date they hold. */
-      var la = G.last ? !!G.last(a.k) : false,
-        lb = G.last ? !!G.last(second.k) : false;
-      if (la !== lb) return la ? 1 : -1;
-      if (a.first !== second.first) {
-        if (!a.first) return 1;
+      var firstLast = group.last ? !!group.last(first.k) : false,
+        secondLast = group.last ? !!group.last(second.k) : false;
+      if (firstLast !== secondLast) return firstLast ? 1 : -1;
+      if (first.first !== second.first) {
+        if (!first.first) return 1;
         if (!second.first) return -1;
-        return a.first < second.first ? -1 : 1;
+        return first.first < second.first ? -1 : 1;
       }
-      return String(a.k).localeCompare(String(second.k));
+      return String(first.k).localeCompare(String(second.k));
     })
     .map(function (x) {
       return x.k;
@@ -702,8 +702,8 @@ var WLLVL = [
   { size: '13px', weight: 700, color: '#5f7a52' },
   { size: '12.5px', weight: 650, color: 'var(--grey)' }
 ];
-function wlLvl(d) {
-  return WLLVL[Math.min(d, WLLVL.length - 1)];
+function wlLvl(data) {
+  return WLLVL[Math.min(data, WLLVL.length - 1)];
 }
 
 /* The same recursive grouper as the Work tab. A key order is data; a view is not code. */
@@ -728,19 +728,19 @@ function wlRender(rows, keys, depth, path) {
       .join('');
   var key = keys[0],
     rest = keys.slice(1);
-  var G = WLG[key];
+  var group = WLG[key];
   var buckets = {};
   rows.forEach(function (item) {
-    var k = G.of(item);
+    var k = group.of(item);
     (buckets[k] = buckets[k] || []).push(item);
   });
   var html = wlOrder(buckets, key)
     .map(function (item) {
       var rs = buckets[item];
-      var title = G.label(item, rs),
-        tone = G.tone(item);
-      var lv = wlLvl(depth),
-        ind = 16 + depth * 15;
+      var title = group.label(item, rs),
+        tone = group.tone(item);
+      var level = wlLvl(depth),
+        indent = 16 + depth * 15;
       /**
        * ⭐ EVERY GROUP IS A DISCLOSURE — Athi: *"can we make it expandable … so we can see all at once and can be
        * expanded for the required people or for the date."*
@@ -759,17 +759,17 @@ function wlRender(rows, keys, depth, path) {
           : '<div data-cbsid="RAL002-C07" onclick="wlToggle(&quot;' +
             escJs(id) +
             '&quot;)" style="cursor:pointer;padding:7px ' +
-            (ind - 2) +
+            (indent - 2) +
             'px 2px ' +
-            ind +
+            indent +
             'px;' +
             'display:flex;justify-content:space-between;align-items:baseline;gap:10px">' +
             '<span style="font-size:' +
-            lv.size +
+            level.size +
             ';font-weight:' +
-            lv.weight +
+            level.weight +
             ';color:' +
-            (tone || lv.color) +
+            (tone || level.color) +
             '">' +
             caret +
             title +
@@ -843,12 +843,12 @@ var WLL = {
  * make a one-party document look like a two-party one — which is exactly the state where sending an "external"
  * message does nothing useful and you would have no way to tell.
  */
-function wlParties(det) {
-  var h = (det && det.header) || {};
-  var list = h.all_recipients || [];
+function wlParties(detail) {
+  var header = (detail && detail.header) || {};
+  var list = header.all_recipients || [];
   if (!list.length) return '';
   /* ⭐ Who asked for this, if anyone outside the rail did — one shared answer, `askedByLine` in the shell. */
-  var _asked = typeof askedByLine === 'function' ? askedByLine((h.summary_json && h.summary_json.via) || null, { at: true }) : '';
+  var _asked = typeof askedByLine === 'function' ? askedByLine((header.summary_json && header.summary_json.via) || null, { at: true }) : '';
   var seen = {},
     out = [];
   list.forEach(function (item) {
@@ -857,8 +857,8 @@ function wlParties(det) {
     seen[k] = 1;
     out.push(item);
   });
-  var mine = function (p) {
-    return typeof ccIsSelf === 'function' && ccIsSelf(p.display_name);
+  var mine = function (primaryKey) {
+    return typeof ccIsSelf === 'function' && ccIsSelf(primaryKey.display_name);
   };
   var everyoneIsMe = out.every(mine);
   return (
@@ -905,10 +905,10 @@ function wlParties(det) {
  * word "charged" is not a small omission: money is the one number on the screen a person may act on outside the
  * system, and it was the only one carrying no unit while every quantity beside it carried one.
  */
-function wlMoney(v) {
-  if (v === null || v === undefined || v === '') return '';
+function wlMoney(value) {
+  if (value === null || value === undefined || value === '') return '';
   var code = moneyCode();
-  return typeof fmtMoney === 'function' ? fmtMoney(v, code) : code + ' ' + v;
+  return typeof fmtMoney === 'function' ? fmtMoney(value, code) : code + ' ' + value;
 }
 /**
  * ── ⭐⭐ THE LINE CARD, OPENED FROM ANY SCREEN ─────────────────────────────────────────────────────────────
@@ -958,14 +958,14 @@ async function wlOpenLine(chit_id, line_id) {
 }
 
 async function wlLine(line_id) {
-  var r = wlRows(WL.data || {}).filter(function (x) {
+  var row = wlRows(WL.data || {}).filter(function (x) {
     return x.line_id === line_id;
   })[0];
-  if (!r) return;
+  if (!row) return;
   /* ⚠️ RESET THE OPEN SECTION ON EVERY OPEN. Left as module state it survived the card being closed, so the
      next line you opened had a section already expanded and tapping that heading COLLAPSED it — a toggle that
      does the opposite of what it looks like it will do, depending on what you did last. */
-  WLL.row = r;
+  WLL.row = row;
   WLL.det = null;
   WLL.tab = null;
   WLL.loading = true;
@@ -987,7 +987,7 @@ async function wlLine(line_id) {
   WLL.raidaClosing = null;
   wlPaintCard(true);
   try {
-    WLL.det = await api('wlChit', { params: { id: r.chit_id } });
+    WLL.det = await api('wlChit', { params: { id: row.chit_id } });
     if (!WLL.actors) {
       var reply = await api('wlActors').catch(function () {
         return null;
@@ -1186,20 +1186,20 @@ function wlPaintCard(loading) {
   var keep = wlKeepFields(WLL._clearBox);
   WLL._clearBox = null;
   var shell = document.querySelector('.shell');
-  var cap = shell ? Math.round(shell.getBoundingClientRect().width) : 0;
-  var mob = typeof UI !== 'undefined' && UI.vp === 'mob';
+  var capWidth = shell ? Math.round(shell.getBoundingClientRect().width) : 0;
+  var isMobile = typeof UI !== 'undefined' && UI.vp === 'mob';
   /* ⚠️ THE MOVABLE OPTIONS RIDE ON modal() NOW. They used to be a makeMovable() call on the NEXT line, which
      stopped being reachable the moment modal() started making every panel movable itself — makeMovable is
      idempotent on data-movable, so the second call would have returned silently and taken the minimise button
      and this card's own remembered size with it. Nothing about the card changed; where it asks did. */
-  modal(wlLineHTML(loading), !mob, { pop: 'POP084', key: 'cb_wl_line', minW: 320, minH: 240, minimise: true }); // `wide` on a laptop — 360px is what folded "0 kg left" in two
+  modal(wlLineHTML(loading), !isMobile, { pop: 'POP084', key: 'cb_wl_line', minW: 320, minH: 240, minimise: true }); // `wide` on a laptop — 360px is what folded "0 kg left" in two
   try {
     var node = document.querySelector('#modalhost .modal');
-    if (node && cap) node.style.maxWidth = cap + 'px';
+    if (node && capWidth) node.style.maxWidth = capWidth + 'px';
     /* ⚠️ A SAVED WIDTH CAN OUTLIVE THE VIEWPORT IT WAS SET IN. Drag it wide on a laptop, switch to the phone
        preview, and makeMovable restores 820px inside a 440px frame. The cap has to apply AFTER the restore,
        which is why it stayed here rather than moving into the options above. */
-    if (node && cap && parseFloat(node.style.width) > cap) node.style.width = cap + 'px';
+    if (node && capWidth && parseFloat(node.style.width) > capWidth) node.style.width = capWidth + 'px';
   } catch (e) {
     /* best-effort — a card that will not drag is still a usable card */
   }
@@ -1269,20 +1269,20 @@ var WLTHREAD = { msg: { type: 'internal', box: 'wl_msg' }, ext: { type: 'externa
  * mean two places to change a label, and the day they disagreed about which one is private is the day someone
  * types a price complaint into the wrong box.
  */
-function wlThreadSec(k, title, list, err, o) {
-  var out = wlSecHead(k, title, o.hint, o.tone); /* the count is the unit's, inside (R02) */
+function wlThreadSec(k, title, list, err, options) {
+  var out = wlSecHead(k, title, options.hint, options.tone); /* the count is the unit's, inside (R02) */
   if (WLL.tab !== k) return out;
   /* ⭐ R02 — the section's list AND box are CBThread (app/rail-thread.js): this line's thread on ONE channel (internal notes · the
      other party), mounted by wlPaintCard after the card paints. The audience line is the unit's — said the same way everywhere. */
-  var r = WLL.row || {};
+  var row = WLL.row || {};
   out +=
     '<div style="padding:2px 0 12px"><div data-rt="' +
     esc(
       JSON.stringify({
-        chit_id: r.chit_id,
-        line_id: r.line_id,
+        chit_id: row.chit_id,
+        line_id: row.line_id,
         channel: WLTHREAD[k].type,
-        party: r.party_name || r.other || '',
+        party: row.party_name || row.other || '',
         ids: { text: 'wl-' + k + '-box', send: 'wl-' + k + '-add' }
       })
     ) +
@@ -1293,23 +1293,23 @@ function wlThreadSec(k, title, list, err, o) {
 }
 
 function wlLineHTML(loading) {
-  var r = WLL.row || {},
-    d = WLL.det || {};
-  var prog = (d.line_delivery || {})[r.line_id] || {};
+  var row = WLL.row || {},
+    data = WLL.det || {};
+  var prog = (data.line_delivery || {})[row.line_id] || {};
   var events = prog.events || [],
     added = prog.added || [];
-  var done = r.state === 'done';
+  var done = row.state === 'done';
 
   /**
    * ⚠️ OVER-DELIVERY MUST SAY "OVER", NOT "0 LEFT". `left` is clamped at zero — right for "how much more to send",
    * misleading as a headline: the card once read "0 kg left · 180 out of 120 kg", so the biggest number on it was
    * hiding a 60 kg excess. Excess is the thing you most need told, because unlike a shortfall nobody chases it.
    */
-  var ordered = r.quantity == null ? null : Number(r.quantity);
-  var got = Number(r.delivered || 0);
-  var over = ordered != null && got > ordered ? Math.round((got - ordered) * 1000) / 1000 : 0;
-  var left = r.left == null ? null : r.left;
-  var big = over ? String(over) : left == null ? '—' : String(left);
+  var ordered = row.quantity == null ? null : Number(row.quantity);
+  var delivered = Number(row.delivered || 0);
+  var over = ordered != null && delivered > ordered ? Math.round((delivered - ordered) * 1000) / 1000 : 0;
+  var left = row.left == null ? null : row.left;
+  var bigText = over ? String(over) : left == null ? '—' : String(left);
 
   /* ── the summary, always visible: the three figures anything else is decided against ─────────────────────── */
   /* ⚠️ nowrap ON THE HEADLINE FIGURE. At 360px "0 kg left" folded onto two lines — the number on one, "left" on
@@ -1319,20 +1319,20 @@ function wlLineHTML(loading) {
     '<div style="white-space:nowrap"><span style="font-size:var(--fs-6);font-weight:800;color:' +
     (over ? 'var(--disp)' : left === 0 ? 'var(--ok-2)' : 'var(--warn-2)') +
     '">' +
-    esc(big) +
+    esc(bigText) +
     '</span>' +
     '<span style="font-size:var(--fs-2);font-weight:700;color:' +
     (over ? 'var(--disp)' : 'var(--grey)') +
     ';margin-inline-start:4px">' +
-    esc(r.unit || '') +
+    esc(row.unit || '') +
     (over ? ' over' : ' left') +
     '</span></div>' +
     '<div style="font-size:var(--fs-2);color:var(--grey);white-space:nowrap">' +
-    esc(String(got)) +
+    esc(String(delivered)) +
     ' delivered of ' +
     esc(String(ordered == null ? '—' : ordered)) +
     ' ' +
-    esc(r.unit || '') +
+    esc(row.unit || '') +
     '</div>' +
     (prog.charged
       ? '<div style="margin-inline-start:auto;font-size:var(--fs-2);color:var(--blue-2);font-weight:700">' +
@@ -1342,15 +1342,15 @@ function wlLineHTML(loading) {
     '</div>';
 
   /* ── a heading: caret · name · a hint of what is inside, so you can choose without opening ───────────────── */
-  var sec = wlSecHead;
+  var sectionKey = wlSecHead;
   var body = '';
 
   // ── ① HISTORY ────────────────────────────────────────────────────────────────────────────────────────────
-  var nEv = events.length + added.length;
-  body += sec(
+  var eventCount = events.length + added.length;
+  body += sectionKey(
     'hist',
     'History',
-    loading ? 'checking…' : WLL.failed ? 'could not read' : nEv ? nEv + (nEv === 1 ? ' entry' : ' entries') : 'none yet',
+    loading ? 'checking…' : WLL.failed ? 'could not read' : eventCount ? eventCount + (eventCount === 1 ? ' entry' : ' entries') : 'none yet',
     WLL.failed ? 'var(--disp)' : null
   );
   if (WLL.tab === 'hist') {
@@ -1359,7 +1359,7 @@ function wlLineHTML(loading) {
     else if (WLL.failed)
       body +=
         '<div style="font-size:var(--fs-2);color:var(--disp)">Could not read the history just now — this does NOT mean there is none. Close and reopen to try again.</div>';
-    else if (!nEv) body += '<div style="font-size:var(--fs-2);color:var(--grey)">Checked — nothing has been recorded against this line yet.</div>';
+    else if (!eventCount) body += '<div style="font-size:var(--fs-2);color:var(--grey)">Checked — nothing has been recorded against this line yet.</div>';
     else {
       body +=
         events
@@ -1407,10 +1407,10 @@ function wlLineHTML(loading) {
   }
 
   // ── ② RECORD A DELIVERY ──────────────────────────────────────────────────────────────────────────────────
-  body += sec(
+  body += sectionKey(
     'del',
     'Add a delivery',
-    over ? esc(String(over)) + ' ' + esc(r.unit || '') + ' over' : left == null ? '' : esc(String(left)) + ' ' + esc(r.unit || '') + ' left',
+    over ? esc(String(over)) + ' ' + esc(row.unit || '') + ' over' : left == null ? '' : esc(String(left)) + ' ' + esc(row.unit || '') + ' left',
     over ? 'var(--disp)' : null
   );
   if (WLL.tab === 'del') {
@@ -1431,7 +1431,7 @@ function wlLineHTML(loading) {
       wlFieldRow(
         wlInput('wl_qty', { stamp: 'RAL002-I07', testid: 'wl-qty', type: 'number', big: true, grow: 2, value: over ? -over : left == null ? '' : left }) +
           '<span style="flex:0 0 auto;align-self:center;font-size:var(--fs-2);color:var(--grey);font-weight:700">' +
-          esc(r.unit || '') +
+          esc(row.unit || '') +
           '</span>',
         wlBtn('Record', 'wl-record', 'wlActSave(&quot;done&quot;)', true, 'RAL002-B07')
       ) +
@@ -1440,13 +1440,13 @@ function wlLineHTML(loading) {
       '</div>' +
       '<div style="margin-top:7px;font-size:var(--fs-1);color:var(--grey);line-height:1.5">' +
       (over
-        ? '<b style="color:var(--disp)">Already ' + esc(String(over)) + ' ' + esc(r.unit || '') + ' over — the negative figure above returns it.</b>'
+        ? '<b style="color:var(--disp)">Already ' + esc(String(over)) + ' ' + esc(row.unit || '') + ' over — the negative figure above returns it.</b>'
         : 'Pre-filled with what is left. A negative figure corrects an earlier delivery; nothing is deleted.') +
       '</div></div>';
   }
 
   // ── ③ ADD A COST ─────────────────────────────────────────────────────────────────────────────────────────
-  body += sec('cost', 'Add a cost', added.length ? added.length + ' added' : 'part, labour, charge');
+  body += sectionKey('cost', 'Add a cost', added.length ? added.length + ' added' : 'part, labour, charge');
   if (WLL.tab === 'cost') {
     body +=
       '<div style="padding:2px 0 12px">' +
@@ -1531,9 +1531,9 @@ function wlLineHTML(loading) {
   // ── ④ WHO, WHEN, AND WHETHER IT IS DONE ──────────────────────────────────────────────────────────────────
   /* ⚠️ ONE DATE FORMAT PER SCREEN. This hint printed a raw 2026-08-11 while every heading and row beside it reads
      'Tue, 11 Aug' — two formats for one fact makes a reader stop and check whether they mean the same thing. */
-  var whoHint = esc(r.who && r.who !== 'Unassigned' ? r.who : 'unassigned') + (r.due_date ? ' · ' + esc(wlDateLabel(r.due_date).text) : '');
+  var whoHint = esc(row.who && row.who !== 'Unassigned' ? row.who : 'unassigned') + (row.due_date ? ' · ' + esc(wlDateLabel(row.due_date).text) : '');
   body += wlRaidaSec();
-  body += sec('who', 'Who and when', done ? '✓ done' : whoHint, done ? 'var(--ok-2)' : null);
+  body += sectionKey('who', 'Who and when', done ? '✓ done' : whoHint, done ? 'var(--ok-2)' : null);
   if (WLL.tab === 'who') {
     /**
      * ⚠️ THE CURRENT HOLDER IS ALWAYS AN OPTION, even if the actor list did not load. Without this the select
@@ -1542,9 +1542,9 @@ function wlLineHTML(loading) {
      * able to change it by accident.
      */
     var known = (WLL.actors || []).some(function (item) {
-      return (item.actor_id || item.identity_id) === r.actor_id;
+      return (item.actor_id || item.identity_id) === row.actor_id;
     });
-    var extra = !known && r.actor_id ? [{ actor_id: r.actor_id, display_name: r.who }] : [];
+    var extra = !known && row.actor_id ? [{ actor_id: row.actor_id, display_name: row.who }] : [];
     var opts =
       '<option value="">' +
       tx('Unassigned') +
@@ -1553,8 +1553,8 @@ function wlLineHTML(loading) {
         .concat(WLL.actors || [])
         .map(function (item) {
           var id = item.actor_id || item.identity_id,
-            nm = item.display_name || item.name || '';
-          return '<option value="' + esc(id) + '"' + (id === r.actor_id ? ' selected' : '') + '>' + esc(nm) + '</option>';
+            name = item.display_name || item.name || '';
+          return '<option value="' + esc(id) + '"' + (id === row.actor_id ? ' selected' : '') + '>' + esc(name) + '</option>';
         })
         .join('');
     body +=
@@ -1571,7 +1571,7 @@ function wlLineHTML(loading) {
          YEAR cut off, which is the one part of a due date you cannot guess from context. min-width holds it at a
          readable size and the row wraps instead; a truncated date is worse than a second line. */
       '<input data-cbsid="RAL002-I06" id="wl_due" data-testid="wl-due-inp" type="date" aria-label="' + esc(tx('Due date')) + '" value="' +
-      esc(String(r.due_date || '').slice(0, 10)) +
+      esc(String(row.due_date || '').slice(0, 10)) +
       '" style="flex:1 1 145px;min-width:145px;font-size:var(--fs-3);padding:9px 8px;border:1px solid var(--line);border-radius:9px">' +
       wlBtn('Save', 'wl-line-save', 'wlLineSave()', true, 'RAL002-B08') +
       '</div>' +
@@ -1624,23 +1624,23 @@ function wlLineHTML(loading) {
      actually wrote before anything matched it to a catalogue item — and a person who has to go looking for it
      will not. It is short, so it costs almost nothing to leave in view. */
   var asked = '';
-  if (r.raw_phrase || r.asked_as || r.comment || r.needs_human) {
+  if (row.raw_phrase || row.asked_as || row.comment || row.needs_human) {
     asked =
       '<div style="margin-top:12px;background:var(--warn-tint);border-inline-start:3px solid #b0641c;border-radius:0 7px 7px 0;padding:9px 12px;font-size:var(--fs-2);line-height:1.55;color:var(--on-card)">' +
-      (r.raw_phrase ? '<div style="font-style:italic;color:var(--warn-3)">“' + esc(r.raw_phrase) + '”</div>' : '') +
-      (r.asked_as ? '<div style="font-size:var(--fs-2);color:var(--grey)">asked as <b>' + esc(r.asked_as) + '</b></div>' : '') +
-      (r.comment ? '<div style="color:var(--blue-2)">' + esc(r.comment) + '</div>' : '') +
-      (r.needs_human ? '<div style="font-size:var(--fs-2);color:var(--disp);font-weight:700">' + tx('⚠️ flagged for a person to check') + '</div>' : '') +
+      (row.raw_phrase ? '<div style="font-style:italic;color:var(--warn-3)">“' + esc(row.raw_phrase) + '”</div>' : '') +
+      (row.asked_as ? '<div style="font-size:var(--fs-2);color:var(--grey)">asked as <b>' + esc(row.asked_as) + '</b></div>' : '') +
+      (row.comment ? '<div style="color:var(--blue-2)">' + esc(row.comment) + '</div>' : '') +
+      (row.needs_human ? '<div style="font-size:var(--fs-2);color:var(--disp);font-weight:700">' + tx('⚠️ flagged for a person to check') + '</div>' : '') +
       '</div>';
   }
 
   return (
     '<div class="mhd"><div class="t">' +
-    esc(r.particulars || 'Line') +
+    esc(row.particulars || 'Line') +
     (done ? ' <span style="font-size:var(--fs-2);color:var(--ok-2)">' + tx('✓ done') + '</span>' : '') +
     '</div>' +
     '<div class="s">' +
-    esc(r.subject || 'chit') +
+    esc(row.subject || 'chit') +
     '</div></div>' +
     '<div class="mbody">' +
     bar +
@@ -1652,7 +1652,7 @@ function wlLineHTML(loading) {
     tx('Close') +
     '</button>' +
     '<button data-cbsid="RAL002-B05" data-testid="wl-open-order" onclick="wlOpen(&quot;' +
-    escJs(r.chit_id) +
+    escJs(row.chit_id) +
     '&quot;)">' +
     tx('Open the order') +
     '</button></div>'
@@ -1690,14 +1690,14 @@ function wlLineHTML(loading) {
 /* ⚠️ Spread, never enumerate — compose states the same rule: `name` is the alias cart-ui reads, and everything
    else rides along, which is what lets a row keep its unit, its code and its quantity model. */
 function wlMatPickHTML() {
-  var n = ((typeof STORE !== 'undefined' && STORE.catalogue) || []).length;
+  var count = ((typeof STORE !== 'undefined' && STORE.catalogue) || []).length;
   return (
     '<button data-cbsid="RAL002-B06" type="button" data-testid="wl-open-catalogue" onclick="wlMatOpen()"' +
     ' style="width:100%;padding:9px 12px;margin-bottom:9px;border:1px dashed var(--line);border-radius:9px;' +
     'background:var(--card);color:var(--on-card);font-size:var(--fs-2);cursor:pointer;text-align:start">' +
     '🛒 ' +
     esc(tx('Take materials from the catalogue')) +
-    (n ? '<span style="color:var(--grey);font-size:var(--fs-1)"> · ' + esc(txn('{count} item', '{count} items', n)) + '</span>' : '') +
+    (count ? '<span style="color:var(--grey);font-size:var(--fs-1)"> · ' + esc(txn('{count} item', '{count} items', count)) + '</span>' : '') +
     '</button>'
   );
 }
@@ -1724,11 +1724,11 @@ function wlMatPickHTML() {
  * screen's business: WHAT catalogue to offer, and WHAT to do with what comes back.
  */
 function wlMatOpen() {
-  var r = WLL.row;
-  if (!r) return;
+  var row = WLL.row;
+  if (!row) return;
   CBPick.open({
     title: tx('Take materials'),
-    subtitle: r.particulars || '',
+    subtitle: row.particulars || '',
     confirm: tx('Add to this line'),
     cartTitle: tx('Materials to add'),
     emptyHint: tx('Press + on what was used'),
@@ -1762,13 +1762,13 @@ function wlMatOpen() {
  * and two mechanics pricing the same filter differently on the same day is what this prevents.
  */
 async function wlMatRecord(picked) {
-  var r = WLL.row;
-  if (!picked || !picked.length || !r) return; // null = cancelled
+  var row = WLL.row;
+  if (!picked || !picked.length || !row) return; // null = cancelled
   try {
     var rows = picked.map(function (item) {
-      return { line_id: r.line_id, kind: 'add', particulars: item.name, quantity: item.qty, unit: item.unit, amount: item.amount, reference: item.item_id };
+      return { line_id: row.line_id, kind: 'add', particulars: item.name, quantity: item.qty, unit: item.unit, amount: item.amount, reference: item.item_id };
     });
-    var res = await api('wlDeliver', { params: { id: r.chit_id }, body: { rows: rows } });
+    var res = await api('wlDeliver', { params: { id: row.chit_id }, body: { rows: rows } });
     if (res && res.progress && WLL.det) WLL.det.line_delivery = res.progress;
     /* ⚠️ dirty, and repaint the CARD — never the container. The list behind is refreshed when the card closes. */
     WLL.dirty = true;
@@ -1846,16 +1846,16 @@ function wlActAfterCost(reply) {
   }
 }
 async function wlActSaveNow(kind) {
-  var r = WLL.row;
-  if (!r) return;
-  var typed = kind === 'cost' ? wlActCostRow(r.line_id) : wlActDeliveryRow(r);
+  var rollup = WLL.row;
+  if (!rollup) return;
+  var typed = kind === 'cost' ? wlActCostRow(rollup.line_id) : wlActDeliveryRow(rollup);
   if (typed.refusal) {
     toast(typed.refusal);
     return;
   }
   var row = typed.row;
   try {
-    var _res = await api('wlDeliver', { params: { id: r.chit_id }, body: { rows: [row] } });
+    var _res = await api('wlDeliver', { params: { id: rollup.chit_id }, body: { rows: [row] } });
     toast(kind === 'cost' ? 'Added to the line' : 'Delivery recorded');
 
     /**
@@ -1890,30 +1890,30 @@ async function wlActSaveNow(kind) {
   }
 }
 async function wlSetState(state) {
-  var r = WLL.row;
-  if (!r) return;
+  var row = WLL.row;
+  if (!row) return;
   await wlAssignSave(
-    { state: state, assignee_actor_id: r.actor_id || null, assignee_name: r.who === 'Unassigned' ? null : r.who, due_date: r.due_date || null },
+    { state: state, assignee_actor_id: row.actor_id || null, assignee_name: row.who === 'Unassigned' ? null : row.who, due_date: row.due_date || null },
     state === 'done' ? 'Marked done' : 'Reopened'
   );
 }
 async function wlLineSave() {
-  var r = WLL.row;
-  if (!r) return;
+  var row = WLL.row;
+  if (!row) return;
   var node = document.getElementById('wl_who'),
-    due = document.getElementById('wl_due');
+    dueLabel = document.getElementById('wl_due');
   var id = node ? node.value : '';
-  var nm = node && node.selectedIndex >= 0 ? node.options[node.selectedIndex].text : null;
+  var name = node && node.selectedIndex >= 0 ? node.options[node.selectedIndex].text : null;
   await wlAssignSave(
-    { state: r.state || 'open', assignee_actor_id: id || null, assignee_name: id ? nm : null, due_date: (due && due.value) || null },
+    { state: row.state || 'open', assignee_actor_id: id || null, assignee_name: id ? name : null, due_date: (dueLabel && dueLabel.value) || null },
     'Updated'
   );
 }
 async function wlAssignSave(edit, msg) {
-  var r = WLL.row;
-  if (!r) return;
+  var row = WLL.row;
+  if (!row) return;
   try {
-    await api('wlAssign', { params: { id: r.chit_id }, body: { edits: [Object.assign({ line_id: r.line_id }, edit)] } });
+    await api('wlAssign', { params: { id: row.chit_id }, body: { edits: [Object.assign({ line_id: row.line_id }, edit)] } });
     closeModal();
     toast(msg);
     await wlLoad();

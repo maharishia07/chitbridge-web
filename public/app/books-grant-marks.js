@@ -41,12 +41,13 @@
   /** in the since view: how many entries were posted since, and (when every one is listed) Mark as checked */
   function sinceLine(seen) {
     var count = Number(seen.total || 0), shown = ((grantKit.viewState.answer && grantKit.viewState.answer.entries) || []).length;
-    return '<span class="sub" data-testid="bv-since-line">' + esc(count + ' ' + grantKit.words(count === 1 ? 'entry posted since' : 'entries posted since') + ' ' + sinceFrom(seen.since)) + '</span>' + sinceAction(count, shown);
+    /* FABLE-1130-8: ONE reference point, "my last check": the button, the practice tile and this line all say it; with no check made yet the line says so instead of naming a second point (access began) */
+    var words = seen.since && seen.since.never ? count + ' ' + grantKit.words(count === 1 ? 'entry posted. You have not checked this client yet' : 'entries posted. You have not checked this client yet') : count + ' ' + grantKit.words(count === 1 ? 'entry posted since' : 'entries posted since') + ' ' + grantKit.words('your last check on') + ' ' + sinceFrom(seen.since);
+    return '<span class="sub" data-testid="bv-since-line">' + esc(words) + '</span>' + sinceAction(count, shown);
   }
-  /** where the count starts: the day of the last check, or the start of the person's access */
+  /** where the count starts: the day of the last check; '' when none was made (the line then says so) */
   function sinceFrom(info) {
-    if (info && info.never) return grantKit.words('your access began');
-    return info && info.at ? root.shopDay(info.at) : '';
+    return info && !info.never && info.at ? root.shopDay(info.at) : '';
   }
   /** nothing when no entry is new; the newest-N note when not every one is listed; Mark as checked when all are */
   function sinceAction(count, shown) {

@@ -11,6 +11,7 @@
 'use strict';
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
+const books = require('./lib/books-api.cjs');
 const T = (id) => '[data-testid="' + id + '"]';
 const WIDE = { width: 1366, height: 768 }, NARROW = { width: 390, height: 844 };
 const MEMBER = 'a0000000-0000-4000-8000-000000000001', FIRM = 'b0000000-0000-4000-8000-000000000009', GRANT = 'c0000000-0000-4000-8000-000000000001';
@@ -28,6 +29,7 @@ W.run('firm-connect', async (w) => {
 
   await ctx.route(base + '/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: !S.staff })); /* CBMay: what this seat may do on the screen; {} greys every control */
     let body = null; try { body = q.postData() ? JSON.parse(q.postData()) : null; } catch (_) {}
     if (m !== 'GET') S.writes.push(m + ' ' + p + (body ? ' ' + JSON.stringify(body) : ''));
     if (p === '/api/network-offers') { const ex = example('GET /api/network-offers'); ex.store = Object.assign({}, ex.store, { networks: [] }); ex.may_design = { ok: false, why: 'Only the owner designs a network.' }; return J(r, 200, ex); }

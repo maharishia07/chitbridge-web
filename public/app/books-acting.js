@@ -8,7 +8,7 @@
  *
  * Why one object: data must never mix between clients. A request is never built from two places (a header from one, a body from another); both come from the same context, and the server refuses a mismatch with STORE_MISMATCH.
  * The owner works in his own books: role 'owner', no header, his own entity as the store. The server decides who may; nothing here grants anything.
- *   CBBooksActing.confirmGrant · .openPage · .firstTab · .posts · .keepTabs · .mayCall · .guard · .enter · .leave · .current · .headers · .body · .onClear · .setCurrency · .banner · .wireBanner · .figure · .postAsk · .ownStore · .isAdviser · .prepare · .paintPrepared · .startPage · .roleOf · .clientStores · .refusals · .hides · .refusedFor
+ *   CBBooksActing.confirmGrant · .openPage · .firstTab · .posts · .keepTabs · .mayCall · .guard · .enter · .leave · .current · .headers · .body · .onClear · .setCurrency · .banner · .wireBanner · .figure · .postAsk · .ownStore · .isAdviser · .prepare · .paintPrepared · .startPage · .roleOf · .clientStores · .refusals · .hides · .seatRefusal · .ownerChores · .refusedFor
  */
 (function (root) {
   'use strict';
@@ -168,7 +168,7 @@
   /** the acting page shows only what is read and written through /api/books*: the tabs that call anything else are taken out of the menu, so no request outside it carries the store's header */
   var OWNER_SENTENCE = 'Only the owner may record this.';
   var TABS = ['daybook', 'ledgers', 'tb', 'pl', 'bs', 'dues', 'lock'];
-  var AUDITOR_TABS = ['bank', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return and the owner's tb, pl and bs screens (ONEP-2 doors) */
+  var AUDITOR_TABS = ['daybook', 'ledgers', 'bank', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
   /** the Bank tab opens for an acting ADVISER (reads and posts through /api/books/bank/*, /events and /payments) and for an AUDITOR (reads only: bank/log and the kept statements; W15-71, every write control is left out) */
   function tabOpen(tab) {
     if (context && context.role === 'auditor') return AUDITOR_TABS.indexOf(tab) >= 0; /* the auditor's other reads are the network's own books view; here only what needs the books page, read only: the Bank, the Month lock and the tax return (F-73: GET /returns is on the grant's read list, peGstView shows a reader the return and never the Close card) */
@@ -176,9 +176,12 @@
   }
   /** CON-165: a firm seat reads the client's party list and one record (exactly these GETs: the CRM list and record and the two relationships picker lists, never the prefix /api/crm); the server decides, this only keeps the other CRM tabs from sending the header to routes that are closed */
   var PARTY_READS = [/^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
+  /** SEC-117 (P1-3): the SOURCE DOCUMENT of an entry, read only: exactly GET /api/chits/<uuid> or the sheet's own address /api/chits/:id (guard() sees the address before the id is filled in; walk AU-R5 P1-4) and its ?with=; the server decides whether this chit is one of the granted books' sources, this only keeps every other chits path from carrying the header */
+  var SOURCE_READ = /^\/api\/chits\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(\?.*)?$/i;
   function mayCall(path, method) {
     if (!context || context.role === 'owner' || path.indexOf('/api/books') === 0) return true;
-    return (!method || String(method).toUpperCase() === 'GET') && PARTY_READS.some(function (test) { return test.test(path); });
+    var read = !method || String(method).toUpperCase() === 'GET';
+    return read && (PARTY_READS.some(function (test) { return test.test(path); }) || SOURCE_READ.test(path));
   }
   /** no live grant for the store the address names: one sentence where the page is, the way back, nothing read */
   function refuseInPlace(unread) {
@@ -392,6 +395,63 @@
     if (context && context.role === 'adviser') return short ? fill('by {name}', { name: actingTag.name }) : fill('by {name} for {client}', { name: actingTag.name, client: context.store.name });
     return actingTag.firm && actingTag.firm !== actingTag.name ? fill('Posted by {name}, {firm}', { name: actingTag.name, firm: actingTag.firm }) : fill('Posted by {name}', { name: actingTag.name });
   }
+  /**
+   * R8-04: the words naming the statement line an entry names (the api's bank_line { via, file_name, line_no, date, how }): "From bank line 6" (posted from it), "On bank statement <file>, line 7 · matched by
+   * the same amount and date · 30 Oct" (accepted against it). Nothing is invented for a part the api left null. ONE wording for the shop's Day book and the practice door's entry panel (dayWords = the screen's own date words).
+   */
+  function bankLineWords(line, dayWords) {
+    var lineNo = line.place != null ? line.place : line.line_no; /* develop's place (the line's position on the statement) wins over line_no, as bkBankLineHTML read it */
+    if (line.via !== 'accepted') return lineNo != null ? fill('From bank line {n}', { n: lineNo }) : words('From a bank line');
+    var head = line.file_name ? fill('On bank statement {file}', { file: line.file_name }) : words('On a bank statement'),
+      parts = [head + (lineNo != null ? fill(', line {n}', { n: lineNo }) : '')],
+      how = matchWords(line.how);
+    if (how) parts.push(fill('matched by {how}', { how: how }));
+    if (line.date) parts.push(dayWords ? dayWords(line.date) : line.date);
+    return parts.join(' · ');
+  }
+  /** how a line was matched, in the Bank page's own words (its table, when that page's script is loaded); '' when none is known */
+  function matchWords(how) {
+    var table = typeof BKB_HOW !== 'undefined' ? BKB_HOW : null;
+    return how && table && table[how] ? words(table[how]) : '';
+  }
+  /**
+   * R8-06 / R8-11: WHO MADE AN ENTRY, said ONE way for every screen that shows an entry (the shop's Day book, the acting Day book, the practice door's entry panel): an adviser's posted_by words, else
+   * "Made by <the entry's writer>" (the api's made_by), else '' (a bill the counter rang already names who rang it: source.by). A writer that is the shop's OWN name is not a person: the shop's own
+   * screen says nothing (RW1-14, the row stays two lines), a firm seat reads "Made by <shop> (owner)" so the auditor sees the seat's role, never a bare company name as if it were a preparer.
+   */
+  /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat's handle in `entity`, which never equals the name the api writes into made_by / by_name) */
+  function signedInShop() {
+    var token = typeof SESSION !== 'undefined' && SESSION ? SESSION.token : '',
+      claims = token && typeof jwtPayload === 'function' ? jwtPayload(token) : null;
+    return claims && claims.identity_type === 'entity' && claims.display_name ? String(claims.display_name).trim() : '';
+  }
+  function isShopName(name, shopName) {
+    var seen = String(name || '').trim();
+    return !!seen && [shopName, context && context.store && context.store.name, signedInShop()].some(function (own) {
+      return !!own && seen === String(own).trim();
+    }); /* the session's shop name, the client's name while acting, or the shop the token signed in as */
+  }
+  function madeByWords(entry, shopName) {
+    if (shopName && typeof shopName === 'object') shopName = shopName.entity || (shopName.role === 'entity' ? shopName.name : ''); /* the session itself may be passed, so a screen reads SESSION once */
+    var posted = postedByWords(entry);
+    if (posted) return posted;
+    var by = entry && entry.made_by ? String(entry.made_by).trim() : '';
+    if (!by || (entry.source && entry.source.by)) return '';
+    if (!isShopName(by, shopName)) return fill('Made by {name}', { name: by });
+    return context ? fill('Made by {name}', { name: by + ' ' + words('(owner)') }) : '';
+  }
+  /**
+   * SEAT RULE (DISCIPLINES 3b, Fable walk AU R4 P2-6/P2-7): a control the server would refuse this seat is GREYED with this sentence, never drawn live.
+   * An auditor's grant reads only (the grant's route list answers every write with GRANT_ROUTE_NOT_LISTED), so every write control asks here and greys itself.
+   * '' = the seat may try (the server still decides). The Month lock does the same from the server's own per-month verdict.
+   */
+  function seatRefusal() {
+    return context && context.role === 'auditor' ? words('Read only: an auditor cannot add or change entries.') : '';
+  }
+  /** the owner's chores and nags (close the day, customers overdue, bills to accept) are for the owner: a seat inside a client's books is shown none, and never a link to the firm's own till */
+  function ownerChores() {
+    return !context || context.role === 'owner';
+  }
   /** a tab this page does not offer while acting for a client (the bank for neither role now; the books-only pages for both) */
   function hides(tab) {
     return !!context && context.role !== 'owner' && !tabOpen(tab);
@@ -405,5 +465,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { isShopName: isShopName, madeByWords: madeByWords, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

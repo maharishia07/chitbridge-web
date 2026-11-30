@@ -1,0 +1,51 @@
+/* app/cap-bank-brs.js — CB ACCOUNTS · BANK: the reconciliation statement's CSV, print and download, and its lists of unmatched lines. Split out of cap-bank.js, code moved verbatim.
+ * OWNS      bankBrsCsv · bankBrsPrint · bankBrsDownload · bkbBrsList
+ * CALLED BY public/accounts.html (script tag right after cap-bank.js); cap-bank.js (bankBrsPaint) and the BRS tab's buttons call it at run time; its functions are global
+ * FLOW      bankBrsPaint (cap-bank.js) → bkbBrsList per unmatched list · the tab's buttons → bankBrsDownload → bankBrsCsv · bankBrsPrint
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money
+ */
+'use strict';
+/** the BRS as a CSV: its lines as the engine worked them, then each named reconciling item (amounts as plain decimals) */
+function bankBrsCsv(worked) {
+  const currencyCode = bkCur();
+  const rows = [[tx('Bank reconciliation statement as at'), worked.asOf], [tx('Currency'), currencyCode || '']].concat(worked.rows.map((x) => [tx(bkbBrsWord(x.label)), bkMinorText(x.minor, currencyCode)]));
+  BKB_BRS_ITEMS.forEach(([title, key]) =>
+    (worked[key] || []).forEach((x) => rows.push([tx(title), x.date || '', x.name || '', x.ref || '', bkMinorText(x.amount_minor, currencyCode)]))
+  );
+  return rows.map((row) => row.map(bkCsvCell).join(',')).join('\r\n') + '\r\n';
+}
+/** Print: the browser's own print sheet, the statement card alone (a print stylesheet hides the rest); PDF is its "Save as PDF" */
+function bankBrsPrint() {
+  const body = document.body;
+  body.classList.add('brs-printing');
+  const done = () => {
+    body.classList.remove('brs-printing');
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+function bankBrsDownload() {
+  if (BKB.brs && BKB.brs.ok) bkSaveCsv('bank-reconciliation-' + BKB.acct + '-' + BKB.brs.asOf + '.csv', bankBrsCsv(BKB.brs));
+}
+/** one list of the reconciliation (cheques not presented, credits not in the books …): its title and a row per line; '' when the list is empty */
+function bkbBrsList(title, list, testId) {
+  if (!list.length) return '';
+  const rows = list
+    .map(
+      (line) =>
+        '<div class="pe-row"><span>' +
+        bkbE(bkDate(line.date)) +
+        ' · ' +
+        bkbE(line.name || '') +
+        (line.ref ? ' · ' + bkbE(line.ref) : '') +
+        '</span><span class="mono">' +
+        bkbE(bkbFig(line.amount_minor)) +
+        '</span></div>'
+    )
+    .join('');
+  return '<div class="pe-sub">' + bkbE(tx(title)) + '</div><div class="pe-rows" data-testid="' + testId + '">' + rows + '</div>';
+}

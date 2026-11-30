@@ -103,7 +103,7 @@ W.run('statements', async (w) => {
     const back = await text(A.page, '[data-testid="lt-backto"]');
     await A.page.click('[data-testid="lt-backto"]');
     await A.page.waitForSelector('[data-testid="pl-table"]', { timeout: 10000 });
-    return { ok: /limit=10/.test(q) && /from=2026-07-01/.test(q) && /to=2026-11-16/.test(q) && rows >= 10 && /Back to P&L/.test(back) && (await A.page.evaluate(() => location.hash)) === '#pl', saw: q + ' · ' + rows + ' lines + the button · ' + back };
+    return { ok: /limit=10/.test(q) && /from=2026-07-01/.test(q) && /to=2026-11-16/.test(q) && rows >= 10 && /Back to (P&L|Profit and loss)/.test(back) && (await A.page.evaluate(() => location.hash)) === '#pl', saw: q + ' · ' + rows + ' lines + the button · ' + back };
   });
   await A.page.evaluate(() => { location.hash = 'bs'; });
   await w.step('S3', 'Balance sheet: Net assets first, as at, this date · a month ago · a year ago, the packs heads with subtotals, the GST note on the same line, a line opens below', async () => {

@@ -1,0 +1,669 @@
+{
+ "about": "Occurrences of the four root-cause patterns (PA one fact two writers, PB list narrower than headline, PC two sides two dates, PD id in words). tests/patterns-guard.test.cjs fails on an occurrence NOT listed here and on a listed one that is gone. Verdict: SAME FAULT (to fix: where = circle cell or OUTSIDE) | FINE (why) | COVERED BY PR #n. Full reading: PM/sim-year/PATTERNS-2026-11-29.md",
+ "entries": [
+  {
+   "fp": "PA public/app/accounts-shell-unsaved.js :: sentence in two files: What you typed here is not saved. Discard it?",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/accounts-shell.js :: sentence in two files: That did not go through — try again",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/bank-preview-line.js :: money by hand: var text = (Math.abs(minor) / Math.pow(10, digits)).toLocaleString('en-AU', { minimumFractionDigits: digi",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the demo page's own default; the in-app Bank sheet passes amountText: bkshAmountText (the one reader) in cap-bank-sheet.js:184"
+  },
+  {
+   "fp": "PA public/app/books-grant-edit.js :: sentence in two files: They can see my costs and margins",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/books-grant-member.js :: sentence in two files: Only the owner sees this",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/books-grant-member.js :: sentence in two files: They can see my costs and margins",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/books-grant-visits.js :: sentence in two files: Only the owner sees this",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/books-practice-band.js :: money by hand: return t.key === 'to_check' && typeof t.entries === 'number' ? Number(t.entries).toLocaleString() : t.n;",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cap-admin.js :: money by hand: if (kind === 'nu') return new Intl.NumberFormat(base + '-u-nu-' + code).format(12345678.9);",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cap-admin.js :: money by hand: rows.push(['Numbers', esc((12345678.9).toLocaleString(CBLocale.locale())) + _locLink(tx('Numbering system",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cap-admin.js :: money by hand: var list = new Intl.NumberFormat(CBLocale.locale ? CBLocale.locale() : 'en', { style: 'currency', currenc",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cap-admin.js :: sentence in two files: Copy it now — it is shown once.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-bank-sheet-lock.js :: sentence in two files: Needed to open a month again",
+   "verdict": "SAME FAULT",
+   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
+   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
+  },
+  {
+   "fp": "PA public/app/cap-bank-sheet-lock.js :: sentence in two files: Say why — the reason is kept",
+   "verdict": "SAME FAULT",
+   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
+   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
+  },
+  {
+   "fp": "PA public/app/cap-books-lock.js :: sentence in two files: Needed to open a month again",
+   "verdict": "SAME FAULT",
+   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
+   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
+  },
+  {
+   "fp": "PA public/app/cap-books-lock.js :: sentence in two files: Say why — the reason is kept",
+   "verdict": "SAME FAULT",
+   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
+   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
+  },
+  {
+   "fp": "PA public/app/cap-books-overview.js :: sentence in two files: Cash for the next 30 days",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-books.js :: sentence in two files: Nothing sent. This page cannot ask first.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-books.js :: sentence in two files: Nothing was lost. Try again in a moment.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-categories.js :: sentence in two files: Could not read that offer's terms, so nothing was changed. Open it in Catalogue ",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-chit2-reprice.js :: sentence in two files: Could not read the catalogue.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-chit2.js :: sentence in two files: Your catalogue is empty — add parts under Catalogue and they can be taken from h",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-compare.js :: sentence in two files: Check which column is which",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-country.js :: money by hand: return new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(Number(amount) / unit[0]) + ' ' + ",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cap-country.js :: money by hand: return new Intl.NumberFormat(tag, { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 1",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cap-crm-calls.js :: sentence in two files: Calls and follow-ups start after an update.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-calls.js :: sentence in two files: Calls and follow-ups start after an update. Nothing is lost.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups-send.js :: sentence in two files: Your login can only view.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups-sheet.js :: sentence in two files: Groups are not switched on for your shop yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups-sheet.js :: sentence in two files: Your login can only view.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups-window.js :: sentence in two files: Your login can only view.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups-window.js :: sentence in two files: Your login can only view.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups.js :: sentence in two files: Groups are not switched on for your shop yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups.js :: sentence in two files: Groups are not switched on for your shop yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-groups.js :: sentence in two files: Your login can only view.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-leads.js :: sentence in two files: That file could not be read.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-record-log.js :: sentence in two files: Calls and follow-ups start after an update. Nothing is lost.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-record.js :: sentence in two files: No messages with them yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-record.js :: sentence in two files: Nothing yet with this party.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-record.js :: sentence in two files: Terms arrive after the next update.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm-timeline.js :: sentence in two files: Nothing yet with this party.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Calls and follow-ups start after an update.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Calls and follow-ups start after an update.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Calls and follow-ups start after an update. Nothing is lost.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Calls and follow-ups start after an update. Nothing is lost.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Check the connection and try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: No messages with them yet.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Your login can only comment",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-crm.js :: sentence in two files: Your login can only view",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-dispute.js :: sentence in two files: Check the connection and try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-finance-cash.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-finance-cheques.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-finance-pay.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-finance-terms.js :: sentence in two files: Terms arrive after the next update.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-finance.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-flag.js :: sentence in two files: Not saved. Nothing was changed.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-intake.js :: sentence in two files: Ask the assistant about this screen",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-mark.js :: sentence in two files: Not saved. Nothing was changed.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-mis-pictures.js :: sentence in two files: Cash for the next 30 days",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-mis-pictures.js :: sentence in two files: Could not read this. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-mis-trend.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-mis.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-move-in.js :: sentence in two files: Check which column is which",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-opening.js :: sentence in two files: Say why — the reason is kept",
+   "verdict": "SAME FAULT",
+   "where": "AU-C1/C2/C7 (Bank page: the add-a-statement card is written in cap-bank.js and again in cap-bank-statements-add.js; the lock reason in the bank sheet and the books lock)",
+   "why": "one sentence, two writers: the second drifts on the next wording change. Keeper: the module the Bank page mounts (cap-bank-statements-add.js, cap-books-lock.js); the other reads its constant. Wording only, no figure; backlog to cb-ux-locale"
+  },
+  {
+   "fp": "PA public/app/cap-print.js :: sentence in two files: Nothing was lost. Try again in a moment.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-quotes.js :: sentence in two files: That did not go through — try again",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-readiness.js :: sentence in two files: Your login can only comment",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-readiness.js :: sentence in two files: Your login can only view",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-repeat.js :: sentence in two files: Nothing was lost. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-settings-provider.js :: sentence in two files: Could not read this. Try again.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-settings-provider.js :: sentence in two files: Google sign-in is being switched on.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-settings-provider.js :: sentence in two files: Google sign-in is being switched on.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-settings.js :: sentence in two files: Copy it now — it is shown once.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-settings.js :: sentence in two files: Nothing was lost. Try again in a moment.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-stock.js :: sentence in two files: Nothing was changed. Try again in a moment.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-suppliers.js :: sentence in two files: Nothing was changed. Try again in a moment.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-workforce.js :: sentence in two files: Ask the assistant about this screen",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cap-worklist.js :: sentence in two files: Your catalogue is empty — add parts under Catalogue and they can be taken from h",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/cart.js :: money by hand: : Number(n || 0).toFixed(2);",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/cart.js :: money by hand: return sym(ns) + (opt(ns, 'groupDigits', false) ? Number(n).toLocaleString(opt(ns, 'locale', CBLocale.loc",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/chit-sheet.js :: sentence in two files: Nothing sent. This page cannot ask first.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/country-profiles.js :: money by hand: return new Intl.NumberFormat('en', { style: 'currency', currency: currency }).resolvedOptions().maximumFr",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/country-profiles.js :: money by hand: return new Intl.NumberFormat(formatTag(pack), { style: 'currency', currency: pack.currency }).format(amou",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/helpers.js :: money by hand: return (isFinite(figure) ? figure : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractio",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/helpers.js :: money by hand: return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(n);",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/helpers.js :: money by hand: return shown + ' ' + n.toFixed(2);",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/list-ctl.js :: sentence in two files: Nothing was lost. Try again in a moment.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/offer-add-confirm.js :: sentence in two files: Could not read that offer's terms, so nothing was changed. Open it in Catalogue ",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/pick.js :: sentence in two files: Could not read the catalogue.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/register-form.js :: money by hand: var n = new Intl.NumberFormat(locale).format(1234567890.5),",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PA public/app/register-form.js :: sentence in two files: Being finished · not ready yet",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/sheet-dialog.js :: sentence in two files: What you typed here is not saved. Discard it?",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/sheet-dialog.js :: sentence in two files: What you typed here is not saved. Discard it?",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/shell.js :: sentence in two files: Being finished · not ready yet",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/signin-more-ways.js :: sentence in two files: Google sign-in is being switched on.",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/ui-field.js :: sentence in two files: That is not a number. Type digits only, like 1234.5",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/ui-money.js :: sentence in two files: That is not a number. Type digits only, like 1234.5",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
+  },
+  {
+   "fp": "PA public/app/ui-standard.js :: money by hand: return Number(value).toLocaleString('en-US');",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
+  },
+  {
+   "fp": "PC public/app/cap-books-tree.js :: asOf:asOf asOf:bkDayBefore(period.from||asOf) asOf:asOf",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a movement: the closing TB and the TB the day before the period starts, both days named on the screen"
+  },
+  {
+   "fp": "PD public/app/cap-crm-groups-send.js :: return esc(line.name || line.party_id) + ' — ' + esc(tx(line.status)) + (line.reason ? ': ' + esc(line.reason)",
+   "verdict": "SAME FAULT",
+   "where": "OUTSIDE (CRM Groups send, cb-marketing)",
+   "why": "esc(line.name || line.party_id): a party without a name shows its uuid; say 'a party without a name'"
+  },
+  {
+   "fp": "PD public/app/cap-evidence.js :: return '<button type=\"button\" class=\"ev ev-' + look.tone + '\" data-cbsid=\"CMP062-B01\" data-ev-open=\"' + esc(en",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PD public/app/cap-network-member.js :: ? '<span style=\"font-family:ui-monospace,Menlo,monospace;font-size:var(--fs-1);color:var(--grey)\">' + esc(s.us",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PD public/app/cap-network.js :: esc(item.user_id || item.bridge_id) +",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PD public/app/cap-worklist.js :: ? ' <span style=\"color:var(--grey);font-family:ui-monospace,monospace;font-size:var(--fs-1)\">' + esc(item.user",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PD public/app/cart.js :: return tr('cbm-note', esc(item.label || item.offer_id), esc(tx('not applied — ') + (item.why || '')), '');",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "user_id and bridge_id are the handles a person chose (shown on purpose), an offer id falls back only in a note, or an attribute not text"
+  },
+  {
+   "fp": "PA public/app/books-grant-marks.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/books-grant-marks.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/books-practice.js :: sentence in two files: Changed since my last check",
+   "verdict": "FINE",
+   "where": "AU-C5 firm seat (Day book, practice)",
+   "why": "FABLE-1130-8: ONE reference point, the same label on the Day book button (network.html, books-grant-marks) and the practice tile and link (app.html, books-practice); the two pages share no words file, so a shared constant means loading one on both: backlog line in PM/area-queue/books-tax.md"
+  },
+  {
+   "fp": "PA public/app/bank-words.js :: sentence in two files: That file could not be read.",
+   "verdict": "FINE",
+   "where": "OUTSIDE (CRM leads import, cb-crm)",
+   "why": "the standard failed-read line, said by the Bank words file and by the CRM lead import; the two never show together and no figure or status hangs on it"
+  }
+ ],
+ "rules": [
+  {
+   "id": "P-P",
+   "rule": "a call to a function nothing defines: enforced by e2e/script-tag-globals.cjs (typeof-guarded calls of undefined names, list e2e/script-tag-globals.pp-known.json); a fix loads the real caller, never a mock of the call"
+  },
+  {
+   "id": "P-Q",
+   "rule": "a fix test runs on a hand-made shape, never on the live reply: not a code scan; the standard is toolset/briefs/_STD-FIX-CADENCE.md step 4 (a fix test loads the real file on a stored live reply and never mocks the call under test); the reviewer checks it"
+  }
+ ]
+}

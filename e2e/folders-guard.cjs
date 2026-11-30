@@ -37,7 +37,7 @@ function check(world) {
   const precache = (world.sw.match(/const OFFICE_PRECACHE = \[([^\]]*)\]/) || [])[1] || '';
   for (const file of files) if (!precache.includes("'" + urlOf(file) + "'")) fails.push('cb-sw.js PRECACHE must list ' + urlOf(file));
   const build = (world.app.match(/const CB_BUILD =\s*'([^']+)'/) || [])[1], version = (world.sw.match(/CB_SW_VERSION = '([^']+)'/) || [])[1];
-  if (!/^\d{4}-\d\d-\d\d[a-z]?$/.test(build || '')) fails.push('CB_BUILD not found in app.html');
+  if (!/^\d{4}-\d\d-\d\d[a-z]{0,2}$/.test(build || '')) fails.push('CB_BUILD not found in app.html');
   if (!/^v\d+$/.test(version || '')) fails.push('CB_SW_VERSION not found in cb-sw.js');
   if (parts.length && build === snapshot.cbBuild) fails.push('the file was split but CB_BUILD is still ' + build + ': a browser would pair a cached base with the new parts');
   if (parts.length && version === snapshot.swVersion) fails.push('the file was split but CB_SW_VERSION is still ' + version + ': the offline cache keeps the old shell');

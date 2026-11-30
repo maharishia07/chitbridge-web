@@ -11,6 +11,7 @@
 'use strict';
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
+const books = require('./lib/books-api.cjs');
 const T = (id) => '[data-testid="' + id + '"]';
 const WIDE = { width: 1366, height: 768 }, NARROW = { width: 390, height: 844 };
 const MEMBER = 'a0000000-0000-4000-8000-000000000001', FIRM = 'b0000000-0000-4000-8000-000000000009', GRANT = 'c0000000-0000-4000-8000-000000000001';
@@ -24,6 +25,7 @@ W.run('books-door', async (w) => {
 
   await ctx.route(base + '/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: true })); /* CBMay: what this seat may do on the screen; {} greys every control */
     if (p === '/api/network-offers') { const ex = example('GET /api/network-offers'); ex.store = Object.assign({}, ex.store, { networks: [] }); ex.may_design = { ok: false, why: 'Only the owner designs a network.' }; return J(r, 200, ex); }
     if (p === '/api/network-design/stores') return J(r, 200, { stores: [] });
     if (p === '/api/books-grants/consent') return J(r, 200, { headline: 'Let your adviser read your books', can_read: ['your trial balance'], cannot: ['change or add anything'], costs: 'It will not see your costs and margins.', rights: 'You can end this at any time.' });

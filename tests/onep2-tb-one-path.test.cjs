@@ -26,7 +26,7 @@ async function open(seat, search, state) {
     api: async (name, o) => { calls.push([name, JSON.stringify((o && o.query) || null), seat ? 'X-Books-For' : '-']); return FIX; }
   };
   vm.createContext(ctx);
-  vm.runInContext(grab('bkCarriedDay') + grab('bkTbSeedDay') + grab('bkTbDay') + grab('bkTB') + '\n;globalThis.__go = bkTB;', ctx);
+  vm.runInContext(grab('bkShownAsAt') + grab('bkCarriedDay') + grab('bkTbSeedDay') + grab('bkTbDay') + grab('bkTB') + '\n;globalThis.__go = bkTB;', ctx);
   await ctx.__go(body);
   return { calls, html: body.innerHTML };
 }

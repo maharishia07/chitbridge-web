@@ -32,7 +32,7 @@ const FYNOW = (() => { const d = new Date(), y = d.getMonth() >= 3 ? d.getFullYe
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
   ['todo', 'To do', '[data-testid="todo-list"]'], ['overview', 'How we are doing', '[data-testid="ov"]'], ['daybook', 'Day book', '[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
-  ['tb', 'Trial balance', '[data-testid="tb-balanced"]'], ['pl', 'P&L', '[data-testid="pl-profit"]'],
+  ['tb', 'Trial balance', '[data-testid="tb-balanced"]'], ['pl', 'Profit and loss', '[data-testid="pl-profit"]'],
   ['bs', 'Balance sheet', '[data-testid="bs-balanced"]'], ['compare', 'Parallel run', '[data-testid="cmp"]'],   /* PR1 (e2e/walk-compare.cjs walks it) */
   ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'],
   /* A1 (Athi, 2026-10-03 · T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Waiting is not a menu item (a failed posting is a To do item) */
@@ -414,7 +414,7 @@ async function route(S, r) {
     await p.click('[data-testid="lg-acc-1500"]'); await p.waitForFunction(() => /Balance/.test((document.querySelector('[data-testid="lg-sum"]') || {}).textContent || ''), null, { timeout: 8000 });
     ok(await p.locator('[data-testid="lg-sum"]').count() === 1 && /^Balance ₹5,000\.00 Dr$/.test((await p.textContent('[data-testid="lg-sum"]')).trim()), 'opening = closing → ONE word "Balance ₹5,000.00 Dr", said once');
     await p.click('[data-testid="lg-acc-1400"]'); await p.waitForSelector('[data-testid="stmt-row-0"]');
-    ok(await p.locator('.lt-tree [data-testid="lg-acc-1400"] .am').evaluate((e) => !e.textContent.trim()), 'the open ledger shows no figure in the tree — the title row beside it already does');
+    ok(await p.locator('.lt-tree [data-testid="lg-acc-1400"] .am').evaluate((e) => !!e.textContent.trim()), 'FABLE-1130-11: the open ledger keeps its balance in the tree, like every other row');
     await p.screenshot({ path: path.join(SHOTS, 'ledgers-plain.png') });
 
     /* ── 2a · THE LEDGERS QUICK FIXES (2026-10-03): nothing repeated, Dr/Cr, nothing cut off ── */

@@ -1,0 +1,51 @@
+name: images
+
+# BUILD ONCE, DEPLOY MANY (platform1, 29 Nov 2026): the twin of chitbridge-api's images.yml. Every commit that lands on develop or a batch branch is built ONCE into the
+# web image and pushed to GHCR tagged by the full commit SHA; a SIT box pulls that exact artifact instead of building the site image on the VM. The image carries only
+# index.html + public/ (see .dockerignore); the api it calls is a runtime value (CB_API_BASE), so one image serves every box. Free: public-repo packages, the job's GITHUB_TOKEN only.
+# `images/**` is the proof lane: a branch named images/<anything> builds the images for its head (the api twin carries the same name).
+# images/** is for PROOF only (delete the branches after use); a box levels only from a FULL-SHA tag, never from the moving branch tag; SHA tags are never pruned (rollback), branch tags are mutable.
+# Packages are created PRIVATE on first push: Athi sets chitbridge-api, -migrate, -web to public once (Settings > Packages) so boxes need no token.
+on:
+  push:
+    branches: [develop, "batch/**", "images/**"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: images-${{ startsWith(github.ref, 'refs/heads/images/') && github.ref || github.sha }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/images/') }}
+
+jobs:
+  build:
+    name: web image by SHA
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Names (lower case) and the branch tag
+        id: n
+        run: |
+          echo "repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "br=$(echo "$GITHUB_REF_NAME" | tr '/' '-')" >> "$GITHUB_OUTPUT"
+      - name: Build and push web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.n.outputs.repo }}/chitbridge-web:${{ github.sha }}
+            ${{ steps.n.outputs.repo }}/chitbridge-web:${{ steps.n.outputs.br }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max

@@ -39,7 +39,15 @@ const periodRow = (fy, period, status) => ({ entity_id: 'ent-M', status: status 
 /** GET /api/books/periods */
 /* the api always names the year under review and lists the years (PERIOD, l17): a stand-in that has no case says the shop's current year and no years */
 const periods = (rows, o) => Object.assign({ under_review: { fy: '2026-27', from: '2026-04-01', to: '2027-03-31' }, years: [], periods: rows || [], return_name: 'GSTR-3B', months_to_lock: 0 }, o || {});
-module.exports = { ENGINES, health, csStatus, statement, dues, dueRow, periods, periodRow };
+/** GET /api/books/may?screen= — what a seat may do (CBMay, public/app/cb-may.js): { may: { "VERB /path": { ok, why, show } } }. The owner may everything; any other seat is refused every key in words (the owner-only screens read and write alike)
+ *  (`hidden` keys are not drawn at all). One builder for every harness whose page loads CBMay, so none answers {} (which CBMay reads as "could not check" and greys every control). */
+const MAY_KEYS = ['GET /assets', 'GET /depreciation/schedule', 'GET /recurring', 'POST /accruals', 'POST /accruals/:ref/reverse', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run',
+  'POST /gst/close', 'POST /gst/pay', 'POST /recurring', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'GET /api/books-grants/log', 'PATCH /api/books-grants/:id', 'POST /api/books-grants', 'POST /api/books-grants/:id/revoke'];
+const may = (o) => { const owner = !o || o.owner !== false, hidden = (o && o.hidden) || ['POST /gst/close'], out = {};
+  MAY_KEYS.forEach((k) => { out[k] = owner ? { ok: true, why: '', show: true } : { ok: false, why: 'Only the owner can do this', show: hidden.indexOf(k) < 0 }; });
+  return { may: out }; };
+
+module.exports = { ENGINES, may, health, csStatus, statement, dues, dueRow, periods, periodRow };
 
 /* ── the period-end answers ── */
 const DAY = TD.TODAY;
@@ -74,7 +82,7 @@ const refusal = (msg, code) => Object.assign({ error: msg, message: msg }, code 
 /** GET /api/books/daybook */
 /* 1132 (paged firm Day book): the api pages the read and sends total · page · limit · next · totals on the answer (the contract lists them) */
 /* the api sends no_narration · recorded_at · made_by on EVERY entry (the contract lists them) */
-const daybook = (entries, o) => { const es = (entries || []).map((e) => Object.assign({ no_narration: false, recorded_at: String(e.posting_date || e.date || DAY).slice(0, 10) + 'T05:00:00.000Z', made_by: null, posted_by: null, may_reverse: false, evidence: { doc: null, files: [], count: 0, flag: null }, why: null }, e, { lines: (e.lines || []).map((l) => Object.assign({ fx: null }, l)) })); return Object.assign({ currency: 'INR', country: 'IN', timezone: 'Asia/Kolkata', from: DAY, to: DAY, entries: es, count: es.length, total: es.length, page: 1, limit: 100, next: null, totals: { dr_minor: es.reduce((t, e) => t + e.lines.reduce((u, l) => u + (Number(l.dr_minor) || 0), 0), 0), cr_minor: es.reduce((t, e) => t + e.lines.reduce((u, l) => u + (Number(l.cr_minor) || 0), 0), 0) } }, o || {}); };
+const daybook = (entries, o) => { const es = (entries || []).map((e) => Object.assign({ no_narration: false, recorded_at: String(e.posting_date || e.date || DAY).slice(0, 10) + 'T05:00:00.000Z', made_by: null, posted_by: null, may_reverse: false, bank_line: null, evidence: { doc: null, files: [], count: 0, flag: null }, why: null }, e, { lines: (e.lines || []).map((l) => Object.assign({ fx: null, party_no: null }, l)) })); return Object.assign({ currency: 'INR', country: 'IN', timezone: 'Asia/Kolkata', from: DAY, to: DAY, entries: es, count: es.length, total: es.length, page: 1, limit: 100, next: null, totals: { dr_minor: es.reduce((t, e) => t + e.lines.reduce((u, l) => u + (Number(l.dr_minor) || 0), 0), 0), cr_minor: es.reduce((t, e) => t + e.lines.reduce((u, l) => u + (Number(l.cr_minor) || 0), 0), 0) } }, o || {}); };
 /** a day book entry with every key the API sends (a missing doc_date is the posting date, no reversal, a line with no party / counter / rate says so) */
 /* 17 Nov: the api now sends no_narration (a person wrote none) and recorded_at on EVERY day-book entry (routes/books.js daybook), and the shop's country on the answer */
 const entry = (e) => Object.assign({ evidence: { doc: null, files: [], count: 0, flag: null }, posted_by: null, made_by: null, may_reverse: false, why: null, no_narration: false, recorded_at: '2026-10-03T05:00:00.000Z', doc_date: e.posting_date, reverses_entry_id: null, reversed_by: null, reversed_by_id: null }, e, { source: source(e.source), lines: (e.lines || []).map((l) => Object.assign({ party_id: null, party_name: null, counter: null, rate: null, fx: null }, l)) });

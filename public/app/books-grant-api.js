@@ -28,7 +28,7 @@
   };
   /* the books reads an auditor opens. Plain paths on purpose: the endpoint registry already names each one (cap-books.js booksDaybook · booksPeriods, accounts-shell.js booksDues) and
      ep-aliases.cjs fails an endpoint with two names; this page reads them with a header the books page never sends. */
-  var READS = { readDaybook: '/api/books/daybook', readLedger: '/api/books/ledger/:account', readDues: '/api/books/dues', readPeriods: '/api/books/periods' };
+  var READS = { readMay: '/api/books/may' /* REQ-ACTION-GRANT: what this seat may do on the screen (CBMay; the accounts pages name it booksMay in their own EP) */, readDaybook: '/api/books/daybook', readLedger: '/api/books/ledger/:account', readDues: '/api/books/dues', readPeriods: '/api/books/periods', readChit: '/api/chits/:id' /* SEC-117: the source document of an entry */ };
   var HEADER = 'X-Books-For'; /* names the member whose books are read; the server checks it against a live grant */
   var ROLE_HEADER = 'X-Books-Role'; /* `adviser` picks the member's adviser grant; absent is the auditor's (read only) */
   var STATE = { live: 'Open', revoked: 'Ended', expired: 'Ran out', edge_off: 'Paused: not connected now' };
@@ -100,6 +100,7 @@
     return sentence ? words(sentence) : (failure && failure.message) || '';
   }
   function phrased(failure) {
+    if (failure && failure.status === 403 && typeof CBMay !== 'undefined') CBMay.refused(failure); /* the map and the server disagree: ask again */
     if (failure && REFUSALS[failure.code]) failure.message = refusalWords(failure);
     throw failure;
   }

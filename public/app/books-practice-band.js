@@ -35,7 +35,7 @@
     books_in: ['Books in', { stage: 'books_in' }], complete: ['Complete', { stage: 'complete' }], checked: ['Checked', { stage: 'checked' }], ready: ['Ready to file', { stage: 'ready' }], lodged: ["Filed (owner's word)", { stage: 'lodged' }],
     return_due_30: ['Due in 30 days', { bas: 'soon' }],
     return_overdue: ['Return overdue', { bas: 'overdue' }], /* YE-F-07: due day passed and not closed in the books */
-    changed: ['Clients with changes since I checked', { changed: 'yes' }], /* rank 10: the server's count of clients with entries posted since THIS person said checked; the tile only filters, never re-sorts */
+    changed: ['Clients changed since my last check', { changed: 'yes' }], /* rank 10: the server's count of clients with entries posted since THIS person said checked; the tile only filters, never re-sorts */
     queries_on_us: ['Queries on us', { queries: 'us' }], queries_over_14: ['Waiting over 14 days', { queries: 'over14' }], bank_unexplained: ['Bank not explained', { bank: 'unexplained' }], to_check: ['Clients with entries to check (quarter)', { checked: 'behind' }], months_unlocked: ['Clients with months to lock', { unlocked: 'yes' }],
     cash_low: ['Cash running low', { advice: 'cash_low' }], sales_down: ['Sales down', { advice: 'sales_down' }], loss: ['Making a loss', { advice: 'loss' }], late_debtors: ['Late debtors', { advice: 'late_debtors' }]
   };
@@ -59,7 +59,7 @@
     shown.tiles.forEach(function (t) { byKey[t.key] = t; });
     return spec.parts.filter(function (p) { var t = byKey[p[0]]; return TILE[p[0]] && t && typeof t.n === 'number' && t.n > 0; }).map(function (p) {
       var n = byKey[p[0]].n, word = practiceKit.translate(STAGE_WORDS[p[0]] ? stageWord(p[0]) : TILE[p[0]][0]);
-      return { kind: p[1], value: n, label: word + ': ' + n, key: p[0] };
+      return { kind: p[1], value: n, label: word + ': ' + n, short: word, key: p[0] }; /* NOPR9 R5#20: the bar's own words under it (the shared statusBar prints short beside the figure when the part is wide), so a red bar always says what red is */
     });
   }
   /* E17 (Athi 2 Nov: a code on every element): the practice pictures are on Home (HOM001), kind P = panel; CBDraw writes whichever codes it is passed (opts.codes). The same code on every part of a kind, as a tile row shares its code. */
@@ -72,7 +72,7 @@
   /** the words under a picture: "<total> [of <listed>] <unit>" when the picture has a unit, else its parts' figures side by side */
   function pictureCountText(spec, parts, total, listed) {
     if (!spec.unit) return parts.map(function (p) { return p.value; }).join(' · ');
-    return total + (listed > total ? ' ' + practiceKit.translate('of') + ' ' + listed : '') + ' ' + practiceKit.translate(spec.unit);
+    return total + (listed > total ? ' ' + practiceKit.translate('of') + ' ' + listed : '') + ' ' + practiceKit.translate(spec.unit === 'clients' && (listed > total ? listed : total) === 1 ? 'client' : spec.unit); /* NOPR9 R5#20: one client is '1 client', never '1 clients' */
   }
   function pictureHTML(shown) {
     var spec = PICTURES[shown.key];
@@ -83,7 +83,7 @@
     var statusBarSvg = root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
     var listed = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).length; /* W4-06: the strip counts the clients with books in; when the title says more, the strip says "75 of 76 clients" */
-    return '<div class="bp-pic" style="--pw:' + (narrow ? 99 : 176) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(pictureCountText(spec, parts, total, listed)) + '</span></div>';
+    return '<div class="bp-pic" style="--pw:' + (narrow ? 112 : 200) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(pictureCountText(spec, parts, total, listed)) + '</span></div>';
   }
   /* REP-66b (year on year, Athi 16 Nov): sales this year to date against the same dates last year, drawn by CBDraw.compare from the figures the server carried on each client's health
      (sales_ytd_minor, sales_prev_ytd_minor, sales_yoy_pct, the dates and sales_yoy_state). This page adds, subtracts and divides nothing: it picks the rows by state, orders them by the carried change and prints
