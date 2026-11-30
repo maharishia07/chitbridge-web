@@ -101,6 +101,7 @@ jobs:
           node tests/accfix-1121-modes.test.cjs
           node tests/ai-13-prompt-ask.test.cjs
           node tests/doc-5-seams-write.test.cjs
+          node tests/generated-guard.test.cjs
           node tests/doc-7-glossary-tap.test.cjs
           node tests/jan-7-method-models.test.cjs
           node tests/mnt-16-checklist-anchor.test.cjs
@@ -713,7 +714,17 @@ jobs:
       - name: docs/SEAMS.md has not drifted (node tools/seams.cjs --check --repo web; on a PR only the rows of the files it changes)
         env:
           SEAMS_PR_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.ref_name != 'main' && github.ref_name != 'develop' && 'origin/develop') || '' }}
-        run: node tools/seams.cjs --check --repo web
+        # TASK-17 (30 Nov): on a PR (CB_GENERATED=regen) a stale SEAMS.md is a WARNING: a feature PR never carries the file (generated-guard below), seams-regen is its one writer.
+        # main and batch/* stay strict.
+        run: |
+          node tools/seams.cjs --check --repo web && exit 0
+          if [ "$CB_GENERATED" = "regen" ]; then echo "::warning::docs/SEAMS.md is stale (regen mode: seams-regen rewrites it after the merge; do not commit it in a PR)"; exit 0; fi
+          exit 1
+      - name: a feature PR carries neither docs/SEAMS.md nor a CB_BUILD change (tools/generated-guard.cjs; seams-regen writes both once on develop)
+        if: ${{ env.CB_GENERATED == 'regen' && github.event_name == 'pull_request' }}
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1000 || true
+          node tools/generated-guard.cjs --base "origin/${{ github.base_ref }}"
 
   seams-regen:
     # develop only (push): docs/SEAMS.md is GENERATED and its user counts move whenever any PR merges. A pull request judges only the rows of the files it changes
