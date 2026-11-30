@@ -101,6 +101,7 @@ const CLOSE_AE = (period) => { const P = AE_PERIODS.find((x) => x.period === per
 async function stub(ctx, kind, S) {
   await ctx.route('**/api/**', (r) => {
     const u = new URL(r.request().url()), p = u.pathname, m = r.request().method(); S.calls.push(m + ' ' + p + u.search);
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: !S.actor })); /* CBMay: what this seat may do on the screen; {} greys every control */
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: S.name, currency_code: kind === 'AU' ? 'AUD' : kind === 'AE' ? 'AED' : 'INR' } });
     if (p === '/api/books/health') return J(r, 200, books.health({ currency: kind === 'AU' ? 'AUD' : kind === 'AE' ? 'AED' : 'INR', year: kind === 'AU' ? { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 } : kind === 'AE' ? { fiscal_year: '2026', from: '2026-01-01', start_month: 1 } : { fiscal_year: '2026-27', from: '2026-04-01', start_month: 4 },
       country: books.csStatus(kind, kind === 'AU' ? 'Australia' : kind === 'AE' ? 'United Arab Emirates' : 'India') }));   /* CX2: the ledger's year + the CS1 status, as routes/books.js /health sends them (one shape: year { fiscal_year, from, start_month }, INT5b) */
@@ -134,7 +135,7 @@ async function open(w, kind, name, tz, vp, hash, theme, role, deny) {
   if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem('cb_theme', t); } catch (_) {} }, theme);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: w.base }); } catch (_) {}
-  const S = { calls: [], name, deny: !!deny };
+  const S = { calls: [], name, deny: !!deny, actor: role === 'actor' };
   await stub(ctx, kind, S);
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, SESS(name, role));
   const page = await ctx.newPage();

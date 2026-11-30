@@ -15,6 +15,7 @@
 'use strict';
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
+const books = require('./lib/books-api.cjs');
 const T = (id) => '[data-testid="' + id + '"]';
 const WIDE = { width: 1366, height: 768 }, NARROW = { width: 390, height: 844 };
 const S1 = 'a0000000-0000-4000-8000-000000000001', S2 = 'a0000000-0000-4000-8000-000000000002', BRAND = 'b0000000-0000-4000-8000-000000000009';
@@ -99,6 +100,7 @@ W.run('books-adviser', async (w) => {
 
   await ctx.route(base + '/api/**', async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method(), h = q.headers();
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: asOwner(h) })); /* CBMay: what this seat may do on the screen; {} greys every control */
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Store One', currency_code: 'INR' } }); /* ONEP-2: the owner's page a statement door opens (accounts.html) asks for the shop's name */
     if (p.indexOf('/api/books-actions') === 0) { S.calls.push({ read: p, store: storeOf(h), h }); return actions(r, q, p, m, h); }
     if (p === '/api/network-offers') { const ex = example('GET /api/network-offers'); ex.store.networks = [Object.assign({}, ex.store.networks[0], { brand_id: BRAND, brand_name: 'Kumar and Co', membership: Object.assign({}, ex.store.networks[0].membership, { state: 'active' }), offers: [] })]; ex.may_design = { ok: false, why: 'Only the owner designs a network.' }; return J(r, 200, ex); }
