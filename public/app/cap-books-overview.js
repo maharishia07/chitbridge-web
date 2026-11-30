@@ -150,7 +150,6 @@ function ovChange(fig) {
 function ovCashWide(cash) {
   return !!(cash && cash.words && !(cash.series && cash.series.length));
 }
-/** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 /** PF-2: a period across the financial-year start says so beside income and profit (the sum of two years); partial = the books began inside it (the sales tile's own word) */
 function ovSplitNote(answer) {
   var split = answer.year_split;
@@ -161,6 +160,7 @@ function ovSplitNote(answer) {
 function ovNote() {
   return Array.prototype.filter.call(arguments, Boolean).join(' · ');
 }
+/** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
