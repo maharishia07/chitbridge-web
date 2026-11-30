@@ -71,7 +71,7 @@ function regCountryField(form) {
   const suggested = regFirstCountry();
   return (
     '<label class="fl" for="r_country">' + esc(tx('Country')) + '</label>' +
-    '<select id="r_country" data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" style="width:auto;max-width:100%;display:inline-block;padding:4px 8px" onchange="regCountryPicked(this.value)">' +
+    '<select data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" style="width:auto;max-width:100%;display:inline-block;padding:4px 8px" id="r_country" onchange="regCountryPicked(this.value)">' +
     (form.country ? '' : '<option value="" selected>' + esc(tx('Pick one')) + '</option>') +
     form.spin.countries
       .map(function (item) {
