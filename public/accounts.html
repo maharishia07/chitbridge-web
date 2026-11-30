@@ -535,11 +535,11 @@ $('content').addEventListener('click', (e) => {
 /* ═══ BILLS — the two system folders (GET /api/folders → B-2100 Received, B-1300 Issued) as two tabs ═════════════ */
 /* the step chip's colour by the step the SERVER names (bill.step); the words are the server's label — the page never decides a step */
 const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disputed: 'red', issued: '', closed: 'green' };
-/* REQ-UNPAID-BILLS: the amount of a bill row is what the BOOKS still owe on it (bill.owed_minor, the api's per-bill reader), "of <face>" beside it when part-paid; the date is the BILL's date (bill.bill_date), never the day the chit was filed.
+/* REQ-UNPAID-BILLS: the amount of a bill row is what the BOOKS still owe on it (bill.owed_minor, the api's per-bill reader), "of <face>" beside it when the api says part_paid (bill.part_paid, decided server-side); the date is the BILL's date (bill.bill_date), never the day the chit was filed.
    A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
 function accBillOwed(c) {
   const b = c.bill || {};
-  return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.of_minor != null && b.of_minor > b.owed_minor ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
+  return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.part_paid === true && b.of_minor != null ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
 }
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {

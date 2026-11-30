@@ -13,9 +13,11 @@ const ok = (name, cond, why) => { console.log((cond ? '   ok   ' : '   FAIL ') +
 const fn = (src.match(/function accBillOwed\(c\) \{[\s\S]*?\n\}/) || [''])[0];
 ok('accBillOwed exists in accounts.html', fn.length > 0);
 const accBillOwed = new Function('bkDec', 'bkCur', fn + '; return accBillOwed;')(() => 2, () => 'AUD');
-const p1 = accBillOwed({ chit_id: 'P1', value: 748, currency: 'AUD', bill: { owed_minor: 21800, of_minor: 74800, bill_date: '2026-07-08' } });
+const p1 = accBillOwed({ chit_id: 'P1', value: 748, currency: 'AUD', bill: { owed_minor: 21800, of_minor: 74800, part_paid: true, bill_date: '2026-07-08' } });
 ok('P1: amount 218.00 of 748.00 (the books, not the chit face value 748.00)', p1 && p1.owed === 218 && p1.of === 748, JSON.stringify(p1));
-const full = accBillOwed({ currency: 'AUD', bill: { owed_minor: 22000, of_minor: 22000 } });
+const full = accBillOwed({ currency: 'AUD', bill: { owed_minor: 22000, of_minor: 22000, part_paid: false } });
+const noFlag = accBillOwed({ currency: 'AUD', bill: { owed_minor: 21800, of_minor: 74800 } });
+ok('part-paid is the api flag: of > owed WITHOUT part_paid shows no "of" (the page compares nothing)', noFlag && noFlag.of === null && !/of_minor\s*[<>]|[<>]\s*b\.owed_minor/.test(fn), JSON.stringify(noFlag));
 ok('an unpaid bill shows its amount with no "of"', full && full.owed === 220 && full.of === null, JSON.stringify(full));
 ok('a row with no books fact keeps its own value (no books, "In your books")', accBillOwed({ value: 330, bill: { step: 'accepted' } }) === null && accBillOwed({ value: 5 }) === null);
 ok('the date cell reads bill.bill_date before the chit filing day', /\(c\.bill \|\| \{\}\)\.bill_date \|\| c\.created_at/.test(src));
