@@ -1,6 +1,6 @@
 /**
  * e2e/cash-overdraft.test.cjs - drift 8b (28 Nov 2026): the Cash view says the overdraft that is counted inside its cash, from the server's one reader (api books-cashflow.overdraftOf).
- * Hand case (api tests/one-figure-cash-overdraft.test.cjs): cash 1,000.00, bank -200.00: Cash view 800.00 net, overdraft_words names the 200.00 and that the Balance Sheet lists it as a liability.
+ * R8-19: the sentence is drawn by fcPaintTop, so fcHead carries only the chips. Hand case (api tests/one-figure-cash-overdraft.test.cjs): cash 1,000.00, bank -200.00: Cash view 800.00 net, overdraft_words names the 200.00 and that the Balance Sheet lists it as a liability.
  * The page adds nothing and works out nothing: no overdraft_words (none overdrawn, or an older api) = no chip.
  * Run: node e2e/cash-overdraft.test.cjs
  */
@@ -18,10 +18,10 @@ const ctx = { FC: { state: 'ready', r: { asOf: '2026-11-16', words: 'You stay ab
 vm.createContext(ctx);
 vm.runInContext(src.slice(start, end), ctx);
 const chipsOf = () => ctx.fcHead().chips.map((chip) => chip.tid + ':' + chip.text);
-ok('an overdrawn bank: the Cash view says so beside its words (the server sentence, unchanged)', chipsOf().join('|') === 'fc-words:You stay above zero.|fc-overdraft:' + WORDS, chipsOf().join('|'));
+ok('an overdrawn bank: the Cash view says so beside its words (the server sentence, unchanged)', chipsOf().join('|') === 'fc-overdraft:' + WORDS, chipsOf().join('|'));
 ctx.FC.r.overdraft_words = null;
-ok('no overdraft (null): no chip', chipsOf().join('|') === 'fc-words:You stay above zero.');
+ok('no overdraft (null): no chip', chipsOf().join('|') === '');
 delete ctx.FC.r.overdraft_words;
-ok('an older api without the key: no chip, no error', chipsOf().join('|') === 'fc-words:You stay above zero.');
+ok('an older api without the key: no chip, no error', chipsOf().join('|') === '');
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
