@@ -67,7 +67,7 @@ function page(country, currency) {
 
   /* P6 — the register panel paints, the session is kept by its one writer */
   const src = (f) => blank(fs.readFileSync(path.join(PUB, f), 'utf8'));
-  const rf = src('app/register-form.js');
+  const rf = src('app/register-form.js') + src('app/register-country.js'); /* the country step moved to its own module (filesize) */
   ok('P6 register-form: no regZoneFor / regSourceOf / own months / RTL list / .in address / dev copy; reads csuCountryName · monthNames · countries[].offer',
     !/regZoneFor|regSourceOf|'January','February'|\(ar\|ur\|fa\|he\)|@business\.in|check endpoint/.test(rf) && /csuCountryName\(/.test(rf) && /monthNames\('long'\)\[/.test(rf) && /pk\.offer/.test(rf) && /query:\s*\{\s*tz:\s*tz\s*\}/.test(rf) /* spaced since the mechanical pass */);
   ok('P6 settings.html registered() keeps the session through CBSignin.keepSession (with duty); signin-ui exports it WITHOUT replacing the engine\'s keep (the counter\'s)', /CBSignin\.keepSession\(\{\}, CBSignin\.sessionOf\(r\)\)/.test(src('settings.html')) && !/setItem\('cb_sess'/.test(src('settings.html')) && /E\.keepSession = keep;/.test(src('app/signin-ui.js')) && !/E\.keep = /.test(src('app/signin-ui.js')));

@@ -48,7 +48,7 @@ const WANT = [
   ["SCR052-B01","app/rail-advice.js","button","type=\"button\" class=\"ra-b pri' + (send.ok ? '' : ' off') + '\" da"],
   ["SCR052-B02","app/rail-advice.js","button","type=\"button\" class=\"ra-b\" data-ra-act=\"copy\" data-testid=\"adv-c"],
   ["SCR052-B03","app/rail-advice.js","button","type=\"button\" class=\"ra-b off\" aria-disabled=\"true\" data-testid="],
-  ["SCR053-S01","app/register-form.js","select","class=\"inp\" data-testid=\"reg-country\" style=\"width:auto;max-widt"],
+  ["SCR053-S01","app/register-country.js","select","class=\"inp\" data-testid=\"reg-country\" style=\"width:auto;max-widt"],
   ["SCR053-B01","app/register-form.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ${R.busy ? '"],
   ["SCR053-C01","app/register-form.js","a","onclick=\"regReset()\">${esc(tx('change'))}</a></div> ${regVertica"],
   ["SCR053-B02","app/register-form.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ${R.busy || "],

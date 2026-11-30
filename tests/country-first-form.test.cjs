@@ -7,12 +7,14 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert'), path =
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const ROOT = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(ROOT, 'public/app/register-form.js'), 'utf8');
+const STEP = fs.readFileSync(path.join(ROOT, 'public/app/register-country.js'), 'utf8'); /* the country step: its own module (filesize), loaded after the form */
 
 const sb = { console, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''), esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), escJs: (s) => String(s),
   window: {}, document: { getElementById: () => null, addEventListener() {} }, Intl, val: () => '', cblog() {}, calls: [] };
 sb.window = sb; sb.api = async (name, opt) => { sb.calls.push([name, opt]); return sb.reply; };
 const cx = vm.createContext(sb);
 vm.runInContext(SRC, cx);
+vm.runInContext(STEP, cx);
 const run = (code) => vm.runInContext(code, cx);
 const field = (spin, extra) => { run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "", country: "", ' + (extra || '') + ' }; REG.spin = ' + JSON.stringify(spin) + ';'); return run('regCountryField()'); };
 
@@ -26,9 +28,10 @@ ok(/reg-country-suggest/.test(html) && /Suggested: AU/.test(html), 'the installa
 const hiddenInst = field({ installation: { country: 'SG' }, allowed: null, countries: server.countries });
 ok(!/reg-country-suggest/.test(hiddenInst), 'a suggested country the server does not list is not suggested');
 ok(!/<option value="SG"/.test(hiddenInst) && !/<option value="NZ"/.test(hiddenInst), 'a hidden country (SG, NZ) is not an option');
-ok(/reg-country-loading/.test(run('REG.spin = null; REG.choicesErr = ""; regCountryField()')), 'before the list arrives the form says it is loading, with no select');
+ok(/reg-country-loading/.test(run('REG.spin = null; REG.choicesErr = ""; REG.loading = true; regCountryField()')), 'before the list arrives the form says it is loading, with no select');
 const failed = run('REG.spin = null; REG.choicesErr = "We could not load the countries."; regCountryField()');
-ok(/reg-country-err/.test(failed) && /Try again/.test(failed) && !/<select/.test(failed), 'a list that failed to load is a sentence and a retry, never an empty or guessed select (fail loud)');
+ok(/reg-country-err/.test(failed) && !/<select/.test(failed), 'a list that failed to load is a sentence, never an empty or guessed select (fail loud)');
+ok(/Reload this page to try again/.test(STEP) && !/onclick/.test(STEP) && !/CBRegulation/.test(STEP), 'the sentence says what to do, adds no control of its own, and the step never reads the packs');
 
 console.log('\n== required: nothing is registered without a country ==');
 run('REG = { step: "form", country: "", spin: ' + JSON.stringify(server) + ' }');
@@ -41,6 +44,7 @@ ok(/regCountryWhy\(\) \|\| regFormWhy\(/.test(SRC), 'doRegister checks the count
 ok(/body: \{ user_id: R\.name, display_name: R\.shop \|\| R\.name, email: R\.email, country: R\.country,/.test(SRC), 'POST register carries body.country');
 
 console.log('\n== the choices are fetched before the form asks, and only from the server ==');
+sb.calls.length = 0; /* only the load below counts: the first paint of a form with no list starts exactly ONE fetch */
 sb.reply = { constitutions: [{ key: 'base', is_default: true, ready: true }], installation: { country: 'AU' }, allowed_countries: null, countries: server.countries };
 run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "" }; renderRegister = function () {};');
 (async () => {
