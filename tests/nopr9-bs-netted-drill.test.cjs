@@ -16,6 +16,9 @@ const attr = /data-members="([^"]*)"/.exec(link);
 assert.ok(attr, 'a netted line carries its members');
 const btn = { getAttribute: (n) => (n === 'data-members' ? attr[1].replace(/&quot;/g, '"') : null) };
 assert.strictEqual(JSON.stringify(vm.runInContext('bkDrillMembers', ctx)(btn, '2200').map((m) => m.code)), '["2200","1700"]', 'both ledgers are read');
+/* FABLE-1130-13: the netted line carries NO single ledger's code (it nets 2200 and 2210); a plain line keeps its code */
+assert.ok(!/bk-code/.test(link) && /GST payable to the ATO/.test(link), 'a netted line names no one code: ' + link);
+assert.ok(/bk-code">1300 · /.test(vm.runInContext('bkDrillLink', ctx)('1300', 'Customers', 'bs', 'a', 'b', 'bs', 'Balance sheet')), 'a plain line keeps its code');
 assert.ok(!/data-members/.test(vm.runInContext('bkDrillLink', ctx)('1300', 'Customers', 'bs', 'a', 'b', 'bs', 'Balance sheet')), 'a plain line is one ledger');
 assert.strictEqual(JSON.stringify(vm.runInContext('bkDrillMembers', ctx)({ getAttribute: () => null }, '1300')), '[{"code":"1300"}]');
 const body = (code, closing, name) => vm.runInContext('bkDrillBody', ctx)(code, { currency: 'AUD', lines: [{ date: '2026-10-12', what: 'Sale', cr_minor: 2000 }], total: 1, closing_minor: closing }, 'a', 'b', 'bs', 'Balance sheet', { name });

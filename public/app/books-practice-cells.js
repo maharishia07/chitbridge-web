@@ -253,12 +253,12 @@
     var to = b.reconciled_to ? practiceKit.escapeHtml(practiceKit.translate('to')) + ' ' + practiceKit.escapeHtml(practiceKit.dayWords(b.reconciled_to)) : practiceKit.escapeHtml(practiceKit.translate(b.words || 'bank not to year end'));
     return b.state === 'unexplained' ? '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '">' + (whyWords(b, bankLeft(r)) ? practiceKit.escapeHtml(whyWords(b, bankLeft(r))) : practiceKit.escapeHtml(bankLeft(r)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained'))) + '</span><br><span class="sub">' + to + '</span>' : practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' <span class="sub">' + to + '</span>';
   }
-  /** rank 10: the quiet warning on a row, the server's own count (never added up here): 'N since I checked', or 'N since access began' before the first Mark as checked; a link to the changed entries (the Day book, newest first). Nothing shows when it is 0. */
+  /** rank 10: the quiet warning on a row, the server's own count (never added up here): 'N since my last check', or 'N not checked yet' before the first Mark as checked; a link to the changed entries (the Day book, newest first). Nothing shows when it is 0. */
   var CHANGED_LINK = 'HOM001-B05';
   function changedCell(r) {
     var c = r.changed, A = root.CBBooksActing;
     if (!c || !(c.n > 0)) return '';
-    var words = c.n + ' ' + practiceKit.translate(c.never ? 'since access began' : 'since I checked'), title = practiceKit.translate('Books changed since your last check') + (c.since ? ' · ' + practiceKit.dayWords(c.since) : '');
+    var words = c.n + ' ' + practiceKit.translate(c.never ? 'not checked yet' : 'since my last check'), title = practiceKit.translate('Books changed since your last check') + (c.since ? ' · ' + practiceKit.dayWords(c.since) : '');
     var href = A && A.clientAddress ? A.clientAddress({ id: r.entity_id }, '&view=daybook&since=mine') : '';
     return href ? '<a class="bp-link" href="' + practiceKit.escapeHtml(href) + '" title="' + practiceKit.escapeHtml(title) + '" data-cbsid="' + CHANGED_LINK + '" data-testid="practice-changed-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(words) + '</a>' : practiceKit.escapeHtml(words);
   }
