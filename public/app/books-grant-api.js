@@ -13,6 +13,7 @@
   'use strict';
   /* ⭐ the endpoint registry — the ONE declaration shape (accounts-shell.js) the round-trip scanner reads */
   var ENDPOINTS = {
+    booksMay: { m: 'GET', p: '/api/books/may' } /* REQ-ACTION-GRANT: what this seat may do on the screen (CBMay) */,
     grantsList: { m: 'GET', p: '/api/books-grants' } /* { given, received }: each row with its state (live · revoked · expired · edge_off) */,
     grantsConsent: { m: 'GET', p: '/api/books-grants/consent' } /* the plain words a member reads before it says yes */,
     grantsGive: { m: 'POST', p: '/api/books-grants' },

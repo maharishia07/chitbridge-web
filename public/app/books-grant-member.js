@@ -84,6 +84,21 @@
     panel.notice = [];
     panel.seeThem = false;
     if (panel.view === 'accept' || panel.view === 'asks') return Promise.resolve(); /* the queue and the requests read themselves, as the owner */
+    return mayRead().then(function () {
+      var cant = CBMay.of('POST /api/books-grants');
+      if (!cant.ok) { /* REQ-ACTION-GRANT (C-12): a seat that may not give access is told so; the owner's list is not read for it, so the empty-list sentence is never said for a seat that cannot see them */
+        panel.why = cant.why; panel.given = []; panel.parents = []; panel.looks = []; panel.view = 'given';
+        return null;
+      }
+      return readList();
+    });
+  }
+  /** what this seat may do on this screen, from the server (CBMay): read once, kept for the session */
+  function mayRead() {
+    return CBMay.load('access', function () { return api('booksMay', { query: { screen: 'access' } }); });
+  }
+  /** the list or the log of the owner, whichever view is on */
+  function readList() {
     var read = panel.view === 'looks' ? api('grantsLog', { query: { limit: 100 } }) : api('grantsList');
     return read.then(
       function (answer) {
@@ -114,10 +129,11 @@
   function segButtons() {
     return [
       ['given', words('Access I gave'), 'NET004-B01'],
-      ['looks', words('Who looked'), 'NET004-B02'],
+      CBMay.of('GET /api/books-grants/log').show ? ['looks', words('Who looked'), 'NET004-B02'] : null,
       ['accept', words('Work to approve'), 'NET004-B10'],
       ['asks', words('Requests'), 'NET004-B19']
     ]
+      .filter(Boolean)
       .map(function (item) {
         return (
           '<button data-cbsid="' + item[2] + '" type="button" id="bg_seg_' + item[0] + '" class="act' + (panel.view === item[0] ? '' : ' quiet') + '" data-view="' + item[0] +
@@ -130,8 +146,8 @@
   function paint() {
     panel.host.innerHTML =
       backButton() + '<div class="nw-acts" data-testid="bg-head"><div class="bg-seg" role="group" aria-label="' + esc(words('Who can see my books')) + '">' + segButtons() + '</div>' +
-      '<button data-cbsid="NET004-B03" type="button" class="act quiet" id="bg_give" data-testid="bg-give">' + esc(words('Give access')) + '</button>' +
-      '<button data-cbsid="NET004-B18" type="button" class="act quiet" id="bg_invite" data-testid="bg-invite">' + esc(words('Invite a firm')) + '</button></div>' +
+      CBMay.button('POST /api/books-grants', '<button data-cbsid="NET004-B03" type="button" class="act quiet" id="bg_give" data-testid="bg-give">' + esc(words('Give access')) + '</button>', false) +
+      CBMay.button('POST /api/books-grants', '<button data-cbsid="NET004-B18" type="button" class="act quiet" id="bg_invite" data-testid="bg-invite">' + esc(words('Invite a firm')) + '</button>', false) + '</div>' +
       (panel.view === 'given' ? root.CBBooksGrantFirms.html(firmsCtx()) : '') +
       '<div class="sub" data-testid="bg-note">' + esc(words('You choose who, in which role, and until when. Every look and every step is recorded.')) + '</div>' +
       noticeHtml() +
@@ -145,9 +161,9 @@
     });
     if ($('bg_back')) $('bg_back').onclick = panel.o.onBack;
     greyGive();
-    if (panel.why) $('bg_invite').setAttribute('disabled', '');
-    $('bg_give').onclick = openGive;
-    $('bg_invite').onclick = function () { root.CBBooksGrantFirms.invite(firmsCtx()); };
+    if (panel.why && $('bg_invite')) $('bg_invite').setAttribute('disabled', '');
+    if ($('bg_give')) $('bg_give').onclick = openGive;
+    if ($('bg_invite')) $('bg_invite').onclick = function () { root.CBBooksGrantFirms.invite(firmsCtx()); };
     Array.prototype.forEach.call(panel.host.querySelectorAll('[data-firm]'), function (button) { button.onclick = function () { root.CBBooksGrantFirms.answer(firmsCtx(), button); }; });
     if ($('bg_seethem')) $('bg_seethem').onclick = function () { panel.view = 'posted'; panel.seeThem = false; reload(); };
     ({ looks: paintLooks, given: paintGiven, accept: paintAccept, posted: paintPosted, asks: paintAsks })[panel.view]($('bg_list'));
@@ -175,8 +191,8 @@
   }
   /** Give access is always shown; when the server refused the list (not the owner) it is greyed WITH that sentence */
   function greyGive() {
-    if (!panel.why) return;
     var button = $('bg_give');
+    if (!panel.why || !button) return;
     button.setAttribute('disabled', '');
     button.setAttribute('aria-disabled', 'true');
     button.title = panel.why;
@@ -208,8 +224,8 @@
         col('state', words('State'), 1, 170, function (g) { return root.CBBooksGrantApi.stateWords(g.state); })
       ],
       actions: [
-        { id: 'change', tid: 'bg-change', label: words('Change date'), when: isOpen, run: function (g) { pickOpen(g, 'Change date', openChange); } },
-        { id: 'end', tid: 'bg-end', label: words('End access'), when: isOpen, run: function (g) { pickOpen(g, 'End access', askEnd); } }
+        { id: 'change', tid: 'bg-change', label: words('Change date'), when: function (g) { return isOpen(g) && CBMay.of('PATCH /api/books-grants/:id').ok; }, run: function (g) { pickOpen(g, 'Change date', openChange); } },
+        { id: 'end', tid: 'bg-end', label: words('End access'), when: function (g) { return isOpen(g) && CBMay.of('POST /api/books-grants/:id/revoke').ok; }, run: function (g) { pickOpen(g, 'End access', askEnd); } }
       ],
       next: function (g) { return root.CBBooksGrantEdit.detail(g, { who: nameOf(g.grantee_entity), role: g.presets.length > 1 ? g.presets.map(function (p) { return words(ROLE_NAME[p]); }).join(' + ') : words(ROLE[g.preset] || ROLE.auditor), until: dayWords(g.expires_at), posting: g.preset === 'adviser' ? words(POSTING[g.posting] || 'Not chosen: you approve') : '' }); },
       search: function (g) {
