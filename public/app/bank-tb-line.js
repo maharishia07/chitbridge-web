@@ -26,6 +26,7 @@
   /** bankfix2: the api's ONE status (why): the books moved after the sign-off is said as booked since it, an untied earlier month as such, never "nothing unexplained"; null for the older reasons */
   function whyWords(line, options, currency) {
     if (line.state !== 'unexplained') return null;
+    if (line.why === 'contradicted') return laterWords(options.txf, line.later_statement);
     if (line.why === 'books_moved') return options.txf('books now {b}, {a} booked since the sign-off', { b: options.money(line.books_now_minor, currency), a: options.money(line.moved_minor, currency) });
     return line.why === 'earlier_untied' ? options.txf('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }) : null;
   }
@@ -40,10 +41,13 @@
   /** bankfix2: an earlier sign-off day under a later trial balance: the statement and the BOOKS AS AT THE SIGNED DAY (never a later day's balance), what was booked since, or the earlier month still untied; never "no difference" */
   function earlierMovedWords(line, options, currency) {
     var fill = options.txf, day = options.day(signedDayOf(line));
+    if (line.why === 'contradicted') return fill('Signed off to {d}', { d: day }) + ' · ' + laterWords(fill, line.later_statement);
     var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
     return head + (line.moved_minor ? ', ' + fill('{a} booked since the sign-off', { a: options.money(line.moved_minor, currency) }) : ' · ' + fill('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }));
   }
   /** the ONE sentence for an account the books cannot be compared with (another currency); the Bank home status reads it here too */
+  /** FABLE-1130C-01: a sign-off a later kept statement was worked after: the later file is named and NO figure is said (the server has the entries, not that file's difference; its own page has the open items). The api's one status says when (why contradicted). */
+  function laterWords(txf, later) { return txf('A later statement ({file}) was worked after this sign-off. Open it, then sign off again.', { file: later && later.name ? later.name : '' }); }
   function notComparableWords(translate) { return translate('The books could not be compared with the statement (another currency)'); }
   /** bank4 (FABLE-1130-3 / bankgrid1 P3): the status WORD of one sign-off row of GET /bank/log (statements[]), from the api's ONE status (status/why/apart_now_minor), never the as-signed difference alone: "Tied" only for status reconciled; a row from an older api (no status) says what it carried. Returns { tied, words } */
   var ROW_WHY_WORDS = { books_moved: 'Books changed since the sign-off: {a} apart from the statement', earlier_untied: 'An earlier month is signed with {a} unexplained', unexplained: '{a} unexplained' };
@@ -52,6 +56,11 @@
     if (row.status === undefined || row.status === null) return row.tied ? { tied: true, words: options.tx('Tied') } : { tied: false, words: options.tx('Difference') + ' ' + options.money(minor, row.currency) };
     if (row.status === 'reconciled') return { tied: true, words: options.tx('Tied') };
     if (row.status === 'not_comparable') return { tied: false, words: notComparableWords(options.tx) };
+    return unexplainedRow(row, options, apart);
+  }
+  /** FABLE-1130C-01: an untied row says why in words; a contradicted one names the later file and carries NO figure */
+  function unexplainedRow(row, options, apart) {
+    if (row.why === 'contradicted') return { tied: false, words: laterWords(options.txf, row.later_statement) };
     return { tied: false, words: options.txf(ROW_WHY_WORDS[row.why] || ROW_WHY_WORDS.unexplained, { a: options.money(apart, row.currency) }) };
   }
   /** the lines that are not the plain "signed off to" sentence: another currency, an earlier sign-off day (the books as at that day when they moved, else the old words); null for the plain ones */
@@ -94,5 +103,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords };
 })(typeof window !== 'undefined' ? window : globalThis);
