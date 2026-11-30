@@ -155,6 +155,8 @@ if (require.main === module) {
     if (verdict.length !== 1 || verdict[0].shape !== 'verdict') bad.push('planted verdict not caught');
     const cmp = scan("if (r.of_minor > r.owed_minor) { warn(); }\nvar a = row.balance_minor != null;\nvar b = x.fee_minor === undefined;\nvar c = typeof y.open_minor !== 'number';\nvar d = owed < paid;\nvar e = row.owed_minor >= 0; /* sum-ok: a draft */\nvar f = row.total_minor === '';\nvar g = (a, b) => a;\nvar h = items.length > 3;");
     if (cmp.length !== 2 || cmp.some((h) => h.shape !== 'compare')) bad.push('planted comparisons caught ' + cmp.length + ' (' + cmp.map((h) => h.text).join(' | ') + '), wanted 2 (of_minor > owed_minor, owed < paid)');
+    /* a presence check exempts its own token only, never the line: lcunpaid 30 Nov, web #939 `b.of_minor != null && b.of_minor > b.owed_minor` */
+    ['x != null && a_minor > b_minor', 'of: b.of_minor != null && b.of_minor > b.owed_minor ? 1 : null', 'if (r.owed_minor !== undefined && Number(r.paid_minor) >= Number(r.owed_minor)) {}', 'ok = y != null && owed < paid'].forEach((t) => { if (scan(t).length !== 1) bad.push('a comparison next to a presence check was missed: ' + t); });
     if (scan('var ok = Number(r.total_dr_minor) === Number(r.total_cr_minor);').length !== 1) bad.push('a money === money verdict was not caught');
     const held = scan("rows.forEach(function (item) {\n  var b = Number(item.balance_minor || 0);\n  if (b > 0) get += b;\n});");
     if (held.length !== 1) bad.push('a sum through a local was caught ' + held.length + ' time(s), wanted 1');
