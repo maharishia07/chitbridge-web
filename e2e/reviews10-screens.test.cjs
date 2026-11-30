@@ -49,7 +49,7 @@ t('the thread count says waiting unless All is shown', has('app/cap-messages.js'
 }
 
 // GF-12 M4 / M5: network plan
-t('a place-only or order-only revert never falls through to Private', has('app/cap-network.js', 'if (!pl.from && !raw.from) return _netRevertPlaceOnly(n, raw);'), 'no guard');
+t('a place-only or order-only revert never falls through to Private', has('app/cap-network.js', 'if (!plan.from && !rawNode.from) return _netRevertPlaceOnly(node, rawNode);'), 'no guard');
 t('the plan signature carries purpose, pos and place', has('app/cap-network.js', "item.purpose || '', item.pos === undefined ? null : item.pos, item.place || null]"), 'sig');
 
 // EL-13 M8 / M9 / M4: register + readiness

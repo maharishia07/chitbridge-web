@@ -15,7 +15,7 @@ function bkstAddHtml() {
     '<div class="bks-add" data-testid="bank-stmts-add">' +
     peField('bks_acct', 'Bank account', peSel('bks_acct', banks.map((item) => [item.code, item.name]), BKST.pickAcct, ' onchange="BKST.pickAcct=this.value"')) +
     peField('bks_label', 'Label, such as ..1234', '<input data-cbsid="BKS014-I12" class="inp" id="bks_label" data-testid="bank-stmts-label" maxlength="40" autocomplete="off" value="' + bkstE(bkstLabelOf(BKST.pickAcct)) + '">') +
-    peField('bks_file', 'Statement file (CSV, JSON, OFX, QIF)', '<input data-cbsid="BKS014-I13" class="inp" type="file" id="bks_file" data-testid="bank-stmts-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json">') +
+    peField('bks_file', CBBankWords.say('fileLabel'), '<input data-cbsid="BKS014-I13" class="inp" type="file" id="bks_file" data-testid="bank-stmts-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json">') +
     peBtn('bank-stmts-add-go', 'Add statement', 'bankStmtAdd()') +
     '</div>'
   );
@@ -49,11 +49,11 @@ async function bkstFileText(file) {
 /** the checks before a statement is kept: the reader's parse, the period and currency it names, the file's fingerprint → { ok: true, period, currency, hash } or { ok: false, why } */
 async function bkstChecked(text, code) {
   const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BKB.preset || undefined, country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
-  if (!parsed || !parsed.ok) return { ok: false, why: (parsed && parsed.why) || tx('That file could not be read as a bank statement.') };
+  if (!parsed || !parsed.ok) return { ok: false, why: (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement') };
   const period = bkstPeriod(parsed);
   if (!period) return { ok: false, why: tx('We could not tell which dates this statement covers, so it cannot be kept. Check it is a bank statement.') };
   const currency = bkstCurrency(parsed, code);
-  if (!currency) return { ok: false, why: tx('Which currency is this statement in? Nothing is assumed.') };
+  if (!currency) return { ok: false, why: CBBankWords.say('whichCurrency') };
   const hash = await bkbHash(text);
   if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, why: tx('This page cannot fingerprint the file here. Open ChitBridge over its secure address to keep statements.') };
   return { ok: true, period, currency, hash };
@@ -96,7 +96,7 @@ async function bankStmtAdd() {
   const refusal = bkstAddRefusal(code, file);
   if (refusal) return peBad(out, refusal);
   const text = await bkstFileText(file);
-  if (text === null) return peBad(out, tx('That file could not be read.'));
+  if (text === null) return peBad(out, CBBankWords.say('unreadable'));
   const checked = await bkstChecked(text, code);
   if (!checked.ok) return peBad(out, checked.why);
   return bkstKeep(out, code, file, text, checked);

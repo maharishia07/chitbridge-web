@@ -7,7 +7,8 @@ const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-ba
 const pick = (name) => { const at = text.indexOf('function ' + name + '('); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
 const ctx = { tx: (s) => s, bkbE: (s) => String(s), bkbFig: (m) => (m / 100).toFixed(2) };
 vm.createContext(ctx);
-vm.runInContext(pick('bkbBrsRows') + ';this.rows=bkbBrsRows;', ctx);
+const words = text.slice(text.indexOf('const BKB_ISSUED'), text.indexOf('const BKB_BRS_ITEMS')); /* R7-11: bkbBrsRows names the timing items through bkbBrsWord */
+vm.runInContext(words + pick('bkbBrsRows') + ';this.rows=bkbBrsRows;', ctx);
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };
 ok('the engine\'s Difference row is drawn as Unexplained; the other rows keep their words', () => {

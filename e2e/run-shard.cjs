@@ -33,7 +33,8 @@ const REPEAT = {
 };
 const REP_N = process.argv[2] === '--repeat' ? Number(process.argv[3]) : 0;
 if (process.argv[2] === '--repeat' && !(REP_N >= 1)) { console.error('usage: run-shard.cjs --repeat <n>'); process.exit(2); }
-const shard = REP_N ? 1 : Number(process.argv[2] || 1), of = REP_N ? 1 : Number(process.argv[3] || 1);
+const planOnly = process.argv[2] === '--plan';
+const shard = REP_N || planOnly ? 1 : Number(process.argv[2] || 1), of = REP_N ? 1 : Number(process.argv[3] || (planOnly ? 6 : 1));
 if (!(shard >= 1 && shard <= of)) { console.error('usage: run-shard.cjs <shard> <of>'); process.exit(2); }
 /* ⭐ KNOWN RED (2026-10-12, first cloud run): each file here RUNS and is PRINTED, but does not fail the shard — with its reason.
  * SKIP = cannot run on a runner at all. A KNOWN file that passes says so: take it off the list. Fixing them = round W1
@@ -73,7 +74,22 @@ function failLines(out) {
   const pad = (ls) => ls.map((l) => '       ' + l).join('\n');
   return (red.length ? '       -- failing lines (' + red.length + ') --\n' + pad(red) + '\n       -- last lines --\n' : '') + pad(tail);
 }
-const mine = REP_N ? Object.keys(REPEAT).filter((f) => files.includes(f)) : files.filter((_, i) => i % of === shard - 1);
+/* CISPEED (29 Nov): shards are balanced by SECONDS, not by position (round-robin left shard 2 at 18 min and shard 3 at 6). e2e/walk-timings.json holds the seconds
+   per file; heaviest first, each file to the lightest shard so far; a file with no timing counts as the median; a SKIP file counts 0. Every shard computes the same split. */
+const TIMINGS = (() => { try { return JSON.parse(fs.readFileSync(path.join(E2E, 'walk-timings.json'), 'utf8')).files || {}; } catch (_) { return {}; /* no timings file: every file weighs the same */ } })();
+const MEDIAN = (() => { const seconds = Object.values(TIMINGS).sort((a, b) => a - b); return seconds.length ? seconds[seconds.length >> 1] : 1; })();
+const weightOf = (f) => (SKIP[f] ? 0 : (TIMINGS[f] === undefined ? MEDIAN : TIMINGS[f]));
+/** WALKS_ONLY (a comma list, set by e2e/walks-select.cjs on a PR) narrows the list; unset = every file */
+const only = process.env.WALKS_ONLY ? new Set(process.env.WALKS_ONLY.split(',').filter(Boolean)) : null;
+/** the files of one shard: the balanced split of the (selected) list */
+function shardOf(list, which, total) {
+  const load = new Array(total).fill(0), owned = Array.from({ length: total }, () => []);
+  const heavyFirst = list.slice().sort((a, b) => weightOf(b) - weightOf(a) || (a < b ? -1 : 1));
+  for (const f of heavyFirst) { const at = load.indexOf(Math.min(...load)); owned[at].push(f); load[at] += weightOf(f); }
+  return owned[which - 1].sort();
+}
+if (process.argv[2] === '--plan') { for (let k = 1; k <= of; k++) { const own = shardOf(only ? files.filter((f) => only.has(f)) : files, k, of); console.log('shard ' + k + ': ' + own.length + ' files, ~' + Math.round(own.reduce((sum, f) => sum + weightOf(f), 0)) + ' s'); } process.exit(0); }
+const mine = REP_N ? Object.keys(REPEAT).filter((f) => files.includes(f)) : shardOf(only ? files.filter((f) => only.has(f)) : files, shard, of);
 console.log(REP_N ? ('repeat ×' + REP_N + ' · ' + mine.join(' · '))
   : ('shard ' + shard + '/' + of + ' · ' + mine.length + ' of ' + files.length + ' files'));
 let failed = 0, known = 0;

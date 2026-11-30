@@ -1,5 +1,5 @@
 /* app/cap-crm-record-log.js — the LOG SHEET on a party's record: a call, a visit, a WhatsApp or a note, with the follow-up it may leave. Split out of cap-crm-record.js (file-size ratchet, batch 1129; capability split), code moved verbatim.
- * OWNS      the log sheet: LOG (its draft) · crmLogOpen · crmLogSave
+ * OWNS      the log sheet: LOG (its draft) · crmLogOpen · crmLogSave · crmHalvesLine (net-gross #4, the "They owe you · You owe them · Net" line under a both-sides party)
  * CALLED BY cap-crm-record.js (crmRecordClick opens it from the record's Log button and reads LOG for the kind, direction and follow-up toggles); loaded by crm.html before it
  * FLOW      crmLogOpen(p) → the sheet → the person fills it → crmLogSave → api (a timeline entry, optionally a follow-up) → the record repaints
  * CARD      11-crm-and-marketing/crm-record
@@ -125,4 +125,15 @@ async function crmLogSave() {
     msg.textContent = e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.");
   }
   LOG.busy = false;
+}
+/** net-gross #4 (Xero contact · MYOB card): a party on BOTH lists says each half beside the net: "They owe you A · You owe them B" (the server's dues.sides, signed: customer + , supplier −); the net is the figure the cell above leads with.
+ *  '' for any other party, or when the server sent no halves (an older server, or a reader who may not see supplier money). */
+function crmHalvesLine(p) {
+  var sides = p && p.dues && p.dues.sides;
+  if (!sides || !sides.customer || !sides.supplier || sides.customer.balance_minor == null || sides.supplier.balance_minor == null) return '';
+  return (
+    ' <span class="sub" data-testid="party-due-halves-' + esc(p.party_id) + '">' +
+    esc(tx('They owe you') + ' ' + bkMoney(sides.customer.balance_minor, CRM.currency) + ' · ' + tx('You owe them') + ' ' + bkMoney(Math.abs(sides.supplier.balance_minor), CRM.currency) + ' · ' + tx('Net') + ' ' + bkMoney(Math.abs(Number(p.balance_minor || 0)), CRM.currency) + ' ' + tx(Number(p.balance_minor || 0) >= 0 ? "you'll get" : "you'll give")) +
+    '</span>'
+  );
 }

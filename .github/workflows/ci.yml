@@ -14,10 +14,25 @@ name: web-ci
 #   check:till      needs Playwright (a browser) — an install this job deliberately does not do
 
 on:
+  # CISPEED (29 Nov): a PR branch ran the whole CI TWICE per push (push on '**' plus pull_request) and filled the runner queue.
+  # Now: pull_request for a PR branch; push only for the branches that land (develop, batch/*, main).
   push:
-    branches: ['**']
+    branches: [main, develop, 'batch/**']
   pull_request:
     branches: ['**']
+
+# CB_GENERATED (CIFIX 29 Nov; same name and meaning as the api's ci.yml): strict = main and batch/*, where every "committed = generated" check (MODULES.md, the CB_BUILD stamp) is red;
+# regen = every other branch (a PR, develop): a stale generated file or CB_BUILD is a WARNING, because job seams-regen rewrites them on develop after each merge.
+# Unset (a laptop) means strict. Product checks do not read it.
+env:
+  CB_GENERATED: ${{ ((github.head_ref || github.ref_name) == 'main' || startsWith(github.head_ref || github.ref_name, 'batch/')) && 'strict' || 'regen' }}
+
+# One run per branch: a new push cancels the older run of the same branch (Athi 29 Nov: the queue was full of superseded runs).
+# develop and main are never cancelled.
+concurrency:
+  # develop/main: a unique group per run, so queued runs there are never replaced either (a shared group keeps only the newest pending run)
+  group: ci-${{ github.workflow }}-${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -25,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0     # READ-GUARD: the readability guard diffs against origin/main (merge-base) — it needs the history
+          fetch-depth: 0     # READ-GUARD: the readability guard diffs against origin/develop (merge-base) — it needs the history
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -71,8 +86,12 @@ jobs:
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
+      - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
+        run: node tests/r6-quarter-signoff.test.cjs
       - name: Misfix 1121 (F-54 menu fits 1366x768, F-67 P&L head to today)
         run: node tests/misfix-1121-web.test.cjs
+      - name: FIT390 phone fold rules (AU R8-09, R8-17)
+        run: node e2e/fit390-css.test.cjs
       - name: Proofs 2026-11-14 (AI-13 promptAsk · DOC-5/68 seams and MODULES · DOC-7 glossary tap · JAN-7 method models · MNT-16 checklist anchor · PM-8 verdict+incident build · PM-53 edition chip)
         run: |
           node tests/accfix-1121-staffledger.test.cjs
@@ -82,6 +101,7 @@ jobs:
           node tests/accfix-1121-modes.test.cjs
           node tests/ai-13-prompt-ask.test.cjs
           node tests/doc-5-seams-write.test.cjs
+          node tests/generated-guard.test.cjs
           node tests/doc-7-glossary-tap.test.cjs
           node tests/jan-7-method-models.test.cjs
           node tests/mnt-16-checklist-anchor.test.cjs
@@ -131,6 +151,7 @@ jobs:
           node tests/bank-add-one-mark-request.test.cjs
           node tests/acct-c-f04-bank-difference.test.cjs
           node tests/ye-f15-card-stage.test.cjs
+          node tests/r6ux-phone-card-bank.test.cjs
           node tests/ye-f13-one-name.test.cjs
           node tests/ye-f12-opening-years-words.test.cjs
           node tests/onep1-return-one-path.test.cjs
@@ -148,12 +169,15 @@ jobs:
           node e2e/bank-cost-blind.test.cjs
           node e2e/bank-engine199.test.cjs
           node e2e/bank-lock.test.cjs
+          node e2e/bankr7-asat.test.cjs
           node e2e/outside-state.test.cjs
           node e2e/network-browse-failed.test.cjs
           node e2e/cap-network-theme.test.cjs
           node e2e/lab-pages-static.test.cjs
           node e2e/ctr-212-recheck-setup.cjs
           node e2e/dues-ageing-one-answer.test.cjs
+          node e2e/return-box-more-sum.test.cjs
+          node e2e/crm-both-sides-halves.test.cjs
           node e2e/reviews5-csv-overnote.test.cjs
           node e2e/reviews6-books-money.test.cjs
           node e2e/reviews7-finance-fx-folders.test.cjs
@@ -204,6 +228,7 @@ jobs:
           node e2e/attach-gate.cjs
           node e2e/attempt-key.test.cjs
           node e2e/barcode-check.cjs
+          node tests/traceable-rows-web.test.cjs
           node e2e/bill-row.cjs
           node e2e/capability-bare-page.cjs
           node e2e/cart-api.cjs
@@ -213,6 +238,8 @@ jobs:
           node e2e/messages-threads.test.cjs
           node e2e/tb-change.test.cjs
           node tests/bell-line.test.cjs
+          node tests/twin-ref-guard.test.cjs
+          node tests/patterns-guard.test.cjs
           node e2e/currency-distinct.cjs
           node e2e/defs-batch.test.cjs
           node e2e/developer-words.cjs
@@ -343,6 +370,7 @@ jobs:
           node e2e/combo-lab-direct.test.cjs
           node e2e/detail-chip-errwords.test.cjs
           node e2e/fail-words.test.cjs
+          node e2e/cb-quiet-loaded.test.cjs
           node e2e/pack-parity.test.cjs
           node e2e/cart-keys-words.test.cjs
           node e2e/match-money.test.cjs
@@ -361,6 +389,7 @@ jobs:
           node e2e/ui-codes-listctl-dispute.test.cjs
           node e2e/ui-codes-offer-lab.test.cjs
           node e2e/ui-codes-finance.test.cjs
+          node e2e/pay-no-bucket-logic.test.cjs
           node e2e/ui-codes-accounts.test.cjs
           node e2e/ui-codes-w2-fin.test.cjs
           node e2e/ui-codes-crm.test.cjs
@@ -419,8 +448,14 @@ jobs:
           node e2e/bank-ui-answers.test.cjs
           node e2e/web02-fixes.test.cjs
           node e2e/web02b-fixes.test.cjs
+          node e2e/bank-chips-add-up.test.cjs
+          node e2e/bank-brs-words.test.cjs
+          node e2e/daybook-words-r712.test.cjs
+          node e2e/bank-hash-route.test.cjs
+          node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
           node e2e/bank-seat-may.test.cjs
+          node e2e/action-grant.test.cjs
           node e2e/be-1129.test.cjs
           node e2e/ui-codes-refpages.test.cjs
           node e2e/ui-codes-w2-lib.test.cjs
@@ -509,6 +544,8 @@ jobs:
           node tests/wx-bills-cols.test.cjs
           node tests/acc342-todo-no-action.test.cjs
           node tests/shop-bookkeeper.test.cjs
+          node tests/p2-seat-rule.test.cjs
+          node tests/p2-pl-foot.test.cjs
           node tests/wx-chit-door.test.cjs
           node tests/wx-pay-name.test.cjs
           node tests/till-pay-qr-link.test.cjs
@@ -518,6 +555,7 @@ jobs:
           node tests/fin-collect-sides.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
       - name: UI identity ratchet (every popup and control has its code and a register row; UX-199)
+        if: ${{ !cancelled() }} # webkeeper 30 Nov: a ratchet step still runs after an earlier red one, so a red job shows ALL its reds at once
         run: node e2e/ui-identity-ratchet.cjs
       - name: Every capability's CMDB record link resolves (shape-only without the API repo beside it)
         run: node e2e/cmdb-records.cjs
@@ -532,9 +570,14 @@ jobs:
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
+        if: ${{ !cancelled() }}
         run: node e2e/docs-guard.cjs
       - name: The seam index and its drift check do what they say (tools/seams.cjs, DOC-68)
         run: node e2e/seams-guard.cjs
+      - name: The pre-push gate says red for a CRLF or broken file (tools/prepush.cjs, cispeed)
+        run: node e2e/prepush-guard.cjs
+      - name: The PR walk selection and the balanced walk shards (e2e/walks-select.cjs, run-shard.cjs, cispeed)
+        run: node e2e/walks-select-guard.cjs
       # ⭐ READ-GUARD (DISCIPLINES §6, 15 Oct): every §6 rule bites once on a fixture, then the guard judges ONLY the code this push/PR
       # touched — a hard limit crossed, a NEW cryptic name, a new empty catch, a module with no header / CARD line / test row (trace.json,
       # built fresh from KG1), a file scoring worse than readability.ratchet.json. Today's backlog blocks nobody: untouched code is not judged.
@@ -544,30 +587,30 @@ jobs:
       - name: The file-size ratchet bites on its fixtures (e2e/filesize-ratchet.cjs)
         run: node e2e/filesize-ratchet.cjs
       - name: No file grew past its baseline; a new file is at most 500 lines (tools/readability/filesize.cjs)
+        if: ${{ !cancelled() }}
         run: node tools/readability/filesize.cjs
       - name: Only the code this change touched is judged (readability --changed --ratchet; the checklist numbers are printed)
+        if: ${{ !cancelled() }}
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         # ONE-TIME WAIVER (Athi, 19 Oct 2026): the iteration-1 mechanical pass reformats the whole repo, so every legacy function "got worse" and 757 headers
         # are owed. Skipped ONLY when the PR head branch is exactly iter1/mechanical AND that branch carries the commit "chore(iter1): mechanical pass (MNT-4)".
         # It expires on landing: the branch is gone, and every later PR is judged against the re-baselined readability.ratchet.json. No limit or rule is changed.
         run: |
-          if [ "$HEAD_REF" = "iter1/mechanical" ] && git log origin/main..HEAD --format=%s | grep -qxF 'chore(iter1): mechanical pass (MNT-4)'; then
+          if [ "$HEAD_REF" = "iter1/mechanical" ] && git log origin/develop..HEAD --format=%s | grep -qxF 'chore(iter1): mechanical pass (MNT-4)'; then
             echo 'readability guard WAIVED once for the iter1 mechanical pass (head branch iter1/mechanical + the pass commit); see the PR section 6'
           else
-            node tools/readability.cjs --changed --base origin/main --ratchet --md
+            node tools/readability.cjs --changed --base origin/develop --ratchet --md
           fi
       # ⭐ T1-TAX (14 Oct): the web and the api pin the SAME engine versions — web's packs sat at v1.42 while the api booked on v1.45.
       # The api is public; checked out LAST (after every other step) so no earlier guard sees a second tree. Twin branch as walks.yml.
       - name: Twin api branch?
         id: twin
         env:
-          B: ${{ github.head_ref || github.ref_name }}
-        run: |
-          # the batch branches are named per repo (batch/web-<date> here, batch/api-<date> there): the twin of batch/web-X is batch/api-X
-          case "$B" in batch/web-*) B="batch/api-${B#batch/web-}";; esac
-          if [ -n "$B" ] && git ls-remote --exit-code --heads https://github.com/maharishia07/chitbridge-api "$B" >/dev/null 2>&1; then
-            echo "ref=$B" >> "$GITHUB_OUTPUT"; else echo "ref=main" >> "$GITHUB_OUTPUT"; fi
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+          BASE_REF: ${{ github.base_ref }}
+        # twin branch, else the PR's base branch (develop for a develop PR), main last: tools/twin-ref.sh
+        run: bash tools/twin-ref.sh chitbridge-api batch/web- batch/api-
       - uses: actions/checkout@v4
         with:
           repository: maharishia07/chitbridge-api
@@ -622,7 +665,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: maharishia07/chitbridge-api
-          ref: main
+          ref: develop
           path: .side/api-main
           fetch-depth: 0
       - name: has the api changed a master since the pin? (warns, never fails)
@@ -645,7 +688,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: maharishia07/chitbridge-api
-          ref: main
+          ref: develop
           path: .side/api-main
       - name: The check bites on a changed promo.html and passes on a clean copy (self-test)
         run: node e2e/twin-master-first.cjs --self-test
@@ -662,11 +705,63 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # SEAMS_PR_BASE below diffs against the base branch
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: docs/SEAMS.md has not drifted (node tools/seams.cjs --check --repo web)
-        run: node tools/seams.cjs --check --repo web
+      - name: docs/SEAMS.md has not drifted (node tools/seams.cjs --check --repo web; on a PR only the rows of the files it changes)
+        env:
+          SEAMS_PR_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.ref_name != 'main' && github.ref_name != 'develop' && 'origin/develop') || '' }}
+        # TASK-17 (30 Nov): on a PR (CB_GENERATED=regen) a stale SEAMS.md is a WARNING: a feature PR never carries the file (generated-guard below), seams-regen is its one writer.
+        # main and batch/* stay strict.
+        run: |
+          node tools/seams.cjs --check --repo web && exit 0
+          if [ "$CB_GENERATED" = "regen" ]; then echo "::warning::docs/SEAMS.md is stale (regen mode: seams-regen rewrites it after the merge; do not commit it in a PR)"; exit 0; fi
+          exit 1
+      - name: a feature PR carries neither docs/SEAMS.md nor a CB_BUILD change (tools/generated-guard.cjs; seams-regen writes both once on develop)
+        if: ${{ env.CB_GENERATED == 'regen' && github.event_name == 'pull_request' }}
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1000 || true
+          node tools/generated-guard.cjs --base "origin/${{ github.base_ref }}"
+
+  seams-regen:
+    # develop only (push): docs/SEAMS.md is GENERATED and its user counts move whenever any PR merges. A pull request judges only the rows of the files it changes
+    # (SEAMS_PR_BASE, tools/seams.cjs), so this job keeps the rest true: it regenerates the file and commits it when stale. A push by GITHUB_TOKEN starts no new run.
+    # If develop's branch protection refuses the push, the step warns and the next PR that changes a row's file corrects it; nothing goes red.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # tools/stamp-build.cjs --if-stale asks git when the CB_BUILD line last changed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/checkout@v4
+        with:
+          repository: maharishia07/chitbridge-api
+          ref: develop
+          path: .side/chitbridge-api
+      - name: Regenerate docs/SEAMS.md
+        env:
+          SEAMS_ROOT_API: ${{ github.workspace }}/.side/chitbridge-api
+        run: node tools/seams.cjs --write --repo web
+      - name: Regenerate public/app/MODULES.md (a PR only warns when it is stale)
+        run: node tools/gen-modules-doc.cjs
+      - name: Stamp CB_BUILD once when a versioned file changed since the last stamp (tools/stamp-build.cjs; a PR never edits the line)
+        run: node tools/stamp-build.cjs --if-stale
+      - name: Commit them when they changed (a push race is retried; a refusal only warns)
+        continue-on-error: true
+        run: |
+          git diff --quiet -- docs/SEAMS.md public/app/MODULES.md public/app.html && { echo "generated files are current"; exit 0; }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/SEAMS.md public/app/MODULES.md public/app.html
+          git commit -m "docs: regenerate SEAMS.md, MODULES.md and the CB_BUILD stamp (develop, bot)"
+          for i in 1 2 3; do git push origin HEAD:develop && exit 0; git pull --rebase origin develop || exit 1; done; exit 1
 
   pr-checklist:
     # ⭐ READ-GUARD (DISCIPLINES §6): a PR's body carries the §6 checklist WITH NUMBERS (.github/pull_request_template.md), filled from

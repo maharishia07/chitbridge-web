@@ -1,0 +1,29 @@
+/**
+ * bank-words.js — PATTERN P-A (one sentence, one writer): the Bank page's repeated sentences, said ONCE.
+ * OWNS      the words the old add-a-statement card, the new Statements card, the Bank sheet, the line preview and the public demo all say alike: the file label, "could not be read", "which currency", "which account", "which column", "no figures", "no longer here", "after an update"
+ * CALLED BY cap-bank.js · cap-bank-statements-add.js · cap-bank-statements.js · cap-bank-home.js · cap-bank-map.js · cap-bank-rows.js · cap-bank-sheet.js · cap-bank-post.js · bank-preview.js · bank-preview-line.js · bank-preview-ui-parts.js · bank-demo.js (accounts.html, bank-demo.html)
+ * FLOW      CBBankWords.say('fileLabel') → the sentence through tx() (the English is the key, so a language file keeps working)
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * GUARD     tests/patterns-guard.test.cjs (PA: a sentence typed whole in two files fails); one more shared sentence = one more line in W
+ *   CBBankWords.say · .W
+ */
+(function (root) {
+  'use strict';
+  var W = {
+    fileLabel: 'Statement file (CSV, JSON, OFX, QIF)',
+    unreadable: 'That file could not be read.',
+    unreadableAsStatement: 'That file could not be read as a bank statement.',
+    whichCurrency: 'Which currency is this statement in? Nothing is assumed.',
+    whichAccount: 'Which account is this for?',
+    whichColumn: 'We could not tell which column is which in that file.',
+    noFigures: 'The engine sent no figures for this press, so nothing was added.',
+    statementGone: 'That statement is no longer here.',
+    afterUpdate: 'This starts after an update'
+  };
+  function say(name) {
+    var sentence = W[name];
+    return typeof root.tx === 'function' ? root.tx(sentence) : sentence;
+  }
+  root.CBBankWords = { say: say, W: W };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
+})(typeof window !== 'undefined' ? window : globalThis);

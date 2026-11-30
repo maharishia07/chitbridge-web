@@ -182,7 +182,7 @@ function bkQuiet(where, failure, fallback) {
 /* the Ledgers head (#lg_out): its laptop and phone rules, apart so bkCss stays within its size */
 var LG_HEAD_CSS = [
     /* the Ledgers head on a laptop pane (#lg_out: list-ctl writes .cbl as .cbl:not(#_), id weight, so these name the id too): the title row and the tools row share ONE row (the tools sit at the right, folded to search · Filters · View · count), the column header is the second line */,
-    '@container lt (min-width:621px){#bk_lt #lg_out{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}#bk_lt #lg_out > *{grid-column:1/-1}#bk_lt #lg_out > .cbl-title{grid-column:1;grid-row:1}#bk_lt #lg_out > .cbl-tools{grid-column:2;grid-row:1;flex-wrap:nowrap;align-items:center;border-bottom:1px solid var(--line-soft,var(--line));padding-inline:0 12px;gap:6px}#bk_lt #lg_out > .cbl-title{padding-inline:16px;gap:4px 8px;flex-wrap:nowrap}#bk_lt #lg_out > .cbl-title .cbl-chip{flex:0 1 auto}#bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 120px;width:120px}#bk_lt #lg_out .cbl-hc{padding-block:2px}#bk_lt #lg_out > .cbl-list{grid-row:2}}',
+    '@container lt (min-width:621px){#bk_lt #lg_out{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}#bk_lt #lg_out > *{grid-column:1/-1}#bk_lt #lg_out > .cbl-title{grid-column:1;grid-row:1}#bk_lt #lg_out > .cbl-tools{grid-column:2;grid-row:1;flex-wrap:nowrap;align-items:center;border-bottom:1px solid var(--line-soft,var(--line));padding-inline:0 12px;gap:6px}#bk_lt #lg_out > .cbl-title{padding-inline:16px;gap:4px 8px;flex-wrap:nowrap}#bk_lt #lg_out > .cbl-title .cbl-chip{flex:0 1 auto}#bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 144px;width:144px}#bk_lt #lg_out > .cbl-tools .cbl-search input{text-overflow:ellipsis}#bk_lt #lg_out .cbl-hc{padding-block:2px}#bk_lt #lg_out > .cbl-list{grid-row:2}}',
     /* a phone: search · Filters · View · count on ONE line (the party ledger's head was 36% of the window) */,
     '@container lt (max-width:620px){#bk_lt #lg_out .cbl-tools{flex-wrap:nowrap}#bk_lt #lg_out .cbl-tools .cbl-search{flex:1 1 60px;min-width:0}#bk_lt #lg_out .cbl-tools .cbl-count{flex:0 0 auto}/* the figures chip is text, not a button: it needs no 44 px tap height (it was a third row of the head) */#bk_lt #lg_out .cbl-title > span.cbl-chip{min-height:0}}'
 ].join('\n');
@@ -479,7 +479,7 @@ function bkPartyLabel(partyId, fallbackName) {
   var d = partyId && BK.dues && BK.dues[partyId];
   var name = (d && d.name) || fallbackName || '',
     no = d && d.party_no;
-  return no && name ? no + ' · ' + name : name || no || '';
+  return CBLineWords.partyWords(no, name);
 }
 /** the balances arrived: the open Dues list and the party lists paint again (each on its own, a failure is logged, never thrown) */
 function bkDuesRepaintLists() {
@@ -762,9 +762,12 @@ function bkTime(ts) {
 }
 /** the small line under a Day book entry: an adviser's "Posted by Pat Lee, Bayside Bookkeeping" (the api's posted_by), else the shop's own person who made it "Made by Ravi" (the api's made_by, the entry's created_by named; a bill the counter rang already says who rang it) */
 function bkPostedByHTML(e) {
-  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.postedByWords(e) : '';
-  if (!words && e && e.made_by && e.made_by !== SESSION.entity && !(e.source && e.source.by)) words /* RW1-14: a made_by that is the shop's own name says nothing a person made: no line, so the row stays two lines */ = txf('Made by {name}', { name: e.made_by });
+  var words = bkPostedByText(e);
   return words ? '<div class="sub" data-testid="db-posted-by">' + esc(words) + '</div>' : '';
+}
+/** P-H: the words of who made an entry, for every row that carries the api's made_by (Day book, statement line, ledger line); '' says nothing. ONE writer of the sentence: the shared CBBooksActing.madeByWords (R8-06), shared with the practice door */
+function bkPostedByText(e) {
+  return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : '';
 }
 /**
  * ⭐ BOTH TIMES (Athi, 2026-10-01: "the time the bill was made or the time the entry was accepted? both should be there").
@@ -776,7 +779,7 @@ function bkRecordedHTML(e, tid) {
   var s = e.source || {},
     doc = e.doc_date || null,
     post = e.posting_date || e.date || null,
-    rec = s.recorded_at || null;
+    rec = s.recorded_at || e.recorded_at || null; /* P-H: a typed entry has no source: the api's recorded_at (when the ledger took it) stands in */
   var day = function (v, o) {
     try {
       return CBLocale.date(v, o);
@@ -931,6 +934,7 @@ function statementHTML(r, partyId) {
         index +
         '">' +
         bkEntryHead(item, 'stmt-src-' + index, c, bkPartyLabel(item.party_id || partyId || (r && r.party_id), item.party_name)) +
+        bkPostedByHTML(item) /* P-H: who made it, from the api's made_by */ +
         (item.ref ? ' <span class="mono">' + esc(item.ref) + '</span>' : '') +
         bkLineChips(item, 'stmt-' + index) +
         rev +
@@ -1698,7 +1702,7 @@ var BK_TABS = [
   ['daybook', '📖', 'Day book'],
   ['ledgers', '📒', 'Ledgers'],
   ['tb', '⚖️', 'Trial balance'],
-  ['pl', '📈', 'P&L'],
+  ['pl', '📈', 'Profit and loss'],
   ['bs', '🏛️', 'Balance sheet'],
   ['dues', '⏳', 'Dues'],
   ['cheques', '🧾', 'Cheques'],
@@ -2216,6 +2220,26 @@ function bkDvGroupSummary(entries, c, sales, drcr, count) {
   });
   return parts.join(' · ');
 }
+/**
+ * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
+ * account's month in Bank (#bank/<account>/<YYYY-MM>, cap-bank-home.js bankHomeRoute); with no account code it is words only. Nothing here is worked out: the api read the source_ref.
+ */
+function bkBankLineHTML(e) {
+  var bankLine = e && e.bank_line;
+  if (!bankLine) return '';
+  var words = esc(CBBooksActing.bankLineWords(bankLine, bkDate)); /* the ONE wording, shared with the practice door's entry panel */
+  var month = String(bankLine.date || e.posting_date || e.date || '').slice(0, 7); /* the line's own month when the api read its date */
+  var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
+  var when = '';
+  if (e.recorded_at) {
+    try {
+      when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
+    } catch (failure) {
+      bkQuiet('bank-line-recorded', failure);
+    }
+  }
+  return '<div class="sub" data-testid="db-bank-from">' + link + when + '</div>';
+}
 /** the Day book's Bill cell: a walk-in day's count link, else the bill it came from, else what the entry says (the dash when it says nothing) */
 function bkDvBillCell(e, dash) {
   var s = e.source || {},
@@ -2224,8 +2248,8 @@ function bkDvBillCell(e, dash) {
     return (
       esc(tx('Walk-in day')) + (s.count != null ? ' · ' + bkDayBillsLink(s, t) : '')
     ); /* M132: the count opens the bills list, as the statement rows do */
-  if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e);
-  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) || dash;
+  if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e);
+  return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e) || dash;
 }
 /** what the Day book says about an entry — one fact a column (Athi, 2026-10-02: date · entry no · kind · party · bill · tender · counter · amount); the unit draws the caret, the header and the widths */
 function bkDvCols(c) {
@@ -2393,19 +2417,19 @@ function bkDvReversed(id, r) {
   return true;
 }
 /** its next level: the gist (the lines merged by ledger), then the Dr/Cr lines — each tax and sales line with its rate, as the line carries it */
-function bkDvGistHTML(e, c) {
+/** R7-12: each ledger of the gist says its side (Dr or Cr), the same words the day's header and the entry's lines use; ONE reader for the page (escaped) and the CSV (plain) */
+function bkDvGistWords(e, c, safe) {
   return bkDvGist(e)
     .map(function (x) {
-      return esc(x.name) + ' ' + esc(bkMoney(x.amt, c));
+      return safe(x.name) + ' ' + safe(bkMoney(x.amt, c)) + ' ' + safe(tx(x.cr > 0 ? 'Cr' : 'Dr'));
     })
     .join(' · ');
 }
+function bkDvGistHTML(e, c) {
+  return bkDvGistWords(e, c, esc);
+}
 function bkDvGistText(e, c) {
-  return bkDvGist(e)
-    .map(function (x) {
-      return x.name + ' ' + bkMoney(x.amt, c);
-    })
-    .join(' · ');
+  return bkDvGistWords(e, c, String);
 }
 /* the Details cell of one day-book entry: kind, party, the entry's lines with their rate */
 function bkDvNext(e, c, lines, noParty, mine) {
@@ -2413,8 +2437,7 @@ function bkDvNext(e, c, lines, noParty, mine) {
   var gist = bkDvGistHTML(e, c);
   /* ⭐ THE RATE (Athi, 2026-10-02): "Output CGST 6%", "Sales @12%" — as the line (the frozen invoice's) carries it, never worked out here */
   var rate = function (l) {
-    var r = l.rate != null ? l.rate : l.rate_pct;
-    return r != null && r !== '' && !/%/.test(String(l.name)) ? (/^4/.test(String(l.code)) ? ' @' : ' ') + esc(String(r)) + '%' : '';
+    return esc(CBLineWords.lineWords(l).rate); /* R6 P2-13: the one rule, CBLineWords.lineWords */
   };
   var grey = 'color:var(--grey);font-size:var(--fs-1);text-transform:uppercase';
   return (
@@ -2436,7 +2459,7 @@ function bkDvNext(e, c, lines, noParty, mine) {
               '</span> ' +
               esc(item.name) +
               rate(item) + (item.fx ? ' · ' + esc(bkFxText(item.fx)) : '') + /* C4: AUD 350.00 @ 54.60 */
-              (item.party_name && !noParty ? ' · ' + esc(bkPartyLabel(item.party_id, item.party_name)) : ''),
+              (item.party_name && !noParty ? ' · ' + esc(CBLineWords.lineWords(item, { no: (BK.dues && BK.dues[item.party_id] || {}).party_no }).party) : ''),
             item.dr_minor ? esc(bkMoney(item.dr_minor, c)) : '',
             item.cr_minor ? esc(bkMoney(item.cr_minor, c)) : ''
           ],
@@ -2519,6 +2542,23 @@ function bkNoCloseNotice(strip, stripDay) {
     )
   };
 }
+/**
+ * SEAT RULE (P2-6): which of the owner's chores this seat is shown. Closing the day is the owner's, on the owner's counter: a seat inside a client's books gets no such notice (its link would leave the client for the firm's own till).
+ * The to-do notices (bills to accept, customers overdue …) are for a seat that can act on them: an auditor reads, so sees none (the server refuses what they would open).
+ */
+function bkSeatChores() {
+  var acting = typeof CBBooksActing !== 'undefined' ? CBBooksActing : null;
+  return { day: !acting || acting.ownerChores(), todo: !acting || !acting.seatRefusal() };
+}
+/** the owner's chores as notices, for the seats that are shown them (bkSeatChores): the day not closed, then what waits */
+function bkDvChoreNotices(sales, stripDay, todoCounts, chores) {
+  var notices = !sales.day_closed && chores.day ? [bkNoCloseNotice(sales, stripDay)] : [];
+  return chores.todo ? notices.concat(bkDvTodoNotices(todoCounts)) : notices;
+}
+/** nothing waits: every to-do count is zero */
+function bkTodoNone(todoCounts) {
+  return !(todoCounts.accept || todoCounts.supplier || todoCounts.overdue || todoCounts.cheques || todoCounts.waiting);
+}
 /** what waits on you, as notices that open their fix (accept · suppliers to add · overdue · cheques · waiting); a count of 0 says nothing */
 function bkDvTodoNotices(todoCounts) {
   var notices = [];
@@ -2581,10 +2621,11 @@ function bkDvStepSlot(period, dayRange) {
         return '<button data-cbsid="TSK006-B1' + (dir < 0 ? '4' : '5') + '"' + bkMountAttribute('TSK006') + ' type="button" class="cbl-chip" data-testid="' + tid + '" aria-label="' + esc(tx(word)) + '" title="' + esc(tx(word)) + '"' + (to ? '' : ' disabled') + ' style="min-height:44px;min-width:44px">' + mark + '</button>';
       };
     var canAdd = typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === 'customer');
+    var addWhy = canAdd ? bkSeatWhy() : ''; /* a read-only seat: the button is drawn GREYED with the sentence, not live (P2-7) */
     el.innerHTML =
       step(-1, back, 'db-step-back', 'Earlier', '‹') + step(1, forward, 'db-step-next', 'Later', '›') +
       (canAdd
-        ? '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" class="cbl-chip" data-testid="db-add" aria-label="' + esc(tx('New entry')) + '" style="cursor:pointer;min-height:44px;font-weight:700">＋ ' + esc(tx('Entry')) + '</button>'
+        ? '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" class="cbl-chip" data-testid="db-add" aria-label="' + esc(tx('New entry')) + '"' + (addWhy ? ' disabled aria-disabled="true" title="' + esc(addWhy) + '"' : '') + ' style="' + (addWhy ? 'cursor:not-allowed;opacity:.55' : 'cursor:pointer') + ';min-height:44px;font-weight:700">＋ ' + esc(tx('Entry')) + '</button>'
         : '');
     var stepper = function (to) {
       return function () {
@@ -2596,7 +2637,7 @@ function bkDvStepSlot(period, dayRange) {
     var buttons = el.querySelectorAll('button');
     buttons[0].onclick = stepper(back);
     buttons[1].onclick = stepper(forward);
-    if (canAdd)
+    if (canAdd && !addWhy)
       buttons[2].onclick = function () {
         enOpen();
       };
@@ -2625,10 +2666,12 @@ function bkDvHead() {
     chips.push({ tid: 'strip-tender-' + x.how, text: tx(x.how) + ' ' + bkMoney(x.amount_minor, currency) });
   });
   /* ⚠️ walk-in cash/UPI/card reach the Day book only at day close — no walk-in day entry for this day means the strip is not the whole day yet, and says so (the counter holds the fix) */
-  if (!sales.day_closed) notices.push(bkNoCloseNotice(sales, stripDay));
-  notices = notices.concat(bkDvTodoNotices(todoCounts));
+  var chores = bkSeatChores();
+  notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
-  if (!todoCounts.accept && !todoCounts.supplier && !todoCounts.overdue && !todoCounts.cheques && !todoCounts.waiting && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
+  bkEvSummary(notices, (reply && reply.entries) || []);
+  bkDvClaimTie(notices, currency);
+  if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
       label: bkDbPeriodLabel(dayRange, period.preset),
@@ -2677,7 +2720,43 @@ function bkMarkChips(notices, entries) {
   });
   return count.waiting;
 }
+/** P2-8: ONE head chip for the evidence that is missing — "13 No file · 7 No source · 4 No tax invoice", the Evidence filter's own counts — pressed it narrows the list to those rows (again: all) */
+function bkEvSummary(notices, entries) {
+  if (!BK.ev) return;
+  var count = {};
+  entries.forEach(function (e) {
+    var st = bkDvEvState(e);
+    if (st && st.key !== 'held') count[st.key] = (count[st.key] || 0) + 1;
+  });
+  var parts = ['flag', 'none', 'nodoc'].filter(function (k) { return count[k]; }).map(function (k) { return count[k] + ' ' + tx(CBEvidence.words[k]); });
+  if (!parts.length) return;
+  notices.push({
+    cls: 'ask',
+    pressed: !!BK.dvEv,
+    tid: 'ev-summary',
+    text: parts.join(' · '),
+    onOpen: function () {
+      BK.dvEv = !BK.dvEv;
+      if (BK.dv && BK.dv.api) BK.dv.api.refresh();
+    }
+  });
+}
+/** the Day book rows to show: all, or only the turn the Marks chip names, or only the entries whose evidence is missing (the Evidence summary chip) */
+function bkDvRowsShown(all) {
+  var shown = BK.dvMk && BK.mk ? all.filter(function (e) { return BK.mk.turn(e.entry_id) === BK.dvMk; }) : all;
+  return BK.dvEv ? shown.filter(function (e) { var st = bkDvEvState(e); return !!st && st.key !== 'held'; }) : shown;
+}
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
+/** R8 (R5 #3): a purchase return the BAS netted off the claim (unsupported_input.returned_items, the server's) is listed with the purchases behind See them */
+function bkDvClaimReturn(e) {
+  var items = (BK.dvTie && BK.dvTie.returned_items) || [];
+  return items.some(function (it) { return String(it.entry_id) === String(e.entry_id); });
+}
+/** R8 (R5 #3): the line that says how the list behind See them adds up to the BAS figure; nothing when the list was not opened from the BAS */
+function bkDvClaimTie(notices, currency) {
+  var words = BK.dvTie && CBEvidence.claimTie ? CBEvidence.claimTie(BK.dvTie, function (minor) { return bkMoney(minor, currency); }, BK.dvForm) : '';
+  if (words) notices.push({ cls: 'warn', tid: 'claim-tie', text: words });
+}
 function bkDvEvState(e) {
   return e && e.evidence ? CBEvidence.stateOf(e.evidence) : null;
 }
@@ -2691,6 +2770,7 @@ function bkDvEvidenceFilter(ents) {
   ents.forEach(function (e) {
     var s = bkDvEvState(e);
     if (s) n[s.key] = (n[s.key] || 0) + 1;
+    if (bkDvClaimReturn(e)) n.flag = (n.flag || 0) + 1;
   });
   var evidenceWords = CBEvidence.words;
   return {
@@ -2699,7 +2779,7 @@ function bkDvEvidenceFilter(ents) {
     all: tx('Evidence'),
     match: function (e, v) {
       var s = bkDvEvState(e);
-      return !!s && s.key === v;
+      return (!!s && s.key === v) || (v === 'flag' && bkDvClaimReturn(e));
     },
     options: ['flag', 'none', 'nodoc', 'held']
       .filter(function (k) {
@@ -2839,6 +2919,10 @@ function bkDvDefaultCols(cols) {
 function bkDvNextCell(e, currency, ctx) {
   return bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
 }
+/** the seat's refusal sentence for a write control ('' = may try): CBBooksActing.seatRefusal, the one answer every greyed write reads */
+function bkSeatWhy() {
+  return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
+}
 /** Reverse this entry: insert-only — adds the mirror entry, never edits (cap-entry.js enReverse asks first); none when the page has no enReverse */
 function bkDvActions() {
   /* RW1-27: a sale (a bill, not a walk-in day's one entry) offers Credit note: the till's one return sheet opens at that bill; a bill credited in full says so instead (CBSheet.creditNote) */
@@ -2847,6 +2931,7 @@ function bkDvActions() {
     icon: '↩',
     label: 'Credit note',
     tid: 'db-credit',
+    why: bkSeatWhy,
     when: function (e) {
       return !!(e.source && e.source.kind === 'bill' && e.source.chit_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
     },
@@ -2862,6 +2947,7 @@ function bkDvActions() {
           icon: '↩',
           label: 'Reverse this entry',
           tid: 'db-reverse',
+          why: bkSeatWhy,
           when: function (e) {
             return !!e.entry_id && !e.reversed_by && !e.reverses_entry_id && e.event_type !== 'reversal';
           },
@@ -2879,7 +2965,7 @@ function bkDvMount(el) {
   var filters = bkDvFilters(d.r.entries),
     cols = bkDvColumns(currency);
   var preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
-  BK.dvPreset = null;
+  BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
   return CBList.mount(el, {
     key: 'daybook',
     preset: preset || undefined,
@@ -2888,11 +2974,7 @@ function bkDvMount(el) {
     t: tx,
     view: 'lines' /* the Day book reads as a line a record (Athi, 2026-10-02: "one after the other, so it is more readable") */,
     rows: function () {
-      var all = d.r.entries || [];
-      if (!BK.dvMk || !BK.mk) return all;
-      return all.filter(function (e) {
-        return BK.mk.turn(e.entry_id) === BK.dvMk;
-      });
+      return bkDvRowsShown(d.r.entries || []);
     },
     rowClass: function (e) {
       return BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : '';
@@ -3480,6 +3562,8 @@ function bkLgFacts(line) {
   if (source.doc_at) facts.push(esc(bkTime(source.doc_at)));
   var recorded = bkRecordedHTML(line, 'stmt-' + line._ix);
   if (recorded) facts.push(recorded);
+  var madeBy = bkPostedByText(line);
+  if (madeBy) facts.push(esc(madeBy)); /* P-H: who made the line's entry, read from the api's made_by */
   if (!on('entry') && (line.entry_no || line.ref)) facts.push(esc(tx('Entry')) + ' <span class="mono">' + esc(line.entry_no || line.ref) + '</span>');
   if (!on('tender') && source.how) facts.push(esc(tx(source.how)));
   if (!on('counter') && source.counter) facts.push(esc(counterWord(source.counter)));
@@ -3513,7 +3597,7 @@ function bkNoWrap(html) {
 }
 /** the columns a ledger opens with (the opened entry's facts line reads the same list) */
 function bkLgDefaultCols(kind) {
-  return kind === 'control' ? ['date', 'party', 'what', 'amount'] : bkLgIsBank(kind) ? ['date', 'what', 'spent', 'received', 'bal'] : ['date', 'what', 'amount', 'bal'];
+  return kind === 'control' ? ['date', 'party', 'what', 'amount', 'entry'] : bkLgIsBank(kind) ? ['date', 'what', 'spent', 'received', 'bal', 'entry'] : ['date', 'what', 'amount', 'bal', 'entry']; /* R8-10: a line is vouched by its entry number, so the column is OPEN by default (prio 2 only decides what a narrow screen drops) */
 }
 /** the money columns, in the order a ledger reads: Spent · Received (a cash or bank ledger) or Amount Dr/Cr (every other), then the running Balance — all one-line */
 function bkLgMoneyCols(currency, ctrl, bank) {
@@ -3562,7 +3646,7 @@ function bkLgCols(c, kind) {
     avail = box ? box.clientWidth : 0,
     bank = bkLgIsBank(kind),
     moneyW = bank ? 2 * BK_LG_MONEY_W : BK_LG_MONEY_W,
-    whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + (ctrl ? 250 : 0)) - 12));
+    whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + 170 + (ctrl ? 250 : 0)) - 12)); /* 170: the Entry no. column (R8-10) */
   var cols = bkLgLeadCols(ctrl);
   cols.push(
     {
@@ -3581,7 +3665,7 @@ function bkLgCols(c, kind) {
     {
       key: 'entry',
       label: tx('Entry no.'),
-      prio: 5,
+      prio: 2 /* R8-10: with Details (the narrowest screen drops the others first), never the 5th column to go: a line is vouched by its entry number */,
       sort: 'entry',
       w: 170,
       html: true,
@@ -3772,6 +3856,7 @@ function bkLgActions() {
       icon: '↩',
       label: 'Reverse this entry',
       tid: 'lg-reverse',
+      why: bkSeatWhy,
       when: function (l) {
         return l.entry_id ? bkCanReverse(l) : !!(l.entry_no || l.ref || l.source_chit_id || (l.source && l.source.chit_id));
       },
@@ -4094,213 +4179,6 @@ function bkLgNext(line, currency) {
       : '')
   );
 }
-/** a click on a tree row: a band or group folds, a ledger or party opens; true when the click was the tree's (else the click falls to the pane's buttons) */
-function bkLtClickTree(ev, element) {
-  var id = element.getAttribute('data-tn'),
-    k = id.charAt(0),
-    v = id.slice(2),
-    exp = element.getAttribute('aria-expanded');
-  if (k === 'B' || k === 'G') {
-    bkLtSet(id, !bkLtOpenNow(id, true));
-    bkLtTreePaint(id);
-    return true;
-  }
-  if (k === 'L') {
-    if (exp != null && ev.target.closest('.tw')) {
-      bkLtSet(id, exp !== 'true');
-      bkLtTreePaint(id);
-      return true;
-    }
-    if (BK_CTRL[v]) bkLtPickCtrl(v);
-    else bkLtPick(v);
-    bkLtFocus(id);
-    return true;
-  }
-  if (k === 'P') {
-    bkLtPickParty(v, element.getAttribute('data-ctrl'));
-    bkLtFocus(id);
-    return true;
-  }
-  return false;
-}
-/** fold the tree away (its Unfold button takes the focus) or bring it back (the find box takes it); on a narrow laptop that is the overlay, elsewhere the kept width */
-function bkLtFoldSet(fold) {
-  if (bkLtOverlay()) BK.lt.over = !fold;
-  else {
-    BK.lt.folded = fold;
-    bkLtPrefsSave();
-  }
-  bkLtFoldPaint();
-  var target = fold ? document.querySelector('[data-lt="unfold"]') : document.getElementById('lt_q');
-  if (target) target.focus();
-}
-/** the tree's find box emptied and refocused, then the tree repainted in full */
-function bkLtClearFind() {
-  BK.lt.tq = '';
-  var innerNode = document.getElementById('lt_q');
-  if (innerNode) {
-    innerNode.value = '';
-    innerNode.focus();
-  }
-  bkLtTreePaint();
-}
-/** back to the tab the person came from (a return opened from another tab), once */
-function bkLtBackToTab() {
-  var back = BK.backTo;
-  BK.backTo = null;
-  if (back && typeof show === 'function') show(back.tab);
-}
-/** the Pay button on an open party ledger: opens the payment for that party */
-function bkLtPayOpenParty() {
-  var sp = BK.lt.sel && BK.lt.sel.party;
-  if (sp) payOpen(bkPartyKind(sp, BK.lt.sel.code), sp);
-}
-/** a click on one of the pane's own buttons (data-lt): clear the find box · fold / unfold the tree · back to the tree · back to where the person came from · Statement · Pay */
-function bkLtClickAction(action) {
-  if (action === 'clear') { bkLtClearFind(); return; }
-  if (action === 'act-on' || action === 'act-all') { BK.lt.all = action === 'act-all'; bkLtTreePaint(); return; }
-  if (action === 'stepback' || action === 'stepnext') { bkLgStep(action === 'stepback' ? -1 : 1); return; }
-  if (action === 'fold' || action === 'unfold') { bkLtFoldSet(action === 'fold'); return; }
-  if (action === 'back') { bkLtBack(); return; }
-  if (action === 'backto') { bkLtBackToTab(); return; }
-  if (action === 'statement') { bkLgStatement(); return; }
-  if (action === 'pay') bkLtPayOpenParty();
-}
-/** keys in the tree's find box: Escape clears it, ArrowDown steps into the tree; true when the key was handled */
-function bkLtKeySearch(event, element) {
-  if (event.key === 'Escape' && BK.lt.tq) {
-    event.preventDefault();
-    BK.lt.tq = '';
-    element.value = '';
-    bkLtTreePaint();
-    return true;
-  }
-  if (event.key === 'ArrowDown') {
-    event.preventDefault();
-    var nestedNode = document.querySelector('#lt_tree .tn');
-    if (nestedNode) bkLtFocus(nestedNode.getAttribute('data-tn'));
-    return true;
-  }
-  return false;
-}
-/** the arrow keys on a tree row: ↑ ↓ move · → open / step in · ← close / step out (to the nearest row of a lower level) */
-function bkLtArrow(key, element, all) {
-  var at = all.indexOf(element),
-    expanded = element.getAttribute('aria-expanded'),
-    level = +element.getAttribute('aria-level'),
-    id = element.getAttribute('data-tn');
-  if (key === 'ArrowDown' || key === 'ArrowUp') {
-    var neighbour = all[at + (key === 'ArrowDown' ? 1 : -1)];
-    if (neighbour) bkLtFocus(neighbour.getAttribute('data-tn'));
-  } else if (key === 'ArrowRight') {
-    if (expanded === 'false') {
-      bkLtSet(id, true);
-      bkLtTreePaint(id);
-    } else if (expanded === 'true' && all[at + 1]) bkLtFocus(all[at + 1].getAttribute('data-tn'));
-  } else if (expanded === 'true') {
-    bkLtSet(id, false);
-    bkLtTreePaint(id);
-  } else {
-    for (var up = at - 1; up >= 0; up--) {
-      if (+all[up].getAttribute('aria-level') < level) {
-        bkLtFocus(all[up].getAttribute('data-tn'));
-        break;
-      }
-    }
-  }
-}
-/** keys on a tree row: arrows move and fold, Home / End jump, Enter or Space opens; true when the key was handled */
-function bkLtKeyTree(event, element) {
-  var all = Array.prototype.slice.call(document.querySelectorAll('#lt_tree .tn'));
-  if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].indexOf(event.key) >= 0) {
-    event.preventDefault();
-    bkLtArrow(event.key, element, all);
-    return true;
-  }
-  if (event.key === 'Home' || event.key === 'End') {
-    event.preventDefault();
-    bkLtFocus(all[event.key === 'Home' ? 0 : all.length - 1].getAttribute('data-tn'));
-    return true;
-  }
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault();
-    element.click();
-    return true;
-  }
-  return false;
-}
-/** the tree's width handle: drag it (pointer) to size the tree, the width is kept on this device when the drag ends */
-function bkLtBindDrag(root) {
-  var node = root.querySelector('#lt_rz'),
-    drag = null;
-  if (node) {
-    node.addEventListener('pointerdown', function (event) {
-      event.preventDefault();
-      drag = { x: event.clientX, w: BK.lt.w };
-      node.classList.add('drag');
-      try {
-        node.setPointerCapture(event.pointerId);
-      } catch (failure) { bkQuiet('pointer-capture', failure); }
-    });
-    node.addEventListener('pointermove', function (ev) {
-      if (drag) bkLtWidth(drag.w + (ev.clientX - drag.x), true);
-    });
-    var end = function () {
-      if (!drag) return;
-      drag = null;
-      node.classList.remove('drag');
-      bkLtPrefsSave();
-    };
-    node.addEventListener('pointerup', end);
-    node.addEventListener('pointercancel', end);
-  }
-}
-/** the tree's three behaviours — click · keyboard · find box · fold · resize — bound ONCE on the pane that holds them */
-function bkLtBind(root) {
-  root.addEventListener('click', function (ev) {
-    var element = ev.target.closest('[data-tn]'),
-      nestedNode = ev.target.closest('[data-lt]');
-    if (element && root.contains(element) && bkLtClickTree(ev, element)) return;
-    if (nestedNode) bkLtClickAction(nestedNode.getAttribute('data-lt'));
-  });
-  root.addEventListener('input', function (ev) {
-    if (ev.target.id === 'lt_q') {
-      BK.lt.tq = ev.target.value;
-      bkLtTreePaint();
-    }
-  });
-  root.addEventListener('keydown', function (event) {
-    var element = event.target;
-    if (element.id === 'lt_q' && bkLtKeySearch(event, element)) return;
-    if (element.getAttribute && element.getAttribute('data-tn') && bkLtKeyTree(event, element)) return;
-    if (event.key === 'Escape' && BK.lt.over) {
-      BK.lt.over = false;
-      bkLtFoldPaint();
-      var localNode = document.querySelector('[data-lt="unfold"]');
-      if (localNode) localNode.focus();
-      return;
-    }
-    if (element.id === 'lt_rz' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      event.preventDefault();
-      bkLtWidth(BK.lt.w + (event.key === 'ArrowRight' ? 16 : -16));
-    }
-  });
-  bkLtBindDrag(root);
-}
-function bkLtWidth(w, quiet) {
-  BK.lt.w = Math.max(240, Math.min(520, Math.round(w)));
-  var el = document.getElementById('bk_lt');
-  if (el) el.style.setProperty('--lt-w', BK.lt.w + 'px');
-  var node = document.getElementById('lt_rz');
-  if (node) node.setAttribute('aria-valuenow', String(BK.lt.w));
-  if (!quiet) bkLtPrefsSave();
-}
-function bkLtFoldPaint() {
-  var el = document.getElementById('bk_lt');
-  if (!el) return;
-  el.classList.toggle('folded', bkLtFolded() && !!BK.lt.sel);
-  if (BK.lt.api) BK.lt.api.refresh(); /* the title row's ☰ Ledgers appears / goes with the fold */
-}
 /** Statement, from a party's ledger (designer extra #5): the API has no "send the statement" route yet, so this opens the party's own statement view — CB CRM's party record, whose Ledger section already carries it */
 function bkLgStatement() {
   var s = BK.lt.sel;
@@ -4559,14 +4437,14 @@ function bkTbPicksHTML() {
   return '<button class="btn sm" data-cbsid="CMP042-B26"' + bkMountAttribute('CMP042') + ' data-testid="tb-pick-prior-end" onclick="bkTbPick(\'prior-end\')">' + tx('End of last year') + '</button><button class="btn sm" data-cbsid="CMP042-B27"' + bkMountAttribute('CMP042') + ' data-testid="tb-pick-year-start" onclick="bkTbPick(\'year-start\')">' + tx('Start of this year') + '</button>';
 }
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
-function bkTbBarHTML(asOf, ok) {
+function bkTbBarHTML(asOf, ok, shown) {
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
     asOf +
     '"><button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' onclick="bkTbShow()">' +
     tx('Show') +
     '</button>' + bkTbPicksHTML() +
-    '<span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
+    '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b><span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
     (ok ? 'color:var(--ok-2);border-color:var(--ok-2)' : 'color:var(--warn-2);border-color:var(--warn-2)') +
     '">' +
     (ok ? tx('✓ balances') : tx('⚠ does not balance')) +
@@ -4616,7 +4494,7 @@ async function bkTB(body) {
     var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
-      bkTbBarHTML(asOf, ok) +
+      bkTbBarHTML(asOf, ok, bkShownAsAt(reply)) +
       (window.CBBankTbLine && reply.bank ? CBBankTbLine.html(reply.bank, bkTbBankOptions(reply, asOf)) : '') +
       bkTable(
         [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(comparison ? [{ t: tx('Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }] : []),
@@ -4667,11 +4545,11 @@ function bkCarriedWords(carried, currency) {
   return words + ' · ' + bkDrCr(-Number(carried.retained_minor || 0), currency);
 }
 /** a ledger's name as a button that opens its entries BELOW the line (the server's page of ten), "Open all" going on to the Ledgers page and Back returning here; every line of every statement, one pattern */
-function bkDrillLink(code, name, tid, from, to, tab, label) {
+function bkDrillLink(code, name, tid, from, to, tab, label, members) {
   if (!code) return esc(name);
   return (
-    '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false" data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
-    escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + '<span class="bk-code">' + esc(code) + ' · </span>' + esc(name) + ' ▸</button>'
+    '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false"' + (members && members.length > 1 ? ' data-members="' + esc(JSON.stringify(members.map(function (m) { return { code: m.code, name: m.name }; }))) + '"' : '') /* NOPR9 R5#7a: a netted line (GST collected less GST paid) opens EVERY ledger that makes it up */ + ' data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
+    escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + (members && members.length > 1 ? '' : '<span class="bk-code">' + esc(code) + ' · </span>') /* FABLE-1130-13: a netted line (2200 less 2210) names no single ledger; its members each carry their own code when it opens */ + esc(name) + ' ▸</button>'
   );
 }
 /** open or close the entries of one ledger under its row: one read of ten, then the count and "Open all" */
@@ -4692,29 +4570,47 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
   tr.appendChild(td);
   row.parentNode.insertBefore(tr, row.nextSibling);
   try {
-    var ledgerReply = await api('booksLedger', { params: { account: code }, query: { from: from, to: to, limit: 10, order: 'desc' } });
+    var members = bkDrillMembers(btn, code);
+    var replies = await Promise.all(members.map(function (m) { return api('booksLedger', { params: { account: m.code }, query: { from: from, to: to, limit: 10, order: 'desc' } }).catch(function (failure) { return { failed: bkErr(failure) }; }); /* one member's failed read never blanks the other */ }));
+    td.innerHTML = members.map(function (m, at) { return bkDrillBody(m.code, replies[at], from, to, fromTab, label, members.length > 1 ? m : null); }).join('');
+  } catch (failure) {
+    td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
+  }
+}
+/** NOPR9 R5#7a: the ledgers a drill opens: the line's own, or (a netted line) each ledger that makes it up, the server's own net_of pair; one ledger when the line is one */
+function bkDrillMembers(btn, code) {
+  try {
+    var named = JSON.parse(btn.getAttribute('data-members') || 'null');
+    if (Array.isArray(named) && named.length > 1) return named;
+  } catch (failure) { if (window.cbQuiet) window.cbQuiet('drill:members', failure); /* a damaged attribute: the line's own ledger is read */ }
+  return [{ code: code }];
+}
+/** one ledger's entries under a line: its carried opening words, its newest ten, "Open all"; a member of a netted line also says its own balance, so the members read against the line */
+function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
+  if (ledgerReply.failed) return '<div class="pe-bad" data-testid="drill-failed-' + esc(code) + '">' + esc(code) + ' · ' + ledgerReply.failed + '</div>';
+  {
     var currency = ledgerReply.currency,
       lines = ledgerReply.lines || [],
       total = ledgerReply.total != null ? ledgerReply.total : lines.length,
       carriedWords = bkCarriedWords(ledgerReply.carried, currency);
-    td.innerHTML =
+    return (
       '<div style="padding:4px 0 8px 16px;font-size:var(--fs-1)" data-testid="drill-' + esc(code) + '">' +
+      (member ? '<div data-testid="drill-member-' + esc(code) + '"><b>' + esc(code + ' · ' + (member.name || ledgerReply.account && ledgerReply.account.name || '')) + '</b> · ' + esc(tx('balance')) + ' ' + esc(bkDrCr(ledgerReply.closing_minor, currency)) + '</div>' : '') +
       (carriedWords ? '<div data-testid="drill-carried-' + esc(code) + '">' + esc(carriedWords) + '</div>' : '') +
       (lines.length
         ? lines
-            .map(function (l) {
+            .map(function (l, at) {
               return (
-                '<div style="display:flex;gap:10px;justify-content:space-between"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
-                esc(bkDate(l.date)) + ' · ' + esc(l.what || '') + '</span><span class="num" style="white-space:nowrap">' + esc(bkMoney(l.dr_minor ? l.dr_minor : l.cr_minor, currency)) + ' ' + esc(tx(l.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
+                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + at + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
+                esc(bkDate(l.date)) + ' · ' + bkDrillEntryNo(l) + esc(l.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(l.dr_minor ? l.dr_minor : l.cr_minor, currency)) + ' ' + esc(tx(l.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
               );
             })
             .join('')
         : '<span style="color:var(--grey)">' + esc(tx('No entries in this period')) + '</span>') +
       (total > 0 ? '<div style="margin-top:4px"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-all-' + esc(code) + '" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
         esc(txn('Open the {count} entry ▸', 'Open all {count} entries ▸', total, { count: total })) + '</button></div>' : '') +
-      '</div>';
-  } catch (failure) {
-    td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
+      '</div>'
+    );
   }
 }
 /** the ledger's entries for a period, with Back returning to the statement it came from */
@@ -4746,7 +4642,7 @@ function bkPeriodBar(o) {
 }
 /** the statements' own look: money columns right-aligned and equal, the narrow screen drops the percent columns, never a sideways scroll */
 function bkStmtCss() {
-  return '<style>.bk-st{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.bk-st td,.bk-st th{padding:3px 6px;vertical-align:baseline}.bk-st th{text-align:left;color:var(--grey);font-weight:600}.bk-st .num{text-align:right;white-space:nowrap}.bk-st .bk-over td{background:var(--amber-t)}.bk-over-dot{color:var(--amber-i)}.bk-over-note{margin:6px 0;color:var(--muted);font-size:var(--fs-1)}.bk-st .bk-sec td{padding-top:12px;font-weight:700}.bk-st .bk-grp td{padding-top:8px;font-weight:600}.bk-st .bk-sub td{border-top:1px solid var(--line);font-weight:600}.bk-st .bk-tot td{border-top:2px solid var(--line);font-weight:700}.bk-st .bk-ind{padding-left:18px}.bk-dl{background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;line-height:1.2!important;font:inherit!important;color:var(--link,#1a5f8a)!important;text-align:left;cursor:pointer;box-shadow:none!important;border-radius:0!important}.bk-dl:hover{text-decoration:underline}.bk-st .bk-note{color:var(--grey);font-size:calc(var(--fs-1) - 1px);margin-inline-start:6px;white-space:nowrap}@media(max-width:620px){.bk-st .bk-wide,.bk-st .bk-code{display:none}.bk-st{font-size:12px}.bk-st td,.bk-st th{padding:3px 3px}.bk-st .bk-ind{padding-left:4px;display:inline-block;max-width:100%}.bk-st .bk-note{display:block;margin:0;white-space:normal}.bk-st .bk-dl{max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}}</style>';
+  return '<style>.bk-st{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.bk-st td,.bk-st th{padding:3px 6px;vertical-align:baseline}.bk-st th{text-align:left;color:var(--grey);font-weight:600}.bk-st .num{text-align:right;white-space:nowrap}.bk-st .bk-over td{background:var(--amber-t)}.bk-over-dot{color:var(--amber-i)}.bk-over-note{margin:6px 0;color:var(--muted);font-size:var(--fs-1)}.bk-st .bk-sec td{padding-top:12px;font-weight:700}.bk-st .bk-grp td{padding-top:8px;font-weight:600}.bk-st .bk-sub td{border-top:1px solid var(--line);font-weight:600}.bk-st .bk-tot td{border-top:2px solid var(--line);font-weight:700}.bk-st .bk-ind{padding-left:18px}.bk-dl{background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;line-height:1.2!important;font:inherit!important;color:var(--link,#1a5f8a)!important;text-align:left;cursor:pointer;box-shadow:none!important;border-radius:0!important}.bk-dl:hover{text-decoration:underline}.bk-st .bk-note{color:var(--grey);font-size:calc(var(--fs-1) - 1px);margin-inline-start:6px;white-space:nowrap}@media(max-width:620px){.bk-st .bk-wide,.bk-st .bk-code{display:none}.bk-st{font-size:12px}.bk-st td,.bk-st th{padding:3px 3px}.bk-st .bk-ind{padding-left:4px;display:inline-block;max-width:100%}.bk-st .bk-note{display:block;margin:0;white-space:normal}.bk-st .bk-dl{white-space:normal;text-align:start;display:inline;vertical-align:baseline}.bk-st.bk-cols3 .bk-wide{display:table-cell}}/* FABLE-1130-12: a ledger name wraps, never cut; a statement with only three figure columns keeps all three on a phone */</style>';
 }
 /** one statement row: label cell, then the figures the server carried (a figure list of { v, pct?, wide? }) */
 function bkStRow(cls, label, cells) {
@@ -4775,7 +4671,7 @@ function bkPlGroups(lines, currency, compare, from, to) {
       };
       return (
         bkStRow('bk-grp', esc(head.label), []).replace('</tr>', '<td colspan="' + (compare ? 5 : 2) + '"></td></tr>') +
-        accts.map(function (x) { return bkStRow(compare && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + bkDrillLink(x.code, x.name, 'pl', from, to, 'pl', tx('P&L')) + (compare && x.change_over && bkExplainOn() ? '<span class="bk-ex" data-pl-ex="' + esc(bkExplainId(x.code, to)) + '" data-pl-exl="' + esc(String(x.name || x.code).replace(/[<>]/g, '').slice(0, 56) + ' · ' + String(to).slice(0, 10)) + '"></span>' : '') + '</span>', figs(x)); }).join('') +
+        accts.map(function (x) { return bkStRow(compare && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + bkDrillLink(x.code, x.name, 'pl', from, to, 'pl', tx('Profit and loss')) + (compare && x.change_over && bkExplainOn() ? '<span class="bk-ex" data-pl-ex="' + esc(bkExplainId(x.code, to)) + '" data-pl-exl="' + esc(String(x.name || x.code).replace(/[<>]/g, '').slice(0, 56) + ' · ' + String(to).slice(0, 10)) + '"></span>' : '') + '</span>', figs(x)); }).join('') +
         bkStRow('bk-sub' + (compare && head.change_over ? ' bk-over' : ''), esc(tx('Total') + ' ' + head.label), figs(head))
       );
     })
@@ -4827,9 +4723,12 @@ function bkPlWindow(from, to) {
   var real = function (d) { return iso.test(d) && !isNaN(Date.parse(d)); };
   return real(from) && real(to) && from <= to ? [from, to] : null;
 }
+/** HELD (batch auditor-1129b): the P&L foot (Profit row), the one-date-line change and the no-comparison note of web #843 move the accountant's P&L first row past its W19 ceiling (198px = 25.8% against 25% at 1366; 304px = 36% against 30% at 390; walk-books-adviser W19). Switch on when the first data row fits the budget again. The "Profit and loss" word is not held. */
+var BK_PL_FOOT_ON = false;
 /** the P&L's range line: a range running past today is read to the day the server says (period.through, F-67), with "year to date", never the year to come */
-function bkPlRangeHTML(reply, period, comparison) {
-  return bkSpan(reply.from, period.through || reply.to) + (period.through ? ' · ' + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
+function bkPlRangeHTML(reply, period, comparison, custom) {
+  var days = custom && BK_PL_FOOT_ON ? '' : bkSpan(reply.from, period.through || reply.to); /* P2-13: with the custom dates showing in the picker the days are said ONCE, there; the line keeps only what the picker cannot say */
+  return days + (period.through ? (days ? ' · ' : '') + tx('year to date') : '') + (comparison ? ' · ' + tx('against') + ' ' + bkSpan(comparison.from, comparison.to) : '');
 }
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
 function bkPlQuery() {
@@ -4898,6 +4797,20 @@ function bkPlLeadHTML(reply, cmp, c) {
     (reply.profit_share_bp != null ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + bkPct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '') +
     (cmp ? ' <span style="color:var(--grey);font-size:var(--fs-1)" data-testid="pl-profit-was">· ' + esc(tx('was')) + ' ' + esc(bkMoney(cmp.profit_minor, c)) + (cmp.profit_change_bp != null ? ' (' + bkPct(cmp.profit_change_bp, true) + ')' : '') + '</span>' : '') + '</div>';
 }
+/** P2-13: the table's last row is its bottom line — Profit (or Loss) — so the statement foots: total income less total expenses; the server's figure, its share of income and, beside last year, what it was */
+function bkPlProfitRow(reply, cmp, c) {
+  if (!BK_PL_FOOT_ON) return '';
+  var profit = Number(reply.profit_minor);
+  var cells = [{ v: bkFig(Math.abs(profit || 0), c), tid: 'pl-total-profit' }];
+  if (cmp) cells.push({ v: bkFig(cmp.profit_minor, c), wide: true }, { v: '', wide: true }, { v: bkPct(cmp.profit_change_bp, true), wide: true });
+  cells.push({ v: bkPct(reply.profit_share_bp), wide: true });
+  return bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells);
+}
+/** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
+function bkPlNoCompareNote() {
+  if (!BK_PL_FOOT_ON || BK_PL.compare === 'none') return '';
+  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx('No comparison column: the books hold no figures for those earlier days.')) + '</div>';
+}
 /** the P&L's gross profit line, the server's own (reply.gross_profit: sales less cost of sales, null when the period has no sales account): a cost of sales of 0 says it equals sales (W4-16), never a margin fact */
 function bkPlGrossHTML(reply, c) {
   var g = reply.gross_profit;
@@ -4928,10 +4841,10 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = (reply.presets || []).map(function (x) { return [x.id, x.label]; }).concat([['custom', 'Custom dates']]);
     var dates = custom
-      ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(reply.to) + '" onchange="bkPlDates()">'
+      ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
     var cmpSel = bkPlCompareHTML();
-    var range = bkPlRangeHTML(reply, period, comparison);
+    var range = bkPlRangeHTML(reply, period, comparison, custom);
     var lead = bkPlLeadHTML(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
     body.innerHTML =
@@ -4945,7 +4858,8 @@ async function bkPL(body) {
       bkStRow('bk-sec', esc(tx('Expenses')), []).replace('</tr>', '<td colspan="' + (comparison ? 5 : 2) + '"></td></tr>') +
       bkPlGroups(by.expense, currency, comparison, reply.from, reply.to) +
       bkPlSectionTotal(reply, comparison, currency, 'expense', tx('Total expenses')) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : '');
+      bkPlProfitRow(reply, comparison, currency) +
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote());
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -4959,9 +4873,9 @@ function bkBsSeed() {
   BK_BS.asOf = day;
 }
 /** the day a heading may say: the server's shown_as_at (AUDBS: the day the figures are read at, no longer capped to today), else the day asked */
-function bkBsShownDay(reply) {
-  return reply.shown_as_at || reply.asOf;
-}
+function bkBsShownDay(reply) { return bkShownAsAt(reply); }
+/** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
+function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)) || ''; }
 /** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
@@ -4998,7 +4912,7 @@ function bkBsSide(title, items, heads, c, total, totalWas, tid, asOf, fyFrom, ch
     mine.forEach(function (x) {
       var pair = x.net_of && x.net_of.length === 2 ? x.net_of : null;
       var note = pair ? '<span class="bk-note" data-testid="st-netof" title="' + esc(tx('Net of') + ' ' + pair[0].name + ' ' + pair[0].code + ' ' + tx('less') + ' ' + pair[1].name + ' ' + pair[1].code) + '">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
-      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet')) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
+      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
     });
     if (!same) out += bkStRow('bk-sub', esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
   });
@@ -5057,11 +4971,11 @@ async function bkBS(body) {
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) }) +
       lead +
-      '<div class="bk-scroll"><table class="bk-st" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
+      '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
-      bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: '', wide: true }, { v: '' }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
+      bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
       '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : ''); /* the note sits UNDER the table */
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
@@ -5612,7 +5526,9 @@ function bkPbStripHTML(pbState, answer, currency) {
             );
           })
           .join('');
-  var onAccount = Number(answer.on_account_minor) > 0 ? '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : '';
+  /* net-gross sweep #3: the row above says the party's balance (bills less every receipt); the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor): balance = still owed less on account */
+  var owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : '';
+  var onAccount = Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : '';
   var strip = '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
   return strip;
 }

@@ -14,7 +14,7 @@ assert(line && line.includes('return BK.ev.chip(e);') && !line.includes("'—'")
 assert(/ctx\.view === 'lines' && BK\.ev \? .*BK\.ev\.chip\(e\)/.test(src), 'the Lines view carries the chip');
 const nodoc = { entry_id: 'a', entry_no: 'J-1', evidence: { doc: null, count: 0 } };
 assert.strictEqual(E.stateOf(nodoc.evidence).key, 'nodoc');
-assert.strictEqual(E.stateOf(nodoc.evidence).word, 'No source', 'the state word is unchanged');
+assert.strictEqual(E.stateOf(nodoc.evidence).word, 'No receipt', 'the state word is the one R7-12 name');
 const chipFor = (may) => E.use({ attach: () => {}, mayAttach: () => may }).chip(nodoc);
 assert(/Attach receipt/.test(chipFor(true)), 'a seat that may attach: Attach receipt');
 assert(/No receipt/.test(chipFor(false)) && !/Attach receipt/.test(chipFor(false)), 'a read-only seat: No receipt');

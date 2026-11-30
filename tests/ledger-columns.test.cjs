@@ -47,13 +47,13 @@ const textOf = (html) => String(html).replace(/<[^>]*>/g, '');
 
 it('W15-88 · a cash or bank ledger opens Spent and Received then Balance; a plain ledger Amount then Balance', () => {
   sel('1500');
-  assert.deepStrictEqual(J(T.bkLgDefaultCols('plain')), ['date', 'what', 'spent', 'received', 'bal']);
+  assert.deepStrictEqual(J(T.bkLgDefaultCols('plain')), ['date', 'what', 'spent', 'received', 'bal', 'entry']);
   sel('1400');
-  assert.deepStrictEqual(J(T.bkLgDefaultCols('plain')), ['date', 'what', 'spent', 'received', 'bal']);
+  assert.deepStrictEqual(J(T.bkLgDefaultCols('plain')), ['date', 'what', 'spent', 'received', 'bal', 'entry']);
   sel('6010');
-  assert.deepStrictEqual(J(T.bkLgDefaultCols('plain')), ['date', 'what', 'amount', 'bal']);
-  assert.deepStrictEqual(J(T.bkLgDefaultCols('party')), ['date', 'what', 'amount', 'bal']);
-  assert.deepStrictEqual(J(T.bkLgDefaultCols('control')), ['date', 'party', 'what', 'amount']);
+  assert.deepStrictEqual(J(T.bkLgDefaultCols('plain')), ['date', 'what', 'amount', 'bal', 'entry']);
+  assert.deepStrictEqual(J(T.bkLgDefaultCols('party')), ['date', 'what', 'amount', 'bal', 'entry']);
+  assert.deepStrictEqual(J(T.bkLgDefaultCols('control')), ['date', 'party', 'what', 'amount', 'entry']);
 });
 it('W15-88 · a party under a cash code is not a bank ledger; the money columns come before Balance', () => {
   sel('1500');

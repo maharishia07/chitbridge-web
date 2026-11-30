@@ -55,7 +55,7 @@ function hoistVars(node, into) {
 /** one file's source -> { top: names it defines at top level / implicit global, free: [{name,line}] } */
 function analyse(src) {
   const ast = acorn.parse(src, { ecmaVersion: 'latest', allowHashBang: true, allowReturnOutsideFunction: true, locations: true });
-  const top = new Set(), free = [], implicit = new Set(), optional = new Set();
+  const top = new Set(), free = [], implicit = new Set(), optional = new Set(), called = new Set(); /* called: identifiers used as a function (P-P) */
   const lookup = (name, scope) => { for (let s = scope; s; s = s.up) if (s.names.has(name)) return true; return false; };
   const ref = (node, scope) => { if (!lookup(node.name, scope)) free.push({ name: node.name, line: node.loc.start.line }); };
   const mk = (up, names) => ({ up, names: new Set(names) });
@@ -107,6 +107,7 @@ function analyse(src) {
       case 'Property': if (node.computed) visit(node.key, scope); return visit(node.value, scope);
       case 'AssignmentExpression': if (node.operator === '=') assignTarget(node.left, scope); else visit(node.left, scope); return visit(node.right, scope);
       case 'UnaryExpression': if (node.operator === 'typeof' && node.argument.type === 'Identifier') { optional.add(node.argument.name); return undefined; } return visit(node.argument, scope);
+      case 'CallExpression': { const before = free.length; visit(node.callee, scope); if (node.callee.type === 'Identifier' && free.length > before && free[free.length - 1].name === node.callee.name) called.add(node.callee.name); } return node.arguments.forEach((x) => visit(x, scope));
       case 'LabeledStatement': return visit(node.body, scope);
       case 'BreakStatement': case 'ContinueStatement': case 'ImportDeclaration': case 'ExportNamedDeclaration': case 'ExportAllDeclaration': return undefined;
       default: for (const k of Object.keys(node)) { if (k === 'loc') continue; const v = node[k]; if (Array.isArray(v)) v.forEach((x) => visit(x, scope)); else if (isNode(v)) visit(v, scope); }
@@ -121,7 +122,7 @@ function analyse(src) {
   implicit.forEach((n) => top.add(n));
   for (const m of src.matchAll(WINDOW_NAMES)) top.add(m[1] || m[2]);
   /* a name this file asks about with typeof is an optional dependency it guards itself; module/require/exports are the UMD tail */
-  return { top, free: free.filter((f) => !optional.has(f.name) && !/^(module|require|exports)$/.test(f.name)) };
+  return { top, guardedCalls: [...optional].filter((n) => called.has(n) && !/^(module|require|exports)$/.test(n)), free: free.filter((f) => !optional.has(f.name) && !/^(module|require|exports)$/.test(f.name)) };
 }
 
 /** the source with its comments blanked: a file name in a comment is not a loader */
@@ -174,7 +175,7 @@ function findings(root) {
   const pub = path.join(root, 'public');
   const pages = fs.readdirSync(pub).filter((f) => f.endsWith('.html')).map((f) => path.join(pub, f));
   if (fs.existsSync(path.join(root, 'index.html'))) pages.push(path.join(root, 'index.html'));
-  const cache = new Map(), out = new Map(), parseErrors = new Set();
+  const cache = new Map(), out = new Map(), parseErrors = new Set(), nothing = new Map(); /* nothing: P-P, a typeof-guarded CALL of a name no public file defines */
   const read = (f, key, src) => { if (!cache.has(key)) { try { cache.set(key, analyse(src === undefined ? fs.readFileSync(f, 'utf8') : src)); } catch (e) { parseErrors.add(key); cache.set(key, null); } } return cache.get(key); };
   for (const page of pages) {
     const { files, inline, tagged } = pageScripts(root, page);
@@ -200,10 +201,27 @@ function definers(root) {
     try { analyse(fs.readFileSync(full, 'utf8')).top.forEach((n) => { if (!index.has(n)) index.set(n, []); index.get(n).push(path.relative(path.join(root, 'public'), full).split(path.sep).join('/')); }); } catch (e2) { /* unparsable: not an index source */ }
   });
   walk(path.join(root, 'public'));
+  /* the names a page's inline scripts define count too (app.html and accounts.html hold large inline blocks) */
+  const pub = path.join(root, 'public');
+  fs.readdirSync(pub).filter((f) => f.endsWith('.html')).forEach((f) => { for (const m of fs.readFileSync(path.join(pub, f), 'utf8').matchAll(SCRIPT_TAG)) { if (/src\s*=/.test(m[1]) || !m[2].trim()) continue; try { analyse(m[2]).top.forEach((n) => { if (!index.has(n)) index.set(n, []); index.get(n).push(f); }); } catch (e3) { /* unparsable inline block: skipped */ } } });
   return index;
 }
 
-module.exports = { analyse, findings, definers };
+/** P-P (a call to a function nothing defines): a name a file asks about with typeof and then CALLS is an optional dependency, which the free-name check lets pass. If NO public file defines it, the guard is a dead branch that hides a missing function (cap-bank-store.js called bkShopName(), defined nowhere; the unit test mocked around it). ['file|name', ...] */
+function undefinedGuardedCalls(root) {
+  const index = definers(root), out = [];
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) { if (!/^(node_modules|vendor|data|docs|fonts|pics)$/.test(e.name)) walk(full); return; }
+    if (!e.name.endsWith('.js')) return;
+    let a; try { a = analyse(fs.readFileSync(full, 'utf8')); } catch (e2) { return; }
+    a.guardedCalls.filter((n) => !BROWSER.has(n) && !index.has(n)).forEach((n) => out.push(path.relative(path.join(root, 'public'), full).split(path.sep).join('/') + '|' + n));
+  });
+  walk(path.join(root, 'public'));
+  return out.sort();
+}
+
+module.exports = { analyse, findings, definers, undefinedGuardedCalls };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -212,6 +230,15 @@ if (require.main === module) {
   const { out, parseErrors } = findings(root);
   if (args.includes('--write')) { fs.writeFileSync(baselineFile, JSON.stringify([...out.keys()].sort(), null, 0).replace(/","/g, '",\n"') + '\n'); console.log('baseline written: ' + out.size); process.exit(0); }
   if (args.includes('--all')) { const idx = definers(root); [...out].sort().forEach(([k, l]) => console.log(k + ':' + l + ' <- ' + (idx.get(k.split('|')[2]) || ['?']).join(' '))); console.log(out.size + ' unresolved; parse errors: ' + parseErrors.length); process.exit(0); }
+  const pp = undefinedGuardedCalls(root);
+  if (args.includes('--pp')) { pp.forEach((k) => console.log(k)); process.exit(0); }
+  const ppKnown = JSON.parse(fs.readFileSync(path.join(__dirname, 'script-tag-globals.pp-known.json'), 'utf8')).entries;
+  const ppNew = pp.filter((k) => !(k in ppKnown)), ppGone = Object.keys(ppKnown).filter((k) => !pp.includes(k));
+  if (ppNew.length || ppGone.length) {
+    ppNew.forEach((k) => console.error('  P-P new: ' + k + ' is asked about with typeof and CALLED, and no public file defines it: define it, or call the real function (list it in e2e/script-tag-globals.pp-known.json only with a reason)'));
+    ppGone.forEach((k) => console.error('  P-P gone: ' + k + ' is no longer a guarded call of nothing: delete it from e2e/script-tag-globals.pp-known.json'));
+    process.exit(1);
+  }
   const allowed = new Set(fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')) : []);
   const bad = [...out].filter(([k]) => !allowed.has(k));
   if (bad.length) {
