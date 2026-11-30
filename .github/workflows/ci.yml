@@ -227,6 +227,7 @@ jobs:
           node e2e/attach-gate.cjs
           node e2e/attempt-key.test.cjs
           node e2e/barcode-check.cjs
+          node tests/traceable-rows-web.test.cjs
           node e2e/bill-row.cjs
           node e2e/capability-bare-page.cjs
           node e2e/cart-api.cjs
