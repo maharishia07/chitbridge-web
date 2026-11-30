@@ -59,7 +59,7 @@ function payables(paid) {
   ];
   const plain = books.dues(P.map((x) => ({ party_no: x.no, name: x.name, party_id: x.id, side: 'supplier', balance_minor: -x.payable.total_minor, oldest_due: x.payable.bills.length ? x.payable.bills[0].due_date : null, buckets: { lt_1y: x.payable.total_minor } })), { asOf: dayN(0) });
   plain.parties = plain.parties.map((r) => Object.assign(r, { credit_limit_minor: null, over_limit: false, last_remind: null, payable: P.find((x) => x.id === r.party_id).payable }));
-  plain.payables = { total_minor: P.reduce((t, x) => t + x.payable.total_minor, 0), sets: SETS };
+  plain.payables = { total_minor: P.reduce((t, x) => t + x.payable.total_minor, 0), held_minor: 0, held_bills: 0, sets: SETS };
   return plain;
 }
 const MALA_BILLS = [{ against_ref: 'M1', bill_no: 'MM-41', due_date: dayN(23), open_minor: 3000000, disputed: false }];
