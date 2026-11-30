@@ -26,7 +26,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var FP = { gen: 0, rows: [], cur: null, total: null, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
+var FP = { gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
 var FP_HELD_WORD = 'Held — in dispute with you'; /* the books' word for a held bill (api routes/books.js STATUS_WORDS) — the dispute answer says it; the held list paints the same */
 var FP_OWNER_ONLY = 'Only the owner may see what you owe.';
 /* RC11: the age buckets are the SERVER's — payables.sets { due, <the shop pack's extra sets> } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_<name>; the web holds no key, edge or label of its own.
@@ -51,6 +51,7 @@ function fpKeepTotals(reply) {
   FP.sets = (reply && reply.payables && reply.payables.sets) || null;
   if (!(FP.sets && FP.sets[FP.view])) FP.view = 'due';
   FP.remount = FP.remount || before !== fpColsKey(); /* the server's sets changed the age columns or the toggle: fpPaint draws the frame again */
+  FP.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0; /* drift 8: the held (disputed) bills the total leaves out, the server's one held reader */
   FP.books = reply ? Number(reply.total_minor) || 0 : 0;
 }
 /** the Payables read: the suppliers' payable rows kept in FP (a late answer is dropped; Ledger-off and not-allowed are said in the page's words) */
@@ -310,6 +311,7 @@ function fpEmptyWords() {
 function fpHead() {
   var chips = [];
   if (FP.state === 'ready' && FP.total != null) chips.push({ tid: 'fp-total', text: tx('To pay') + ' ' + bkMoney(FP.total, FP.cur) });
+  if (FP.state === 'ready' && FP.heldMinor > 0) chips.push({ tid: 'fp-held', text: tx('Held in dispute, not in To pay') + ' ' + bkMoney(FP.heldMinor, FP.cur) });
   if (FP.state === 'ready' && FP.books > 0) chips.push({ tid: 'fp-credit', text: bkDuesWords('supplier', FP.books, FP.cur) });
   return { title: tx('Payables'), chips: chips };
 }

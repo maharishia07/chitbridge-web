@@ -141,7 +141,11 @@ const bkbMayAct = () => peOwner() || bkbActing() || (typeof bkIsBookkeeper === '
 const bkbReadOnly = () => typeof bkReadOnlySeat === 'function' && bkReadOnlySeat();
 /** the sentence for an adviser whose grant does not post straight into these books ('' when the person may act) */
 function bkbActRefusal() {
-  return bkbActing() && !CBBooksActing.posts() ? tx('The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.') : '';
+  return bkbActing() && !CBBooksActing.posts() ? CBBankWords.say('adviserCannotPost') : '';
+}
+/** BB-P1-2: the sentence for the Add press only: an adviser whose grant neither posts nor proposes ('' when the press may open the sheet). Under owner_approves the press OPENS: the lines are sent to the owner to approve, and the server decides */
+function bkbAddRefusal() {
+  return bkbActing() && !CBBooksActing.posts() && !CBBooksActing.proposes() ? bkbActRefusal() : '';
 }
 /** one gated action on the bank page: refused with the sentence when the account is not bound or the act is blocked, else carried out */
 function bkbStep(action) {
@@ -316,48 +320,6 @@ async function bankTake(text, name, remembered) {
   BKB.to = parsed.to || dates[dates.length - 1]; bkbKeptSpan();
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
-}
-/** FIN-111 (B5-05): a statement's currency is what the FILE says, else what the person confirmed for this file; never the account's by default (a USD file would be read as AUD). '' = ask. */
-function bkbStatementCurrency(fileCurrency, confirmed) {
-  return String(fileCurrency || confirmed || '').toUpperCase();
-}
-/** the currency the statement's bank account has on record: the account's own, else the ledger's; '' when neither is known (then the person is asked) */
-function bkbAcctCur() {
-  const ledger = (BKB.accts || []).filter((item) => String(item.code) === String(BKB.stmtAcct || BKB.acct))[0] || {};
-  return String(ledger.currency || bkCur() || '').toUpperCase();
-}
-/** B5-05: the file does not say its currency (and this device has no confirmation for it), so ask once; the statement is not read against the books until the person answers */
-function bankCurrencyAsk() {
-  const shopCurrency = bkbAcctCur(); /* the one fact the shop already states, shown filled in: one press confirms it, the field changes it */
-  bkbEl('bk_res').innerHTML = '';
-  bkbEl('bk_out').innerHTML =
-    '<div class="pe-note" data-testid="bank-currency-ask">' +
-    bkbE(tx(shopCurrency ? 'This statement is in the currency below (your shop\'s). Change it if the file is in another.' : CBBankWords.W.whichCurrency)) +
-    ' <input class="inp" id="bk_cur" type="text" maxlength="3" size="4" autocomplete="off" value="' + bkbE(shopCurrency) + '" data-testid="bank-currency" data-cbsid="BKS014-S01" aria-label="' + bkbE(tx('Statement currency, three capital letters')) + '"> <button data-cbsid="BKS014-B09" type="button" class="act" data-testid="bank-currency-go" onclick="bankCurrencyUse()">' +
-    bkbE(tx('Read this statement')) +
-    '</button></div>';
-}
-function bankCurrencyUse() {
-  const chosen = String((bkbEl('bk_cur') || {}).value || '').trim().toUpperCase();
-  if (!chosen) return toast(tx('Say which currency the statement is in first.'));
-  if (typeof CBMoney !== 'undefined' && CBMoney.isIsoCurrency && !CBMoney.isIsoCurrency(chosen)) return toast(tx('That is not a currency code. Use three capital letters.'));
-  BKB.stmtCur = chosen;
-  if (BKB.curKey) bkbSave(BKB.curKey, chosen); /* asked once per file on this device */
-  bankCurrencyRun().catch((failure) => bkQuiet('bank-currency', failure));
-}
-/** the statement's currency, asked when the file did not say: it must be the bank account's (nothing is converted), then the books are read */
-async function bankCurrencyRun() {
-  if (!BKB.stmtCur) return bankCurrencyAsk();
-  const accountCurrency = bkbAcctCur();
-  if (accountCurrency && BKB.stmtCur.toUpperCase() !== accountCurrency) {
-    BKB.parsed = null;
-    BKB.rows = [];
-    bkbEl('bk_res').innerHTML = '';
-    return peBad('bk_out', txf('This statement is in {a} but the bank account is in {b}. Nothing is converted.', { a: BKB.stmtCur, b: accountCurrency }));
-  }
-  bkbEl('bk_out').innerHTML = '';
-  await bankRun();
-  bankFileAccountNote();
 }
 /** the digits of an account number or name, so a file's "062-000 1234" and a ledger's "Bank 062000 1234" meet */
 const bkbDigits = (text) => String(text || '').replace(/\D/g, '');
@@ -724,7 +686,7 @@ function bankFigures(withCurrency) {
     figureWords = withCurrency ? (minor) => bkMoney(minor, String(bkCur() || '').toUpperCase() || undefined) : bkbFig; /* P2-10: the month page's strip names the currency; the tables below keep the figure alone under their headed currency */
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
-    difference = worked.bank_balance_minor - worked.book_balance_minor,
+    difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
     notIn = bkbCount('books'),
     notBank = bkbCount('bank');
   return {
@@ -857,7 +819,7 @@ function bankAddBound(r) {
 /** Add missing (on a line) and the Add button both open the one sheet: every line against the books, each with what it needs (FIN-117; the sheet is cap-bank-sheet.js) */
 function bankAdd(row) {
   if (typeof bankSheetOpen !== 'function') return toast(CBBankWords.say('afterUpdate'));
-  if (bkbActRefusal()) return toast(bkbActRefusal());
+  if (bkbAddRefusal()) return toast(bkbAddRefusal());
   bankSheetOpen(row).catch((failure) => bkQuiet('bank-add', failure));
 }
 /* a saved entry → fetch the bank ledger again, so the line is matched (the guard against posting it twice) */

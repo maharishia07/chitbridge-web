@@ -798,6 +798,8 @@
     "in_transit_minor": 0,
     "headline_includes": [],
     "headline_minor": 0,
+    "overdraft_minor": 0,
+    "overdraft_words": null,
     "opening": [],
     "in_minor": 0,
     "out_minor": 3059000,
@@ -1516,7 +1518,9 @@
         }
        ]
       }
-     }
+     },
+     "held_minor": 0,
+     "held_bills": 0
     },
     "follow_up_total": {
      "not_due": 0,
@@ -1983,7 +1987,9 @@
     },
     "to_pay": {
      "minor": 59000,
-     "parties": 1
+     "parties": 1,
+     "held_minor": 0,
+     "held_bills": 0
     },
     "income": {
      "minor": 0,
@@ -2018,6 +2024,8 @@
      "in_transit_minor": 0,
      "headline_includes": [],
      "headline_minor": 0,
+     "overdraft_minor": 0,
+     "overdraft_words": null,
      "closing_minor": -3559000,
      "series": [
       {
@@ -5003,6 +5011,7 @@
     "message": "This entry was already reversed by MJ/2026-27/000008.",
     "entry_no": "MJ/2026-27/000008",
     "entry_id": "00000000-0000-4000-8000-000000000134",
+    "posting_date": "2026-10-02",
     "type": "https://chitbridge.com/problems/already_reversed",
     "title": "Already reversed",
     "status": 409,

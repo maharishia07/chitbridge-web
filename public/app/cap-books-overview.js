@@ -160,6 +160,10 @@ function ovSplitNote(answer) {
 function ovNote() {
   return Array.prototype.filter.call(arguments, Boolean).join(' · ');
 }
+/** drift 8: To pay counts the bills held in dispute (the Payables page does not); the server's held line (one reader) is said under the figure so the two screens reconcile */
+function ovHeldNote(toPay) {
+  return toPay && Number(toPay.held_minor) > 0 ? esc(tx('includes')) + ' ' + esc(ovMoney(Number(toPay.held_minor))) + ' ' + esc(tx('held in dispute')) : '';
+}
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
   var salesFig = answer.sales || {},
@@ -169,7 +173,7 @@ function ovTiles(answer) {
     answer.income ? ovTile('income', 'Income, tax out', answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
-    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, '', '#dues') : ''
+    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : ''
   ];
   if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashWords(cash, ovDeps())) + '</span></a>');
   return '<div class="ov-tiles">' + tiles.join('') + '</div>';
