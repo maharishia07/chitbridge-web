@@ -203,7 +203,7 @@
       inCurrency('cash', function (r) { return r.health.cash_minor; }, 'Cash and bank'),
       inCurrency('profit', function (r) { return r.health.profit_quarter_minor; }, 'Profit this quarter'),
       by('ending', function (r) { return r.grant.expires_at || ''; }, 'Access ends'),
-      by('changed', function (r) { return r.changed ? r.changed.n : 0; }, 'Changes since I checked'),
+      by('changed', function (r) { return r.changed ? r.changed.n : 0; }, 'Changed since my last check'),
       by('look', function (r) { return r.last_look || ''; }, 'My last look')
     ]);
   }
@@ -219,7 +219,7 @@
       filterOf('queries', 'Queries', [['open', 'Open'], ['us', 'Waiting on us'], ['over14', 'Waiting over 14 days'], ['client', 'Waiting on the client'], ['none', 'None']], function (r, v) { return v === 'open' ? r.queries.open > 0 : v === 'us' ? r.queries.on_us > 0 : v === 'over14' ? r.queries.waiting_over_14 === true : v === 'client' ? r.queries.on_client > 0 : r.queries.open === 0; }),
       filterOf('bas', 'Return due', [['overdue', 'Overdue'], ['soon', 'Within 30 days'], ['later', 'Later'], ['none', 'No date']], function (r, v) { return v === 'overdue' ? !!r.bas.overdue : v === 'soon' ? r.bas.due_in_days != null && r.bas.due_in_days <= 30 : v === 'later' ? r.bas.due_in_days != null && r.bas.due_in_days > 30 : r.bas.due_in_days == null; }),
       filterOf('checked', 'Checked', [['behind', 'Some not checked'], ['done', 'All checked']], function (r, v) { return v === 'behind' ? r.checked.of > r.checked.n : r.checked.of <= r.checked.n; }),
-      filterOf('changed', 'Changes', [['yes', 'Changed since I checked']], function (r) { return !!r.changed && r.changed.n > 0; }),
+      filterOf('changed', 'Changes', [['yes', 'Changed since my last check']], function (r) { return !!r.changed && r.changed.n > 0; }),
       filterOf('unlocked', 'Months not locked', [['yes', 'Some'], ['no', 'None']], function (r, v) { return v === 'yes' ? r.months_unlocked > 0 : r.months_unlocked === 0; }),
       filterOf('ending', 'Access ends', [['soon', 'Within 30 days'], ['later', 'Later']], function (r, v) { return v === 'soon' ? r.grant.ends_in_days <= 30 : r.grant.ends_in_days > 30; })
     ].concat(flagsOn() ? [filterOf('saved', 'Saved', [['bookmarked', 'Bookmarked'], ['noted', 'With a note']], function (r, v) { return v === 'noted' ? practiceKit.practiceState.fl.noted(r.entity_id) > 0 : practiceKit.practiceState.fl.bookmarked(r.entity_id); })] : []);

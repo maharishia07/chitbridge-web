@@ -3,13 +3,13 @@
 /**
  * e2e/books-since-checked.cjs - AUDITOR RANK 10 in a REAL browser against the REAL api and a REAL Postgres: "changed since my last check".
  * Controls under test: the toggle (bv-since, NET005-B08) and Mark as checked (bv-mark-checked, NET005-B09) on the client's Day book (public/app/books-grant-view.js),
- * and the Home link "N since I checked" / "N since access began" (practice-changed-<client>, HOM001-B05) on the practice list (public/app/books-practice.js).
+ * and the Home link "N since my last check" / "N not checked yet" (practice-changed-<client>, HOM001-B05) on the practice list (public/app/books-practice.js).
  *
  * OWNS      the story, hand-computed: firm P has two auditor seats, A and B (access commenter, whole entity). Client M is a switched-on AU shop that grants P an auditor view.
- *           1  the client posts one entry E1 after the grant -> Home shows A "1 since access began" and B the same, each equal to the api's own count (GET /api/books-grants/practice).
+ *           1  the client posts one entry E1 after the grant -> Home shows A "1 not checked yet" and B the same, each equal to the api's own count (GET /api/books-grants/practice).
  *           2  A clicks that link -> the Day book opens with the toggle pressed and lists exactly E1 (and "1 entry posted since ..."); the toggle goes off and on again.
  *           3  A presses Mark as checked and confirms -> the toast, the list is empty, Home shows no link for A (count 0).
- *           4  the client posts E2 -> Home shows A "1 since I checked" (no longer "access began"); the link opens the Day book on exactly E2, not E1.
+ *           4  the client posts E2 -> Home shows A "1 since my last check" (no longer "access began"); the link opens the Day book on exactly E2, not E1.
  *           5  the colleague B did not mark: B's Home still counts from the start of the grant (E1 + E2 and what earlier runs added), A's mark did not touch it; B's api count equals B's page.
  *           6  at 390x844 the since bar, its line, the button and the Home link fit with no sideways scroll.
  * MOCKED    nothing. The sign-in is the api's own login path on a LOCAL api (lib/signin-code.cjs: the fixed local code, never printed); tokens stay in memory.
@@ -125,7 +125,7 @@ async function apiSince(token, clientId) {
     const l = page.locator('[data-testid="practice-changed-' + owner.id + '"]');
     return (await l.count()) ? { text: (await l.first().innerText()).replace(/\s+/g, ' ').trim(), href: await l.first().getAttribute('href'), code: await l.first().getAttribute('data-cbsid'), loc: l.first() } : null;
   }
-  const wordsOf = (c) => (c ? c.n + ' ' + (c.never ? 'since access began' : 'since I checked') : null);
+  const wordsOf = (c) => (c ? c.n + ' ' + (c.never ? 'not checked yet' : 'since my last check') : null);
   const sinceState = (page) => page.evaluate(() => {
     const t = (s) => { const n = document.querySelector(s); return n ? n.innerText.replace(/\s+/g, ' ').trim() : null; };
     const tg = document.querySelector('[data-testid="bv-since"]'), mk = document.querySelector('[data-testid="bv-mark-checked"]');
@@ -152,7 +152,7 @@ async function apiSince(token, clientId) {
   let s = await sinceState(sa.page);
   const truthA = await apiSince(A.token, owner.id);
   ok(s.toggle && s.toggle.pressed === 'true' && s.toggle.code === 'NET005-B08', 'the link lands on the Day book with the toggle pressed, wearing NET005-B08 (' + JSON.stringify(s.toggle) + ')');
-  ok(truthA.total === apiA1.n && s.line && s.line.startsWith(truthA.total + ' ' + (truthA.total === 1 ? 'entry' : 'entries') + ' posted since'), 'the since line says what the api counts: "' + s.line + '" (api total ' + truthA.total + ')');
+  ok(truthA.total === apiA1.n && s.line && s.line.startsWith(truthA.total + ' ' + (truthA.total === 1 ? 'entry' : 'entries') + ' posted'), 'the since line says what the api counts: "' + s.line + '" (api total ' + truthA.total + ')');
   ok(s.list.includes(E1.no) && truthA.entries.every((e) => s.list.includes(e.entry_no)), 'the list holds E1 (' + E1.no + ') and every entry the api listed (' + truthA.entries.length + ')');
   ok(!!s.mark && s.mark.code === 'NET005-B09', 'Mark as checked is offered, wearing NET005-B09');
   const chip = await sa.page.waitForSelector('button.fl.fl-on[data-fl="' + E1.id + '"]', { timeout: 15000 }).then(() => true, () => false);
@@ -186,7 +186,7 @@ async function apiSince(token, clientId) {
   const apiA2 = await apiChanged(A.token, owner.id), apiB2 = await apiChanged(B.token, owner.id);
   ok(!!apiA2 && apiA2.n === 1 && apiA2.never === false, 'the api: A has 1 since the check (never = false) ' + JSON.stringify(apiA2));
   h = await home(sa.page);
-  ok(!!h && h.text === '1 since I checked' && h.code === 'HOM001-B05', 'A Home shows "1 since I checked" (got "' + (h && h.text) + '")');
+  ok(!!h && h.text === '1 since my last check' && h.code === 'HOM001-B05', 'A Home shows "1 since my last check" (got "' + (h && h.text) + '")');
   await sa.page.screenshot({ path: OUT + '/since-4-home-A-1-since-checked.png' });
   await h.loc.click();
   await sa.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 });
@@ -199,7 +199,7 @@ async function apiSince(token, clientId) {
   await sa.ctx.close();
   const sp = await seat(A, { width: 390, height: 844 });
   const hp = await home(sp.page);
-  ok(!!hp && hp.text === '1 since I checked' && noScroll(await sinceState(sp.page)), '390x844 Home: the link "' + (hp && hp.text) + '" shows and the page does not scroll sideways');
+  ok(!!hp && hp.text === '1 since my last check' && noScroll(await sinceState(sp.page)), '390x844 Home: the link "' + (hp && hp.text) + '" shows and the page does not scroll sideways');
   await sp.page.screenshot({ path: OUT + '/since-6-home-A-390.png' });
   await hp.loc.click();
   await sp.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 }); await sleep(1200);
@@ -217,7 +217,7 @@ async function apiSince(token, clientId) {
   await hb.loc.click();
   await sb.page.waitForSelector('[data-testid="bv-since"]', { timeout: 25000 }); await sleep(1200);
   const sbs = await sinceState(sb.page);
-  ok(sbs.list.includes(E1.no) && sbs.list.includes(E2.no) && /since your access began|since .*access began|posted since/.test(sbs.line || ''), 'B\'s Day book lists E1 and E2 together: "' + sbs.line + '"');
+  ok(sbs.list.includes(E1.no) && sbs.list.includes(E2.no) && /not checked this client yet|posted since/.test(sbs.line || ''), 'B\'s Day book lists E1 and E2 together: "' + sbs.line + '"');
   await sb.page.screenshot({ path: OUT + '/since-8-daybook-B-both.png' });
   await sb.ctx.close();
   await browser.close(); srv.close();
