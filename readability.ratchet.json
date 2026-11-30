@@ -1,7 +1,8 @@
 {
   "_about": "readability ratchet (DISCIPLINES §6): one row per own-code file, score = long40 + long80 + complex10 + complex15 + deep3 + deep4 + cryptic + noWhatLine + emptyCatch + noHeader. A file may score LESS than its row, never more. Lower it with `node tools/readability.cjs --write` (web) / `--repo api --write` / `--repo engines --write`; it never raises.",
-  "public/accounts.html": {"score":34,"long40":2,"long80":0,"complex10":5,"complex15":0,"deep3":0,"deep4":0,"cryptic":18,"noWhatLine":6,"emptyCatch":3,"noHeader":0},
+  "public/accounts.html": {"score":25,"long40":0,"long80":0,"complex10":3,"complex15":0,"deep3":0,"deep4":0,"cryptic":14,"noWhatLine":5,"emptyCatch":3,"noHeader":0},
   "public/app.html": {"score":1927,"long40":152,"long80":51,"complex10":208,"complex15":83,"deep3":9,"deep4":2,"cryptic":853,"noWhatLine":330,"emptyCatch":239,"noHeader":0},
+  "public/app/accounts-bills.js": {"score":9,"long40":2,"long80":0,"complex10":2,"complex15":0,"deep3":0,"deep4":0,"cryptic":4,"noWhatLine":1,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-shell-unsaved.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-shell.js": {"score":31,"long40":2,"long80":0,"complex10":3,"complex15":1,"deep3":1,"deep4":0,"cryptic":20,"noWhatLine":2,"emptyCatch":2,"noHeader":0},
   "public/app/accounts-start.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
