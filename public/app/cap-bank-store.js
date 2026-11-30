@@ -302,7 +302,7 @@ function bankStoreMovedWords(item) {
 function bankStoreRowTail(item) {
   const moved = bankStoreMovedWords(item);
   if (moved) return moved.slice(3);
-  return item.tied ? tx('Tied') : tx('Difference') + ' ' + bkMoney(Math.abs(item.difference_minor), item.currency);
+  return CBBankTbLine.rowWords(item, { tx, txf, money: bkMoney }).words; /* bank4: the api's ONE status word, never the as-signed difference alone */
 }
 /** the signed statements, newest first, the first few */
 function bankStoreSigned() {

@@ -45,6 +45,16 @@
   }
   /** the ONE sentence for an account the books cannot be compared with (another currency); the Bank home status reads it here too */
   function notComparableWords(translate) { return translate('The books could not be compared with the statement (another currency)'); }
+  /** bank4 (FABLE-1130-3 / bankgrid1 P3): the status WORD of one sign-off row of GET /bank/log (statements[]), from the api's ONE status (status/why/apart_now_minor), never the as-signed difference alone: "Tied" only for status reconciled; a row from an older api (no status) says what it carried. Returns { tied, words } */
+  function rowWords(row, options) {
+    var money = options.money, minor = Math.abs(Number(row.difference_minor || 0)), apart = Math.abs(Number(row.apart_now_minor || 0));
+    if (row.status === undefined || row.status === null) return row.tied ? { tied: true, words: options.tx('Tied') } : { tied: false, words: options.tx('Difference') + ' ' + money(minor, row.currency) };
+    if (row.status === 'reconciled') return { tied: true, words: options.tx('Tied') };
+    if (row.status === 'not_comparable') return { tied: false, words: notComparableWords(options.tx) };
+    if (row.why === 'books_moved') return { tied: false, words: options.txf('Books changed since the sign-off: {a} apart from the statement', { a: money(apart, row.currency) }) };
+    if (row.why === 'earlier_untied') return { tied: false, words: options.txf('An earlier month is signed with {a} unexplained', { a: money(apart, row.currency) }) };
+    return { tied: false, words: options.txf('{a} unexplained', { a: money(apart || minor, row.currency) }) };
+  }
   /** the lines that are not the plain "signed off to" sentence: another currency, an earlier sign-off day (the books as at that day when they moved, else the old words); null for the plain ones */
   function apartWords(line, options, currency) {
     if (line.state === 'not_comparable') return notComparableWords(options.tx);
@@ -85,5 +95,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, notComparableWords: notComparableWords };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords };
 })(typeof window !== 'undefined' ? window : globalThis);
