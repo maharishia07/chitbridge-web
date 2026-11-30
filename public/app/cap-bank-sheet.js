@@ -137,18 +137,35 @@ function bkshPairing(lines) {
 function bkshRefAccount() {
   return String(bkshStatementAccount().code || bkshBook().acct);
 }
+/** walk A06: true when this statement row is the very file the page is showing, signed now */
+function bkshIsOwnSignedFile(row, viewedHash) {
+  return !!(viewedHash && row.file_hash === viewedHash && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow());
+}
 /** the carried figures the statement check compares: this account, the books' balance before the statement (the ledger read, never summed here), the reconciled statements and the posted feed */
 function bkshCheckInput() {
-  const acct = bkshStatementAccount(),
-    statements = (bankStoreState.statements || []).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
+  const acct = bkshStatementAccount();
   return {
     today: bkToday(),
-    accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: typeof bkbHeldNumber === 'function' && bkbHeldNumber() ? bkbHeldNumber() : null }],
+    accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
-    books: { opening_minor: Number((bkshBook().ledgerRaw || {}).opening_minor) || 0 },
-    log: { statements },
+    books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, /* R7-02: the statement's own day before, never the window's */
+    log: { statements: bkshLoggedStatements() },
     posted: bkshPostedFeed()
   };
+}
+/** the account number the bank file carries, or null */
+function bkshHeldNumber() {
+  return typeof bkbHeldNumber === 'function' && bkbHeldNumber() ? bkbHeldNumber() : null;
+}
+/** the hash of the stored file the page is showing, if any */
+function bkshViewedHash() {
+  return bankStoreState.view && bankStoreState.view.file && bankStoreState.view.file.hash;
+}
+/** the reconciled statements the check compares against */
+function bkshLoggedStatements() {
+  const viewedHash = bkshViewedHash();
+  /* walk A06: the page that SHOWS a signed month from its own stored file is not loading that file again: its own sign-off is not "already reconciled" against itself (another file for the same days still is) */
+  return (bankStoreState.statements || []).filter((row) => !bkshIsOwnSignedFile(row, viewedHash)).map((row) => Object.assign({ made_by: bankStoreSignerFull(row) || null, made_at: row.at }, row));
 }
 /** the controller for this statement: the books it reads, the adapter that posts, the pack's country and the rules this device learned */
 function bkshController() {
@@ -188,10 +205,10 @@ function bkshCounts() {
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }
 function bkshStrip() {
-  const fig = typeof bankFigures === 'function' ? bankFigures() : null;
+  const fig = typeof bankFigures === 'function' ? bankFigures(true) : null; /* P2-10: currency on every figure of the month page */
   if (!fig || BKSH.ctl.only()) return '';
   const count = bkshCounts();
-  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig);
+  return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig) + (BKB.to ? ' · ' + txf('as at {date}', { date: bkDate(BKB.to) }) : '');
 }
 function bkshFigures(fig) { /* one line answered: that line alone, the statement's figures stay on the page */
   return txf('Statement {s} · Books {b} · Difference {d} · Unexplained {u}', {
@@ -238,21 +255,34 @@ function bkshAsk() {
   if (!said) return null;
   return { title: tx(said.title), body: said.lines.map((words) => '<p>' + bkbE(words) + '</p>').join(''), yes: tx('Add to your books'), danger: false };
 }
+/** R7-03: a press that sent nothing says why (the controller's reason, else plain words), never "0 added"; true when it said so */
+function bkshNothingSent(done) {
+  if (!done.blocked && (done.added || done.failed)) return false;
+  BKSH.posting = false;
+  bkshSay(tx(done.blocked || 'Nothing was added: no line was ready to send.'), false);
+  bkshPaint();
+  return true;
+}
+/** what an add says it did: the count added, and how many were not (each says why on its line) */
+function bkshAddedWords(done) {
+  return done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added });
+}
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
   const question = bkshAsk();
-  if (!question) return void bkshSay(tx('The engine sent no figures for this press, so nothing was added.'), false);
+  if (!question) return void bkshSay(CBBankWords.say('noFigures'), false);
   if (BKSH.posting || (await CBAction.ask(question)) !== true) return;
   BKSH.posting = true;
   bkshPaint();
   try {
     const done = await BKSH.ctl.postReady(() => {});
+    if (bkshNothingSent(done)) return;
     bkshNoteAdded();
     await bankRun();
     bkshAcceptAdded(); /* the owner's own adds read as accepted at once, whichever way the sheet is closed later */
     /* the Bank view reads the books and the rail again and repaints: its band and its counts follow what was posted (B4) */
     BKSH.ctl.answer('ledger_read', Date.now()); /* projects again over the books just read */
-    const said = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added });
+    const said = bkshAddedWords(done);
     const figures = typeof bankFigures === 'function' ? bankFigures() : null;
     if (!done.failed && figures && figures.nil) {
       /* nothing is left: the books agree with the statement, so the sheet closes itself and the Bank view offers the sign-off */
@@ -280,7 +310,7 @@ function bkshEntryPreset(item, key) {
 function bkshEntry(key) {
   const item = ((BKSH.ctl && BKSH.ctl.view().items) || []).filter((one) => one.key === key)[0];
   if (!item) return { ok: false, why: tx('That line is gone') };
-  if (typeof enOpen !== 'function') return { ok: false, why: tx('This starts after an update') };
+  if (typeof enOpen !== 'function') return { ok: false, why: CBBankWords.say('afterUpdate') };
   const preset = bkshEntryPreset(item, key);
   closeModal();
   enOpen(preset);

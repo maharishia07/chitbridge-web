@@ -209,13 +209,24 @@ function mergeTouched(root, ref) {
   return new Set(shown.split(/\r?\n/).filter(Boolean));
 }
 
+/**
+ * the files the BASE branch changed since its baseline was last written (the develop flow: the batch's PRs were merged into develop, so a stamp PR
+ * cannot carry their merge commits in its own diff; in CI HEAD is GitHub's test merge, whose first-parent diff is only the stamp itself)
+ */
+function changedSinceBaseline(root, ref) {
+  const last = gitIn(root, ['log', '-1', '--format=%H', ref, '--', BASELINE_FILE]).stdout.trim();
+  if (!last) return new Set();
+  const shown = gitIn(root, ['diff', '--name-only', last, ref]).stdout;
+  return new Set(shown.split(String.fromCharCode(10)).map((line) => line.trim()).filter(Boolean));
+}
+
 function argValue(args, flag) {
   const at = args.indexOf(flag);
   return at === -1 ? null : args[at + 1];
 }
 
 function baseRef(args) {
-  return argValue(args, '--against') || process.env.FILESIZE_BASE || 'origin/' + (process.env.GITHUB_BASE_REF || 'main');
+  return argValue(args, '--against') || process.env.FILESIZE_BASE || 'origin/' + (process.env.GITHUB_BASE_REF || 'develop');
 }
 
 /** the baseline for today: every file over 500 at the lower of its row and its size; no row is added unless first creation or forced */
@@ -273,16 +284,38 @@ function hiddenGrowth(root, args, rows) {
 /** on a stamp: print every raised row (and the job summary), and return those whose file no merge commit touched */
 function stampedRows(root, ref, raised, reason) {
   const touched = mergeTouched(root, ref);
-  const lines = raised.map((row) => '  STAMP (' + reason + ') row ' + row.rel + ' ' + row.was + ' -> ' + row.now + (touched.has(row.rel) ? '' : '  NOT touched by a merge commit'));
+  changedSinceBaseline(root, ref).forEach((file) => touched.add(file));
+  const lines = raised.map((row) => '  STAMP (' + reason + ') row ' + row.rel + ' ' + row.was + ' -> ' + row.now + (touched.has(row.rel) ? '' : '  NOT touched by a merge commit or by the base since its last baseline'));
   lines.forEach((line) => console.log(line));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### file-size stamp: rows raised\n' + lines.join('\n') + '\n');
   return raised.filter((row) => !touched.has(row.rel));
 }
 
+/**
+ * CIFIX (29 Nov, class 4 ratchets): in a PR (GITHUB_BASE_REF set, or --own) a file is blamed on the change only when THIS change grew it:
+ * its size at the merge-base with the base branch is smaller than now (or it did not exist there). A file already over its row on the base
+ * (an earlier merge, a develop that is itself red) is printed as "inherited" and does not fail the PR; the base branch's own run (a push,
+ * no GITHUB_BASE_REF) still judges every file, so the debt stays visible where it was made. A row raised or added is judged separately and stays red.
+ */
+function ownGrowth(root, args, list, label) {
+  if (!(args.includes('--own') || process.env.GITHUB_BASE_REF) || !list.length) return list;
+  const ref = baseRef(args);
+  const mergeBase = gitIn(root, ['merge-base', ref, 'HEAD']);
+  const at = mergeBase.status === 0 && mergeBase.stdout.trim() ? mergeBase.stdout.trim() : ref;
+  if (gitIn(root, ['rev-parse', '--verify', '--quiet', at + '^{commit}']).status !== 0) return list;
+  return list.filter((row) => {
+    const was = gitIn(root, ['show', at + ':' + row.rel]);
+        const before = was.status === 0 ? countLines(was.stdout) : null;
+    if (before !== null && row.lines <= before) { console.log('  inherited ' + label + ': ' + row.rel + ' ' + before + ' -> ' + row.lines + ' (this change did not grow it; the base branch run judges it)'); return false; }
+    return true;
+  });
+}
+
 /** the check: files that grew, new files over 500, rows added or raised against the base branch; prints the one summary line */
 function runCheck(root, args, sizes) {
   const rows = readBaseline(root);
-  const verdict = judge(sizes, rows);
+  const judged = judge(sizes, rows);
+  const verdict = { grown: ownGrowth(root, args, judged.grown, 'growth'), tooBig: ownGrowth(root, args, judged.tooBig, 'big file') };
   const raised = hiddenGrowth(root, args, rows);
   verdict.grown.forEach((row) => console.log('  FAIL grew: ' + row.rel + ' ' + row.held + ' -> ' + row.lines + ' (a file may not grow past its baseline)'));
   verdict.tooBig.forEach((row) => console.log('  FAIL new file over ' + NEW_FILE_MAX + ': ' + row.rel + ' (' + row.lines + ' lines; split it, or make room by shrinking)'));

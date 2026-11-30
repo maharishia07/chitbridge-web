@@ -8,6 +8,7 @@
  */
 (function (root) {
   'use strict';
+  var BankWords = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* loaded first: app/bank-words.js — the Bank page's repeated sentences */
   var STATE_WORDS = { in_books: 'In your books', proposed: 'Ready to add', check: 'Needs you', needs_you: 'Needs you', posted: 'Added', failed: 'Not added', closed: 'Month closed' };
   /** why a proposed line is held back, in the words the line shows (B5-01/02/03: a held-back line says so ON the line, never a silent "Ready") */
   var NEEDS_WORDS = {
@@ -25,7 +26,7 @@
     not_here: 'Not added from a bank line yet: record it in Books, then load the statement again',
     balance_break: 'Balance does not follow',
     which_liability: 'Which tax is this?',
-    which_account: 'Which account is this for?',
+    which_account: BankWords.say('whichAccount'),
     interest: 'Interest needed',
     interest_too_big: 'Interest is more than the payment',
     no_entry: 'Needs you'

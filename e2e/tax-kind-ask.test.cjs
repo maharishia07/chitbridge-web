@@ -66,9 +66,9 @@ t('the pack\'s words are escaped and the page wires both doors to the one builde
   const evil = { tax: { supplyKinds: { x: { id: 'x', name: '<b>x</b>', short: '<i>x</i>', rate: 0, why: '"><script>' } } } };
   assert.ok(!/<i>x<\/i>|<script>/.test(html(ask(evil), { pick: () => '' })));
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8');
-  assert.ok(/cbKindAskHTML\(ask, \{ chosen: f\.rules\.tax_kind/.test(read('cap-definitions.js')) && /cbDefSetKind/.test(read('cap-definitions.js')), 'the slab dialog (POP025)');
+  assert.ok(/cbKindAskHTML\(askSet, \{ chosen: form\.rules\.tax_kind/.test(read('cap-definitions.js')) && /cbDefSetKind/.test(read('cap-definitions.js')), 'the slab dialog (POP025)');
   assert.ok(/cbKindAskOf\(shopReg\(\)\)/.test(read('cap-catalogue.js')) && /ratePickKind/.test(read('cap-catalogue.js')) && /tax_kind: kind/.test(read('cap-catalogue.js')), 'the item rate button');
-  assert.ok(/if \(!cbDefRateIsZero\(\)\) delete R\.tax_kind/.test(read('cap-definitions.js')), 'a kind never rides with a rate that is not 0');
+  assert.ok(/if \(!cbDefRateIsZero\(\)\) delete rules\.tax_kind/.test(read('cap-definitions.js')), 'a kind never rides with a rate that is not 0');
 });
 
 t('a rate tap on an item: a non-zero rate sends tax_kind null (the stale zero-rated or exempt answer is deleted), a rate of 0 sends the rate alone, a kind rides only with its own tap', () => {

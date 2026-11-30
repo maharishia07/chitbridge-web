@@ -58,7 +58,7 @@ CBS.C = {
     plan: { name: 'Starter', rows: [['Shops and branches', '1', '1'], ['People', '5', '2'], ['Counters', '3', '2'], ['Chits a month', 'No limit', '214'], ['Suppliers', 'No limit', '6']], usage: 'US$0.00' },
     counters: [{ n: 'C1 · Front counter', dev: 'OFFICE-PC · Chrome', seen: 'now', ok: true }, { n: 'C2 · Tea stall', dev: 'Raju’s phone · Android', seen: '12 min ago', ok: true }],
     pcs: { run: { c: 'Tally Prime', pc: 'OFFICE-PC', seen: '1 min ago' }, stop: { c: 'Files (CSV / Excel)', pc: 'ACCOUNTS-LAPTOP', seen: '14 Oct, 18:20' } },
-    me: { name: 'S. Murugan', id: 'murugan-tea', email: 'athi.narayanan.74+in-shop1@gmail.com', phone: '+91 98200 12345' }
+    me: { name: 'S. Murugan', id: 'murugan-tea', email: 'murugan.in-shop1@test.chitbridge', phone: '+91 98200 12345' }
   },
   AU: {
     code: 'AU', flag: '🇦🇺', name: 'Australia', money: 'A$ Dollar', cur: 'A$', yearStarts: 'July', tz: 'Sydney (NSW)', looks: 'A$12,345,678.50 · 16 Oct 2026',
@@ -93,7 +93,7 @@ CBS.C = {
     plan: { name: 'Starter', rows: [['Shops and branches', '1', '1'], ['People', '5', '3'], ['Counters', '3', '1'], ['Chits a month', 'No limit', '96'], ['Suppliers', 'No limit', '4']], usage: 'US$0.00' },
     counters: [{ n: 'C1 · Front counter', dev: 'iPad · Safari', seen: 'now', ok: true }],
     pcs: { run: { c: 'Files (CSV / Excel)', pc: 'BACK-OFFICE', seen: '3 min ago' }, stop: null },
-    me: { name: 'Emma Walsh', id: 'harbour-bean', email: 'athi.narayanan.74+au-shop1@gmail.com', phone: '+61 412 345 678' }
+    me: { name: 'Emma Walsh', id: 'harbour-bean', email: 'walsh.au-shop1@test.chitbridge', phone: '+61 412 345 678' }
   },
   AE: {
     code: 'AE', flag: '🇦🇪', name: 'United Arab Emirates', money: 'AED Dirham', cur: 'AED', yearStarts: 'January', tz: 'Dubai', looks: 'AED 12,345,678.50 · 16 Oct 2026',
@@ -127,7 +127,7 @@ CBS.C = {
     plan: { name: 'Starter', rows: [['Shops and branches', '1', '1'], ['People', '5', '2'], ['Counters', '3', '1'], ['Chits a month', 'No limit', '58'], ['Suppliers', 'No limit', '2']], usage: 'US$0.00' },
     counters: [{ n: 'C1 · Counter', dev: 'SHOP-PC · Edge', seen: 'now', ok: true }],
     pcs: { run: { c: 'Tally Prime', pc: 'SHOP-PC', seen: '2 min ago' }, stop: null },
-    me: { name: 'Rashid Khan', id: 'alfahidi-karak', email: 'athi.narayanan.74+ae-shop1@gmail.com', phone: '+971 50 123 4567' }
+    me: { name: 'Rashid Khan', id: 'alfahidi-karak', email: 'khan.ae-shop1@test.chitbridge', phone: '+971 50 123 4567' }
   }
 };
 

@@ -66,5 +66,19 @@
     if (!invoice || !DOC_PURPOSES[model.purpose] || model.counterBill) return '';
     return '<div class="cs-docs" data-testid="cs-doc-head"><div class="cs-sec" data-testid="cs-doc-title">' + esc(inWords(titleOf(model, invoice))) + '</div>' + rowsOf(model, invoice).map(rowHTML).join('') + '</div>';
   }
-  root.CBDocHead = { html: html };
+  /** SEC-117 P1-4: a document read under a books grant is read_only (server mark): no step, no action, no messages; "me" is the client whose books these are, never the auditor's own seat */
+  function readOnlyKit(isSelf) {
+    function grantSelf(en) {
+      var acting = root.CBBooksActing && root.CBBooksActing.current ? root.CBBooksActing.current() : null;
+      return !!(en && acting && acting.store && String(acting.store.id) === String(en));
+    }
+    function isReadOnly(r) {
+      return !!(r && r.read_only);
+    }
+    return {
+      isReadOnly: isReadOnly,
+      selfTest: function (r) { return isReadOnly(r) ? grantSelf : isSelf; }
+    };
+  }
+  root.CBDocHead = { html: html, readOnlyKit: readOnlyKit };
 })(typeof window !== 'undefined' ? window : globalThis);

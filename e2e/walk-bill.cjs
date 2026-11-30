@@ -83,11 +83,18 @@ W.run('bill', async (w) => {
     return { ok: !!l && l.mods.indexOf('Hot') >= 0 && l.price === 195, saw: l ? 'line: ' + l.name + ' with ' + l.mods.join(', ') + ' at ' + l.price : 'no Chilli Paneer on the bill' };
   });
   await w.step('TB4', 'Pay by Cash, press Park -> start another bill and choose Card -> press the parked bill -> it comes back with Cash, its own', async () => {
+    /* TB4 flaked ~1 run in 30 (CI loop, 29 Nov: the park rail button's centre was under button.fgo): the till banner #flash (flash(), z-index 9600, fixed at the top, NO timer, stays until OK) came up over the rail - the fixture's stand-in api answers every call {ok:true}, so a reload that lands late reads it as a failed reload ([TILL-157]). The banner is right to stay; a cashier presses OK. So the walk does the same: OK on the banner, then press again. */
+    const ackFlash = () => page.evaluate(() => { const f = document.getElementById('flash'); const x = f && !f.hidden && f.querySelector('.fx'); if (x) x.click(); return !!x; });
+    /* a click that times out says WHAT was in the way (TB4 flaked 3 times in ~40 CI runs with only "Timeout 30000ms"): open dialogs, the element on top at the button's centre */
+    const press = async (sel) => { try { await page.click(sel, { timeout: 3000 }); } catch (e0) { try { if (await ackFlash()) await page.click(sel, { timeout: 8000 }); else throw e0; } catch (e) {
+      const why = await page.evaluate((s) => { const b = document.querySelector(s); const r = b && b.getBoundingClientRect(); const top = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+        return s + ': ' + (b ? 'rect ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' disabled=' + b.disabled + ' top=' + (top ? top.tagName + '#' + top.id + '.' + String(top.className).slice(0, 40) : 'none') : 'not in the page') + '; open dialogs: ' + [].map.call(document.querySelectorAll('dialog[open]'), (d) => d.id).join(',') + '; parked ' + PARKED.length; }, sel);
+      throw new Error('could not press ' + why + ' | ' + String(e.message).split(String.fromCharCode(10))[0]); } } };
     await page.evaluate(() => { pickPay('Cash'); });
-    await page.click('[data-testid="till-park"]'); await page.waitForTimeout(400);
+    await press('[data-testid="till-park"]'); await page.waitForTimeout(400);
     const parked = await page.evaluate(() => PARKED.length), emptied = (await cart()).length === 0;
     await type('Tea'); await page.evaluate(() => { pickPay('Card'); }); await page.waitForTimeout(200);
-    await page.click('[data-testid="till-parked-0"]'); await page.waitForTimeout(500);
+    await press('[data-testid="till-parked-0"]'); await page.waitForTimeout(500);
     const got = await page.evaluate(() => ({ picked: PICKED, lines: CART.map((l) => l.name), parkedNow: PARKED.length }));
     return { ok: parked === 1 && emptied && got.picked === 'Cash' && got.lines.indexOf('Chilli Paneer') >= 0, saw: 'parked ' + parked + ', screen cleared ' + emptied + '; recalled bill shows ' + got.lines.join(' + ') + ' paid by ' + got.picked + ' (the bill after it was Card); ' + got.parkedNow + ' left on the rail (the Tea bill, kept)' };
   });

@@ -27,6 +27,7 @@
   practiceKit.sheetAddress = sheetAddress;
   practiceKit.sheetHTML = sheetHTML;
   practiceKit.detailHTML = detailHTML;
+  practiceKit.whyBesideName = whyBesideName;
   practiceKit.bankCell = bankCell;
   practiceKit.changedCell = changedCell;
   practiceKit.readOnlyChip = readOnlyChip;
@@ -36,6 +37,12 @@
     /* A3P rank 1: on Year end the Status is a chip only (the reasons move to the opened row), so Due fits at 1366 */
     var why = practiceKit.bandNow() !== 'pipeline' && r.health.reasons && r.health.reasons.length ? ' <span class="sub">· ' + practiceKit.escapeHtml(r.health.reasons.slice(0, 2).join(' · ')) + '</span>' : '';
     return '<span class="tag ' + (practiceKit.STATUS_CLASS[r.health.status] || '') + '" data-testid="practice-status-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(practiceKit.translate(r.health.words)) + '</span>' + why;
+  }
+  /** FABLE-1130-9: on Year end the group heading says Needs help or Watch and the Status column is gone, so the server's own reasons (health.reasons, no new key) ride beside the client's name; other bands keep them in the Status column */
+  function whyBesideName(r) {
+    var status = r.health && r.health.status;
+    if (r.pack_missing || practiceKit.bandNow() !== 'pipeline' || (status !== 'help' && status !== 'watch') || !r.health.reasons || !r.health.reasons.length) return '';
+    return ' <span class="sub bp-why" data-testid="practice-why-' + practiceKit.escapeHtml(r.entity_id) + '">· ' + practiceKit.escapeHtml(r.health.reasons.slice(0, 2).join(' · ')) + '</span>';
   }
   /** the Status column once the list is grouped by health (the group heading says Needs help · Watch · Doing well, so the row never repeats it): only what the heading cannot say, the pack sentence or the reasons; blank otherwise */
   function statusWhy(r) {
@@ -76,9 +83,14 @@
     var row = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).filter(function (r) { return r.year_end; })[0];
     return row ? 'FY' + String(row.year_end.fy).replace(/^dd(dd)/, '$1') : '';
   }
+  /** R6 P2-8 (one roof): the quarter the quarter fallback counts, in the pack's own label from the server (checked.period.label: "FY27 Q2 (Oct–Dec 2026)"), so it is never read against an overdue label of another quarter; '' when no row names one */
+  function quarterLabel() {
+    var row = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).filter(function (r) { return r.checked && r.checked.period && r.checked.period.label; })[0];
+    return row ? row.checked.period.label : '';
+  }
   /** the Checked column's header: the year when the server gave a year-end count, else the quarter the rows fall back to (said here once, not on every row) */
   function checkedHeader() {
-    return 'Checked ' + (yearLabel() || practiceKit.translate('this quarter'));
+    return 'Checked ' + (yearLabel() || quarterLabel() || practiceKit.translate('this quarter'));
   }
   /** the year-end cells: the same figures the Complete and Checked tiles count (the server's year_end), never the quarter */
   function yendCell(r) {
@@ -112,11 +124,13 @@
     return ' · ' + practiceKit.escapeHtml(left) + ' ' + practiceKit.escapeHtml(practiceKit.translate(left === 1 ? 'month not locked' : 'months not locked'));
   }
   /** F1 (17 Nov): the bank's words from the one answer the Bank page reads (the client's newest sign-off, bank.state / unexplained_minor / reconciled_to): the same words the Bank page uses ('{a} unexplained' · 'Signed off to {d}'), never a second wording; 'bank not to year end' only when the answer carries no sign-off figure */
+  /** bankfix2: the api's ONE status of a not-reconciled bank (b.why + b.words with {a}): the books moved since the sign-off is said so, never plain "unexplained"; '' when the api gave no why (an older answer) */
+  function whyWords(b, amount) { return b && b.why && b.words ? practiceKit.translate(b.words).replace('{a}', amount).replace('{file}', (b.later_statement && b.later_statement.name) || '') : ''; }
   function bankWords(r) {
     var b = r.bank || {};
     if (b.state === 'none') return practiceKit.translate('no bank statement signed');
     if (b.state === 'no_run') return practiceKit.translate(b.words);
-    if (b.state === 'unexplained') return practiceKit.translate('{a} unexplained').replace('{a}', bankLeft(r));
+    if (b.state === 'unexplained') return whyWords(b, bankLeft(r)) || practiceKit.translate('{a} unexplained').replace('{a}', bankLeft(r));
     return b.reconciled_to ? practiceKit.translate('Signed off to {d}').replace('{d}', practiceKit.dayWords(b.reconciled_to)) : practiceKit.translate('bank not to year end');
   }
   function shortDay(iso) {
@@ -203,6 +217,7 @@
     if (client.bank.state === 'none') return practiceKit.escapeHtml(practiceKit.translate('No statement'));
     if (client.bank.state === 'no_run') return practiceKit.escapeHtml(practiceKit.translate(client.bank.words));
     if (client.bank.state === 'reconciled') return practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' ' + practiceKit.escapeHtml(practiceKit.translate('to')) + ' ' + practiceKit.escapeHtml(practiceKit.dayWords(client.bank.reconciled_to));
+    if (whyWords(client.bank, bankLeft(client))) return practiceKit.escapeHtml(whyWords(client.bank, bankLeft(client)));
     return practiceKit.escapeHtml(bankLeft(client)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained'));
   }
   function detailHTML(client, band) {
@@ -228,6 +243,7 @@
   /** what is left unexplained, as the api carries it: one figure per currency (CUR-1), never two currencies added; an older answer's one figure in the client's currency */
   function bankLeft(r) {
     var b = r.bank, lines = b.by_currency || [];
+    if (b.why === 'contradicted') return ''; /* FABLE-1130C-01: no figure beside a later statement; the words carry the file */
     return lines.length ? lines.map(function (l) { return practiceKit.money(l.unexplained_minor, l.currency); }).join(' · ') : practiceKit.money(b.unexplained_minor, b.currency || r.currency);
   }
   /** the bank as the client's signed statements carry it: reconciled to a date, or the amount left unexplained, or no statement signed */
@@ -236,14 +252,14 @@
     if (b.state === 'none') return '<span class="sub">' + practiceKit.escapeHtml(practiceKit.translate('No statement')) + '</span>';
     if (b.state === 'no_run') return '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '" class="sub">' + practiceKit.escapeHtml(practiceKit.translate(b.words)) + '</span>'; /* W4-02/W4-12: signed months, none in an unbroken run: the one sentence the Bank page and the trial balance use */
     var to = b.reconciled_to ? practiceKit.escapeHtml(practiceKit.translate('to')) + ' ' + practiceKit.escapeHtml(practiceKit.dayWords(b.reconciled_to)) : practiceKit.escapeHtml(practiceKit.translate(b.words || 'bank not to year end'));
-    return b.state === 'unexplained' ? '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(bankLeft(r)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained')) + '</span><br><span class="sub">' + to + '</span>' : practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' <span class="sub">' + to + '</span>';
+    return b.state === 'unexplained' ? '<span data-testid="practice-bank-' + practiceKit.escapeHtml(r.entity_id) + '">' + (whyWords(b, bankLeft(r)) ? practiceKit.escapeHtml(whyWords(b, bankLeft(r))) : practiceKit.escapeHtml(bankLeft(r)) + ' ' + practiceKit.escapeHtml(practiceKit.translate('unexplained'))) + '</span><br><span class="sub">' + to + '</span>' : practiceKit.escapeHtml(practiceKit.translate('Reconciled')) + ' <span class="sub">' + to + '</span>';
   }
-  /** rank 10: the quiet warning on a row, the server's own count (never added up here): 'N since I checked', or 'N since access began' before the first Mark as checked; a link to the changed entries (the Day book, newest first). Nothing shows when it is 0. */
+  /** rank 10: the quiet warning on a row, the server's own count (never added up here): 'N since my last check', or 'N not checked yet' before the first Mark as checked; a link to the changed entries (the Day book, newest first). Nothing shows when it is 0. */
   var CHANGED_LINK = 'HOM001-B05';
   function changedCell(r) {
     var c = r.changed, A = root.CBBooksActing;
     if (!c || !(c.n > 0)) return '';
-    var words = c.n + ' ' + practiceKit.translate(c.never ? 'since access began' : 'since I checked'), title = practiceKit.translate('Books changed since your last check') + (c.since ? ' · ' + practiceKit.dayWords(c.since) : '');
+    var words = c.n + ' ' + practiceKit.translate(c.never ? 'not checked yet' : 'since my last check'), title = practiceKit.translate('Books changed since your last check') + (c.since ? ' · ' + practiceKit.dayWords(c.since) : '');
     var href = A && A.clientAddress ? A.clientAddress({ id: r.entity_id }, '&view=daybook&since=mine') : '';
     return href ? '<a class="bp-link" href="' + practiceKit.escapeHtml(href) + '" title="' + practiceKit.escapeHtml(title) + '" data-cbsid="' + CHANGED_LINK + '" data-testid="practice-changed-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(words) + '</a>' : practiceKit.escapeHtml(words);
   }

@@ -245,8 +245,8 @@ function cbDefRegistries() {
     rows:
       typeof CBCart !== 'undefined' && CBCart.models
         ? Object.keys(CBCart.models).map(function (item) {
-            var m = CBCart.models[item];
-            return { code: item, label: m.label || item, note: cbDefModelNote(item) };
+            var model = CBCart.models[item];
+            return { code: item, label: model.label || item, note: cbDefModelNote(item) };
           })
         : null
   });
@@ -312,9 +312,9 @@ function cbDefRegistries() {
    */
   /* CX0: the rate menu and the scheme's word are the shop's PACK's (pack.tax.rates · pack.tax.scheme — GST 10 % in Australia, VAT 5 % in the UAE);
      India's GST_SLAB_RATES only under India's pack or none known */
-  var tp = (typeof shopReg === 'function' && shopReg()) || null,
+  var trade = (typeof shopReg === 'function' && shopReg()) || null,
     tsch = cbDefTaxScheme().word;
-  var trates = (tp && tp.tax && tp.tax.rates) || (typeof CBTaxSlab !== 'undefined' && CBTaxSlab.GST_SLAB_RATES) || null;
+  var trates = (trade && trade.tax && trade.tax.rates) || (typeof CBTaxSlab !== 'undefined' && CBTaxSlab.GST_SLAB_RATES) || null;
   out.push({
     key: 'tax',
     icon: '🧾',
@@ -322,10 +322,10 @@ function cbDefRegistries() {
     blurb:
       'The rates the scheme itself defines. Name one as a slab, then a product cites it. Cess rides on top ' +
       'of the slab and is declared per slab, because it varies by product within one rate.',
-    source: tp ? 'engines reg-' + String(tp.id || '').toLowerCase() + ' · tax.rates' : 'engine/tax.js · GST_SLAB_RATES',
+    source: trade ? 'engines reg-' + String(trade.id || '').toLowerCase() + ' · tax.rates' : 'engine/tax.js · GST_SLAB_RATES',
     rows: trates
       ? trates.map(function (item) {
-          return { code: String(item) + '%', label: tsch + ' ' + item + '%', note: tsch === 'GST' && tp && tp.id === 'IN' ? cbDefSlabNote(item) : '' };
+          return { code: String(item) + '%', label: tsch + ' ' + item + '%', note: tsch === 'GST' && trade && trade.id === 'IN' ? cbDefSlabNote(item) : '' };
         })
       : null
   });
@@ -341,7 +341,7 @@ function cbDefRegistries() {
    * surfaced BOTH the missing offers.js script tag and this wrong name. Had the section rendered as an empty
    * list, both would have read as "there are none" and neither would have been found.
    */
-  var P = typeof CBCatalogue !== 'undefined' && CBCatalogue.PALETTE ? CBCatalogue.PALETTE() : null;
+  var palette = typeof CBCatalogue !== 'undefined' && CBCatalogue.PALETTE ? CBCatalogue.PALETTE() : null;
   /**
    * ⚠️ THE BLURB USED TO SAY "not yet evaluated at order time" AND THAT IS NO LONGER TRUE — `price-resolve.js`
    * evaluates them (28/0). A screen that keeps describing a gap after the gap is filled is the same failure as
@@ -356,8 +356,8 @@ function cbDefRegistries() {
       'or time-boxed one — and the resolver picks the MOST SPECIFIC that applies, never the cheapest.',
     source: 'app/catalogue-model.js · PRICING_MODELS',
     rows:
-      P && P.pricingModels
-        ? P.pricingModels.map(function (item) {
+      palette && palette.pricingModels
+        ? palette.pricingModels.map(function (item) {
             return { code: item, label: cbDefPricingLabel(item), note: cbDefPricingNote(item) };
           })
         : null
@@ -376,8 +376,8 @@ function cbDefRegistries() {
       'reading date is evidence; one without is an assertion. Both are allowed; they must not look alike.',
     source: 'app/catalogue-model.js · PRICE_ORIGIN',
     rows:
-      P && P.priceOrigin
-        ? P.priceOrigin.map(function (item) {
+      palette && palette.priceOrigin
+        ? palette.priceOrigin.map(function (item) {
             return { code: item, label: cbDefOriginLabel(item), note: cbDefOriginNote(item) };
           })
         : null
@@ -389,8 +389,8 @@ function cbDefRegistries() {
     blurb: 'How a whole catalogue sells. One per catalogue.',
     source: 'app/catalogue-model.js · METHODS',
     rows:
-      P && P.methods
-        ? P.methods.map(function (item) {
+      palette && palette.methods
+        ? palette.methods.map(function (item) {
             return { code: item.k, label: item.label };
           })
         : null
@@ -423,8 +423,8 @@ function cbDefRegistries() {
        says what the type is FOR ("expiry, harvest", "value + unit"), which is exactly what someone reading this
        list needs. Showing the code and the label alone made the list look like jargon. */
     rows:
-      P && P.datatypes
-        ? P.datatypes.map(function (item) {
+      palette && palette.datatypes
+        ? palette.datatypes.map(function (item) {
             return { code: item.k || item, label: item.label || item.k || item, note: item.note || '' };
           })
         : null
@@ -447,8 +447,8 @@ function cbDefRegistries() {
     blurb: 'Classification schemes a product can cite. You cite the code; the issuing body owns the scheme ' + 'and keeps it current.',
     source: 'app/catalogue-model.js · STD_SCHEMES',
     rows:
-      P && P.standards
-        ? P.standards.map(function (item) {
+      palette && palette.standards
+        ? palette.standards.map(function (item) {
             var e = CBDEF_EG[item] || {};
             return { code: item, label: e.label || item, note: e.note, eg: e.eg, url: e.url, who: e.who };
           })
@@ -473,8 +473,8 @@ function cbDefRegistries() {
     blurb: 'The parts a catalogue definition is made of. A catalogue declares which of these it uses.',
     source: 'app/catalogue-model.js · FACETS',
     rows:
-      P && P.facets
-        ? P.facets.map(function (item) {
+      palette && palette.facets
+        ? palette.facets.map(function (item) {
             return { code: item, label: cbDefFacetLabel(item), note: cbDefFacetNote(item) };
           })
         : null
@@ -501,7 +501,7 @@ function cbDefModelNote(k) {
  * product is named and nothing here resolves one. If these examples and the Council ever disagree, the Council is
  * right and this is stale, which is exactly why no product may inherit a rate from this text.
  */
-function cbDefSlabNote(r) {
+function cbDefSlabNote(rule) {
   return (
     {
       0: 'Nil-rated and exempt — fresh produce, unbranded staples. ⚠️ 0% is an ANSWER; “no slab” is not.',
@@ -511,14 +511,14 @@ function cbDefSlabNote(r) {
       12: 'Processed food, some machinery.',
       18: 'The standard rate. Most manufactured goods and services sit here.',
       28: 'Luxury and demerit goods — ⚠️ usually with CESS on top, which is why cess is per slab.'
-    }[r] || ''
+    }[rule] || ''
   );
 }
 /**
  * What each facet MEANS, in the words a person would use. ⚠️ Prose about the model, not a second copy of it —
  * `catalogue-model.js` owns what a facet does; if these ever disagree, it is right and this is stale.
  */
-function cbDefFacetLabel(f) {
+function cbDefFacetLabel(facet) {
   return (
     {
       identity: 'Identity — what it is',
@@ -530,10 +530,10 @@ function cbDefFacetLabel(f) {
       pricing: 'Pricing — how the price is arrived at',
       loop: 'Loop — what comes back (returns, empties)',
       feedback: 'Feedback — what buyers said'
-    }[f] || f
+    }[facet] || facet
   );
 }
-function cbDefFacetNote(f) {
+function cbDefFacetNote(facet) {
   return (
     {
       /* ⭐ Athi's own words for it: "this item consists of the following item". */
@@ -543,7 +543,7 @@ function cbDefFacetNote(f) {
         'The base unit and the factors to convert into it. ⚠️ This is what delivery matching compares; a line with no unit cannot be matched against a delivery.',
       loop: 'The returnable half of a trade — crates, drums, pallets that come back.',
       pricing: 'Declared today; ⚠️ not yet evaluated at order time.'
-    }[f] || ''
+    }[facet] || ''
   );
 }
 function cbDefPricingLabel(k) {
@@ -570,7 +570,7 @@ function cbDefPricingNote(k) {
     }[k] || ''
   );
 }
-function cbDefOriginLabel(o) {
+function cbDefOriginLabel(origin) {
   return (
     {
       url: 'A web page',
@@ -579,10 +579,10 @@ function cbDefOriginLabel(o) {
       system: 'An ERP or price list',
       contract: 'A signed contract',
       manual: 'Set by hand'
-    }[o] || o
+    }[origin] || origin
   );
 }
-function cbDefOriginNote(o) {
+function cbDefOriginNote(origin) {
   return (
     {
       url: 'A link anyone can open. ⚠️ Recorded, never fetched at seal — a chit whose total depends on a third-party page being up is a chit two parties can compute differently.',
@@ -591,7 +591,7 @@ function cbDefOriginNote(o) {
       system: 'Your own ERP or a price-list id. The ref is the identifier there.',
       contract: 'A number you agreed. The ref is the contract number, which is what makes it findable later.',
       manual: 'You set it. Honest and unverifiable — which is fine, as long as it does not look like the others.'
-    }[o] || ''
+    }[origin] || ''
   );
 }
 function cbDefOfferLabel(k) {
@@ -675,7 +675,7 @@ function cbDefCodeFields(scheme) {
   ];
 }
 /** The rule fields a kind offers — read from the registries, never listed here. */
-function cbDefRuleFields(kind, sub) {
+function cbDefRuleFields(kind, subKind) {
   /**
    * ⚠️ `category` HAS NO RULE FIELDS, AND THAT IS THE FIX (Athi's call, 2026-08-16).
    *
@@ -720,8 +720,8 @@ function cbDefRuleFields(kind, sub) {
   if (kind === 'pricing') {
     /* the names the engine reads (pricing.js copyOf): amount · tiers · min · max */
     var list = [];
-    if (sub === 'fixed') list.push({ k: 'amount', label: "Amount (blank = the product's list price)", ph: '1000', num: true, money: true });
-    if (sub === 'tiered')
+    if (subKind === 'fixed') list.push({ k: 'amount', label: "Amount (blank = the product's list price)", ph: '1000', num: true, money: true });
+    if (subKind === 'tiered')
       list.push({
         k: 'tiers',
         label: 'Price breaks',
@@ -730,7 +730,7 @@ function cbDefRuleFields(kind, sub) {
         ph: '10 = 950\n50 = 900',
         hint: 'One per line: from this quantity = price each. Below the first break the list price applies.'
       });
-    if (sub === 'range') {
+    if (subKind === 'range') {
       list.push({ k: 'min', label: 'Lowest', ph: '900', num: true, money: true, half: true });
       list.push({ k: 'max', label: 'Highest', ph: '1100', num: true, money: true, half: true });
     }
@@ -739,22 +739,22 @@ function cbDefRuleFields(kind, sub) {
   if (kind === 'ordermodel') {
     /* The shape each model actually uses. ⚠️ cart-ui's MODELS decide behaviour; these are the inputs those
        models read (`o.step`, `o.min`, `o.max`), so the names must match what coerce/next look for. */
-    var f = [];
-    if (sub === 'pack' || sub === 'measure' || sub === 'range') f.push({ k: 'step', label: 'Step', ph: '6', num: true });
-    if (sub === 'range') {
-      f.push({ k: 'min', label: 'Minimum', ph: '5', num: true });
-      f.push({ k: 'max', label: 'Maximum', ph: '500', num: true });
+    var fields = [];
+    if (subKind === 'pack' || subKind === 'measure' || subKind === 'range') fields.push({ k: 'step', label: 'Step', ph: '6', num: true });
+    if (subKind === 'range') {
+      fields.push({ k: 'min', label: 'Minimum', ph: '5', num: true });
+      fields.push({ k: 'max', label: 'Maximum', ph: '500', num: true });
     }
-    if (sub === 'offer') {
-      f.push({ k: 'price_min', label: 'Lowest price you will accept', num: true, money: true });
-      f.push({ k: 'price_max', label: 'Highest', num: true, money: true });
+    if (subKind === 'offer') {
+      fields.push({ k: 'price_min', label: 'Lowest price you will accept', num: true, money: true });
+      fields.push({ k: 'price_max', label: 'Highest', num: true, money: true });
     }
-    return f;
+    return fields;
   }
   if (kind === 'offer') {
-    var g = [];
-    if (sub === 'percent_off' || sub === 'threshold') g.push({ k: 'percent', label: 'Percent off', ph: '10', num: true, pct: true, half: true });
-    if (sub === 'amount_off' || sub === 'threshold') g.push({ k: 'amount', label: 'Amount off', num: true, money: true, half: true });
+    var groups = [];
+    if (subKind === 'percent_off' || subKind === 'threshold') groups.push({ k: 'percent', label: 'Percent off', ph: '10', num: true, pct: true, half: true });
+    if (subKind === 'amount_off' || subKind === 'threshold') groups.push({ k: 'amount', label: 'Amount off', num: true, money: true, half: true });
     /**
      * ⚠️⚠️ THE FORM NEVER ASKED, AND THAT WAS THE BUG. Athi wrote "Rs 20 off cooking oil" meaning twenty off
      * EACH tin; the engine took twenty off the LINE. Neither was wrong — the question had not been put. It is
@@ -762,8 +762,8 @@ function cbDefRuleFields(kind, sub) {
      * ⚠️ Default 'line', because that is what every offer already written means, and repricing them silently
      * would be discovered at somebody's counter.
      */
-    if (sub === 'amount_off')
-      g.push({
+    if (subKind === 'amount_off')
+      groups.push({
         k: 'per',
         label: 'Taken off',
         half: true,
@@ -772,9 +772,9 @@ function cbDefRuleFields(kind, sub) {
           ['item', 'each item — 3 × ₹20 = ₹60']
         ]
       });
-    if (sub === 'threshold') {
-      g.push({ k: 'min_amount', label: 'Spend at least', num: true, money: true, half: true });
-      g.push({ k: 'min_qty', label: '…or this many items', num: true, half: true });
+    if (subKind === 'threshold') {
+      groups.push({ k: 'min_amount', label: 'Spend at least', num: true, money: true, half: true });
+      groups.push({ k: 'min_qty', label: '…or this many items', num: true, half: true });
     }
     /**
      * ⚠️⚠️ tier_price HAD NO FIELDS AT ALL. The registry advertises it — "Quantity tier — a RE-PRICE, not a
@@ -782,25 +782,25 @@ function cbDefRuleFields(kind, sub) {
      * an empty list and returned nothing, forever. The one kind a B2B seller reaches for first was authorable
      * only in the sense that it could be saved.
      */
-    if (sub === 'threshold') {
-      g.push({ k: 'get_item_id', label: 'Reward item (product id — blank = a discount instead)', half: true });
-      g.push({ k: 'get_item_name', label: 'Reward item, as shown', ph: '1 kg sugar', half: true });
-      g.push({ k: 'get_qty', label: 'Reward quantity', ph: '1', num: true, half: true });
-      g.push({ k: 'get_percent', label: 'Reward discount (100 = free)', ph: '100', num: true, half: true });
+    if (subKind === 'threshold') {
+      groups.push({ k: 'get_item_id', label: 'Reward item (product id — blank = a discount instead)', half: true });
+      groups.push({ k: 'get_item_name', label: 'Reward item, as shown', ph: '1 kg sugar', half: true });
+      groups.push({ k: 'get_qty', label: 'Reward quantity', ph: '1', num: true, half: true });
+      groups.push({ k: 'get_percent', label: 'Reward discount (100 = free)', ph: '100', num: true, half: true });
     }
-    if (sub === 'bundle_price') {
-      g.push({ k: 'bundle_items', label: 'Items in the bundle (product ids, one per line)', area: true, ph: 'one product id per line' });
-      g.push({ k: 'bundle_price', label: 'Bundle price', ph: '1999', num: true, money: true, half: true });
-      g.push({ k: 'max_sets', label: 'Max sets per order (blank = no cap)', num: true, half: true });
+    if (subKind === 'bundle_price') {
+      groups.push({ k: 'bundle_items', label: 'Items in the bundle (product ids, one per line)', area: true, ph: 'one product id per line' });
+      groups.push({ k: 'bundle_price', label: 'Bundle price', ph: '1999', num: true, money: true, half: true });
+      groups.push({ k: 'max_sets', label: 'Max sets per order (blank = no cap)', num: true, half: true });
     }
-    if (sub === 'tier_price')
-      g.push({ k: 'tiers', label: 'Price breaks', tiers: true, area: true, ph: '10 = 170\n50 = 160', hint: 'One per line: quantity = price each.' });
+    if (subKind === 'tier_price')
+      groups.push({ k: 'tiers', label: 'Price breaks', tiers: true, area: true, ph: '10 = 170\n50 = 160', hint: 'One per line: quantity = price each.' });
     /* ⭐ mix and match asks for the same three numbers and NOT get_item_id: its reward is always drawn from
        what already qualified, so naming another product would be a field the kind cannot honour. */
-    if (sub === 'mix_and_match') {
-      g.push({ k: 'buy', label: 'Buy any', ph: '2', num: true, half: true });
-      g.push({ k: 'get', label: 'Get', ph: '1', num: true, half: true });
-      g.push({
+    if (subKind === 'mix_and_match') {
+      groups.push({ k: 'buy', label: 'Buy any', ph: '2', num: true, half: true });
+      groups.push({ k: 'get', label: 'Get', ph: '1', num: true, half: true });
+      groups.push({
         k: 'get_percent',
         label: 'Reward discount',
         num: true,
@@ -808,23 +808,23 @@ function cbDefRuleFields(kind, sub) {
         ph: '100',
         hint: '100 = free. The cheapest qualifying unit is the one it comes off.'
       });
-      g.push({ k: 'max_sets', label: 'Max sets per order (blank = no cap)', num: true, half: true });
+      groups.push({ k: 'max_sets', label: 'Max sets per order (blank = no cap)', num: true, half: true });
     }
-    if (sub === 'buy_x_get_y') {
-      g.push({ k: 'buy', label: 'Buy', ph: '1', num: true, half: true });
-      g.push({ k: 'get', label: 'Get', ph: '1', num: true, half: true });
-      g.push({ k: 'get_percent', label: 'Reward discount', num: true, half: true, ph: '100', hint: '100 = free.' });
+    if (subKind === 'buy_x_get_y') {
+      groups.push({ k: 'buy', label: 'Buy', ph: '1', num: true, half: true });
+      groups.push({ k: 'get', label: 'Get', ph: '1', num: true, half: true });
+      groups.push({ k: 'get_percent', label: 'Reward discount', num: true, half: true, ph: '100', hint: '100 = free.' });
       /**
        * ⭐⭐ THE REWARD MAY BE A DIFFERENT PRODUCT — Athi, 2026-09-03: *"include
        * another item from the catalogue as an offer"*. Blank keeps the original
        * behaviour (the cheapest QUALIFYING unit goes free); naming a product makes
        * it "buy rice, get oil free", which this kind could not say at all.
        */
-      g.push({ k: 'get_item_id', label: 'Reward — a different product (blank = one of these)', pick: 'product' });
+      groups.push({ k: 'get_item_id', label: 'Reward — a different product (blank = one of these)', pick: 'product' });
     }
-    if (sub === 'price_range') {
-      g.push({ k: 'min', label: 'Band minimum', num: true, money: true, half: true, hint: 'Warns when a price falls outside. Never changes it.' });
-      g.push({ k: 'max', label: 'Band maximum', num: true, money: true, half: true });
+    if (subKind === 'price_range') {
+      groups.push({ k: 'min', label: 'Band minimum', num: true, money: true, half: true, hint: 'Warns when a price falls outside. Never changes it.' });
+      groups.push({ k: 'max', label: 'Band maximum', num: true, money: true, half: true });
     }
     /**
      * ⚠️ "blank = free" WAS A PROMISE THE ENGINE DID NOT KEEP. The only shipping field was the percentage, and
@@ -832,17 +832,17 @@ function cbDefRuleFields(kind, sub) {
      * nothing. Free shipping is now a thing you tick, which is also the only way to author the commonest
      * shipping offer there is.
      */
-    if (sub === 'shipping') {
-      g.push({ k: 'free', label: 'Free shipping', check: true, half: true });
-      g.push({ k: 'flat', label: 'or a flat rate', num: true, money: true, half: true });
-      g.push({ k: 'percent', label: 'or off shipping', num: true, pct: true, half: true });
+    if (subKind === 'shipping') {
+      groups.push({ k: 'free', label: 'Free shipping', check: true, half: true });
+      groups.push({ k: 'flat', label: 'or a flat rate', num: true, money: true, half: true });
+      groups.push({ k: 'percent', label: 'or off shipping', num: true, pct: true, half: true });
     }
     /**
      * ⭐ WHAT IT COMES OFF — the two kinds offers.js declares as `scope:'either'`. Nothing ever set `scope`, so
      * every percentage anyone authored was a PER-LINE discount and "10% off the whole order" could not be said.
      */
-    if (typeof CBOffers !== 'undefined' && CBOffers.KINDS && CBOffers.KINDS[sub] && CBOffers.KINDS[sub].scope === 'either') {
-      g.push({
+    if (typeof CBOffers !== 'undefined' && CBOffers.KINDS && CBOffers.KINDS[subKind] && CBOffers.KINDS[subKind].scope === 'either') {
+      groups.push({
         k: 'scope',
         label: 'Comes off',
         half: true,
@@ -854,9 +854,9 @@ function cbDefRuleFields(kind, sub) {
     }
     /* ⭐ TARGETING — "10% off Paints" (backlog 20). The engine has read `applies_to.category` all along; nothing
        ever SET it, and no cart line carried a category to match against, so the field was dead on both sides. */
-    g.push({ k: 'applies_to.category', label: 'Only this category', pick: 'category', half: true });
+    groups.push({ k: 'applies_to.category', label: 'Only this category', pick: 'category', half: true });
     /* ⭐ A MINIMUM ORDER SIZE (Athi, 2026-09-06): "10% off when you take 5 or more" — the badge says "10% off 5+" */
-    g.push({
+    groups.push({
       k: 'applies_to.min_qty',
       label: 'From this many units',
       ph: '5',
@@ -867,9 +867,9 @@ function cbDefRuleFields(kind, sub) {
     /* ⭐ CUSTOMER-ONLY (Athi, 2026-09-06: "each customer gets a personalised discount… through the Suppliers menu"): a group from the
        Customers list (new · regular · high value · inactive) or one customer by name. Never on the public storefront; a signed-in buyer
        the seller's list names sees it on Suppliers, in the cart, on the order — the engine's customer_group condition, fail-closed. */
-    g.push({ k: 'customer_group', label: 'Only for', pick: 'customer', half: true });
+    groups.push({ k: 'customer_group', label: 'Only for', pick: 'customer', half: true });
     /* ⭐ THE ALIAS (Athi, 2026-09-06 19:2x): the name customers see. Inside, tier1 · tier2 · tier3; outside, everyone sees "Tier1 customer". Blank = the offer's name. */
-    g.push({
+    groups.push({
       k: 'alias',
       label: 'Shown to customers as',
       ph: 'e.g. Tier1 customer · Special discount',
@@ -877,8 +877,8 @@ function cbDefRuleFields(kind, sub) {
       hint: 'Leave blank to show the name above. Customers never see the name when this is set.'
     });
     /* Conditions every offer kind shares — the ones offers.js evaluates in within(). */
-    g.push({ k: 'valid_from', label: 'Valid from', date: true, half: true });
-    g.push({ k: 'valid_to', label: 'Valid to', date: true, half: true, hint: 'Runs to the end of that day.' });
+    groups.push({ k: 'valid_from', label: 'Valid from', date: true, half: true });
+    groups.push({ k: 'valid_to', label: 'Valid to', date: true, half: true, hint: 'Runs to the end of that day.' });
     /**
      * ── ⚠️⚠️ REGION IS WITHHELD, AND IT IS NOT AN OVERSIGHT ────────────────────────────────────────────────
      *
@@ -902,15 +902,15 @@ function cbDefRuleFields(kind, sub) {
      * an `exclusive` offer that fires stops the ones after it — so two offers on one product were stacking in an
      * order nobody had chosen, and "this one instead of the others" was not expressible at all.
      */
-    g.push({ k: 'priority', label: 'Stacking order', ph: '1', num: true, half: true, hint: 'Lower runs first.' });
-    g.push({
+    groups.push({ k: 'priority', label: 'Stacking order', ph: '1', num: true, half: true, hint: 'Lower runs first.' });
+    groups.push({
       k: 'exclusive',
       label: 'Exclusive',
       check: true,
       half: true,
       hint: 'Once this applies, no other offer does — it runs before every non-exclusive offer, whatever the stacking numbers say.'
     });
-    return g;
+    return groups;
   }
   return [];
 }
@@ -976,30 +976,30 @@ async function cbDefEdit(id) {
      loaded before the attach — the offer silently left the product. One read per edit is the price of not doing
      that. */
   await cbDefLoad(true);
-  var d = (CBDEF.mine || []).filter(function (x) {
+  var mineList = (CBDEF.mine || []).filter(function (x) {
     return x.definition_id === id;
   })[0];
-  if (!d) {
+  if (!mineList) {
     if (typeof toast === 'function') toast(tx('Could not find that definition — reload and try again.'), true);
     return;
   }
   CBDEF_FORM = {
-    kind: d.kind,
-    sub: d.sub_kind || '',
-    name: d.name || '',
-    note: d.note || '',
-    rules: JSON.parse(JSON.stringify(d.rules || {})),
+    kind: mineList.kind,
+    sub: mineList.sub_kind || '',
+    name: mineList.name || '',
+    note: mineList.note || '',
+    rules: JSON.parse(JSON.stringify(mineList.rules || {})),
     id: id,
-    version: d.current_version
+    version: mineList.current_version
   };
   cbDefPaintForm();
 }
-function cbDefSetSub(v) {
-  CBDEF_FORM.sub = v;
+function cbDefSetSub(value) {
+  CBDEF_FORM.sub = value;
   cbDefPaintForm();
 }
-function cbDefSetField(k, v) {
-  CBDEF_FORM[k] = v;
+function cbDefSetField(k, value) {
+  CBDEF_FORM[k] = value;
 }
 /**
  * ⚠️ DOTTED KEYS WRITE NESTED, so a field can address `applies_to.category` without this form growing a
@@ -1011,40 +1011,40 @@ function cbDefSetField(k, v) {
 /* ⚠️ "18%" IS A NUMBER TO A TRADER AND NaN TO Number(). A slab typed as "18%" (or "1,000") saved rules.rate as null
    — silently: the definition existed, the select offered it, and the product pane said "No rate to show" (Athi,
    2026-09-04). Read the digits a person meant; if there are none, store nothing rather than NaN. */
-function cbDefNum(v) {
-  var s = String(v == null ? '' : v).replace(/[%,\s₹$]/g, '');
-  if (s === '') return null;
-  var n = Number(s);
-  return Number.isFinite(n) ? n : null;
+function cbDefNum(value) {
+  var text = String(value == null ? '' : value).replace(/[%,\s₹$]/g, '');
+  if (text === '') return null;
+  var number = Number(text);
+  return Number.isFinite(number) ? number : null;
 }
-function cbDefSetRule(k, v, num) {
-  var R = CBDEF_FORM.rules,
+function cbDefSetRule(k, value, num) {
+  var rules = CBDEF_FORM.rules,
     parts = String(k).split('.');
   if (num) {
-    var nv = cbDefNum(v);
-    v = nv === null ? '' : nv;
+    var numeric = cbDefNum(value);
+    value = numeric === null ? '' : numeric;
   }
   if (parts.length === 1) {
-    if (v === '' || v == null) delete R[k];
-    else R[k] = v;
+    if (value === '' || value == null) delete rules[k];
+    else rules[k] = value;
     /* SUPPLY KIND: the question exists only at 0%; a kind never rides with a rate it does not mean (the server refuses it) */
     if (k === 'rate' && CBDEF_FORM.kind === 'tax') {
-      if (!cbDefRateIsZero()) delete R.tax_kind;
+      if (!cbDefRateIsZero()) delete rules.tax_kind;
       cbDefKindRepaint();
     }
     return;
   }
   var head = parts[0],
     tail = parts.slice(1).join('.');
-  if (v === '' || v == null) {
-    if (R[head]) {
-      delete R[head][tail];
-      if (!Object.keys(R[head]).length) delete R[head];
+  if (value === '' || value == null) {
+    if (rules[head]) {
+      delete rules[head][tail];
+      if (!Object.keys(rules[head]).length) delete rules[head];
     }
     return;
   }
-  if (!R[head] || typeof R[head] !== 'object') R[head] = {};
-  R[head][tail] = v;
+  if (!rules[head] || typeof rules[head] !== 'object') rules[head] = {};
+  rules[head][tail] = value;
 }
 /** is the slab's rate typed and 0 (a blank rate is not 0: it is not answered yet) */
 function cbDefRateIsZero() {
@@ -1053,10 +1053,10 @@ function cbDefRateIsZero() {
 }
 /** the question under a 0% slab's rate: the shop pack's own words (cbKindAskHTML), one button per kind, none preselected; empty when the rate is not 0 or the pack names no 0% kind */
 function cbDefKindHTML() {
-  var f = CBDEF_FORM;
-  if (!f || f.kind !== 'tax' || !cbDefRateIsZero() || typeof cbKindAskOf !== 'function') return '';
-  var ask = cbKindAskOf(shopReg());
-  return ask ? cbKindAskHTML(ask, { chosen: f.rules.tax_kind || '', suggested: f.suggested_kind || '', pick: function (id) { return "cbDefSetKind('" + id + "')"; }, tid: 'cbdef-kind', sid: 'SCR003-B01' }) : '';
+  var form = CBDEF_FORM;
+  if (!form || form.kind !== 'tax' || !cbDefRateIsZero() || typeof cbKindAskOf !== 'function') return '';
+  var askSet = cbKindAskOf(shopReg());
+  return askSet ? cbKindAskHTML(askSet, { chosen: form.rules.tax_kind || '', suggested: form.suggested_kind || '', pick: function (id) { return "cbDefSetKind('" + id + "')"; }, tid: 'cbdef-kind', sid: 'SCR003-B01' }) : '';
 }
 function cbDefKindRepaint() {
   var box = document.getElementById('cbdef_kind');
@@ -1070,10 +1070,10 @@ function cbDefSetKind(id) {
   cbDefKindRepaint();
 }
 function cbDefGetRule(k) {
-  var R = CBDEF_FORM.rules,
+  var rules = CBDEF_FORM.rules,
     parts = String(k).split('.');
-  if (parts.length === 1) return R[k];
-  var head = R[parts[0]];
+  if (parts.length === 1) return rules[k];
+  var head = rules[parts[0]];
   return head && typeof head === 'object' ? head[parts.slice(1).join('.')] : undefined;
 }
 
@@ -1087,14 +1087,14 @@ function cbDefGetRule(k) {
  * ⚠️ IF THE SHELF IS EMPTY THE FIELD SAYS SO rather than rendering an empty select. A dropdown with one blank
  * option reads as "this offer cannot be targeted", when the truth is "you have no categories yet".
  */
-function cbDefPickHTML(x, v) {
+function cbDefPickHTML(x, value) {
   /**
    * ⚠️ THIS USED TO BE CATEGORIES AND NOTHING ELSE. A second kind of pick arrived (the reward product), and the
    * honest fix is a branch here rather than a second picker beside it — two selectors that both mean "choose
    * from your catalogue" would drift the day one learns to search and the other does not.
    */
-  if (x.pick === 'product') return cbDefPickProductHTML(x, v);
-  if (x.pick === 'customer') return cbDefPickCustomerHTML(x, v);
+  if (x.pick === 'product') return cbDefPickProductHTML(x, value);
+  if (x.pick === 'customer') return cbDefPickCustomerHTML(x, value);
   /**
    * ⭐ A FIXED LIST OF ANSWERS, written on the field itself as [value, what it means]. The first kinds of pick
    * all read something from the shop; this one is a plain choice between two meanings ("off the line once" vs
@@ -1103,7 +1103,7 @@ function cbDefPickHTML(x, v) {
    * never been touched shows the behaviour the engine will actually use.
    */
   if (Array.isArray(x.pick)) {
-    var cur = v === undefined || v === null || v === '' ? String(x.pick[0][0]) : String(v);
+    var current = value === undefined || value === null || value === '' ? String(x.pick[0][0]) : String(value);
     return (
       '<select data-cbsid="SCR003-S01" class="inp" data-testid="cbdef-pick-' +
       esc(x.k) +
@@ -1113,7 +1113,7 @@ function cbDefPickHTML(x, v) {
       '\',this.value)">' +
       x.pick
         .map(function (item) {
-          return '<option value="' + esc(item[0]) + '"' + (cur === String(item[0]) ? ' selected' : '') + '>' + esc(item[1]) + '</option>';
+          return '<option value="' + esc(item[0]) + '"' + (current === String(item[0]) ? ' selected' : '') + '>' + esc(item[1]) + '</option>';
         })
         .join('') +
       '</select>'
@@ -1145,7 +1145,7 @@ function cbDefPickHTML(x, v) {
     '<option value="">— everything —</option>' +
     list
       .map(function (item) {
-        return '<option value="' + esc(item.id) + '"' + (String(v) === String(item.id) ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+        return '<option value="' + esc(item.id) + '"' + (String(value) === String(item.id) ? ' selected' : '') + '>' + esc(item.name) + '</option>';
       })
       .join('') +
     '</select>'
@@ -1173,8 +1173,8 @@ function cbDefProdsLive() {
       var arr = Array.isArray(reply) ? reply : (reply && (reply.items || reply.products)) || [];
       _CBDEF_PRODS = arr
         .map(function (item) {
-          var d = item.item_data || item;
-          return { id: item.item_id || item.id, name: d.name || d.particulars || 'item' };
+          var data = item.item_data || item;
+          return { id: item.item_id || item.id, name: data.name || data.particulars || 'item' };
         })
         .filter(function (item) {
           return item.id;
@@ -1188,7 +1188,7 @@ function cbDefProdsLive() {
   return _CBDEF_PRODS_P;
 }
 
-function cbDefPickProductHTML(x, v) {
+function cbDefPickProductHTML(x, value) {
   if (_CBDEF_PRODS === undefined)
     cbDefProdsLive().then(function () {
       if (CBDEF_FORM) cbDefPaintForm();
@@ -1205,7 +1205,7 @@ function cbDefPickProductHTML(x, v) {
     '<option value="">— one of the qualifying items —</option>' +
     _CBDEF_PRODS
       .map(function (item) {
-        return '<option value="' + esc(item.id) + '"' + (String(v) === String(item.id) ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+        return '<option value="' + esc(item.id) + '"' + (String(value) === String(item.id) ? ' selected' : '') + '>' + esc(item.name) + '</option>';
       })
       .join('') +
     '</select>' +
@@ -1220,17 +1220,17 @@ function cbDefPickProductHTML(x, v) {
 
 /** the bench's "as a … customer" box — only when the offer is scoped to a group or a customer */
 function cbDefTestAsHTML() {
-  var f = CBDEF_FORM,
-    r = (f && f.rules) || {};
-  if (!r.customer_group) return '';
-  var who = r.customer_name || String(r.customer_group).replace(/^customer:/, '');
+  var form = CBDEF_FORM,
+    rules = (form && form.rules) || {};
+  if (!rules.customer_group) return '';
+  var customerName = rules.customer_name || String(rules.customer_group).replace(/^customer:/, '');
   return (
     '<label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:var(--fs-2)"><input data-cbsid="SCR003-I01" type="checkbox" data-testid="cbdef-test-as"' +
     (CBDEF_TEST.asCustomer !== false ? ' checked' : '') +
     ' onchange="CBDEF_TEST.asCustomer=this.checked;cbDefTestRun()"> ' +
     tx('test as') +
     ' <b>' +
-    esc(who) +
+    esc(customerName) +
     '</b> <span style="color:var(--grey)">— ' +
     tx('untick to see what everyone else gets') +
     '</span></label>'
@@ -1261,9 +1261,9 @@ function cbDefCustsLive() {
     })
   ])
     .then(function (reply) {
-      var r = reply[0];
+      var rule = reply[0];
       _CBDEF_GNAMES = (reply[1] && reply[1].names) || [];
-      _CBDEF_CUSTS = ((r && r.customers) || []).map(function (item) {
+      _CBDEF_CUSTS = ((rule && rule.customers) || []).map(function (item) {
         return { id: item.customer_identity_id, name: item.display_name || item.user_id || item.bridge_id || 'customer', segment: item.segment };
       });
       return _CBDEF_CUSTS;
@@ -1274,13 +1274,13 @@ function cbDefCustsLive() {
     });
   return _CBDEF_CUSTS_P;
 }
-function cbDefPickCustomerHTML(x, v) {
+function cbDefPickCustomerHTML(x, value) {
   if (_CBDEF_CUSTS === undefined)
     cbDefCustsLive().then(function () {
       if (CBDEF_FORM) cbDefPaintForm();
     });
   if (_CBDEF_CUSTS === undefined || _CBDEF_CUSTS === null) return '<div class="cbdef-hint">' + tx('reading your customers…') + '</div>';
-  var cur = String(v || '');
+  var current = String(value || '');
   return (
     '<select data-cbsid="SCR003-S04" class="inp" data-testid="cbdef-pick-' +
     esc(x.k) +
@@ -1292,7 +1292,7 @@ function cbDefPickCustomerHTML(x, v) {
     tx('A group of customers') +
     '">' +
     CBDEF_GROUPS.map(function (item) {
-      return '<option value="' + item[0] + '"' + (cur === item[0] ? ' selected' : '') + '>' + tx(item[1]) + '</option>';
+      return '<option value="' + item[0] + '"' + (current === item[0] ? ' selected' : '') + '>' + tx(item[1]) + '</option>';
     }).join('') +
     '</optgroup>' +
     (_CBDEF_GNAMES.length
@@ -1301,8 +1301,8 @@ function cbDefPickCustomerHTML(x, v) {
         '">' +
         _CBDEF_GNAMES
           .map(function (item) {
-            var val = 'group:' + item;
-            return '<option value="' + esc(val) + '"' + (cur === val ? ' selected' : '') + '>' + esc(item) + '</option>';
+            var optionValue = 'group:' + item;
+            return '<option value="' + esc(optionValue) + '"' + (current === optionValue ? ' selected' : '') + '>' + esc(item) + '</option>';
           })
           .join('') +
         '</optgroup>'
@@ -1313,8 +1313,8 @@ function cbDefPickCustomerHTML(x, v) {
         '">' +
         _CBDEF_CUSTS
           .map(function (item) {
-            var val = 'customer:' + item.id;
-            return '<option value="' + esc(val) + '"' + (cur === val ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+            var optionValue = 'customer:' + item.id;
+            return '<option value="' + esc(optionValue) + '"' + (current === optionValue ? ' selected' : '') + '>' + esc(item.name) + '</option>';
           })
           .join('') +
         '</optgroup>'
@@ -1326,32 +1326,32 @@ function cbDefPickCustomerHTML(x, v) {
   );
 }
 /** the value AND its name travel together, like the reward's — the badge and the order must say "only for Chola Auto Care", not an id */
-function cbDefSetCustomer(val) {
+function cbDefSetCustomer(optionValue) {
   var name = '';
-  if (val) {
-    var g = CBDEF_GROUPS.filter(function (x) {
-      return x[0] === val;
+  if (optionValue) {
+    var groups = CBDEF_GROUPS.filter(function (x) {
+      return x[0] === optionValue;
     })[0];
-    if (g) name = g[1];
-    else if (/^group:/.test(val)) name = val.slice(6);
+    if (groups) name = groups[1];
+    else if (/^group:/.test(optionValue)) name = optionValue.slice(6);
     else {
-      var c = (_CBDEF_CUSTS || []).filter(function (item) {
-        return 'customer:' + item.id === val;
+      var customers = (_CBDEF_CUSTS || []).filter(function (item) {
+        return 'customer:' + item.id === optionValue;
       })[0];
-      name = c ? c.name : '';
+      name = customers ? customers.name : '';
     }
   }
-  cbDefSetRule('customer_group', val || '');
+  cbDefSetRule('customer_group', optionValue || '');
   cbDefSetRule('customer_name', name);
 }
 
 /** Sets the id AND the name in one act, so the two can never be written apart. */
 function cbDefSetReward(id) {
-  var p = (_CBDEF_PRODS || []).filter(function (item) {
+  var product = (_CBDEF_PRODS || []).filter(function (item) {
     return String(item.id) === String(id);
   })[0];
   cbDefSetRule('get_item_id', id || '');
-  cbDefSetRule('get_item_name', p ? p.name : '');
+  cbDefSetRule('get_item_name', product ? product.name : '');
 }
 
 /**
@@ -1369,28 +1369,28 @@ function cbDefSetReward(id) {
  */
 function cbDefTaxScheme() {
   var pack = (typeof shopReg === 'function' && shopReg()) || null,
-    tax = pack && pack.tax ? pack.tax : null;
-  tax = tax || {}; /* no pack known: the old shape (word, sample and codes below) */
-  var rates = (tax.rates || []).filter(function (r) {
-    return typeof r === 'number' && r > 0;
+    taxPack = pack && pack.tax ? pack.tax : null;
+  taxPack = taxPack || {}; /* no pack known: the old shape (word, sample and codes below) */
+  var rates = (taxPack.rates || []).filter(function (rule) {
+    return typeof rule === 'number' && rule > 0;
   });
-  var standard = typeof tax.standard_rate === 'number' ? tax.standard_rate : pack && typeof pack.standard_rate === 'number' ? pack.standard_rate : rates[0];
-  return { word: tax.scheme || 'GST', sample: standard == null ? 18 : standard, codes: !pack || !!tax.hsn_digits };
+  var standard = typeof taxPack.standard_rate === 'number' ? taxPack.standard_rate : pack && typeof pack.standard_rate === 'number' ? pack.standard_rate : rates[0];
+  return { word: taxPack.scheme || 'GST', sample: standard == null ? 18 : standard, codes: !pack || !!taxPack.hsn_digits };
 }
-function cbDefSubLabel(kind, sub) {
+function cbDefSubLabel(kind, subKind) {
   if (kind === 'tax') return cbDefTaxScheme().word + ' slab';
-  if (kind === 'offer') return cbDefOfferLabel(sub);
-  if (kind === 'pricing') return cbDefPricingLabel(sub);
-  if (kind === 'ordermodel' && typeof CBCart !== 'undefined' && CBCart.models && CBCart.models[sub]) return CBCart.models[sub].label || sub;
-  return sub;
+  if (kind === 'offer') return cbDefOfferLabel(subKind);
+  if (kind === 'pricing') return cbDefPricingLabel(subKind);
+  if (kind === 'ordermodel' && typeof CBCart !== 'undefined' && CBCart.models && CBCart.models[subKind]) return CBCart.models[subKind].label || subKind;
+  return subKind;
 }
 /* A label like "Quantity tier — a RE-PRICE, not a discount" is two things: the NAME, and the warning that goes
    under it. The picker gets the name; the line beneath gets the rest, where it can be read rather than truncated. */
-function cbDefSubHead(kind, sub) {
-  return String(cbDefSubLabel(kind, sub)).split(' — ')[0];
+function cbDefSubHead(kind, subKind) {
+  return String(cbDefSubLabel(kind, subKind)).split(' — ')[0];
 }
-function cbDefSubTail(kind, sub) {
-  var text = String(cbDefSubLabel(kind, sub)).split(' — ');
+function cbDefSubTail(kind, subKind) {
+  var text = String(cbDefSubLabel(kind, subKind)).split(' — ');
   return text.length > 1 ? text.slice(1).join(' — ') : '';
 }
 
@@ -1402,8 +1402,8 @@ function cbDefSubTail(kind, sub) {
  * ⚠️ A LINE THAT IS NOT A PAIR IS DROPPED, not guessed at. A half-typed "10 =" must not become a price of zero:
  * the tier table sets the price of record, and a zero in it is a free product nobody agreed to.
  */
-function cbDefTiersText(v) {
-  return (Array.isArray(v) ? v : [])
+function cbDefTiersText(value) {
+  return (Array.isArray(value) ? value : [])
     .map(function (item) {
       return (item && item.qty != null ? item.qty : '') + ' = ' + (item && item.price != null ? item.price : '');
     })
@@ -1413,8 +1413,8 @@ function cbDefSetTiers(text) {
   var rows = String(text || '')
     .split('\n')
     .map(function (item) {
-      var m = /^\s*([0-9.]+)\s*[=:x×]\s*([0-9.]+)\s*$/.exec(item);
-      return m ? { qty: Number(m[1]), price: Number(m[2]) } : null;
+      var match = /^\s*([0-9.]+)\s*[=:x×]\s*([0-9.]+)\s*$/.exec(item);
+      return match ? { qty: Number(match[1]), price: Number(match[2]) } : null;
     })
     .filter(Boolean)
     .sort(function (first, second) {
@@ -1453,7 +1453,7 @@ function cbDefNoteFieldHTML(form) {
 }
 
 /** ONE field, whatever its shape. Every branch keeps the `cbdef-rule-<key>` test id a spec drives. */
-function cbDefFieldHTML(x, v) {
+function cbDefFieldHTML(x, value) {
   var id = 'cbdef-rule-' + esc(String(x.k).replace(/\./g, '-'));
   var set = function (expr) {
     return ' oninput="cbDefSetRule(\'' + x.k + "'," + expr + ');cbDefPaintPreview()"';
@@ -1463,7 +1463,7 @@ function cbDefFieldHTML(x, v) {
       '<label class="cbdef-check"><input data-cbsid="SCR003-I02" type="checkbox" data-testid="' +
       id +
       '"' +
-      (v ? ' checked' : '') +
+      (value ? ' checked' : '') +
       ' onchange="cbDefSetCheck(\'' +
       x.k +
       '\',this.checked)"><span>' +
@@ -1480,7 +1480,7 @@ function cbDefFieldHTML(x, v) {
       '\',this.value);cbDefPaintPreview()">' +
       x.sel
         .map(function (item) {
-          return '<option value="' + esc(item.v) + '"' + (String(v) === String(item.v) ? ' selected' : '') + '>' + esc(tx(item.label)) + '</option>';
+          return '<option value="' + esc(item.v) + '"' + (String(value) === String(item.v) ? ' selected' : '') + '>' + esc(tx(item.label)) + '</option>';
         })
         .join('') +
       '</select>'
@@ -1494,7 +1494,7 @@ function cbDefFieldHTML(x, v) {
       esc(x.ph || '') +
       '"' +
       ' oninput="cbDefSetTiers(this.value)">' +
-      esc(cbDefTiersText(v)) +
+      esc(cbDefTiersText(value)) +
       '</textarea>'
     );
   }
@@ -1507,21 +1507,21 @@ function cbDefFieldHTML(x, v) {
       '"' +
       set("this.value.split('\\n').filter(Boolean)") +
       '>' +
-      esc(Array.isArray(v) ? v.join('\n') : v) +
+      esc(Array.isArray(value) ? value.join('\n') : value) +
       '</textarea>'
     );
   }
   /* ⚠️ A REAL DATE CONTROL. valid_from/valid_to were text boxes captioned "YYYY-MM-DD" — a format instruction is
      what you write when the field cannot check itself, and offers.js compares these as dates. */
   var type = x.date ? ' type="date"' : x.num ? ' inputmode="decimal"' : '';
-  var val = x.date ? String(v || '').slice(0, 10) : v;
+  var optionValue = x.date ? String(value || '').slice(0, 10) : value;
   var box =
     '<input data-cbsid="SCR003-I03" class="inp"' +
     type +
     ' data-testid="' +
     id +
     '" value="' +
-    esc(val) +
+    esc(optionValue) +
     '"' +
     ' placeholder="' +
     esc(x.ph || '') +
@@ -1530,8 +1530,8 @@ function cbDefFieldHTML(x, v) {
     '>';
   /* ⭐ MONEY SAYS ITS CURRENCY, A RATE SAYS % (Athi, 2026-09-06 10:35: "in front of amount put a currency symbol") — a bare box is a number, not money */
   if (x.money) {
-    var sym = typeof CBLocale !== 'undefined' && CBLocale.symbol ? (moneyCode() ? CBLocale.symbol(moneyCode()) : '') : '₹';
-    return '<span class="cbdef-adorn"><b>' + esc(sym) + '</b>' + box + '</span>';
+    var symbol = typeof CBLocale !== 'undefined' && CBLocale.symbol ? (moneyCode() ? CBLocale.symbol(moneyCode()) : '') : '₹';
+    return '<span class="cbdef-adorn"><b>' + esc(symbol) + '</b>' + box + '</span>';
   }
   if (x.pct) return '<span class="cbdef-adorn cbdef-adorn-after">' + box + '<b>%</b></span>';
   return box;
@@ -1544,13 +1544,13 @@ function cbDefNamePlaceholder(kind) {
   return examples[kind] || 'Spices';
 }
 function cbDefFormHTML() {
-  var f = CBDEF_FORM;
-  if (!f) return '';
-  var A = CBDEF_AUTHORABLE[f.kind] || {};
-  var subs = cbDefSubKinds(f.kind);
-  var fields = cbDefRuleFields(f.kind, f.sub);
-  var editing = !!f.id;
-  var tail = subs.length ? cbDefSubTail(f.kind, f.sub) : '';
+  var form = CBDEF_FORM;
+  if (!form) return '';
+  var authorable = CBDEF_AUTHORABLE[form.kind] || {};
+  var subs = cbDefSubKinds(form.kind);
+  var fields = cbDefRuleFields(form.kind, form.sub);
+  var editing = !!form.id;
+  var tail = subs.length ? cbDefSubTail(form.kind, form.sub) : '';
 
   /**
    * ⚠️⚠️ .mhd / .mbody / .mfoot — THE APP'S OWN MODAL FRAME, WHICH THIS FORM WAS NOT USING.
@@ -1565,7 +1565,7 @@ function cbDefFormHTML() {
    */
   return (
     '<div class="mhd cbdef-formhd"><div class="t">' +
-    esc((editing ? tx('Edit') : tx('New')) + ' ' + (A.one || f.kind)) +
+    esc((editing ? tx('Edit') : tx('New')) + ' ' + (authorable.one || form.kind)) +
     '</div>' +
     /**
      * ⭐ THE FREEZE RULE IS SAID ON THE EDIT FORM, WHERE IT MATTERS. Someone changing "Carton of 6" to 12 needs
@@ -1579,10 +1579,10 @@ function cbDefFormHTML() {
       ? '<span class="cbdef-vpill" title="' +
         esc(tx('Saving the rules makes a new version. Chits already stamped keep the one they froze.')) +
         '">v' +
-        esc(f.version || 1) +
+        esc(form.version || 1) +
         ' · ' +
         tx('saving makes v') +
-        (Number(f.version || 1) + 1) +
+        (Number(form.version || 1) + 1) +
         '</span>'
       : '') +
     '</div>' +
@@ -1595,14 +1595,14 @@ function cbDefFormHTML() {
         '<select data-cbsid="SCR003-S06" class="inp cbdef-w2" data-testid="cbdef-sub" onchange="cbDefSetSub(this.value)">' +
         subs
           .map(function (item) {
-            return '<option value="' + esc(item) + '"' + (item === f.sub ? ' selected' : '') + '>' + esc(cbDefSubHead(f.kind, item)) + '</option>';
+            return '<option value="' + esc(item) + '"' + (item === form.sub ? ' selected' : '') + '>' + esc(cbDefSubHead(form.kind, item)) + '</option>';
           })
           .join('') +
         '</select>' +
         /* ⚠️ THE KEY IS STILL SHOWN, small. It is what the rules are stored under and what a spec drives; a
              screen that hides its own identifiers costs the next person an hour finding them. */
         '<div class="cbdef-hint cbdef-w2"><code>' +
-        esc(f.sub) +
+        esc(form.sub) +
         '</code>' +
         (tail ? ' · ' + esc(tail) : '') +
         '</div>'
@@ -1612,19 +1612,19 @@ function cbDefFormHTML() {
     '</label>' +
     '<div class="cbdef-f cbdef-w2">' +
     '<input data-cbsid="SCR003-I04" class="inp" data-testid="cbdef-name" value="' +
-    esc(f.name) +
+    esc(form.name) +
     '"' +
     /* ⚠️ Per KIND. The fallthrough used to hand `requirement` the category placeholder — a form headed "New
        requirement" asking for a name and suggesting "Spices". A placeholder is an instruction; a wrong one
        teaches the wrong thing. */
     ' placeholder="' +
-    cbDefNamePlaceholder(f.kind) +
+    cbDefNamePlaceholder(form.kind) +
     '"' +
     ' oninput="cbDefSetField(\'name\',this.value)">' +
     /* ⚠️ THE NAME IS NOT PRIVATE. defToOffer carries it as the offer's `label`, and every adjustment the engine
        makes prints it — in the cart breakdown and again on the chit line's `offer.label`. Say so, because the
        Note beneath it is the opposite and the two look identical. */
-    (f.kind === 'offer' ? '<div class="cbdef-hint">' + tx('Buyers see this in the cart and on the chit.') + '</div>' : '') +
+    (form.kind === 'offer' ? '<div class="cbdef-hint">' + tx('Buyers see this in the cart and on the chit.') + '</div>' : '') +
     '</div>' +
     /**
      * ⚠️ TWO COLUMNS, AND THE PAIRING IS THE POINT. Percent beside Applies to, Valid from beside Valid to,
@@ -1633,22 +1633,22 @@ function cbDefFormHTML() {
      */
     fields
       .map(function (x) {
-        var v = cbDefGetRule(x.k);
-        v = v == null ? '' : v;
-        var w = x.half ? '' : ' cbdef-w2';
+        var value = cbDefGetRule(x.k);
+        value = value == null ? '' : value;
+        var widthClass = x.half ? '' : ' cbdef-w2';
         return (
-          (x.check ? '' : '<label class="fl' + w + '">' + esc(x.label) + '</label>') +
+          (x.check ? '' : '<label class="fl' + widthClass + '">' + esc(x.label) + '</label>') +
           '<div class="cbdef-f' +
-          w +
+          widthClass +
           '">' +
-          (x.pick ? cbDefPickHTML(x, v) : cbDefFieldHTML(x, v)) +
+          (x.pick ? cbDefPickHTML(x, value) : cbDefFieldHTML(x, value)) +
           (x.hint ? '<div class="cbdef-hint">' + esc(tx(x.hint)) + '</div>' : '') +
           '</div>'
         );
       })
       .join('') +
-    (f.kind === 'requirement' ? '<div class="cbdef-w2">' + cbDefStdChipsHTML() + '</div>' : '') +
-    (f.kind === 'tax' ? '<div class="cbdef-w2" id="cbdef_kind">' + cbDefKindHTML() + '</div>' : '') +
+    (form.kind === 'requirement' ? '<div class="cbdef-w2">' + cbDefStdChipsHTML() + '</div>' : '') +
+    (form.kind === 'tax' ? '<div class="cbdef-w2" id="cbdef_kind">' + cbDefKindHTML() + '</div>' : '') +
     /**
      * ⚠️⚠️ "NOTE — WHERE WILL IT REFLECT?" (Athi, 2026-09-03). Nowhere, was the answer. It was saved on every
      * definition and read back by exactly one thing: this form. Neither the Catalogue setup row nor the
@@ -1659,12 +1659,12 @@ function cbDefFormHTML() {
      * says exactly who sees it. A field whose audience is not stated is a field somebody will type a price into.
      */
     '<div class="cbdef-f cbdef-w2">' +
-    cbDefNoteFieldHTML(f) +
+    cbDefNoteFieldHTML(form) +
     '</div>' +
     '<div id="cbdef_prev">' +
     cbDefPreviewHTML() +
     '</div>' +
-    (f.kind === 'offer' ? cbDefTestHTML(f) : '') +
+    (form.kind === 'offer' ? cbDefTestHTML(form) : '') +
     '<div class="err" id="cbdef_err"></div>' +
     '</div>' +
     '<div class="mfoot">' +
@@ -1721,13 +1721,13 @@ function cbDefStdsLoad() {
   return _cbdefStdReq;
 }
 function cbDefStdChipsHTML() {
-  var f = CBDEF_FORM;
-  if (!f || f.kind !== 'requirement') return '';
+  var form = CBDEF_FORM;
+  if (!form || form.kind !== 'requirement') return '';
   var list = _CBDEF_STDS;
   if (list === null) return '<div class="cbdef-stdhint">' + tx('Reading the standards list…') + '</div>';
   if (!list.length) return '<div class="cbdef-stdhint">Could not read the standards list — type the keys directly, ' + 'one per line.</div>';
   var chosen = {};
-  (f.rules.standards || []).forEach(function (item) {
+  (form.rules.standards || []).forEach(function (item) {
     chosen[String(item).trim()] = 1;
   });
   return (
@@ -1758,9 +1758,9 @@ function cbDefStdChipsHTML() {
   );
 }
 function cbDefToggleStd(key) {
-  var f = CBDEF_FORM;
-  if (!f) return;
-  var list = (f.rules.standards || [])
+  var form = CBDEF_FORM;
+  if (!form) return;
+  var list = (form.rules.standards || [])
     .map(function (item) {
       return String(item).trim();
     })
@@ -1768,7 +1768,7 @@ function cbDefToggleStd(key) {
   var i = list.indexOf(key);
   if (i >= 0) list.splice(i, 1);
   else list.push(key);
-  f.rules.standards = list;
+  form.rules.standards = list;
   cbDefPaintForm();
 }
 /**
@@ -1787,22 +1787,22 @@ function cbDefToggleStd(key) {
  */
 var CBDEF_SAMPLE = 1000;
 function cbDefPreviewHTML() {
-  var f = CBDEF_FORM;
-  if (!f || f.kind !== 'offer' || typeof CBOffers === 'undefined') return '';
+  var form = CBDEF_FORM;
+  if (!form || form.kind !== 'offer' || typeof CBOffers === 'undefined') return '';
   /* T2-WEBPRIMS: amounts through the shop's one formatter (inr = fmtMoney · myCur), never `symbol + n` — the engines take it as their ctx.money */
-  var o = Object.assign({ id: 'preview', kind: f.sub, label: f.name || tx('This offer') }, f.rules);
-  var cat = (f.rules.applies_to || {}).category || null;
-  var qty2 = CBOffers.sampleQty([o], CBDEF_SAMPLE);
+  var origin = Object.assign({ id: 'preview', kind: form.sub, label: form.name || tx('This offer') }, form.rules);
+  var category = (form.rules.applies_to || {}).category || null;
+  var qty2 = CBOffers.sampleQty([origin], CBDEF_SAMPLE);
   var promise = null;
   /* ⭐ PREVIEWED AS THE CUSTOMER IT IS FOR (Athi, 2026-09-06 19:27: "the offer computation not works properly during test?") — a customer-only offer fails closed for a stranger, so the seller's own preview must stand in that customer's shoes */
   try {
-    promise = CBOffers.promise(o, { now: new Date(), money: inr, customer_groups: o.customer_group ? [o.customer_group] : [] });
+    promise = CBOffers.promise(origin, { now: new Date(), money: inr, customer_groups: origin.customer_group ? [origin.customer_group] : [] });
   } catch (e) { /* best effort: failing here changes nothing the user sees */ }
-  var one = cbDefPreviewRow(o, 1, cat, money),
-    many = cbDefPreviewRow(o, qty2, cat, money);
+  var oneUnit = cbDefPreviewRow(origin, 1, category, money),
+    many = cbDefPreviewRow(origin, qty2, category, money);
   /* ⚠️ The window is the FIRST thing said when it is closed, because every row under it would otherwise show a
      discount the basket will refuse. within() is what returns this, through evaluate's `skipped`. */
-  var gate = one.skipped && /^(not started|expired|other )/.test(one.skipped) ? one.skipped : '';
+  var gate = oneUnit.skipped && /^(not started|expired|other )/.test(oneUnit.skipped) ? oneUnit.skipped : '';
 
   return (
     '<div class="cbdef-prev" data-testid="cbdef-preview">' +
@@ -1818,10 +1818,10 @@ function cbDefPreviewHTML() {
                 BY DESIGN — one line cannot promise an order-level delivery term, and a band is the price rather
                 than a discount off one. Telling their author to finish a finished offer is worse than silence. */
             '<span class="off">' +
-            (one.moved || many.moved ? tx('no badge on a product row — this applies in the basket') : tx('no badge yet — the terms are incomplete')) +
+            (oneUnit.moved || many.moved ? tx('no badge on a product row — this applies in the basket') : tx('no badge yet — the terms are incomplete')) +
             '</span>') +
         '</div>') +
-    [one, many]
+    [oneUnit, many]
       .map(function (item) {
         return (
           '<div class="cbdef-prevrow"><span class="q">' +
@@ -1843,32 +1843,32 @@ function cbDefPreviewHTML() {
     '<div class="cbdef-hint">' +
     tx('A sample product at ') +
     esc(inr(CBDEF_SAMPLE)) +
-    (cat ? tx(', in the category this offer targets') : '') +
-    (f.sub === 'shipping' ? tx(', with ') + esc(inr(200)) + tx(' delivery') : '') +
+    (category ? tx(', in the category this offer targets') : '') +
+    (form.sub === 'shipping' ? tx(', with ') + esc(inr(200)) + tx(' delivery') : '') +
     '.</div>' +
     '</div>'
   );
 }
 /** One worked line, run through evaluate() exactly as the cart runs it. */
-function cbDefPreviewRow(o, qty, cat, money) {
-  var ship = o.kind === 'shipping' ? 200 : 0;
-  var out = { qty: qty, was: CBDEF_SAMPLE * qty + ship, now: CBDEF_SAMPLE * qty + ship, why: tx('nothing changes'), skipped: '', moved: false };
+function cbDefPreviewRow(origin, quantity, category, money) {
+  var ship = origin.kind === 'shipping' ? 200 : 0;
+  var out = { qty: quantity, was: CBDEF_SAMPLE * quantity + ship, now: CBDEF_SAMPLE * quantity + ship, why: tx('nothing changes'), skipped: '', moved: false };
   try {
-    var ev = CBOffers.evaluate({
-      lines: [{ key: '0', item_id: 'sample', categories: cat ? [String(cat)] : [], qty: qty, unitPrice: CBDEF_SAMPLE }],
-      offers: [o],
+    var evaluation = CBOffers.evaluate({
+      lines: [{ key: '0', item_id: 'sample', categories: category ? [String(category)] : [], qty: quantity, unitPrice: CBDEF_SAMPLE }],
+      offers: [origin],
       money: money,
       shipping: ship,
-      customer_groups: o.customer_group ? [o.customer_group] : [] /* as the customer it is for */
+      customer_groups: origin.customer_group ? [origin.customer_group] : [] /* as the customer it is for */
     });
-    out.was = ev.subtotal + ship;
-    out.now = ev.total;
-    var a = ev.adjustments[0],
-      n = ev.notes[0],
-      s = ev.skipped[0];
-    out.skipped = s ? s.why || '' : '';
-    out.moved = !!(a || n);
-    out.why = a ? a.why : n ? n.why : s ? s.why : out.why;
+    out.was = evaluation.subtotal + ship;
+    out.now = evaluation.total;
+    var adjustment = evaluation.adjustments[0],
+      firstNote = evaluation.notes[0],
+      firstSkipped = evaluation.skipped[0];
+    out.skipped = firstSkipped ? firstSkipped.why || '' : '';
+    out.moved = !!(adjustment || firstNote);
+    out.why = adjustment ? adjustment.why : firstNote ? firstNote.why : firstSkipped ? firstSkipped.why : out.why;
   } catch (e) {
     /* an engine failure must not take the form down — the fields still save */
   }
@@ -1900,52 +1900,52 @@ function cbDefPaintForm() {
 }
 
 /** the value a kind cannot do without — null when complete, else the sentence to show */
-function cbDefMissingValue(kind, sub, r) {
-  var n = function (v) {
-    var x = Number(v);
+function cbDefMissingValue(kind, subKind, rule) {
+  var toNumber = function (value) {
+    var x = Number(value);
     return isFinite(x) ? x : NaN;
   };
   if (kind === 'offer') {
-    if (sub === 'percent_off' && !(n(r.percent) > 0)) return 'Percent off is needed — the name is not the rule. Type the percentage (e.g. 10).';
-    if (sub === 'amount_off' && !(n(r.amount) > 0)) return 'Amount off is needed — how much comes off.';
-    if (sub === 'threshold' && !(n(r.percent) > 0) && !(n(r.amount) > 0) && !r.get_item_id)
+    if (subKind === 'percent_off' && !(toNumber(rule.percent) > 0)) return 'Percent off is needed — the name is not the rule. Type the percentage (e.g. 10).';
+    if (subKind === 'amount_off' && !(toNumber(rule.amount) > 0)) return 'Amount off is needed — how much comes off.';
+    if (subKind === 'threshold' && !(toNumber(rule.percent) > 0) && !(toNumber(rule.amount) > 0) && !rule.get_item_id)
       return 'A threshold offer needs a percent, an amount, or a reward item.';
-    if (sub === 'tier_price' && !(Array.isArray(r.tiers) && r.tiers.length)) return 'At least one tier (quantity = price) is needed.';
-    if (sub === 'buy_x_get_y' && !(n(r.buy) > 0 && n(r.get) > 0)) return 'Buy X get Y needs both numbers.';
-    if (sub === 'mix_and_match' && !(n(r.buy) > 0 && n(r.get) > 0)) return 'Mix and match needs both numbers.';
-    if (sub === 'bundle_price' && !(n(r.bundle_price) > 0)) return 'A bundle needs its price.';
+    if (subKind === 'tier_price' && !(Array.isArray(rule.tiers) && rule.tiers.length)) return 'At least one tier (quantity = price) is needed.';
+    if (subKind === 'buy_x_get_y' && !(toNumber(rule.buy) > 0 && toNumber(rule.get) > 0)) return 'Buy X get Y needs both numbers.';
+    if (subKind === 'mix_and_match' && !(toNumber(rule.buy) > 0 && toNumber(rule.get) > 0)) return 'Mix and match needs both numbers.';
+    if (subKind === 'bundle_price' && !(toNumber(rule.bundle_price) > 0)) return 'A bundle needs its price.';
   }
-  if (kind === 'tax' && !(n(r.rate) >= 0)) return 'The rate is needed (0 for a zero-rated slab).';
-  if (kind === 'pricing' && sub === 'tiered' && !(Array.isArray(r.tiers) && r.tiers.length)) return 'At least one tier is needed.';
+  if (kind === 'tax' && !(toNumber(rule.rate) >= 0)) return 'The rate is needed (0 for a zero-rated slab).';
+  if (kind === 'pricing' && subKind === 'tiered' && !(Array.isArray(rule.tiers) && rule.tiers.length)) return 'At least one tier is needed.';
   return null;
 }
 async function cbDefSave() {
-  var f = CBDEF_FORM;
-  if (!f) return;
+  var form = CBDEF_FORM;
+  if (!form) return;
   var err = document.getElementById('cbdef_err');
-  if (!f.name || !f.name.trim()) {
+  if (!form.name || !form.name.trim()) {
     if (err) err.textContent = 'A name is needed — it is how this gets cited.';
     return;
   }
   /* ⚠️ A RULE WITHOUT ITS VALUE IS NOT A RULE (Athi, 2026-09-05: "Flat 10%" saved with the Percent box empty — the name said 10,
      the engine saw nothing, the product page said "After offers ₹200" and he asked "offer not applied?"). What each kind
      needs, checked here before the save and again on the server. */
-  var missing = cbDefMissingValue(f.kind, f.sub, f.rules || {});
+  var missing = cbDefMissingValue(form.kind, form.sub, form.rules || {});
   if (missing) {
     if (err) err.textContent = missing;
     return;
   }
   try {
-    if (f.id) {
+    if (form.id) {
       /**
        * ⚠️ THE RULES ARE ALWAYS SENT ON AN EDIT, and the server decides whether that is a new version. Deciding
        * "did the rules change" here would mean the client owns the versioning rule — and two clients would
        * eventually disagree about whether something was a change.
        */
-      await api('defSave', { params: { id: f.id }, body: { name: f.name.trim(), note: f.note, rules: f.rules } });
+      await api('defSave', { params: { id: form.id }, body: { name: form.name.trim(), note: form.note, rules: form.rules } });
       toast('Saved — a new version if the rules changed.');
     } else {
-      await api('defAdd', { body: { kind: f.kind, sub_kind: f.sub || null, name: f.name.trim(), note: f.note, rules: f.rules } });
+      await api('defAdd', { body: { kind: form.kind, sub_kind: form.sub || null, name: form.name.trim(), note: form.note, rules: form.rules } });
       toast('Created as a draft.');
     }
     var savedKind = CBDEF_FORM && CBDEF_FORM.kind;
@@ -1979,10 +1979,10 @@ async function cbDefAfterChange(kind, id) {
   if (kind && typeof _DEFS !== 'undefined') delete _DEFS[kind];
   await cbDefLoad(true);
   if (!kind && id) {
-    var d = (CBDEF.mine || []).filter(function (x) {
+    var mineList = (CBDEF.mine || []).filter(function (x) {
       return x.definition_id === id;
     })[0];
-    kind = d && d.kind;
+    kind = mineList && mineList.kind;
   }
   /* core.js's per-kind live-definition cache (cbDefsLive → _DEFS) feeds the slab pickers and the tax resolver;
      a slab made live here must be offered on the next paint, not after a reload. */
@@ -2080,20 +2080,20 @@ async function cbDefWriteStatus(id, status, confirmed) {
  * ⚠️ The section is set BEFORE navigating AND again after the capability loads — the target screen reads
  * `CATSET.sec` as it renders, and on a cold load it renders before this file's `then` would have run.
  */
-function cbDefGoHome(nav, sec) {
-  if (sec && nav === 'catsetup') {
-    if (typeof CATSET === 'undefined') window.CATSET = { sec: sec };
-    else CATSET.sec = sec;
+function cbDefGoHome(navigate, section) {
+  if (section && navigate === 'catsetup') {
+    if (typeof CATSET === 'undefined') window.CATSET = { sec: section };
+    else CATSET.sec = section;
   }
-  navTo(nav);
-  if (sec && nav === 'catsetup')
+  navTo(navigate);
+  if (section && navigate === 'catsetup')
     ensureCap('catsetup').then(function () {
-      CATSET.sec = sec;
+      CATSET.sec = section;
       if (typeof catsetPaint === 'function') catsetPaint();
     });
 }
 /** The takeover ask: every LIVE slab but the one retiring (governance first), then retry the retire with it. */
-async function cbDefTakeoverAsk(id, why) {
+async function cbDefTakeoverAsk(id, reason) {
   var slabs = [];
   try {
     slabs = (await cbDefsLive('tax', true)).filter(function (x) {
@@ -2114,7 +2114,7 @@ async function cbDefTakeoverAsk(id, why) {
       tx('Pick the slab that takes over') +
       '</div></div>' +
       '<div class="mbody"><div style="margin-bottom:8px">' +
-      esc(why) +
+      esc(reason) +
       '</div>' +
       '<select data-cbsid="SCR003-S07" class="inp" id="cbdef_takeover" data-testid="cbdef-takeover" style="width:100%">' +
       opts +
@@ -2135,13 +2135,13 @@ async function cbDefTakeoverAsk(id, why) {
 }
 function cbDefTakeoverGo(id) {
   var el = document.getElementById('cbdef_takeover');
-  var v = el ? el.value : '';
-  if (!v) {
+  var value = el ? el.value : '';
+  if (!value) {
     toast(tx('Pick a slab first.'));
     return;
   }
   closeModal();
-  _cbDefRetire(id, v);
+  _cbDefRetire(id, value);
 }
 function cbDefRetire(id, name) {
   confirmAsk(
@@ -2198,10 +2198,10 @@ async function _cbDefRetire(id, takeover) {
 function cbDefScroller() {
   var node = document.querySelector('.cbdef-wrap');
   /* The scroller may be the wrap or an ancestor, depending on the shell — walk up to whichever actually scrolls. */
-  var n = node;
-  while (n && n !== document.body) {
-    if (n.scrollHeight > n.clientHeight + 1) return n;
-    n = n.parentElement;
+  var navNode = node;
+  while (navNode && navNode !== document.body) {
+    if (navNode.scrollHeight > navNode.clientHeight + 1) return navNode;
+    navNode = navNode.parentElement;
   }
   return document.scrollingElement || document.documentElement;
 }
@@ -2219,8 +2219,8 @@ function cbDefRepaint() {
    * page still jumped to the top. Measured: 574 → 0. The scroller here IS `.cbdef-wrap` (or an ancestor of it),
    * which is precisely the node being replaced, so the reference can never survive.
    */
-  var sc = cbDefScroller();
-  if (sc) sc.scrollTop = y;
+  var scroller = cbDefScroller();
+  if (scroller) scroller.scrollTop = y;
 }
 function cbDefToggle(k) {
   CBDEF.open[k] = !CBDEF.open[k];
@@ -2238,47 +2238,47 @@ function cbDefToggle(k) {
  * schemes block on the Categories screen — which is the one Athi was actually looking at. Writing the trim into
  * whichever screen was in front of me would have fixed one of them and left the other saying HS twice.
  */
-function cbDefLabelOnce(r) {
-  var text = String((r && r.label) == null ? '' : r.label);
-  var code = String((r && r.code) == null ? '' : r.code);
+function cbDefLabelOnce(rule) {
+  var text = String((rule && rule.label) == null ? '' : rule.label);
+  var code = String((rule && rule.code) == null ? '' : rule.code);
   if (!code) return text;
   if (text === code) return '';
   return text.replace(new RegExp('^' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—–:-]\\s*'), '');
 }
 
-function cbDefSectionHTML(s) {
-  var open = !!CBDEF.open[s.key];
-  var count = s.rows ? s.rows.length : 0;
+function cbDefSectionHTML(section) {
+  var open = !!CBDEF.open[section.key];
+  var count = section.rows ? section.rows.length : 0;
   var head =
     '<div data-cbsid="SCR003-C01" class="cbdef-head" data-testid="cbdef-' +
-    esc(s.key) +
+    esc(section.key) +
     '"' +
     ' onclick="cbDefToggle(\'' +
-    escJs(s.key) +
+    escJs(section.key) +
     '\')">' +
     '<span class="cbdef-ico">' +
-    s.icon +
+    section.icon +
     '</span>' +
     '<span class="cbdef-t">' +
-    esc(s.title) +
+    esc(section.title) +
     '</span>' +
     /* ⚠️ "not loaded" is NOT "0". An empty list and a missing source look identical on screen and mean opposite
        things — one says the catalogue may have none of these, the other says this screen cannot tell you. */
     '<span class="cbdef-n">' +
-    (s.rows ? count + ' kind' + (count === 1 ? '' : 's') : 'not loaded') +
+    (section.rows ? count + ' kind' + (count === 1 ? '' : 's') : 'not loaded') +
     '</span>' +
     '<span class="cbdef-caret">' +
     (open ? '▾' : '<span class=arw>▸</span>') +
     '</span></div>';
   if (!open) return '<div class="cbdef-sec">' + head + '</div>';
 
-  var body = '<div class="cbdef-blurb">' + esc(s.blurb) + '</div>';
-  if (!s.rows) {
+  var body = '<div class="cbdef-blurb">' + esc(section.blurb) + '</div>';
+  if (!section.rows) {
     body += '<div class="cbdef-empty">This registry has not loaded on this page, so its kinds cannot be listed. ' + 'It is not that there are none.</div>';
   } else {
-    body += s.rows
+    body += section.rows
       .map(function (item) {
-        var lab = cbDefLabelOnce(item);
+        var label = cbDefLabelOnce(item);
         var code = String(item.code == null ? '' : item.code);
         return (
           '<div class="cbdef-row">' +
@@ -2290,7 +2290,7 @@ function cbDefSectionHTML(s) {
           '<code class="cbdef-code">' +
           esc(code) +
           '</code>' +
-          (lab ? '<span class="cbdef-lab">' + esc(lab) + '</span>' : '') +
+          (label ? '<span class="cbdef-lab">' + esc(label) + '</span>' : '') +
           '</div>' +
           (item.who ? '<div class="cbdef-who">' + esc(item.who) + '</div>' : '') +
           (item.note ? '<div class="cbdef-note">' + esc(item.note) + '</div>' : '') +
@@ -2320,7 +2320,7 @@ function cbDefSectionHTML(s) {
    * verifiable by whoever wants to verify it, and stops being a footnote on everybody else's screen.
    */
   if (typeof specOn === 'function' && specOn()) {
-    body += '<div class="cbdef-src">read from <code>' + esc(s.source) + '</code></div>';
+    body += '<div class="cbdef-src">read from <code>' + esc(section.source) + '</code></div>';
   }
   return '<div class="cbdef-sec">' + head + '<div class="cbdef-body">' + body + '</div></div>';
 }
@@ -2338,18 +2338,18 @@ function cbDefSectionHTML(s) {
  * loaded" in its count, and here the honest move is to show no heading at all.
  */
 function cbDefKindsInline(kind) {
-  var s = cbDefRegistries().filter(function (x) {
+  var registries = cbDefRegistries().filter(function (x) {
     return x.key === kind;
   })[0];
-  if (!s || !s.rows || !s.rows.length) return '';
+  if (!registries || !registries.rows || !registries.rows.length) return '';
   return (
     '<div class="cbdef-kindsin">' +
     '<div class="cbdef-kindshd">Built from — ' +
-    s.rows.length +
+    registries.rows.length +
     ' kind' +
-    (s.rows.length === 1 ? '' : 's') +
+    (registries.rows.length === 1 ? '' : 's') +
     '</div>' +
-    s.rows
+    registries.rows
       .map(function (item) {
         return (
           '<div class="cbdef-kindrow"><code class="cbdef-code">' +
@@ -2374,7 +2374,7 @@ function cbDefMineHTML() {
 
   var out = Object.keys(CBDEF_AUTHORABLE)
     .map(function (kind) {
-      var A = CBDEF_AUTHORABLE[kind];
+      var authorable = CBDEF_AUTHORABLE[kind];
       var mine = cbDefMineOf(kind),
         retired = cbDefRetiredOf(kind);
       var rows = mine
@@ -2387,10 +2387,10 @@ function cbDefMineHTML() {
            * publish it*, when the truth is *withdrawn, and it can never be adopted again* — so someone reads the badge
            * and tries to publish it.
            */
-          var st = item.status === 'live' ? 'live' : item.status === 'retired' ? 'retired' : 'draft';
+          var status = item.status === 'live' ? 'live' : item.status === 'retired' ? 'retired' : 'draft';
           return (
             '<div class="cbdef-mine-row' +
-            (st === 'retired' ? ' is-retired' : '') +
+            (status === 'retired' ? ' is-retired' : '') +
             '" data-testid="cbdef-mine-' +
             esc(item.definition_id) +
             '">' +
@@ -2399,9 +2399,9 @@ function cbDefMineHTML() {
             '</span>' +
             (item.sub_kind ? '<code class="cbdef-code">' + esc(item.sub_kind) + '</code>' : '') +
             '<span class="cbdef-badge ' +
-            st +
+            status +
             '">' +
-            st +
+            status +
             '</span>' +
             /* ⭐ THE VERSION IS ON SCREEN. It is the thing a stamped chit points at, so hiding it would make the
            freeze rule invisible in the one place someone might need to check it. */
@@ -2461,10 +2461,10 @@ function cbDefMineHTML() {
         mkey +
         '\')">' +
         '<span class="cbdef-ico">' +
-        A.icon +
+        authorable.icon +
         '</span>' +
         '<span class="cbdef-t">' +
-        esc(A.title) +
+        esc(authorable.title) +
         '</span>' +
         '<span class="cbdef-n">' +
         mine.length +
@@ -2473,15 +2473,15 @@ function cbDefMineHTML() {
         /* stopPropagation — otherwise the button also collapses the section it is about to act on.
          ⚠️ A kind with a `home` is authored on ITS OWN SCREEN, so this offers the door rather than a second
          Create form. Two places to author one thing is the duplication this screen exists to have removed. */
-        (A.home
+        (authorable.home
           ? '<button data-cbsid="SCR003-B03" class="cbdef-new" data-testid="cbdef-home-' +
             kind +
             '" onclick="event.stopPropagation();cbDefGoHome(\'' +
-            A.home.nav +
+            authorable.home.nav +
             "','" +
-            (A.home.sec || '') +
+            (authorable.home.sec || '') +
             '\')">' +
-            esc(A.home.label) +
+            esc(authorable.home.label) +
             '</button>'
           : '<button data-cbsid="SCR003-B04" class="cbdef-new" data-testid="cbdef-new-' + kind + '" onclick="event.stopPropagation();cbDefNew(\'' + kind + '\')">+ New</button>') +
         '<span class="cbdef-caret">' +
@@ -2491,7 +2491,7 @@ function cbDefMineHTML() {
         (mopen
           ? '<div class="cbdef-body">' +
             '<div class="cbdef-blurb">' +
-            esc(A.blurb) +
+            esc(authorable.blurb) +
             '</div>' +
             /* ⚠️ An empty shelf says what to do, not "0 results". Nobody arrives here knowing what a definition is for. */
             (rows ||
@@ -2580,7 +2580,7 @@ var CBDEF_TEST = {
   qty: 2,
   asCustomer: true
 }; /* asCustomer: the bench stands in the offer's customer's shoes; untick to see a stranger (Athi, 2026-09-06 19:54) */
-function cbDefTestHTML(f) {
+function cbDefTestHTML(form) {
   return (
     '<div class="cbdef-test" data-testid="cbdef-test" style="margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">' +
     '<div style="font-weight:800;font-size:var(--fs-1);letter-spacing:.04em;text-transform:uppercase;color:var(--grey-2);margin-bottom:6px">' +
@@ -2610,9 +2610,9 @@ function cbDefTestOptions() {
     '</option>' +
     list
       .map(function (item) {
-        var d = item.item_data || {};
+        var data = item.item_data || {};
         var id = item.item_id || item.id;
-        return '<option value="' + esc(id) + '"' + (id === CBDEF_TEST.pid ? ' selected' : '') + '>' + esc(d.name || id) + '</option>';
+        return '<option value="' + esc(id) + '"' + (id === CBDEF_TEST.pid ? ' selected' : '') + '>' + esc(data.name || id) + '</option>';
       })
       .join('')
   );
@@ -2629,31 +2629,31 @@ async function cbDefTestLoad() {
   if (node) node.innerHTML = cbDefTestOptions();
 }
 function cbDefTestRun() {
-  var f = CBDEF_FORM,
+  var form = CBDEF_FORM,
     out = document.getElementById('cbdef_test_out');
-  if (!f || !out) return;
+  if (!form || !out) return;
   /* ⭐ TESTED AS THE CUSTOMER — OR NOT (Athi, 2026-09-06 19:54: "consider it as a high value customer; a checkbox to see the difference,
      otherwise you are not testing the offer"). The bench evaluates with the offer's own group when the box is ticked, with none when not. */
-  var _grp = f.rules && f.rules.customer_group ? String(f.rules.customer_group) : '';
+  var _grp = form.rules && form.rules.customer_group ? String(form.rules.customer_group) : '';
   var _groups = _grp && CBDEF_TEST.asCustomer !== false ? [_grp] : [];
-  var p = (CBDEF_TEST.prods || []).find(function (x) {
+  var product = (CBDEF_TEST.prods || []).find(function (x) {
     return (x.item_id || x.id) === CBDEF_TEST.pid;
   });
-  if (!p) {
+  if (!product) {
     out.innerHTML = '<div style="font-size:var(--fs-1);color:var(--grey)">' + esc(tx('Pick a product to test against.')) + '</div>';
     return;
   }
-  var d = Object.assign({}, p.item_data || {}, { item_id: p.item_id || p.id });
+  var data = Object.assign({}, product.item_data || {}, { item_id: product.item_id || product.id });
   /* the rule as it stands on the form — the engine reads the rules object with kind and id on it */
-  var offer = Object.assign({ id: f.id || 'test', label: f.name || 'this offer', kind: f.sub }, f.rules || {});
-  var missing = cbDefMissingValue(f.kind, f.sub, f.rules || {});
+  var offer = Object.assign({ id: form.id || 'test', label: form.name || 'this offer', kind: form.sub }, form.rules || {});
+  var missing = cbDefMissingValue(form.kind, form.sub, form.rules || {});
   var keep = typeof UI !== 'undefined' ? UI.prodSel : undefined;
   try {
-    if (typeof UI !== 'undefined') UI.prodSel = d.item_id;
+    if (typeof UI !== 'undefined') UI.prodSel = data.item_id;
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
   var html = '';
   try {
-    html = typeof prodOfferCartHTML === 'function' ? prodOfferCartHTML(d, [offer], CBDEF_TEST.qty, 'cbdef-test-total', { customer_groups: _groups }) : '';
+    html = typeof prodOfferCartHTML === 'function' ? prodOfferCartHTML(data, [offer], CBDEF_TEST.qty, 'cbdef-test-total', { customer_groups: _groups }) : '';
   } catch (e) {
     html = '';
   } finally {
@@ -2661,21 +2661,21 @@ function cbDefTestRun() {
       if (typeof UI !== 'undefined') UI.prodSel = keep;
     } catch (_) { /* best effort: failing here changes nothing the user sees */ }
   }
-  var why = '';
+  var reason = '';
   try {
-    var lines = [cbOfferLine(0, d, CBDEF_TEST.qty)];
-    var ev = CBOffers.evaluate({
+    var lines = [cbOfferLine(0, data, CBDEF_TEST.qty)];
+    var evaluation = CBOffers.evaluate({
       lines: lines,
       offers: [offer],
-      money: function (n) {
-        return fmtMoney(n, moneyCode());
+      money: function (number) {
+        return fmtMoney(number, moneyCode());
       },
       customer_groups: _groups
     });
-    var per = (CBOffers.perLine(ev, lines) || {})['0'] || { off: 0 };
-    var skipped = (ev && ev.skipped) || [];
-    if (!(per.off > 0) && !(ev && ev.claims && ev.claims.length)) {
-      why =
+    var perLine = (CBOffers.perLine(evaluation, lines) || {})['0'] || { off: 0 };
+    var skipped = (evaluation && evaluation.skipped) || [];
+    if (!(perLine.off > 0) && !(evaluation && evaluation.claims && evaluation.claims.length)) {
+      reason =
         '<div data-testid="cbdef-test-why" style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--warn-tint);color:var(--warn-2);font-size:var(--fs-2)">' +
         esc(
           missing ||
@@ -2690,16 +2690,16 @@ function cbDefTestRun() {
         ) +
         '</div>';
     } else {
-      why =
+      reason =
         '<div data-testid="cbdef-test-why" style="margin-top:6px;font-size:var(--fs-2);color:var(--ok-2);font-weight:700">' +
         esc(
-          (per.off > 0 ? fmtMoney(per.off, moneyCode()) + ' ' + tx('off') : '') +
-            (ev.claims && ev.claims.length ? ' · ' + ev.claims.length + ' ' + tx('free item(s)') : '')
+          (perLine.off > 0 ? fmtMoney(perLine.off, moneyCode()) + ' ' + tx('off') : '') +
+            (evaluation.claims && evaluation.claims.length ? ' · ' + evaluation.claims.length + ' ' + tx('free item(s)') : '')
         ) +
         '</div>';
     }
   } catch (e) {
-    why = '<div style="font-size:var(--fs-1);color:var(--grey)">' + esc(String((e && e.message) || e)) + '</div>';
+    reason = '<div style="font-size:var(--fs-1);color:var(--grey)">' + esc(String((e && e.message) || e)) + '</div>';
   }
-  out.innerHTML = html + why;
+  out.innerHTML = html + reason;
 }

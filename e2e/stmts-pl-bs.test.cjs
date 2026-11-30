@@ -17,6 +17,7 @@ const cx = vm.createContext({
   escJs: (s) => String(s),
   bkMoney: (n) => 'M' + n,
   bkDate: (d) => String(d),
+  txf: (s, o) => String(s).replace('{d}', o.d),
   txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
   bkFyFrom: () => '2026-07-01',
   bkErr: (e) => 'ERR ' + e,
@@ -27,8 +28,8 @@ const cx = vm.createContext({
   api: async () => reply
 });
 vm.runInContext(require('fs').readFileSync('public/app/ui-money.js', 'utf8'), cx); /* RW1-07: bkPct reads the one percent rule, CBUiMoney.percentText */
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkPct', 'bkSpan', 'bkFig', 'bkDrillLink', 'bkPeriodBar', 'bkStmtCss', 'bkStRow', 'bkPlGroups', 'bkPL', 'bkPlSeed', 'bkBsLineName', 'bkBsShownDay', 'bkTbSeedDay', 'bkTbDay', 'bkCarriedDay', 'bkBsSeed', 'bkPlGrossHTML', 'bkPlWindow', 'bkPlRangeHTML', 'bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlQuery', 'bkPlDates', 'bkRefused', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkBsSide', 'bkBS', 'bkBsLeadHTML', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkChange', 'bkOverNote', 'bkDrCr', 'bkTable', 'bkTB', 'bkTbRowHTML', 'bkTbBarHTML', 'bkTbTotalRowHTML', 'bkRefused', 'bkTbPicksHTML']) +
-  '\nthis.bkPL=bkPL;this.bkBS=bkBS;this.bkTB=bkTB;this.BK={tbDay:""};this.BK_PL={preset:"ytd",step:0,from:"",to:"",compare:"year"};this.BK_BS={kind:"today",step:0,asOf:""};', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkPct', 'bkSpan', 'bkFig', 'bkDrillLink', 'bkPeriodBar', 'bkStmtCss', 'bkStRow', 'bkPlGroups', 'bkPL', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlSeed', 'bkBsLineName', 'bkBsShownDay', 'bkShownAsAt', 'bkTbSeedDay', 'bkTbDay', 'bkCarriedDay', 'bkBsSeed', 'bkPlGrossHTML', 'bkPlWindow', 'bkPlRangeHTML', 'bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlQuery', 'bkPlDates', 'bkRefused', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkBsSide', 'bkBS', 'bkBsLeadHTML', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkChange', 'bkOverNote', 'bkDrCr', 'bkTable', 'bkTB', 'bkTbRowHTML', 'bkTbBarHTML', 'bkTbTotalRowHTML', 'bkRefused', 'bkTbPicksHTML']) +
+  '\nthis.bkPL=bkPL;this.bkBS=bkBS;this.bkTB=bkTB;this.BK={tbDay:""};this.BK_PL_FOOT_ON=true;this.BK_PL={preset:"ytd",step:0,from:"",to:"",compare:"year"};this.BK_BS={kind:"today",step:0,asOf:""};', cx);
 
 let bad = 0;
 let n = 0;
@@ -86,7 +87,7 @@ const at = (h, a, b) => h.indexOf(a) >= 0 && h.indexOf(b) >= 0 && h.indexOf(a) <
     equity: [I('3000', 'Owners capital', 2605805, 2605805, 2605805, 'Equity'), { code: null, name: 'Net profit', amount_minor: 7928498, prior_month_minor: 7000000, prior_year_minor: 4000000, group: null }],
     total_liabilities_minor: 3526702, total_equity_minor: 10534303, total_liab_equity_minor: 14061005, net_assets_minor: 10534303, net_assets_ok: true,
     groups: { assets: [G('Current Assets', 14061005, 13000000, 9000000)], liabilities: [G('Current Liabilities', 3526702, 3000000, 2300000)], equity: [G('Equity', 2605805, 2605805, 2605805), { code: null, name: null, amount_minor: 7928498, prior_month_minor: 7000000, prior_year_minor: 4000000 }] },
-    compare: { month: { as_at: '2026-10-16', total_assets_minor: 13000000, total_liabilities_minor: 3000000, total_equity_minor: 10000000, net_assets_minor: 10000000 }, year: { as_at: '2025-11-16', total_assets_minor: 9000000, total_liabilities_minor: 2300000, total_equity_minor: 6700000, net_assets_minor: 6700000 } }
+    compare: { month: { as_at: '2026-10-16', total_assets_minor: 13000000, total_liabilities_minor: 3000000, total_equity_minor: 10000000, total_liab_equity_minor: 13000000, net_assets_minor: 10000000 }, year: { as_at: '2025-11-16', total_assets_minor: 9000000, total_liabilities_minor: 2300000, total_equity_minor: 6700000, total_liab_equity_minor: 9000000, net_assets_minor: 6700000 } }
   };
   b = body(); await cx.bkBS(b); h = b.innerHTML;
   ok(at(h, 'data-testid="bs-net"', 'data-testid="bs-table"') && /Net assets M10534303/.test(h) && /a month ago M10000000/.test(h) && /a year ago M6700000/.test(h), 'Net assets lead, above the table, with a month ago and a year ago (carried)');
@@ -94,6 +95,8 @@ const at = (h, a, b) => h.indexOf(a) >= 0 && h.indexOf(b) >= 0 && h.indexOf(a) <
   ok(h.includes('Total Current Assets') && h.includes('Total Current Liabilities'), 'the packs own chart heads group the lines, each with its carried subtotal (no word of ours)');
   ok(h.includes('data-testid="bs-total-assets"') && h.includes('M14061005') && h.includes('data-testid="bs-total-liabilities"') && h.includes('M3526702') && h.includes('data-testid="bs-total-equity"') && h.includes('M10534303'), 'Total assets, liabilities and equity are the carried totals');
   ok(h.includes('data-testid="bs-total-le"') && /Total liabilities and equity/.test(h), 'Total liabilities and equity still closes the sheet');
+  const leRow = h.slice(h.indexOf('data-testid="bs-total-le"'), h.indexOf('</tr>', h.indexOf('data-testid="bs-total-le"')));
+  ok(leRow.includes('M14061005') && leRow.includes('M13000000') && leRow.includes('M9000000'), 'R7-16 (AU-C4-S1): Total liabilities and equity carries a month ago and a year ago too, from the server (never added here)');
   ok(h.includes('M13000000') && h.includes('M9000000') && /A month ago/.test(h) && /A year ago/.test(h), 'each line carries a month ago and a year ago, side by side in the one view');
   ok(/data-testid="st-netof"[^>]*>net of GST collected less GST paid</.test(h) && !/<td>\s*Net of/.test(h), 'the GST explanation sits on the SAME line as its ledger (small text, the full words on hover), never its own row');
   ok(!h.includes('Total Equity') && (h.match(/>Equity</g) || []).length === 1, 'a pack group named like its section (Equity under Equity) is said once, with no second total');

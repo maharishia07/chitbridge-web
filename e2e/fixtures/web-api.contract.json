@@ -657,6 +657,7 @@
       "total_assets_minor": 118000,
       "total_liabilities_minor": 188000,
       "total_equity_minor": -70000,
+      "total_liab_equity_minor": 118000,
       "net_assets_minor": -70000
      },
      "year": {
@@ -664,6 +665,7 @@
       "total_assets_minor": 0,
       "total_liabilities_minor": 0,
       "total_equity_minor": 0,
+      "total_liab_equity_minor": 0,
       "net_assets_minor": 0
      }
     },
@@ -792,6 +794,10 @@
     "opening_minor": 0,
     "drawer_minor": 0,
     "bank_minor": 0,
+    "in_transit": [],
+    "in_transit_minor": 0,
+    "headline_includes": [],
+    "headline_minor": 0,
     "opening": [],
     "in_minor": 0,
     "out_minor": 3059000,
@@ -1174,6 +1180,7 @@
       "no_narration": true,
       "recorded_at": "2026-09-29T10:00:03.000Z",
       "made_by": null,
+      "bank_line": null,
       "source_chit_id": "c0000000-0000-4000-8000-00000000000a",
       "reverses_entry_id": "00000000-0000-4000-8000-000000000118",
       "reversed_by": "MJ/2026-27/000003",
@@ -1198,6 +1205,7 @@
         "name": "Customers (Sundry Debtors)",
         "party_id": "22222222-2222-4222-8222-222222222222",
         "party_name": "Ravi",
+        "party_no": null,
         "dr_minor": 118000,
         "cr_minor": 0,
         "counter": null,
@@ -1295,10 +1303,11 @@
       "payable": {
        "total_minor": 59000,
        "buckets": {
-        "0_30": 0,
-        "31_45": 0,
-        "46_60": 0,
-        "60_plus": 59000
+        "not_due": 0,
+        "d0_30": 0,
+        "d31_60": 0,
+        "d61_90": 0,
+        "d90_plus": 59000
        },
        "msme": true,
        "msme_risk": true,
@@ -1350,8 +1359,9 @@
          "due_date": "2026-10-06",
          "open_minor": 59000,
          "age_days": 216,
-         "bucket": "60_plus",
+         "bucket": "d90_plus",
          "overdue": true,
+         "no_terms": false,
          "msme_day45": "2026-10-06",
          "msme_days_left": -186,
          "msme_risk": true,
@@ -1386,9 +1396,17 @@
            "say": "Ask Kumar Traders for a GST credit note. You confirm it when it comes."
           }
          },
-         "note": null
+         "note": null,
+         "bucket_msme": "60_plus"
         }
-       ]
+       ],
+       "no_terms": false,
+       "buckets_msme": {
+        "0_30": 0,
+        "31_45": 0,
+        "46_60": 0,
+        "60_plus": 59000
+       }
       },
       "interest_minor": null,
       "interest_state": "not_set",
@@ -1452,7 +1470,59 @@
      }
     },
     "payables": {
-     "total_minor": 59000
+     "total_minor": 59000,
+     "sets": {
+      "due": {
+       "name": "followup",
+       "title": "By due date",
+       "cite": null,
+       "keys": [
+        {
+         "key": "not_due",
+         "label": "Not due yet"
+        },
+        {
+         "key": "d0_30",
+         "label": "0–30 days late"
+        },
+        {
+         "key": "d31_60",
+         "label": "31–60 days late"
+        },
+        {
+         "key": "d61_90",
+         "label": "61–90 days late"
+        },
+        {
+         "key": "d90_plus",
+         "label": "Over 90 days late"
+        }
+       ]
+      },
+      "msme": {
+       "name": "msme",
+       "title": "MSME (45-day)",
+       "cite": "MSMED Act 2006 s.15 (buyer pays within the agreed period, never beyond 45 days); Income-tax Act s.43B(h)",
+       "keys": [
+        {
+         "key": "0_30",
+         "label": "0–30 days"
+        },
+        {
+         "key": "31_45",
+         "label": "31–45 days"
+        },
+        {
+         "key": "46_60",
+         "label": "46–60 days"
+        },
+        {
+         "key": "60_plus",
+         "label": "Over 60 days"
+        }
+       ]
+      }
+     }
     },
     "follow_up_total": {
      "not_due": 0,
@@ -1466,6 +1536,7 @@
     },
     "tb_control": {
      "customer": {
+      "code": "1300",
       "list_minor": 118000,
       "tb_minor": 118000,
       "differs_minor": 0
@@ -1498,10 +1569,12 @@
     "parties[].payable.bills[].held_words",
     "tb_control",
     "tb_control.customer",
+    "tb_control.customer.code",
     "tb_control.customer.differs_minor",
     "tb_control.customer.list_minor",
     "tb_control.customer.tb_minor",
-    "tb_control.supplier"
+    "tb_control.supplier",
+    "tb_control.supplier.code"
    ]
   },
   "GET /api/books/events": {
@@ -1947,6 +2020,10 @@
     "cash": {
      "days": 30,
      "opening_minor": 0,
+     "in_transit": [],
+     "in_transit_minor": 0,
+     "headline_includes": [],
+     "headline_minor": 0,
      "closing_minor": -3559000,
      "series": [
       {
@@ -2154,7 +2231,8 @@
       "locked": 0,
       "entries": 0,
       "checked": 0,
-      "of": 0
+      "of": 0,
+      "running": 0
      }
     ],
     "months_to_lock": 0,
@@ -2216,7 +2294,8 @@
     "periods[].return",
     "periods[].sales_minor",
     "years[].checked",
-    "years[].of"
+    "years[].of",
+    "years[].running"
    ],
    "also_optional": [
     "books_start",
@@ -2422,7 +2501,8 @@
       "stagger": 1,
       "due_rule": "the 28th day after the end of the Tax Period (ER Art. 64(1)); a weekend or national holiday moves it to the first business day after (RET §2.1) — a calendar decides that, not this file",
       "state": "open",
-      "closed": false
+      "closed": false,
+      "part_to": "2026-11-28"
      }
     ],
     "period": {
@@ -2436,7 +2516,8 @@
      "stagger": 1,
      "due_rule": "the 28th day after the end of the Tax Period (ER Art. 64(1)); a weekend or national holiday moves it to the first business day after (RET §2.1) — a calendar decides that, not this file",
      "state": "open",
-     "closed": false
+     "closed": false,
+     "part_to": "2026-11-28"
     },
     "boxes": [
      {
@@ -2471,6 +2552,8 @@
     "unsupported_input": {
      "count": 1,
      "tax_minor": 5000,
+     "gross_minor": 5000,
+     "returned_minor": 0,
      "from": "2026-07-01",
      "to": "2026-09-30",
      "currency": "AUD",
@@ -2519,9 +2602,12 @@
    ],
    "also_optional": [
     "period.closed",
+    "period.part_to",
     "period.state",
     "periods[].closed",
-    "periods[].state"
+    "periods[].part_to",
+    "periods[].state",
+    "stage.to"
    ]
   },
   "GET /api/books/returns #rail": {

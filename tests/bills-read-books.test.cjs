@@ -3,8 +3,9 @@
  * HAND-COMPUTED  Seed E client 001: 2 supplier documents, Dues A$9,284.00 to suppliers (928400 minor). The tab must call booksDues for its side EVERY time (not only when no chit is open),
  *   paint the api's total_minor as its figure (never a sum of chits) and give each books-only party its own row; a chit row keeps its chit opener. Live proof: e2e on sit-grund. */
 const fs = require('fs'), assert = require('assert');
-const html = fs.readFileSync(__dirname + '/../public/accounts.html', 'utf8');
-const fn = html.slice(html.indexOf('async function accBills'), html.indexOf('TO DO — what the owner'));
+/* the Bills view lives in public/app/accounts-bills.js since the accounts.html split (30 Nov): the function runs from accBillsFromBooks to the end of that file */
+const bills = fs.readFileSync(__dirname + '/../public/app/accounts-bills.js', 'utf8');
+const fn = bills.slice(bills.indexOf('async function accBills'));
 let pass = 0;
 const ok = (n, f) => { f(); pass++; console.log('  ok   ' + n); };
 ok('the dues read is not behind an empty chit list', () => assert(!/if \(!list\.length\) \{\s*const owed/.test(fn) && /api\('booksDues'/.test(fn)));

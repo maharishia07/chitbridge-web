@@ -42,7 +42,8 @@ const ft = read('public/app/cap-finance-terms.js') + read('public/app/cap-financ
 const ftc = ft.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
 if (page.indexOf('/app/cap-finance-terms.js') < 0 || page.indexOf('data-testid="fin-nav-terms"') < 0 || page.indexOf('href="#/terms"') < 0) bad('finance.html must load cap-finance-terms.js and carry the Terms nav'); else ok('Terms tab: script + nav');
 const ftCalls = [...ftc.matchAll(/\bapi\('(\w+)'/g)].map((m) => m[1]).filter((v, i, a) => a.indexOf(v) === i).sort().join();
-if (ftCalls !== 'booksTerms,booksTermsSet,crmParties') bad('the Terms tab calls booksTerms · booksTermsSet · crmParties, found ' + ftCalls); else ok('Terms calls: booksTerms · booksTermsSet · crmParties');
+/* CRM-261: the party list is read through the shared paged helper crmPartiesAll (accounts-shell.js), not a direct api('crmParties') */
+if (ftCalls !== 'booksTerms,booksTermsSet' || !ftc.includes('crmPartiesAll(api')) bad('the Terms tab calls booksTerms · booksTermsSet · crmPartiesAll (paged crmParties), found ' + ftCalls); else ok('Terms calls: booksTerms · booksTermsSet · crmPartiesAll');
 if (!/CBAction\.run\(\s*btn/.test(ftc) || (ftc.match(/CBAction\.run\(/g) || []).length < 2) bad('both Saves (shop, party) go through CBAction.run (M64)'); else ok('Saves are M64 actions');
 if (!/bkMoneyInput\(/.test(ftc) || !/bkMoneyRead\(/.test(ftc)) bad('the limit is the M36 money unit (bkMoneyInput / bkMoneyRead)'); else ok('the limit is the money unit');
 if (/_minor\s*[*\/+\-]|[*\/]\s*\w+\.\w*_minor|\*\s*100\b/.test(ftc)) bad('the Terms tab must not compute money'); else ok('Terms: no money computed');
@@ -67,6 +68,8 @@ if (!/finOff\(\)/.test(fcc) || !/finDenied\(FC_OWNER_ONLY\)/.test(fcc) || !/Only
 if (!/CBList\.mount\(/.test(fcc) || !/CBList\.nextRow\(/.test(fcc) || !/notices/.test(fcc)) bad('Cash: the days are the one list (CBList), a day opens with nextRow, the sentence rides as a head notice'); else ok('Cash: CBList table · nextRow · head notice');
 /* WALK2 W32 (FIN-1): a shopkeeper reads money and "short", never Dr/Cr — fcBal over bkMoney (M36); the drawer and UPI/bank are two named figures */
 if (/bkDrCr\(/.test(fcc) || !/function fcBal\(/.test(fcc) || !/bkMoney\(/.test(fcc) || !/fc-drawer/.test(fcc) || !/fc-bank/.test(fcc)) bad('Cash: balances in words (fcBal, no Dr/Cr), amounts through bkMoney (M36), drawer and UPI/bank named (W32)'); else ok('Cash: no Dr/Cr · M36 money unit · drawer and UPI/bank named (W32)');
+/* CARDCASH (Athi 29 Nov): settlement groups (card, UPI) are shown APART from cash, each its own line, from in_transit[]; the headline is the server's headline_minor; the screen never adds a group into cash */
+if (!/in_transit/.test(fcc) || !/fc-transit-/.test(fcc) || !/headline_minor/.test(fcc) || /in_transit_minors*[+-]|[+-]s*[w.]*in_transit_minor|card_to_come/.test(fcc)) bad('Cash: settlement groups apart (in_transit, fc-transit-), the headline is headline_minor, never summed on the screen'); else ok('Cash: settlements apart, headline from the server');
 if (!/role="img"/.test(fcc) || !/aria-label=/.test(fcc)) bad('Cash: the chart needs role=img and an aria-label (the table carries the numbers)'); else ok('Cash: chart is labelled; numbers are also the table');
 if (!/booksCashflow/.test(read('e2e/fixtures/web-api.contract.json')) && !/\/api\/books\/cashflow/.test(read('e2e/fixtures/web-api.contract.json'))) bad('the contract copy must list GET /api/books/cashflow'); else ok('contract copy lists /api/books/cashflow');
 const flows = read('docs/process/flows.json');

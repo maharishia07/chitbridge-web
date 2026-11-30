@@ -230,7 +230,7 @@
     '.cbsh-mark{width:28px;height:28px;border-radius:8px;background:var(--sh-green);color:var(--sh-on);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto}',
     '.cbsh-who{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 9px;border-radius:8px;min-width:0}',
     '.cbsh-who:hover,.cbsh-hdr.open .cbsh-who{background:var(--sh-panel)}',
-    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}@media(max-width:700px){.cbsh-working{min-width:0;max-width:none;flex:1 1 0}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
+    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
     '.cbsh-who b{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:800;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.cbsh-who .chev{color:var(--sh-muted);font-size:10px;transition:transform .14s}',
     '.cbsh-hdr.open .cbsh-who .chev{transform:rotate(180deg)}',
@@ -297,7 +297,7 @@
     '.cbsh-nv{position:relative}.cbsh-nv[data-go=more]{display:none}',
     '.cbsh-nv .bd{position:absolute;top:1px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--sh-amber-t);border:1px solid var(--sh-amber-b);color:var(--sh-amber-i);font-size:10px;font-weight:700;line-height:14px;text-align:center}',
     '.cbsh-nv .bd.dot{min-width:10px;width:10px;height:10px;padding:0;top:3px}',
-    '.cbsh-hint{display:inline-block;margin-left:6px;padding:0 6px;border:1px dashed var(--sh-line,#c9bfa8);border-radius:9px;font-size:11px;font-weight:500;line-height:16px;color:var(--sh-muted,#6f6753);background:transparent;white-space:nowrap;vertical-align:middle}.cbsh-box.off{border-style:dashed;background:var(--sh-panel);color:var(--sh-muted);cursor:default}.cbsh-box.off:hover{border-color:var(--sh-line)}.cbsh-box.off .no{display:block;clear:left;font-size:13px;margin-top:9px;padding-top:7px;border-top:1px solid var(--sh-hair)}',
+    '.cbsh-hint{display:inline-block;margin-left:6px;padding:0 6px;border:1px dashed var(--sh-line,#c9bfa8);border-radius:9px;font-size:11px;font-weight:500;line-height:16px;color:var(--sh-muted,#6f6753);background:transparent;white-space:nowrap;vertical-align:middle;max-width:100%;overflow:hidden;text-overflow:ellipsis}td .cbsh-hint,th .cbsh-hint,.cbsh-hint.dot{box-sizing:border-box;width:10px;height:10px;margin-left:4px;padding:0;border-radius:50%;font-size:0;line-height:0}.cbsh-box.off{border-style:dashed;background:var(--sh-panel);color:var(--sh-muted);cursor:default}.cbsh-box.off:hover{border-color:var(--sh-line)}.cbsh-box.off .no{display:block;clear:left;font-size:13px;margin-top:9px;padding-top:7px;border-top:1px solid var(--sh-hair)}',
     '.cbsh-note{font-size:13px;color:var(--sh-muted);padding:6px 0}',
     /* cards (max three columns, DECISIONS.md) */
     '.cbsh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
@@ -826,8 +826,8 @@
   }
   /* READY-HINT (Athi, 25 Nov, replaces the page-wide cover): EVERY page and tab opens. A thing that is not ready is marked AT ITS OWN ELEMENT with one small hint
      ("Being finished"), through THIS one control; the element stays visible and pressable, nothing else on the page is blocked, and a half-built action says so itself. */
-  function readyHintHTML(id) {
-    return '<span class="cbsh-hint" data-cbsid="HOM001-B02" data-ready="no" data-testid="shell-hint' + (id ? '-' + esc(id) : '') + '" title="' + esc(T(W.unfinishedShort)) + '">' + esc(T(W.unfinishedShort)) + '</span>';
+  function readyHintHTML(id, dot) {
+    return '<span class="cbsh-hint' + (dot ? ' dot' : '') + '" data-cbsid="HOM001-B02" data-ready="no" role="img" aria-label="' + esc(T(W.unfinishedShort)) + '" data-testid="shell-hint' + (id ? '-' + esc(id) : '') + '" title="' + esc(T(W.unfinishedShort)) + '">' + esc(T(W.unfinishedShort)) + '</span>';
   }
   /* a page is never covered: any cover an older load left is removed. Kept as the one name callers and tests know; always false. */
   function gateUnready(doc) {
@@ -835,11 +835,11 @@
     if (old) old.remove();
     return false;
   }
-  /* the hint on an element that already exists (a link, a Setup tab): once, by the one control above */
+  /* the hint on an element that already exists (a link, a Setup tab): once, by the one control above; O21: a FIGURE (text only a number) gets the dot, the words stay in title/aria-label */
   function hintOne(el) {
     el.setAttribute('data-cbsh-hint', '1');
     el.setAttribute('title', T(W.unfinishedShort));
-    el.insertAdjacentHTML('beforeend', readyHintHTML(''));
+    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim())));
   }
   /* every in-page link and every sidebar section / Setup tab (settings.html#/counters: this page + #/<key>) whose ADDRESS is not ready carries the hint; none is blocked */
   function hintLinks(doc, manifest, win) {

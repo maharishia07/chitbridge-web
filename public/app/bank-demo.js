@@ -333,7 +333,7 @@
   }
   /** the engine's reason in a shopkeeper's words: a file the page cannot read says what to do next, never "pass a preset or a mapping" */
   function plainRefusal(why) {
-    if (/header|column|mapping|preset/i.test(why)) return 'We could not tell which column is which in that file.';
+    if (/header|column|mapping|preset/i.test(why)) return CBBankWords.say('whichColumn');
     if (/too big|has not loaded/i.test(why)) return why;
     if (/currency/i.test(why)) return 'That file is in a different currency from this bank account. Nothing is converted in this demo.';
     return 'That file is not a bank statement we can read.';
@@ -352,7 +352,7 @@
   }
   function askToPost() {
     var text = controller.confirmText();
-    if (!text) return void (setMessage('The engine sent no figures for this press, so nothing was added.'), paint());
+    if (!text) return void (setMessage(CBBankWords.say('noFigures')), paint());
     var title = 'Add ' + plural(controller.readyCount(), 'entry', 'entries') + ' to the sample books?';
     labKit.confirm(title, askPanel.confirmBody(text), function () {
       controller.postReady().then(function (said) {

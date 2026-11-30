@@ -151,9 +151,9 @@ body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom
 /* How we are doing: the headline and tiles keep their height, the pictures take the rest and scroll inside - the page itself never does */
 .content>#bk_body:has(.ov-pics){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #bk_body .ov,#bk_body #ov_main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-#bk_body .ov-pics{flex:1 1 auto;min-height:150px;overflow:auto;align-content:start;grid-auto-rows:max-content}
+#bk_body .ov-pics{flex:1 1 auto;min-height:150px;overflow:auto;align-content:start;grid-auto-rows:max-content;padding-bottom:16px;scroll-padding-bottom:16px}/* FABLE-1130-15: the last card's Show the figures is never flush with the panel edge */
 #bk_body .ov-tiles,#bk_body .ov-head{flex:0 0 auto}
-@media(max-width:620px){#bk_body .ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}#bk_body .ov-tile{padding:4px 8px}#bk_body .ov-head{margin:2px 0 6px;font-size:var(--fs-2)}}.bk-scroll thead th{position:sticky;top:0;z-index:1;background:var(--surface)}.bk-scroll tfoot td{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line-3)}
+@media(max-width:620px){#bk_body .ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}#bk_body .ov-tile{padding:4px 8px}#bk_body .ov-head{margin:2px 0 6px;font-size:var(--fs-2)}}.bk-scroll thead th{position:sticky;top:0;z-index:1;background:var(--surface)}.bk-scroll tfoot td{position:sticky;bottom:0;background:linear-gradient(to bottom,var(--shadow-edge,rgba(40,30,10,.18)),transparent 9px) var(--surface);border-top:1px solid var(--line-3)}.bk-scroll thead th{background-image:linear-gradient(to top,var(--shadow-edge,rgba(40,30,10,.18)),transparent 9px)}
 
 /* To do — one row a thing that needs doing: symbol · count · sentence · its one button; a phone puts the button under the sentence, full width */
 .todo{display:flex;flex-direction:column;gap:10px;max-width:760px}
@@ -291,6 +291,7 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 #bk_body .bks-tog{white-space:nowrap;flex:none}
 .bkh-files{margin-top:8px}.bkh-files summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;line-height:32px;font-size:13px;color:var(--muted-2)}
 .bkh-trail{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13.5px}
+.bkh-trail .bkh-back{flex:none;white-space:nowrap} /* R6 16: "← Bank" never wraps to two lines over the heading at 390 */
 .pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none}
 #bk_body .bkh-trail .bkh-back{min-height:24px;height:24px;padding:0 10px;font-size:13px}
 .pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){margin-bottom:-8px}
@@ -464,3 +465,31 @@ dialog.sheet .nw-acts{position:sticky;bottom:-16px;z-index:1;background:var(--su
 /* RW3-14 (walk 3, 26 Nov): a Move in row's controls never run past the card: the select fills ITS cell and no more; at 390 the label sits above the control */
 .mi-row .mi-val select,.mi-row .mi-val input:not([type=checkbox]):not([type=radio]){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 @media (max-width:620px){.mi-row{grid-template-columns:minmax(0,1fr)!important;gap:2px!important}}
+
+/* FIRST-ROW (batch 1138, w19-first-data-top on the owner's screens): a firm seat (the acting band is up) reading the trial balance, P&L or balance sheet must show FIGURES in the first look: the data row starts by 22% (TB, BS) / 25% (P&L) of 1366x768 and 30% of 390x844.
+   ONE rule set for the three statements and both firm seats, keyed on what the page already draws (the acting band + a statement table in the body), no per-page code. The crumb in the band names the screen, so the page title waits (kept for readers of the page, not drawn); the period / date bar is one tight line; the lines that only explain (bank line, net assets) sit UNDER the table. */
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .titlebar{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);border:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .content{padding-top:0;padding-bottom:4px;gap:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin:0 0 2px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band :is(.act,#ba_switch,.ba-tools){min-height:30px;max-height:34px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{display:flex;flex-direction:column}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note){order:2}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{padding:0 0 2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-gross]{order:2;padding:4px 0 0}
+@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:700px){
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
+  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
+}
+/* the first row sits right under the head: the section line's air above ("Income") is spent on the next block, not on the first look */
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin-bottom:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody tr:first-child td{padding-top:3px}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{line-height:1.2;padding-bottom:0}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{font-size:var(--fs-2)}
+@media (max-width:700px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{gap:2px 6px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:28px;max-height:32px}}
+body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}

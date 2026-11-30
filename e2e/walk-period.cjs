@@ -94,12 +94,14 @@ W.run('period', async (w) => {
     const q = lastCall('/api/books/trial-balance', since), day = await page.$eval('#tb_asof', (el) => el.value); /* the owner's screen says "As of" in its date box; the year end rode in the address (to=) and is the day it asks */
     return { ok: q.get('asOf') === '2026-06-30' && day === '2026-06-30', saw: 'asOf ' + q.get('asOf') + ' · "As of" box ' + day };
   });
+  /* P2-13 (web #843): with the custom dates showing in the picker the days are said ONCE, there; the range line keeps only 'year to date' and the comparison. The days are read from the line and the picker's boxes. */
+  const plDays = async () => (await txt(T('pl-range'))) + ' ' + (await page.evaluate(() => ['pl_from', 'pl_to'].map((id) => (document.getElementById(id) || {}).value || '').join(' – ')));
   await w.step('P4', 'Profit and loss: "For <from> – <to>" (a period, not "as at"), with a gross profit line (sales less cost of sales)', async () => {
     await back();
     const since = await door('pl', T('pl-table'));
-    const q = lastCall('/api/books/pl', since), head = await txt(T('pl-range')), gross = await txt(T('pl-gross')), profit = await txt(T('pl-profit'));
+    const q = lastCall('/api/books/pl', since), head = await plDays(), gross = await txt(T('pl-gross')), profit = await txt(T('pl-profit'));
     /* the owner's range line is the period itself (1 Jul 2025 - 30 Jun 2026), with no balance-sheet "as at" range on the screen; the old "For " prefix was the firm painter's wording */
-    return { ok: q.get('from') === '2025-07-01' && q.get('to') === '2026-06-30' && /Jul.*2025.*Jun.*2026/.test(head) && !(await has(T('bs-range'))) && /Gross profit \(sales less cost of sales\)/.test(gross) && /1,000/.test(gross) && /Profit/.test(profit), saw: head + ' · ' + gross + ' · ' + profit };
+    return { ok: q.get('from') === '2025-07-01' && q.get('to') === '2026-06-30' && /Jul.*2025.*Jun.*2026|2025-07-01.*2026-06-30/.test(head) && !(await has(T('bs-range'))) && /Gross profit \(sales less cost of sales\)/.test(gross) && /1,000/.test(gross) && /Profit/.test(profit), saw: head + ' · ' + gross + ' · ' + profit };
   });
   await w.step('P5', 'Balance sheet: as at the year end, and its profit line says which period it is the profit of', async () => {
     await back();
@@ -134,9 +136,9 @@ W.run('period', async (w) => {
     /* ONEP-2: ?view=pl is no view of the firm's page now (P&L is the owner's screen): the link still opens the firm view ON THE PERIOD, and the P&L door carries it */
     const v1 = await picked(), s1 = await door('pl', T('pl-table')), q1 = lastCall('/api/books/pl', s1); await back();
     await pick('m:2025-09-01|2025-09-30');
-    const s2 = await door('pl', T('pl-table')); await page.waitForSelector(T('pl-range'), { timeout: 8000 });
-    const q2 = lastCall('/api/books/pl', s2), head = await txt(T('pl-range')), carried = page.url(); await back();
-    return { ok: v1 === 'y:2024-25' && q1.get('from') === '2024-07-01' && q2.get('from') === '2025-09-01' && q2.get('to') === '2025-09-30' && /Sep/.test(head) && /from=2025-09-01/.test(carried), saw: v1 + ' · ' + q1.get('from') + ' · ' + q2.get('from') + ' – ' + q2.get('to') + ' · ' + head + ' · ' + carried.slice(-60) };
+    const s2 = await door('pl', T('pl-table')); await page.waitForSelector(T('pl-range'), { state: 'attached', timeout: 8000 });
+    const q2 = lastCall('/api/books/pl', s2), head = await plDays(), carried = page.url(); await back();
+    return { ok: v1 === 'y:2024-25' && q1.get('from') === '2024-07-01' && q2.get('from') === '2025-09-01' && q2.get('to') === '2025-09-30' && /Sep|2025-09-01/.test(head) && /from=2025-09-01/.test(carried), saw: v1 + ' · ' + q1.get('from') + ' · ' + q2.get('from') + ' – ' + q2.get('to') + ' · ' + head + ' · ' + carried.slice(-60) };
   });
   await w.step('X1', 'every /api/books answer the stand-in served matched the api contract (web-api.contract.json)', async () => { const [ok, saw] = C.finish(); return { ok, saw }; });
   await w.step('M1', 'fits 1366×768 and 390×844: no sideways scroll, the control stays on the screen (390: full width under the tabs)', async () => {

@@ -42,4 +42,8 @@ assert.deepStrictEqual(free('const { a, b: { c } } = { a: 1, b: { c: 2 } }; func
 assert.ok(analyse('window.Shared = {};').top.has('Shared'), 'window.X = is a global the page defines');
 
 fs.rmSync(root, { recursive: true, force: true });
+/* P-P: a typeof-guarded CALL of a name nothing defines is reported (cap-bank-store.js called bkShopName(), defined nowhere); a guarded call of a name that IS defined, or a typeof that is not a call, is quiet */
+assert.deepStrictEqual(analyse('function f() { return typeof bkShopName === "function" ? bkShopName() : ""; }').guardedCalls, ['bkShopName'], 'a guarded call is recorded');
+assert.deepStrictEqual(analyse('function f() { return typeof Notification !== "undefined" && Notification.permission; }').guardedCalls, [], 'a typeof that is not a call is quiet');
+assert.deepStrictEqual(analyse('function f(go) { return typeof go === "function" ? go() : 0; }').guardedCalls, [], 'a local (a parameter) is not a global');
 console.log('script-tag-globals.test: ok');

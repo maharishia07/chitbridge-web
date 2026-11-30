@@ -18,6 +18,7 @@ const PUB = path.join(__dirname, '..', 'public');
 const SET = {
   'finance.html': 'FIN001-B01 FIN001-B02',
   'app/cap-finance.js': 'FIN001-B03 FIN001-C01 FIN001-B04 FIN001-B05',
+  'app/cap-finance-pay.js': 'FIN002-B04',
   'app/cap-finance-pay-held.js': 'FIN002-B01 FIN002-B02 FIN002-B03 FIN002-I01',
   'app/cap-finance-cash.js': 'FIN003-B01',
   'app/cap-finance-terms.js': 'FIN004-I01 FIN004-I02 FIN004-B01',
@@ -33,7 +34,7 @@ const SET = {
 const NEAR = [
   ['finance.html', 'id="toggleNav"', 'FIN001-B01'], ['finance.html', 'close-first-go', 'FIN001-B02'],
   ['app/cap-finance.js', 'id="fin_on"', 'FIN001-B03'], ['app/cap-finance.js', 'fin-queue-go-', 'FIN001-B04'],
-  ['app/cap-finance-pay-held.js', 'fp-hold-', 'FIN002-B01'], ['app/cap-finance-pay-held.js', 'fp-release-', 'FIN002-B03'], ['app/cap-finance-pay-held.js', 'id="fp_hold_note"', 'FIN002-I01'],
+  ['app/cap-finance-pay.js', 'fp-view-', 'FIN002-B04'], ['app/cap-finance-pay-held.js', 'fp-hold-', 'FIN002-B01'], ['app/cap-finance-pay-held.js', 'fp-release-', 'FIN002-B03'], ['app/cap-finance-pay-held.js', 'id="fp_hold_note"', 'FIN002-I01'],
   ['app/cap-finance-cash.js', 'fc-days-', 'FIN003-B01'],
   ['app/cap-finance-terms-undo.js', 'data-testid="ft-undo"', 'FIN004-B02'],
   ['app/cap-repeat.js', 'data-testid="rp-run-due"', 'FIN005-B02'], ['app/cap-repeat.js', 'id="rp_every"', 'FIN005-I01'], ['app/cap-repeat.js', 'id="rp_c_note"', 'FIN005-I13'], ['app/cap-repeat.js', 'data-testid="rp-c-send"', 'FIN005-B03'],
@@ -61,7 +62,7 @@ for (const f of Object.keys(SET)) {
 }
 const dup = Object.keys(all).filter((c) => all[c] > 1);
 check(dup.length === 0, 'no code is written on two element definitions' + (dup.length ? ' (' + dup.join(',') + ')' : ''));
-check(Object.keys(all).length === 49, 'the page has 49 coded element definitions: ' + Object.keys(all).length);
+check(Object.keys(all).length === 50, 'the page has 50 coded element definitions: ' + Object.keys(all).length);
 
 for (const [f, marker, code] of NEAR) {
   const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0);

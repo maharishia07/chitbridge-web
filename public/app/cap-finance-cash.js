@@ -44,17 +44,35 @@ function fcBal(minor, currency) {
   var amount = Number(minor || 0);
   return amount < 0 ? tx('short') + ' ' + bkMoney(-amount, currency) : bkMoney(amount, currency);
 }
-/** the two places today's money sits, both the server's (books-cashflow.project drawer_minor · bank_minor): the cash drawer, and UPI and bank — '' on an older server */
+/** the places today's money sits, all the server's (books-cashflow.project drawer_minor · bank_minor · in_transit[]): the cash drawer, the bank, and each settlement group (card, UPI ...) APART, "to come", never added into cash here (CARDCASH, Athi 29 Nov); '' on an older server */
 function fcWhere(answer, currency) {
   if (!answer || answer.drawer_minor == null || answer.bank_minor == null) return '';
+  var transit = (answer.in_transit || [])
+    .map(function (group) {
+      var owed = Number(group.balance_minor) < 0;
+      return '<span data-testid="fc-transit-' + esc(group.role) + '">' + esc(tx(group.name) + ' ' + tx(owed ? 'owed back' : 'to come') + ' ' + bkMoney(Math.abs(Number(group.balance_minor || 0)), currency)) + '</span>';
+    })
+    .join('');
   return (
-    '<div class="sub" data-testid="fc-where" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span data-testid="fc-drawer">' +
+    '<div class="sub" data-testid="fc-where" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span data-testid="fc-opening-row"><b>' + esc(tx('Opening')) + '</b> ' + esc(fcBal(answer.opening_minor, currency)) + '</span><span data-testid="fc-drawer">' +
     esc(tx('Cash drawer') + ' ' + fcBal(answer.drawer_minor, currency)) +
     '</span>' +
     '<span data-testid="fc-bank">' +
-    esc(tx((typeof packWord === 'function' && packWord('cash')) || 'UPI and bank') + ' ' + fcBal(answer.bank_minor, currency)) +
-    '</span></div>'
+    esc(tx((typeof packWord === 'function' && packWord('cash')) || 'Bank') + ' ' + fcBal(answer.bank_minor, currency)) +
+    '</span>' +
+    transit +
+    '</div>' +
+    fcHeadlineNote(answer)
   );
+}
+/** the figure that leads: the server's headline (cash alone unless the owner picked settlement groups); an older server has only the opening */
+function fcHeadlineMinor(report) {
+  return report.headline_minor != null ? report.headline_minor : report.opening_minor;
+}
+/** the owner picked settlement groups into the headline: say so, and that the running balance below starts from cash only (the forecast is built on dated items, never on a settlement balance) */
+function fcHeadlineNote(answer) {
+  if (!answer || !(answer.headline_includes || []).length) return '';
+  return '<div class="sub" data-testid="fc-headline-note">' + esc(tx('Includes settlements not yet banked. The running balance starts from cash.')) + '</div>';
 }
 
 /** read the cash-flow answer for the chosen number of days and repaint; an older read that returns late is ignored */
@@ -99,6 +117,11 @@ function fcDays(n) {
 }
 
 /* ── the toggle and the chart: the frame is the page's own (.tabs pills · .card) ── */
+/** the server's sentence on top at every width: the lowest day, or the day the money runs short (a shortfall is warned in red, good news is plain) */
+function fcWordsHtml() {
+  if (!(FC.state === 'ready' && FC.r && FC.r.words)) return '';
+  return '<p class="' + (FC.r.shortfall ? 'warn' : 'sub') + '" data-testid="fc-words" style="margin:8px 20px 0">' + (FC.r.shortfall ? '⚠ ' : '') + esc(FC.r.words) + '</p>';
+}
 function fcPaintTop() {
   var el = document.getElementById('fc_top');
   if (!el) return;
@@ -122,6 +145,7 @@ function fcPaintTop() {
     pill(7) +
     pill(30) +
     '</div>' +
+    fcWordsHtml() +
     '<div class="card" id="fc_chart" data-testid="fc-chart" style="margin:10px 20px 6px;max-width:none;padding:12px 16px 10px"></div>';
   fcPaintChart();
 }
@@ -227,7 +251,7 @@ function fcChart(report, width) {
     '<div class="sec" style="display:flex;justify-content:space-between;gap:8px"><span>' +
     esc(tx('Running balance')) +
     '</span><span class="mono" data-testid="fc-opening">' +
-    esc(tx('Today') + ' ' + fcBal(report.opening_minor, currency)) +
+    esc(tx('Today') + ' ' + fcBal(fcHeadlineMinor(report), currency)) +
     '</span></div>' +
     fcWhere(report, currency) +
     /* inline sizes: the page's icon rule (svg{width:18px;height:18px;stroke:currentColor}) would otherwise shrink the chart to an icon */
@@ -371,17 +395,7 @@ function fcHead() {
     notices = [],
     chips = [];
   if (reply && FC.state === 'ready') {
-    /* R75: a shortfall is a WARNING notice; good news ("You stay above zero…") is a plain chip — never the amber ⚠ */
-    if (reply.shortfall)
-      notices.push({
-        cls: 'warn',
-        tid: 'fc-words',
-        text: reply.words,
-        onOpen: function () {
-          if (FC.api) FC.api.refresh();
-        }
-      });
-    else chips.push({ tid: 'fc-words', text: reply.words });
+    /* R8-19 (P-J): the server's sentence ("Lowest ... on ..." / the shortfall) is the key figure of this page: it is drawn on top by fcPaintTop at every width, never folded into a phone's one "details" chip */
     var quiet = (reply.series || []).filter(function (d) {
       return !(d.items && d.items.length) && d.date !== (reply.asOf || bkToday());
     }).length;

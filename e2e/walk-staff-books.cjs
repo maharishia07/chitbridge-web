@@ -39,7 +39,7 @@ const monthRows = (withFigures) => [4, 5, 6].map((m) => {
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 /** the views: nav id, what the owner draws (a figure), what the staff seat says */
-const VIEWS = [['tb', 'Trial balance'], ['pl', 'P&L'], ['bs', 'Balance sheet'], ['yearclose', 'Year close']];
+const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balance sheet'], ['yearclose', 'Year close']];
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });

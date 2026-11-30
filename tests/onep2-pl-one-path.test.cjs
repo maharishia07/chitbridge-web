@@ -20,7 +20,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
 const blPl = /var BK_PL = \{[^}]*\};/.exec(cap)[0];
-const FN = ['bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPL'].map(grab).join('');
+const FN = ['bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPL'].map(grab).join('');
 const line = (code, name, amount) => ({ code, name, amount_minor: amount });
 const REPLY = (over) => Object.assign({
   currency: 'AUD', from: '2025-07-01', to: '2026-06-30', period: {}, presets: [], compare: null,
@@ -39,7 +39,7 @@ async function open(seat, search, over, shared, extra) {
     bkPeriodBar: (o) => '[bar ' + o.cur + ' ' + o.range + ']'
   };
   if (!shared && extra) Object.assign(ctx, extra);
-  if (!shared) { vm.createContext(ctx); vm.runInContext(blPl + FN + '\n;globalThis.__go = bkPL; globalThis.__pl = BK_PL;', ctx); }
+  if (!shared) { vm.createContext(ctx); vm.runInContext('var BK_PL_FOOT_ON = true; ' + blPl + FN + '\n;globalThis.__go = bkPL; globalThis.__pl = BK_PL;', ctx); }
   ctx.location = { search };
   ctx.api = async (name, o) => { calls.push([name, JSON.stringify((o && o.query) || null), seat ? 'X-Books-For' : '-']); return REPLY(over); };
   await ctx.__go(body);
@@ -78,7 +78,8 @@ const YEAR = '?from=2025-07-01&to=2026-06-30', WANT = 'booksPL{"compare":"year",
   });
   await ok('F-67: a running range is headed to the day the server says, with year to date', async () => {
     const r = await open(true, YEAR, { to: '2027-06-30', period: { through: '2026-11-21' } });
-    assert.ok(r.html.includes('[2025-07-01 - 2026-11-21] · year to date') && !r.html.includes('2027-06-30'), r.html);
+    assert.ok(r.html.includes('year to date]') || r.html.includes(' year to date'), r.html); /* P2-13: the custom days are said once, in the picker (the To box shows period.through); the line keeps "year to date" */
+    assert.ok(!r.html.includes('2027-06-30'), r.html);
   });
   await ok('a seat sends its header, makes ONE call and touches no storage (none in scope: a touch would throw)', async () => {
     const aud = await open(true, YEAR);
