@@ -48,7 +48,11 @@ const ent = unwrap({ entity: { display_name: 'Shop' }, capabilities: { a: 1 }, g
 t('entity branch | capabilities, governance and included ride on the entity', ent.display_name === 'Shop' && ent.capabilities.a === 1 && ent.governance.g === 1 && ent.included.i === 1, ent);
 t('settings branch | siblings ride', unwrap({ settings: { s: 1 }, version: 4 }, 'x').version === 4);
 t('chit branch | siblings ride', unwrap({ chit: { c: 1 }, may: { a: 1 } }, 'x').may.a === 1);
-const whole = { header: { h: 1 }, searched: true, rows: [1] };
+/* a row that names its shop as an id string ({entity:'ent-M', ...}, e.g. a recurring entry): nothing to carry onto a string; the answer must not throw (period-end walk, shard 6) */
+let strEnt, strThrew = false;
+try { strEnt = unwrap({ entity: 'ent-M', recurring_id: 'r3', name: 'Electricity' }, 'x'); } catch (e) { strThrew = true; }
+t('entity branch | an id string as entity does not throw', !strThrew && strEnt === 'ent-M', strEnt);
+const whole ={ header: { h: 1 }, searched: true, rows: [1] };
 t('a whole-object answer (header, searched) comes back whole', unwrap(whole, 'x') === whole);
 console.log('\n  ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

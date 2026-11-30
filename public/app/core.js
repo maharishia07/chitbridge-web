@@ -57,7 +57,7 @@ function cbDropNote(key, keys) {
 function carrySiblings(host, j, skip, key) {
   var lost = [];
   Object.keys(j).forEach(function (mk) {
-    if (mk === skip) return;
+    if (mk === skip || host === null || typeof host !== 'object') return; /* an entity that is only an id string has nowhere to carry them */
     if (mk in host) { if (host[mk] !== j[mk]) lost.push(mk); return; }
     try { Object.defineProperty(host, mk, { value: j[mk], enumerable: false, configurable: true, writable: true }); } catch (_) { lost.push(mk); }
   });
