@@ -154,6 +154,19 @@
     }
     Object.assign(ctx, { interestBox });
   }
+  /** BB-P1-1: a returned-cheque line asks which receipt the bank sent back: the books' cleared customer receipts of exactly this figure in the ONE select (the same pattern as the loan pick), the party named in each; none says so in words and the row's own Ask the party / Record it in Dues stay */
+  function addReceiptAsks(ctx) {
+    var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey;
+    function receiptBox(item) {
+      var choices = cfg.controller().receiptChoices ? cfg.controller().receiptChoices(item.line || {}) : [];
+      if (!choices.length) return '<span class="bd-ask">No receipt of this amount in your books. Ask the party, or add the receipt first and load the statement again.</span>';
+      var picked = cfg.controller().receiptOf(item.key);
+      return '<span class="bd-ask">Which receipt did the bank send back?</span> <select data-cbsid="BKS017-S12" class="bd-inp" data-testid="bd-receipt-pick" aria-label="Which receipt" data-act="receiptfield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose a receipt</option>' +
+        choices.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.party_name || 'Customer') + ' · ' + (one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.amount_minor, currency: (item.line && item.line.currency) || cfg.currency })) + '</option>'; }).join('') + '</select> ' +
+        '<button data-cbsid="BKS017-B38" type="button" class="bd-btn" data-act="receipt"' + dataKey(item) + '>Use this receipt</button>';
+    }
+    ctx.receiptBox = receiptBox;
+  }
   /** the tax kind question and the ONE question a held-back line asks next; each function lands on the one shared `ctx` */
   function addAsks(ctx) {
     var escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, taxWordOf = ctx.taxWordOf, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf, nearBox = ctx.nearBox, invoiceQuestion = ctx.invoiceQuestion, tickBox = ctx.tickBox;
@@ -187,7 +200,8 @@
       if (item.needs === 'fee_tax') return ctx.feeTaxQuestion(item);
       if (item.needs === 'which_liability') return liabilityBox(item);
       if (item.needs === 'which_account') return ctx.whichAccountBox(item);
-      if (needsAny(item, ['interest', 'interest_too_big'])) return ctx.interestBox(item);
+      if (needsAny(item, ['interest', 'interest_too_big', 'which_loan'])) return ctx.interestBox(item);
+      if (item.needs === 'which_receipt') return ctx.receiptBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
       if (item.needs === 'tax_kind') return taxKindBox(item);
       return '';
@@ -495,6 +509,7 @@
     addQuestions(ctx);
     addFeeAndBasis(ctx);
     addLoanAsks(ctx);
+    addReceiptAsks(ctx);
     addAsks(ctx);
     addPartyAsks(ctx);
     addLineNote(ctx);
