@@ -135,6 +135,10 @@ jobs:
           node tests/fin-pay-sides.test.cjs
           node tests/fin116-registration-notice.test.cjs
           node tests/fin111-statement-currency.test.cjs
+          node tests/fin116-input-credit.test.cjs
+          node tests/r8-18-adviser-bank-tab.test.cjs
+          node tests/r8-bank-chips-partition.test.cjs
+          node tests/bank-tb-line-null-statement.test.cjs
           node tests/graph-apifeed.test.cjs
           node tests/grey-ready.test.cjs
           node tests/walkm-f07-f08-busy-and-grey.test.cjs
@@ -234,6 +238,7 @@ jobs:
           node e2e/cart-api.cjs
           node e2e/cart-page-needs.cjs
           node e2e/chart-smoke.cjs
+          node tests/write-door-receipts.test.cjs
           node e2e/crm-groups-guard.cjs
           node e2e/messages-threads.test.cjs
           node e2e/tb-change.test.cjs
@@ -466,6 +471,7 @@ jobs:
           node e2e/ui-component-keys.cjs
           node e2e/embed-operations-strings.test.cjs
           node e2e/tx-key.test.cjs
+          node e2e/unwrap-siblings.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
           node e2e/p2-small-2.test.cjs
