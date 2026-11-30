@@ -675,10 +675,9 @@ async function accBills(body) {
     if (!sys.some((item) => item.code === ACC.billTab)) ACC.billTab = sys[0].code;
     const loadSide = async (folder) => {
       const rows = await api('folderChits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
-      const list = billChitList(rows);
       /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
          A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
-      const built = await accBillsFromBooks(folder, list);
+      const built = await accBillsFromBooks(folder, billChitList(rows));
       built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
       return built;
     };
