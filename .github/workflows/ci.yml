@@ -621,7 +621,9 @@ jobs:
           repository: maharishia07/chitbridge-api
           ref: ${{ steps.twin.outputs.ref }}
           path: .side/chitbridge-api
-      - name: Every engine both the web and the api pin is at one version (e2e/engines-pins-agree.cjs)
+      - name: The GLOBALS-coverage check bites on a vendored engine file the api does not know (self-test; no api needed)
+        run: node e2e/engines-pins-agree.cjs --self-test
+      - name: Every engine both the web and the api pin is at one version, and every vendored till file has an api GLOBALS row (e2e/engines-pins-agree.cjs)
         env:
           CB_API_REPO: .side/chitbridge-api
         run: node e2e/engines-pins-agree.cjs
