@@ -78,9 +78,9 @@ function cbMayButton(actionKey, html, asLine) {
   const grey = html.replace(CB_MAY_OPEN, '<$1' + mark + ' disabled aria-disabled="true" title="' + esc(answer.why) + '"');
   return asLine === false ? grey : grey + '<span class="may-why" data-testid="may-why">' + esc(answer.why) + '</span>';
 }
-/** the page's own read of one screen: the api() of core.js carries the session and the acting header */
+/** the page's own read of one screen: the api() of core.js (accounts.html only: network.html reads through CBMay.load with its own fetcher) carries the session and the acting header */
 function cbMayRead(screen) {
-  return cbMayLoad(screen, () => api('booksMay', { query: { screen } }));
+  return cbMayLoad(screen, () => globalThis.api('booksMay', { query: { screen } }));
 }
 /** read the screen, then say why the READ itself is refused: '' when the seat may read, else the server's sentence, or `own` (the screen's words) once the server has answered */
 function cbMayGate(screen, actionKey, own) {
