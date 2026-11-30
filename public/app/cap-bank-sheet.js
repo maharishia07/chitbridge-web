@@ -270,7 +270,7 @@ function bkshAddedWords(done) {
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
   const question = bkshAsk();
-  if (!question) return void bkshSay(tx('The engine sent no figures for this press, so nothing was added.'), false);
+  if (!question) return void bkshSay(CBBankWords.say('noFigures'), false);
   if (BKSH.posting || (await CBAction.ask(question)) !== true) return;
   BKSH.posting = true;
   bkshPaint();
@@ -310,7 +310,7 @@ function bkshEntryPreset(item, key) {
 function bkshEntry(key) {
   const item = ((BKSH.ctl && BKSH.ctl.view().items) || []).filter((one) => one.key === key)[0];
   if (!item) return { ok: false, why: tx('That line is gone') };
-  if (typeof enOpen !== 'function') return { ok: false, why: tx('This starts after an update') };
+  if (typeof enOpen !== 'function') return { ok: false, why: CBBankWords.say('afterUpdate') };
   const preset = bkshEntryPreset(item, key);
   closeModal();
   enOpen(preset);

@@ -226,7 +226,7 @@ function bankRecord(line) {
   if (!bkbBound()) return;
   const chit = (line.chits || [])[0];
   if (!chit || !chit.party || !chit.party.id) return toast(tx('This chit names no party.'));
-  if (typeof payOpen !== 'function') return toast(tx('This starts after an update'));
+  if (typeof payOpen !== 'function') return toast(CBBankWords.say('afterUpdate'));
   bkbLearn(line.stmt, { party: chit.party.id, party_name: chit.party.name });
   payOpen(line.in ? 'customer' : 'supplier', chit.party.id, bkbPaySheetStart(line, chit));
 }

@@ -375,7 +375,7 @@ function bankHomePress(button) {
 /** open the lines of the newest file kept for this account and month (the cell names it); a month with none says so on the home */
 function bankHomeOpen(account, month) {
   const cell = account && BKST.data ? bkhCellOf(account, month) : null;
-  if (!cell || cell.missing || !cell.newest_id) return peBad('bks_out', tx('That statement is no longer here.'));
+  if (!cell || cell.missing || !cell.newest_id) return peBad('bks_out', CBBankWords.say('statementGone'));
   BKB.month = month; /* cleared by bankHomeShow */
   const kept = bkhFilesOf(cell);
   if (kept.length > 1 && typeof modal === 'function') return bkhChoose(account, month, kept); /* R7-08: several statements touch this month: the person chooses, nothing is picked silently */

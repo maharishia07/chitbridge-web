@@ -16,12 +16,12 @@ function bankRefused(parsed, text, name, remembered) {
   bkbEl('bk_res').innerHTML = '';
   bankLayout(false, false);
   if (remembered) bkbSave('stmt:' + BKB.acct, null);
-  const reason = (parsed && parsed.why) || tx('That file could not be read as a bank statement.');
+  const reason = (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement');
   if (!remembered && !BKB.mapping && /header|column|mapping|preset/i.test(reason) && typeof CBBankDemoAsk !== 'undefined') {
     const card = CBBankDemoAsk.mapCard(text, 'bankMapRead()');
     if (card) {
       bkMapKept = { text, name };
-      bkbEl('bk_out').innerHTML = '<div class="pe-note" data-testid="bank-map">' + bkbE(tx('We could not tell which column is which in that file.')) + '</div>' + card;
+      bkbEl('bk_out').innerHTML = '<div class="pe-note" data-testid="bank-map">' + bkbE(CBBankWords.say('whichColumn')) + '</div>' + card;
       return;
     }
   }

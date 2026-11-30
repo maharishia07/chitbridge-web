@@ -61,6 +61,7 @@
  "public/app/bank-demo-sample.js":["public/bank-demo.html"],
  "public/app/bank-demo.js":["public/bank-demo.html"],
  "public/app/bank-lines.js":["public/accounts.html","public/bank-demo.html"],
+ "public/app/bank-words.js":["public/accounts.html","public/bank-demo.html"],
  "public/app/bank-lock.js":["public/accounts.html"],
  "public/app/bank-preview-check.js":["public/accounts.html"],
  "public/app/bank-preview-line.js":["public/accounts.html","public/bank-demo.html"],

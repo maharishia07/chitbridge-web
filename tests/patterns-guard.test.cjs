@@ -40,7 +40,7 @@ t('no listed occurrence is gone (it was fixed: delete its line so the list only 
   const seen = new Set(now);
   assert.deepStrictEqual(known.filter((e) => !seen.has(e.fp)).map((e) => e.fp), []);
 });
-const SAME_FAULT_MAX = 26; /* lower it when an occurrence is fixed; never raise it without a reason in the PR */
+const SAME_FAULT_MAX = 6; /* lower it when an occurrence is fixed; never raise it without a reason in the PR */
 t('the SAME FAULT count is on record', () => assert.ok(known.filter((e) => e.verdict === 'SAME FAULT').length <= SAME_FAULT_MAX));
 /* 3 · P-F (counts that do not partition): a strip of tabs or chips must hold every row exactly once, so its parts add up to All.
    Not a code shape: a PROPERTY over each circle strip's builder, with one fixture row per value the row's vocabulary can take (and each pair), so a status added later with no chip fails here.
