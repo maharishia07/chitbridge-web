@@ -28,7 +28,7 @@ of file each thing is; this says what already does the job.
 | 104 | `next` | `dayopen.js` | the next thing to do — |
 | 97 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 96 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 95 | `again` | `signin-ui.js` |  |
+| 96 | `again` | `signin-ui.js` |  |
 | 95 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 95 | `pack` | `books-store-packs.js` |  |
 | 89 | `catalogue` | `books-manual.js` | GET /events → the grid. |
@@ -37,8 +37,8 @@ of file each thing is; this says what already does the job.
 | 86 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 86 | `count` | `money-check.js` | the count /health reads |
 | 86 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
+| 85 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 85 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 84 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 83 | `read` | `books-grant-asks.js` |  |
 | 83 | `items` | `books-store.js` | PERF1: |
 | 83 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
@@ -88,13 +88,13 @@ of file each thing is; this says what already does the job.
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `gate` | `country-setup.js` | gate(h, entity): |
 | 51 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
+| 50 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 50 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 50 | `rate` | `convert.js` | A rate, with its evidence. |
 | 50 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 50 | `hold` | `orders.js` |  |
 | 49 | `sentence` | `one-person.js` |  |
 | 49 | `shell` | `pick.js` |  |
-| 49 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 49 | `rules` | `docnumber.js` | the rule set for a country — |
 | 48 | `mine` | `crm.js` | `opt.removedOk`: |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
@@ -115,9 +115,9 @@ of file each thing is; this says what already does the job.
 | 41 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `modal` | `app.html` |  |
+| 40 | `names` | `shortcuts.js` |  |
 | 40 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 39 | `escJs` | `helpers.js` | A value placed inside a JS string literal of an inline handler, onclick="fn('" + escJs(x) + "')": |
-| 39 | `names` | `shortcuts.js` |  |
 | 39 | `says` | `adopt.js` |  |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 38 | `ensureCap` | `app.html` |  |
@@ -144,11 +144,11 @@ of file each thing is; this says what already does the job.
 | 33 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 33 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 33 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
+| 32 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 32 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 32 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `group` | `identity.js` | again in a different costume. |
-| 31 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 31 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ? '' : |
 | 31 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
@@ -204,8 +204,8 @@ of file each thing is; this says what already does the job.
 | 24 | `claim` | `reward-store.js` | Both holders locked, the balance read on the same handle, the due expiries written, then both halves; a half t |
 | 24 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
 | 24 | `keep` | `signin.js` | see. |
+| 23 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 23 | `held` | `books-grant-api.js` |  |
 | 23 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 23 | `show` | `books-grant-drill.js` |  |
 | 23 | `account` | `cap-settings.js` |  |
-| 23 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
