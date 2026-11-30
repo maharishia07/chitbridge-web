@@ -535,6 +535,12 @@ $('content').addEventListener('click', (e) => {
 /* ═══ BILLS — the two system folders (GET /api/folders → B-2100 Received, B-1300 Issued) as two tabs ═════════════ */
 /* the step chip's colour by the step the SERVER names (bill.step); the words are the server's label — the page never decides a step */
 const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disputed: 'red', issued: '', closed: 'green' };
+/* REQ-UNPAID-BILLS: the amount of a bill row is what the BOOKS still owe on it (bill.owed_minor, the api's per-bill reader), "of <face>" beside it when part-paid; the date is the BILL's date (bill.bill_date), never the day the chit was filed.
+   A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
+function accBillOwed(c) {
+  const b = c.bill || {};
+  return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.of_minor != null && b.of_minor > b.owed_minor ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
+}
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {
   const dash = '<span style="color:var(--muted)">—</span>',
@@ -566,7 +572,11 @@ function accBillCols() {
       num: true,
       w: 150,
       html: true,
-      cell: (c) => (c.value != null && c.value !== '' ? esc(CBLocale.money(Number(c.value), c.currency || bkCur())) : dash)
+      cell: (c) => {
+        const o = accBillOwed(c);
+        if (o) return esc(CBLocale.money(o.owed, c.currency || bkCur())) + (o.of != null ? ' <span style="color:var(--muted)" data-testid="bill-of-' + esc(c.chit_id) + '">' + esc(tx('of') + ' ' + CBLocale.money(o.of, c.currency || bkCur())) + '</span>' : '');
+        return c.value != null && c.value !== '' ? esc(CBLocale.money(Number(c.value), c.currency || bkCur())) : dash;
+      }
     },
     {
       key: 'date',
@@ -576,7 +586,7 @@ function accBillCols() {
       w: 130,
       html: true,
       cell: (c) => {
-        const d = c.created_at || (c.bill || {}).at;
+        const d = (c.bill || {}).bill_date || c.created_at || (c.bill || {}).at;
         return d ? esc(bkDate(d)) : dash;
       }
     },
@@ -632,9 +642,19 @@ async function accBillsFromBooks(folder, list) {
       return null;
     }),
     dueParties = ((owed && owed.parties) || []).filter((p) => Number(p.balance_minor) !== 0),
-    haveChit = new Set(list.map((c) => String(c.counterparty_name || '').trim().toLowerCase())),
+    /* U11 (critic): a party's "In your books" row was hidden by ANY chit of the same name, so a party the books owe vanished behind a paid or unrelated chit. A chit row now hides it only when the chit rows of that name carry the books' owed (the api's per-bill owed_minor, compared, never shown). A chit with no books fact (no books) keeps the old name rule. */
+    chitOwed = new Map(),
+    haveChit = new Set(),
+    _fold = list.forEach((c) => {
+      const nameKey = String(c.counterparty_name || '').trim().toLowerCase();
+      haveChit.add(nameKey);
+      if ((c.bill || {}).owed_minor != null) chitOwed.set(nameKey, (chitOwed.get(nameKey) || 0) + Number(c.bill.owed_minor));
+    }),
     bookRows = dueParties
-      .filter((p) => !haveChit.has(String(p.name || '').trim().toLowerCase()))
+      .filter((p) => {
+        const nameKey = String(p.name || '').trim().toLowerCase();
+        return !haveChit.has(nameKey) || (chitOwed.has(nameKey) && chitOwed.get(nameKey) !== Math.abs(Number(p.balance_minor)));
+      })
       .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: Math.abs(Number(p.balance_minor)) / Math.pow(10, bkDec(owed.currency)), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
     rowsAll = list.concat(bookRows),
     /* BF-F-01: the sentence is the api's total_minor read by its sign (bkDuesWords, the one wording Payables shares) - never abs() */
@@ -660,7 +680,9 @@ async function accBills(body) {
       const list = billChitList(rows);
       /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
          A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
-      return accBillsFromBooks(folder, list);
+      const built = await accBillsFromBooks(folder, list);
+      built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
+      return built;
     };
     let cur = sys.find((item) => item.code === ACC.billTab);
     /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
@@ -677,7 +699,9 @@ async function accBills(body) {
         ACC.billTab = other.code;
       }
     }
-    const { rowsAll, booksSide, booksLine } = side;
+    const { rowsAll, booksSide, booksLine, waiting } = side;
+    /* a received bill that is not accepted yet is not owed, so it is not on this list: one line points to where it is (To do) */
+    const waitingLine = waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
     const word = (f) => (f.code === 'B-2100' ? 'Received' : 'Issued');
     const tabs =
       '<div class="tabs" role="group">' +
@@ -689,7 +713,7 @@ async function accBills(body) {
         .join('') +
       '</div>';
     const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
-    body.innerHTML = tabs + booksLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    body.innerHTML = tabs + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
     CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
     CBList.mount($('bkl_bills'), {
       key: 'bills',
@@ -705,10 +729,10 @@ async function accBills(body) {
       onOpen: (c) => (c.books ? undefined : openChitSheet(c.chit_id)),
       search: (c) => [c.counterparty_name, c.bill_no, c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
       sorts: [
-        { key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')) },
+        { key: 'date', label: tx('Newest first'), cmp: (a, b) => String((b.bill || {}).bill_date || b.created_at || '').localeCompare(String((a.bill || {}).bill_date || a.created_at || '')) },
         { key: 'who', label: tx('Name'), cmp: by((c) => c.counterparty_name || '') },
         { key: 'no', label: tx('Bill no'), cmp: by((c) => c.bill_no || '') },
-        { key: 'amount', label: tx('Amount'), cmp: by((c) => Number(c.value) || 0, true) },
+        { key: 'amount', label: tx('Amount'), cmp: by((c) => (accBillOwed(c) ? accBillOwed(c).owed : Number(c.value) || 0), true) },
         { key: 'step', label: tx('Step'), cmp: by((c) => (c.bill || {}).label || '') }
       ],
       next: accBillNext,
