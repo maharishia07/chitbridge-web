@@ -148,7 +148,7 @@
   function entryMadeBy(entry) {
     var source = entry.source || {};
     var timed = source.recorded_at ? source : Object.assign({}, source, { recorded_at: entry.recorded_at });
-    return [madeByWords(timed), root.CBBooksActing.madeByWords(entry, '')].filter(Boolean).join(' · ');
+    return [madeByWords({ source: timed }), root.CBBooksActing.madeByWords(entry, '')].filter(Boolean).join(' · ');
   }
   /* ── the source document of an entry (SEC-117, P1-3): read only; the server answers only for a chit that is the source of an entry of THIS client's books ── */
   /** the entry's source link: the same element code as the Day book's (CMP044-C02); nothing when the entry names no chit */
