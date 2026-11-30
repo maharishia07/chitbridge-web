@@ -728,7 +728,7 @@ function bankFigures(withCurrency) {
     figureWords = withCurrency ? (minor) => bkMoney(minor, String(bkCur() || '').toUpperCase() || undefined) : bkbFig; /* P2-10: the month page's strip names the currency; the tables below keep the figure alone under their headed currency */
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
-    difference = worked.bank_balance_minor - worked.book_balance_minor,
+    difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
     notIn = bkbCount('books'),
     notBank = bkbCount('bank');
   return {
