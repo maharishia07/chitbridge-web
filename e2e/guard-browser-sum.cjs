@@ -8,7 +8,7 @@
  * "difference" from them. The rows are one page of a paginated answer, a filtered view or a stale copy, so the browser's total drifts from the server's (the books, the
  * trial balance, the group total). The server answers the figure (summary / totals / a verdict field); the screen reads it. One calculation, one place.
  *
- * Two shapes fail here, in EVERY public/app/*.js (a glob, never a hand list; vendored and *.min.js files are not ours):
+ * Two shapes fail here, in EVERY public/app/*.js, public/*.js, public/lab/*.js AND the inline <script> blocks of every public html page, all folders (globs, never a hand list; vendored, engine and *.min.js files are not ours):
  *   1. SUM     a row money key (any `*_minor`) added into a running figure: `+=` / `-=` on it, `acc + Number(row.x_minor)`, `acc + row.x_minor`, or a reduce/forEach/for body doing so.
  *   2. VERDICT a browser "balanced" / "difference" / "agree" decision from a computed total (`total === closing`, `balanced: a !== b`) with a `_minor` read in the 3 lines above.
  * A line that is right on purpose (a display-only subtotal of what is on this very screen, a draft the server has not seen) says `sum-ok: <why>` on the same line.
@@ -68,11 +68,52 @@ function scan(text) {
   });
   return hits;
 }
-/** the files: a glob over public/app/*.js (never a list); vendored and minified copies are not ours */
-function appFiles() { return fs.readdirSync(APP).filter((f) => /\.js$/.test(f) && !/\.min\.js$/.test(f)); }
+/** the files, all globs (never a hand list): public/app/*.js, the page-level public/*.js and public/lab/*.js, and the INLINE <script> blocks of every served public html page
+ *  (accounts.html and the rest; found 30 Nov when a reduce over owed_minor put back into accounts.html left the guard green). public/vendor and public/engine (vendored from
+ *  the engines repo, which owns the calculation) and *.min.js are not ours. */
+const PUB = path.join(__dirname, '..', 'public');
+function walk(dir, re, out) {
+  fs.readdirSync(dir, { withFileTypes: true }).forEach((d) => {
+    const p = path.join(dir, d.name);
+    if (d.isDirectory()) { if (!/^(vendor|engine|app)$/.test(d.name) || dir !== PUB) walk(p, re, out); }
+    else if (re.test(d.name) && !/\.min\.js$/.test(d.name)) out.push(p);
+  });
+  return out;
+}
+/** the JS of a page, every non-JS line blanked so a hit keeps its real line number: only <script> blocks with no src and a JS (or no) type */
+function inlineScripts(html) {
+  const lines = html.split(/\r?\n/), out = lines.map(() => ''); let inScript = false;
+  lines.forEach((line, i) => {
+    let rest = line;
+    while (rest.length) {
+      if (!inScript) {
+        const m = /<script(?=[\s>])([^>]*)>/i.exec(rest);
+        if (!m) break;
+        const A = ' ' + m[1], js = !/\ssrc\s*=/i.test(A) && (!/\stype\s*=/i.test(A) || /\stype\s*=\s*["']?(?:text\/javascript|module|application\/javascript)/i.test(A));
+        rest = rest.slice(m.index + m[0].length); inScript = js ? true : 'skip';
+      } else {
+        const e = rest.search(/<\/script>/i), body = e < 0 ? rest : rest.slice(0, e);
+        if (inScript === true) out[i] += body;
+        if (e < 0) break;
+        rest = rest.slice(e + 9); inScript = false;
+      }
+    }
+  });
+  return out.join(String.fromCharCode(10));
+}
+function appFiles() {
+  const rel = (p) => path.relative(path.join(__dirname, '..'), p).split(path.sep).join('/');
+  const js = walk(PUB, /\.js$/, []).filter((p) => /^public\/(app\/[^/]+|[^/]+|lab\/.+)\.js$/.test(rel(p)));
+  const app = fs.readdirSync(APP).filter((f) => /\.js$/.test(f) && !/\.min\.js$/.test(f)).map((f) => path.join(APP, f));
+  const html = walk(PUB, /\.html$/, []);
+  return Array.from(new Set(app.concat(js, html))).map(rel).sort();
+}
 function scanAll() {
-  const all = [];
-  appFiles().forEach((f) => scan(fs.readFileSync(path.join(APP, f), 'utf8')).forEach((h) => all.push(Object.assign({ file: 'public/app/' + f }, h))));
+  const all = [], root = path.join(__dirname, '..');
+  appFiles().forEach((f) => {
+    const raw = fs.readFileSync(path.join(root, f), 'utf8');
+    scan(/\.html$/.test(f) ? inlineScripts(raw) : raw).forEach((h) => all.push(Object.assign({ file: f }, h)));
+  });
   return all;
 }
 const keyOf = (h) => h.file + ' :: ' + h.text.slice(0, 160);
@@ -102,9 +143,21 @@ if (require.main === module) {
     const known = {}; planted.forEach((h) => { known[keyOf(asFile(h))] = 1; });
     if (compare(planted.map(asFile), known).fresh.length !== 0) bad.push('a baselined site must stay green');
     if (compare(planted.map(asFile).concat([asFile(planted[0])]), known).fresh.length !== 1) bad.push('a second copy of a baselined site must be red (count rose)');
+    /* inline scripts of a page: a reduce over owed_minor put back into a COPY of accounts.html must be red, the untouched copy green, a src / json script ignored */
+    const pageText = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+    const asPage = (h) => Object.assign({ file: 'public/accounts.html' }, h);
+    const pageKnown = count(scan(inlineScripts(pageText)).map(asPage));
+    const injected = pageText.replace(/<script>/i, '<script>\nvar owedTotal = (rows || []).reduce(function (a, r) { return a + Number(r.owed_minor || 0); }, 0);');
+    if (injected === pageText) bad.push('accounts.html has no plain <script> to inject into');
+    const redPage = compare(scan(inlineScripts(injected)).map(asPage), pageKnown).fresh;
+    if (redPage.length !== 1) bad.push('a reduce over owed_minor injected into a copy of accounts.html gave ' + redPage.length + ' new hit(s), wanted 1 (red)');
+    if (compare(scan(inlineScripts(pageText)).map(asPage), pageKnown).fresh.length !== 0) bad.push('the untouched accounts.html must be green');
+    const lineNo = scan(inlineScripts('<p>x</p>\n<script>\nvar a = 1;\nt += r.amount_minor;\n</script>'));
+    if (lineNo.length !== 1 || lineNo[0].line !== 4) bad.push('an inline-script hit must keep its page line number (4), got ' + JSON.stringify(lineNo.map((h) => h.line)));
+    if (scan(inlineScripts('<script src="x.js"></script>\n<script type="application/json">\n{"a": 1}; t += r.amount_minor;\n</script>')).length !== 0) bad.push('a src or json script must not be scanned');
     if (fixture.indexOf('a.js') !== 0) bad.push('key shape');
     if (bad.length) { console.log('guard-browser-sum self-test FAILED: ' + bad.join('; ')); process.exit(1); }
-    console.log('guard-browser-sum self-test: planted sums + verdict caught (red), sum-ok line passed, baselined site green, a copy of it red');
+    console.log('guard-browser-sum self-test: reduce injected into a copy of accounts.html red, untouched copy green; planted sums + verdict caught (red), sum-ok line passed, baselined site green, a copy of it red');
     process.exit(0);
   }
   const hits = scanAll();
@@ -128,9 +181,9 @@ if (require.main === module) {
   }
   const known = JSON.parse(fs.readFileSync(BASE, 'utf8')).hits;
   const res = compare(hits, known);
-  console.log('guard-browser-sum: ' + hits.length + ' hit(s) in ' + appFiles().length + ' public/app files (baseline ' + Object.keys(known).length + ' key(s), ' + DATED + ') · new ' + res.fresh.length);
+  console.log('guard-browser-sum: ' + hits.length + ' hit(s) in ' + appFiles().length + ' files (public/app js + page-level js + inline scripts of public html) (baseline ' + Object.keys(known).length + ' key(s), ' + DATED + ') · new ' + res.fresh.length);
   res.fresh.forEach((k) => console.log('  NEW  ' + k + '\n       the server answers this figure: read it (summary / totals / a verdict field), or say `sum-ok: why` on the line'));
   if (res.gone.length) console.log('  ' + res.gone.length + ' baseline site(s) fixed — run --write to lower the baseline');
   process.exit(res.fresh.length ? 1 : 0);
 }
-module.exports = { scan, compare, count, keyOf };
+module.exports = { scan, inlineScripts, scanAll, compare, count, keyOf };
