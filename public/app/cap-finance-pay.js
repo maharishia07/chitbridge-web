@@ -282,6 +282,7 @@ function fpNext(party) {
           '<span class="due give">' + esc(bkMoney(item.open_minor, currency)) + '</span>'
         ]) +
         line('due', tx(label) + ' · ' + (item.overdue ? tx('overdue since') : tx('due')) + ' ' + bkDate(item.due_date)) +
+        (item.no_terms ? line('terms', tx('No terms set: due on the bill date')) : '') /* ACC-412: the api's no_terms flag, said beside the date (no date or terms worked here) */ +
         (item.note ? line('note', item.note, true) : '') /* R106: the bill's own word — "₹250 short against their ₹2,940" */ +
         (item.msme_words ? line('msme', item.msme_words, item.msme_risk) : '') +
         (item.early ? line('early', item.early.words) : '') +

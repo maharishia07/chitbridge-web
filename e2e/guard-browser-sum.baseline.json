@@ -1,0 +1,27 @@
+{
+ "_": "browser sums / verdicts of server-answered money figures, keyed on file :: line text. Dated 2026-11-30. May only SHRINK (e2e/guard-browser-sum.cjs). Each site belongs to its area queue (PM/area-queue).",
+ "dated": "2026-11-30",
+ "hits": {
+  "public/app/books-grant-drill.js :: return (entry.lines || []).reduce(function (sum, line) { return sum + Number(line.dr_minor || 0); }, 0);": 1,
+  "public/app/books-grant-drill.js :: return (entry.lines || []).reduce(function (sum, line) { return sum + Number(line.cr_minor || 0); }, 0);": 1,
+  "public/app/cap-bank.js :: difference = worked.bank_balance_minor - worked.book_balance_minor,": 1,
+  "public/app/cap-books.js :: m[key].amt += Number(item.dr_minor || 0) + Number(item.cr_minor || 0);": 1,
+  "public/app/cap-books.js :: m[key].cr += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);": 1,
+  "public/app/cap-books.js :: return total + Number(item.dr_minor || 0);": 1,
+  "public/app/cap-books.js :: return total + Number(item.cr_minor || 0);": 1,
+  "public/app/cap-books.js :: dr += Number(item.dr_minor || 0);": 1,
+  "public/app/cap-books.js :: cr += Number(item.cr_minor || 0);": 1,
+  "public/app/cap-books.js :: if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);": 1,
+  "public/app/cap-books.js :: check = partiesCheck.agree ? { agree: true } : { agree: false, amount: Number(partiesCheck.amount_minor || 0), n: partiesCheck.entries != null ? Number(partiesC": 1,
+  "public/app/cap-books.js :: return sum + Number(item.balance_minor || 0);": 1,
+  "public/app/cap-books.js :: check = total === closing ? { agree: true } : { agree: false, amount: closing - total, n: none };": 1,
+  "public/app/cap-books.js :: ok = reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor) /* the server's own verdict (routes/": 1,
+  "public/app/cap-books.js :: return total + Number(item.balance_minor || 0);": 1,
+  "public/app/cap-crm-record.js :: else if (un.minor != null) un.minor += Number(e.amount_minor || 0);": 1,
+  "public/app/cap-crm.js :: if (b > 0) get += b;": 1,
+  "public/app/cap-finance-pay.js :: return total + Number(item.payable.total_minor || 0);": 1,
+  "public/app/cap-finance.js :: return total + Number(item.balance_minor || 0);": 1,
+  "public/app/cap-mark-sheet.js :: if (minor == null && Array.isArray(e.lines)) minor = e.lines.reduce(function (sum, l) { return sum + Number(l.dr_minor || 0); }, 0); /* the Day book's own amoun": 1,
+  "public/app/cap-period.js :: let left = answer.still_to_pay_total_minor - peGstHeadsOf(answer).reduce((sum, item) => sum + (forward[item + '_minor'] || 0), 0);": 1
+ }
+}

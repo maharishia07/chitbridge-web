@@ -11,7 +11,7 @@ of file each thing is; this says what already does the job.
 |---|---|---|---|
 | 225 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 218 | `rows` | `crm.js` | still in them: |
-| 200 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
+| 201 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 192 | `words` | `variant.browser.js` |  |
 | 166 | `withEntity` | `books-hooks.js` |  |
 | 151 | `answer` | `availability.js` | from March; then nearest. |
@@ -23,7 +23,7 @@ of file each thing is; this says what already does the job.
 | 116 | `entry` | `books-store.js` |  |
 | 115 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 108 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
-| 107 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
+| 108 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 104 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 103 | `next` | `dayopen.js` | the next thing to do — |
 | 97 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
@@ -41,8 +41,8 @@ of file each thing is; this says what already does the job.
 | 84 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 83 | `read` | `books-grant-asks.js` |  |
 | 83 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
-| 81 | `items` | `books-store.js` | PERF1: |
-| 81 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
+| 82 | `items` | `books-store.js` | PERF1: |
+| 82 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
 | 78 | `toast` | `cb-words.js` |  |
 | 78 | `record` | `access-events.js` |  |
 | 78 | `failed` | `service.js` | what every catch answers: |
@@ -68,8 +68,8 @@ of file each thing is; this says what already does the job.
 | 64 | `view` | `country-ready.js` |  |
 | 64 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 64 | `account` | `home-facts.js` | OMITTED: |
+| 62 | `note` | `dbwatch.js` |  |
 | 62 | `live` | `receivables.js` | the allocations that still count: |
-| 61 | `note` | `dbwatch.js` |  |
 | 60 | `lines` | `cart.js` |  |
 | 60 | `name` | `role-names.js` | the one word for the role |
 | 60 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
@@ -87,6 +87,7 @@ of file each thing is; this says what already does the job.
 | 51 | `open` | `cap-attention.js` | a count pressed: |
 | 51 | `gate` | `country-setup.js` | gate(h, entity): |
 | 51 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
+| 50 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 50 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 50 | `rate` | `convert.js` | A rate, with its evidence. |
 | 50 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
@@ -94,7 +95,6 @@ of file each thing is; this says what already does the job.
 | 49 | `sentence` | `one-person.js` |  |
 | 49 | `shell` | `pick.js` |  |
 | 49 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
-| 49 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 49 | `rules` | `docnumber.js` | the rule set for a country — |
 | 48 | `mine` | `crm.js` | `opt.removedOk`: |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
@@ -208,4 +208,4 @@ of file each thing is; this says what already does the job.
 | 23 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 23 | `show` | `books-grant-drill.js` |  |
 | 23 | `account` | `cap-settings.js` |  |
-| 23 | `terms` | `books-store-parties.js` | the party's credit terms, from whichever list holds them (a customer's for a sale, a supplier's for a purchase |
+| 23 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
