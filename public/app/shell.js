@@ -835,11 +835,10 @@
     if (old) old.remove();
     return false;
   }
-  /* the hint on an element that already exists (a link, a Setup tab): once, by the one control above */
+  /* the hint on an element that already exists (a link, a Setup tab): once, by the one control above; O21: a FIGURE (text only a number) gets the dot, the words stay in title/aria-label */
   function hintOne(el) {
     el.setAttribute('data-cbsh-hint', '1');
     el.setAttribute('title', T(W.unfinishedShort));
-    /* O21: a FIGURE (a link whose text is only a number) has no room for the words: it carries the dot, the words stay in its title/aria-label. A link with a label keeps the words. */
     el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+–—$₹€-]+$/.test(String(el.textContent || '').trim())));
   }
   /* every in-page link and every sidebar section / Setup tab (settings.html#/counters: this page + #/<key>) whose ADDRESS is not ready carries the hint; none is blocked */
