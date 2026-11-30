@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (130)
+## Capabilities (131)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -371,4 +371,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*281 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*282 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
