@@ -81,7 +81,7 @@ try {
   vm.runInContext(['cap-admin.js', 'cap-admin-guard.js'].map((n) => fs.readFileSync(path.join(ROOT, 'app', n), 'utf8')).join('\n'), ctx, { filename: 'cap-admin.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'app', 'cap-iddocs.js'), 'utf8'), ctx, { filename: 'cap-iddocs.js' });
   /* "What you sell" moved from the profile block to the Country step (cap-country.js csuSuppliesRow) */
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'app', 'cap-country.js'), 'utf8'), ctx, { filename: 'cap-country.js' });
+  vm.runInContext(['cap-country-tax.js', 'cap-country.js'].map((n) => fs.readFileSync(path.join(ROOT, 'app', n), 'utf8')).join('\n'), ctx, { filename: 'cap-country.js' }); /* CAP_WITH.country: the tax row (cap-country-tax.js) loads first */
 } catch (e) {
   console.error('✗ a capability failed to LOAD: ' + e.message);
   process.exit(1);
