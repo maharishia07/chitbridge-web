@@ -8,6 +8,13 @@
  * Split out of cap-bank.js (shrink W2, 2026-11-17): behaviour unchanged, the same global names; no money is computed here either — the engine and the API are the numbers.
  */
 'use strict';
+/** the standing a row ends with: W4-11 a month signed off CLEAN has nothing left to answer; R8-05 one signed with open lines (before rule 4) keeps them under Needs you, so the tabs add up to the list; a line in the books / only in the books has its own group */
+function bkbRowStanding(status, group) {
+  const signed = typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null;
+  if (group === 'matched') return 'in';
+  if (group === 'bank') return 'books';
+  return status === 'need' && signed && signed.open_lines === 0 ? 'signed' : status;
+}
 /** the page's rows for the shared list (bank-lines.js). A statement line takes the ONE standing the Add sheet's controller gives it (bkshItemOf: Ready to add or Needs you, the same split on every page); the rail's own state stays on `raw`.
  *  A line already in the books is "In your books", one only in the books is "Not on the statement". */
 function bkbLineRows() {
@@ -19,9 +26,7 @@ function bkbLineRows() {
       const result = BKSH.ctl.view().results[item.key];
       row = CBBankLines.rowOfItem(item, result, CBBankPreview.standing(item, result));
     } else row = { item: null, result: null, standing: '', narration: found.narration || '', date: found.date, out: !found.in, amount_minor: found.amount_minor, kind: '', gst: '', sure: '', look: false, status: found.status === 'suggested' ? 'ready' : 'need' };
-    if (row.status === 'need' && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow()) row.status = 'signed'; /* W4-11: a month signed off has nothing left for you to answer, so no line reads Needs you */
-    if (group === 'matched') row.status = 'in';
-    else if (group === 'bank') row.status = 'books';
+    row.status = bkbRowStanding(row.status, group);
     return Object.assign(row, { id: found.id, raw: found });
   });
   CBBankLines.markLookAlikes(rows);
