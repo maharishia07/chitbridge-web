@@ -53,15 +53,23 @@ step('syntax + LF of the changed files', () => {
   return { ok: !bad.length, note: bad.join('; ') };
 });
 
-step('seams drift (docs/SEAMS.md)', () => {
+step('seams drift (docs/SEAMS.md; develop regenerates it, a PR never commits it)', () => {
   const seams = path.join(webRoot, 'tools', 'seams.cjs');
   let result = node(seams, ['--check', '--repo', REPO]);
   if (result.status !== 0 && fixSeams) {
     node(seams, ['--write', '--repo', REPO]);
     result = node(seams, ['--check', '--repo', REPO]);
-    if (result.status === 0) return { ok: true, note: 'regenerated docs/SEAMS.md: add it to the commit' };
+    if (result.status === 0) return { ok: true, note: 'regenerated docs/SEAMS.md to read it: do NOT commit it (TASK-17: generated-guard refuses a PR that carries it; git checkout -- docs/SEAMS.md)' };
   }
-  return { ok: result.status === 0, note: result.status === 0 ? '' : 'docs/SEAMS.md is stale: run with --fix and commit it. ' + tail(result, 3) };
+  const strict = process.env.CB_GENERATED === 'strict';
+  return { ok: result.status === 0 || !strict, note: result.status === 0 ? '' : (strict ? 'docs/SEAMS.md is stale: run with --fix and commit it. ' : 'warn: docs/SEAMS.md is stale; develop regenerates it, do not commit it. ') + tail(result, 3) };
+});
+
+step('no derived file in the PR (docs/SEAMS.md, the CB_BUILD stamp; tools/generated-guard.cjs)', () => {
+  const guard = path.join(ROOT, 'tools', 'generated-guard.cjs');
+  if (!fs.existsSync(guard)) return { ok: true, note: '' };
+  const result = node(guard, ['--base', BASE]);
+  return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 6) };
 });
 
 step('file-size ratchet', () => {
