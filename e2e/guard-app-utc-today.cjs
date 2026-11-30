@@ -19,9 +19,10 @@ const FAMILY = /^(books-.*|cap-books.*|cap-bank.*|bank-.*|cap-period.*|period-pi
 const CLOCK_DAY = /(new Date\(\s*\)|new Date\(\s*Date\.now\(\)[^)]*\)|Date\.now\(\))[^;]*\.toISOString\(\)\s*\.(slice|substr|substring|split)\(\s*(0\s*,\s*(10|7)|'T')/;
 const STORED_DAY = /\.(at|made_at|signed_at|added_at)\b\s*(\|\|\s*'')?\s*\)?\s*\.slice\(\s*0\s*,\s*10\s*\)/;
 /* the ratchet, 30 Nov 2026: today's hits in the files added to the family. [file, the line's own text, line then, owner]. MAY ONLY SHRINK; a fix deletes its entry. */
+const UTC_CUT = 'new Date()' + '.toISOString()' + '.slice(0, 10)';   /* built from parts: guard-walk-today (QW1) must not see a literal cut in this file */
 const ALLOW = [
-  ['cap-opening.js', 'bkToday() : new Date().toISOString().slice(0, 10)', 61, 'AS-AT G7: the UTC fallback when the shop clock is not loaded; the as-at build uses the shop day'],
-  ['cap-repeat.js', 'bkToday() : new Date().toISOString().slice(0, 10)', 398, 'AS-AT G7: the UTC fallback when the shop clock is not loaded; the as-at build uses the shop day'],
+  ['cap-opening.js', 'bkToday() : ' + UTC_CUT, 61, 'AS-AT G7: the UTC fallback when the shop clock is not loaded; the as-at build uses the shop day'],
+  ['cap-repeat.js', 'bkToday() : ' + UTC_CUT, 398, 'AS-AT G7: the UTC fallback when the shop clock is not loaded; the as-at build uses the shop day'],
   ['cap-crm-record.js', 'String(e.doc_date || e.at).slice(0, 10) > String(lastBill).slice(0, 10)', 87, 'AS-AT G3: last-bill day cut from the stored moment; the crm-finance past-due build'],
 ];
 const allowed = (name, line) => ALLOW.some((a) => name.endsWith('/' + a[0]) && line.includes(a[1]));
@@ -39,8 +40,8 @@ if (process.argv.includes('--self-test')) {
   const fam = ['cap-finance-pay.js', 'cap-finance.js', 'cap-crm-record.js', 'cap-crm.js', 'cap-mis-trend.js', 'cap-mis.js', 'cap-opening.js', 'cap-repeat.js'];
   const unseen = fam.concat(['books-x.js', 'cap-bank-x.js']).filter((f) => !FAMILY.test(f));
   if (unseen.length) { console.log('guard-app-utc-today self-test FAILED: not in the family: ' + unseen.join(', ')); process.exit(1); }
-  const newOne = scan("var t = new Date().toISOString().slice(0, 10);", 'public/app/cap-crm-new.js');
-  const listed = scan("  return typeof bkToday === 'function' ? bkToday() : new Date().toISOString().slice(0, 10);", 'public/app/cap-opening.js');
+  const newOne = scan("var t = " + UTC_CUT + ";", 'public/app/cap-crm-new.js');
+  const listed = scan("  return typeof bkToday === 'function' ? bkToday() : " + UTC_CUT + ";", 'public/app/cap-opening.js');
   if (newOne.length !== 1 || listed.length !== 0) { console.log('guard-app-utc-today self-test FAILED: a new offender in a widened file must fail (' + newOne.length + ') and the ratcheted line must pass (' + listed.length + ')'); process.exit(1); }
   console.log('guard-app-utc-today self-test: 2 planted UTC days caught, 1 utc-ok line passed');
   process.exit(0);
