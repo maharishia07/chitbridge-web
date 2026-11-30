@@ -77,7 +77,7 @@ const cNm = (s) => /netAvailToggle\(\\'' \+ escJs\(item\.key\) \+/.test(s);
 ok('L-sec-web-screens-11#L24 netAvailToggle argument (a sibling store key) goes through escJs', cNm(nm));
 flip('L-sec-web-screens-11#L24', cNm, nm);
 const cat = flat(rd('app/cap-categories.js')) + flat(rd('app/cap-catsetup.js'));
-const cCat = (s) => /cbcatSeedPick\(\\'' \+ escJs\(item\) \+/.test(s) && /escJs\(d\.id\)/.test(s);
+const cCat = (s) => /cbcatSeedPick\(\\'' \+ escJs\(item\) \+/.test(s) && /escJs\(definition\.id\)/.test(s);
 ok('L-sec-web-screens-06#L19 catsetup and categories handlers go through escJs', cCat(cat));
 flip('L-sec-web-screens-06#L19', cCat, cat);
 

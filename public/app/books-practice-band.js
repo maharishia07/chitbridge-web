@@ -35,7 +35,7 @@
     books_in: ['Books in', { stage: 'books_in' }], complete: ['Complete', { stage: 'complete' }], checked: ['Checked', { stage: 'checked' }], ready: ['Ready to file', { stage: 'ready' }], lodged: ["Filed (owner's word)", { stage: 'lodged' }],
     return_due_30: ['Due in 30 days', { bas: 'soon' }],
     return_overdue: ['Return overdue', { bas: 'overdue' }], /* YE-F-07: due day passed and not closed in the books */
-    changed: ['Clients with changes since I checked', { changed: 'yes' }], /* rank 10: the server's count of clients with entries posted since THIS person said checked; the tile only filters, never re-sorts */
+    changed: ['Clients changed since my last check', { changed: 'yes' }], /* rank 10: the server's count of clients with entries posted since THIS person said checked; the tile only filters, never re-sorts */
     queries_on_us: ['Queries on us', { queries: 'us' }], queries_over_14: ['Waiting over 14 days', { queries: 'over14' }], bank_unexplained: ['Bank not explained', { bank: 'unexplained' }], to_check: ['Clients with entries to check (quarter)', { checked: 'behind' }], months_unlocked: ['Clients with months to lock', { unlocked: 'yes' }],
     cash_low: ['Cash running low', { advice: 'cash_low' }], sales_down: ['Sales down', { advice: 'sales_down' }], loss: ['Making a loss', { advice: 'loss' }], late_debtors: ['Late debtors', { advice: 'late_debtors' }]
   };
@@ -83,7 +83,7 @@
     var statusBarSvg = root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
     var listed = ((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []).length; /* W4-06: the strip counts the clients with books in; when the title says more, the strip says "75 of 76 clients" */
-    return '<div class="bp-pic" style="--pw:' + (narrow ? 99 : 176) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(pictureCountText(spec, parts, total, listed)) + '</span></div>';
+    return '<div class="bp-pic" style="--pw:' + (narrow ? 112 : 200) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(pictureCountText(spec, parts, total, listed)) + '</span></div>';
   }
   /* REP-66b (year on year, Athi 16 Nov): sales this year to date against the same dates last year, drawn by CBDraw.compare from the figures the server carried on each client's health
      (sales_ytd_minor, sales_prev_ytd_minor, sales_yoy_pct, the dates and sales_yoy_state). This page adds, subtracts and divides nothing: it picks the rows by state, orders them by the carried change and prints

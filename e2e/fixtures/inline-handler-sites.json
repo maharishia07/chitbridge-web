@@ -199,6 +199,7 @@
  ],
  "app/accounts-shell.js": [],
  "app/accounts-start.js": [],
+ "app/accounts-bills.js": [],
  "app/actor-hat.js": [],
  "app/api-base.js": [],
  "app/assets.js": [],

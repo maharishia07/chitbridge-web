@@ -26,15 +26,17 @@ t('11 the chip counts what the list shows, one counter', () => {
 });
 function page12() {
   const ctx = { tx, txf, bksE: String, bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: String, BKB: { counts: { needs_you: 0 } }, BKST: { data: { signed_as_at: { accounts: [] } } } };
-  ctx.window = {}; ctx.document = { addEventListener() {} }; vm.createContext(ctx); vm.runInContext(rd('cap-bank-store.js'), ctx);
+  ctx.window = {}; ctx.document = { addEventListener() {} }; vm.createContext(ctx);
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
+  vm.runInContext(rd('cap-bank-store.js'), ctx);
   vm.runInContext("bankStoreState.mode='server'; bankStoreState.view={brs:{ok:true},acct:'1500',from:'2026-07-01',to:'2026-09-25',file:{hash:'h'}}; bankStoreState.statements=[{period_from:'2026-07-01',period_to:'2026-09-30',at:'2026-11-28'}];", ctx);
   return ctx;
 }
-t('12 a month signed to 30 Sep holds the statement to 25 Sep; nothing changed since: greyed', () => {
+t('12 a month signed to 30 Sep holds the statement to 25 Sep; nothing changed since: no button at all (R8)', () => {
   const ctx = page12();
   assert.ok(vm.runInContext('bankStoreSignedNow()', ctx));
   const h = vm.runInContext('bankStoreSignButton()', ctx);
-  assert.ok(/data-testid="bank-signoff" disabled title="This month is already signed off"/.test(h), h);
+  assert.ok(!/<button/.test(h) && !/Sign off again/.test(h) && /Signed off/.test(h), h);
   vm.runInContext("bankStoreState.view.from='2026-10-01'; bankStoreState.view.to='2026-10-25';", ctx);
   assert.ok(!vm.runInContext('bankStoreSignedNow()', ctx));
 });

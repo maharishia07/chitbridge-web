@@ -21,6 +21,12 @@ on:
   pull_request:
     branches: ['**']
 
+# CB_GENERATED (CIFIX 29 Nov; same name and meaning as the api's ci.yml): strict = main and batch/*, where every "committed = generated" check (MODULES.md, the CB_BUILD stamp) is red;
+# regen = every other branch (a PR, develop): a stale generated file or CB_BUILD is a WARNING, because job seams-regen rewrites them on develop after each merge.
+# Unset (a laptop) means strict. Product checks do not read it.
+env:
+  CB_GENERATED: ${{ ((github.head_ref || github.ref_name) == 'main' || startsWith(github.head_ref || github.ref_name, 'batch/')) && 'strict' || 'regen' }}
+
 # One run per branch: a new push cancels the older run of the same branch (Athi 29 Nov: the queue was full of superseded runs).
 # develop and main are never cancelled.
 concurrency:
@@ -169,6 +175,8 @@ jobs:
           node e2e/lab-pages-static.test.cjs
           node e2e/ctr-212-recheck-setup.cjs
           node e2e/dues-ageing-one-answer.test.cjs
+          node e2e/return-box-more-sum.test.cjs
+          node e2e/crm-both-sides-halves.test.cjs
           node e2e/reviews5-csv-overnote.test.cjs
           node e2e/reviews6-books-money.test.cjs
           node e2e/reviews7-finance-fx-folders.test.cjs
@@ -219,6 +227,7 @@ jobs:
           node e2e/attach-gate.cjs
           node e2e/attempt-key.test.cjs
           node e2e/barcode-check.cjs
+          node tests/traceable-rows-web.test.cjs
           node e2e/bill-row.cjs
           node e2e/capability-bare-page.cjs
           node e2e/cart-api.cjs
@@ -361,6 +370,7 @@ jobs:
           node e2e/combo-lab-direct.test.cjs
           node e2e/detail-chip-errwords.test.cjs
           node e2e/fail-words.test.cjs
+          node e2e/cb-quiet-loaded.test.cjs
           node e2e/pack-parity.test.cjs
           node e2e/cart-keys-words.test.cjs
           node e2e/match-money.test.cjs
@@ -445,6 +455,7 @@ jobs:
           node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
           node e2e/bank-seat-may.test.cjs
+          node e2e/action-grant.test.cjs
           node e2e/be-1129.test.cjs
           node e2e/ui-codes-refpages.test.cjs
           node e2e/ui-codes-w2-lib.test.cjs
@@ -544,6 +555,7 @@ jobs:
           node tests/fin-collect-sides.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
       - name: UI identity ratchet (every popup and control has its code and a register row; UX-199)
+        if: ${{ !cancelled() }} # webkeeper 30 Nov: a ratchet step still runs after an earlier red one, so a red job shows ALL its reds at once
         run: node e2e/ui-identity-ratchet.cjs
       - name: Every capability's CMDB record link resolves (shape-only without the API repo beside it)
         run: node e2e/cmdb-records.cjs
@@ -558,6 +570,7 @@ jobs:
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
+        if: ${{ !cancelled() }}
         run: node e2e/docs-guard.cjs
       - name: The seam index and its drift check do what they say (tools/seams.cjs, DOC-68)
         run: node e2e/seams-guard.cjs
@@ -574,8 +587,10 @@ jobs:
       - name: The file-size ratchet bites on its fixtures (e2e/filesize-ratchet.cjs)
         run: node e2e/filesize-ratchet.cjs
       - name: No file grew past its baseline; a new file is at most 500 lines (tools/readability/filesize.cjs)
+        if: ${{ !cancelled() }}
         run: node tools/readability/filesize.cjs
       - name: Only the code this change touched is judged (readability --changed --ratchet; the checklist numbers are printed)
+        if: ${{ !cancelled() }}
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         # ONE-TIME WAIVER (Athi, 19 Oct 2026): the iteration-1 mechanical pass reformats the whole repo, so every legacy function "got worse" and 757 headers
@@ -711,6 +726,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # tools/stamp-build.cjs --if-stale asks git when the CB_BUILD line last changed
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -723,12 +740,18 @@ jobs:
         env:
           SEAMS_ROOT_API: ${{ github.workspace }}/.side/chitbridge-api
         run: node tools/seams.cjs --write --repo web
-      - name: Commit it when it changed
+      - name: Regenerate public/app/MODULES.md (a PR only warns when it is stale)
+        run: node tools/gen-modules-doc.cjs
+      - name: Stamp CB_BUILD once when a versioned file changed since the last stamp (tools/stamp-build.cjs; a PR never edits the line)
+        run: node tools/stamp-build.cjs --if-stale
+      - name: Commit them when they changed (a push race is retried; a refusal only warns)
         continue-on-error: true
         run: |
-          git diff --quiet -- docs/SEAMS.md && { echo "SEAMS.md is current"; exit 0; }
+          git diff --quiet -- docs/SEAMS.md public/app/MODULES.md public/app.html && { echo "generated files are current"; exit 0; }
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/SEAMS.md; git commit -m "docs: regenerate SEAMS.md (develop, bot)"; git push origin HEAD:develop
+          git add docs/SEAMS.md public/app/MODULES.md public/app.html
+          git commit -m "docs: regenerate SEAMS.md, MODULES.md and the CB_BUILD stamp (develop, bot)"
+          for i in 1 2 3; do git push origin HEAD:develop && exit 0; git pull --rebase origin develop || exit 1; done; exit 1
 
   pr-checklist:
     # ⭐ READ-GUARD (DISCIPLINES §6): a PR's body carries the §6 checklist WITH NUMBERS (.github/pull_request_template.md), filled from

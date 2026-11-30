@@ -34,5 +34,7 @@ for (const lang of ['hi', 'ar']) {
   for (const key of ['Sold this week so far · {from} – {to}', 'Sold this month so far · {from} – {to}', 'Sold this quarter so far · {from} – {to}', 'Sold this year so far · {from} – {to}', 'Sold today'])
     ok(pack.includes("'" + key + "':"), lang + ' pack carries "' + key + '"');
 }
+ok(/function ovSplitNote/.test(overview) && /year_split/.test(overview) && /ovNote\(ovChange\(answer\.profit\), ovSplitNote\(answer\)\)/.test(overview), 'PF-2: income and profit carry the year_split note (includes the year start / books began part-way)');
+for (const lang of ['hi', 'ar', 'fr', 'ta']) ok(read('strings-' + lang + '.js').includes("'includes the year start':"), lang + ' pack carries "includes the year start"');
 console.log('\n' + (fail ? fail + ' FAILED' : 'all ok'));
 process.exit(fail ? 1 : 0);

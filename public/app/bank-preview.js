@@ -21,6 +21,7 @@
  */
 (function (root) {
   'use strict';
+  var BankWords = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* loaded first: app/bank-words.js — the Bank page's repeated sentences */
   var Line = root.CBBankPreviewLine || (typeof require === 'function' ? require('./bank-preview-line.js') : null); /* loaded first: app/bank-preview-line.js — a line's words and its shape */
   var Reach = root.CBBankPreviewReach || (typeof require === 'function' ? require('./bank-preview-reach.js') : null); /* loaded first: app/bank-preview-reach.js — what a press reaches, the popup's words */
   var readyItems = Reach.readyItems, reachOf = Reach.reachOf, confirmWords = Reach.confirmWords;
@@ -30,8 +31,7 @@
     moneyText = Line.moneyText,
     dateText = Line.dateText,
     lineOf_ = Line.lineOf;
-  var MAX_FILE_BYTES = 2 * 1024 * 1024;
-  var BATCH_MAX = 100, MATCH_WINDOW_DAYS = 3; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
+  var MAX_FILE_BYTES = 2 * 1024 * 1024, BATCH_MAX = 100, MATCH_WINDOW_DAYS = 3; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
   /* ── the controller's steps, each on its own: they take the options and the one state object `preview`, so create() only joins them ── */
   /** the words for why the page cannot work yet (the engine did not load); null when it can */
   function engineRefusal(opts) {
@@ -515,7 +515,7 @@
   /** the owner said no: an expense is posted as a new one (not_this_bill, noted by the api); a payment asks which account instead */
   function billNo_(preview, key, asked) {
     if (asked.via !== 'event') {
-      preview.results[key] = { ok: false, why: 'Which account is this for?', needs: 'which_account', bill: null };
+      preview.results[key] = { ok: false, why: BankWords.say('whichAccount'), needs: 'which_account', bill: null };
       return;
     }
     preview.notBill[key] = true; /* "no, it is a new expense": the next Add sends not_this_bill and the api posts it, noting it */

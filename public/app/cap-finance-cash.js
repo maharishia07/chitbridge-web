@@ -54,7 +54,7 @@ function fcWhere(answer, currency) {
     })
     .join('');
   return (
-    '<div class="sub" data-testid="fc-where" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span data-testid="fc-opening-row"><b>' + esc(tx('Opening')) + '</b></span><span data-testid="fc-drawer">' +
+    '<div class="sub" data-testid="fc-where" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span data-testid="fc-opening-row"><b>' + esc(tx('Opening')) + '</b> ' + esc(fcBal(answer.opening_minor, currency)) + '</span><span data-testid="fc-drawer">' +
     esc(tx('Cash drawer') + ' ' + fcBal(answer.drawer_minor, currency)) +
     '</span>' +
     '<span data-testid="fc-bank">' +
