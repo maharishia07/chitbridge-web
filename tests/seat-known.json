@@ -26,7 +26,7 @@
    "why": "a seat test of its own on the Settings page; keeper: the api /me seat (edition.seatNow); backlog to cb-settings"
   },
   {
-   "fp": "PE public/app/cap-bank-post.js :: function isAdviserSeat(who) { return !!who && who.role === 'adviser'; }",
+   "fp": "PE public/app/cap-bank-post.js :: if (who && who.role === 'adviser') return adviserRefusal(who); /* an adviser acting for a client: the grant's ",
    "verdict": "FINE",
    "where": "AU-C bank post",
    "why": "the post adapter's ownerRefusal IS the one decider of who may post a bank line (owner, the Bookkeeper, an adviser whose grant posts); every other reader asks it"

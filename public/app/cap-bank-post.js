@@ -18,11 +18,9 @@
     if (who.posts || who.proposes) return null;
     return Words.say('adviserCannotPost');
   }
-  /** the one place this adapter reads the adviser seat: ownerRefusal and proposeRefusal both ask it */
-  function isAdviserSeat(who) { return !!who && who.role === 'adviser'; }
   /** why this login may not post (the server decides; this only says it first, once); null when it may */
   function ownerRefusal(who) {
-    if (isAdviserSeat(who)) return adviserRefusal(who); /* an adviser acting for a client: the grant's posting decides; the server stays the authority */
+    if (who && who.role === 'adviser') return adviserRefusal(who); /* an adviser acting for a client: the grant's posting decides; the server stays the authority */
     return who && who.role && who.role !== 'owner' && who.role !== 'bookkeeper' ? catalogueText('Adding entries is for the owner. Ask the owner to confirm this statement.') : null;
   }
   /** one catalogue sentence: the page's tx() when it has one */
@@ -31,7 +29,7 @@
   }
   /** BB-P1-2: an adviser whose grant PROPOSES (owner_approves) sends entries to the owner to approve; a receipt or payment with a named party, and a loan instalment, have no held form yet (the server refuses them), so they are said up front */
   function proposeRefusal(who, type) {
-    var proposing = isAdviserSeat(who) && !who.posts && !!who.proposes;
+    var proposing = !!who && !who.posts && !!who.proposes; /* only an adviser grant carries proposes (cap-bank-sheet.js seat object): no second role compare here */
     var noHeldForm = !!PAYMENT_DIRECTION[type] || type === 'loan_repaid';
     return proposing && noHeldForm ? catalogueText('The owner records payments and loan instalments. Send the other lines to the owner to approve.') : null;
   }
