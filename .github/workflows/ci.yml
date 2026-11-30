@@ -169,6 +169,7 @@ jobs:
           node e2e/lab-pages-static.test.cjs
           node e2e/ctr-212-recheck-setup.cjs
           node e2e/dues-ageing-one-answer.test.cjs
+          node e2e/return-box-more-sum.test.cjs
           node e2e/reviews5-csv-overnote.test.cjs
           node e2e/reviews6-books-money.test.cjs
           node e2e/reviews7-finance-fx-folders.test.cjs

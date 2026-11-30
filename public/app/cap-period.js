@@ -1086,7 +1086,14 @@ function peReturnList(r) {
     next: (b) => peReturnLedgers(r, b, two) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
 }
-/** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" when the server cut the list; each ledger opens its entries for the period */
+/** net-gross #5: what "and n more" adds up to, the server's own figures (accounts_more_amount_minor, accounts_more_tax_minor), so the shown lines + this = the box; '' when the server sent none */
+function peMoreSum(b, currency, taxColumns) {
+  const amount = b.accounts_more_amount_minor,
+    tax = b.accounts_more_tax_minor,
+    said = (taxColumns ? [amount, tax] : [amount != null ? amount : tax]).filter((minor) => minor != null).map((minor) => peMoney(minor, currency));
+  return said.length ? ' <span data-testid="pr-more-sum-' + esc(b.code) + '">' + esc(said.join(' · ')) + '</span>' : '';
+}
+/** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */
 function peReturnLedgers(answer, b, taxColumns) {
   const c = answer.currency,
     grey = 'color:var(--grey);font-size:var(--fs-1)',
@@ -1105,7 +1112,7 @@ function peReturnLedgers(answer, b, taxColumns) {
     )
   );
   const more = b.accounts_more_n
-    ? '<div style="' + grey + ';padding:4px 0" data-testid="pr-more-' + esc(b.code) + '"><button data-cbsid="BKS016-B11" type="button" style="background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--link,#1a5f8a);cursor:pointer;text-align:left" onclick="peReturnOpen(null)">' + esc(txf('and {n} more', { n: b.accounts_more_n })) + ' ▸</button></div>'
+    ? '<div style="' + grey + ';padding:4px 0" data-testid="pr-more-' + esc(b.code) + '"><button data-cbsid="BKS016-B11" type="button" style="background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--link,#1a5f8a);cursor:pointer;text-align:left" onclick="peReturnOpen(null)">' + esc(txf('and {n} more', { n: b.accounts_more_n })) + ' ▸</button>' + peMoreSum(b, c, taxColumns) + '</div>'
     : '';
   return '<div data-testid="pr-ledgers-' + esc(b.code) + '">' + head + lines.join('') + more + '</div>';
 }
