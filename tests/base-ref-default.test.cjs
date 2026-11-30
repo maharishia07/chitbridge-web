@@ -3,7 +3,7 @@
 /* tests/base-ref-default.test.cjs — the base a tool diffs against defaults to the PR's base branch, else develop; never a literal main (main is frozen).
    (1) tools/base-ref.cjs: no env -> origin/develop; GITHUB_BASE_REF wins, then CB_BASE_BRANCH.
    (2) the tools that judge a change against a base each read it from base-ref.cjs (one place).
-   (3) no tools/**/*.cjs line (outside comments) names origin/main as a ref.
+   (3) no .cjs line under tools/ (outside comments) names origin/main as a ref.
    Undo the fix (put DEFAULT_BASE = 'origin/main' back in readability.cjs, or drop the require) and (2) or (3) fails by file. */
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
