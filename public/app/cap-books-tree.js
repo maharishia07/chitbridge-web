@@ -400,3 +400,7 @@ function bkLtPaneHTML() {
   if (!sel) return emptyState('📒', tx('Pick a ledger'), esc(tx('Open a group on the left, then a ledger, to see its entries.')));
   return '<div id="lg_out" data-testid="lg_out"></div><div id="lg_pager" data-testid="lg-pager"></div>';
 }
+/** R8-10: a ledger line names its entry — the number the Day book and the party ledger show (vouching a line to its voucher); '' when the line carries none */
+function bkDrillEntryNo(line) {
+  return line && (line.entry_no || line.ref) ? '<span class="mono" data-testid="drill-entry-no">' + esc(line.entry_no || line.ref) + '</span> · ' : '';
+}

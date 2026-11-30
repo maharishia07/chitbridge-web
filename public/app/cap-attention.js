@@ -36,7 +36,15 @@
   ];
   var LIMIT = 25;
   var STATE = {};
+  /* R8-13 ONE NAME PER COUNT: the strip's evidence counts read the chip's own words (CBEvidence.words, cap-evidence.js), lower-cased after translation, so "11 no receipt" here is the same count as the "11 No receipt" chip and every row. No second spelling kept here. */
+  var CHIP_KEYS = { flag: 'flag', none: 'none', nodoc: 'nodoc' };
+  var chipWord = function (k) {
+    var words = root.CBEvidence && root.CBEvidence.words;
+    return words && CHIP_KEYS[k] && words[k] ? String(words[k]) : '';
+  };
   var translate = function (k) {
+    var shared = chipWord(k);
+    if (shared) return typeof root.tx === 'function' ? root.tx(shared).toLowerCase() : shared.toLowerCase();
     return typeof root.tx === 'function' ? root.tx(ATTENTION_WORDS[k] || k) : ATTENTION_WORDS[k] || k;
   };
   function key(id) {

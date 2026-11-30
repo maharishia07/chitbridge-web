@@ -7,7 +7,7 @@ const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(__dirname + '/../public/app/books-grant-drill.js', 'utf8');
 const part = /  function madeByWords\(entry\) \{[\s\S]*?\n  \}\r?\n/.exec(src);
 assert(part, 'madeByWords(entry) exists');
-assert(/madeByWords\(entry\)/.test(src.slice(src.indexOf('function openEntry'))), 'openEntry passes the whole entry, not entry.source');
+assert(src.slice(src.indexOf('function openEntry')).includes('entryMadeBy(entry)') && src.includes('madeByWords({ source: timed })'), 'openEntry hands the whole entry to entryMadeBy (R8-06: chit person + recorded_at here, the made_by sentence from CBBooksActing)');
 const ctx = { words: (s) => s, whenWords: (iso) => 'at ' + iso.slice(0, 10) };
 vm.createContext(ctx);
 vm.runInContext(part[0], ctx);

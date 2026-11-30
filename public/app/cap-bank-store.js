@@ -237,6 +237,7 @@ function bankStoreMadeBy(row) {
 /** the signer with the firm when an adviser made it: "Pat Lee, Bayside Bookkeeping - demo" */
 function bankStoreSignerFull(item) {
   const who = bankStoreSigner(item);
+  if (who && bankStoreIsShopName(who)) return who + ' ' + tx('(owner)'); /* R8-06: a company name is no preparer: the sign-off says it was the owner's seat, as every entry's "made by" does */
   return who && item && item.by_firm && item.by_firm !== who ? who + ', ' + item.by_firm : who; /* a firm that signs as itself is said once */
 }
 /** R7-14: when a sign-off was made — the day AND the time of day (an audit trail needs both), the server's stamp worded in the shop's zone; the day alone for a record whose stamp carries no time */
@@ -244,6 +245,12 @@ function bankStoreStamp(at) {
   const text = String(at || ''),
     time = text.indexOf('T') > 0 && typeof bkTime === 'function' ? bkTime(text) : '';
   return bkDate(text.slice(0, 10)) + (time ? ' ' + time : '');
+}
+/** R8-06: is this name the shop's own (the client's while acting, else this session's shop)? the same test the Day book's "made by" uses */
+function bankStoreIsShopName(name) {
+  const acting = typeof CBBooksActing !== 'undefined' && CBBooksActing.current();
+  const shop = acting ? (acting.store || {}).name : typeof bkShopName === 'function' ? bkShopName() : '';
+  return !!shop && String(name || '').trim() === String(shop).trim();
 }
 /** the sign-off of THIS statement's period, newest first, or null */
 /** the SHOP's day of the moment a sign-off was saved (the one reader, CBShopTime.today): the UTC slice of the stamp read 28 Nov for a sign-off made at 00:06 on 29 Nov Sydney time (walk AU-R5) */
@@ -274,7 +281,7 @@ function bankStoreSignedWords() {
 function bankStoreOpenWords(item) {
   const live = bankStoreOpenLines();
   if (live > 0) return ' · ' + txf('{n} statement lines still need you', { n: live });
-  return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('open lines not counted') : '';
+  return item && item.open_lines == null && 'open_lines' in item ? ' · ' + tx('lines still open were not counted') : '';
 }
 /** W4-11: a sign-off record names the two balances it was signed on (as carried, never recomputed): "Bank A$1,000.00 · Books A$645.68 · "; '' for a record that carries neither */
 function bankStoreBalancesWords(item) {

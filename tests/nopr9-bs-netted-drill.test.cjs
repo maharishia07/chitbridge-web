@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const text = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-books.js'), 'utf8');
 const lift = (name, kind) => { const at = text.indexOf((kind || 'function') + ' ' + name + '('); assert.ok(at >= 0, name); let depth = 0, i = text.indexOf('{', at); for (; i < text.length; i++) { if (text[i] === '{') depth++; if (text[i] === '}' && --depth === 0) break; } return text.slice(at, i + 1); };
-const ctx = { esc: (v) => String(v).replace(/"/g, '&quot;'), escJs: String, tx: (w) => w, txn: (a, b, n, v) => (n === 1 ? a : b).replace('{count}', n), bkMountAttribute: () => '', bkDate: String, bkMoney: (m) => 'A$' + (m / 100).toFixed(2), bkDrCr: (m) => 'A$' + (Math.abs(m) / 100).toFixed(2) + (m < 0 ? ' Cr' : ' Dr'), bkCarriedWords: () => '' };
+const ctx = { esc: (v) => String(v).replace(/"/g, '&quot;'), escJs: String, tx: (w) => w, txn: (a, b, n, v) => (n === 1 ? a : b).replace('{count}', n), bkMountAttribute: () => '', bkDate: String, bkMoney: (m) => 'A$' + (m / 100).toFixed(2), bkDrCr: (m) => 'A$' + (Math.abs(m) / 100).toFixed(2) + (m < 0 ? ' Cr' : ' Dr'), bkCarriedWords: () => '', bkDrillEntryNo: () => '' /* moved to cap-books-tree.js (R8-10): the entry number's own test is r8-10 */ };
 vm.createContext(ctx);
 vm.runInContext(['bkDrillLink', 'bkDrillMembers', 'bkDrillBody'].map((n) => lift(n)).join('\n'), ctx);
 const pair = [{ code: '2200', name: 'GST collected' }, { code: '1700', name: 'GST paid' }];
