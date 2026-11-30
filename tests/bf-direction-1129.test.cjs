@@ -15,7 +15,7 @@ ok('supplier +100 (TB 2100 debit) is a supplier credit, never owed to suppliers'
 ok('supplier -100 is owed to suppliers', () => { assert.strictEqual(w('supplier', -100), 'A$1.00 is owed to suppliers in your books'); });
 ok('customer +100 is owed to you; -100 is a customer credit', () => { assert.strictEqual(w('customer', 100), 'A$1.00 is owed to you in your books'); assert.strictEqual(w('customer', -100), 'A$1.00 is a customer credit (paid ahead) in your books'); });
 ok('zero says nothing', () => assert.strictEqual(w('supplier', 0), ''));
-const bills = read('accounts.html'), pay = read('app/cap-finance-pay.js');
+const bills = read('accounts.html') + read('app/accounts-bills.js'), pay = read('app/cap-finance-pay.js');
 ok('Unpaid bills words the api total by its sign (no abs() figure with a fixed direction)', () => { assert(/bkDuesWords\(supplierSide \? 'supplier' : 'customer', owed\.total_minor/.test(bills)); assert(!/is owed to suppliers in your books'\) : tx\('is owed to you/.test(bills)); });
 ok('Payables reads the same api balance and the same words', () => { assert(/FP\.books = reply \? Number\(reply\.total_minor\)/.test(pay)); assert(/bkDuesWords\('supplier', FP\.books, FP\.cur\)/.test(pay)); });
 // BF-F-07: finTab
