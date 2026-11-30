@@ -903,7 +903,7 @@ function bankBrsPaint() {
     '<div class="pe-card" id="bk_brs_print" data-testid="bank-brs-card"><h2 class="brs-title" data-testid="bank-brs-title">' +
     bkbE(txf('Bank reconciliation · {account} · {d}', { account: bkbAcctName(), d: bkDate(statement.asOf) })) +
     '</h2>' +
-    (typeof bankStoreSignedWords === 'function' && bankStoreSignedWords() ? '<div class="pe-ok brs-signed" data-testid="bank-brs-signed">✓ ' + bkbE(bankStoreSignedWords()) + '</div>' : '') +
+    (typeof bankStoreSignedWords === 'function' && bankStoreSignedWords() ? '<div class="pe-ok brs-signed" data-testid="bank-brs-signed">✓ ' + bkbE(bankStoreSignedWords()) + '</div>' + bankStoreCaveatHtml() : '') +
     '<div class="pe-sub">' +
     bkbE(txf('Bank statement as at {d}', { d: bkDate(statement.asOf) })) +
     '</div><div class="pe-rows">' +
