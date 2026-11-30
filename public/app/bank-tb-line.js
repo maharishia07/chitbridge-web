@@ -45,6 +45,15 @@
   }
   /** the ONE sentence for an account the books cannot be compared with (another currency); the Bank home status reads it here too */
   function notComparableWords(translate) { return translate('The books could not be compared with the statement (another currency)'); }
+  /** bank4 (FABLE-1130-3 / bankgrid1 P3): the status WORD of one sign-off row of GET /bank/log (statements[]), from the api's ONE status (status/why/apart_now_minor), never the as-signed difference alone: "Tied" only for status reconciled; a row from an older api (no status) says what it carried. Returns { tied, words } */
+  var ROW_WHY_WORDS = { books_moved: 'Books changed since the sign-off: {a} apart from the statement', earlier_untied: 'An earlier month is signed with {a} unexplained', unexplained: '{a} unexplained' };
+  function rowWords(row, options) {
+    var minor = Math.abs(Number(row.difference_minor || 0)), apart = Math.abs(Number(row.apart_now_minor || 0)) || minor;
+    if (row.status === undefined || row.status === null) return row.tied ? { tied: true, words: options.tx('Tied') } : { tied: false, words: options.tx('Difference') + ' ' + options.money(minor, row.currency) };
+    if (row.status === 'reconciled') return { tied: true, words: options.tx('Tied') };
+    if (row.status === 'not_comparable') return { tied: false, words: notComparableWords(options.tx) };
+    return { tied: false, words: options.txf(ROW_WHY_WORDS[row.why] || ROW_WHY_WORDS.unexplained, { a: options.money(apart, row.currency) }) };
+  }
   /** the lines that are not the plain "signed off to" sentence: another currency, an earlier sign-off day (the books as at that day when they moved, else the old words); null for the plain ones */
   function apartWords(line, options, currency) {
     if (line.state === 'not_comparable') return notComparableWords(options.tx);
@@ -85,5 +94,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, notComparableWords: notComparableWords };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords };
 })(typeof window !== 'undefined' ? window : globalThis);

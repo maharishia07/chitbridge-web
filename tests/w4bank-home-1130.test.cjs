@@ -12,7 +12,7 @@ function page() {
   const data = { today: '2026-11-26', months, accounts: [ACCOUNT], cells: [{ account_id: 'a1', month: '2026-10', missing: false, file_ids: ['f1'] }] };
   const ctx = { BKST: { data, fy: 2027, cur: 2027 }, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bkstMonth: (m) => ({ '10': 'Oct' }[m.slice(5)] || m), bkstAccountName: (a) => a.name, bkMoney: (minor, cur) => 'A$' + (minor / 100).toFixed(2), shopReg: () => ({ retentionYears: 7, fyStartMonth: 7 }), console };
   ctx.window = { addEventListener() {} }; ctx.document = { addEventListener() {} };
-  vm.createContext(ctx);
+  ctx.CBBankTbLine = (require('../public/app/bank-tb-line.js'), globalThis.CBBankTbLine); vm.createContext(ctx);
   vm.runInContext(src, ctx, { filename: 'cap-bank-home.js' });
   vm.runInContext("BANK_HOME.known = true; BANK_HOME.signed = { a1: [{ period_from: '2026-10-01', period_to: '2026-10-31', difference_minor: 35432, currency: 'AUD', at: '2026-11-26' }] };", ctx);
   return ctx;
@@ -42,7 +42,7 @@ t('W4-12 the Bank page says the one no-run sentence the api carries beside the c
 t('W4-11 the signed record row says Bank, Books and the difference', () => {
   const store = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-store.js'), 'utf8');
     const ctx = { tx: (x) => x, txf: (x, o) => String(x).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bkMoney: (m) => 'A$' + (m / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }), bkDate: (d) => d, bksE: (x) => x, console, window: {}, document: { addEventListener() {} } };
-  vm.createContext(ctx);
+  ctx.CBBankTbLine = (require('../public/app/bank-tb-line.js'), globalThis.CBBankTbLine); vm.createContext(ctx);
   vm.runInContext(store + "\nbankStoreState.statements = [{ at: '2026-11-26', period_to: '2026-10-31', closing_bank_minor: 100000, closing_books_minor: 64568, difference_minor: 35432, currency: 'AUD', tied: false }]; this.__h = bankStoreSigned();", ctx);
   const h = ctx.__h; assert.ok(/Bank A\$1,000\.00 · Books A\$645\.68 · Difference A\$354\.32/.test(h), String(h));
 });
