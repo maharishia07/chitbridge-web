@@ -43,14 +43,11 @@ vm.runInContext(liftFns('public/app/cap-admin.js', ['misTaxMonth', 'misTaxSetMon
   t('null interest is refused', /Type the interest/.test(emi(null) || ''), String(emi(null)));
   t('empty-string interest is refused', /Type the interest/.test(emi('') || ''), String(emi('')));
   t('a typed 0 and a typed 5000 pass', emi(0) === null && emi(500000) === null, emi(0) + '|' + emi(500000));
-  // GF-08 M3 two currencies are never one unbilled sum
+  // GF-08 M3 two currencies are never one unbilled sum: the API says it (RC13: the web no longer adds orders), the web passes it through
   const cx4 = vm.createContext({});
-  vm.runInContext(liftFns('public/app/cap-crm-record.js', ['crmCountUnbilled', 'crmBillFacts']) + '\nthis.f = { crmBillFacts };', cx4);
-  const ord = (minor, currency) => ({ kind: 'chit', src: 'chit', purpose: 'order', state: { word: 'open' }, amount_minor: minor, currency });
-  const one = cx4.f.crmBillFacts([ord(100000, 'inr'), ord(5000, 'inr')]).unbilled;
-  t('one currency still adds', one.minor === 105000 && one.n === 2, JSON.stringify(one));
-  const two = cx4.f.crmBillFacts([ord(100000, 'inr'), ord(5000, 'usd'), ord(700, 'usd')]).unbilled;
-  t('INR + USD orders give the count alone (minor null)', two.minor === null && two.n === 3, JSON.stringify(two));
+  vm.runInContext(liftFns('public/app/cap-crm-record.js', ['crmBillFacts']) + '\nthis.f = { crmBillFacts };', cx4);
+  const srv = { n: 3, minor: null, currency: null };
+  t('the API two-currency answer (minor null) is shown as said', cx4.f.crmBillFacts([], null, srv).unbilled === srv);
   // GF-07 M14 a null price is no price (static: Number(null) is 0 and 0 is finite)
   const chit2 = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-chit2.js'), 'utf8');
   t('cap-chit2 reads a line price with null as NaN, never Number(null)', !/\bp = Number\(l\.price\)/.test(chit2) && /\.price == null/.test(chit2));
