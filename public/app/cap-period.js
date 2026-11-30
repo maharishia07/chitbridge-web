@@ -948,7 +948,7 @@ function peReturnClaimBand(answer) {
 function peReturnNeedBand(r) {
   const need = r.needs_answer;
   if (!need || !(need.count > 0)) return '';
-  const words = txf(need.count === 1 ? '1 sale at 0% names no GST kind: {amount} is in no box of this return. {ask}' : '{n} sales at 0% name no GST kind: {amount} is in no box of this return. {ask}', { n: String(need.count), amount: peMoney(need.total_minor, need.currency || r.currency), ask: need.ask || '' });
+  const words = txf(need.count === 1 ? '1 sale at 0% names no tax kind: {amount} is in no box of this return. {ask}' : '{n} sales at 0% name no tax kind: {amount} is in no box of this return. {ask}', { n: String(need.count), amount: peMoney(need.total_minor, need.currency || r.currency), ask: need.ask || '' });
   return (
     '<div class="ev-warnbox" role="status" data-testid="pr-need-kind">' +
     esc(words) +

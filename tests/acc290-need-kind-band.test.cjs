@@ -1,5 +1,5 @@
 /**
- * tests/acc290-need-kind-band.test.cjs — ACC-290 (B), 29 Nov: the BAS shows the api's `needs_answer` (0% sales with no GST kind) as a warning row with the server's count and total, and a button to the catalogue.
+ * tests/acc290-need-kind-band.test.cjs — ACC-290 (B), 29 Nov: the BAS shows the api's `needs_answer` (0% sales with no tax kind) as a warning row with the server's count and total, and a button to the catalogue.
  * Hand case: 3 lines, A$5,600.00 (560000 minor) -> the row says 3 and A$5,600.00; nothing waiting (field absent, or count 0) -> no row. The figures are the server's: nothing is added up here.
  */
 'use strict';
@@ -11,9 +11,9 @@ const ctx = { esc: (x) => String(x), tx: (x) => x, txf: (x, v) => x.replace(/\{(
 vm.createContext(ctx); vm.runInContext(text.slice(at, i + 1), ctx);
 const band = vm.runInContext('peReturnNeedBand', ctx);
 const html = band({ currency: 'AUD', needs_answer: { count: 3, total_minor: 560000, currency: 'AUD', ask: 'Is it GST-free or input taxed?' } });
-assert.ok(html.includes('3 sales at 0% name no GST kind: A$5,600.00'), html);
+assert.ok(html.includes('3 sales at 0% name no tax kind: A$5,600.00'), html);
 assert.ok(html.includes('data-testid="pr-need-kind"') && html.includes('data-cbsid="BKS016-B14"') && html.includes('peReturnNeedSee()'));
-assert.ok(band({ needs_answer: { count: 1, total_minor: 100, ask: '' }, currency: 'AUD' }).includes('1 sale at 0% names no GST kind'));
+assert.ok(band({ needs_answer: { count: 1, total_minor: 100, ask: '' }, currency: 'AUD' }).includes('1 sale at 0% names no tax kind'));
 assert.strictEqual(band({ currency: 'AUD' }), '', 'nothing waiting: no row');
 assert.strictEqual(band({ needs_answer: { count: 0, total_minor: 0 } }), '');
 assert.ok(/peReturnNeedBand\(r\)/.test(text), 'the return page calls it');
