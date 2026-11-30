@@ -95,7 +95,7 @@
   }
   /** what this seat may do on this screen, from the server (CBMay): read once, kept for the session */
   function mayRead() {
-    return CBMay.load('access', function () { return api('booksMay', { query: { screen: 'access' } }); });
+    return CBMay.load('access', function () { return api('readMay', { query: { screen: 'access' } }); });
   }
   /** the list or the log of the owner, whichever view is on */
   function readList() {
