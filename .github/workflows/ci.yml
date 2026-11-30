@@ -545,6 +545,7 @@ jobs:
           node tests/fin-collect-sides.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
       - name: UI identity ratchet (every popup and control has its code and a register row; UX-199)
+        if: ${{ !cancelled() }} # webkeeper 30 Nov: a ratchet step still runs after an earlier red one, so a red job shows ALL its reds at once
         run: node e2e/ui-identity-ratchet.cjs
       - name: Every capability's CMDB record link resolves (shape-only without the API repo beside it)
         run: node e2e/cmdb-records.cjs
@@ -559,6 +560,7 @@ jobs:
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
+        if: ${{ !cancelled() }}
         run: node e2e/docs-guard.cjs
       - name: The seam index and its drift check do what they say (tools/seams.cjs, DOC-68)
         run: node e2e/seams-guard.cjs
@@ -575,8 +577,10 @@ jobs:
       - name: The file-size ratchet bites on its fixtures (e2e/filesize-ratchet.cjs)
         run: node e2e/filesize-ratchet.cjs
       - name: No file grew past its baseline; a new file is at most 500 lines (tools/readability/filesize.cjs)
+        if: ${{ !cancelled() }}
         run: node tools/readability/filesize.cjs
       - name: Only the code this change touched is judged (readability --changed --ratchet; the checklist numbers are printed)
+        if: ${{ !cancelled() }}
         env:
           HEAD_REF: ${{ github.head_ref || github.ref_name }}
         # ONE-TIME WAIVER (Athi, 19 Oct 2026): the iteration-1 mechanical pass reformats the whole repo, so every legacy function "got worse" and 757 headers

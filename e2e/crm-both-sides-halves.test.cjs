@@ -10,7 +10,7 @@ const { liftFns } = require('./lib/lift-fn.cjs');
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what); if (!cond) failed++; };
 const cx = vm.createContext({ tx: (s) => s, esc: (s) => String(s), bkMoney: (minor) => 'M' + minor, CRM: { currency: 'AUD' } });
-vm.runInContext(liftFns('public/app/cap-crm.js', ['crmHalvesLine']), cx);
+vm.runInContext(liftFns('public/app/cap-crm-record-log.js', ['crmHalvesLine']), cx);
 const party = (dues, balance) => ({ party_id: 'p1', balance_minor: balance, dues });
 const both = party({ side: 'both', balance_minor: 38165, sides: { customer: { balance_minor: 100000 }, supplier: { balance_minor: -61835 } } }, 38165);
 const line = cx.crmHalvesLine(both);
