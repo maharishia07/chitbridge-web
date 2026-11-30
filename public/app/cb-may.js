@@ -34,6 +34,7 @@ const cbMayFresh = (entry) => !!entry && Date.now() - entry.at < CB_MAY_MAX_AGE_
 /** read the screen's answer once; `fetcher(screen)` is the page's own api call, so its auth, acting header and error capture apply. Never rejects: an unreadable answer is kept as "could not check". */
 function cbMayLoad(screen, fetcher) {
   const key = cbMaySlot(screen);
+  cbMaySweep(); /* a seat or acting books that are gone leave no answer behind */
   if (cbMayFresh(cbMayKept[key])) return Promise.resolve(cbMayKept[key].may);
   return Promise.resolve()
     .then(() => fetcher(screen))
@@ -88,6 +89,19 @@ function cbMayGate(screen, actionKey, own) {
     return answer.why === CB_MAY_WAITING || answer.why === CB_MAY_FAILED ? answer.why : own;
   });
 }
+/** forget every answer that does not belong to the seat asking now (another sign-in, another client's books, another role in them) */
+function cbMaySweep() {
+  const prefix = cbMaySeatKey() + '|';
+  [cbMayKept, cbMayFailed].forEach((table) => Object.keys(table).filter((name) => name.indexOf(prefix) !== 0).forEach((name) => delete table[name]));
+}
+/** a call of these screens was answered 403: the server and the map disagree, so every answer of this seat is forgotten and the next paint asks again (a refused control can not stay live for 5 minutes) */
+function cbMayRefused(error) {
+  if (error && error.status !== 403) return;
+  const prefix = cbMaySeatKey() + '|';
+  [cbMayKept, cbMayFailed].forEach((table) => Object.keys(table).filter((name) => name.indexOf(prefix) === 0).forEach((name) => delete table[name]));
+}
+/** how many answers are kept (tests) */
+const cbMayCount = () => Object.keys(cbMayKept).length;
 /** a refused write was answered 403: forget the screen's answer so the next paint asks again */
 function cbMayDrop(screen) {
   delete cbMayKept[cbMaySlot(screen)];
@@ -99,6 +113,6 @@ function cbMayReset() {
   Object.keys(cbMayFailed).forEach((name) => delete cbMayFailed[name]);
 }
 
-const CBMay = { load: cbMayLoad, read: cbMayRead, gate: cbMayGate, of: cbMayOf, button: cbMayButton, drop: cbMayDrop, reset: cbMayReset, WAITING: CB_MAY_WAITING, FAILED: CB_MAY_FAILED };
+const CBMay = { load: cbMayLoad, read: cbMayRead, gate: cbMayGate, of: cbMayOf, button: cbMayButton, drop: cbMayDrop, refused: cbMayRefused, count: cbMayCount, reset: cbMayReset, WAITING: CB_MAY_WAITING, FAILED: CB_MAY_FAILED };
 if (typeof EP !== 'undefined' && !EP.booksMay) EP.booksMay = { m: 'GET', p: '/api/books/may' }; /* the page's route table (core.js): one entry, read by api('booksMay') */
 if (typeof module !== 'undefined' && module.exports) module.exports = CBMay;

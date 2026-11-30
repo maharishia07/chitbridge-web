@@ -71,6 +71,29 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
     check(bad.length === 0, 'the owner and accountant seats above equal the api SEAT-MATRIX cells for every books key' + (bad.length ? ' (differ: ' + bad.join(', ') + ')' : ''));
   } else console.log('  skip SEAT-MATRIX comparison: no api checkout beside this one');
 
+  /* 2b. a refused write drops the answer (it can not stay live for 5 minutes), and a change of seat or acting books never serves the old seat's answer */
+  CBMay.reset();
+  await CBMay.load('assets', () => Promise.resolve({ may: owner }));
+  check(CBMay.of('POST /assets').ok === true, 'owner map loaded: POST /assets is live');
+  CBMay.refused({ status: 403 });
+  check(CBMay.of('POST /assets').ok === false && CBMay.button('POST /assets', button).includes(' disabled '), 'a 403 from a write drops the answer: the control is greyed again until the map is re-read');
+  CBMay.reset();
+  await CBMay.load('assets', () => Promise.resolve({ may: owner }));
+  CBMay.refused({ status: 500 });
+  check(CBMay.of('POST /assets').ok === true, 'only a 403 drops it (a 500 is not a refusal)');
+  let acting = { store: { id: 'client-a' }, role: 'adviser' };
+  globalThis.CBBooksActing = { current: () => acting };
+  CBMay.reset();
+  await CBMay.load('assets', () => Promise.resolve({ may: owner }));
+  check(CBMay.of('POST /assets').ok === true, 'acting for client A: the answer read for A is served');
+  acting = { store: { id: 'client-b' }, role: 'adviser' };
+  check(CBMay.of('POST /assets').ok === false, "acting for client B: A's answer is never served for B");
+  await CBMay.load('assets', () => Promise.resolve({ may: S4 }));
+  check(CBMay.count() === 1, 'reading for B sweeps the answers of the seat that is gone (' + CBMay.count() + ' kept)');
+  acting = { store: { id: 'client-b' }, role: 'auditor' };
+  check(CBMay.of('POST /assets').ok === false, 'the same client under another role (adviser to auditor) is a different seat');
+  delete globalThis.CBBooksActing;
+
   /* 3. every action button of the four screens goes through CBMay */
   const period = read('app/cap-period.js'), accruals = read('app/cap-period-accruals.js'), member = read('app/books-grant-member.js');
   const calls = (src) => {
@@ -98,6 +121,8 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
   check(rawWrites.length > 0 && rawWrites.every((x) => x.l.includes('CBMay.button(')), 'cap-period.js: a raw write button (Run depreciation) is wrapped in CBMay.button (' + rawWrites.length + ' found)');
   check(/CBMay\.button\('POST \/api\/books-grants'[\s\S]{0,200}bg_give/.test(member) && /CBMay\.button\('POST \/api\/books-grants'[\s\S]{0,200}bg_invite/.test(member), 'books-grant-member.js: Give access and Invite a firm go through CBMay (a firm or staff seat never sees them)');
   check(!/Nobody can see your books yet/.test(member.slice(member.indexOf('function readView'), member.indexOf('function mayRead'))), 'the read of a seat that may not give access paints no "Nobody can see your books yet" (C-12)');
+  check(/function peWhy\(e, fallback\) \{\s*if \(e && e\.status === 403\) CBMay\.refused\(e\)/.test(period), 'peWhy (the one sentence for a failed read or write on these screens) tells CBMay about a 403');
+  check(/function phrased\(failure\) \{[^}]*CBMay\.refused\(/.test(read('app/books-grant-api.js')), "the grants screens' phrased() tells CBMay about a 403");
   check(/CBMay\.gate\('assets', 'GET \/assets'/.test(period) && /CBMay\.gate\('accruals', 'GET \/recurring'/.test(accruals), 'the asset register and the accruals read their gate from CBMay, not from a role test (an adviser who may read is no longer blocked: A1, A5, B1)');
   check(!/async function peAssetsView\(body\) \{\s*if \(!peOwner\(\)\)/.test(period) && !/async function peAccrualsView\(body\) \{\s*if \(!peOwner\(\)\)/.test(accruals), 'peAssetsView and peAccrualsView no longer open with peOwner()');
   ['accounts.html', 'network.html'].forEach((f) => { const s = read(f); check(s.indexOf('/app/cb-may.js') > 0 && s.indexOf('/app/cb-may.js') < s.indexOf('/app/books-grant-member.js'), f + ' loads cb-may.js before the grants screen'); });

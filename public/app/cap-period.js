@@ -81,7 +81,7 @@ function peFix(msg, code) {
   return null;
 }
 function peWhy(e, fallback) {
-  if (e && e.status === 503) return { text: tx('Starts after an update'), calm: true, fix: null };
+  if (e && e.status === 403) CBMay.refused(e); /* the map and the server disagree: ask again */ if (e && e.status === 503) return { text: tx('Starts after an update'), calm: true, fix: null };
   const text = bkWhy(e, fallback || tx('Could not be saved'));
   return { text, calm: false, fix: peFix(text, e && e.data && e.data.code) }; /* the answer's own body rides on e.data (core.js _fail) */
 }
