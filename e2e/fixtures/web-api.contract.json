@@ -798,6 +798,8 @@
     "in_transit_minor": 0,
     "headline_includes": [],
     "headline_minor": 0,
+    "overdraft_minor": 0,
+    "overdraft_words": null,
     "opening": [],
     "in_minor": 0,
     "out_minor": 3059000,
@@ -2018,6 +2020,8 @@
      "in_transit_minor": 0,
      "headline_includes": [],
      "headline_minor": 0,
+     "overdraft_minor": 0,
+     "overdraft_words": null,
      "closing_minor": -3559000,
      "series": [
       {

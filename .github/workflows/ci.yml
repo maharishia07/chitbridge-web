@@ -345,6 +345,7 @@ jobs:
           node e2e/ctry-70-india-compared-with.test.cjs
           node e2e/jet-day-book-risk.test.cjs
           node e2e/mis-charts.test.cjs
+          node e2e/cash-overdraft.test.cjs
           node e2e/chart-draw.test.cjs
           node e2e/chart-sample.test.cjs
           node e2e/practice-rep66-pictures.cjs
