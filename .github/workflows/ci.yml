@@ -472,6 +472,7 @@ jobs:
           node e2e/ui-component-keys.cjs
           node e2e/embed-operations-strings.test.cjs
           node e2e/tx-key.test.cjs
+          node e2e/unwrap-siblings.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
           node e2e/p2-small-2.test.cjs

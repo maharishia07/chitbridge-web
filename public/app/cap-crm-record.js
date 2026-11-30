@@ -66,26 +66,19 @@ function crmNoDate(text) {
     .replace(/[\s\u00b7,\-\u2013\u2014]+$/, '');
   return u || text;
 }
-/** one chit that is an order not cancelled: counted into the unbilled total (never two currencies into one sum) */
-function crmCountUnbilled(un, e) {
-  un.n++;
-  if (e.amount_hidden) un.hidden++; // RAIL-146h: a figure the server hid is left out of the total (an unpriced order, null without the flag, still adds 0)
-  else if (un.minor != null) un.minor += Number(e.amount_minor || 0);
-  if (e.currency && un.currency && e.currency !== un.currency) un.minor = null; /* two currencies are never one sum: the count alone is said (GF-08 M3) */
-  un.currency = un.currency || e.currency;
-}
 /** bills only, and the orders that have not been billed yet - from the entries the page already holds (C18/C22). The bill COUNT and the last bill date come from the server when the record sends them (`bills` = { n, last_at } on GET /api/crm/parties/:id, the whole history, LV-17): a page of the timeline is only the newest 100 entries and would undercount a busy party. Without it (an older api), the entries decide as before. */
-function crmBillFacts(entries, serverBills) {
+function crmBillFacts(entries, serverBills, serverUnbilled) {
   var chitBills = 0,
     ledBills = 0,
     lastBill = '',
-    un = { n: 0, minor: 0, currency: null, hidden: 0 };
+    /* RC13: the unbilled figure is the API's ONE answer (work-rows.unbilledByParty, as `unbilled` on the record); never re-added from the timeline page. Absent (a truncated shop) = no figure, never a made-up one */
+    un = serverUnbilled && typeof serverUnbilled === 'object' ? serverUnbilled : { n: 0, minor: 0, currency: null };
   (entries || []).forEach(function (e) {
     if (e.kind === 'bill') {
       if (e.src === 'ledger') ledBills++;
       else chitBills++;
       if (!lastBill || String(e.doc_date || e.at).slice(0, 10) > String(lastBill).slice(0, 10)) lastBill = e.doc_date || e.at; /* the bill's own date, not the day it was recorded (CIR-R8-15) */
-    } else if (e.src === 'chit' && e.kind === 'chit' && /order/i.test(e.purpose || '') && !/cancel|reject|declin/i.test((e.state && e.state.word) || '')) crmCountUnbilled(un, e);
+    }
   });
   if (serverBills && serverBills.n != null) return { bills: Number(serverBills.n) || 0, lastBill: serverBills.last_at || '', unbilled: un };
   return { bills: Math.max(chitBills, ledBills), lastBill: lastBill, unbilled: un };
@@ -933,7 +926,7 @@ function crmKV(l, v) {
   return v == null || v === '' ? '' : '<div class="kv"><b>' + esc(tx(l)) + '</b><span>' + v + '</span></div>';
 }
 function crmRecordPaint(p, rec) {
-  var R = Object.assign({}, p, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills) });
+  var R = Object.assign({}, p, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) });
   R.unbilled = R.billFacts.unbilled;
   var node = document.getElementById('screen'),
     c = rec.contacts || {},
@@ -1246,7 +1239,7 @@ function crmLedgerRepaint(pid) {
       crmRailChip(R) +
       (crmIsLead(R) && !Number(p.balance_minor || 0)
         ? ''
-        : crmDueChip(Object.assign({}, R, { balance_minor: p.balance_minor, billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills) }))) +
+        : crmDueChip(Object.assign({}, R, { balance_minor: p.balance_minor, billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) }))) +
       crmSegChip(R) +
       crmStageChip(R.lead);
   var fact = document.querySelector('[data-testid="crm-sec-fact-ledger"]');
