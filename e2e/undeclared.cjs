@@ -64,6 +64,19 @@ const SHARED = (function () {
   } catch (_) { return new Set(); }
 })();
 
+/**
+ * A PAGE'S SPLIT-OUT PART SHARES THE PAGE'S SCOPE (30 Nov 2026, the accounts.html split: public/app/accounts-*.js are loaded by accounts.html right after its own scripts, so ACC and the
+ * other SHOUTING names the page declares are declared for them, exactly as app.html's are for cap-*.js). Same reading as SHARED, from the page the part belongs to.
+ */
+const PAGE_SHARED = (function () {
+  const out = new Set();
+  try {
+    const src = fs.readFileSync(path.join(PUB, 'accounts.html'), 'utf8');
+    (src.match(/(?:var|let|const|function)\s+([A-Z][A-Z0-9_]{1,})/g) || []).forEach(function (d) { out.add(d.trim().split(/\s+/).pop()); });
+  } catch (_) { /* no page, nothing shared */ }
+  return out;
+})();
+
 /* QA-71 · measured 19 Oct 2026 on main (76); 22 Nov 2026 the shared-names regex was repaired (it matched nothing), so app.html's own SHOUTING names count as declared: 30. May only go down. */
 const BASELINE = Number(process.env.CB_UNDECLARED_BASELINE || 30);
 let bad = [];
@@ -185,6 +198,7 @@ files.forEach((f) => {
     const declRe = new RegExp('\\b' + name + '\\s*[:=]\\s*(?:function|\\{|\\[)');
     if (parts.some((p) => p.DECLARED.has(name) || declRe.test(p.code))) return;   /* declared in a part of the same unit */
     if (SHARED.has(name)) return;   /* declared in app.html, shared into every capability */
+    if (path.basename(path.dirname(f)) === 'app' && /^accounts-.*.js$/.test(path.basename(f)) && PAGE_SHARED.has(name)) return;   /* declared in accounts.html, shared into its split-out parts */
     /* declared here in any of the shapes this codebase uses? */
     /**
      * ⚠️⚠️ A COMMA LIST IS A DECLARATION, AND THIS DID NOT KNOW THAT. It required the keyword immediately

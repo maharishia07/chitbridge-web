@@ -1132,7 +1132,7 @@
   /** FW-29: the supplier an expense is owed to, named from the party record (read once; a miss leaves "Supplier", never a guess) */
   function supplierName(sheet) {
     var id = sheet && sheet.expense && sheet.expense.supplier ? String(sheet.expense.supplier) : '';
-    if (!id || CS.supplier[id] || CS.sample) return;
+    if (!id || CS.supplier[id] || CS.sample || sheet.readOnly) return; /* SEC-117: a read_only document makes no second read */
     CS.supplier[id] = '';
     Promise.resolve()
       .then(function () {
