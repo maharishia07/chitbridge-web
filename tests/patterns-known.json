@@ -655,5 +655,15 @@
    "where": "OUTSIDE (CRM leads import, cb-crm)",
    "why": "the standard failed-read line, said by the Bank words file and by the CRM lead import; the two never show together and no figure or status hangs on it"
   }
+ ],
+ "rules": [
+  {
+   "id": "P-P",
+   "rule": "a call to a function nothing defines: enforced by e2e/script-tag-globals.cjs (typeof-guarded calls of undefined names, list e2e/script-tag-globals.pp-known.json); a fix loads the real caller, never a mock of the call"
+  },
+  {
+   "id": "P-Q",
+   "rule": "a fix test runs on a hand-made shape, never on the live reply: not a code scan; the standard is toolset/briefs/_STD-FIX-CADENCE.md step 4 (a fix test loads the real file on a stored live reply and never mocks the call under test); the reviewer checks it"
+  }
  ]
 }
