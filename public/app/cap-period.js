@@ -81,7 +81,7 @@ function peFix(msg, code) {
   return null;
 }
 function peWhy(e, fallback) {
-  if (e && e.status === 503) return { text: tx('Starts after an update'), calm: true, fix: null };
+  if (e && e.status === 403) CBMay.refused(e); /* the map and the server disagree: ask again */ if (e && e.status === 503) return { text: tx('Starts after an update'), calm: true, fix: null };
   const text = bkWhy(e, fallback || tx('Could not be saved'));
   return { text, calm: false, fix: peFix(text, e && e.data && e.data.code) }; /* the answer's own body rides on e.data (core.js _fail) */
 }
@@ -136,8 +136,8 @@ const peSel = (id, opts, cur, extra) =>
   '</select>';
 /** the ways to pay the books take (cash, bank, card) plus UPI only where the shop's pack carries it (payHasUpi: the country pack, never a hard-coded list; F-33) */
 const peModeList = () => [['cash', 'Cash'], ['bank', 'Bank']].concat(payHasUpi() ? [['upi', 'UPI']] : [], [['card', 'Card']]);
-const peBtn = (tid, label, fn, cls) =>
-  '<button data-cbsid="BKS016-B02" type="button" class="' + (cls || 'supact-pri') + '" data-testid="' + tid + '" onclick="' + fn + '">' + esc(tx(label)) + '</button>';
+const peBtn = (tid, label, fn, cls, mayKey) => /* mayKey: the server's action ('POST /assets'), live / greyed with its sentence / not drawn by CBMay; '-' = calls nothing */
+  CBMay.button(mayKey, '<button data-cbsid="BKS016-B02" type="button" class="' + (cls || 'supact-pri') + '" data-testid="' + tid + '" onclick="' + fn + '">' + esc(tx(label)) + '</button>');
 /** a minor amount as the text of an amount field (the field is parsed back with bkToMinor — the same digits) */
 function peText(minor) {
   return bkMinorText(minor);
@@ -174,14 +174,14 @@ const PE_ENTITY = {
   sole_establishment: 'sole establishment'
 };
 async function peAssetsView(body) {
-  if (!peOwner()) {
-    body.innerHTML = peNoOwner('Only the owner sees the asset register');
+  const refused = await CBMay.gate('assets', 'GET /assets', tx('Only the owner sees the asset register')); if (refused) {
+    body.innerHTML = peNoOwner(refused);
     return;
   }
   body.innerHTML =
     '<div class="supacts pe-bar">' +
-    peBtn('pa-add-open', '＋ Add an asset', 'peAssetForm()') +
-    peBtn('pa-dep-open', 'Run depreciation', 'peDepForm()', '') +
+    peBtn('pa-add-open', '＋ Add an asset', 'peAssetForm()', undefined, 'POST /assets') +
+    peBtn('pa-dep-open', 'Run depreciation', 'peDepForm()', '', 'POST /depreciation/run') +
     '</div>' +
     '<div id="pa_form" class="pe-slot"></div><div id="pa_out" class="pe-slot"></div><div id="bkl_assets" data-testid="assets-list"></div>';
   await peAssetsList();
@@ -253,7 +253,7 @@ async function peAssetsList() {
       { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => a.accumulated_minor - b.accumulated_minor },
       { key: 'class', label: tx('Kind'), cmp: (a, b) => String(a.asset_class).localeCompare(String(b.asset_class)) }
     ],
-    actions: [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on, run: (a) => peSellForm(a.asset_id) }],
+    actions: [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) }],
     empty: { title: tx('No assets yet') }
   });
 }
@@ -286,8 +286,8 @@ function peAssetForm() {
     peField('pa_theirs', 'Supplier tax number (when there is tax)', peInput('pa_theirs', '')) +
     peField('pa_mine', 'Your tax number (when there is tax)', peInput('pa_mine', '')) +
     '</div><div class="supacts">' +
-    peBtn('pa-save', 'Add asset', 'peAssetSave(this)') +
-    peBtn('pa-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '') +
+    peBtn('pa-save', 'Add asset', 'peAssetSave(this)', undefined, 'POST /assets') +
+    peBtn('pa-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
     '</div><div id="pa_fout" class="pe-slot"></div></div>';
 }
 async function peAssetSave(btn) {
@@ -334,8 +334,8 @@ function peSellForm(id) {
     peField('pd_get', 'What it fetched (empty if scrapped)', peAmt('pd_get', '', tx('Leave empty if scrapped'))) +
     peField('pd_into', 'Money came into', peSel('pd_into', peModeList(), 'bank')) +
     '</div><div class="supacts">' +
-    peBtn('pd-save', 'Save', "peSellSave(this,'" + escJs(id) + "')") +
-    peBtn('pd-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '') +
+    peBtn('pd-save', 'Save', "peSellSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/dispose') +
+    peBtn('pd-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
     '</div><div id="pd_out" class="pe-slot"></div></div>';
   peEl('pa_form').scrollIntoView && peEl('pa_form').scrollIntoView({ block: 'nearest' });
 }
@@ -381,9 +381,9 @@ async function peDepForm() {
     ) +
     peField('pdp_through', 'Up to (empty = the year end)', peInput('pdp_through', '', '', 'date')) +
     '</div><div class="supacts">' +
-    peBtn('pdp-preview', 'See it first', 'peDepPreview()', '') +
-    '<button data-cbsid="BKS016-B03" type="button" class="supact-pri" id="pdp_run" data-testid="pdp-run" onclick="peDepRun(this)"></button>' +
-    peBtn('pdp-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '') +
+    peBtn('pdp-preview', 'See it first', 'peDepPreview()', '', 'GET /depreciation/schedule') +
+    CBMay.button('POST /depreciation/run', '<button data-cbsid="BKS016-B03" type="button" class="supact-pri" id="pdp_run" data-testid="pdp-run" onclick="peDepRun(this)"></button>', false) +
+    peBtn('pdp-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
     '</div><div id="pdp_out" class="pe-slot"></div></div>';
   peDepLabel();
 }
@@ -454,7 +454,6 @@ async function peDepRun(btn) {
   });
 }
 
-
 /* ═══ 4 · GST CLOSE & PAY ═══════════════════════════════════════════════════════════════════════════════════════════════
    POST /gst/close { fy, period } → { utilised: [{ from, against, amount_minor }], payable_minor{cgst_minor…}, rcm_minor?, cash_minor?, carried_minor, pay_total_minor, entry_no }
    POST /gst/pay { fy, period, amounts, rcm, bank, challan_no } — a slip of the finger is caught by the server against what is owed. */
@@ -463,11 +462,11 @@ async function peGstView(body) {
      a reader who is not the owner sees the return and the sentence, never the Close card or the close form. */
   /* BAS1: the shop's OWN return first — an AU shop sees its BAS, an AE shop its VAT return (the pack's words). India (422 RETURN_FROM_RAIL), or a server
      without the route yet, keeps the GST close & pay below as the whole page. */
-  let ret = null;
+  await CBMay.read('bas'); let ret = null;
   try {
     const recalled = peRetRecall();
     PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }); /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
-    if (!PE_RET.q.period) PE_RET.q.on = await peBusyDay(); /* open on the quarter that has entries, as the Day book does */
+    /* P2-4: no day is sent - the server's ONE default opens on the earliest period that needs action (overdue or unlodged), never on the part quarter in progress */
     ret = await peReturnLoad();
     if (ret && ret.needs === 'stagger' && (recalled.stagger || recalled.emirate)) ret = await peSetupKeep(ret, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
   } catch (e) {
@@ -480,7 +479,7 @@ async function peGstView(body) {
     peReturnPaint(ret);
     return;
   }
-  if (!peOwner()) {
+  if (!CBMay.of('POST /gst/close').show) {
     body.innerHTML = (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') + peNoOwner(peOwnerOnlyCloses());
     return;
   }
@@ -521,7 +520,7 @@ async function peGstView(body) {
       )
     ) +
     '</div><div class="supacts">' +
-    peBtn('pg-close', 'Close the month', 'peGstClose(this)') +
+    peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
     '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
 }
 /** the heads this close answered — the pack's (the server's `heads`); an older server answered India alone, so its four heads stand in */
@@ -680,7 +679,7 @@ function peGstPayForm(r) {
     heads.map((item) => peField('pgp_' + item, item.toUpperCase(), peAmt('pgp_' + item, peText(toPay[item + '_minor'])))).join('') +
     list.map((item) => peField('pgr_' + item, item.toUpperCase() + ' · ' + tx('reverse charge'), peAmt('pgr_' + item, peText(rcmStill[item])))).join('') +
     '</div><div class="supacts">' +
-    peBtn('pg-pay', 'Pay', 'peGstPay(this)') +
+    peBtn('pg-pay', 'Pay', 'peGstPay(this)', undefined, 'POST /gst/pay') +
     '</div><div id="pgp_out" class="pe-slot"></div></div>'
   );
 }
@@ -749,20 +748,6 @@ function peRetRecall() {
   }
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
-/** the last day of the latest month WITH entries (the Day book's rule: GET /periods rows carry start_date, end_date, entries); '' when none, so the server's own default stands */
-async function peBusyDay() {
-  try {
-    const busy = ((await api('booksPeriods')) || {}).periods || [];
-    const last = busy
-      .filter((item) => Number(item.entries) > 0 && Number(item.period) >= 1 && item.end_date)
-      .map((item) => String(item.end_date).slice(0, 10))
-      .sort()
-      .pop();
-    return last ? [last, new Date().toISOString().slice(0, 10)].sort()[0] : ''; /* ACC-411: a month that has begun is asked at today (the server ignores a day still to come) */
-  } catch (failure) {
-    return bkQuiet('busy-day', failure, '');
-  }
-}
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
@@ -798,11 +783,13 @@ function peReturnWord(r) {
   const node = document.getElementById('title');
   if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = word;
 }
+/** the picks that change the list of periods itself (monthly or quarterly, the tax-year stagger); every other pick keeps the period the person chose */
+const PE_RET_PERIOD_RESETS = ['frequency', 'stagger'];
 /** a pick changed (period · frequency · labels · stagger · Emirate): ask again, repaint; the server's refusal is one sentence in the slot */
 async function peReturnPick(k, v) {
   if ((k === 'stagger' || k === 'emirate' ? await peSetupKeep(PE_RET.r, k === 'stagger' ? v : '', k === 'emirate' ? v : '') : null) === null) PE_RET.q[k] = v; /* a pick for the shop's setup is kept there (peSetupKeep); only a refused save stays this view's own pick */
   if (k !== 'period') {
-    delete PE_RET.q.period;
+    if (PE_RET_PERIOD_RESETS.indexOf(k) >= 0) delete PE_RET.q.period; /* NOPR9 R5#8: only a pick that changes WHICH periods exist drops the chosen one; the Labels (Simpler / Full) and the Emirate keep it */
     peRetRemember();
   }
   const host = peEl('pr_host');
@@ -914,7 +901,7 @@ function peReturnPaint(r) {
   }
   h +=
     '<div class="supacts">' +
-    peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)') +
+    peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)', undefined, '-') +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
     esc(r.net_minor < 0 ? tx('Refund due') : tx('To pay')) +
@@ -924,8 +911,9 @@ function peReturnPaint(r) {
     peReturnRisk(r) +
     '</div>' +
     peReturnClaimBand(r) +
+    peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
-    esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) +
+    esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
     '</div>' +
     '</div><div id="pr_list" data-testid="pr-list"></div>';
   if ((r.notes || []).length)
@@ -941,7 +929,7 @@ function peReturnPaint(r) {
 }
 /** W15-91: the credit claimed with no tax invoice — the server carried it (the Day book's own flag over this period); the words are CBEvidence's, "See them" opens the Day book on the same days, Evidence = No tax invoice. The return's figures and the lodging are not touched. */
 function peReturnClaim(r) {
-  return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency)) : null; /* AC-F-04: the box is named "Box 13", the figure is the server's (never above the box) */
+  return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
@@ -967,7 +955,7 @@ function peReturnSeeClaim() {
   const P = PE_RET.r && PE_RET.r.period;
   if (!P || typeof BK === 'undefined') return;
   BK.dbp = bkDbPeriod('custom', { from: P.start, to: P.end });
-  BK.dvPreset = { filt: { evidence: 'flag' } };
+  BK.dvPreset = { filt: { evidence: 'flag' } }; BK.dvClaim = PE_RET.r.unsupported_input || null; BK.dvForm = PE_RET.r.short || PE_RET.r.form || ''; /* R8: the returns netted come with it */
   if (typeof show === 'function') show('daybook');
 }
 /** the same warning, short, beside the box that counts the input tax (1B) */
@@ -980,6 +968,7 @@ function peReturnClaimMark(r, b) {
 const PE_RET_STATE = { set_off: 'closed', months_locked: 'closed', year_closed: 'closed with the year', declared_lodged: 'lodged, as you said' };
 /** YE-F-06: the ONE stage word of a return — the server's `stage` (declared_lodged · overdue · closed · prepared), else derived from the period's state for an older api: the note under the total and the copied figures say the same thing */
 function peReturnStage(r) {
+  if (r.stage && r.stage.code === 'part') return { word: txf('So far, to {day}', { day: bkDate(r.stage.to) }), lodge: false }; /* P2-4: figures up to today, not a return to lodge */
   if (r.stage && r.stage.words) return { word: tx(r.stage.words), lodge: r.stage.code !== 'declared_lodged' }; /* the server's one stage word (api: GET /returns stage) */
   const cur = (r.periods || []).find((item) => r.period && item.period === r.period.period);
   if (cur && cur.state === 'declared_lodged') {
@@ -1002,7 +991,7 @@ const peRetReadOnly = (r) => {
 /** ACC-229: the foot of the return — the owner gets the Close card; a reader who is not the owner (the shop's auditor) gets the sentence and no button */
 function peReturnCloseSection(r) {
   if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
-  return peOwner() ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses());
+  return CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** W2-BOOKS: close and pay THIS period from the return (the same close & pay India has, per return period) — the server decides: a period still running (`ended` false) is greyed with the day it ends */
 function peReturnCloseCard(r) {
@@ -1023,7 +1012,7 @@ function peReturnCloseCard(r) {
         '">' +
         esc(txf('Close {period}', { period: period.label })) +
         '</button>'
-      : peBtn('pr-close', txf('Close {period}', { period: period.label }), 'peGstCloseReturn(this)')) +
+      : peBtn('pr-close', txf('Close {period}', { period: period.label }), 'peGstCloseReturn(this)', undefined, 'POST /gst/close')) +
     '</div>' +
     (greyWhy ? '<div class="pe-note" data-testid="pr-close-why">' + esc(greyWhy) + '</div>' : '') +
     '<div id="pr_close_out" class="pe-slot"></div></div><div id="pr_close_res"></div>'
@@ -1097,7 +1086,7 @@ function peReturnList(r) {
     next: (b) => peReturnLedgers(r, b, two) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
 }
-/** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" when the server cut the list; each ledger opens its entries for the period */
+/** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */
 function peReturnLedgers(answer, b, taxColumns) {
   const c = answer.currency,
     grey = 'color:var(--grey);font-size:var(--fs-1)',
@@ -1116,7 +1105,7 @@ function peReturnLedgers(answer, b, taxColumns) {
     )
   );
   const more = b.accounts_more_n
-    ? '<div style="' + grey + ';padding:4px 0" data-testid="pr-more-' + esc(b.code) + '"><button data-cbsid="BKS016-B11" type="button" style="background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--link,#1a5f8a);cursor:pointer;text-align:left" onclick="peReturnOpen(null)">' + esc(txf('and {n} more', { n: b.accounts_more_n })) + ' ▸</button></div>'
+    ? '<div style="' + grey + ';padding:4px 0" data-testid="pr-more-' + esc(b.code) + '"><button data-cbsid="BKS016-B11" type="button" style="background:none;border:0;padding:0;min-height:0;font:inherit;color:var(--link,#1a5f8a);cursor:pointer;text-align:left" onclick="peReturnOpen(null)">' + esc(txf('and {n} more', { n: b.accounts_more_n })) + ' ▸</button>' + peMoreSum(b, c, taxColumns) + '</div>'
     : '';
   return '<div data-testid="pr-ledgers-' + esc(b.code) + '">' + head + lines.join('') + more + '</div>';
 }

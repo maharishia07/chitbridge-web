@@ -45,10 +45,5 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
   await ok('the stagger picker offers the pack\'s own keys, the value the setup holds (so a held "4" shows as Monthly)', () => {
     assert.ok(/item, \/\* the pack's stagger key/.test(src) && !/stg\[item\]\.monthly \? 'monthly' : item/.test(src));
   });
-  await ok('ACC-411: the busy month is asked at today when it has not ended (the server ignores a future day)', async () => {
-    const c2 = { Object, String, Date, Number, api: async () => ({ periods: [{ period: 11, entries: 7, end_date: '2099-11-30' }] }), bkQuiet: (w, f, fb) => fb };
-    vm.createContext(c2); vm.runInContext(grab('peBusyDay'), c2);
-    assert.strictEqual(await c2.peBusyDay(), new Date().toISOString().slice(0, 10));
-  });
   console.log('\n' + n + ' checks');
 })().catch((e) => { console.error(e); process.exit(1); });

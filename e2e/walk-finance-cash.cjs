@@ -57,7 +57,7 @@ function answer(days, nodate) {
   const gstDue = days === 30 ? dayN(20) : dayN(45);
   const gst = nodate ? { payable_minor: 800000, form: 'VAT201', short: 'VAT return', due_date: null, counted: false, estimated: false, why: 'Due date unknown until the return period is picked under Returns.' }
     : { payable_minor: 800000, form: 'GSTR-3B', short: 'GST', due_date: gstDue, counted: days === 30, estimated: false, why: null };
-  return { asOf: dayN(0), days, from: dayN(0), to: dayN(days - 1), currency: 'INR', opening_minor: 5000000, drawer_minor: 1000000, bank_minor: 4000000, opening: [{ role: 'cash', code: '1400', name: 'Cash', balance_minor: 1000000 }, { role: 'bank', code: '1500', name: 'Bank', balance_minor: 4000000 }],
+  return { asOf: dayN(0), days, from: dayN(0), to: dayN(days - 1), currency: 'INR', opening_minor: 5000000, drawer_minor: 1000000, bank_minor: 4000000, in_transit: [{ role: 'card', code: '1520', name: 'Card settlements', balance_minor: 92400 }], in_transit_minor: 92400, headline_includes: [], headline_minor: 5000000, opening: [{ role: 'cash', code: '1400', name: 'Cash', balance_minor: 1000000 }, { role: 'bank', code: '1500', name: 'Bank', balance_minor: 4000000 }],
     in_minor: inT, out_minor: outT, closing_minor: bal, lowest: low, shortfall: short, words: short.words,
     uncounted: { overdue_in_minor: 1200000, overdue_parties: 1, disputed_in_minor: 0, disputed_out_minor: 0, words: '₹12,000 overdue from 1 party is not counted until it is promised or paid.' },
     gst, series: rows };
@@ -95,8 +95,9 @@ W.run('finance-cash', async (w) => {
 
   await open();
   await w.step('C1', 'Finance -> Cash -> the shortfall sentence is on top, word for word the server\'s; the Cash nav is the current one', async () => {
-    const words = await txt('[data-testid="fc-words"]'), cur = await page.locator('[data-testid="fin-nav-cash"][aria-current="page"]').count();
-    return { ok: words === 'On ' + DMY(D3) + ' you will be ₹15,000 short — Sri Traders’ ₹90,000 is due that day.' && cur === 1, saw: '"' + words + '"; nav current ' + cur };
+    /* R8-19 (web #893): a shortfall is drawn with a leading warning mark (cap-finance-cash.js fcWhereHtml); the words after the mark are the server's, byte for byte */
+    const shown = await txt('[data-testid="fc-words"]'), mark = /^⚠ /.test(shown), words = shown.replace(/^⚠ /, ''), cur = await page.locator('[data-testid="fin-nav-cash"][aria-current="page"]').count();
+    return { ok: words === 'On ' + DMY(D3) + ' you will be ₹15,000 short — Sri Traders’ ₹90,000 is due that day.' && mark && cur === 1, saw: '"' + shown + '"; nav current ' + cur };
   });
   await w.step('C2', 'Cash -> the page asked for 7 days and only READ: nothing was written', async () => {
     return { ok: /days=7/.test(S.asked[0] || '') && S.writes.length === 0, saw: 'asked ' + (S.asked[0] || 'nothing') + '; writes ' + S.writes.length };
@@ -108,6 +109,10 @@ W.run('finance-cash', async (w) => {
     const today = await page.locator('[data-testid^="fc-row-"]:has-text("Today")').count();
     const quiet = await txt('[data-testid="fc-quiet"]');   /* l16-fin-ux dc25019a: only money days (and today) are listed; the other days are ONE chip */
     return { ok: n === 4 && /No money moved on 3 days/.test(quiet) && /Today/.test(t0) && today === 1 && pageDay === dayN(0) && /Short/.test(t3) && /short\s*₹?\s*15,000(\.00)?/.test(t3) && /50,000(\.00)?/.test(op) && !/\b(Dr|Cr)\b/.test(t3 + op), saw: n + ' rows; page day ' + pageDay + ' (fixture ' + dayN(0) + '); ' + today + ' row marked Today "' + t0.slice(0, 60) + '"; day 3 "' + t3.slice(0, 90) + '"; opening "' + op + '"' };
+  });
+  await w.step('C3b', 'Cash -> the card settlements sit APART on their own line ("to come"), the headline stays the cash ₹50,000 and is not the sum with the card ₹924', async () => {
+    const card = await txt('[data-testid="fc-transit-card"]'), op = await txt('[data-testid="fc-opening"]');
+    return { ok: /to come/.test(card) && /924(.00)?/.test(card) && /50,000(.00)?/.test(op) && !/50,924/.test(op), saw: card + ' | ' + op };
   });
   await w.step('C4', 'Cash -> the bars: one per day, the shortfall day\'s is the red one, the lowest day is labelled (short ₹15,000)', async () => {
     const bars = await page.locator('[data-testid^="fc-bar-"]').count(), neg = await page.locator('[data-testid^="fc-bar-"][data-neg="true"]').count(), low = (await page.locator('[data-testid="fc-low-label"]').first().textContent().catch(() => '')) || '';

@@ -68,11 +68,15 @@
     grantKit.viewState.period = period;
     grantKit.viewState.range = period && period.from ? { from: period.from, to: period.to } : null;
   }
+  /** the SHOP's day (the one reader CBShopTime.today); the UTC day only while the shop clock is not loaded */
+  function shopToday() {
+    return root.CBShopTime && root.CBShopTime.today ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: the shop clock is not loaded */
+  }
   /** the choices of this client, read ONCE (GET /periods?marks=1: the year under review, each year, each month with its state and checked n of m); the period opens on the year under review (current FY only when none) unless the address named one */
   /** fix1117 F3: the first screen is never an empty period. A client whose first financial year has not ended has no year under review (the api says null), and a year under review may hold no entries: either way the books open on the latest year that holds entries (the api's years, newest first), so "Checked 0 of 0 · Nothing to show" never greets a client with entries. RC walk 17 Nov: the current year with entries comes first (below) */
   function periodWithEntries(choices, review) {
     var years = (choices && choices.years) || [], busy = years.filter(function (y) { return Number(y.entries) > 0; })[0];
-    var today = new Date().toISOString().slice(0, 10), now = years.filter(function (y) { return Number(y.entries) > 0 && String(y.from).slice(0, 10) <= today && today <= String(y.to).slice(0, 10); })[0];
+    var today = shopToday(), now = years.filter(function (y) { return Number(y.entries) > 0 && String(y.from).slice(0, 10) <= today && today <= String(y.to).slice(0, 10); })[0];
     var held = review && years.filter(function (y) { return y.fy === review.fy; })[0];
     if (review && (!held || Number(held.entries) > 0 || !busy)) return review; /* fyreview 17 Nov: a FIRM seat opens the client on the year under review, the value Home year-end band and the practice list show (the api under_review, read once here); Xero Practice and CaseWare open the engagement period. The OWNER books are another screen and keep the current year */
     if (now) return { fy: now.fy, from: now.from, to: now.to }; /* no year under review, or it holds nothing: the CURRENT financial year, when it holds entries, as Xero and MYOB open the current period; the year under review (a closed year) is one pick away */
@@ -220,7 +224,7 @@
     options.push({ value: '_tb', label: words('Trial balance') }, { value: '_pl', label: words('Profit and loss') }, { value: '_bs', label: words('Balance sheet') });
     options.push({ value: '_return', label: words(returnWord()) });
     if (isAdviser()) options.push({ value: grantKit.ACTIONS, label: words('Actions') }, { value: '_prepare', label: words('Prepare a journal') });
-    else options.push({ value: '_bank', label: words('Bank') });
+    options.push({ value: '_bank', label: words('Bank') }); /* R7-13: the firm's adviser has the Bank way too (its acting page opens Bank for an adviser) */
     return '<span class="bv-tabsel" data-testid="bv-tabsel">' + root.ui.select({
       mount: 'NET005-U02', label: 'Books', bare: true, id: 'bv_tabsel', testid: 'bv-tab-select', value: grantKit.viewState.report, options: options,
       onChange: onTabPick
@@ -249,7 +253,7 @@
     root.location.assign(root.CBBooksActing.auditAddressOf(root.CBBooksActing.current().store, tab, carry, isAdviser() ? 'adviser' : 'auditor'));
   }
   function bankButton() {
-    return !isAdviser() && !grantKit.viewState.why ? '<button data-cbsid="NET005-B10" type="button" class="act quiet" id="bv_bank" data-testid="bv-bank">' + esc(words('Bank')) + '</button>' : '';
+    return !grantKit.viewState.why ? '<button data-cbsid="NET005-B10" type="button" class="act quiet" id="bv_bank" data-testid="bv-bank">' + esc(words('Bank')) + '</button>' : '';
   }
   function openBank() {
     var report = grantKit.viewState.report, carry = (report ? '&view=' + encodeURIComponent(report) : '') + (grantKit.viewState.period ? root.CBPeriodPick.toAddress(grantKit.viewState.period) : ''); /* E10: the screen and the period ride to Bank and back */
@@ -389,10 +393,17 @@
     grantKit.viewState.day = $('bv_day').value;
     reload();
   }
+  /** NOPR9 R5#14: a Who owes whom row opens its party's ledger on the control account the server names (tb_control.<side>.code); a total row has no party */
+  function openParty(ctx, row) {
+    var control = ((grantKit.viewState.answer || {}).tb_control || {})[row.side === 'supplier' ? 'supplier' : 'customer'];
+    if (!row.party_id || !control || !control.code) return;
+    root.CBBooksGrantDrill.openLedger(ctx, { code: control.code, name: grantKit.words(row.side === 'supplier' ? 'Creditors' : 'Debtors') }, { id: row.party_id, name: row.name || '' });
+  }
   /** a row opens what is behind it (ACC-176c): an account's ledger (a code on the row), or the journal entry a Day book row is; books-grant-drill.js paints both, read only */
   function drill(report, row) {
     var ctx = { mk: grantKit.viewState.mk, ev: grantKit.viewState.ev, call: grantKit.viewState.o.call, sheet: grantKit.viewState.o.sheet, mountList: grantKit.viewState.o.mountList, day: grantKit.viewState.day, period: grantKit.viewState.period /* D1 (A3C): the ledger opens on the period the trial balance was read for, not on this year to today */, currency: grantKit.viewState.answer && grantKit.viewState.answer.currency };
     if (report.drill === 'entry') root.CBBooksGrantDrill.openEntry(ctx, row, ctx.currency, null);
+    else if (report.drill === 'party') openParty(ctx, row);
     else if (row.code) root.CBBooksGrantDrill.openLedger(ctx, { code: row.code, name: row.name });
   }
   /** E9: the client is still open (CBBooksActing holds its context). After "← Clients" the context is gone: a read still in flight must neither be sent without the store's header nor paint a band that names it */

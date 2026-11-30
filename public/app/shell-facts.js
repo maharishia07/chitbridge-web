@@ -274,6 +274,12 @@
       now = new Date();
     return !isNaN(day) && day.getFullYear() === now.getFullYear() && day.getMonth() === now.getMonth() && day.getDate() === now.getDate();
   }
+  var DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+  /** {when}: "today 09:40" or "28 Nov 2026 09:40" for a moment; for a DAY (a statement's last date) the day alone, never a clock time the zone worked out of it (R7-15: "11:00 am") */
+  function whenWord(locale, at) {
+    if (DAY_ONLY.test(String(at || ''))) return momentDate(locale, at);
+    return (isToday(at) ? wording.today : momentDate(locale, at)) + ' ' + momentTime(locale, at);
+  }
   /** one {token} of a fact line said for the reader: money, time, date, or "today 09:40" */
   function momentWord(fact, token) {
     var locale = root.CBLocale,
@@ -281,7 +287,7 @@
     if (token === 'money') return money ? (locale && locale.money && locale.money(money.amount, money.currency)) || money.currency + ' ' + money.amount : '';
     if (token === 'time') return momentTime(locale, fact.at);
     if (token === 'date') return momentDate(locale, fact.at);
-    return (isToday(fact.at) ? wording.today : momentDate(locale, fact.at)) + ' ' + momentTime(locale, fact.at);
+    return whenWord(locale, fact.at);
   }
   function lineWords(fact) {
     return String(fact.text == null ? '' : fact.text)
@@ -322,5 +328,5 @@
       }
     };
   }
-  root.CBShellFacts = { create: create, painters: painters, wordsOf: wordsOf, groupSetUp: groupSetUp, noMoneyHTML: noMoneyHTML };
+  root.CBShellFacts = { create: create, painters: painters, wordsOf: wordsOf, groupSetUp: groupSetUp, noMoneyHTML: noMoneyHTML, lineWords: lineWords };
 })(typeof window !== 'undefined' ? window : this);

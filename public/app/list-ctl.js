@@ -492,7 +492,7 @@
       else { free.push(c); natural[c.key] = auto[c.key]; }
       if (c.key === auto.stretch) stretchCol = c;
     });
-    var floor = stretchCol && natural[stretchCol.key] != null ? Math.min(natural[stretchCol.key], STRETCH_FLOOR_PX, Math.round(Math.min(chars[stretchCol.key], STRETCH_FLOOR) * AUTO_CHAR + AUTO_PAD + (stretchCol === cols[0] ? AUTO_FIRST : 0))) : 0;
+    var floor = stretchCol && natural[stretchCol.key] != null ? Math.min(natural[stretchCol.key], Math.max(stretchCol.minw || 0 /* NOPR9 R5#20: a stretch column that declares its floor (minw) keeps it, as minW promises: the name is the last to be cut */, Math.min(STRETCH_FLOOR_PX, Math.round(Math.min(chars[stretchCol.key], STRETCH_FLOOR) * AUTO_CHAR + AUTO_PAD + (stretchCol === cols[0] ? AUTO_FIRST : 0))))) : 0;
     var live = free.slice(), hide = [];
     var need = function () { return Math.round(live.reduce(function (t, c) { return t + auto[c.key]; }, fixed)); }; /* whole pixels: 1324.0000000000002 against 1324 left a column out for float noise (Day book Risk) */
     var squeeze = function (shrink) {

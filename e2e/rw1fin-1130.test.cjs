@@ -22,11 +22,11 @@ ok(/^A\$354\.32 unexplained/.test(list[0].words) && !/-/.test(list[0].words.spli
 ok(list[1].words === 'keep', 'other rows untouched');
 const two = [{ kind: 'bank_unexplained', items: [{ currency: 'AUD', unexplained_minor: 100 }, { currency: 'USD', unexplained_minor: 200 }] }]; sb.w(two);
 ok(/A\$1\.00 AUD · \$2\.00 USD unexplained/.test(two[0].words), 'two currencies each name theirs: ' + two[0].words);
-// RW1-13: label only when it adds a word
+// R6-10 (replaces RW1-13): the account's name is the account record's own name; a file's label never joins it
 const st = read('app/cap-bank-statements.js'), sb2 = { tx: (s) => s }; vm.createContext(sb2);
-vm.runInContext(['const bkstWords = ' + st.match(/const bkstWords = (.*);\n/)[1] + ';', 'const bkstLabelAdds = ' + st.match(/const bkstLabelAdds = (.*);\n/)[1] + ';', 'const bkstAccountName = ' + st.match(/const bkstAccountName = (.*);\n/)[1] + ';this.n = bkstAccountName;'].join('\n'), sb2);
-ok(sb2.n({ name: 'Business bank account', label: 'Business account' }) === 'Business bank account', 'label with no new word is dropped');
-ok(sb2.n({ name: 'Business bank account', label: '..1234' }) === 'Business bank account ..1234', 'a label with a new word stays');
+vm.runInContext('const bkstAccountName = ' + st.match(/const bkstAccountName = (.*);\n/)[1] + ';this.n = bkstAccountName;', sb2);
+ok(sb2.n({ name: 'Business bank account', label: 'Business account' }) === 'Business bank account', 'label never joins the name');
+ok(sb2.n({ name: 'Business bank account', label: 'Oct-Nov 2026' }) === 'Business bank account', 'a file label (even a period) never names the account');
 ok(sb2.n({ name: 'Card and EFTPOS settlements' }) === 'Card and EFTPOS settlements', 'no label');
 // RW1-12/13 edition + css
 const man = JSON.parse(read('app/manifest.json'));

@@ -8,6 +8,13 @@
  * Split out of cap-bank.js (shrink W2, 2026-11-17): behaviour unchanged, the same global names; no money is computed here either — the engine and the API are the numbers.
  */
 'use strict';
+/** the standing a row ends with: W4-11 a month signed off CLEAN has nothing left to answer; R8-05 one signed with open lines (before rule 4) keeps them under Needs you, so the tabs add up to the list; a line in the books / only in the books has its own group */
+function bkbRowStanding(status, group) {
+  const signed = typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null;
+  if (group === 'matched') return 'in';
+  if (group === 'bank') return 'books';
+  return status === 'need' && signed && signed.open_lines === 0 ? 'signed' : status;
+}
 /** the page's rows for the shared list (bank-lines.js). A statement line takes the ONE standing the Add sheet's controller gives it (bkshItemOf: Ready to add or Needs you, the same split on every page); the rail's own state stays on `raw`.
  *  A line already in the books is "In your books", one only in the books is "Not on the statement". */
 function bkbLineRows() {
@@ -19,9 +26,7 @@ function bkbLineRows() {
       const result = BKSH.ctl.view().results[item.key];
       row = CBBankLines.rowOfItem(item, result, CBBankPreview.standing(item, result));
     } else row = { item: null, result: null, standing: '', narration: found.narration || '', date: found.date, out: !found.in, amount_minor: found.amount_minor, kind: '', gst: '', sure: '', look: false, status: found.status === 'suggested' ? 'ready' : 'need' };
-    if (row.status === 'need' && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow()) row.status = 'signed'; /* W4-11: a month signed off has nothing left for you to answer, so no line reads Needs you */
-    if (group === 'matched') row.status = 'in';
-    else if (group === 'bank') row.status = 'books';
+    row.status = bkbRowStanding(row.status, group);
     return Object.assign(row, { id: found.id, raw: found });
   });
   CBBankLines.markLookAlikes(rows);
@@ -155,6 +160,7 @@ function bankList() {
   BKB.lines = CBBankLines.mount(host, {
     key: 'bank',
     rows: bkbLineRows,
+    readOnly: bkbReadOnly(),
     panel: bkbLinePanel,
     fmt: (minor) => bkMoney(minor, bkCur()) /* W4-17: a line's amount carries the account's currency sign, through the one formatter */,
     tid: (r) => 'bank-row-' + r.id,
@@ -220,7 +226,7 @@ function bankRecord(line) {
   if (!bkbBound()) return;
   const chit = (line.chits || [])[0];
   if (!chit || !chit.party || !chit.party.id) return toast(tx('This chit names no party.'));
-  if (typeof payOpen !== 'function') return toast(tx('This starts after an update'));
+  if (typeof payOpen !== 'function') return toast(CBBankWords.say('afterUpdate'));
   bkbLearn(line.stmt, { party: chit.party.id, party_name: chit.party.name });
   payOpen(line.in ? 'customer' : 'supplier', chit.party.id, bkbPaySheetStart(line, chit));
 }
@@ -416,7 +422,7 @@ function bkbNextAsked(line) {
     bkbE(
       txf('{party} on {d}. Their payment advice will settle it.', {
         party: (line.asked.party && line.asked.party.name) || tx('The party'),
-        d: bkDate(String(line.asked.at || '').slice(0, 10))
+        d: bkDate(bankStoreDayOf(line.asked.at))
       })
     )
   );
@@ -476,14 +482,14 @@ function bkbNextNotes(line) {
   if (!notes.length) return '';
   return (
     '<div data-testid="bank-notes-' + bkbE(line.id) + '">' +
-    notes.map((item) => bkbNextRow('Note', bkbE(item.text) + (item.at ? ' · ' + bkbE(bkDate(String(item.at).slice(0, 10))) : ''))).join('') +
+    notes.map((item) => bkbNextRow('Note', bkbE(item.text) + (item.at ? ' · ' + bkbE(bkDate(bankStoreDayOf(item.at))) : ''))).join('') +
     '</div>'
   );
 }
 /** the open row of a rail line (BR1): what the chit says, what the books say, and the one next step — the words only; no money is worked out here */
 function bankNext(line) {
   const accepted = line.accepted && line.accepted.by
-    ? bkbNextRow('Accepted by', bkbE(txf('{who} · {date}', { who: line.accepted.by, date: bkDate(String(line.accepted.at || '').slice(0, 10)) }))) /* W15-71: who matched it and when, whatever its state before */
+    ? bkbNextRow('Accepted by', bkbE(txf('{who} · {date}', { who: line.accepted.by, date: bkDate(bankStoreDayOf(line.accepted.at)) }))) /* W15-71: who matched it and when, whatever its state before */
     : '';
   return '<div data-testid="bank-next-' + bkbE(line.id) + '">' + bkbNextByStatus(line) + accepted + bkbNextNotes(line) + '</div>';
 }

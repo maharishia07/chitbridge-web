@@ -32,10 +32,8 @@ function bkstMonth(month) {
 /** the bank ledgers the page lists (bkbBanks: the ONE list), each { code, name } */
 const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), name: item.name }));
 /** the account of a row of the answer, as the page names it: its name and the owner's label (..1234) */
-/* RW1-13: the label is added only when it says something the name does not ("Business bank account" + "Business account" read as one account twice) */
-const bkstWords = (text) => String(text || '').toLowerCase().split(/[^a-z0-9À-￿]+/).filter(Boolean);
-const bkstLabelAdds = (name, label) => { const have = bkstWords(name); return bkstWords(label).some((word) => have.indexOf(word) < 0); };
-const bkstAccountName = (account) => { const name = account.name || tx('Bank account'); return name + (account.label && bkstLabelAdds(name, account.label) ? ' ' + account.label : ''); };
+/* R6-10: the account's name is the ACCOUNT record's own name field; a statement file's label is the file's (the api refuses a period there, LABEL_IS_PERIOD) and never names the account */
+const bkstAccountName = (account) => account.name || tx('Bank account');
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
 
 /* ── the box ── */
@@ -74,11 +72,12 @@ function bkstPeriodEnd() {
 }
 /** the end of a sign-off line: the books have changed (WALK U U-F-03: the api re-reads the books at the period end), else what is unexplained, else nothing */
 function bkstRestWords(row, cur) {
-  if (row.stale) return txf('the books have changed since: now {a}', { a: bkMoney(row.books_now_minor, cur) });
-  if (row.unexplained_minor) return txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
+  const legacy = row.legacy_difference_minor ? txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(row.legacy_difference_minor, cur) }) : ''; /* made before rule 4: the api's `legacy_difference_minor` is the fact, shown beside everything else, never hidden */
+  if (row.stale) return txf('the books have changed since: now {a}', { a: bkMoney(row.books_now_minor, cur) }) + (legacy ? ' · ' + legacy : '');
+  if (row.unexplained_minor) return legacy || txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
   /* BD-F-03: the api carries how far the stored statement and books figures are apart; a sign-off saved before BA-F-07 can say "tied" over a gap, so the gap is named, never "nothing unexplained" */
   if (row.apart_minor) return txf('books {b} when signed, {a} apart', { b: bkMoney(row.books_signed_minor, cur), a: bkMoney(row.apart_minor, cur) });
-  return tx('nothing unexplained');
+  return row.evidence_words ? tx('difference nil when signed') + ' · ' + String(row.evidence_words).split(' · ').map(tx).join(' · ') : tx('nothing unexplained'); /* walk AU-R5: a legacy row cannot say more than "difference nil when signed" and what it did not record */
 }
 /** the bank balance at the period end, READ from the sign-off the api chose (GET /bank/statement-files asOf → signed_as_at: the ONE rule, the newest period end on or before the day; no choosing, no sum here).
  *  The words: the statement figure and "nothing unexplained" / "unexplained A$Y" (the absolute remainder after the timing items; it is NOT statement minus books, so no Books or Difference figure is shown). '' when no account was signed by then. */
@@ -90,7 +89,7 @@ function bkstBalanceHtml() {
         const row = signed.filter((item) => item.account_id === account.account_id)[0];
         if (!row) return '';
         const cur = row.currency || BKST.data.currency,
-          day = typeof shopDay === 'function' ? shopDay(String(row.period_to).slice(0, 10)) : String(row.period_to).slice(0, 10),
+          day = typeof shopDay === 'function' ? shopDay(String(row.signed_to || row.period_to).slice(0, 10)) : String(row.signed_to || row.period_to).slice(0, 10),
           rest = bkstRestWords(row, cur);
         return '<div data-testid="bank-stmts-bal-' + bkstE(account.account_id) + '">' + (accounts.length > 1 ? '<b>' + bkstE(account.name || account.code) + '</b> · ' : '') + bkstE(txf('Signed off to {d}', { d: day }) + ' · ' + tx('Statement') + ' ' + bkMoney(row.statement_minor, cur) + ' · ' + rest) + '</div>';
       })
@@ -404,7 +403,7 @@ function bkstFetchFile(id, use) {
 /** W4-03: a 403 is worded by its own code: only an ended grant says "ended"; a door the access does not include says what it is */
 const bkstRefusalCode = (res) => res.clone().json().then((j) => String((j && j.code) || ''), () => '');
 const bkstRefusedWords = async (res) => ((await bkstRefusalCode(res)) === 'GRANT_ROUTE_NOT_LISTED' ? tx('This is not part of this access.') : tx('This access has ended.'));
-const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) ? bksCostBlindSay() : res.status === 403 ? await bkstRefusedWords(res) : res.status === 404 ? tx('That statement is no longer here.') : tx('The statement could not be opened. Nothing was lost; try again in a minute.'));
+const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) ? bksCostBlindSay() : res.status === 403 ? await bkstRefusedWords(res) : res.status === 404 ? CBBankWords.say('statementGone') : tx('The statement could not be opened. Nothing was lost; try again in a minute.'));
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */
 const bkstBlind = (res) => res.clone().json().then((j) => bksCostBlind({ status: res.status, data: j }), () => false);
 /** Read: the kept text goes to the page's ONE reader (bankTake), for the account it was kept against; nothing is parsed or hashed here */
@@ -454,7 +453,7 @@ async function bkstOpenInReader(target, text) {
 /** Read one kept statement by its id (the grid names a month's newest file with a hint): the file is fetched, then read by the one reader */
 async function bankStmtReadFile(id, hint) {
   const target = bkstReadTarget(id, hint);
-  if (!target.code || !(target.file || hint)) return peBad('bks_out', tx('That statement is no longer here.'));
+  if (!target.code || !(target.file || hint)) return peBad('bks_out', CBBankWords.say('statementGone'));
   let res;
   try {
     res = await bkstFetchFile(id, 'read');

@@ -17,6 +17,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
+  var EXCEPTION_MOST = 3; /* the standing rule: no label repeats more than three times on a screen */
   var seen = {}; /* entry_id → { entry, ctl }: the entries the page ingested, so a press finds its row */
 
   function evidenceText(s) {
@@ -25,8 +26,8 @@
   var EVIDENCE_WORDS = {
     flag: 'No tax invoice',
     none: 'No file',
-    nodoc: 'No source',
-    noReceipt: 'No receipt',
+    nodoc: 'No receipt', /* R7-12: ONE name for this count (chip, strip and export); SRC-1 keeps it, a bank line is its own word below */
+    bankLine: 'Bank line',
     evidence: 'Evidence',
     head: 'Evidence for {no}',
     source: 'Source document',
@@ -39,13 +40,13 @@
     rule: 'Rule read',
     failed: 'Could not open that file. Nothing was changed.',
     ended: 'Access to these books has ended.',
-    claimOne: '{amount} of the tax in {box} is from 1 purchase with no tax invoice. You need the tax invoice to claim it.',
-    claimMany: '{amount} of the tax in {box} is from {n} purchases with no tax invoice. You need the tax invoice to claim it.',
-    claimNetOne: '{gross} of the tax claimed is from 1 purchase with no tax invoice. {returned} came back on purchase returns, so {box} holds {amount} of it. You need the tax invoice to claim it.',
-    claimNetMany: '{gross} of the tax claimed is from {n} purchases with no tax invoice. {returned} came back on purchase returns, so {box} holds {amount} of it. You need the tax invoice to claim it.',
-    claimRiskOne: '{amount}{kind} if the {n} purchase without a tax invoice is not claimed',
-    claimRiskMany: '{amount}{kind} if the {n} purchases without a tax invoice are not claimed',
-    claimBox: 'this return',
+    claimOne: '{amount} input tax claimed on 1 purchase without a tax invoice. You need the tax invoice to claim it.',
+    claimMany: '{amount} input tax claimed on {n} purchases without a tax invoice. You need the tax invoice to claim it.',
+    claimLessOne: '{gross} input tax claimed on 1 purchase without a tax invoice, less {returned} handed back by a return against it: {amount} claimed on the {form}. You need the tax invoice to claim it.',
+    claimLess: '{gross} input tax claimed on {n} purchases without a tax invoice, less {returned} handed back by returns against them: {amount} claimed on the {form}. You need the tax invoice to claim it.',
+    claimTie: 'Claimed {gross} less {returned} handed back ({items}) = {amount} claimed on the {form}',
+    claimRiskOne: '{amount}{kind} if it is not claimed',
+    claimRiskMany: '{amount}{kind} if they are not claimed',
     boxWord: 'Box',
     claimSee: 'See them',
     attach: 'Attach receipt',
@@ -91,15 +92,28 @@
   function stateOf(ev) {
     if (ev.flag === 'no_tax_invoice') return { key: 'flag', rank: 0, tone: 'warn', word: evidenceText(EVIDENCE_WORDS.flag), sym: '⚠' };
     if (ev.count > 0) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.evidence) + ' ' + ev.count, sym: 'clip', count: ev.count };
+    if (!ev.doc && ev.bank_line) return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.bankLine), sym: '🏦' }; /* SRC-1: the statement line IS the source of an entry posted from it (the api's evidence.bank_line); it is held, never No source / No receipt */
     if (ev.doc) return { key: 'none', rank: 1, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.none), sym: 'clip', count: 0 };
     return { key: 'nodoc', rank: 2, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.nodoc), sym: 'clip', count: 0 };
   }
+  /** "Bank line 31 Oct": the word and the entry's own day (the statement line's date the books took it on); just "Bank line" when the entry carries no day */
+  function bankLineWord(entry) {
+    var day = String((entry && (entry.doc_date || entry.posting_date)) || '').slice(0, 10);
+    var shown = '';
+    try {
+      shown = day && root.CBLocale && root.CBLocale.date ? root.CBLocale.date(day, { day: 'numeric', month: 'short' }) : '';
+    } catch (failure) {
+      if (root.cbQuiet) root.cbQuiet('evidence:bank-day', failure); /* the word without a day */
+    }
+    return evidenceText(EVIDENCE_WORDS.bankLine) + (shown ? ' ' + shown : '');
+  }
   /** the look of the chip: the state's own, but a "no source" chip says what to do (the chip's word only; stateOf for filter, sort and count stays No source) */
-  function chipLook(control, record) {
+  function chipLook(control, record, entry) {
     var look = stateOf(record);
+    if (record.bank_line && look.key === 'held' && !record.count) return { key: look.key, tone: look.tone, sym: look.sym, word: bankLineWord(entry), hint: bankLineWord(entry) }; /* "Bank line 31 Oct": the statement line named, with the entry's day */
     if (look.key !== 'nodoc') return look;
     var mayAttach = control.cfg.attach && control.cfg.mayAttach && control.cfg.mayAttach();
-    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(mayAttach ? EVIDENCE_WORDS.attach : EVIDENCE_WORDS.noReceipt) };
+    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.nodoc), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
   }
 
   /** UX-198: the mark on the chip: the ONE attach clip (cbAttachClip, app/attach-ui.js) for a file state, a warning sign for a flag; with no clip drawer on the page, the word alone */
@@ -107,26 +121,46 @@
     if (look.sym !== 'clip') return '<span aria-hidden="true">' + look.sym + '</span>';
     return typeof root.cbAttachClip === 'function' ? root.cbAttachClip({ count: look.count, name: look.word }) : '';
   }
+  /** P2-8: a word on the rows whose state is the exception on this page (a warning, three or fewer alike, or no mark to draw); the common state is the mark, never an empty oval, and the head's summary says its count once */
+  function saysWord(control, look, mark) {
+    return look.tone === 'warn' || !mark || control.stateCounts()[look.key] <= EXCEPTION_MOST;
+  }
+  /** the chip's button: the mark (a circle when the page draws none), the word when it is said, the word or the attach hint in its title */
+  function chipButton(entry, look, mark, said) {
+    var title = look.tone === 'quiet' || look.sym === 'clip' || look.hint ? ' title="' + esc(look.hint || look.word) + '" aria-label="' + esc(look.hint || look.word) + '"' : '';
+    return '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + title + '>' +
+      (mark || '<span aria-hidden="true">○</span>') + (said ? ' ' + esc(look.word) : '') + '</button>';
+  }
   function useEvidence(cfg) {
     addCss();
     var control = {
       cfg: cfg || {},
       /** remember the page's entries (the rows the chips stand on) */
       ingest: function (list) {
+        control.states = null; /* the page's state counts are read again at the next chip */
         (list || []).forEach(function (entry) {
           if (entry && entry.entry_id) seen[String(entry.entry_id)] = { entry: entry, ctl: control };
         });
       },
       /** the chip for an entry (html); empty when the server sent no evidence (an older server) */
+      /** how many of this page's entries hold each chip state (flag · none · nodoc · held): the exception test of a chip's word, counted once per ingest */
+      stateCounts: function () {
+        if (control.states) return control.states;
+        var counts = {};
+        Object.keys(seen).forEach(function (id) {
+          if (seen[id].ctl !== control || !seen[id].entry.evidence) return;
+          var key = stateOf(seen[id].entry.evidence).key;
+          counts[key] = (counts[key] || 0) + 1;
+        });
+        control.states = counts;
+        return counts;
+      },
       chip: function (entry) {
         var record = entry && entry.evidence;
         if (!record || !entry.entry_id) return '';
         if (!seen[String(entry.entry_id)]) control.ingest([entry]);
-        var look = chipLook(control, record);
-        return (
-          '<button type="button" class="ev ev-' + look.tone + '" data-cbsid="CMP062-B01" data-ev-open="' + esc(entry.entry_id) + '" data-tone="' + look.tone + '" data-testid="ev-chip-' + esc(entry.entry_no || entry.entry_id) + '"' + (look.tone === 'quiet' || look.sym === 'clip' ? ' title="' + esc(look.word) + '" aria-label="' + esc(look.word) + '"' : '') + '>' +
-          chipMark(look) + (look.tone === 'quiet' || look.sym === 'clip' ? '' : ' ' + esc(look.word)) + '</button>' /* a REPEATED state (no file / no source) is a mark, its word in the title and for a screen reader: 50 rows said 'Attach receipt' 50 times; the Needs-attention chips say it once with the count */
-        );
+        var look = chipLook(control, record, entry), mark = chipMark(look);
+        return chipButton(entry, look, mark, saysWord(control, look, mark));
       },
       sheet: function (entry, o) {
         return openSheet(control, entry, o || {});
@@ -282,24 +316,25 @@
   }
 
   /**
-   * the warning on a return: the server carried { count, tax_minor, box } (the Day book's own flag over the period, books-evidence.unsupportedIn) — this words it and adds nothing up.
+   * the warning on a return: the server carried { count, tax_minor } (the claim on the purchases without a tax invoice, netted by the returns linked to them, books-evidence.unsupportedIn; it can exceed box 1B, so no box is named) — this words it and adds nothing up.
    * money(minor) is the page's own formatter (it knows the currency). → { text, see } or null when no claimed tax is without its tax invoice.
    */
-  /** DRIFT 7 (walk R4 P2-5): the sentence's words. When purchase returns gave part of the claim back inside the same box, it says both figures the server carried: what "See them" adds up to (gross_minor) and what came back (returned_minor); the box's part (tax_minor) is the server's */
-  function claimWordsOf(claim) {
-    if (claim.gross_minor > claim.tax_minor && claim.returned_minor > 0) return claim.count === 1 ? EVIDENCE_WORDS.claimNetOne : EVIDENCE_WORDS.claimNetMany;
-    return claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany;
-  }
-  function claimWarning(claim, money) {
+  function claimWarning(claim, money, form) {
     if (!claim || !(claim.count > 0) || !(claim.tax_minor > 0)) return null;
     addCss(); /* the warning band is painted by a page that has not opened the chip yet */
-    var text = evidenceText(claimWordsOf(claim))
-      .replace('{gross}', money(claim.gross_minor || 0))
-      .replace('{returned}', money(claim.returned_minor || 0))
+    var net = claim.returned_minor > 0 && claim.gross_minor > 0; /* AU R8 (R5 #3): the list behind See them adds up to gross; the return handed back is said beside it, all three the server's, so 75.00 - 30.00 = 45.00 reads on the banner */
+    var text = net ? evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimLessOne : EVIDENCE_WORDS.claimLess).replace('{gross}', money(claim.gross_minor)).replace('{returned}', money(claim.returned_minor)).replace('{amount}', money(claim.tax_minor)).replace('{n}', String(claim.count)) : evidenceText(claim.count === 1 ? EVIDENCE_WORDS.claimOne : EVIDENCE_WORDS.claimMany)
       .replace('{amount}', money(claim.tax_minor))
-      .replace('{box}', claim.box ? (/^[0-9]+$/.test(String(claim.box)) ? evidenceText('Box {n}').replace('{n}', claim.box) : claim.box) : evidenceText(EVIDENCE_WORDS.claimBox)) /* BG-F-03: a bare 13 read as 20.00 out of 13; a number is a box */
       .replace('{n}', String(claim.count));
+    text = text.replace('{form}', form || 'return'); /* the server's own name for the return (reply.short), never a country word typed here */
     return { text: text, see: evidenceText(EVIDENCE_WORDS.claimSee) };
+  }
+
+  /** AU R8 (R5 #3): the line that makes the list behind See them add up: claimed - the returns listed with it = the figure on the return (form = the server's name for it); all four are the server's (unsupported_input), worded, none added here. '' with no return. */
+  function claimTie(claim, money, form) {
+    if (!claim || !(claim.returned_minor > 0) || !(claim.returned_items || []).length) return '';
+    var items = claim.returned_items.map(function (it) { return (it.entry_no || '') + (it.against_no ? ' against ' + it.against_no : ''); }).join(', ');
+    return evidenceText(EVIDENCE_WORDS.claimTie).replace('{gross}', money(claim.gross_minor)).replace('{returned}', money(claim.returned_minor)).replace('{items}', items).replace('{amount}', money(claim.tax_minor)).replace('{form}', form || 'return');
   }
 
   /**
@@ -316,5 +351,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.noReceipt, held: 'File attached' } };
+  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimTie: claimTie, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
 })(typeof window !== 'undefined' ? window : globalThis);

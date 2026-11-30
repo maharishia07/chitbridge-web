@@ -227,20 +227,26 @@ function bkLtNodes() {
 }
 /** the "With activity" switch: a ledger that moved in the period shows, one that did not hides until "All ledgers"; the open one always shows; without the opening read nothing hides */
 function bkLtShown(code) {
+  return BK.lt.all || bkLtActive(code);
+}
+/** the ONE 'with activity' rule (the tree and its count both ask it): moved in the period, or the open ledger; with no opening read every ledger counts */
+function bkLtActive(code) {
   var b = BK.lt.bal,
     sel = BK.lt.sel;
-  if (BK.lt.all || !b || !b.act) return true;
+  if (!b || !b.act) return true;
   return !!b.act[String(code)] || !!(sel && !sel.party && sel.code === String(code));
 }
-/** the two counts of the switch, from the model's own ledgers (a control account and its parties are always listed, so not counted) */
+/** the two counts of the switch: NOPR9 R5#17 one count, read from the SAME ledgers bkLtNodes lists: the control accounts (always listed, with their parties) count as ledgers, and 'with activity' asks bkLtShown, the rule the tree itself uses (so the open ledger counts too; before, '14' stood over 16 listed) */
 function bkLtCounts() {
   var total = 0,
     active = 0;
   (BK.lt.model || []).forEach(function (band) {
+    total += band.ctrl.length;
+    active += band.ctrl.length;
     band.groups.forEach(function (g) {
       g.accts.forEach(function (a) {
         total++;
-        if (!BK.lt.bal || !BK.lt.bal.act || BK.lt.bal.act[String(a.code)]) active++;
+        if (bkLtActive(a.code)) active++;
       });
     });
   });
@@ -278,7 +284,6 @@ function bkLtMark(s) {
 /* the HTML of the ledger tree: bands, ledgers and parties with their balances */
 function bkLtTreeHTML() {
   var sel = BK.lt.sel,
-    narrow = bkLtNarrow(),
     h = '',
     c = BK.lt.bal && BK.lt.bal.cur,
     widest = 6;
@@ -286,8 +291,7 @@ function bkLtTreeHTML() {
   /* the balance text on the right of one tree row */
   function amt(n) {
     if (n.t === 'band' || n.t === 'grp') return ''; /* no counts on a folder: it said three things at once (W15-105) */
-    /* the open ledger shows no figure here: the title row beside it already does (on a phone's first page there is no title row, so it does) */
-    if (n.id === selId && !narrow) return '<span class="am"></span>';
+    /* FABLE-1130-11: the open ledger keeps its balance in the tree like every other row (it used to go blank on a wide screen, the title row's Closing is another figure: the period's end, not the balance at the date) */
     if (n.t === 'party') {
       var t = n.fig ? bkDrCr(n.fig, BK.duesCur) : '—';
       widest = Math.max(widest, t.length);
@@ -395,4 +399,8 @@ function bkLtPaneHTML() {
   var sel = BK.lt.sel;
   if (!sel) return emptyState('📒', tx('Pick a ledger'), esc(tx('Open a group on the left, then a ledger, to see its entries.')));
   return '<div id="lg_out" data-testid="lg_out"></div><div id="lg_pager" data-testid="lg-pager"></div>';
+}
+/** R8-10: a ledger line names its entry — the number the Day book and the party ledger show (vouching a line to its voucher); '' when the line carries none */
+function bkDrillEntryNo(line) {
+  return line && (line.entry_no || line.ref) ? '<span class="mono" data-testid="drill-entry-no">' + esc(line.entry_no || line.ref) + '</span> · ' : '';
 }

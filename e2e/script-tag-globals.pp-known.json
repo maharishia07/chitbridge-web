@@ -1,0 +1,9 @@
+{
+ "about": "P-P: a name a file asks about with typeof AND calls, defined by no public file or inline page script. Each is an optional hook with a reason. A NEW one fails e2e/script-tag-globals.cjs; one that gets defined or removed must be deleted here (the list only shrinks).",
+ "entries": {
+  "app/cap-bank-sheet.js|bankEntryPreset": "FINE (circle, AU-C1): the optional page hook 'the entry the Entry button opens'; its documented fallback (the statement's own words and figure) is the real path today. Backlog: define it or delete the branch (cb-finance).",
+  "app/cap-catalogue-import.js|loadProducts": "OUTSIDE (catalogue, cb-catalogue): the workshop list's reload, absent on the small app; the call is the optional refresh.",
+  "app/cap-catsetup.js|catsetLoad": "OUTSIDE (catalogue, cb-catalogue): the category-setup reload, optional on pages without it.",
+  "engine/qr.js|define": "FINE: the AMD tail of a vendored UMD wrapper (typeof define), defined by a loader where one exists."
+ }
+}

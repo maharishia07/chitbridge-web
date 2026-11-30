@@ -34,29 +34,32 @@ const DMY = (s) => Number(s.slice(8, 10)) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', '
 const KUMAR = 'pk', SRI = 'ps', MALA = 'pm', RAVI = 'pr';
 const LATE = (d) => 'Day 45 was ' + DMY(d) + ' — this bill is an expense only in the year you pay it (Income-tax s.43B(h)).';
 const PAYBY = (d) => 'Pay by ' + DMY(d) + ' — after that this bill cannot be claimed as an expense this year (Income-tax s.43B(h)).';
-const bill = (o) => Object.assign({ ref: 'x', date: dayN(0), due_date: dayN(0), open_minor: 0, age_days: 0, bucket: '0_30', overdue: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, early: null, note: null }, o);   /* note: the bill's own word (R106), null here */
-const buckets = (o) => Object.assign({ '0_30': 0, '31_45': 0, '46_60': 0, '60_plus': 0 }, o);
+const bill = (o) => Object.assign({ ref: 'x', date: dayN(0), due_date: dayN(0), open_minor: 0, age_days: 0, bucket: 'd0_30', bucket_msme: '0_30', overdue: false, no_terms: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, early: null, note: null }, o);   /* note: the bill's own word (R106), null here */
+const buckets = (o) => Object.assign({ not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 }, o);   /* the server's due-date set (RC11) */
+const bucketsMsme = (o) => Object.assign({ '0_30': 0, '31_45': 0, '46_60': 0, '60_plus': 0 }, o);   /* India: the server's msme set, from the bill date */
+const SETS = { due: { name: 'followup', title: 'By due date', cite: null, keys: [['not_due', 'Not due yet'], ['d0_30', '0–30 days late'], ['d31_60', '31–60 days late'], ['d61_90', '61–90 days late'], ['d90_plus', 'Over 90 days late']].map(([key, label]) => ({ key, label })) },
+  msme: { name: 'msme', title: 'MSME (45-day)', cite: 'MSMED Act 2006 s.15 (buyer pays within the agreed period, never beyond 45 days); Income-tax Act s.43B(h)', keys: [['0_30', '0–30 days'], ['31_45', '31–45 days'], ['46_60', '46–60 days'], ['60_plus', 'Over 60 days']].map(([key, label]) => ({ key, label })) } };
 const OFFER = { pct: 2, within_days: 10, by: dayN(3), valid: true, save_minor: 60000, pay_minor: 2940000, words: '2% off if paid by ' + DMY(dayN(3)) + ' — saves ₹600',
   record: { ok: true, body: { narration: 'Early-pay discount from Mala Mills (2%)', against_ref: 'M1', client_ref: 'early:M1', lines: [{ account: '2100', party: MALA, dr_minor: 60000, cr_minor: 0 }, { account: '4230', dr_minor: 0, cr_minor: 60000 }] } },
   gst_note: { ok: false, why: 'owner_confirms', say: 'Ask Mala Mills for a GST credit note. You confirm it when it comes.' } };
 function payables(paid) {
   const P = [
-    { id: KUMAR, no: 'P-00003', name: 'Kumar Wholesale', payable: { total_minor: 8000000, buckets: buckets({ '31_45': 8000000 }), msme: true, msme_risk: true, msme_words: LATE(dayN(-10)), pay_by: dayN(-10), group: 'msme',
-      terms: { credit_days: 30, early: null }, early: null, bills: [
-        bill({ ref: 'K1', date: dayN(-40), due_date: dayN(-10), open_minor: 3000000, age_days: 40, bucket: '31_45', overdue: true, msme_day45: dayN(-10), msme_days_left: -10, msme_risk: true, msme_words: LATE(dayN(-10)) }),
-        bill({ ref: 'K2', date: dayN(-41), due_date: dayN(49), open_minor: 5000000, age_days: 41, bucket: '31_45', msme_day45: dayN(4), msme_days_left: 4, msme_risk: true, msme_words: PAYBY(dayN(4)) })] } },
-    { id: SRI, no: 'P-00001', name: 'Sri Traders', payable: { total_minor: 1000000, buckets: buckets({ '60_plus': 1000000 }), msme: false, msme_risk: false, msme_words: null, pay_by: dayN(-45), group: 'overdue',
-      terms: { credit_days: 30, early: null }, early: null, bills: [bill({ ref: 'S1', date: dayN(-75), due_date: dayN(-45), open_minor: 1000000, age_days: 75, bucket: '60_plus', overdue: true })] } },
-    { id: RAVI, no: 'P-00005', name: 'Ravi Agencies', payable: { total_minor: 400000, buckets: buckets({ '0_30': 400000 }), msme: false, msme_risk: false, msme_words: null, pay_by: dayN(3), group: 'week',
-      terms: { credit_days: 14, early: null }, early: null, bills: [bill({ ref: 'R1', date: dayN(-11), due_date: dayN(3), open_minor: 400000, age_days: 11 })] } },
-    { id: MALA, no: 'P-00004', name: 'Mala Mills', payable: paid ? { total_minor: 0, buckets: buckets(), msme: false, msme_risk: false, msme_words: null, pay_by: null, group: 'later', terms: { credit_days: 30, early: { pct: 2, within_days: 10 } }, early: null, bills: [] }
-      : { total_minor: 3000000, buckets: buckets({ '0_30': 3000000 }), msme: false, msme_risk: false, msme_words: null, pay_by: dayN(23), group: 'later',
+    { id: KUMAR, no: 'P-00003', name: 'Kumar Wholesale', payable: { total_minor: 8000000, buckets: buckets({ not_due: 5000000, d0_30: 3000000 }), buckets_msme: bucketsMsme({ '31_45': 8000000 }), msme: true, msme_risk: true, msme_words: LATE(dayN(-10)), pay_by: dayN(-10), group: 'msme',
+      terms: { credit_days: 30, early: null }, early: null, no_terms: false, bills: [
+        bill({ ref: 'K1', date: dayN(-40), due_date: dayN(-10), open_minor: 3000000, age_days: 40, bucket: 'd0_30', bucket_msme: '31_45', overdue: true, msme_day45: dayN(-10), msme_days_left: -10, msme_risk: true, msme_words: LATE(dayN(-10)) }),
+        bill({ ref: 'K2', date: dayN(-41), due_date: dayN(49), open_minor: 5000000, age_days: 41, bucket: 'not_due', bucket_msme: '31_45', msme_day45: dayN(4), msme_days_left: 4, msme_risk: true, msme_words: PAYBY(dayN(4)) })] } },
+    { id: SRI, no: 'P-00001', name: 'Sri Traders', payable: { total_minor: 1000000, buckets: buckets({ d0_30: 1000000 }), buckets_msme: null, msme: false, msme_risk: false, msme_words: null, pay_by: dayN(-45), group: 'overdue',
+      terms: { credit_days: 30, early: null }, early: null, no_terms: false, bills: [bill({ ref: 'S1', date: dayN(-75), due_date: dayN(-45), open_minor: 1000000, age_days: 75, bucket: 'd0_30', bucket_msme: null, overdue: true })] } },
+    { id: RAVI, no: 'P-00005', name: 'Ravi Agencies', payable: { total_minor: 400000, buckets: buckets({ not_due: 400000 }), buckets_msme: null, msme: false, msme_risk: false, msme_words: null, pay_by: dayN(3), group: 'week',
+      terms: { credit_days: 14, early: null }, early: null, no_terms: false, bills: [bill({ ref: 'R1', date: dayN(-11), due_date: dayN(3), open_minor: 400000, age_days: 11, bucket: 'not_due', bucket_msme: null })] } },
+    { id: MALA, no: 'P-00004', name: 'Mala Mills', payable: paid ? { total_minor: 0, buckets: buckets(), buckets_msme: null, msme: false, msme_risk: false, msme_words: null, pay_by: null, group: 'later', terms: { credit_days: 30, early: { pct: 2, within_days: 10 } }, early: null, no_terms: false, bills: [] }
+      : { total_minor: 3000000, buckets: buckets({ not_due: 3000000 }), buckets_msme: null, msme: false, msme_risk: false, msme_words: null, pay_by: dayN(23), group: 'later',
         terms: { credit_days: 30, early: { pct: 2, within_days: 10 } }, early: Object.assign({ ref: 'M1' }, OFFER),
-        bills: [bill({ ref: 'M1', date: dayN(-7), due_date: dayN(23), open_minor: 3000000, age_days: 7, early: OFFER })] } },
+        no_terms: false, bills: [bill({ ref: 'M1', date: dayN(-7), due_date: dayN(23), open_minor: 3000000, age_days: 7, bucket: 'not_due', bucket_msme: null, early: OFFER })] } },
   ];
   const plain = books.dues(P.map((x) => ({ party_no: x.no, name: x.name, party_id: x.id, side: 'supplier', balance_minor: -x.payable.total_minor, oldest_due: x.payable.bills.length ? x.payable.bills[0].due_date : null, buckets: { lt_1y: x.payable.total_minor } })), { asOf: dayN(0) });
   plain.parties = plain.parties.map((r) => Object.assign(r, { credit_limit_minor: null, over_limit: false, last_remind: null, payable: P.find((x) => x.id === r.party_id).payable }));
-  plain.payables = { total_minor: P.reduce((t, x) => t + x.payable.total_minor, 0) };
+  plain.payables = { total_minor: P.reduce((t, x) => t + x.payable.total_minor, 0), sets: SETS };
   return plain;
 }
 const MALA_BILLS = [{ against_ref: 'M1', bill_no: 'MM-41', due_date: dayN(23), open_minor: 3000000, disputed: false }];
@@ -101,14 +104,22 @@ W.run('finance-payables', async (w) => {
     const tot = await txt('[data-testid="fp-total"]'), order = await page.locator('[data-testid^="fp-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('fp-row-', '')));
     return { ok: heads.join() === 'overdue,msme,week,later' && order.join() === [SRI, KUMAR, RAVI, MALA].join() && /To pay ₹1,24,000/.test(tot), saw: 'groups ' + heads.join(' · ') + '; rows ' + order.join(' ') + '; head "' + tot + '"' };
   });
-  await w.step('P3', 'Payables -> Kumar (Udyam): MSME tag, ⚠ Day 45, pay by ' + DMY(dayN(-10)) + ', ₹80,000 to pay, all of it in 31–45 days (the server\'s buckets)', async () => {
+  await w.step('P3', 'Payables -> Kumar (Udyam): MSME tag, ⚠ Day 45, pay by ' + DMY(dayN(-10)) + ', ₹80,000 to pay', async () => {
     const t = await txt('[data-testid="fp-row-' + KUMAR + '"]');
     return { ok: /MSME/.test(t) && /Day 45/.test(t) && t.indexOf(DMY(dayN(-10))) >= 0 && /80,000/.test(t), saw: '"' + t.slice(0, 160) + '"' };
   });
-  await w.step('P4', 'Payables -> open Kumar -> his ages (31–45 days ₹80,000, the server\'s buckets) and both bills, each with the server\'s MSME sentence word for word (day 45 past · pay by ' + DMY(dayN(4)) + ')', async () => {
+  await w.step('P4', 'Payables -> open Kumar -> his ages by due date (Not due yet ₹50,000 · 0–30 days late ₹30,000, the server set) and both bills, each with the server\'s MSME sentence word for word (day 45 past · pay by ' + DMY(dayN(4)) + ')', async () => {
     await page.click('[data-testid="fp-row-' + KUMAR + '"]'); await page.waitForSelector('[data-testid="fp-next-' + KUMAR + '"]', { timeout: 6000 }).catch(() => {});
     const t = await txt('[data-testid="fp-next-' + KUMAR + '"]'), ages = await txt('[data-testid="fp-ages-' + KUMAR + '"]');
-    return { ok: /^31–45 days ₹80,000(\.00)?$/.test(ages) && t.indexOf(LATE(dayN(-10))) >= 0 && t.indexOf(PAYBY(dayN(4))) >= 0 && /30,000/.test(t) && /50,000/.test(t), saw: 'ages "' + ages + '"; "' + t.slice(0, 260) + '"' };
+    return { ok: /Not due yet/.test(ages) && /50,000/.test(ages) && /0–30 days late/.test(ages) && /30,000/.test(ages) && t.indexOf(LATE(dayN(-10))) >= 0 && t.indexOf(PAYBY(dayN(4))) >= 0 && /30,000/.test(t) && /50,000/.test(t), saw: 'ages "' + ages + '"; "' + t.slice(0, 260) + '"' };
+  });
+  await w.step('P4b', 'Payables (India shop) -> the toggle titled by the server, MSME (45-day), re-ages Kumar from the bill date: 31–45 days ₹80,000, nothing worked out here', async () => {
+    await page.click('[data-testid="fp-view-msme"]'); await page.waitForSelector('[data-testid="fp-row-' + KUMAR + '"]', { timeout: 6000 }).catch(() => {});
+    if (!(await page.$('[data-testid="fp-next-' + KUMAR + '"]'))) await page.click('[data-testid="fp-row-' + KUMAR + '"]');   /* Kumar stays open across the toggle (P4 opened him) — a second click would close him */
+    await page.waitForSelector('[data-testid="fp-next-' + KUMAR + '"]', { timeout: 6000 }).catch(() => {});
+    const ages = await txt('[data-testid="fp-ages-' + KUMAR + '"]'), tg = await txt('[data-testid="fp-view-msme"]');
+    await page.click('[data-testid="fp-view-due"]');
+    return { ok: /MSME \(45-day\)/.test(tg) && /31–45 days/.test(ages) && /80,000/.test(ages), saw: 'toggle "' + tg + '"; ages "' + ages + '"' };
   });
   await w.step('P5', 'Payables -> Mala Mills shows her offer; Pay opens THE pay sheet: the offer line, the amount filled with the server\'s ₹29,400, the bills read for it', async () => {
     const row = await txt('[data-testid="fp-row-' + MALA + '"]');

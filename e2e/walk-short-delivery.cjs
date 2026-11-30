@@ -55,14 +55,15 @@ function chitRead(S) {
     detail: { line_items: [{ particulars: 'Rice 25 kg', quantity: 20, price: 50, total: 1000, gst_rate: 0 }, { particulars: 'Toor dal', quantity: 10, price: 150, total: 1500, gst_rate: 5 }] },
     books_wait: wait, actions: { accept: { ok: true }, reject: { ok: true, needs: ['reason'] } } };
 }
-const bill = (o) => Object.assign({ ref: CHIT, date: TODAY, due_date: W.dayPlus(30), open_minor: OURS, age_days: 0, bucket: '0_30', overdue: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, note: NOTE, early: null }, o);
+const bill = (o) => Object.assign({ ref: CHIT, date: TODAY, due_date: W.dayPlus(30), open_minor: OURS, age_days: 0, bucket: 'not_due', bucket_msme: null, overdue: false, no_terms: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, note: NOTE, early: null }, o);
 function dues(S) {
   const held = !!S.held;
-  const payable = { total_minor: held ? 0 : OURS, buckets: { '0_30': held ? 0 : OURS, '31_45': 0, '46_60': 0, '60_plus': 0 }, msme: false, msme_risk: false, msme_words: null, pay_by: held ? null : W.dayPlus(30), group: 'later',
-    terms: { credit_days: 30, early: null }, early: null, bills: held ? [] : [bill({})] };
+  const payable = { total_minor: held ? 0 : OURS, buckets: { not_due: held ? 0 : OURS, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 }, buckets_msme: null, msme: false, msme_risk: false, msme_words: null, pay_by: held ? null : W.dayPlus(30), group: 'later',
+    terms: { credit_days: 30, early: null }, early: null, no_terms: false, bills: held ? [] : [bill({})] };
   const plain = books.dues([{ party_no: PNO, name: WHO, party_id: PID, side: 'supplier', balance_minor: -OURS, oldest_due: W.dayPlus(30), disputed_minor: held ? -OURS : 0, buckets: { lt_1y: -OURS } }], { asOf: TODAY });
   plain.parties = plain.parties.map((r) => Object.assign(r, { credit_limit_minor: null, credit_limit_from: null, over_limit: false, last_remind: null, payable }));
-  plain.payables = { total_minor: payable.total_minor };
+  plain.payables = { total_minor: payable.total_minor, sets: { due: { name: 'followup', title: 'By due date', cite: null, keys: [['not_due', 'Not due yet'], ['d0_30', '0–30 days late'], ['d31_60', '31–60 days late'], ['d61_90', '61–90 days late'], ['d90_plus', 'Over 90 days late']].map(([key, label]) => ({ key, label })) },
+    msme: { name: 'msme', title: 'MSME (45-day)', cite: 'MSMED Act 2006 s.15 (buyer pays within the agreed period, never beyond 45 days); Income-tax Act s.43B(h)', keys: [['0_30', '0–30 days'], ['31_45', '31–45 days'], ['46_60', '46–60 days'], ['60_plus', 'Over 60 days']].map(([key, label]) => ({ key, label })) } } };
   return plain;
 }
 const OPEN_BILLS = (S) => [{ against_ref: CHIT, bill_no: BILL, due_date: W.dayPlus(30), open_minor: OURS, disputed: !!S.held }];

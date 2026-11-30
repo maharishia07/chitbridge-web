@@ -67,7 +67,7 @@ const ans = { bills: [
   { ref: 'c3', bill_no: 'S042-03', chit_id: 'c3', entry_id: 'e3', date: '2026-10-01', due_date: '2026-10-31', days_overdue: null, band: 'not_due', status: 'unpaid', amount_minor: 5000000, owed_minor: 5000000, mark: null, evidence_flag: null, reasons: [] },
   { ref: 'c5', bill_no: 'S042-05', chit_id: 'c5', entry_id: 'e5', date: '2026-09-01', due_date: null, days_overdue: null, band: 'd31_60', status: 'unpaid', amount_minor: 100000, owed_minor: 100000, no_terms: true, mark: null, evidence_flag: null, reasons: ['no_terms', 'overdue'], why: 'no_terms', action: 'terms' },
   { ref: 'c6', bill_no: 'S042-06', chit_id: 'c6', entry_id: 'e6', date: '2026-08-03', due_date: '2026-09-02', days_overdue: 75, overdue: true, band: 'd61_90', status: 'unpaid', amount_minor: 900000, owed_minor: 900000, mark: { class: 'hold', kind: 'on_hold', by_name: 'Pat Auditor', at: '2026-11-15' }, evidence_flag: 'no_tax_invoice', reasons: ['no_tax_invoice', 'overdue'], why: 'no_tax_invoice', action: 'attach' }],
-  total: 4, page: 1, limit: 25, counts: { needs: 3, open: 4, paid: 1, all: 5, in_order: 1 }, bands: { d0_30: 9570000, d31_60: 3960000, not_due: 5000000 }, on_account_minor: 7920000, checks: true };
+  total: 4, page: 1, limit: 25, counts: { needs: 3, open: 4, paid: 1, all: 5, in_order: 1 }, bands: { d0_30: 9570000, d31_60: 3960000, not_due: 5000000 }, on_account_minor: 7920000, owed_minor: 18530000, checks: true };
 BK.pb = { n: { q: { tab: 'all', paid: false, why: '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans, busy: false, list: 'dues' } };
 const bills = f.bkPartyBillsHTML('n', 'dues', 'AUD');
 ok(bills.includes('[Date|Bill|Status|Due date|Days overdue|Amount|Still owed|Reviewed| ]'), 'All: the columns, in order: Date · Bill · Status · Due date · Days overdue · Amount · Still owed · Reviewed · the one action');
@@ -82,6 +82,7 @@ ok(/data-b="set-terms"[^>]*>Set terms</.test(bills), 'a bill with no due date sa
 ok(/‖ On hold · no tax invoice<\/button>/.test(bills) && !/data-b="no-tax-invoice"/.test(bills), 'a held bill with no tax invoice: ONE chip "‖ On hold · no tax invoice", no second chip');
 ok(/title="Pat Auditor · D2026-11-15"/.test(bills), 'who and when sit on the chip, on hover');
 ok(/M7920000 on account, counted against the oldest bills/.test(bills), 'money on account is said as the books hold it');
+ok(/data-b="owed-total"[^>]*>Still owed M18530000 on these bills</.test(bills), 'net-gross #3: with money on account the page says its own total too, so the dues row balance = still owed less on account reads off the page');
 ok(!/owed-mismatch/.test(bills), 'the old mismatch line is gone: the totals are the server\'s, one ageing');
 BK.pb.n.q.tab = 'needs';
 const needsTab = f.bkPartyBillsHTML('n', 'dues', 'AUD');

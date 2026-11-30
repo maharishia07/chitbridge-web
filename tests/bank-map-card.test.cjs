@@ -9,7 +9,7 @@ ctx.window = ctx; ctx.self = ctx;
 ctx.document = { querySelector: () => null, body: { classList: { toggle() {}, add() {}, remove() {} } }, getElementById: (id) => nodes[id] || null, querySelectorAll: (q) => (q === 'select[data-map]' ? (ctx.__selects || []) : []), addEventListener() {} };
 ctx.esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 vm.createContext(ctx);
-for (const f of ['engine/tax.js', 'engine/bank-files.js', 'engine/bank-json.js', 'engine/bank-recon.js', 'app/bank-demo-ask.js', 'app/cap-bank.js', 'app/cap-bank-map.js']) {
+for (const f of ['engine/tax.js', 'engine/bank-files.js', 'engine/bank-json.js', 'engine/bank-recon.js', 'app/bank-words.js', 'app/bank-demo-ask.js', 'app/cap-bank.js', 'app/cap-bank-map.js']) {
   vm.runInContext(fs.readFileSync(P + f, 'utf8'), ctx, { filename: f });
 }
 const text = 'When,Memo,Out,In\n20/11/2026,COLES 12,50.00,\n19/11/2026,SALARY ACME,,200.00\n';

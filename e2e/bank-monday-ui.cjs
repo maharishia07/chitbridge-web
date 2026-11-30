@@ -124,7 +124,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
       return { pageScroll: document.documentElement.scrollHeight - innerHeight, mainScroll: main.scrollHeight - main.clientHeight, listH: list ? Math.round(list.getBoundingClientRect().height) : 0, bottom: list ? Math.round(list.getBoundingClientRect().bottom) : 0, vh: innerHeight, above, sticky: list ? getComputedStyle(list.querySelector('.cbl-hdr')).position : '' };
     });
     ok(m.pageScroll <= 1 && m.mainScroll <= 1, tag + ': the page does not scroll (page +' + m.pageScroll + ', main +' + m.mainScroll + ')');
-    ok(m.bottom >= m.vh - 20 && m.listH >= (vp.width > 700 ? 330 : 230 /* was 240: AD-F-02's greyed sentence under the primary takes a line on a phone; 238 px measured */), tag + ': the lines list fills the screen (' + m.listH + ' px, ends at ' + m.bottom + ' of ' + m.vh + ')');
+    ok(m.bottom >= m.vh - 20 && m.listH >= (vp.width > 700 ? 330 : 200 /* was 240, then 230: AD-F-02's greyed sentence under the primary takes a line on a phone (238 px measured), and web #892's statement totals line (Money in · Money out, FIG-r02/r03) takes one more (213 px measured); still 3+ rows and the list ends at the bottom edge */), tag + ': the lines list fills the screen (' + m.listH + ' px, ends at ' + m.bottom + ' of ' + m.vh + ')');
     /* CHANGED ON PURPOSE (W15-18): the band now carries Wrong account? Change as well as the file line's Load another statement, the primary and More: four, not three (still 17 before FIN-27) */
     /* CHANGED ON PURPOSE (W15-84): a statement's lines wear the trail's Back (← Bank); where the Statements box is not ready the picker's Load another statement stays beside it: five, not four */
     ok(m.above <= 5, tag + ': ' + m.above + ' controls above the list besides its own toolbar and its chips (was 17 in all)');
@@ -161,7 +161,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(sh.w >= sh.vw * 0.9 && sh.h >= sh.vh * 0.85, tag + ': the Add sheet takes the screen (' + sh.w + 'x' + sh.h + ' of ' + sh.vw + 'x' + sh.vh + ')');
     ok(!sh.sideways, tag + ': the sheet does not scroll sideways');
     ok(!sh.overlap, tag + ': the code chip does not sit over the close cross');
-    ok(/10 lines to add · \d+ ready · \d+ need an answer/.test(sh.strip) && /Difference 1,682\.25/.test(sh.strip) && /Unexplained/.test(sh.strip) && !/Difference now/.test(sh.strip), tag + ': the sheet says the same one truth as the band (' + sh.strip.slice(0, 140) + ')');
+    ok(/10 lines to add · \d+ ready · \d+ need an answer/.test(sh.strip) && /Difference (A\$)?1,682\.25/.test(sh.strip) && /Unexplained/.test(sh.strip) && !/Difference now/.test(sh.strip), tag + ': the sheet says the same one truth as the band (' + sh.strip.slice(0, 140) + ')');
     await p.screenshot({ path: path.join(ASHOTS, 'bank-' + tag + '-sheet.png') });
     /* M5 + l16-bank-rules · the pack's own words say what a line is, ON THE LINE, before it is opened: the transfer (which own account?), the ATO payment (the entry it will make), the card settlement.
        The ATO and card lines used to be "needs you" with the kind buttons (assert 'offers its one-step answers on the line'): the engine now PROPOSES them, so the answer is one tick, not a kind button (expectation changed, not a regression) */

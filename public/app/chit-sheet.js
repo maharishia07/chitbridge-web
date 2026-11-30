@@ -128,9 +128,11 @@
         .join(', ') || senderName
     );
   }
+  var readOnlySet = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = readOnlySet.isReadOnly, selfTest = readOnlySet.selfTest;
+  function stepWords(m) { return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status)); }
   function model(r) {
     var h = (r && r.header) || r || {},
-      det = (r && r.detail) || {};
+      det = (r && r.detail) || {}, selfOf = selfTest(r);
     var text = h.business_json || {},
       sum = h.summary_json || {},
       money_ = sum.money || {};
@@ -140,9 +142,9 @@
         return x.role === 'sender';
       })[0] || {};
     var senderName = sender.display_name || h.sender_entity_display_name || '';
-    var iSent = isSelf(sender.entity_id, senderName);
+    var iSent = selfOf(sender.entity_id, senderName);
     var others = rec.filter(function (x) {
-      return x.role !== 'sender' && !isSelf(x.entity_id, x.display_name) && String(x.display_name || '').toLowerCase() !== 'self';
+      return x.role !== 'sender' && !selfOf(x.entity_id, x.display_name) && String(x.display_name || '').toLowerCase() !== 'self';
     });
     var live = Array.isArray(r && r.live_set)
       ? r.live_set
@@ -180,7 +182,7 @@
         : String(h.current_status || h.status || 'pending'),
       purpose: purpose,
       cur: cur, costHidden: costHiddenOf(r) /* RAIL-146: the server took the money off this read for a cost-blind co-assist; the total says "hidden" */,
-      iSent: iSent,
+      iSent: iSent, readOnly: isReadOnly(r) /* SEC-117: the document as issued, nothing to do on it */,
       counterBill: counterBill,
       credit: creditRead(r) /* RW1-27: how much of this bill is already credited (the server's read) */,
       billRx: billRx,
@@ -371,8 +373,8 @@
     return c && c.party_no ? tf('Is this {name} ({no})?', { name: c.name, no: c.party_no }) : tf('Is this {name}?', { name: c && c.name });
   }
   function actsOf(m) {
-    var list = actionsFor(m),
-      said = serverSaid(m);
+    var list = m.readOnly ? [] : actionsFor(m),
+      said = m.readOnly ? null : serverSaid(m);
     if (said && said.name) list.splice(Math.max(0, list.length - 1), 0, 'supplier');
     return list;
   }
@@ -793,9 +795,7 @@
   }
   /** the sections under the chit's body, in order: the dispute room, the quotation rounds, the rail thread */
   function mountSections(node, model) {
-    dispMount(node, model);
-    quotesMount(node, model);
-    railMount(node, model);
+    model.readOnly || (dispMount(node, model), quotesMount(node, model), railMount(node, model)); /* a read_only document has no room, rounds or thread */
   }
 
   /* the page form only: the chit's history as the state_log holds it — when · what · who. Read, never worked out; the step words are the sheet's own. */
@@ -811,7 +811,7 @@
   };
   /** the chit's history shows on the page form and in the pane / full page — the workshop's small popup leaves it out */
   function showsHistory() {
-    return CS.mode === 'page' || CS.place !== 'popup';
+    return !(CS.view && CS.view.readOnly) && (CS.mode === 'page' || CS.place !== 'popup');
   }
   /** the word for one history row: my bill_step row says the step it took (Accepted · Rejected — R102), else the action's word, else the status word */
   function histWord(e) {
@@ -880,7 +880,7 @@
       '<div class="cs-who"><span data-testid="cs-who">' +
       esc(m.who) +
       '</span> <span class="cs-step" data-testid="cs-step">' +
-      esc(T(STEP[m.status] || statusWord(m.status))) +
+      esc(stepWords(m)) +
       '</span></div>' +
       pageNoteHTML() + docHeadHTML(m) + /* AU-F-11: the document head, app/chit-doc-head.js */
       orderHTML(m) +
@@ -1132,7 +1132,7 @@
   /** FW-29: the supplier an expense is owed to, named from the party record (read once; a miss leaves "Supplier", never a guess) */
   function supplierName(sheet) {
     var id = sheet && sheet.expense && sheet.expense.supplier ? String(sheet.expense.supplier) : '';
-    if (!id || CS.supplier[id] || CS.sample) return;
+    if (!id || CS.supplier[id] || CS.sample || sheet.readOnly) return; /* SEC-117: a read_only document makes no second read */
     CS.supplier[id] = '';
     Promise.resolve()
       .then(function () {

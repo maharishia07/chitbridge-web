@@ -13,7 +13,7 @@
  *           CI: api @ lock sha ──▶ vendor-till.cjs --check --web-only with CB_WEB_DIR=this repo ──▶ red only if a copy was hand-edited or the pin forgotten
  * CARD      09-counter/README
  *
- * Usage:  node tools/vendor-pin.cjs bump <api-checkout-dir>   (the checkout's HEAD must be an ancestor of origin/main, tree clean)
+ * Usage:  node tools/vendor-pin.cjs bump <api-checkout-dir>   (the checkout's HEAD must be an ancestor of origin/develop, tree clean)
  *         node tools/vendor-pin.cjs drift <api-main-checkout> (warns: has api main changed a master since the pin? never fails)
  */
 'use strict';
