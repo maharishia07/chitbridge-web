@@ -151,13 +151,23 @@ function ovCashWide(cash) {
   return !!(cash && cash.words && !(cash.series && cash.series.length));
 }
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
+/** PF-2: a period across the financial-year start says so beside income and profit (the sum of two years); partial = the books began inside it (the sales tile's own word) */
+function ovSplitNote(answer) {
+  var split = answer.year_split;
+  if (!split) return '';
+  return esc(tx(split.partial ? 'books began part-way' : 'includes the year start'));
+}
+/** the non-empty notes of a tile, joined */
+function ovNote() {
+  return Array.prototype.filter.call(arguments, Boolean).join(' · ');
+}
 function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
     ovTile('sales', bkSoldLabel(answer.period), salesFig.minor, esc(tx('tax in')) + (ovChange(salesFig) ? ' · ' + ovChange(salesFig) : '') + (salesFig.partial ? ' · ' + esc(tx('books began part-way')) : ''), '#daybook'),
-    answer.income ? ovTile('income', 'Income, tax out', answer.income.minor, ovChange(answer.income), '#pl') : '',
-    answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovChange(answer.profit), '#pl') : '',
+    answer.income ? ovTile('income', 'Income, tax out', answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
+    answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
     answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, '', '#dues') : ''
   ];
