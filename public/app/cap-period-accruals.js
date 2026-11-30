@@ -24,8 +24,8 @@ const PE_ACCR = [
   ['income_in_advance', 'Received in advance']
 ];
 async function peAccrualsView(body) {
-  if (!peOwner()) {
-    body.innerHTML = peNoOwner('Only the owner sees repeating entries and accruals');
+  const refused = await CBMay.gate('accruals', 'GET /recurring', tx('Only the owner sees repeating entries and accruals')); if (refused) {
+    body.innerHTML = peNoOwner(refused);
     return;
   }
   body.innerHTML =
@@ -104,7 +104,7 @@ function peRecKind() {
 async function peRecBody(node) {
   node.innerHTML =
     '<div class="supacts pe-bar">' +
-    peBtn('pr-add-open', '＋ New repeating entry', 'peRecForm()') +
+    peBtn('pr-add-open', '＋ New repeating entry', 'peRecForm()', undefined, 'POST /recurring') +
     '</div><div id="pr_form" class="pe-slot"></div><div id="pr_out" class="pe-slot"></div><div id="bkl_rec" data-testid="recurring-list"></div>';
   await peRecList();
 }
@@ -178,8 +178,8 @@ async function peRecList() {
       { key: 'freq', label: tx('How often'), cmp: (a, b) => String(a.frequency).localeCompare(String(b.frequency)) }
     ],
     actions: [
-      { id: 'post', icon: '✓', label: 'Post it', tid: 'rec-post', when: isDue, run: (t) => peRecDo('perRecPost', t, 'Posted') },
-      { id: 'skip', icon: '⤼', label: 'Skip this one', tid: 'rec-skip', when: isDue, run: (t) => peRecDo('perRecSkip', t, 'Skipped') },
+      { id: 'post', icon: '✓', label: 'Post it', tid: 'rec-post', when: (t) => isDue(t) && CBMay.of('POST /recurring/:id/post').ok, run: (t) => peRecDo('perRecPost', t, 'Posted') },
+      { id: 'skip', icon: '⤼', label: 'Skip this one', tid: 'rec-skip', when: (t) => isDue(t) && CBMay.of('POST /recurring/:id/skip').ok, run: (t) => peRecDo('perRecSkip', t, 'Skipped') },
       { id: 'auto', icon: '⚙', label: 'Post by itself / ask me', tid: 'rec-auto', when: (t) => t.active, run: (t) => peRecAuto(t) },
       { id: 'stop', icon: '■', label: 'Stop it', tid: 'rec-stop', when: (t) => t.active, run: (t) => peRecStop(t) }
     ],
@@ -258,8 +258,8 @@ async function peRecForm() {
       )
     ) +
     '</div><div class="supacts">' +
-    peBtn('pr-save', 'Save', 'peRecSave(this)') +
-    peBtn('pr-cancel', 'Cancel', "peEl('pr_form').innerHTML=''", '') +
+    peBtn('pr-save', 'Save', 'peRecSave(this)', undefined, 'POST /recurring') +
+    peBtn('pr-cancel', 'Cancel', "peEl('pr_form').innerHTML=''", '', '-') +
     '</div><div id="pr_fout" class="pe-slot"></div></div>';
 }
 async function peRecSave(btn) {
@@ -297,7 +297,7 @@ async function peRecSave(btn) {
 async function peAccrBody(node) {
   node.innerHTML =
     '<div class="supacts pe-bar">' +
-    peBtn('pc-add-open', '＋ New accrual', 'peAccrForm()') +
+    peBtn('pc-add-open', '＋ New accrual', 'peAccrForm()', undefined, 'POST /accruals') +
     '</div><div id="pc_form" class="pe-slot"></div><div id="pc_out" class="pe-slot"></div><div id="bkl_accr" data-testid="accruals-list"></div>';
   let list = [],
     readFailed = null;
@@ -381,7 +381,7 @@ function peAccrList() {
       { key: 'back', label: tx('Turns back on'), cmp: (a, b) => String(a.reverses_on).localeCompare(String(b.reverses_on)) },
       { key: 'ref', label: tx('Reference'), cmp: (a, b) => String(a.ref).localeCompare(String(b.ref)) }
     ],
-    actions: [{ id: 'rev', icon: '↩', label: 'Turn it back now', tid: 'accr-reverse', when: due, run: (a) => peAccrRev(a) }],
+    actions: [{ id: 'rev', icon: '↩', label: 'Turn it back now', tid: 'accr-reverse', when: (a) => due(a) && CBMay.of('POST /accruals/:ref/reverse').ok, run: (a) => peAccrRev(a) }],
     empty: { title: tx('Nothing due to turn back') }
   });
 }
@@ -403,8 +403,8 @@ async function peAccrForm() {
     peField('pc_amt', 'How much', peAmt('pc_amt')) +
     peField('pc_date', 'At month end', peInput('pc_date', peMonthEnd(1), '', 'date')) +
     '</div><div class="supacts">' +
-    peBtn('pc-save', 'Save', 'peAccrSave(this)') +
-    peBtn('pc-cancel', 'Cancel', "peEl('pc_form').innerHTML=''", '') +
+    peBtn('pc-save', 'Save', 'peAccrSave(this)', undefined, 'POST /accruals') +
+    peBtn('pc-cancel', 'Cancel', "peEl('pc_form').innerHTML=''", '', '-') +
     '</div><div id="pc_fout" class="pe-slot"></div></div>';
 }
 async function peAccrSave(btn) {
