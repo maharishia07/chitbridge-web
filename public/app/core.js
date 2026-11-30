@@ -48,7 +48,22 @@ function cbDropNote(key, keys) {
     });
   } catch (_) {}
 }
-/* capped · cap_note (SIBS below) — W2-RAIL R2: a cut list SAYS SO — `capped` (the code) and `cap_note` (the sentence) ride beside the chits array on inbox · sent · folder; pgFooter prints it */
+/**
+ * ⭐ NEVER DROP A SIBLING (susp3, 29 Nov 2026): the one carry. Every key of the answer except the one the caller got back is attached to it,
+ * non-enumerable (JSON and Object.keys of the host stay as they were), and never over a name the host already owns (an array's length, map, at;
+ * an entity's own field): such a name is written to cbDropNote and nothing else. Replaces the named allow-list SIBS, which dropped the Suspense
+ * totals (total_minor, balance_minor) and eight fields before them. Guard: e2e/unwrap-siblings.test.cjs runs the real unwrap.
+ */
+function carrySiblings(host, j, skip, key) {
+  var lost = [];
+  Object.keys(j).forEach(function (mk) {
+    if (mk === skip) return;
+    if (mk in host) { if (host[mk] !== j[mk]) lost.push(mk); return; }
+    try { Object.defineProperty(host, mk, { value: j[mk], enumerable: false, configurable: true, writable: true }); } catch (_) { lost.push(mk); }
+  });
+  cbDropNote(key, lost);
+}
+/* capped · cap_note (carried like every sibling) — W2-RAIL R2: a cut list SAYS SO — `capped` (the code) and `cap_note` (the sentence) ride beside the chits array on inbox · sent · folder; pgFooter prints it */
 function unwrap(j, _key) {
   if (j == null || typeof j !== 'object' || Array.isArray(j)) return j;
   if ('ok' in j && ('data' in j || 'error' in j)) {
@@ -142,48 +157,7 @@ function unwrap(j, _key) {
        * `groups` join it for a different reason — they ARE read, but only because supCatalogueFull() bypasses this
        * function entirely to keep them. Carrying them here is what would let that bypass be retired.
        */
-      var SIBS = [
-        'total',
-        'page',
-        'limit',
-        'next',
-        'truncated',
-        'count',
-        'offset',
-        'status_counts',
-        'open',
-        'counts' /* next: PERF1 — a keyset list's cursor (chits inbox/sent, books pages) */,
-        'category_counts',
-        'uncategorised',
-        'actor_health',
-        'actor_last_seen',
-        'migrated',
-        'supplier',
-        'groups',
-        'project',
-        'late',
-        'may_answer',
-        'why',
-        'capped',
-        'cap_note', 'message', 'added', 'declared', 'warnings', 'skipped'
-      ]; /* message · added · declared · warnings · skipped — CR-1 (22 Nov): POST /api/products/bulk answers { message, added, items[], declared[], warnings[], skipped[] } (skipped = codes the shop already held, BK-11); the connector reads it raw, a screen that calls it through api() now keeps all five. */ /* late · may_answer · why — T3-P3-CONSENT: GET /api/crm/privacy-requests answers { requests[], total, page, limit, open, late, may_answer, why } — the register greys Answer on may_answer/why. ⚠️ no square bracket INSIDE the array: e2e/api-envelope.cjs reads the list up to the first one */
-      for (const mk of SIBS)
-        if (mk in j) {
-          try {
-            Object.defineProperty(a, mk, { value: j[mk], enumerable: false, configurable: true, writable: true });
-          } catch (_) {
-            a[mk] = j[mk];
-          }
-        }
-      /* ⚠️ everything NOT on the list, and not the array itself, is gone from here on — so it is written down */
-      try {
-        cbDropNote(
-          _key,
-          Object.keys(j).filter(function (x) {
-            return x !== k && SIBS.indexOf(x) < 0;
-          })
-        );
-      } catch (_) {}
+      carrySiblings(a, j, k, _key); /* EVERY other key rides on the array (susp3, 29 Nov): there is no allow-list to forget to extend */
       return a;
     }
   /**
@@ -206,10 +180,11 @@ function unwrap(j, _key) {
   if (j.entity) {
     noteShopZone(j, _key); /* AE-F-06: the shop's own zone on EVERY page that reads /me (was app.html only): CBShopTime reads it */
     keepIncluded(j);
+    carrySiblings(j.entity, j, 'entity', _key);
     return j.entity;
   }
-  if (j.settings) return j.settings;
-  if (j.chit) return j.chit;
+  if (j.settings) { carrySiblings(j.settings, j, 'settings', _key); return j.settings; }
+  if (j.chit) { carrySiblings(j.chit, j, 'chit', _key); return j.chit; }
   return j;
 }
 
