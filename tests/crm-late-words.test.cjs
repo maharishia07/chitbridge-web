@@ -5,7 +5,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-crm.js'), 'utf8').replace(/\r\n/g, '\n');
+const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r\n/g, '\n');
+const src = app('cap-crm.js') + '\n' + app('cap-crm-dues.js'); /* the party money lives in cap-crm-dues.js */
 const NL = String.fromCharCode(10);
 const fn = (name) => {
   const i = src.indexOf('function ' + name + '('); assert(i >= 0, name + ' not found');

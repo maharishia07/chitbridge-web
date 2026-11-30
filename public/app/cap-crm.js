@@ -166,20 +166,6 @@ function crmLocalISO(date) {
 function crmPlural(n, one, many) {
   return n + ' ' + (n === 1 ? tx(one) : tx(many));
 }
-/** the unbilled orders' sum as said: the figure; "hidden" when every one was hidden; the figure and "some hidden" when only some were (RAIL-146h) */
-function crmUnbilledMoney(unbilled, currency) {
-  if (unbilled.cost_hidden && unbilled.minor == null) return tx('hidden'); // the server's own shape for a cost-blind reader: { n, minor: null, currency, cost_hidden: true }
-  if (unbilled.hidden && !unbilled.minor) return tx('hidden');
-  return bkMoney(unbilled.minor, unbilled.currency || currency || CRM.currency) + (unbilled.hidden ? ' · ' + tx('some hidden') : '');
-}
-/** "2 orders not billed yet ₹840" - the ONE sentence for the server's { n, minor, currency } (the record's chip says the same words); '' when nothing is waiting. minor is null across two currencies: the count alone. */
-function crmUnbilledSaid(unbilled, currency) {
-  if (!unbilled || !unbilled.n) return '';
-  return (
-    crmPlural(unbilled.n, 'order not billed yet', 'orders not billed yet') +
-    (unbilled.minor == null && !unbilled.hidden && !unbilled.cost_hidden ? '' : ' ' + crmUnbilledMoney(unbilled, currency))
-  );
-}
 
 var CRM_ICON = {
   phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
@@ -256,69 +242,6 @@ function crmRoleChips(p) {
 var CRM_SEG = { new: 'New customer', regular: 'Regular', inactive: 'Inactive', high_value: 'High value' };
 function crmSegChip(p) {
   return p.segment && !crmIsLead(p) ? '<span class="tag seg">' + esc(tx(CRM_SEG[p.segment] || p.segment)) + '</span>' : '';
-}
-/** CRM-2: the cell for a party owing nothing: a customer the server counts no bill for (customer.txn_count 0) who is not a supplier (a supplier's bills are not in that count) has nothing to settle, so "Nothing yet", else "Settled" */
-function crmNothingDueCell(party, testAttr) {
-  var never = party.customer && !party.supplier && Number(party.txn_count) === 0;
-  return '<span class="due ' + (never ? 'sub' : 'settled') + '"' + testAttr + '>' + esc(tx(never ? 'Nothing yet' : 'Settled')) + '</span>';
-}
-/** ⭐ A DUE IS SAID THE WAY A SHOPKEEPER SAYS IT: "₹12,450 you'll get" (green) / "₹4,816 you'll give" (red) — a symbol AND a word AND a colour, never the colour alone.
- *  The figure is the server's stored balance (+ they owe you), painted by bkMoney; the sign only picks the word. */
-/** a figure said without its sign (the words "you'll get / you'll give" carry the direction): a display of the server's number, never a new one */
-function crmMoneyWord(minor) {
-  return bkMoney(minor < 0 ? 0 - minor : minor, CRM.currency);
-}
-/** the Dues column's sort key: the figure the column shows, as the server sent it, with no sign change: what we owe them when the party is only a supplier, else what they owe us (a both-sides party sorts by its customer half, never by 0) */
-function crmDuesSortKey(p) {
-  var supplierOnly = !(p.roles || []).includes('customer') && (p.roles || []).includes('supplier');
-  return Number((supplierOnly ? p.we_owe_minor : p.owes_us_minor) || 0);
-}
-function crmDueCell(p) {
-  if (!CRM.ledger) return '<span class="sub">—</span>';
-  if (p.balance_minor == null) return p.dues && p.dues.cost_hidden ? '<span class="sub" data-testid="party-due-hidden-' + esc(p.party_id) + '">' + esc(tx('hidden')) + '</span>' : '<span class="sub">—</span>';
-  var b = Number(p.balance_minor || 0),
-    late = p.dues_overdue
-      ? ' <span class="late red" data-testid="party-due-late-' +
-        esc(p.party_id) +
-        '">· ' +
-        esc(tx(p.oldest_due ? 'late since' : 'late')) +
-        (p.oldest_due ? ' ' + esc(bkDate(p.oldest_due)) : '') +
-        '</span>'
-      : p.no_terms && b ? ' <span class="sub" data-testid="party-due-noterms-' + esc(p.party_id) + '">· ' + esc(tx('no terms set')) + '</span>' : ''; /* Q3: no terms = never late */
-  var tid = ' data-testid="party-due-' + esc(p.party_id) + '"', oldest = p.oldest_due ? ' · ' + tx('oldest due') + ' ' + bkDate(p.oldest_due) : '';
-  if (!b) return crmNothingDueCell(p, tid);
-  return b > 0
-    ? '<span class="due get"' +
-        tid +
-        ' title="' +
-        esc(tx('They owe you') + oldest) +
-        '"><span aria-hidden="true">↓</span> ' +
-        esc(bkMoney(b, CRM.currency)) +
-        ' <span class="w">' +
-        esc(tx("you'll get")) +
-        '</span>' +
-        late +
-        '</span>'
-    : '<span class="due give"' +
-        tid +
-        ' title="' +
-        esc(tx('You owe them') + oldest) +
-        '"><span aria-hidden="true">↑</span> ' +
-        esc(crmMoneyWord(b)) +
-        ' <span class="w">' +
-        esc(tx("you'll give")) +
-        '</span>' +
-        late +
-        '</span>';
-}
-/** CRM-32: the Dues column. An order that is unpaid but NOT BILLED YET is not "Settled" (walk W41): the server's per-party figure (`p.unbilled`, the Tasks Billed tag's own test) is said instead of Settled, or beside what is owed. */
-function crmDueListCell(party) {
-  var said = crmUnbilledSaid(party.unbilled, CRM.currency);
-  if (!said) return crmDueCell(party);
-  var tag = '<span class="tag amber" data-testid="crm-unbilled-' + esc(party.party_id) + '">' + esc(said) + '</span>';
-  if (!CRM.ledger || party.balance_minor == null) return tag;
-  if (!Number(party.balance_minor || 0)) return '<span class="due" data-testid="party-due-' + esc(party.party_id) + '">' + tag + '</span>';
-  return crmDueCell(party) + ' ' + tag;
 }
 /** the next follow-up is ALWAYS on the row; an overdue one is red, says Late, and carries its date */
 function crmFuCell(p) {
@@ -400,11 +323,7 @@ function crmPartyFrom(p) {
     d = p.dues;
   q.roles = crmRolesList(p.roles);
   q.email = crmRealEmail(p.email) || null;
-  if (q.balance_minor === undefined) {
-    q.balance_minor = d ? d.balance_minor : null;
-    q.oldest_due = d ? d.customer_oldest_due : null; q.no_terms = !!(d && d.customer_no_terms); /* what a CUSTOMER owes is late by the customer half's own due day */
-    q.owes_us_minor = d ? d.owes_us_minor : null; q.we_owe_minor = d ? d.we_owe_minor : null; q.net_label = d ? d.net_label : null;
-  }
+  if (q.balance_minor === undefined) crmDuesFrom(q, d);
   if (q.segment === undefined) q.segment = c ? c.segment : null;
   if (q.groups === undefined) q.groups = c && Array.isArray(c.groups) ? c.groups : [];
   if (q.txn_count === undefined) q.txn_count = c ? c.txn_count : 0;
@@ -611,6 +530,10 @@ function crmRolesList(r) {
     });
   return [];
 }
+/** the list's rows out of an answer: the parties (or a bare array) and the walk-ins listed beside them */
+function crmRowsOf(reply) {
+  return ((reply && reply.parties) || (Array.isArray(reply) ? reply : [])).concat(((reply && reply.walk_ins) || []).map(crmWalkInFrom));
+}
 async function crmLoad(quiet) {
   var g = ++CRM.loadGen;
   if (!quiet || !CRM.loaded) {
@@ -621,8 +544,7 @@ async function crmLoad(quiet) {
     var reply = await crmPartiesAll(api, { heads: '1' }); /* CRM-261: every page of the list, 500 at a time; the first asks for the server's head */
     CRM.heads = (reply && reply.heads) || null; /* the books' totals over the whole list, or null (hidden / not read) */
     if (g !== CRM.loadGen) return;
-    var rows = ((reply && reply.parties) || (Array.isArray(reply) ? reply : [])).concat(((reply && reply.walk_ins) || []).map(crmWalkInFrom));
-    CRM.rows = crmNormalize(rows);
+    CRM.rows = crmNormalize(crmRowsOf(reply));
     crmKeepHeadlines(reply);
     CRM.currency = (CRM.rows[0] && CRM.rows[0].currency) || CRM.currency;
     crmMaySet(crmMayOf(reply));
@@ -1471,17 +1393,6 @@ function crmMiniActions() {
       }
     }
   ];
-}
-/** the people-lists' group head: "5 parties · ₹12,450 you'll get · ₹4,816 you'll give". The money part is the SERVER's head over the whole list (`heads`, the books' own sum), shown only on the head that IS the whole
- *  list; a smaller group (by role, connection, segment) says its count and no money, because no figure is made here (DESIGN-CRM-PARTY-MONEY section 4). `partial` says the list was cut at the server's cap. */
-function crmGroupFig(rows) {
-  var heads = CRM.heads,
-    whole = !!heads && rows.length === CRM.rows.length;
-  var out = [crmPlural(rows.length, 'party', 'parties')];
-  if (CRM.ledger && whole && heads.owes_us_minor) out.push(bkMoney(heads.owes_us_minor, CRM.currency) + ' ' + tx("you'll get"));
-  if (CRM.ledger && whole && heads.we_owe_minor) out.push(bkMoney(heads.we_owe_minor, CRM.currency) + ' ' + tx("you'll give"));
-  if (CRM.ledger && whole && heads.partial) out.push(tx('partial'));
-  return out.join(' · ');
 }
 /** the saved views: one tap sets the list's own filters */
 function crmViews() {

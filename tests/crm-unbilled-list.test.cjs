@@ -5,7 +5,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-crm.js'), 'utf8').replace(/\r\n/g, '\n');
+const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r\n/g, '\n');
+const src = app('cap-crm.js') + '\n' + app('cap-crm-dues.js'); /* the party money lives in cap-crm-dues.js */
 /* just the named functions, cut out of the page's own file - no second copy of the wording lives in this test */
 /* the function whose first line is `function name(`: a one-liner ends on its own line, else at the first line that is a lone closing brace */
 const NL = String.fromCharCode(10);

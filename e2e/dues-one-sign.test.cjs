@@ -16,7 +16,7 @@ const cx = vm.createContext({
 });
 vm.runInContext(
   liftFns('public/app/cap-books.js', ['bkCur', 'bkDec', 'bkMoney', 'bkOwes', 'bkDuesSide', 'bkDuesAdvance', 'bkDuesForeign', 'bkDuesCols', 'bkHeldBy']) + '\n' +
-  liftFns('public/app/cap-crm.js', ['crmMoneyWord', 'crmNothingDueCell', 'crmDueCell']) +
+  liftFns('public/app/cap-crm-dues.js', ['crmMoneyWord', 'crmNothingDueCell', 'crmDueCell']) +
   '\nthis.f = { bkMoney, bkOwes, bkDuesCols, crmDueCell, bkHeldBy };', cx);
 const f = cx.f;
 let bad = 0;

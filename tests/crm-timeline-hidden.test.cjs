@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const NL = String.fromCharCode(10);
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r\n/g, NL);
-const crm = read('cap-crm.js'), rec = read('cap-crm-record.js') + NL + read('cap-crm-timeline.js'); /* the record's timeline part moved to cap-crm-timeline.js (17 Nov split) */
+const crm = read('cap-crm.js') + NL + read('cap-crm-dues.js'), rec = read('cap-crm-record.js') + NL + read('cap-crm-timeline.js'); /* the record's timeline part moved to cap-crm-timeline.js (17 Nov split) */
 /* just the named functions, cut out of the page's own files - no second copy of the logic lives in this test */
 const fn = (src, name) => {
   const i = src.indexOf('function ' + name + '('); assert(i >= 0, name + ' not found');
