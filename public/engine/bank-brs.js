@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.98.0 · bank-brs · sha256 35902a1ab8920e1e392c7c95202a4d8729eea6d020ab38d293ac61df1fa409e5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.111.1 · bank-brs · sha256 eeb0c287cfdd054264f4138455ad164a860b66982dd7f1d03a18cf02c600a1b3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-brs. Edited ONLY in chitbridge-engines/src/bank-brs.js; every platform adopts a released version of it. */
 /*
  * OWNS      the Bank Reconciliation Statement: the book balance, cheques issued but not presented, cheques deposited but not credited, bank credits and debits not in the books, the bank balance they work out to and the difference from the bank's own figure (named, never hidden), as table rows and a plain-words note. PURE: no I/O, no clock.
@@ -104,6 +104,7 @@
       computed_bank_minor: computed,
       bank_balance_minor: x.bankBalance_minor,
       difference_minor: diff,
+      gap_minor: x.bankBalance_minor - x.bookBalance_minor, /* the statement figure less the books figure, before any listed item: the one place the gap is worked (difference_minor is only what is left UNEXPLAINED) */
       tied: diff === 0
     };
     res.rows = brsRows_(res);

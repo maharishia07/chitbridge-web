@@ -2,7 +2,7 @@
  * OWNS      the flow of reading a statement on the device, putting each line against the books, showing the books AS THEY WILL READ once the ready lines are in
  *           (nothing saved), the confirm popup that says what the press will reach, and posting the confirmed lines ONE AT A TIME through an INJECTED post adapter.
  *           The demo page (public/bank-demo.html) and the app (public/app/cap-bank-post.js) differ ONLY in that adapter.
- * SPLIT     a line's words and its shape (STATE_WORDS · NEEDS_WORDS · moneyText · dateText · lineOf) are app/bank-preview-line.js, loaded before this file (shrink W2, 2026-11-17); what a press reaches and the popup words are app/bank-preview-reach.js, also loaded before it.
+ * SPLIT     a line's words and its shape (STATE_WORDS · NEEDS_WORDS · moneyText · dateText · lineOf) are app/bank-preview-line.js, loaded before this file (shrink W2, 2026-11-17); what a press reaches and the popup words are app/bank-preview-reach.js, and how a press hands the ready lines to the post adapter (twins, runs of one call, the adapter's reply) is app/bank-preview-post.js, both also loaded before it.
  * CALLED BY public/app/bank-demo.js (the no-login showcase) · later the Bank view (cap-bank.js) through one call-in.
  * FLOW      create(opts) → load(text) → recon.parse · recon.match · recon.suggest → project.project() → view() → confirmText() → CBLabKit.confirm → postReady(onLine) → read again
  * CARD      16-finance/bank-reconciliation-and-bank-rail   (requirement: docs 16-finance/BANK-TO-BOOKS-REQUIREMENT.md, "Critic 14 Nov")
@@ -25,13 +25,15 @@
   var Line = root.CBBankPreviewLine || (typeof require === 'function' ? require('./bank-preview-line.js') : null); /* loaded first: app/bank-preview-line.js — a line's words and its shape */
   var Reach = root.CBBankPreviewReach || (typeof require === 'function' ? require('./bank-preview-reach.js') : null); /* loaded first: app/bank-preview-reach.js — what a press reaches, the popup's words */
   var readyItems = Reach.readyItems, reachOf = Reach.reachOf, confirmWords = Reach.confirmWords;
+  var Post = root.CBBankPreviewPost || (typeof require === 'function' ? require('./bank-preview-post.js') : null); /* loaded first: app/bank-preview-post.js — how a press hands the ready lines to the post adapter */
+  var postOne = Post.postOne, markTwins_ = Post.markTwins, runFrom_ = Post.runFrom, postRun_ = Post.postRun;
   var STATE_WORDS = Line.STATE_WORDS,
     NEEDS_WORDS = Line.NEEDS_WORDS,
     minorOf = Line.minorOf,
     moneyText = Line.moneyText,
     dateText = Line.dateText,
     lineOf_ = Line.lineOf;
-  var MAX_FILE_BYTES = 2 * 1024 * 1024, BATCH_MAX = 100, MATCH_WINDOW_DAYS = 3; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
+  var MAX_FILE_BYTES = 2 * 1024 * 1024, MATCH_WINDOW_DAYS = 3;
   /* ── the controller's steps, each on its own: they take the options and the one state object `preview`, so create() only joins them ── */
   /** the words for why the page cannot work yet (the engine did not load); null when it can */
   function engineRefusal(opts) {
@@ -86,9 +88,10 @@
     var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref] }),
       asked = preview.resolved[ref],
       entry = opts.engine.entry;
+    if (preview.receipt[ref]) suggestOpts.receipts = (opts.suggestOpts.receipts || []).filter(function (one) { return one.ref === preview.receipt[ref]; }); /* BB-P1-1: the receipt the owner said the bank returned */
     var proposal = withBillPick_(opts.engine.recon.suggest(line, suggestOpts), preview.billPick[ref]);
     delete preview.taught[ref];
-    if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts);
+    if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
     var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind };
     var resolved = entry.resolve(line, answers, suggestOpts); /* the rule the answer taught is held here by line and kept by the host ONLY when Add posts the line (view().taught): an abandoned answer teaches nothing */
     if (resolved.ok === false) {
@@ -97,7 +100,7 @@
     }
     delete preview.resolveRefusal[ref];
     if (resolved.taught) preview.taught[ref] = resolved.taught;
-    return holdProposal_(withBillPick_(resolved, preview.billPick[ref]), opts);
+    return holdProposal_(withBillPick_(resolved, preview.billPick[ref]), opts, preview, ref, line);
   }
   /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
   function withBillPick_(proposal, pick) {
@@ -151,15 +154,23 @@
    *   opts.taxRegistered true when the shop SAID it is registered for tax (unknown is not true, SET-49): a money-out line the bank's words proposed carries no tax until the owner says what kind
    *                      it is, so it is asked (tax_kind), never defaulted and never posted without. A need the engine already set (the tick, the tax basis) comes first.
    */
-  function holdProposal_(proposal, opts) {
+  function holdProposal_(proposal, opts, preview, ref, line) {
     var type = proposal && proposal.event && proposal.event.type;
+    if (type === 'cheque_dishonoured' && !(proposal.event.reverses && proposal.event.party)) return Object.assign({}, proposal, { needs: 'which_receipt' }); /* BB-P1-1: a returned cheque names the receipt it reverses before it is ever Ready */
     if (!type || proposal.needs) return proposal;
-    var held = heldNeedOf_(proposal, type, opts);
+    var held = heldNeedOf_(proposal, type, opts, preview, ref, line);
     return held ? Object.assign({}, proposal, { needs: held }) : proposal;
   }
-  /** the one `needs` code a proposal that is not yet ready gets, in the order the rules ask: not_here, which_account, tax_kind; null when nothing holds it */
-  function heldNeedOf_(proposal, type, opts) {
+  /** BB-P1-1: what a loan instalment line still lacks, from the ONE loan test (cap-bank-post.js loanNeed): never Ready without a loan and the interest; null for any other line or a host without the test (the demo) */
+  function loanHold_(type, opts, preview, ref, line) {
+    if (type !== 'loan_repaid' || !opts.loanNeed) return null;
+    return opts.loanNeed({ loanRef: preview.loan[ref], interestMinor: preview.interest[ref], line: line }, opts.loans ? opts.loans() : []);
+  }
+  /** the one `needs` code a proposal that is not yet ready gets, in the order the rules ask: not_here, the loan's question, which_account, tax_kind; null when nothing holds it */
+  function heldNeedOf_(proposal, type, opts, preview, ref, line) {
     if (cannotPostHere_(proposal, type, opts)) return 'not_here';
+    var loan = loanHold_(type, opts, preview, ref, line);
+    if (loan) return loan;
     if (type === 'payment_made' && !(proposal.against && proposal.against.length)) return 'which_account'; /* BB-P1-3: a party alone settles no bill, so it is not ready until the owner says which account the money was for (a payment against an open bill stays ready) */
     if (opts.taxRegistered === true && type === 'expense' && !proposal.tax) return 'tax_kind';
     return null;
@@ -207,71 +218,6 @@
     });
     return true;
   }
-  /** the line as the adapter takes it: the item with what the owner ticked, typed and picked for it */
-  function itemForPost_(preview, item) {
-    var billed = Object.assign(preview.billPick[item.key] ? { against: [preview.billPick[item.key]] } : {}, preview.notBill[item.key] ? { notThisBill: true } : {}); /* BB-P1-3: the open bill the owner said yes to */
-    return Object.assign({}, item, billed, { ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key] });
-  }
-  /** the adapter's reply as the preview keeps it */
-  function resultOf_(reply) {
-    if (reply && reply.ok) return { ok: true, duplicate: !!reply.duplicate, entry_no: reply.entry_no || null, posting_date: reply.posting_date || null };
-    return Object.assign({ ok: false, why: (reply && reply.why) || 'Not added.' }, askedOf_(reply));
-  }
-  /** the api's own question carried by a refused reply (which_account | which_bill), not a failure to report; nothing when the reply asks none */
-  function askedOf_(reply) {
-    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null } : {};
-  }
-  /** one adapter call, one line; a throw or a refusal is that line's reason, never the end of the others */
-  async function postOne(opts, preview, item) {
-    try {
-      var reply = await opts.post(itemForPost_(preview, item));
-      preview.results[item.key] = resultOf_(reply);
-    } catch (failure) {
-      preview.results[item.key] = { ok: false, why: (failure && failure.message) || 'Not added.' };
-    }
-  }
-  /** a ready line that repeats an earlier ready line of THIS statement (same party, same side, same figure, same day) is marked twin: the bank itself shows two payments, so the host may answer the server's "already paid?" for it */
-  /** who a line is with, as one string: a party the books know by its id, a NEW party (its id is made per line) by kind and name; '' when the line has none */
-  function partySignOf_(item) {
-    var party = item.party || {};
-    return party.status === 'new' ? 'new:' + party.kind + ':' + String(party.name).toLowerCase() : party.id || (item.event && item.event.party) || '';
-  }
-  function markTwins_(todo) {
-    var seen = {};
-    return todo.map(function (item) {
-      var line = item.line || {}, party = partySignOf_(item);
-      var sign = [party, line.date, line.credit_minor, line.debit_minor].join('|');
-      var twin = !!party && !!seen[sign];
-      seen[sign] = true;
-      return twin ? Object.assign({}, item, { twin: true }) : item;
-    });
-  }
-  /** one call for a run of plain-entry lines: the adapter's replies in order, or null when the call could not be used (the caller then goes line by line) */
-  async function postMany_(opts, preview, run) {
-    try {
-      var replies = await opts.post.many(run.map(function (item) { return itemForPost_(preview, item); }));
-      return Array.isArray(replies) && replies.length === run.length ? replies : null;
-    } catch (failure) {
-      if (typeof root.cbQuiet === 'function') root.cbQuiet('bank-preview: the many-lines call could not be used, the lines go one at a time', failure);
-      return null;
-    }
-  }
-  /** the run of plain-entry lines from this position that one call may carry (empty when the adapter cannot batch) */
-  function runFrom_(opts, todo, position, batch) {
-    var batchRun = [];
-    while (batch && position + batchRun.length < todo.length && batchRun.length < BATCH_MAX && opts.post.batchable(todo[position + batchRun.length])) batchRun.push(todo[position + batchRun.length]);
-    return batchRun;
-  }
-  /** post a run in one call and tell the page after each line; false when the door could not take the run (the caller then goes line by line) */
-  async function postRun_(opts, preview, batchRun, onLine) {
-    var replies = await postMany_(opts, preview, batchRun);
-    if (!replies) return false;
-    batchRun.forEach(function (item, at) {
-      preview.results[item.key] = resultOf_(replies[at]);
-      if (onLine) onLine(item, preview.results[item.key]);
-    });
-    return true;
-  }
   /** post every ready line in order, tell the page after each (onLine(item, result)), then read the books again so the preview is the truth */
   async function postReady(opts, preview, onLine) {
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
@@ -294,7 +240,10 @@
     var failed = todo.filter(function (item) {
       return !preview.results[item.key].ok;
     });
-    return { tried: todo.length, added: todo.length - failed.length, failed: failed.length };
+    var held = todo.filter(function (item) { return preview.results[item.key].ok && preview.results[item.key].held; }).length; /* BB-P1-2: sent to the owner to approve, not in the books yet */
+    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length };
+    if (held) sum.held = held; /* the key appears only when something was held, so every earlier caller reads the same shape */
+    return sum;
   }
   /** the words for why a statement text cannot be taken: engine not loaded, too big, or not a statement; null when it can */
   function textRefusal(opts, text) {
@@ -311,7 +260,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, pairs: {}, notMatch: {}, billPick: {}, notBill: {}, moved: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, notBill: {}, moved: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -411,9 +360,25 @@
       }
     };
   }
+  /** BB-P1-1: the receipts a returned-cheque line can be for (the books' cleared customer receipts of exactly the line's figure, the host's list), and the one the owner picked */
+  function answerReceiptMethods(opts, preview) {
+    return {
+      receiptChoices: function (line) {
+        var figure = +line.debit_minor || +line.credit_minor || 0; /* the line's own one figure (a statement line has one side), never a difference */
+        return ((opts.suggestOpts && opts.suggestOpts.receipts) || []).filter(function (one) { return +one.amount_minor === figure; }); /* sum-ok: a list filter, the line's figure against each receipt's own; the api should send the pre-matched list (area-queue/bank.md) */
+      },
+      receiptOf: function (key) { return preview.receipt[key] || ''; },
+      receipt: function (key, ref) {
+        return answerLine(opts, preview, key, function () {
+          var known = ((opts.suggestOpts && opts.suggestOpts.receipts) || []).some(function (one) { return one.ref === ref; });
+          if (ref && known) preview.receipt[key] = ref; else delete preview.receipt[key];
+        });
+      }
+    };
+  }
   /** the person's answers on one line, as controller methods: the tick (B5-01) · the word on the tax invoice (B5-03) · a pair with a books entry, or "it is new" (B5-02); each asks the engine again through answerLine */
   function answerMethods(opts, preview) {
-    return Object.assign({}, answerTaxMethods(opts, preview), answerLoanMethods(opts, preview), {
+    return Object.assign({}, answerTaxMethods(opts, preview), answerLoanMethods(opts, preview), answerReceiptMethods(opts, preview), {
       /** B5-02: pair this statement line with the books entry (by its id) it already is, or say it is new */
       pair: function (key, entryId) { return answerLine(opts, preview, key, function () { preview.pairs[key] = entryId; }); },
       notMatch: function (key) { return answerLine(opts, preview, key, function () { preview.notMatch[key] = true; }); }
@@ -447,7 +412,7 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, pairs: {}, notMatch: {}, billPick: {}, notBill: {}, moved: {} };
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, notBill: {}, moved: {} };
     return Object.assign(answerMethods(opts, preview), monthMethods(opts, preview), checkAnswers(opts, preview), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);

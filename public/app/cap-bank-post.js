@@ -10,16 +10,32 @@
  */
 (function (root) {
   'use strict';
+  var Words = root.CBBankWords || (typeof require === 'function' ? require('./bank-words.js') : null); /* the one writer of the Bank page's repeated sentences */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
 
+  /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
+  function adviserRefusal(who) {
+    if (who.posts || who.proposes) return null;
+    return Words.say('adviserCannotPost');
+  }
   /** why this login may not post (the server decides; this only says it first, once); null when it may */
   function ownerRefusal(who) {
-    if (who && who.role === 'adviser') return who.posts ? null : catalogueText('The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.'); /* an adviser acting for a client: the grant's posting decides; the server stays the authority */
+    if (who && who.role === 'adviser') return adviserRefusal(who); /* an adviser acting for a client: the grant's posting decides; the server stays the authority */
     return who && who.role && who.role !== 'owner' && who.role !== 'bookkeeper' ? catalogueText('Adding entries is for the owner. Ask the owner to confirm this statement.') : null;
   }
   /** one catalogue sentence: the page's tx() when it has one */
   function catalogueText(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
+  }
+  /** BB-P1-2: an adviser whose grant PROPOSES (owner_approves) sends entries to the owner to approve; a receipt or payment with a named party, and a loan instalment, have no held form yet (the server refuses them), so they are said up front */
+  function proposeRefusal(who, type) {
+    var proposing = !!who && who.role === 'adviser' && !who.posts && !!who.proposes;
+    var noHeldForm = !!PAYMENT_DIRECTION[type] || type === 'loan_repaid';
+    return proposing && noHeldForm ? catalogueText('The owner records payments and loan instalments. Send the other lines to the owner to approve.') : null;
+  }
+  /** why this line cannot be added by this person from here (the seat, the kind, a proposing adviser's payment), in words; null when it can */
+  function lineRefusal(who, type) {
+    return ownerRefusal(who) || refusalOf(type) || proposeRefusal(who, type);
   }
   /** an adviser never makes a party (those doors are outside /api/books and refused): a line that needs a new one waits for the owner to add it */
   function newPartyRefusal(who, name) {
@@ -56,7 +72,8 @@
   /** the engine proposes these for a line with no payee (whatIsThis), but no api door takes them yet (BKS-ACC-4): refused in words here, never posted wrong */
   var NOT_YET = { loan_taken: 'A loan received' };
   /** the event types this adapter posts: through POST /events, and through POST /payments for a party */
-  var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid']); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
+  var CHEQUE_RETURN = 'cheque_dishonoured'; /* BB-P1-1: POST /entries/:id/reverse on the receipt it names (postChequeReturn) */
+  var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN]); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
@@ -143,7 +160,7 @@
   function adapter(deps) {
     var made = {}; /* new party (name|kind) → id made in this run, so two lines naming one payee make it once */
     async function post(item) {
-      var refused = ownerRefusal(deps.who) || refusalOf(item.event && item.event.type);
+      var refused = lineRefusal(deps.who, item.event && item.event.type);
       if (refused) return { ok: false, why: refused };
       try {
         return await postLine(deps, made, item);
@@ -154,7 +171,7 @@
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
       var type = item.event && item.event.type;
-      return !ownerRefusal(deps.who) && !refusalOf(type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
+      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
@@ -170,9 +187,7 @@
       }
       var results = out && out.results;
       if (!Array.isArray(results) || results.length !== items.length) return null;
-      return results.map(function (one) {
-        return one && one.ok === true ? { ok: true, duplicate: !!one.duplicate, entry_no: one.entry_no || one.no || null, posting_date: one.posting_date || null } : { ok: false, why: (one && one.detail) || 'Could not add this entry.' };
-      });
+      return results.map(rowOf);
     };
     return post;
   }
@@ -185,6 +200,7 @@
     var party = await partyOf(deps, made, item.party);
     if (!party.ok) return party;
     if (item.event.type === 'loan_repaid') return postLoanEmi(deps, item);
+    if (item.event.type === CHEQUE_RETURN) return postChequeReturn(deps, item);
     if (!PAYMENT_DIRECTION[item.event.type]) return postEntry(deps, item, party.id);
     var partyId = party.id || namedPartyId(item.event);
     if (partyId) return postPayment(deps, item, partyId);
@@ -196,12 +212,18 @@
     if (NOT_YET[type]) return NOT_YET[type] + ' cannot be added from a bank line yet. Record it from Books, then load the statement again.';
     return POSTABLE.indexOf(type) < 0 ? 'This kind of line cannot be added from here yet.' : null;
   }
-  /** why a loan instalment line cannot be posted yet (no loan picked · no interest typed · interest above the payment), or null */
+  /** the words of what a loan instalment line still lacks, by the need code the sheet shows (bank-preview-line.js NEEDS_WORDS carries the short labels) */
+  var LOAN_WORDS = { no_loan: 'No loan in your books to pay. Add the loan in Books first, then load the statement again.', which_loan: 'Choose which loan this pays first.', interest: "Type the interest from the lender's statement first.", interest_too_big: 'The interest is more than the payment.' };
+  /** THE one test of a loan instalment line (BB-P1-1: the sheet's Ready and the press both read it): the need code it still has (no loan listed, no loan picked, no interest typed, interest above the payment), or null when the api can take it */
+  function loanNeed(item, loans) {
+    if (!(loans || []).length) return 'no_loan';
+    if (!item.loanRef) return 'which_loan';
+    if (typeof item.interestMinor !== 'number' || !(item.interestMinor >= 0)) return 'interest';
+    return lineFigure(item.line || {}) - item.interestMinor < 0 ? 'interest_too_big' : null;
+  }
+  /** why a loan instalment line cannot be posted yet, in words, or null: the press asks the same loanNeed (a picked loan means the host listed some) */
   function loanEmiRefusal(item) {
-    if (!item.loanRef) return 'Choose which loan this pays first.';
-    if (typeof item.interestMinor !== 'number' || !(item.interestMinor >= 0)) return "Type the interest from the lender's statement first.";
-    if (lineFigure(item.line || {}) - item.interestMinor < 0) return 'The interest is more than the payment.';
-    return null;
+    return LOAN_WORDS[loanNeed(item, [item.loanRef])] || null;
   }
   /** the body of POST /loans/:ref/emi: the bank's split as given, paid from the mode the till chose */
   function loanEmiBody(item, modeOf) {
@@ -215,15 +237,15 @@
     var reply = await deps.api('booksLoanEmi', { params: { ref: item.loanRef }, body: loanEmiBody(item, deps.modeOf) });
     return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null };
   }
-  /** the answer of a posted line: ok, whether the api saw it before, and the entry it made (the same three reads for every door that replies with an entry) */
-  function postedOf(reply) {
-    return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null };
+  /** BB-P1-2: a line the server HELD for the owner (a 202 under owner_approves: the held action, nothing posted) is ok and `held`, never an entry */
+  function heldOf(reply) {
+    var waiting = !!reply && (reply.state === 'waiting_review' || reply.state === 'waiting_accept');
+    return !!reply && (reply.held === true || (waiting && !!reply.action_id && !reply.entry_no && !reply.entry));
   }
-  /** the line's question when POST /events asked "which bill?" (nothing posted); any other failure is thrown again unchanged */
-  function eventQuestion(failure) {
-    var asked = needsOf(failure);
-    if (!asked || asked.needs !== 'which_bill' || !asked.bill) throw failure;
-    return { ok: false, why: 'Same amount as an open bill. Use it?', needs: 'which_bill', bill: asked.bill, via: 'event' };
+  /** one row of a batch answer as the preview keeps it: held for the owner, posted (or a duplicate), or refused with the server's words */
+  function rowOf(one) {
+    if (!one || one.ok !== true) return { ok: false, why: (one && one.detail) || 'Could not add this entry.' };
+    return entryOrHeld(one);
   }
   /** one entry through POST /events; the api (BB-P1-3) asks, with nothing posted, when this supplier has ONE open bill of exactly this amount: the answer is the line's question, never a failure */
   async function postEntry(deps, item, partyId) {
@@ -233,7 +255,74 @@
     } catch (failure) {
       return eventQuestion(failure);
     }
-    return postedOf(reply);
+    return entryOrHeld(reply);
+  }
+  /** the answer of POST /events as the preview keeps it: held for the owner (a 202), or the entry made (a repeat says duplicate) */
+  function entryOrHeld(reply) {
+    return heldOf(reply) ? { ok: true, held: true, action_id: reply.action_id || null } : entryOf(reply);
+  }
+  /** the entry POST /events made, as the preview keeps it (a repeat says duplicate) */
+  function entryOf(reply) {
+    var one = reply || {};
+    return { ok: true, duplicate: !!one.duplicate, entry_no: one.entry_no || one.no || null, posting_date: one.posting_date || null };
+  }
+  /** the line's question when POST /events asked "which bill?" (nothing posted); any other failure is thrown again unchanged */
+  function eventQuestion(failure) {
+    var asked = needsOf(failure);
+    if (!asked || asked.needs !== 'which_bill' || !asked.bill) throw failure;
+    return { ok: false, why: 'Same amount as an open bill. Use it?', needs: 'which_bill', bill: asked.bill, via: 'event' };
+  }
+  /** how far back a returned cheque's receipt is looked for (the bank sends one back one to three weeks later, often in an earlier month) */
+  var RECEIPT_LOOKBACK_DAYS = 90;
+  /** the days of the books' bank ledger read for the receipts a returned cheque can reverse: from the lookback before the statement's first day to its last */
+  function receiptWindow(first, last) {
+    var start = Date.parse(String(first).slice(0, 10) + 'T00:00:00Z');
+    return isNaN(start) ? null : { from: new Date(start - RECEIPT_LOOKBACK_DAYS * 86400000).toISOString().slice(0, 10), to: String(last || first).slice(0, 10) };
+  }
+  /** the cleared customer receipts a returned cheque can reverse: the BANK ledger's money-in lines of a payment received, not itself reversed and not a reversal (the bank line carries no party), each joined by its entry id to the DEBTORS ledger's line that names the party → the engine's options.receipts [{ ref (the entry id), party, party_name, amount_minor, cheque_no, date }] */
+  function receiptsOf(lines, debtorLines) {
+    var partyOf = {};
+    (debtorLines || []).forEach(function (one) { if (one.party_id && one.entry_id && Number(one.cr_minor) > 0) partyOf[one.entry_id] = one.party_id; }); /* sum-ok: an id join, no figure added */
+    return (lines || []).filter(function (one) { return Number(one.dr_minor) > 0 && partyOf[one.entry_id] && !one.reversed_by && !one.reverses_entry_id && one.event_type === 'payment_received'; }) /* sum-ok: a list filter by the api's own fields */.map(function (one) {
+      return { ref: one.entry_id, party: partyOf[one.entry_id], party_name: one.party_name || '', amount_minor: Number(one.dr_minor), cheque_no: (one.source && one.source.how_ref) || null, date: one.date };
+    });
+  }
+  /** the days apart of two ISO days, whole days, never negative; null when either is not a day */
+  function daysApart(first, second) {
+    var one = Date.parse(String(first || '').slice(0, 10) + 'T00:00:00Z'), two = Date.parse(String(second || '').slice(0, 10) + 'T00:00:00Z');
+    return isNaN(one) || isNaN(two) ? null : Math.abs(Math.round((one - two) / 86400000));
+  }
+  /** the day the books say a receipt was already reversed, from the 409 answer (its data, or the answer itself); null when it names none */
+  function returnedDay(failure) {
+    var data = (failure && failure.data) || {};
+    return data.posting_date || (failure && failure.posting_date) || null;
+  }
+  /** a second press on a receipt the books already reversed (409 ALREADY_REVERSED): done only when that reversal sits inside the statement match window of THIS line (then it matches it), else said plainly; never "Added" for nothing */
+  function alreadyReturned(failure, line) {
+    var day = returnedDay(failure),
+      window = (root.CBBankPreviewLine && root.CBBankPreviewLine.MATCH_WINDOW_DAYS) || 0,
+      apart = daysApart(day, line.date);
+    if (apart != null && apart <= window) return { ok: true, duplicate: true, entry_no: (failure.data && failure.data.entry_no) || null, posting_date: day };
+    return { ok: false, why: 'This receipt was already reversed' + (day ? ' on ' + day : '') + '. That entry will not match this line: check it in the Day book.' };
+  }
+  /** a dishonoured cheque: the mirror of the receipt the proposal names (POST /entries/:id/reverse, the door that also reopens the bills it settled), dated the day the bank returned it; a held, refused or already-done answer is said in words and never counted as added */
+  async function postChequeReturn(deps, item) {
+    var event = item.event || {}, line = item.line || {};
+    if (!event.reverses || !event.party) return { ok: false, why: 'Choose which receipt this cheque was for first.' };
+    var body = { reason: 'Cheque returned by the bank: ' + String(event.narration || line.narration || '').slice(0, 200), date: event.date || line.date };
+    var reply = await deps.api('booksReverse', { params: { id: event.reverses }, body: body }).catch(function (failure) { return { failed: failure }; });
+    if (reply && reply.failed) return reversalRefused(reply.failed, line);
+    return reversedAnswer(reply);
+  }
+  /** the api refused the reversal: a second press is the ALREADY_REVERSED answer (judged by its day), any other refusal goes on up to the line's own reason */
+  function reversalRefused(failure, line) {
+    if (failure && failure.code === 'ALREADY_REVERSED') return alreadyReturned(failure, line);
+    throw failure;
+  }
+  /** the api's answer to a reversal as the line's result: a reversal held for the owner's OK is not added; else the mirror entry */
+  function reversedAnswer(reply) {
+    if (reply && reply.state === 'waiting_accept' && reply.action_id && !reply.entry_no) return { ok: false, why: 'Sent to the owner for OK. It is not added until the owner accepts.' };
+    return { ok: true, duplicate: false, entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null };
   }
   /** which question the api's 422 names, from the error code or the body's own key (never the sentence): 'which_bill', 'which_account' or null */
   function needsNameOf(failure, data) {
@@ -265,6 +354,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { POSTABLE: POSTABLE, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

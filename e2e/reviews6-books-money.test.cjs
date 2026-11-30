@@ -38,7 +38,8 @@ vm.runInContext(liftFns('public/app/cap-admin.js', ['misTaxMonth', 'misTaxSetMon
   t('a late October answer does not land under the September label', cx2.UI._taxLedger && cx2.UI._taxLedger.month === '2026-09', JSON.stringify(cx2.UI._taxLedger));
   // EL-04 M12 loan EMI: a null / empty / string interest is not a typed interest
   const cx3 = vm.createContext({});
-  vm.runInContext(liftFns('public/app/cap-bank-post.js', ['lineFigure', 'loanEmiRefusal'], '  ') + '\nthis.f = { loanEmiRefusal };', cx3);
+  const loanWords = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-post.js'), 'utf8').split('\n').filter((l) => /^  var LOAN_WORDS = /.test(l)).join('\n'); /* the one table of loan words loanNeed's codes read (BB-P1-1) */
+  vm.runInContext(loanWords + '\n' + liftFns('public/app/cap-bank-post.js', ['lineFigure', 'loanNeed', 'loanEmiRefusal'], '  ') + '\nthis.f = { loanEmiRefusal };', cx3);
   const emi = (i) => cx3.f.loanEmiRefusal({ loanRef: 'L1', line: { debit_minor: 2500000 }, interestMinor: i });
   t('null interest is refused', /Type the interest/.test(emi(null) || ''), String(emi(null)));
   t('empty-string interest is refused', /Type the interest/.test(emi('') || ''), String(emi('')));

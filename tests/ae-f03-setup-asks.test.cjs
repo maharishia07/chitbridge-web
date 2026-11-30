@@ -3,7 +3,8 @@
    pack that asks nothing draws no row. Runs public/app/cap-country.js in a vm with stubs (no browser). Run: node tests/ae-f03-setup-asks.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
-const src = fs.readFileSync(__dirname + '/../public/app/cap-country.js', 'utf8');
+/* CAP_WITH.country: the tax row (cap-country-tax.js) loads before cap-country.js; one vm sees both, as the browser does */
+const src = ['cap-country-tax.js', 'cap-country.js'].map((n) => fs.readFileSync(__dirname + '/../public/app/' + n, 'utf8')).join('\n');
 const ASKS = [
   { key: 'region', label: 'Emirate', kind: 'choice', options: [{ value: 'Dubai', label: 'Dubai' }, { value: 'Sharjah', label: 'Sharjah' }], why: 'one emirate' },
   { key: 'period', label: 'Return period', kind: 'choice', options: [{ value: '4', label: 'Every month' }], why: '' },
