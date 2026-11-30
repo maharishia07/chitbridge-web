@@ -133,7 +133,7 @@ function crmHalvesLine(p) {
   if (!d || d.side !== 'both' || d.owes_us_minor == null || d.we_owe_minor == null) return '';
   return (
     ' <span class="sub" data-testid="party-due-halves-' + esc(p.party_id) + '">' +
-    esc(tx('They owe you') + ' ' + bkMoney(d.owes_us_minor, CRM.currency) + ' · ' + tx('You owe them') + ' ' + bkMoney(d.we_owe_minor, CRM.currency) + ' · ' + tx('Net') + ' ' + crmMoneyWord(d.net_minor) + ' ' + tx(d.net_minor >= 0 ? "you'll get" : "you'll give")) +
+    esc(tx('They owe you') + ' ' + bkMoney(d.owes_us_minor, CRM.currency) + ' · ' + tx('You owe them') + ' ' + bkMoney(d.we_owe_minor, CRM.currency) + ' · ' + tx('Net') + ' ' + crmMoneyWord(d.net_minor) + ' ' + (d.net_label || '')) +
     '</span>'
   );
 }
