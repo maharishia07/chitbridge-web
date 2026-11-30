@@ -12,6 +12,7 @@
  * Flow step: R2R step 1 · country — registration is its door (docs/process/flows.json).
  */
 'use strict';
+var REG; /* the form's state: register-form.js owns and sets it (no initializer here, so loading this file never resets it) */
 /** REQ-COUNTRY-FIRST: the country the form asks first comes from the SERVER's one list (GET /entities/constitutions countries[]); nothing is preselected, and no list is built here */
 function regCountryWhy() {
   if (REG.choicesErr || !REG.spin) return tx('The countries are not loaded yet. Try again in a moment.');
