@@ -244,6 +244,7 @@ jobs:
           node e2e/tb-change.test.cjs
           node tests/bell-line.test.cjs
           node tests/twin-ref-guard.test.cjs
+          node tests/base-ref-default.test.cjs
           node tests/patterns-guard.test.cjs
           node e2e/currency-distinct.cjs
           node e2e/defs-batch.test.cjs
@@ -529,6 +530,7 @@ jobs:
           node tests/crm-leads-import.test.cjs
           node tests/crm-unbilled-list.test.cjs
           node tests/crm-timeline-hidden.test.cjs
+          node tests/crm-dues-module.test.cjs
           node tests/cu4-datetime.test.cjs
           node tests/detail-placement.test.cjs
           node tests/dispute-helpers.test.cjs

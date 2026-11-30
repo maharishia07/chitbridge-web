@@ -126,14 +126,14 @@ async function crmLogSave() {
   }
   LOG.busy = false;
 }
-/** net-gross #4 (Xero contact · MYOB card): a party on BOTH lists says each half beside the net: "They owe you A · You owe them B" (the server's dues.sides, signed: customer + , supplier −); the net is the figure the cell above leads with.
- *  '' for any other party, or when the server sent no halves (an older server, or a reader who may not see supplier money). */
+/** CRM-PARTY-MONEY: a party on BOTH lists says each half beside the net: "They owe you A · You owe them B · Net C you'll get" — the two figures and the net the BOOKS made (dues.owes_us_minor, dues.we_owe_minor, dues.net_minor); nothing is added here.
+ *  '' for any other party, or when the server hid or did not read the halves (a reader who may not see supplier money, an unread ledger: "not shown", never 0). */
 function crmHalvesLine(p) {
-  var sides = p && p.dues && p.dues.sides;
-  if (!sides || !sides.customer || !sides.supplier || sides.customer.balance_minor == null || sides.supplier.balance_minor == null) return '';
+  var d = p && p.dues;
+  if (!d || d.side !== 'both' || d.owes_us_minor == null || d.we_owe_minor == null) return '';
   return (
     ' <span class="sub" data-testid="party-due-halves-' + esc(p.party_id) + '">' +
-    esc(tx('They owe you') + ' ' + bkMoney(sides.customer.balance_minor, CRM.currency) + ' · ' + tx('You owe them') + ' ' + bkMoney(Math.abs(sides.supplier.balance_minor), CRM.currency) + ' · ' + tx('Net') + ' ' + bkMoney(Math.abs(Number(p.balance_minor || 0)), CRM.currency) + ' ' + tx(Number(p.balance_minor || 0) >= 0 ? "you'll get" : "you'll give")) +
+    esc(tx('They owe you') + ' ' + bkMoney(d.owes_us_minor, CRM.currency) + ' · ' + tx('You owe them') + ' ' + bkMoney(d.we_owe_minor, CRM.currency) + ' · ' + tx('Net') + ' ' + crmMoneyWord(d.net_minor) + ' ' + (d.net_label || '')) +
     '</span>'
   );
 }
