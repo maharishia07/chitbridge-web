@@ -252,7 +252,7 @@ function renderRegister() {
            acmetraders.clothing   a NETWORK node — . binds a store to its network
        Only the entity ever registers. Employees are created by the business, network stores are minted by their
        parent, and customers register at a storefront automatically. */
-    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField()}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -328,6 +328,15 @@ function regFormWhy(shop, name, email) {
   /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
   return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
 }
+/** the Country select's change: keep what was typed, then repaint */
+function regCountryPicked(code) {
+  REG.shop = val('r_shop');
+  REG.name = val('r_name');
+  REG.email = val('r_email');
+  REG.country = code;
+  REG.err = '';
+  renderRegister();
+}
 async function doRegister() {
   const R = REG;
   const v_shop = val('r_shop'),
@@ -336,7 +345,7 @@ async function doRegister() {
     v_otp = val('r_otp');
   if (R.step === 'form') {
     R.shop = (v_shop || '').trim();
-    const refusal = regCountryWhy() || regFormWhy(R.shop, v_name, v_email);
+    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
     if (refusal) {
       R.err = refusal;
       return renderRegister();

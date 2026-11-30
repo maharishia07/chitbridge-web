@@ -16,7 +16,7 @@ const cx = vm.createContext(sb);
 vm.runInContext(SRC, cx);
 vm.runInContext(STEP, cx);
 const run = (code) => vm.runInContext(code, cx);
-const field = (spin, extra) => { run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "", country: "", ' + (extra || '') + ' }; REG.spin = ' + JSON.stringify(spin) + ';'); return run('regCountryField()'); };
+const field = (spin, extra) => { run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "", country: "", ' + (extra || '') + ' }; REG.spin = ' + JSON.stringify(spin) + ';'); return run('regCountryField(REG)'); };
 
 console.log('\n== the form asks the country first, from the server list ==');
 const server = { installation: { country: 'AU' }, allowed: null, countries: [{ code: 'AU', name: 'Australia' }, { code: 'IN', name: 'India' }, { code: 'AE', name: 'United Arab Emirates' }] };
@@ -28,18 +28,18 @@ ok(/reg-country-suggest/.test(html) && /Suggested: AU/.test(html), 'the installa
 const hiddenInst = field({ installation: { country: 'SG' }, allowed: null, countries: server.countries });
 ok(!/reg-country-suggest/.test(hiddenInst), 'a suggested country the server does not list is not suggested');
 ok(!/<option value="SG"/.test(hiddenInst) && !/<option value="NZ"/.test(hiddenInst), 'a hidden country (SG, NZ) is not an option');
-ok(/reg-country-loading/.test(run('REG.spin = null; REG.choicesErr = ""; REG.loading = true; regCountryField()')), 'before the list arrives the form says it is loading, with no select');
-const failed = run('REG.spin = null; REG.choicesErr = "We could not load the countries."; regCountryField()');
+ok(/reg-country-loading/.test(run('REG.spin = null; REG.choicesErr = ""; REG.loading = true; regCountryField(REG)')), 'before the list arrives the form says it is loading, with no select');
+const failed = run('REG.spin = null; REG.choicesErr = "We could not load the countries."; regCountryField(REG)');
 ok(/reg-country-err/.test(failed) && !/<select/.test(failed), 'a list that failed to load is a sentence, never an empty or guessed select (fail loud)');
 ok(/Reload this page to try again/.test(STEP) && !/onclick/.test(STEP) && !/CBRegulation/.test(STEP), 'the sentence says what to do, adds no control of its own, and the step never reads the packs');
 
 console.log('\n== required: nothing is registered without a country ==');
 run('REG = { step: "form", country: "", spin: ' + JSON.stringify(server) + ' }');
-ok(/Pick your country first/.test(run('regCountryWhy()')), 'no country chosen: "Pick your country first."');
+ok(/Pick your country first/.test(run('regCountryWhy(REG)')), 'no country chosen: "Pick your country first."');
 run('REG.country = "IN"');
-ok(run('regCountryWhy()') === '', 'a chosen country: no refusal');
+ok(run('regCountryWhy(REG)') === '', 'a chosen country: no refusal');
 run('REG = { step: "form", country: "IN", spin: null, choicesErr: "x" }');
-ok(/not loaded/.test(run('regCountryWhy()')), 'no list loaded: the form does not submit');
+ok(/not loaded/.test(run('regCountryWhy(REG)')), 'no list loaded: the form does not submit');
 ok(/regCountryWhy\(\) \|\| regFormWhy\(/.test(SRC), 'doRegister checks the country before the round trip');
 ok(/body: \{ user_id: R\.name, display_name: R\.shop \|\| R\.name, email: R\.email, country: R\.country,/.test(SRC), 'POST register carries body.country');
 
@@ -48,12 +48,12 @@ sb.calls.length = 0; /* only the load below counts: the first paint of a form wi
 sb.reply = { constitutions: [{ key: 'base', is_default: true, ready: true }], installation: { country: 'AU' }, allowed_countries: null, countries: server.countries };
 run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "" }; renderRegister = function () {};');
 (async () => {
-  await run('regLoadChoices()');
+  await run('regLoadChoices(REG)');
   ok(sb.calls.length === 1 && sb.calls[0][0] === 'constitutions', 'one GET /entities/constitutions');
   ok(run('REG.spin.countries.length') === 3 && run('REG.country') === '' && run('REG.constitution') === 'base', 'the list is the server\'s, no country preselected, the default setup kept');
   sb.reply = { constitutions: [], countries: [] };
   run('REG = { step: "form", shop: "", name: "", email: "", busy: false, err: "" }');
-  await run('regLoadChoices()');
+  await run('regLoadChoices(REG)');
   ok(run('REG.spin') === null && /could not load/.test(run('REG.choicesErr')), 'an answer with no countries is a failure with a sentence, not an empty list');
   console.log('\n== the guard: no country list built in the browser ==');
   ok(!/CBRegulation/.test(SRC) && !/regulation\.list|\.list\(\)/.test(SRC), 'register-form.js never reads the packs: no CBRegulation, no .list()');

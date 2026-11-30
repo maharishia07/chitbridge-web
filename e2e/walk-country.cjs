@@ -53,7 +53,7 @@ const FIXED_WHY = 'This shop is set up for India and INR and already has product
 async function stubRegistration(ctx, prof, sent) {
   await ctx.route('**/api/**', (r) => r.fulfill(J({ ok: true })));   /* the catch-all FIRST — the last registered handler is tried first */
   await ctx.route('**/api/entities/register', (r) => { sent.register = JSON.parse(r.request().postData() || '{}'); return r.fulfill(J({ email: 'shop@example.in' })); });
-  await ctx.route('**/api/entities/constitutions', (r) => r.fulfill(J({ constitutions: [{ key: 'base', label: 'Base', is_default: true }], countries: [{ code: 'AU', name: 'Australia', currency: 'AUD', tax: { scheme: 'GST', id: 'ABN' } }, { code: 'IN', name: 'India', currency: 'INR', tax: { scheme: 'GST', id: 'GSTIN' } }], installation: { country: null } })));
+  await ctx.route('**/api/entities/constitutions*', (r) => r.fulfill(J({ constitutions: [{ key: 'base', label: 'Base', is_default: true }], countries: [{ code: 'AU', name: 'Australia', currency: 'AUD', tax: { scheme: 'GST', id: 'ABN' } }, { code: 'IN', name: 'India', currency: 'INR', tax: { scheme: 'GST', id: 'GSTIN' } }], installation: { country: null } })));
   await ctx.route('**/api/entities/verify', (r) => r.fulfill(J({ token: JSON.parse(W.session('Walk Owner', 'Walk Shop')).token, entity: { identity_id: 'ent-walk', bridge_id: 'CBWALK0001', display_name: 'Walk Shop', email: 'shop@example.in' }, identity: { identity_id: 'ent-walk', identity_type: 'entity', display_name: 'Walk Shop' } })));
   await ctx.route('**/api/governance/country-setup', (r) => {
     if (r.request().method() === 'PUT') {
