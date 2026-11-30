@@ -51,14 +51,14 @@ const lineOf = (head) => { const a = home.indexOf(head); return home.slice(a, ho
 const fnOf = (head) => { const a = home.indexOf(head); return home.slice(a, home.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10), a) + 3); };
 const hsb = { BANK_HOME: { signed: { a1: [{ period_from: '2026-10-01', period_to: '2026-10-31', at: '2026-11-15T01:00:00Z', difference_minor: 35432, currency: 'AUD' }, { period_from: '2026-09-01', period_to: '2026-09-30', at: '2026-11-14T01:00:00Z', difference_minor: 0, currency: 'AUD' }] } }, bkMoney: (minor) => 'A$' + (minor / 100).toFixed(2), txf: (t, v) => t.replace('{a}', v.a) };
 vm.createContext(hsb);
-vm.runInContext([lineOf('const bkhCovers'), fnOf('function bkhUnexplainedIn'), lineOf('const bkhUnexplainedWords'), 'this.un = bkhUnexplainedIn; this.words = bkhUnexplainedWords;'].join(String.fromCharCode(10)), hsb);
+vm.runInContext([lineOf('const bkhCovers'), lineOf('const bkhSignOffOrder'), lineOf('const bkhNewestCovering'), lineOf('const bkhLaterCell'), fnOf('function bkhUnexplainedIn'), lineOf('const bkhUnexplainedWords'), 'this.un = bkhUnexplainedIn; this.words = bkhUnexplainedWords;'].join(String.fromCharCode(10)), hsb);
 
 const un = hsb.un({ account_id: 'a1' }, '2026-10');
-assert.deepStrictEqual({ ...un }, { minor: 35432, currency: 'AUD' });
+assert.deepStrictEqual({ minor: un.minor, currency: un.currency, why: un.why, legacy: un.legacy }, { minor: 35432, currency: 'AUD', why: 'unexplained', legacy: false }); /* the cell now also names why (BANKGRID1) and whether the difference predates rule 4 */
 assert.strictEqual(hsb.words(un), 'A$354.32 unexplained');
 assert.strictEqual(hsb.un({ account_id: 'a1' }, '2026-09'), null);
 ok('October signed with A$354.32 unexplained says so; September signed clean says nothing');
-assert.ok(home.includes("(un ? '✓!' : '✓')") && home.includes("tx('Signed off') + ' · ' + bkhUnexplainedWords(un)"), 'the grid cell title and mark carry it');
+assert.ok(home.includes("(remainder ? '✓!' : '✓')") && home.includes("tx('Signed off') + ' · ' + bkhUnexplainedWords(remainder)"), 'the grid cell title and mark carry it');
 ok('the grid cell title and mark carry the remainder');
 require(path.join(root, 'app', 'bank-tb-line.js'));
 const line = globalThis.CBBankTbLine.wordsOf;
