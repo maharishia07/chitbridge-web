@@ -8,9 +8,12 @@
  * "difference" from them. The rows are one page of a paginated answer, a filtered view or a stale copy, so the browser's total drifts from the server's (the books, the
  * trial balance, the group total). The server answers the figure (summary / totals / a verdict field); the screen reads it. One calculation, one place.
  *
- * Two shapes fail here, in EVERY public/app/*.js, public/*.js, public/lab/*.js AND the inline <script> blocks of every public html page, all folders (globs, never a hand list; vendored, engine and *.min.js files are not ours):
+ * Three shapes fail here, in EVERY public/app/*.js, public/*.js, public/lab/*.js AND the inline <script> blocks of every public html page, all folders (globs, never a hand list; vendored, engine and *.min.js files are not ours):
  *   1. SUM     a row money key (any `*_minor`) added into a running figure: `+=` / `-=` on it, `acc + Number(row.x_minor)`, `acc + row.x_minor`, or a reduce/forEach/for body doing so.
  *   2. VERDICT a browser "balanced" / "difference" / "agree" decision from a computed total (`total === closing`, `balanced: a !== b`) with a `_minor` read in the 3 lines above.
+ *   3. COMPARE a browser decision from comparing money: `>`, `<`, `>=`, `<=`, `===`, `!==` with a `_minor` key on either side, or the books' vocabulary (owed, outstanding, overdue, balance,
+ *              receivable, payable, remaining, unallocated, shortfall) against another figure, used to pick what to show or block (web #939 `of_minor > owed_minor`, UB-7). A presence check
+ *              (`!= null`, `=== undefined`, `=== ''`) is not a comparison of money and passes. The server returns the flag; the screen reads it. Comparing to a literal 0 is a sign decision and IS a hit.
  * A line that is right on purpose (a display-only subtotal of what is on this very screen, a draft the server has not seen) says `sum-ok: <why>` on the same line.
  *
  * RATCHET  e2e/guard-browser-sum.baseline.json (dated 30 Nov 2026): today's hits keyed on `file :: the line's own text` (not its number, so an edit above does not move it),
@@ -42,6 +45,17 @@ const VERDICT = [
   /[A-Za-z_$][\w$.]*\s*[!=]==?\s*(?<![\w$.])(?:total|sum)\w*\b/,
   /\b(?:balanced|agree|isBalanced|inBalance)\w*\s*[:=](?!=)[^;\n?{]*[!=]==?/i,
 ];
+const OP = /(?<![=<>!-])(?:>=|<=|===|!==|>(?![>=])|<(?![<=]))/.source;
+const NIL = /(?!\s*(?:null\b|undefined\b|void\s+0|typeof\b|''|""|'(?:number|string|object|boolean|function)'))/.source;
+const MONEYREF = /[\w$.]*_minor\b/.source;
+const VOCAB = /(?<![\w$.])(?:owed|outstanding|overdue|balance|receivable|payable|remaining|unallocated|shortfall)\w*/i.source;
+const LEFT = /[\w$.\])]\s*/.source;
+const COMPARE = [
+  new RegExp(/_minor\b[)\s]*/.source + OP + /\s*/.source + NIL + /[\w$(.'"-]/.source),
+  new RegExp(LEFT + OP + /\s*(?:Number\(\s*)?/.source + MONEYREF),
+  new RegExp(VOCAB + /[)\s]*/.source + OP + /\s*/.source + NIL + /[\w$(.-]/.source, 'i'),
+  new RegExp(LEFT + OP + /\s*(?:Number\(\s*)?/.source + VOCAB, 'i'),
+];
 /** `var b = Number(item.balance_minor ...)` then `get += b` a few lines on: a sum through a local */
 const HELD = new RegExp(/(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:Number\(\s*)?/.source + '(?:' + ROWREF + ')');
 const isComment = (line) => /^\s*(\/\/|\*|\/\*)/.test(line);
@@ -64,6 +78,10 @@ function scan(text) {
         const near = lines[k].match(KEY);
         if (near && !isComment(lines[k])) { hits.push({ line: i + 1, text: line.trim(), shape: 'verdict', figure: near[1] }); return; }
       }
+    }
+    if (COMPARE.some((re) => re.test(line))) {
+      const fig = line.match(KEY) || line.match(new RegExp(VOCAB, 'i'));
+      hits.push({ line: i + 1, text: line.trim(), shape: 'compare', figure: fig[1] || fig[0] });
     }
   });
   return hits;
@@ -135,6 +153,11 @@ if (require.main === module) {
     if (planted.length !== 2) bad.push('planted sums caught ' + planted.length + ', wanted 2');
     const verdict = scan("var v = r.balance_minor;\nvar check = total === closing ? { agree: true } : { agree: false };");
     if (verdict.length !== 1 || verdict[0].shape !== 'verdict') bad.push('planted verdict not caught');
+    const cmp = scan("if (r.of_minor > r.owed_minor) { warn(); }\nvar a = row.balance_minor != null;\nvar b = x.fee_minor === undefined;\nvar c = typeof y.open_minor !== 'number';\nvar d = owed < paid;\nvar e = row.owed_minor >= 0; /* sum-ok: a draft */\nvar f = row.total_minor === '';\nvar g = (a, b) => a;\nvar h = items.length > 3;");
+    if (cmp.length !== 2 || cmp.some((h) => h.shape !== 'compare')) bad.push('planted comparisons caught ' + cmp.length + ' (' + cmp.map((h) => h.text).join(' | ') + '), wanted 2 (of_minor > owed_minor, owed < paid)');
+    /* a presence check exempts its own token only, never the line: lcunpaid 30 Nov, web #939 `b.of_minor != null && b.of_minor > b.owed_minor` */
+    ['x != null && a_minor > b_minor', 'of: b.of_minor != null && b.of_minor > b.owed_minor ? 1 : null', 'if (r.owed_minor !== undefined && Number(r.paid_minor) >= Number(r.owed_minor)) {}', 'ok = y != null && owed < paid'].forEach((t) => { if (scan(t).length !== 1) bad.push('a comparison next to a presence check was missed: ' + t); });
+    if (scan('var ok = Number(r.total_dr_minor) === Number(r.total_cr_minor);').length !== 1) bad.push('a money === money verdict was not caught');
     const held = scan("rows.forEach(function (item) {\n  var b = Number(item.balance_minor || 0);\n  if (b > 0) get += b;\n});");
     if (held.length !== 1) bad.push('a sum through a local was caught ' + held.length + ' time(s), wanted 1');
     const fixture ='a.js :: ' + planted[0].text.slice(0, 160);

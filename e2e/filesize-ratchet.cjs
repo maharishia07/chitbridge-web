@@ -205,6 +205,24 @@ function showExclusions() {
 }
 
 console.log('\nfile-size ratchet · every rule broken once on a fixture (MNT-58)');
+/** CIFIX (29 Nov): in a PR (--own) only a file THIS change grew is red; a file already over its row on the base is "inherited" */
+function showOwnGrowth() {
+  const root = buildFixture();
+  git(root, ['checkout', '-q', 'main']);
+  put(root, 'tests/big.test.cjs', lines(560));
+  commitAll(root, 'base is already over its row');
+  git(root, ['checkout', '-q', '-b', 'feature/y']);
+  const plain = run(root);
+  check(plain.code === 1 && /grew: tests\/big\.test\.cjs 550 -> 560/.test(plain.text), 'without --own an inherited growth is RED (the base branch run judges everything)');
+  const own = run(root, ['--own']);
+  check(own.code === 0 && /inherited growth: tests\/big\.test\.cjs 560 -> 560/.test(own.text), 'with --own a file the change did not grow is inherited, not red');
+  put(root, 'tests/big.test.cjs', lines(561));
+  const mine = run(root, ['--own']);
+  check(mine.code === 1 && /grew: tests\/big\.test\.cjs 550 -> 561/.test(mine.text), 'with --own a file this change grew by one line is RED');
+  put(root, 'tests/big.test.cjs', lines(550));
+  fs.rmSync(root, { recursive: true, force: true });
+}
+
 const fixture = buildFixture();
 showGrowth(fixture);
 showNewFile(fixture);
@@ -213,6 +231,7 @@ showRebaseline(fixture);
 showForgeries(fixture);
 showRealBatch(fixture);
 showFileStamp(fixture);
+showOwnGrowth();
 showExclusions();
 fs.rmSync(fixture, { recursive: true, force: true });
 console.log(bad ? '\n' + bad + ' FAILED' : '\nall ok');

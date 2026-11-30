@@ -24,6 +24,8 @@ const REPO = flag('repo') || (fs.existsSync(path.join(ROOT, 'public', 'app')) ? 
 const BASE = flag('base') || 'origin/develop';
 const prNumber = flag('pr');
 const fixSeams = args.includes('--fix');
+/* CIFIX (29 Nov): a lane's pre-push is PR mode: the generated files and CB_BUILD are warnings here exactly as in a PR's CI (strict only on main and batch/*) */
+if (!process.env.CB_GENERATED) process.env.CB_GENERATED = 'regen';
 const only = flag('only'); /* a word of a step's name: run just those steps (the unit test uses it) */
 const runCommand = (cmd, cmdArgs) => spawnSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 120000 });
 const node = (script, scriptArgs) => runCommand(process.execPath, [script].concat(scriptArgs));
@@ -63,7 +65,7 @@ step('seams drift (docs/SEAMS.md)', () => {
 });
 
 step('file-size ratchet', () => {
-  const result = node(path.join(webRoot, 'tools', 'readability', 'filesize.cjs'), ['--root', ROOT, '--against', BASE]);
+  const result = node(path.join(webRoot, 'tools', 'readability', 'filesize.cjs'), ['--root', ROOT, '--against', BASE, '--own']);
   return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 6) };
 });
 
@@ -72,8 +74,24 @@ step('readability (changed files, ratchet)', () => {
   return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 8) };
 });
 
+/* --fix: regenerate what CI's develop job would regenerate, so the working tree matches; a PR need not commit them (they only warn), a lane may */
+step('generated files (--fix regenerates; a PR only warns)', () => {
+  if (REPO === 'web') {
+    const mods = path.join(ROOT, 'tools', 'gen-modules-doc.cjs');
+    if (!fs.existsSync(mods)) return { ok: true, note: '' };
+    const check = node(mods, ['--check']);
+    if (check.status !== 0 && fixSeams) { node(mods, []); return { ok: true, note: 'regenerated public/app/MODULES.md (optional to commit)' }; }
+    return { ok: true, note: check.status === 0 ? '' : 'warn: public/app/MODULES.md is stale (develop regenerates it); --fix rewrites it here' };
+  }
+  const tools = ['api-register.cjs', 'api-ratchet.cjs'].map((name) => path.join(ROOT, 'tools', name));
+  if (!tools.every((file) => fs.existsSync(file))) return { ok: true, note: '' };
+  const stale = node(tools[0], ['--check']).status !== 0;
+  if (stale && fixSeams) { node(tools[0], []); node(tools[1], ['--write']); return { ok: true, note: 'regenerated docs/api-register.json, API-REGISTER.md and the ratchet counts (optional to commit)' }; }
+  return { ok: true, note: stale ? 'warn: the api register is stale (develop regenerates it); --fix rewrites it here' : '' };
+});
+
 if (REPO === 'web') {
-  step('CB_BUILD bump (cache-buster after a capability change)', () => {
+  step('CB_BUILD bump (cache-buster after a capability change; a warning in a PR: develop stamps it)', () => {
     const result = node(path.join(ROOT, 'e2e', 'cb-build-guard.cjs'), []);
     return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 5) };
   });
