@@ -135,6 +135,10 @@ jobs:
           node tests/fin-pay-sides.test.cjs
           node tests/fin116-registration-notice.test.cjs
           node tests/fin111-statement-currency.test.cjs
+          node tests/fin116-input-credit.test.cjs
+          node tests/r8-18-adviser-bank-tab.test.cjs
+          node tests/r8-bank-chips-partition.test.cjs
+          node tests/bank-tb-line-null-statement.test.cjs
           node tests/graph-apifeed.test.cjs
           node tests/grey-ready.test.cjs
           node tests/walkm-f07-f08-busy-and-grey.test.cjs
