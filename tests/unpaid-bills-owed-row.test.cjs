@@ -7,7 +7,7 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'accounts-bills.js'), 'utf8');
 let fail = 0;
 const ok = (name, cond, why) => { console.log((cond ? '   ok   ' : '   FAIL ') + name + (cond ? '' : ' ' + (why || ''))); if (!cond) fail++; };
 const fn = (src.match(/function accBillOwed\(c\) \{[\s\S]*?\n\}/) || [''])[0];
