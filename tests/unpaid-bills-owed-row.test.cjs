@@ -22,5 +22,6 @@ ok('the date cell reads bill.bill_date before the chit filing day', /\(c\.bill \
 ok('the amount sort reads the owed amount', /accBillOwed\(c\) \? accBillOwed\(c\)\.owed : Number\(c\.value\)/.test(src));
 ok('a party the books owe is matched by party id and the page SHOWS the api uncovered figure (no browser sum or compare)', src.includes('bill.party_uncovered_minor') && src.includes('uncovered.get(String(p.party_id)) > 0') && !src.includes('chitOwed'));
 ok('a pointer to To do for bills waiting to be accepted, from the api counts', /bills-waiting-pointer/.test(src) && /counts\.waiting/.test(src));
+ok('no browser sum of a server money figure in accounts.html (the shared guard-browser-sum scans public/app only)', !src.split('\n').some((l) => /reduce\(/.test(l) && /_minor/.test(l)) && !/\+=\s*Number\([^)]*_minor/.test(src));
 console.log(fail ? fail + ' FAILED' : 'all ok');
 process.exitCode = fail ? 1 : 0;
