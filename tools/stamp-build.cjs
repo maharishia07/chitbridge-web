@@ -2,10 +2,11 @@
 'use strict';
 /**
  * tools/stamp-build.cjs — THE ONE WRITER OF CB_BUILD (CIFIX, 29 Nov 2026, class 2).
- * OWNS      the `const CB_BUILD = '<date><letters>'` line in public/app.html: it is stamped ONCE on develop (the build-stamp job in .github/workflows/ci.yml),
+ * OWNS      the `const CB_BUILD = '<date><letters>'` line in public/app.html: it is stamped ONCE on develop (the seams-regen job in .github/workflows/ci.yml),
  *           not by every PR, so two PRs never collide on that line. e2e/cb-build-guard.cjs still judges a stale stamp (a WARNING on a PR, red on main and batch/*).
- * CALLED BY .github/workflows/ci.yml (job build-stamp, push to develop) · toolset/integrate-cbbuild.cjs bump does the same by hand for a merge round.
+ * CALLED BY .github/workflows/ci.yml (job seams-regen, push to develop) · toolset/integrate-cbbuild.cjs bump does the same by hand for a merge round.
  *   node tools/stamp-build.cjs [--root DIR] [--if-stale]   set CB_BUILD to <today><next letter>; --if-stale: only when cb-build-guard (strict) says a versioned file changed since the last stamp
+ * FLOW      ci.yml job seams-regen (push to develop) ──▶ node tools/stamp-build.cjs --if-stale ──▶ cb-build-guard says stale? ──▶ nextStamp ──▶ rewrite the CB_BUILD line ──▶ bot commit
  * OWNER     cb-platform
  * CARD      qa/readability-guard
  * The date never goes back before the stamp already in the file; a, b .. z, aa .. az follow within one day.
@@ -14,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+/** the letters that follow `l`: a, b .. z, aa .. az (empty gives a) */
 function nextLetter(l) {
   if (!l) return 'a';
   let n = l.split('').map((c) => c.charCodeAt(0) - 96).reduce((a, d) => a * 26 + d, 0) + 1;
@@ -30,6 +32,7 @@ function nextStamp(text, today) {
   return { match: m, from: m[2] + m[3], to: date + (date === m[2] ? nextLetter(m[3]) : 'a') };
 }
 
+/** CLI: stamp CB_BUILD in the --root checkout (default this repo); returns the exit code */
 function main(args) {
   const rootAt = args.indexOf('--root');
   const root = path.resolve(rootAt > -1 ? args[rootAt + 1] : path.join(__dirname, '..'));

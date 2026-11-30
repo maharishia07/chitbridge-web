@@ -300,8 +300,8 @@ function stampedRows(root, ref, raised, reason) {
 function ownGrowth(root, args, list, label) {
   if (!(args.includes('--own') || process.env.GITHUB_BASE_REF) || !list.length) return list;
   const ref = baseRef(args);
-  const mb = gitIn(root, ['merge-base', ref, 'HEAD']);
-  const at = mb.status === 0 && mb.stdout.trim() ? mb.stdout.trim() : ref;
+  const mergeBase = gitIn(root, ['merge-base', ref, 'HEAD']);
+  const at = mergeBase.status === 0 && mergeBase.stdout.trim() ? mergeBase.stdout.trim() : ref;
   if (gitIn(root, ['rev-parse', '--verify', '--quiet', at + '^{commit}']).status !== 0) return list;
   return list.filter((row) => {
     const was = gitIn(root, ['show', at + ':' + row.rel]);
