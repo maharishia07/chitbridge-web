@@ -127,11 +127,12 @@ function generatedChecks(ctx) {
     list.push(strict
       ? { name: 'api-ratchet', cmd: 'node', args: ['tools/api-ratchet.cjs', '--base', ctx.base], fix: 'node tools/api-ratchet.cjs --write' }
       : { name: 'generated-guard', cmd: 'node', args: ['tools/generated-guard.cjs', '--base', ctx.base], env: mode, fix: 'git checkout $(git merge-base origin/develop HEAD) -- <the derived files it names> (CI regenerates them on a feature branch)' });
-    return list.concat(seams);
+    return strict ? list.concat(seams) : list; /* TASK-17: on a feature branch SEAMS.md is develop's to write; generated-guard above refuses a PR that carries it */
   }
   if (ctx.repo === 'web') {
+    const webStrict = ctx.branch === 'main' || ctx.branch === 'develop' || ctx.branch.startsWith('batch/');
     const docCheck = (name, file, remedy) => ({ name, cmd: 'node', args: [path.join(TOOLS, file), '--check'], fix: remedy });
-    return [docCheck('modules-doc', 'gen-modules-doc.cjs', 'node tools/gen-modules-doc.cjs (from an LF checkout)'), docCheck('screen-list', 'screen-list.cjs', 'node tools/screen-list.cjs --write'), docCheck('process-docs', 'gen-process-docs.cjs', 'node tools/gen-process-docs.cjs'), seams];
+    return [docCheck('modules-doc', 'gen-modules-doc.cjs', 'node tools/gen-modules-doc.cjs (from an LF checkout)'), docCheck('screen-list', 'screen-list.cjs', 'node tools/screen-list.cjs --write'), docCheck('process-docs', 'gen-process-docs.cjs', 'node tools/gen-process-docs.cjs')].concat(webStrict ? [seams] : [{ name: 'generated-guard', cmd: 'node', args: ['tools/generated-guard.cjs', '--base', ctx.base], env: { CB_GENERATED: 'regen' }, fix: 'git checkout $(git merge-base origin/develop HEAD) -- docs/SEAMS.md, and put the CB_BUILD line back (seams-regen on develop writes both)' }]);
   }
   return [];
 }
