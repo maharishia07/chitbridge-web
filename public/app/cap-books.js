@@ -762,8 +762,12 @@ function bkTime(ts) {
 }
 /** the small line under a Day book entry: an adviser's "Posted by Pat Lee, Bayside Bookkeeping" (the api's posted_by), else the shop's own person who made it "Made by Ravi" (the api's made_by, the entry's created_by named; a bill the counter rang already says who rang it) */
 function bkPostedByHTML(e) {
-  var words = typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : ''; /* R8-06: the ONE sentence, shared with the practice door (CBBooksActing.madeByWords) */
+  var words = bkPostedByText(e);
   return words ? '<div class="sub" data-testid="db-posted-by">' + esc(words) + '</div>' : '';
+}
+/** P-H: the words of who made an entry, for every row that carries the api's made_by (Day book, statement line, ledger line); '' says nothing. ONE writer of the sentence: the shared CBBooksActing.madeByWords (R8-06), shared with the practice door */
+function bkPostedByText(e) {
+  return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : '';
 }
 /**
  * ⭐ BOTH TIMES (Athi, 2026-10-01: "the time the bill was made or the time the entry was accepted? both should be there").
@@ -775,7 +779,7 @@ function bkRecordedHTML(e, tid) {
   var s = e.source || {},
     doc = e.doc_date || null,
     post = e.posting_date || e.date || null,
-    rec = s.recorded_at || null;
+    rec = s.recorded_at || e.recorded_at || null; /* P-H: a typed entry has no source: the api's recorded_at (when the ledger took it) stands in */
   var day = function (v, o) {
     try {
       return CBLocale.date(v, o);
@@ -930,6 +934,7 @@ function statementHTML(r, partyId) {
         index +
         '">' +
         bkEntryHead(item, 'stmt-src-' + index, c, bkPartyLabel(item.party_id || partyId || (r && r.party_id), item.party_name)) +
+        bkPostedByHTML(item) /* P-H: who made it, from the api's made_by */ +
         (item.ref ? ' <span class="mono">' + esc(item.ref) + '</span>' : '') +
         bkLineChips(item, 'stmt-' + index) +
         rev +
@@ -3527,6 +3532,8 @@ function bkLgFacts(line) {
   if (source.doc_at) facts.push(esc(bkTime(source.doc_at)));
   var recorded = bkRecordedHTML(line, 'stmt-' + line._ix);
   if (recorded) facts.push(recorded);
+  var madeBy = bkPostedByText(line);
+  if (madeBy) facts.push(esc(madeBy)); /* P-H: who made the line's entry, read from the api's made_by */
   if (!on('entry') && (line.entry_no || line.ref)) facts.push(esc(tx('Entry')) + ' <span class="mono">' + esc(line.entry_no || line.ref) + '</span>');
   if (!on('tender') && source.how) facts.push(esc(tx(source.how)));
   if (!on('counter') && source.counter) facts.push(esc(counterWord(source.counter)));

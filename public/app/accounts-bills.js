@@ -1,0 +1,219 @@
+/* app/accounts-bills.js — CB Accounts: the BILLS view (the two system folders as two tabs), split out of accounts.html's inline script (file-size ratchet, 30 Nov 2026), code moved verbatim.
+ * OWNS      the Bills tabs: STEP_TONE · accBillOwed · accBillCols · accBillNext · billChitList and the folder read that draws them (GET /api/folders → B-2100 Received, B-1300 Issued)
+ * CALLED BY accounts.html (script tag, after accounts-start.js); the page's bkTab('bills') and show() call these when they run, so load order is free
+ * FLOW      bkTab('bills') → folder read → accBillCols / billChitList → rows (the owed amount is the server's, the page adds nothing)
+ * CARD      14-accounting/books-ledger
+ * ID        SCR045
+ * OWNER     cb-accounting
+ * RISK      plain
+ */
+'use strict';
+/* ═══ BILLS — the two system folders (GET /api/folders → B-2100 Received, B-1300 Issued) as two tabs ═════════════ */
+/* the step chip's colour by the step the SERVER names (bill.step); the words are the server's label — the page never decides a step */
+const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disputed: 'red', issued: '', closed: 'green' };
+/* REQ-UNPAID-BILLS: the amount of a bill row is what the BOOKS still owe on it (bill.owed_minor, the api's per-bill reader), "of <face>" beside it when the api says part_paid (bill.part_paid, decided server-side); the date is the BILL's date (bill.bill_date), never the day the chit was filed.
+   A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
+function accBillOwed(c) {
+  const b = c.bill || {};
+  return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.part_paid === true && b.of_minor != null ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
+}
+/* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
+function accBillCols() {
+  const dash = '<span style="color:var(--muted)">—</span>',
+    received = ACC.billTab === 'B-2100';
+  return [
+    {
+      key: 'who',
+      label: received ? 'Supplier' : 'Customer',
+      prio: 1,
+      sort: 'who',
+      w: 300,
+      html: true,
+      cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
+    },
+    {
+      key: 'no',
+      label: 'Bill no',
+      prio: 4,
+      sort: 'no',
+      w: 170,
+      html: true,
+      cell: (c) => (c.bill_no ? '<span class="mono">' + esc(c.bill_no) + '</span>' : dash)
+    },
+    {
+      key: 'amount',
+      label: 'Amount',
+      prio: 3,
+      sort: 'amount',
+      num: true,
+      w: 150,
+      html: true,
+      cell: (c) => {
+        const o = accBillOwed(c);
+        if (o) return esc(CBLocale.money(o.owed, c.currency || bkCur())) + (o.of != null ? ' <span style="color:var(--muted)" data-testid="bill-of-' + esc(c.chit_id) + '">' + esc(tx('of') + ' ' + CBLocale.money(o.of, c.currency || bkCur())) + '</span>' : '');
+        return c.value != null && c.value !== '' ? esc(CBLocale.money(Number(c.value), c.currency || bkCur())) : dash;
+      }
+    },
+    {
+      key: 'date',
+      label: 'Date',
+      prio: 5,
+      sort: 'date',
+      w: 130,
+      html: true,
+      cell: (c) => {
+        const d = (c.bill || {}).bill_date || c.created_at || (c.bill || {}).at;
+        return d ? esc(bkDate(d)) : dash;
+      }
+    },
+    {
+      key: 'step',
+      label: 'Step',
+      prio: 2,
+      sort: 'step',
+      w: 240,
+      html: true,
+      cell: (c) => {
+        const b = c.bill || {};
+        return b.label
+          ? `<span class="step ${STEP_TONE[b.step] || ''}" data-testid="bill-step-${esc(c.chit_id)}" data-step="${esc(b.step || '')}">${esc(b.label)}</span>`
+          : dash;
+      }
+    }
+  ];
+}
+/** accBillNext(c) → the next step of one bill row: who accepted it and what is left to do */
+function accBillNext(c) {
+  const b = c.bill || {};
+  /* who accepted: the person's NAME (the field the other rows show), never their user id — the id is the last resort */
+  const by =
+    b.by_name ||
+    b.by_display_name ||
+    ((c.all_recipients || []).find((x) => x && [x.user_id, x.handle, x.entity_handle, x.bridge_id].indexOf(b.by) >= 0 && x.display_name) || {}).display_name ||
+    b.by;
+  const rows = [
+    c.manual_subject || c.auto_subject ? [tx('Subject'), esc(c.manual_subject || c.auto_subject)] : null,
+    by ? [tx('By'), esc(by)] : null,
+    b.at ? [tx('Step on'), esc(bkDate(b.at))] : null
+  ].filter(Boolean);
+  return (
+    '<div data-testid="bill-next-' +
+    esc(c.chit_id) +
+    '">' +
+    (rows.length
+      ? rows.map((item) => CBList.nextRow(['<span style="color:var(--muted)">' + item[0] + '</span> ' + item[1]], [])).join('')
+      : '<div style="color:var(--muted);font-size:var(--fs-1)">' + esc(tx('Nothing more is recorded')) + '</div>') +
+    '</div>'
+  );
+}
+/** the open bill chits of a folder read (api() may collapse {chits:[…]} to the array) */
+function billChitList(rows) {
+  return Array.isArray(rows) ? rows : (rows && (rows.chits || rows.rows || rows.data)) || [];
+}
+/** accBillsFromBooks(folder, list) → E19: the books' own dues beside the chit rows, so the Bills list shows both sides - a party the books owe (or are owed) that holds no open chit is a row of its own ("In your books"); nothing is added up from chits */
+async function accBillsFromBooks(folder, list) {
+  const supplierSide = folder.code === 'B-2100',
+    owed = await api('booksDues', { query: { side: supplierSide ? 'supplier' : 'customer' } }).catch((failure) => {
+      if (typeof cbQuiet === 'function') cbQuiet('accounts: the books dues were not read, the chit rows stand alone', failure);
+      return null;
+    }),
+    dueParties = ((owed && owed.parties) || []).filter((p) => Number(p.balance_minor) !== 0),
+    /* U11 (critic): a party's "In your books" row was hidden by ANY chit of the same name, so a party the books owe vanished behind a paid or unrelated chit. The api now says, per chit, which party holds it
+       (bill.party_id) and what the books owe that party beyond its open chits (bill.party_uncovered_minor, decided server-side, REQ-UNPAID-BILLS): the page matches by party id and SHOWS that figure, it adds and compares nothing. A chit with no party fact (no books) keeps the old name rule. */
+    uncovered = new Map(),
+    haveChit = new Set(),
+    _fold = list.forEach((c) => {
+      const bill = c.bill || {};
+      haveChit.add(String(c.counterparty_name || '').trim().toLowerCase());
+      if (bill.party_id) uncovered.set(String(bill.party_id), Number(bill.party_uncovered_minor || 0));
+    }),
+    bookRows = dueParties
+      .filter((p) => (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) > 0 : !haveChit.has(String(p.name || '').trim().toLowerCase())))
+      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor))) / Math.pow(10, bkDec(owed.currency)), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
+    rowsAll = list.concat(bookRows),
+    /* BF-F-01: the sentence is the api's total_minor read by its sign (bkDuesWords, the one wording Payables shares) - never abs() */
+    booksWords = dueParties.length ? bkDuesWords(supplierSide ? 'supplier' : 'customer', owed.total_minor, owed.currency) : '',
+    booksSide = !list.length && booksWords ? { n: dueParties.length, words: booksWords, supplier: supplierSide, credit: supplierSide ? Number(owed.total_minor) > 0 : Number(owed.total_minor) < 0 } : null,
+    booksLine = booksWords ? '<p data-testid="bills-books-total" style="margin:8px 0;color:var(--muted)">' + esc(booksWords + ' (' + dueParties.length + ')') + '</p>' : '';
+  return { rowsAll, booksSide, booksLine };
+}
+async function accBills(body) {
+  try {
+    /* the folder list arrives through cap-folders.js's own splitter (_foldersFrom → UI.sysFolders), as the app reads it */
+    _foldersFrom(await api('foldersList'));
+    const sys = (UI.sysFolders || [])
+      .filter((item) => item.code === 'B-2100' || item.code === 'B-1300')
+      .sort((first, second) => (first.code === 'B-2100' ? -1 : 1) - (second.code === 'B-2100' ? -1 : 1));
+    if (!sys.length) {
+      body.innerHTML = emptyState('🧾', tx('No bills folders'), '');
+      return;
+    }
+    if (!sys.some((item) => item.code === ACC.billTab)) ACC.billTab = sys[0].code;
+    const loadSide = async (folder) => {
+      const rows = await api('folderChits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
+      /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
+         A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
+      const built = await accBillsFromBooks(folder, billChitList(rows));
+      built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
+      return built;
+    };
+    let cur = sys.find((item) => item.code === ACC.billTab);
+    /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
+    const sides = {};
+    await Promise.all(sys.map(async (item) => { sides[item.code] = await loadSide(item); }));
+    let side = sides[cur.code];
+    /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
+    const other = sys.find((item) => item.code !== cur.code);
+    if (!ACC.billPicked && !side.rowsAll.length && other) {
+      const otherSide = sides[other.code];
+      if (otherSide.rowsAll.length) {
+        cur = other;
+        side = otherSide;
+        ACC.billTab = other.code;
+      }
+    }
+    const { rowsAll, booksSide, booksLine, waiting } = side;
+    /* a received bill that is not accepted yet is not owed, so it is not on this list: one line points to where it is (To do) */
+    const waitingLine = waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
+    const word = (f) => (f.code === 'B-2100' ? 'Received' : 'Issued');
+    const tabs =
+      '<div class="tabs" role="group">' +
+      sys
+        .map(
+          (item) =>
+            `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`
+        )
+        .join('') +
+      '</div>';
+    const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
+    body.innerHTML = tabs + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
+    CBList.mount($('bkl_bills'), {
+      key: 'bills',
+      t: tx,
+      rows: () => rowsAll,
+      id: (c) => c.chit_id,
+      columns: accBillCols(),
+      rowTid: (c) => 'bill-' + c.chit_id,
+      /* WX-O2C (2026-10-13): all five by default — the top-3-by-prio default hid the Bill no and the Date at 1366 beside empty space,
+         and the number is what a shopkeeper reads a bill by. Narrower containers still drop to cards (CBList). */
+      defaultCols: ['who', 'no', 'amount', 'date', 'step'],
+      /* a bill's row opens its sheet; its caret opens who took it and when */
+      onOpen: (c) => (c.books ? undefined : openChitSheet(c.chit_id)),
+      search: (c) => [c.counterparty_name, c.bill_no, c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
+      sorts: [
+        { key: 'date', label: tx('Newest first'), cmp: (a, b) => String((b.bill || {}).bill_date || b.created_at || '').localeCompare(String((a.bill || {}).bill_date || a.created_at || '')) },
+        { key: 'who', label: tx('Name'), cmp: by((c) => c.counterparty_name || '') },
+        { key: 'no', label: tx('Bill no'), cmp: by((c) => c.bill_no || '') },
+        { key: 'amount', label: tx('Amount'), cmp: by((c) => (accBillOwed(c) ? accBillOwed(c).owed : Number(c.value) || 0), true) },
+        { key: 'step', label: tx('Step'), cmp: by((c) => (c.bill || {}).label || '') }
+      ],
+      next: accBillNext,
+      empty: booksSide
+        ? { title: tx('No bill chits are open'), sub: ' ' + booksSide.words + ' (' + booksSide.n + '). ' + tx('See') + ' ' + tx(booksSide.supplier ? 'Payables' : 'Receivables') + '.' }
+        : { title: tx('Nothing open') }
+    });
+  } catch (e) {
+    body.innerHTML = bkErr(e);
+  }
+}
