@@ -1080,7 +1080,7 @@ function crmRecordPaint(p, rec) {
   /* Ledger — cap-books.js's own block; off → one line and the owner's switch */
   if (p.kind !== 'walk-in') {
     if (CRM.ledger)
-      secs.push(crmSec('ledger', 'Ledger', p.balance_minor != null ? crmDueCell(p) : '', '<div id="crm_ledger" data-testid="crm-ledger"></div>', false));
+      secs.push(crmSec('ledger', 'Ledger', p.balance_minor != null ? crmDueCell(p) + crmHalvesLine(p) : '', '<div id="crm_ledger" data-testid="crm-ledger"></div>', false));
     else
       secs.push(
         crmSec(
@@ -1250,7 +1250,7 @@ function crmLedgerRepaint(pid) {
       crmSegChip(R) +
       crmStageChip(R.lead);
   var fact = document.querySelector('[data-testid="crm-sec-fact-ledger"]');
-  if (fact) fact.innerHTML = has ? crmDueCell(p) : '';
+  if (fact) fact.innerHTML = has ? crmDueCell(p) + crmHalvesLine(p) : '';
   var led = document.getElementById('crm_ledger');
   if (led) led.innerHTML = partyBooksHTML(rec.customer ? 'customer' : 'supplier', pid, crmLedgerRow(p, rec), true);
 }
