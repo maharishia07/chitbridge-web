@@ -94,6 +94,7 @@ function bkhUnexplainedIn(account, month) {
   if (!newest) return null;
   /* BANKGRID1: the api lays the ONE status on every sign-off row (lib/bank-status statusOfRow: carried difference first, then the books moved since the sign-off). The cell reads it: books_moved is not reconciled either. A row from an older api (no status) falls back to its carried difference. */
   const carried = Math.abs(Number(newest.difference_minor || 0));
+  if (newest.why === 'contradicted') return { minor: null, currency: newest.currency, why: 'contradicted', later: newest.later_statement || null }; /* FABLE-1130C-01: the later statement is named, no figure */
   const own = newest.why === 'unexplained' || newest.why === 'books_moved';
   const minor = newest.status === undefined ? carried : own ? Number(newest.apart_now_minor || 0) : 0;
   return minor ? { minor, currency: newest.currency, why: own ? newest.why : 'unexplained', legacy: newest.legacy_difference_minor != null, legacy_minor: newest.legacy_difference_minor } : null;
@@ -140,7 +141,7 @@ function bankHomeReopen(btn) {
   });
 }
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
-const bkhUnexplainedWords = (un) => (un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
+const bkhUnexplainedWords = (un) => (un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
 /** the state of a month with no statement: still to come, in progress (not due yet, never Missing) or missing */
 function bkhGapState(month) {
   const now = bkhThisMonth();
@@ -286,7 +287,7 @@ function bkhCrossedWords(data, account) {
 function bkhStatusHtml(data) {
   const status = (data.unexplained && data.unexplained.accounts) || [];
   return status.filter((one) => one.status !== 'reconciled' && data.accounts.some((account) => account.account_id === one.account_id)).map((one) => {
-    const sentence = one.why === 'not_comparable' ? CBBankTbLine.notComparableWords(tx) : one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: bkMoney(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: bkMoney(one.apart_minor, one.currency) });
+    const sentence = one.why === 'contradicted' ? CBBankTbLine.laterWords(txf, one.later_statement) : one.why === 'not_comparable' ? CBBankTbLine.notComparableWords(tx) : one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: bkMoney(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: bkMoney(one.apart_minor, one.currency) });
     const items = (one.since || []).map((item) => '<li data-testid="bank-home-since-item">' + bkhE(bkDate(item.date) + ' · ' + (item.narration || item.entry_no) + ' · ' + bkMoney(item.amount_minor, one.currency)) + '</li>').join('');
     const more = one.since_n > (one.since || []).length ? '<li>' + bkhE(txf('and {n} more', { n: one.since_n - one.since.length })) + '</li>' : '';
     return '<div class="pe-note bkh-status" role="status" data-testid="bank-home-status">⚠ ' + bkhE(sentence) + (items ? '<div class="sub">' + bkhE(tx('Entries made after the sign-off:')) + '</div><ul>' + items + more + '</ul>' : '') + '</div>';

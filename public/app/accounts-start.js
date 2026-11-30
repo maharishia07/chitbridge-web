@@ -22,6 +22,7 @@ function addBankTodo(list, repaint) {
 function wordBankUnexplained(list) {
   list.forEach((row) => {
     if (row.kind !== 'bank_unexplained' || !Array.isArray(row.items) || !row.items.length || typeof bkMoney !== 'function') return;
+    if (row.items.some((line) => line.why === 'contradicted')) { const one = row.items.find((line) => line.why === 'contradicted'); row.words = CBBankTbLine.laterWords(txf, one.later_statement) + ' ' + tx('Open Bank and answer the lines, or sign off with the reason.'); return; } /* FABLE-1130C-01: no figure */
     const several = row.items.length > 1, said = row.items.map((line) => bkMoney(line.unexplained_minor, line.currency) + (several ? ' ' + line.currency : '')).join(' · ');
     row.words = (typeof txf === 'function' ? txf('{a} unexplained', { a: said }) : said + ' unexplained') + ' · ' + tx('Open Bank and answer the lines, or sign off with the reason.');
   });
