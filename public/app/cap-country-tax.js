@@ -137,7 +137,7 @@ function csuTaxNumberInput(e) {
     esc(csuTaxIdHint(e.country)) +
     '" value="' +
     esc(e.number) +
-    '" onchange="csuSet('number', this.value)">'
+    '" onchange="csuSet(\'number\', this.value)">'
   );
 }
 /** the registered-since date box; empty unless registered */
@@ -150,7 +150,7 @@ function csuTaxSinceInput(e) {
     esc(csuTodayISO()) +
     '" value="' +
     esc(e.registeredOn) +
-    '" onchange="csuSet('registeredOn', this.value)"></label>'
+    '" onchange="csuSet(\'registeredOn\', this.value)"></label>'
   );
 }
 /** the tax number's error line; empty unless registered and one is held */
