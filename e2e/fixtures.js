@@ -174,12 +174,12 @@ async function mintEntity(page, { role = 'business', email, name, fresh = false,
   await page.getByTestId('onb-continue').click();
   /* ⚠️ reg-name IS THE USER ID FIELD — see uniqueHandle. Filling it with a display name is what broke the
      whole suite: spaces and capitals fail checkRoot, the form refuses, and every spec times out on #/register. */
-  /* REQ-COUNTRY-FIRST: the form asks the country first, from the server's list: the suggested one (the installation's), else IN; CB_REG_COUNTRY overrides */
+  /* REQ-COUNTRY-FIRST: the form asks the country first, from the server's list: CB_REG_COUNTRY, else the suggested one (the installation's), else it fails loud: no country is assumed */
   await page.getByTestId('reg-country').waitFor({ state: 'visible', timeout: 20000 });
   const suggest = await page.getByTestId('reg-country-suggest').innerText().catch(() => ''), named = /Suggested:\s*(.+)$/.exec(suggest);
   if (process.env.CB_REG_COUNTRY) await page.getByTestId('reg-country').selectOption(process.env.CB_REG_COUNTRY);
   else if (named) await page.getByTestId('reg-country').selectOption({ label: named[1].trim() });
-  else await page.getByTestId('reg-country').selectOption('IN');
+  else throw new Error('mintEntity: no suggested country from GET /entities/constitutions; set CB_REG_COUNTRY (a country is never picked silently)');
   await page.getByTestId('reg-shop-name').fill('Walk Shop'); await page.getByTestId('reg-name').fill(handle);   // A-F-01 (1128): the Business name is asked first, 2+ letters
   await page.getByTestId('reg-email').fill(email);
   await page.getByTestId('reg-submit').click();                     // → create → verify (OTP) step
