@@ -87,7 +87,7 @@ function bkshTaxRegisteredFor(answer) {
 }
 /** who is signed in, as the post adapter reads it: the shop's own login is the owner */
 function bkshSignedIn() {
-  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser()) return { role: 'adviser', posts: CBBooksActing.posts() }; /* the grant's posting, known up front; the server decides */
+  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser()) return { role: 'adviser', posts: CBBooksActing.posts(), proposes: typeof CBBooksActing.proposes === 'function' && CBBooksActing.proposes() }; /* the grant's posting, known up front; the server decides */
   if (bkshIsOwner()) return { role: 'owner' };
   return { role: typeof bkIsBookkeeper === 'function' && bkIsBookkeeper() && BK_SEAT.post ? 'bookkeeper' : 'other' }; /* W26: may record entries (the server's may.post), not lock or reopen */
 }
@@ -258,15 +258,16 @@ function bkshAsk() {
 }
 /** R7-03: a press that sent nothing says why (the controller's reason, else plain words), never "0 added"; true when it said so */
 function bkshNothingSent(done) {
-  if (!done.blocked && (done.added || done.failed)) return false;
+  if (!done.blocked && (done.added || done.failed || done.held)) return false;
   BKSH.posting = false;
   bkshSay(tx(done.blocked || 'Nothing was added: no line was ready to send.'), false);
   bkshPaint();
   return true;
 }
-/** what an add says it did: the count added, and how many were not (each says why on its line) */
+/** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve */
 function bkshAddedWords(done) {
-  return done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added });
+  const sent = done.held ? ' ' + txf('{h} sent to the owner to approve: they join your books when the owner accepts.', { h: done.held }) : '';
+  return (done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added })) + sent;
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
@@ -328,7 +329,7 @@ function bkshKeepTaught(items, results) {
   BKSH.ruleOf = BKSH.ruleOf || {};
   const taught = (BKSH.ctl && BKSH.ctl.view().taught) || {};
   items.forEach((item) => {
-    if (!(results[item.key] && results[item.key].ok)) return;
+    if (!(results[item.key] && results[item.key].ok) || results[item.key].held) return; /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
     if (taught[item.key]) bkbKeepRule(taught[item.key]); /* the line posted, so the answer is remembered: the next one like it is proposed from the rule */
     if (item.rule === 'learned' && item.learned_id) BKSH.ruleOf[item.key] = item.learned_id; /* the audit: this line was decided by a rule */
   });
@@ -348,7 +349,7 @@ function bkshNoteAdded() {
   bkshBook().postedLocal = bkshBook().postedLocal || {};
   bkshKeepTaught(items, results);
   Object.keys(results).forEach((ref) => {
-    if (results[ref] && results[ref].ok) {
+    if (results[ref] && results[ref].ok && !results[ref].held) {
       BKSH.added[ref] = true;
       if (results[ref].entry_no) bkshBook().postedLocal[ref] = results[ref].entry_no;
     }

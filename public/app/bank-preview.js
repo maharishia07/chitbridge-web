@@ -223,7 +223,7 @@
   }
   /** the adapter's reply as the preview keeps it */
   function resultOf_(reply) {
-    if (reply && reply.ok) return { ok: true, duplicate: !!reply.duplicate, entry_no: reply.entry_no || null, posting_date: reply.posting_date || null };
+    if (reply && reply.ok) return { ok: true, held: reply.held === true, duplicate: !!reply.duplicate, entry_no: reply.entry_no || null, posting_date: reply.posting_date || null };
     return Object.assign({ ok: false, why: (reply && reply.why) || 'Not added.' }, askedOf_(reply));
   }
   /** the api's own question carried by a refused reply (which_account | which_bill), not a failure to report; nothing when the reply asks none */
@@ -303,7 +303,10 @@
     var failed = todo.filter(function (item) {
       return !preview.results[item.key].ok;
     });
-    return { tried: todo.length, added: todo.length - failed.length, failed: failed.length };
+    var held = todo.filter(function (item) { return preview.results[item.key].ok && preview.results[item.key].held; }).length; /* BB-P1-2: sent to the owner to approve, not in the books yet */
+    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length };
+    if (held) sum.held = held; /* the key appears only when something was held, so every earlier caller reads the same shape */
+    return sum;
   }
   /** the words for why a statement text cannot be taken: engine not loaded, too big, or not a statement; null when it can */
   function textRefusal(opts, text) {

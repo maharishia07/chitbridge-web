@@ -236,7 +236,7 @@
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
     if (result.needs === 'which_account') return ctx.whichAccountBox(item);
-    return result.ok ? ctx.tag('ok', ctx.cfg.addedWords || 'Added') : ctx.tag('bad', 'Not added: ' + result.why);
+    return result.ok ? ctx.tag('ok', result.held ? 'Sent to the owner to approve' : ctx.cfg.addedWords || 'Added') : ctx.tag('bad', 'Not added: ' + result.why);
   }
   /** the note under a line: the message of a line the sheet cannot finish, the line's note and the engine's own sentence; each function lands on the one shared `ctx` */
   function addLineNote(ctx) {
