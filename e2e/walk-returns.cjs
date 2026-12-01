@@ -37,7 +37,7 @@ const AU_PERIODS = [
 /* ACC-357: each box carries its ledgers' own amounts, largest first (the first ledger holds the box here), the count, and "and n more" past ten; G1 stands in for a shop with twelve sales places */
 const box = (code, label, amount, tax, roles, accounts, note) => {
   const many = String(code) === 'G1' ? 12 : accounts.length;
-  return { code: String(code), label, amount_minor: amount, tax_minor: tax, roles, accounts: accounts.map((x, i) => Object.assign({}, x, { amount_minor: amount == null ? null : i === 0 ? amount : 0, tax_minor: tax == null ? null : i === 0 ? tax : 0 })), accounts_n: many, accounts_more_n: Math.max(0, many - 10), split_ok: true, note: note || null };
+  return { code: String(code), label, amount_minor: amount, tax_minor: tax, roles, accounts: accounts.map((x, i) => Object.assign({}, x, { amount_minor: amount == null ? null : i === 0 ? amount : 0, tax_minor: tax == null ? null : i === 0 ? tax : 0 })), accounts_n: many, accounts_more_n: Math.max(0, many - 10), accounts_more_amount_minor: null, accounts_more_tax_minor: null, split_ok: true, note: note || null };
 };
 const A = { sales: { code: '4000', name: 'Sales' }, ret: { code: '4090', name: 'Sales returns and allowances' }, exp: { code: '4010', name: 'Export sales' }, free: { code: '4020', name: 'GST-free sales' },
   gstc: { code: '2200', name: 'GST collected' }, gstp: { code: '2210', name: 'GST paid' }, pur: { code: '5000', name: 'Purchases' }, rent: { code: '6010', name: 'Rent' }, pc: { code: '1060', name: 'Computers' } };
