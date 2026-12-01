@@ -151,6 +151,8 @@ if (require.main === module) {
     const planted = scan("var t = rows.reduce(function (a, r) { return a + Number(r.balance_minor || 0); }, 0);\nvar own = 0;\nrows.forEach(function (r) { own += r.owed_minor; });\n" +
       "var ok = 0;\nrows.forEach(function (r) { ok += r.amount_minor; }); /* sum-ok: what this screen lists */\nvar n = x.fee_minor; // a read, not a sum");
     if (planted.length !== 2) bad.push('planted sums caught ' + planted.length + ', wanted 2');
+    /* suspense-carried (1 Dec 2026): the shape bank-tb-line.js once had (web #884 broughtForward) is a hit; the api's caveat.brought_forward is read, never added */
+    if (scan("months[ym] += item.side === 'dr' ? -item.amount_minor : item.amount_minor;").length !== 1) bad.push('the old broughtForward sum shape was not caught');
     const verdict = scan("var v = r.balance_minor;\nvar check = total === closing ? { agree: true } : { agree: false };");
     if (verdict.length !== 1 || verdict[0].shape !== 'verdict') bad.push('planted verdict not caught');
     const cmp = scan("if (r.of_minor > r.owed_minor) { warn(); }\nvar a = row.balance_minor != null;\nvar b = x.fee_minor === undefined;\nvar c = typeof y.open_minor !== 'number';\nvar d = owed < paid;\nvar e = row.owed_minor >= 0; /* sum-ok: a draft */\nvar f = row.total_minor === '';\nvar g = (a, b) => a;\nvar h = items.length > 3;");
