@@ -811,8 +811,6 @@
     "in_transit_minor": 0,
     "headline_includes": [],
     "headline_minor": 0,
-    "overdraft_minor": 0,
-    "overdraft_words": null,
     "opening": [],
     "in_minor": 0,
     "out_minor": 3059000,
@@ -1513,9 +1511,7 @@
         }
        ]
       }
-     },
-     "held_minor": 0,
-     "held_bills": 0
+     }
     },
     "follow_up_total": {
      "not_due": 0,
@@ -2034,8 +2030,6 @@
      "in_transit_minor": 0,
      "headline_includes": [],
      "headline_minor": 0,
-     "overdraft_minor": 0,
-     "overdraft_words": null,
      "closing_minor": -3559000,
      "series": [
       {
