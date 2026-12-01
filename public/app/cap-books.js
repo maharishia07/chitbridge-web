@@ -2175,11 +2175,9 @@ function bkDvText(e, c) {
 function bkDvGroupSales(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var sum = 0;
-  Object.keys(byDay).forEach(function (day) {
-    if (bkDvGroupOf(day, mode).key === key) sum += Number(byDay[day] || 0);
-  });
-  return sum;
+  return Object.keys(byDay).reduce(function (sum, day) {
+    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
+  }, 0);
 }
 /**
  * ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range,
@@ -2188,13 +2186,9 @@ function bkDvGroupSales(mode, key) {
 function bkDvGroupDrCr(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var sum = { dr: 0, cr: 0 };
-  Object.keys(byDay).forEach(function (day) {
-    if (bkDvGroupOf(day, mode).key !== key) return;
-    sum.dr += Number((byDay[day] || {}).dr_minor || 0);
-    sum.cr += Number((byDay[day] || {}).cr_minor || 0);
-  });
-  return sum;
+  var groupDays = Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; });
+  var totalOf = function (field) { return groupDays.reduce(function (sum, day) { return sum + Number((byDay[day] || {})[field] || 0); }, 0); };
+  return { dr: totalOf('dr_minor'), cr: totalOf('cr_minor') };
 }
 /**
  * ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`).
@@ -2215,9 +2209,7 @@ function bkDvGroupSummary(entries, c, sales, drcr, count) {
   var parts = count == null ? [] : [txn('{count} entry', '{count} entries', count)];
   if (drcr) parts.push(tx('Dr') + ' ' + bkMoney(drcr.dr, c), tx('Cr') + ' ' + bkMoney(drcr.cr, c));
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
-  list.forEach(function (x) {
-    parts.push(tx(x.how) + ' ' + bkMoney(x.amount_minor, c));
-  });
+  parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
   return parts.join(' · ');
 }
 /**
