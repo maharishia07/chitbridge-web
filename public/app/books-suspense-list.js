@@ -29,15 +29,23 @@
     if (answer.balanced) return '<div class="pe-ok" data-testid="suspense-total">✓ ' + escapeHtml(fillIn('Open total {a} = Suspense balance {b}', figures)) + '</div>';
     return '<div class="pe-warn" data-testid="suspense-total">' + escapeHtml(fillIn('Open total {a} does not equal the Suspense balance {b}', figures)) + '</div>';
   }
+  /** the line under the rows: how many are still to come (the panel asks for them as the reader scrolls; this says so until they are here) */
+  function noteHtml(answer, options) {
+    var left = answer.items_total - answer.parked.length;
+    return left > 0 ? '<div class="pe-note" data-testid="suspense-rest">' + (options.esc || plain)((options.txf || options.tx)('and {n} more', { n: left })) + '</div>' : '<div data-testid="suspense-rest"></div>';
+  }
+  /** the rows of a later page, in the same look (appended to the panel by the pager) */
+  function rowsHtml(items, currency, options) {
+    return items.map(function (item) { return rowHtml(item, currency, options); }).join('');
+  }
   /** the panel for one api answer; '' when nothing was ever parked */
   function html(answer, options) {
     if (!answer || !(answer.parked || []).length) return '';
     var escapeHtml = options.esc || plain, fillIn = options.txf || options.tx;
     var rows = answer.parked.map(function (item) { return rowHtml(item, answer.currency, options); }).join('');
-    var more = answer.items_total > answer.parked.length ? '<div class="pe-note">' + escapeHtml(fillIn('and {n} more', { n: answer.items_total - answer.parked.length })) + '</div>' : '';
-    return '<div class="pe-note" data-cbsid="' + escapeHtml(options.code) + '" data-testid="suspense-aged"><b>' + escapeHtml(options.tx('Parked in Suspense')) + '</b><div class="pe-rows">' + rows + '</div>' + more + totalHtml(answer, options) + '</div>';
+    return '<div class="pe-note" data-cbsid="' + escapeHtml(options.code) + '" data-testid="suspense-aged"><b>' + escapeHtml(options.tx('Parked in Suspense')) + '</b><div class="pe-rows" data-testid="suspense-rows" style="max-height:24em;overflow:auto">' + rows + '</div>' + noteHtml(answer, options) + totalHtml(answer, options) + '</div>';
   }
-  root.CBSuspenseList = { html: html };
+  root.CBSuspenseList = { html: html, rowsHtml: rowsHtml, noteHtml: noteHtml };
   /** the page's own helpers the panel is drawn with (escape, words, money, day), looked up when asked */
   function pageOptions() {
     return { esc: esc, tx: tx, txf: typeof txf === 'function' ? txf : tx, money: bkMoney, day: typeof shopDay === 'function' ? shopDay : plain, code: 'BKS004-P03' };
@@ -58,8 +66,25 @@
     if (!host || !selected || roleOfCode(selected.code) !== 'suspense') return;
     var panel = document.createElement('div');
     panel.id = 'lt_suspense';
-    panel.innerHTML = html(await api('booksSuspenseItems', { query: { as_at: reply.to } }), pageOptions());
+    var answer = await api('booksSuspenseItems', { query: { as_at: reply.to } });
+    panel.innerHTML = html(answer, pageOptions());
     if (panel.innerHTML) host.parentNode.insertBefore(panel, host);
+    if (answer.items_total > answer.parked.length) pageMore(panel, answer, reply.to);
+  }
+  /** the rest of the list, a page at a time as the reader scrolls (the ONE pager, page-more.js); the open total and the balance stay the api's first answer: nothing is summed here */
+  function pageMore(panel, answer, asAt) {
+    if (!root.CBPageMore || !panel.querySelector) return;
+    var box = panel.querySelector('[data-testid="suspense-rows"]'), note = panel.querySelector('[data-testid="suspense-rest"]'), options = pageOptions();
+    var pager = root.CBPageMore.create({
+      keyOf: function (item) { return String(item.entry_no); },
+      first: { rows: answer.parked, total: answer.items_total },
+      fetch: function (page) { return api('booksSuspenseItems', { query: { as_at: asAt, page: page, limit: answer.limit } }).then(function (reply) { return { rows: reply.parked || [], total: reply.items_total }; }); }
+    });
+    pager.watch(box, function (added) {
+      box.insertAdjacentHTML('beforeend', root.CBSuspenseList.rowsHtml(added, answer.currency, options));
+      if (note) note.outerHTML = root.CBSuspenseList.noteHtml({ items_total: pager.total(), parked: pager.rows() }, options);
+      note = panel.querySelector('[data-testid="suspense-rest"]');
+    });
   }
   root.bkSuspenseAged = bkSuspenseAged;
 })(typeof window !== 'undefined' ? window : globalThis);
