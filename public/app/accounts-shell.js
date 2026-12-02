@@ -97,7 +97,7 @@ async function crmPartiesAll(api, query) {
     parties = ((first && first.parties) || []).slice(),
     guard = 0;
   while (page && page.next && guard++ < 100) {
-    page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next }) });
+    page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next, heads: undefined }) }); /* the head (?heads=1) is asked once, with the first page */
     parties = parties.concat((page && page.parties) || []);
   }
   return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties });

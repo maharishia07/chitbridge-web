@@ -21,7 +21,7 @@ if (typeof EP !== 'undefined') {
 }
 
 /** where the marks are kept: mode 'server' (shared record) · 'device' (the record is not set up yet) · 'error' (could not reach it); the rest is what the log said */
-var bankStoreState = { view: null, mode: 'device', acct: '', statements: [], exceptions: [], posted: [], chain: Promise.resolve(), say: '', blind: false, signing: false, held: null };
+var bankStoreState = { view: null, mode: 'device', acct: '', statements: [], exceptions: [], posted: [], chain: Promise.resolve(), say: '', blind: false, signing: false, held: null, caveat: null };
 const bankStoreState_SHOWN = 4;
 /** a string made safe to put into the panel */
 const bksE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
@@ -58,13 +58,14 @@ function bankStoreReplay(marks) {
 }
 /** the marks of the picked account: the shared record when it answers, else this device's own copy (and the line says which) */
 async function bankStoreLoad(view) {
-  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], exceptions: [], say: '', blind: false, chain: Promise.resolve() });
+  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
   try {
     const log = (await api('booksBankLog', { query: { account: bankStoreState.view.acct, from: bankStoreState.view.from, to: bankStoreState.view.to }, fresh: true })) || {};
     bankStoreState.mode = 'server';
     bankStoreState.statements = log.statements || [];
     bankStoreState.posted = log.posted || []; /* api #1350: the bank-line entries posted, who and when (the statement check reads them) */
     bankStoreState.exceptions = log.exceptions || [];
+    bankStoreState.caveat = log.suspense_caveat || null; /* api: what sat in Suspense (2900) from this account at the newest sign-off's end, read from the ledger */
     const state = bankStoreReplay(log.marks);
     bkbSave('marks:' + bankStoreState.view.acct, state);
     return state;
@@ -197,6 +198,7 @@ function bankStoreSignOff(btn) {
     failed: tx('Could not sign off'),
     outcome: (reply) => {
       bankStoreState.statements = [(reply && reply.statement) || body].concat(bankStoreState.statements);
+      bankStoreState.caveat = (reply && reply.suspense_caveat) || null;
       bankStorePaintLine();
       toast(tx('Signed off.'));
     }
@@ -344,7 +346,18 @@ function bankStoreExceptions() {
 function bankStoreSignedLine(signed) {
   if (!signed || bankStoreState.view.tab === 'brs') return '';
   const open = bankStoreOpenLines(); /* walk A06: never "signed off" over lines still unmatched on this page: said, in the same line */
-  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>';
+  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>' + bankStoreCaveatHtml();
+}
+/**
+ * SUSPENSE: a month signed with items parked in Suspense says so, in the server's own words ("Includes A$75.00 of unreconciled items in suspense (2900): 1 item, oldest 2026-10-02. Not yet classified; ..."),
+ * under the signed line and on the reconciliation. Nothing is worked out here: the api reads the ledger as at the period end. '' when nothing of this account is parked. The server's sentence is shown as it is.
+ */
+function bankStoreCaveatHtml() {
+  const caveat = bankStoreState.caveat, view = bankStoreState.view || {};
+  if (!caveat || !caveat.words) return '';
+  const cur = String(caveat.currency || view.currency || (typeof bkCur === 'function' ? bkCur() : '') || '').toUpperCase();
+  if (typeof CBBankTbLine === 'undefined') return '<div class="pe-note bk-caveat" data-cbsid="BKS014-N30" data-testid="bank-signoff-caveat">' + bksE(caveat.words) + '</div>'; /* the page without the shared drawing says the server's words */
+  return CBBankTbLine.caveatHtml(caveat, { money: bkMoney, tx: tx, txf: txf, esc: bksE, currency: cur, code: 'BKS014-N30', testid: 'bank-signoff-caveat' });
 }
 /** walk A06: ' · N lines still unmatched' after the signed words; '' when none are open */
 function bankStoreUnmatchedWords(open) {

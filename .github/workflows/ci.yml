@@ -244,6 +244,7 @@ jobs:
           node e2e/tb-change.test.cjs
           node tests/bell-line.test.cjs
           node tests/twin-ref-guard.test.cjs
+          node tests/base-ref-default.test.cjs
           node tests/patterns-guard.test.cjs
           node e2e/currency-distinct.cjs
           node e2e/defs-batch.test.cjs
@@ -352,6 +353,8 @@ jobs:
           node e2e/ctry-70-india-compared-with.test.cjs
           node e2e/jet-day-book-risk.test.cjs
           node e2e/mis-charts.test.cjs
+          node e2e/cash-overdraft.test.cjs
+          node e2e/payables-held.test.cjs
           node e2e/chart-draw.test.cjs
           node e2e/chart-sample.test.cjs
           node e2e/practice-rep66-pictures.cjs
@@ -471,6 +474,7 @@ jobs:
           node e2e/ui-component-keys.cjs
           node e2e/embed-operations-strings.test.cjs
           node e2e/tx-key.test.cjs
+          node e2e/unwrap-siblings.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
           node e2e/p2-small-2.test.cjs
@@ -526,6 +530,7 @@ jobs:
           node tests/crm-leads-import.test.cjs
           node tests/crm-unbilled-list.test.cjs
           node tests/crm-timeline-hidden.test.cjs
+          node tests/crm-dues-module.test.cjs
           node tests/cu4-datetime.test.cjs
           node tests/detail-placement.test.cjs
           node tests/dispute-helpers.test.cjs
@@ -621,7 +626,9 @@ jobs:
           repository: maharishia07/chitbridge-api
           ref: ${{ steps.twin.outputs.ref }}
           path: .side/chitbridge-api
-      - name: Every engine both the web and the api pin is at one version (e2e/engines-pins-agree.cjs)
+      - name: The GLOBALS-coverage check bites on a vendored engine file the api does not know (self-test; no api needed)
+        run: node e2e/engines-pins-agree.cjs --self-test
+      - name: Every engine both the web and the api pin is at one version, and every vendored till file has an api GLOBALS row (e2e/engines-pins-agree.cjs)
         env:
           CB_API_REPO: .side/chitbridge-api
         run: node e2e/engines-pins-agree.cjs
