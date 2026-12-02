@@ -4985,6 +4985,8 @@
    "status": 200,
    "example": {
     "through": "2026-03-31",
+    "method": null,
+    "method_assumed": false,
     "by_class": [
      {
       "class": "computers",
@@ -5027,6 +5029,8 @@
     "entry_no",
     "items",
     "lines",
+    "method",
+    "method_assumed",
     "moved",
     "note",
     "nothing_to_post",

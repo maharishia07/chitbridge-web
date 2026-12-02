@@ -210,7 +210,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     ok(await p.locator('[data-testid="pdp-method-choose"]').getAttribute('aria-disabled') === 'true' && await p.locator('[data-testid="pdp-method-assumed"].pe-bad, [data-testid="pdp-method-assumed"].pe-warn').count() === 0, 'DEP-M: the choose part is grey (not ready) and the line is not an error');
     S.depMethod = { method: 'diminishing_value', method_assumed: false }; await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('[data-testid="pdp-method"]', { timeout: 5000 });
     ok(await mTxt('[data-testid="pdp-method"]') === 'Method: Diminishing value' && await p.locator('[data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method_assumed false -> the plain fact "Method: Diminishing value"');
-    S.depMethod = { method: null, method_assumed: false }; await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('[data-testid="pdp-basis"]', { timeout: 5000 });
+    S.depMethod = { method: null, method_assumed: false }; await p.click('[data-testid="pdp-run"]'); /* the last run's 'Method:' line is still on screen until this answer redraws it: wait for it to GO (state detached), not for pdp-basis, which is already there from the run before */ await p.waitForSelector('[data-testid="pdp-method"]', { state: 'detached', timeout: 5000 }); await p.waitForSelector('[data-testid="pdp-basis"]', { timeout: 5000 });
     ok(await p.locator('[data-testid="pdp-method"], [data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method null -> no method line at all');
     S.depMethod = null;
     await p.screenshot({ path: path.join(SHOTS, 'period-assets-run-laptop.png') });
