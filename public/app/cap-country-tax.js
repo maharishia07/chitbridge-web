@@ -201,7 +201,7 @@ function csuTaxSinceSkip(e) {
     '<label style="display:flex;align-items:center;gap:6px;font-size:.9em"><input type="checkbox" data-testid="cs-tax-since-skip"' +
     (e.dateSkipped ? ' checked' : '') +
     ' onchange="csuSet(\'dateSkipped\', this.checked)">' +
-    esc(tx('Registered before I started using the books')) +
+    esc(tx('Registered before the books')) +
     '</label>'
   );
 }
