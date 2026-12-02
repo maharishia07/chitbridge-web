@@ -993,10 +993,16 @@ function peReturnCloseSection(r) {
   if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
   return CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
+/** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
+function peReturnBeforeBooksCard(period) {
+  return '<div class="pe-card" data-testid="pr-before-books"><div class="pe-sub">' + esc(txf('{period} is before your books', { period: period.label })) + '</div>' +
+    '<div class="pe-note" data-testid="pr-before-books-why">' + esc(tx('Your books start after this period, so there is nothing here to close. If you lodged it outside ChitBridge, leave it. To have its figures here, bring them in as opening balances (Setup, Opening balances).')) + '</div></div>';
+}
 /** W2-BOOKS: close and pay THIS period from the return (the same close & pay India has, per return period) — the server decides: a period still running (`ended` false) is greyed with the day it ends */
 function peReturnCloseCard(r) {
   const period = r.period;
   if (!period) return '';
+  if (period.before_books) return peReturnBeforeBooksCard(period); /* PATTERN-A (W-13): the server marks a period wholly before the books start: no Close at nil, the way in instead */
   const greyWhy = period.ended ? '' : txf('Ends on {day}', { day: bkDate(period.end) });
   return (
     '<div class="pe-card pe-sticky-foot" data-testid="pr-close-card"><div class="pe-sub">' +
