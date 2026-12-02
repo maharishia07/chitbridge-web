@@ -100,7 +100,7 @@ function go() {
 <script src="/app/cap-mark-sheet.js"></script><script src="/app/cap-mark.js"></script>   <!-- CMP058 the marker chip · CMP059 the Query sheet (ACC-358): the auditor's marks on the Day book -->
 <script src="/app/cap-evidence.js"></script>   <!-- CMP062 the Evidence chip · CMP063 the Evidence sheet: the source document and its files behind each Day book row -->
 <script src="/app/rail-advice.js"></script>   <!-- CBAdvice.mount: the payment advice OUT (M30) — Send on rail / Share off rail, the server's may painted -->
-<script type="cb-late" data-late-group="engines" src="/engine/chart.js"></script><script type="cb-late" data-late-group="engines" src="/engine/accounts-packs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-voucher.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-bad-debt.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-entry.js"></script>   <!-- engines bank-recon 1.96.0 reads CBPosting and CBBankEntry (chart + accounts-packs first) -->
+<script type="cb-late" data-late-group="engines" src="/engine/chart.js"></script><script type="cb-late" data-late-group="engines" src="/engine/accounts-packs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-voucher.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-bad-debt.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-rcm-base.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-depreciation.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-entry.js"></script>   <!-- engines bank-recon 1.96.0 reads CBPosting and CBBankEntry (chart + accounts-packs first) -->
 <script type="cb-late" data-late-group="engines" src="/engine/bank-json.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-brs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-files.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-recon-match.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-recon.js"></script>   <!-- CBBankRecon: the bank statement is read, matched and reconciled HERE, on this device (DECISIONS: Bank reconciliation runs on the shop's device) -->
 <script src="/app/books-held-ok.js"></script><script src="/app/cap-entry-lines.js"></script><script src="/app/cap-entry.js"></script><script src="/app/cap-entry-preview.js"></script>   <!-- ＋ Entry on the Day book: four plain steps, the server's events and preview (docs/design/manual-entry) -->
 <script type="cb-late" data-late-group="period" src="/app/cap-period-year.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-stock.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-accruals.js"></script>   <!-- Month & year end: Closing stock · Assets & depreciation · Accruals & recurring · GST close & pay · Year close -->
@@ -115,6 +115,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lines.js"></script>   <!-- CBBankLines: the one row control of a statement's lines (status icon, chips, Filters, one open row) -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
+<script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-post.js"></script>   <!-- CBBankPost: one confirmed line → POST /events (owner) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
@@ -663,10 +664,10 @@ function signedOut(why) {
   });
 }
 /* another shop still here (an app tab, its unsent drafts) → the Ledger waits; one sentence, one button each (CBOnePerson) */
-function closeFirst(r) {
+function closeFirst(waiting) {
   $('nav').innerHTML = '';
   card(
-    r.others
+    waiting.others
       .map(
         (item, index) => `<h2 data-testid="close-first">${esc(CBOnePerson.sentence(item))}</h2>
       <button data-cbsid="BKS001-B06" type="button" class="act" data-testid="close-first-go" data-i="${index}">${esc(CBOnePerson.buttonLabel(item))}</button>`
