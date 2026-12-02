@@ -12,7 +12,7 @@ const fs = require('fs'), path = require('path');
 
 const TILL = 'http://127.0.0.1:7351';
 const HOME = 'C:/dev/counter-sim/desktop3';
-const EMAIL = 'athi.narayanan.74+desktop3@gmail.com';
+const EMAIL = 'desktop3@test.chitbridge';
 let bad = 0;
 const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(26) + '\u00b7 ' + d + '  ' + (ok ? 'OK' : (bad++, '\u2717 FAILED'))); };
 const step = (n, t) => console.log('\n\u2500\u2500 ' + n + ' \u00b7 ' + t + ' ' + '\u2500'.repeat(Math.max(4, 56 - t.length)));
