@@ -1,14 +1,29 @@
 /**
  * tests/sec-200-no-personal-email.test.cjs - SEC-200: no personal mailbox in tracked files. Test seats are @test.chitbridge, examples example.com.
- * The three desktop3 sims still sign in with the old address because the SIT/sim shop was registered with it; moving them needs a new
- * @test.chitbridge seat on that shop first (a SIT write), so they are the ONLY allowed files and the list may only shrink.
+ * Fails when a tracked file holds (a) the owner's personal identity or (b) any address on a personal-mail domain that is not in ALLOWED_EXAMPLES.
+ * ALLOWED_EXAMPLES is the list of made-up example addresses already in design/fixture data; it may only shrink, never grow.
  * Run: node tests/sec-200-no-personal-email.test.cjs
  */
 'use strict';
 const cp = require('child_process'), path = require('path');
 const root = path.join(__dirname, '..');
-const OWED = ['e2e/sim-counter3.cjs', 'e2e/sim-desktop3.cjs', 'e2e/sim-resign3.cjs', 'LICENSE', 'tests/sec-200-no-personal-email.test.cjs'];
-const hits = cp.execFileSync('git', ['grep', '-l', '-i', '-E', 'athi[.]narayanan|narayanan[.]74'], { cwd: root, encoding: 'utf8' }).split(/\r?\n/).filter(Boolean);
-const extra = hits.filter((file) => !OWED.includes(file));
-if (extra.length) { console.log('FAIL personal mailbox in: ' + extra.join(', ')); process.exit(1); }
-console.log('sec-200: ok (only the owed sims and the licence name remain: ' + hits.join(', ') + ')');
+const SELF = 'tests/sec-200-no-personal-email.test.cjs';
+const NAME_OK = ['LICENSE', SELF]; /* the licence holder's name is not a mailbox */
+const ALLOWED_EXAMPLES = new Set([
+  'alfahidikarak@gmail.com', 'anbu.plumbing@gmail.com', 'kumarelec@yahoo.co.in', 'meena.s@outlook.com', 'meenakshihw@gmail.com',
+  'murugan.tea@gmail.com', 'ravitraders.mdu@gmail.com',
+]);
+const DOMAINS = 'gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|aol|proton|protonmail|rediffmail|zoho|gmx|yandex';
+const ADDR = '[A-Za-z0-9._%+=-]+@(' + DOMAINS + ')[.][A-Za-z]+([.][A-Za-z]+)?';
+/* git grep exits 1 when nothing matches: that is the good answer here */
+function gitGrep(args) {
+  try { return cp.execFileSync('git', ['grep', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true }).split(/\r?\n/).filter(Boolean); }
+  catch (e) { if (e.status === 1) return []; throw e; }
+}
+const bad = [];
+for (const f of gitGrep(['-l', '-i', '-E', 'athi[.]narayanan|narayanan[.]74']).filter((x) => !NAME_OK.includes(x))) bad.push(f + ': personal identity');
+for (const m of gitGrep(['-h', '-i', '-o', '-E', ADDR, '--', '.', ':!' + SELF])) {
+  if (!ALLOWED_EXAMPLES.has(m.toLowerCase())) bad.push('address on a personal-mail domain: ' + m.replace(/^.{3}/, '***'));
+}
+if (bad.length) { console.log('FAIL SEC-200:\n  ' + [...new Set(bad)].join('\n  ')); process.exit(1); }
+console.log('sec-200: ok (no personal identity; only the ' + ALLOWED_EXAMPLES.size + ' allow-listed example addresses on personal-mail domains)');
