@@ -150,6 +150,21 @@ function bankStoreStatementEnd() {
 function bankStoreUnmatchedCount() {
   return typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0;
 }
+/** the file's own closing for the server (the stated row, else the last line's balance: the same two readings as bkbBankClosing), or null; a typed figure is NEVER sent as a file's closing */
+function bankStoreFileClosing(parsed) {
+  const last = parsed.lines[parsed.lines.length - 1] || {};
+  return parsed.closing_minor != null ? parsed.closing_minor : last.balance_minor != null ? last.balance_minor : null;
+}
+/** did the owner TYPE the closing being signed? false = it came from the file, true = the typed figure stood in, null = the signed month record (nothing to say); the api stores it as closing_source */
+function bankStoreTypedClosing(parsed) {
+  if (bankStoreFileClosing(parsed) != null) return false;
+  return bankStoreState.view.bal !== '' && !isNaN(bkToMinor(bankStoreState.view.bal)) ? true : null;
+}
+/** true when the owner typed the closing, false when the file stated it, undefined when neither is known (the key is then left out of the body) */
+function bankStoreClosingTyped() {
+  const typed = bankStoreState.view.parsed ? bankStoreTypedClosing(bankStoreState.view.parsed) : null;
+  return typed == null ? undefined : typed;
+}
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,
@@ -166,7 +181,8 @@ function bankStoreBody() {
     exceptions_minor: Number(worked.computed_bank_minor) - Number(worked.book_balance_minor), /* BA-F-07: the net of the listed items, so the server can add the figures up itself and decide "tied" */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
-    file_hash: bankStoreState.view.file && bankStoreState.view.file.hash
+    file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
+    closing_typed: bankStoreClosingTyped() /* REQ-STATEMENT-CLOSING: how the closing was got (typed or the file's own); null = not said (the signed month record), left out */
   };
 }
 /** the confirm names its reach: which account, which period, what difference; and that it is kept and cannot be edited */

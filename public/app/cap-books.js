@@ -2097,6 +2097,32 @@ function bkSaveCsv(name, text) {
     URL.revokeObjectURL(node.href);
   }, 2000);
 }
+/** one CSV line of the Day book: the entry's fields in the header's order; money cells are typed wrappers (see bkDvCsv), never a bare number */
+function bkDvCsvRow(entry, currency, decimalText) {
+  var source = entry.source || {},
+    cr = (entry.lines || []).reduce(function (total, item) {
+      return total + Number(item.cr_minor || 0);
+    }, 0);
+  return [
+    String(entry.posting_date).slice(0, 10),
+    entry.entry_no,
+    dayBookKind(entry),
+    bkDvParty(entry),
+    source.ref || '',
+    bkDvTenders(entry).join(' · '),
+    source.counter || '',
+    source.by || '',
+    entry.made_by || '',
+    String(currency || '').toUpperCase(),
+    { money: decimalText(bkDvTotal(entry)) },
+    { money: decimalText(cr) },
+    bkDvGist(entry)
+      .map(function (part) {
+        return part.name + ' ' + decimalText(part.amt);
+      })
+      .join('; ')
+  ];
+}
 /** the shown rows as a CSV — client-side, one line per row; a cell that starts like a formula is quoted as text */
 function bkDvCsv(list, c) {
   var pow = Math.pow(10, bkDec(c)),
@@ -2105,30 +2131,8 @@ function bkDvCsv(list, c) {
     };
   var cell = bkCsvCell;
   var rows = [['date', 'no', 'kind', 'party', 'ref', 'how', 'counter', 'by', 'made_by', 'currency', 'dr', 'cr', 'gist']]; /* H-h2-008/009: who made the entry and the money's currency ride every line */
-  list.forEach(function (e) {
-    var s = e.source || {},
-      cr = (e.lines || []).reduce(function (total, item) {
-        return total + Number(item.cr_minor || 0);
-      }, 0);
-    rows.push([
-      String(e.posting_date).slice(0, 10),
-      e.entry_no,
-      dayBookKind(e),
-      bkDvParty(e),
-      s.ref || '',
-      bkDvTenders(e).join(' · '),
-      s.counter || '',
-      s.by || '',
-      e.made_by || '',
-      String(c || '').toUpperCase(),
-      { money: amt(bkDvTotal(e)) },
-      { money: amt(cr) },
-      bkDvGist(e)
-        .map(function (x) {
-          return x.name + ' ' + amt(x.amt);
-        })
-        .join('; ')
-    ]);
+  list.forEach(function (entry) {
+    rows.push(bkDvCsvRow(entry, c, amt));
   });
   return (
     rows
@@ -2167,26 +2171,32 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c) {
+/**
+ * ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the
+ * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
+ */
+function bkDvGroupSales(mode, key) {
+  var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
+  if (!byDay || typeof byDay !== 'object') return null;
+  return Object.keys(byDay).reduce(function (sum, day) {
+    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
+  }, 0);
+}
+/** the group head's words: how many entries, Dr, Cr, Sales (the server's, per day — bkDvGroupSales) and each tender — the other figures a sum of the server's own lines (plain text: the unit escapes it) */
+function bkDvGroupSummary(entries, c, sales) {
   var dr = 0,
-    cr = 0,
-    sales = 0;
-  entries.forEach(function (e) {
-    (e.lines || []).forEach(function (item) {
+    cr = 0;
+  entries.forEach(function (entry) {
+    (entry.lines || []).forEach(function (item) {
       dr += Number(item.dr_minor || 0);
       cr += Number(item.cr_minor || 0);
     });
-    if (dayBookKind(e) === 'Sales')
-      (e.lines || []).forEach(function (item) {
-        if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
-      });
   });
   var list = bkDaySales(entries, null).tenders;
   var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
-  list.forEach(function (x) {
-    parts.push(tx(x.how) + ' ' + bkMoney(x.amount_minor, c));
+  list.forEach(function (tender) {
+    parts.push(tx(tender.how) + ' ' + bkMoney(tender.amount_minor, c));
   });
   return parts.join(' · ');
 }
@@ -2978,8 +2988,8 @@ function bkDvMount(el) {
         var g = bkDvGroupOf(e.posting_date, mode);
         return [g.label, g.key];
       },
-      fig: function (rows) {
-        return bkDvGroupSummary(rows, currency);
+      fig: function (rows, mode, key) {
+        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key));
       }
     },
     filters: filters,
@@ -5499,8 +5509,7 @@ function bkPbStripHTML(pbState, answer, currency) {
   /* net-gross sweep #3: the row above says the party's balance (bills less every receipt); the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor): balance = still owed less on account */
   var owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : '';
   var onAccount = Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : '';
-  var strip = '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
-  return strip;
+  return '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
 }
 /** the table of a party's bills: the columns this tab needs, one row a bill, the server's sort */
 function bkPbTableHTML(pid, pbState, answer, currency) {
