@@ -16,7 +16,7 @@ function page(src) {
     isOwner: () => true, window: {}, tx: (s) => s, esc: (s) => String(s), card: (h) => { painted.html = h; },
     CBLedger: { run: (on, io) => { seen.run = io; }, call() {} }, confirmAsk() {}, api() {}, toast: (m) => toasts.push(m), friendlyErr: () => 'x', start: () => { seen.starts++; }
   });
-  vm.runInContext([fn(src, 'function missingWords('), fn(src, 'function stepsHTML('), fn(src, 'function offCard('), fn(src, 'function switchOnRun('), fn(src, 'function switchFailed(')].join('\n'), ctx);
+  vm.runInContext([fn(src, 'function missingWords('), fn(src, 'function switchButtonHTML('), fn(src, 'function stepsHTML('), fn(src, 'function offCard('), fn(src, 'function switchOnRun('), fn(src, 'function switchFailed(')].join('\n'), ctx);
   return { ctx, painted, toasts, seen, node };
 }
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };

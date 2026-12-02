@@ -706,11 +706,15 @@ function missingWords(missing) {
   const labels = (Array.isArray(missing) ? missing : []).map((item) => item && item.label).filter(Boolean);
   return labels.length ? ': ' + esc(labels.join(', ')) : '';
 }
+/** the ONE Switch on button (BKS001-B07); greyed while step 1 of the country setup is still to do */
+function switchButtonHTML(greyed) {
+  return `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn"${greyed ? ' disabled' : ''}>${tx('Switch on')}</button>`;
+}
 function stepsHTML(why, missing) {
   return (
     `<ol class="acc-steps" data-testid="acc-steps">` +
     `<li data-testid="acc-step-country" data-done="0"><b>${tx('Step 1 · Country setup')}</b>: ${tx('not done')}${missingWords(missing)} <a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Do it now')}</a></li>` +
-    `<li data-testid="acc-step-switch"><b>${tx('Step 2 · Switch on')}</b> <button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn" disabled>${tx('Switch on')}</button></li></ol>` +
+    `<li data-testid="acc-step-switch"><b>${tx('Step 2 · Switch on')}</b> ${switchButtonHTML(true)}</li></ol>` +
     (why ? `<p data-testid="acc-country-why">${esc(why)}</p>` : '')
   );
 }
@@ -728,7 +732,7 @@ function offCard(opts) {
       (pending
         ? stepsHTML(opts.why, opts.missing)
         : maySwitch
-          ? `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn">Switch on</button>`
+          ? switchButtonHTML(false)
           : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
   );
   const node = $('switchOn');
