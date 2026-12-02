@@ -135,9 +135,10 @@ const walk = async (w) => {
   });
 
   await w.step('L6', 'IN -> a pack-less country (the served list own): the server sentence on the TO side, the cart NOT billed under it, every row says "no pack"', async () => {
+    await pick(page, 'from', 'IN');   /* the next steps start from IN, picked or not */
     const pl = await packless(page);
     if (!pl) return { ok: true, saw: 'SKIPPED · the served list (CBLocale.REGIONS) holds no pack-less country now (engines #199 dropped SA/GB/DE/FR/LK); every offered country has a pack, so there is no pack-less branch to walk' };
-    await pick(page, 'from', 'IN'); await pick(page, 'to', pl.code);
+    await pick(page, 'to', pl.code);
     const st = await text(page, '[data-testid="cl-status-to"]'), bill = await text(page, '[data-testid="cl-bill-to"]'), v = await verdicts(page);
     const billedFrom = !!(await page.$('[data-testid="cl-total-from"]')), billedTo = !!(await page.$('[data-testid="cl-total-to"]'));
     const why = missingPackWhy(pl.name), whyOk = (t) => t.includes(why) || t.includes(oldEngineWhy(pl.name)); /* CTY-91 */
