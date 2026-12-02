@@ -141,8 +141,8 @@ function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
 }
 /** the Time zone row: the offered zone by its city name; a several-zone country with none offered asks the city here (W-03), never "not known" */
-function regZoneRow(pk, zone) {
-  var zoneList = Array.isArray(pk.zones) ? pk.zones : [],
+function regZoneRow(packRow, zone) {
+  var zoneList = Array.isArray(packRow.zones) ? packRow.zones : [],
     asksCity = !zone.value && zoneList.length > 1 ? regZoneSelect(zoneList) : '';
   return {
     key: 'timezone',
