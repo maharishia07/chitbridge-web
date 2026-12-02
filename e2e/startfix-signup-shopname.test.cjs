@@ -36,9 +36,11 @@ sandbox.window = sandbox;
 vm.runInContext(read('app/ui.js'), sandbox);
 vm.runInContext(read('app/ui-field.js'), sandbox);
 vm.runInContext(read('app/register-form.js'), sandbox);
+vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 
 (async () => {
-  sandbox.REG = { step: 'form', shop: 'Walk A Coffee', name: '', email: '', busy: false, err: '' };
+  /* the country is asked first, from the server's list (REQ-COUNTRY-FIRST): the list is loaded and AU chosen, as the form does before Register */
+  sandbox.REG = { step: 'form', shop: 'Walk A Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' };
   sandbox.CBRegistration.mount(host, () => {});
   const html = host.innerHTML;
   const shop = (html.match(/<input[^>]* id="r_shop"[^>]*>/) || [''])[0];
@@ -55,6 +57,7 @@ vm.runInContext(read('app/register-form.js'), sandbox);
   await sandbox.doRegister();
   const sent = (calls[0] || {}).body || {};
   check(calls.length === 1 && calls[0].name === 'register', 'a named shop calls register');
+  check(sent.country === 'AU', 'the chosen country travels as body.country');
   check(sent.user_id === 'walka-coffee-au' && sent.display_name === 'Walk A Coffee Supplies', 'user_id is the sign-in id and display_name is the typed business name (not the user id)');
   process.exit(failures ? 1 : 0);
 })();

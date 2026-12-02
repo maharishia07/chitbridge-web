@@ -204,12 +204,12 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     ok((await p.textContent('[data-testid="pdp-basis"]')).trim() === 'Basis used — proprietor: Income-tax WDV', 'the basis used is shown from the response: "proprietor: Income-tax WDV"');
     ok(/not set for this shop/.test(await p.textContent('[data-testid="pdp-note"]')) && /JV\/26-27\/0020/.test(await p.textContent('[data-testid="pdp-done"]')), 'the response\'s note on the assumed basis and its entry number are shown');
     ok(posts(S, /depreciation/)[0].body.fy === PREV, 'POST /depreciation/run { fy }');
-    /* DEP-M (api #1486): method_assumed true -> one "not yet decided" line with the label, "choose" grey; false -> the plain fact; null -> nothing */
+    /* DEP-M (api #1486 + web #954, ONE peDepMethodHtml): the method line "Method — X" always; method_assumed true adds one "not yet decided" line, "choose" grey; false -> the plain fact; null -> nothing */
     const mTxt = async (sel) => (await p.locator(sel).count()) ? (await p.textContent(sel)).trim() : null;
-    ok(await mTxt('[data-testid="pdp-method-assumed"]') === 'Prime cost assumed — choose your method' && await p.locator('[data-testid="pdp-method"]').count() === 0, 'DEP-M: method_assumed true -> "Prime cost assumed — choose your method"');
+    ok(await mTxt('[data-testid="pdp-method-assumed"]') === 'Prime cost assumed — choose your method' && await mTxt('[data-testid="pdp-method"]') === 'Method — Prime cost', 'DEP-M: method_assumed true -> "Prime cost assumed — choose your method"');
     ok(await p.locator('[data-testid="pdp-method-choose"]').getAttribute('aria-disabled') === 'true' && await p.locator('[data-testid="pdp-method-assumed"].pe-bad, [data-testid="pdp-method-assumed"].pe-warn').count() === 0, 'DEP-M: the choose part is grey (not ready) and the line is not an error');
-    S.depMethod = { method: 'diminishing_value', method_assumed: false }; await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('[data-testid="pdp-method"]', { timeout: 5000 });
-    ok(await mTxt('[data-testid="pdp-method"]') === 'Method: Diminishing value' && await p.locator('[data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method_assumed false -> the plain fact "Method: Diminishing value"');
+    S.depMethod = { method: 'diminishing_value', method_assumed: false }; await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('[data-testid="pdp-method-assumed"]', { state: 'detached', timeout: 5000 });
+    ok(await mTxt('[data-testid="pdp-method"]') === 'Method — Diminishing value' && await p.locator('[data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method_assumed false -> the plain fact "Method — Diminishing value"');
     S.depMethod = { method: null, method_assumed: false }; await p.click('[data-testid="pdp-run"]'); /* the last run's 'Method:' line is still on screen until this answer redraws it: wait for it to GO (state detached), not for pdp-basis, which is already there from the run before */ await p.waitForSelector('[data-testid="pdp-method"]', { state: 'detached', timeout: 5000 }); await p.waitForSelector('[data-testid="pdp-basis"]', { timeout: 5000 });
     ok(await p.locator('[data-testid="pdp-method"], [data-testid="pdp-method-assumed"]').count() === 0, 'DEP-M: method null -> no method line at all');
     S.depMethod = null;

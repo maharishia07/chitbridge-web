@@ -162,9 +162,16 @@ const PE_CLASS_WORD = PE_CLASSES.reduce((total, item) => {
   return total;
 }, {});
 /* CX2 (A5): the basis CODE is the pack's (depreciation.entityBases); its short word is here until a pack carries a label (engines request queued) */
-const PE_BASIS = { it_act_wdv: 'Income-tax WDV', schedule_ii: 'Schedule II', div40: 'Division 40', ias16: 'IAS 16' };
-/* DEP-M: the method CODE is the pack's (depreciation.entityBases[].methods); its word is here until a pack carries a label (engines request queued, same as PE_BASIS). An unknown code is shown as itself, never hidden. */
-const PE_METHOD = { prime_cost: 'Prime cost', diminishing_value: 'Diminishing value', slm: 'Straight line', wdv: 'Written-down value' };
+const PE_BASIS = {
+  it_act_wdv: 'Income-tax WDV',
+  schedule_ii: 'Schedule II',
+  div40: 'Division 40',
+  ias16: 'IAS 16',
+  prime_cost: 'Prime cost',
+  diminishing_value: 'Diminishing value',
+  slm: 'Straight line',
+  wdv: 'Written-down value'
+};
 const PE_ENTITY = {
   proprietor: 'proprietor',
   partnership: 'partnership',
@@ -393,21 +400,31 @@ function peDepLabel() {
   const node = peEl('pdp_run');
   if (node) node.textContent = txf('Run depreciation for {fy}', { fy: peVal('pdp_fy') });
 }
+/** the method a schedule or a run used, in words (PE_BASIS, the label the screen already uses), and when the server chose it, whose choice it was:
+ *  assumed + the shop's pack offers more than one → a warning naming the others; assumed + only one → a plain "the only method offered"; an explicit method → the line alone.
+ *  Which methods the pack offers is read from the shop's own pack (shopReg().entity_bases), never listed here. Nothing when the answer names no method (IN's basis lists none). */
+function peDepMethodHtml(answer) {
+  if (!answer || !answer.method) return '';
+  const word = (code) => tx(PE_BASIS[code] || String(code).replace(/_/g, ' '));
+  const pack = typeof shopReg === 'function' ? shopReg() : null;
+  const offered = (((pack && pack.entity_bases) || {})[answer.entity_basis] || {}).methods || [];
+  const others = offered.filter((code) => code !== answer.method).map(word);
+  let html = '<div class="pe-basis" data-testid="pdp-method">' + esc(txf('Method — {m}', { m: word(answer.method) })) + '</div>';
+  if (!answer.method_assumed) return html;
+  /* DEP-M: the owner's choice per asset starts after the next update (REQ-DEPRECIATION-METHOD rule 4): the part stays grey, never an error */
+  const grey = '<span class="pe-undecided-choose" data-testid="pdp-method-choose" aria-disabled="true" title="' + esc(tx('Choosing starts after the next update')) + '">' + esc(tx('choose your method')) + '</span>';
+  if (others.length)
+    html += '<div class="pe-warn" data-testid="pdp-method-assumed">⚠ ' + esc(txf('{m} assumed (the first method for your country); {o} gives a different figure.', { m: word(answer.method), o: others.join(' / ') })) + ' ' + grey + '</div>';
+  else if (offered.length) html += '<div class="pe-note" data-testid="pdp-method-only">' + esc(txf('{m} (the only method offered)', { m: word(answer.method) })) + '</div>';
+  else html += '<div class="pe-note pe-undecided" data-testid="pdp-method-assumed" role="status">' + esc(txf('{m} assumed', { m: word(answer.method) })) + ' — ' + grey + '</div>';
+  return html;
+}
 /** one schedule row: the asset, its rate, the charge so far, what is due */
 function peDepScheduleRow(asset, currency) {
   return (
     '<div class="pe-row"><span>' + esc(asset.name) + '</span><span class="mono">' + esc(asset.rate_pct == null ? '' : asset.rate_pct + '%') + '</span><span class="mono">' +
     esc(peMoney(asset.ytd_minor, currency)) + '</span><span class="mono">' + esc(peMoney(asset.due_minor, currency)) + '</span></div>'
   );
-}
-/** DEP-M: the method the books used. null -> nothing (the pack lists none, e.g. IN); method_assumed -> one "not yet decided" line (never an error) whose
- *  "choose" part stays grey until a depreciation_method setting exists; else the method as a plain fact. */
-function peDepMethodHtml(answer) {
-  if (!answer || !answer.method) return '';
-  const word = tx(PE_METHOD[answer.method] || answer.method);
-  if (!answer.method_assumed) return '<div class="pe-note" data-testid="pdp-method">' + esc(txf('Method: {m}', { m: word })) + '</div>';
-  const grey = '<span class="pe-undecided-choose" data-testid="pdp-method-choose" aria-disabled="true" title="' + esc(tx('Choosing starts after the next update')) + '">' + esc(tx('choose your method')) + '</span>';
-  return '<div class="pe-note pe-undecided" data-testid="pdp-method-assumed" role="status">' + esc(txf('{m} assumed — {choose}', { m: word, choose: '' })).replace('', grey) + '</div>';
 }
 /** the schedule to a day, posting nothing: per asset its rate, the charge so far, what is already posted, what is due */
 async function peDepPreview() {

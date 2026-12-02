@@ -4734,7 +4734,7 @@ function bkPlSectionTotal(reply, comparison, currency, kind, label) {
  */
 function bkExplainOn() {
   var seat = typeof CBBooksActing !== 'undefined' && CBBooksActing.current ? CBBooksActing.current() : null;
-  return !!seat && seat.role !== 'owner' && typeof CBFlag !== 'undefined' && !!seat.store && !!seat.store.id;
+  return !!seat && !CBBooksActing.ownerChores() && typeof CBFlag !== 'undefined' && !!seat.store && !!seat.store.id;
 }
 function bkExplainId(code, to) {
   return String(code || '').toLowerCase() + '@' + String(to || '').slice(0, 10);
