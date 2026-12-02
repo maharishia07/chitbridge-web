@@ -606,6 +606,8 @@ function csuAnswered(key) {
   if (CSU.answered[key]) return true;
   if (key === 'supplies') return !!csuStoredSupplies();
   if (/^ask_/.test(key)) return !!((CSU.edit && CSU.edit.asked) || {})[key.slice(4)];
+  /* W-29: a shop whose tax registration was never answered is ASKED (the select), even after the step was saved; the read-only "Not set yet" + pencil is for an answer */
+  if (key === 'tax' && CSU.edit && CSU.edit.registered === null) return false;
   return !!(CSU.p && CSU.p.done);
 }
 /**
@@ -699,34 +701,23 @@ function csuSel(id, k, opts, cur) {
  * WALK-REG R46: the zones a person knows by city and state, first; every other zone the pack names stays below a divider. The value is always the
  * IANA id (an identifier, never translated — LOCALE-STANDARD); the label is only what is read. A zone not listed here reads as its city.
  */
-var CSU_ZONE_NAMES = {
-  'Australia/Sydney': 'Sydney (NSW, ACT)',
-  'Australia/Melbourne': 'Melbourne (VIC)',
-  'Australia/Brisbane': 'Brisbane (QLD)',
-  'Australia/Adelaide': 'Adelaide (SA)',
-  'Australia/Perth': 'Perth (WA)',
-  'Australia/Darwin': 'Darwin (NT)',
-  'Australia/Hobart': 'Hobart (TAS)'
-};
-/** the name a person reads for a zone: the common name above, else the zone's city */
+/* W-27: the names live in CBShopTime (zoneNames · zoneName), the one formatter the register panel reads too */
+function csuZoneNames() {
+  return CBShopTime.zoneNames;
+}
+/** the name a person reads for a zone: the common name, else the zone's city */
 function csuZoneName(zone) {
-  return (
-    CSU_ZONE_NAMES[zone] ||
-    String(zone || '')
-      .split('/')
-      .pop()
-      .replace(/_/g, ' ')
-  );
+  return CBShopTime.zoneName(zone);
 }
 /** the Time zone row: shown when the pack names zones or one is held; a picker only where the pack names several — the common ones first (R46) */
 function csuTimezoneRow(e, sources) {
   var zones = csuZones(e.country);
   if (!zones.length && !e.timezone) return '';
-  var common = Object.keys(CSU_ZONE_NAMES).filter(function (zone) {
+  var common = Object.keys(csuZoneNames()).filter(function (zone) {
       return zones.indexOf(zone) >= 0;
     }),
     rest = zones.filter(function (zone) {
-      return !CSU_ZONE_NAMES[zone];
+      return !csuZoneNames()[zone];
     });
   var opt = function (zone) {
     return { v: zone, t: csuZoneName(zone) };
@@ -804,7 +795,7 @@ function csuRowsHTML(e, sources, fixed) {
     csuAskRows(e)
   );
 }
-/** AE-F-03: the questions the shop's PACK asks at setup (the server's `asks`: emirate · VAT period · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
+/** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
 function csuAskRows(e) {
   var asks = (CSU.p && CSU.p.asks) || [];
   if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return '';
@@ -816,7 +807,7 @@ function csuAskRows(e) {
         })[0];
       var options = [{ v: '', t: tx('Pick one'), off: !!current }].concat(
         setupAsk.options.map(function (o) {
-          return { v: o.value, t: tx(o.label) };
+          return { v: o.value, t: tx(o.label) + (o.coming ? ' (' + tx('coming') + ')' : ''), off: !!o.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
         })
       );
       return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, options, current));
