@@ -53,10 +53,10 @@ const bkbWords = {
   payment_made: 'Payment made to a supplier',
   cheque_dishonoured: 'Returned cheque'
 };
-function bkbEventWord(ev) {
-  if (!ev) return '';
-  const k = ev.type === 'contra' ? 'contra:' + ev.from + '>' + ev.to : ev.type === 'expense' || ev.type === 'other_income' ? ev.type + ':' + ev.class : ev.type;
-  return tx(bkbWords[k] || 'Another entry');
+function bkbEventWord(bankEvent) {
+  if (!bankEvent) return '';
+  const wordKey = bankEvent.type === 'contra' ? 'contra:' + bankEvent.from + '>' + bankEvent.to : bankEvent.type === 'expense' || bankEvent.type === 'other_income' ? bankEvent.type + ':' + bankEvent.class : bankEvent.type;
+  return tx(bkbWords[wordKey] || 'Another entry');
 }
 /* FIN-27 · THREE GROUPS, one count each: every engine state answers one question — is the pair in both, only in the bank, or only in your books?
    (the states stay on each row's chip; the head and the filter speak the three) */
@@ -556,10 +556,7 @@ function bkbBankClosing(parsed) {
     const typedMinor = bkToMinor(BKB.bal);
     if (!isNaN(typedMinor)) bank = typedMinor;
   }
-  if (bank == null && typeof bankStoreSignedNow === 'function') {
-    const signed = bankStoreSignedNow(); /* W4-11: a month that IS signed off already holds the bank's closing balance on its record: never asked for again */
-    if (signed && signed.closing_bank_minor != null) bank = Number(signed.closing_bank_minor);
-  }
+  if (bank == null && typeof bankStoreSignedClosing === 'function') bank = bankStoreSignedClosing();
   return bank;
 }
 /** the page is "loaded" once a statement is on screen: the load form folds to one line and the lines fill the screen (body.bk-on, accounts.html); the Statement view scrolls as a page */
@@ -642,13 +639,6 @@ document.addEventListener('click', (event) => {
   }
 });
 
-/** the warnings above a parsed statement, in the shop's words: the engine's note that a bank's format is not confirmed is for its builders, so the shop is told what to do about it; W-17: a line dated after today is said */
-function bankWarnings(parsed) {
-  const own = (parsed.warnings || []).map((item) =>
-    /verify against a real file/i.test(item) ? tx('Check the lines against your statement — this bank format is not confirmed yet.') : item
-  );
-  return own.concat(typeof bankLaterNote === 'function' ? bankLaterNote(parsed) : []);
-}
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
   const res = bkbEl('bk_res');
@@ -815,8 +805,8 @@ const BKB_BRS_ITEMS = [
 
 /** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API */
 /** B5-07: an entry opened from a line belongs to the account the statement was read for */
-function bankAddBound(r) {
-  if (bkbBound()) bankAdd(r);
+function bankAddBound(row) {
+  if (bkbBound()) bankAdd(row);
 }
 /** Add missing (on a line) and the Add button both open the one sheet: every line against the books, each with what it needs (FIN-117; the sheet is cap-bank-sheet.js) */
 function bankAdd(row) {

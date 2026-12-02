@@ -150,6 +150,14 @@
         });
       return packsLoading;
     },
+    /** teachRegions() — engines v1.114.0: REGIONS are the packs'; a page that has not been taught them reads the pack list once (loadPacks), then paints again (the page's bgRenderApp) */
+    teachRegions: function () {
+      var regions = localeEngine() && localeEngine().REGIONS;
+      if (!regions || Object.keys(regions).length) return;
+      node.loadPacks().then(function (taught) {
+        if (taught && typeof root.bgRenderApp === 'function') root.bgRenderApp();
+      });
+    },
     zoneNames: ZONE_NAMES,
     zoneName: function (zoneId) {
       return (

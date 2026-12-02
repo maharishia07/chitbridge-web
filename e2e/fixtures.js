@@ -93,19 +93,12 @@ async function passCountryStep(page, country) {
     if (!(await sel.isVisible().catch(() => false))) await page.getByTestId('cs-change-country').click();
     await sel.waitFor({ state: 'visible', timeout: 5000 });
     if ((await sel.inputValue()) !== want) {
-      if (!(await sel.locator('option[value="' + want + '"]').count())) {
-        throw new Error('passCountryStep: the country picker does not offer ' + want + ' — it offers: ' + (await sel.locator('option').allTextContents()).join(', '));
-      }
+      if (!(await sel.locator('option[value="' + want + '"]').count())) throw new Error('passCountryStep: the country picker does not offer ' + want + ' — it offers: ' + (await sel.locator('option').allTextContents()).join(', '));
       await sel.selectOption(want);                                  // fires change → the screen re-paints with that country's money
       await page.waitForFunction((w) => { const s = document.querySelector('[data-testid="cs-country"]'); return !!s && s.value === w; }, want, { timeout: 5000 });
     }
   }
-  // W-28: the pack's own questions (AU: BAS period + GST basis; AE: VAT stagger) are answered here, as the books switch-on needs them
-  const packCountry = String(country || '').toUpperCase();
-  for (const [id, value] of [['cs-ask-period', packCountry === 'AE' ? '4' : 'quarterly'], ['cs-ask-basis', 'accrual']]) {
-    const ask = page.getByTestId(id);
-    if (await ask.isVisible().catch(() => false)) await ask.selectOption(value);
-  }
+  await require('./lib/reg-country.cjs').answerPackAsks(page, country); // W-28: the pack's own questions (BAS period, GST basis, VAT stagger)
   const saved = page.waitForResponse((r) => /\/api\/governance\/country-setup/.test(r.url()) && r.request().method() === 'PUT', { timeout: 30000 }).catch(() => null);
   await page.getByTestId('cs-save').click();
   const res = await saved;
