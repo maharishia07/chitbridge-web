@@ -145,3 +145,23 @@ async function peSetupKeep(returnAnswer, stagger, emirate) {
     return null;
   }
 }
+
+/* ═══ 4 · THE DEPRECIATION METHOD IN WORDS (web #954, moved here from cap-period.js for the file-size ratchet, code unchanged) ═══
+   The method words join PE_BASIS (cap-period.js, loaded before this file) so the schedule rows and the run both say them. */
+Object.assign(PE_BASIS, { prime_cost: 'Prime cost', diminishing_value: 'Diminishing value', slm: 'Straight line', wdv: 'Written-down value' });
+/** the method a schedule or a run used, in words (PE_BASIS, the label the screen already uses), and when the server chose it, whose choice it was:
+ *  assumed + the shop's pack offers more than one → a warning naming the others; assumed + only one → a plain "the only method offered"; an explicit method → the line alone.
+ *  Which methods the pack offers is read from the shop's own pack (shopReg().entity_bases), never listed here. Nothing when the answer names no method (IN's basis lists none). */
+function peDepMethodHtml(answer) {
+  if (!answer || !answer.method) return '';
+  const word = (code) => tx(PE_BASIS[code] || String(code).replace(/_/g, ' '));
+  const pack = typeof shopReg === 'function' ? shopReg() : null;
+  const offered = (((pack && pack.entity_bases) || {})[answer.entity_basis] || {}).methods || [];
+  const others = offered.filter((code) => code !== answer.method).map(word);
+  let html = '<div class="pe-basis" data-testid="pdp-method">' + esc(txf('Method — {m}', { m: word(answer.method) })) + '</div>';
+  if (!answer.method_assumed) return html;
+  if (others.length)
+    html += '<div class="pe-warn" data-testid="pdp-method-assumed">⚠ ' + esc(txf('{m} assumed (the first method for your country); {o} gives a different figure.', { m: word(answer.method), o: others.join(' / ') })) + '</div>';
+  else if (offered.length) html += '<div class="pe-note" data-testid="pdp-method-only">' + esc(txf('{m} (the only method offered)', { m: word(answer.method) })) + '</div>';
+  return html;
+}

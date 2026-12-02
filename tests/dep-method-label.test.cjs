@@ -9,11 +9,13 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const text = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-period.js'), 'utf8');
+const text = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-period.js'), 'utf8') + '
+' + fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-period-stock.js'), 'utf8'); /* PE_BASIS is in cap-period.js; its method words and peDepMethodHtml moved to cap-period-stock.js (file-size ratchet) */
 const lift = (name, kind) => { const at = text.indexOf(kind + ' ' + name); assert.ok(at >= 0, name); const open = text.indexOf('{', at); let depth = 0, i = open; for (; i < text.length; i++) { if (text[i] === '{') depth++; if (text[i] === '}' && --depth === 0) break; } return text.slice(at, i + 1); };
 const start = text.indexOf('const PE_BASIS = {');
 assert.ok(start >= 0, 'PE_BASIS');
-const labels = text.slice(start, text.indexOf('};', start) + 2);
+const labels = text.slice(start, text.indexOf('};', start) + 2) + '
+' + text.slice(text.indexOf('Object.assign(PE_BASIS,'), text.indexOf('});', text.indexOf('Object.assign(PE_BASIS,')) + 3);
 let pack = null;
 const ctx = { tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), esc: (s) => String(s), shopReg: () => pack };
 vm.createContext(ctx);
