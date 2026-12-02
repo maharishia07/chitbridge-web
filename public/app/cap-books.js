@@ -3472,7 +3472,7 @@ async function bkLtLoad() {
     }); /* a line's place in the statement is its row id */
     if (!sel.party) bkMarksIngest(r, r.lines); /* ACC-358: the same chip on each ledger line (read + reply; the owner never sets) */
     if (BK.lt.api) BK.lt.api.refresh({ filters: bkLgFilters() });
-    bkPagerPaint('lg_pager', 'lg', r, 'Next', 'oldest first', bkLgMore);
+    bkPagerPaint('lg_pager', 'lg', r, 'Next', 'oldest first', bkLgMore); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(r, sel).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
   } catch (e) {
     if (BK.lt.sel !== sel) return;
     BK.lt.err = e;
@@ -4359,7 +4359,7 @@ function bkTbBankOptions(reply, asOf) {
   var shopCurrency = reply && reply.currency;
   return {
     money: function (minor, c) { return bkMoney(minor, c || shopCurrency); }, day: function (iso) { return typeof shopDay === 'function' ? shopDay(iso) : iso; }, tx: tx, txf: typeof txf === 'function' ? txf : tx,
-    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01' }, ids: 'bk_tb_bank_',
+    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', /* SUSPENSE: the api's caveat.brought_forward reads 'brought forward from <month>' */
     onDay: function (day) { BK.tbDay = day; bkTab('tb'); } /* the tab repaints from scratch, so the day rides in BK until bkTB reads it */,
     onOpen: function () {
       var from = (reply && reply.fy_from) || '', query = new URLSearchParams(location.search || '');

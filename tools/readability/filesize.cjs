@@ -32,6 +32,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { defaultBase } = require('../base-ref.cjs');
 const { ADOPTED_HEAD, HEAD_BYTES, VENDOR_DIR, isWebMasteredInApi } = require('./measure.cjs');
 
 const STAMP_FILE = 'filesize.stamp';
@@ -226,7 +227,7 @@ function argValue(args, flag) {
 }
 
 function baseRef(args) {
-  return argValue(args, '--against') || process.env.FILESIZE_BASE || 'origin/' + (process.env.GITHUB_BASE_REF || 'develop');
+  return argValue(args, '--against') || process.env.FILESIZE_BASE || defaultBase();
 }
 
 /** the baseline for today: every file over 500 at the lower of its row and its size; no row is added unless first creation or forced */

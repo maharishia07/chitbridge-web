@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const checklist = require('./pr-checklist.cjs');
+const { defaultBase } = require('./base-ref.cjs');
 
 const TOOLS = __dirname;
 const TEXT_EXT = /\.(js|cjs|mjs|json|md|html|css|sh|ya?ml|sql|txt)$/i;
@@ -201,7 +202,7 @@ function checkBody(ctx) {
 
 /** the arguments of the command line */
 function parseArgs(argv) {
-  const out = { repo: 'web', root: process.cwd(), base: 'origin/develop', fast: false, noFetch: false, json: false };
+  const out = { repo: 'web', root: process.cwd(), base: defaultBase(), fast: false, noFetch: false, json: false };
   for (let at = 0; at < argv.length; at += 1) {
     const key = argv[at];
     if (key === '--fast') out.fast = true;
