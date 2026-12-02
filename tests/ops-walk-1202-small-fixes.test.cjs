@@ -13,7 +13,7 @@ let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch
 
 /* W-07 */
 const abn = { check: (v) => (String(v).replace(/\D/g, '') === '53004085616' ? { ok: true, formatted: '53 004 085 616' } : { ok: false }) };
-const taxEnv = (src) => run(['csuTaxIdShown', 'csuDayShown'], src, { csuPack: () => ({ abn }), CBLocale: { date: (d) => d.split('-').reverse().join('/') } });
+const taxEnv = (src) => run(['csuTaxIdShown', 'csuTaxIdPack', 'csuDayShown'], src, { csuPack: () => ({ abn }), CBLocale: { date: (d) => d.split('-').reverse().join('/') } });
 ok('W-07 the ABN is shown spaced by the pack\'s own formatter', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '53004085616'), '53 004 085 616'));
 ok('W-07 a number the pack cannot read stays as typed', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '123'), '123'));
 ok('W-07 the GST day is the locale\'s (01/07/2026), not ISO', () => assert.strictEqual(taxEnv(TAX).csuDayShown('2026-07-01'), '01/07/2026'));
@@ -21,12 +21,12 @@ ok('W-07 the summary uses both (source)', () => assert.ok(/csuTaxIdShown\(e\.cou
 ok('MUTATION: the summary back on the raw number → red', () => assert.ok(!/csuTaxIdShown\(e\.country, e\.number\)/.test(TAX.replace('csuTaxIdShown(e.country, e.number)', 'e.number'))));
 
 /* W-21 */
-const notice = (entries) => { const cx = run(['bkDayEntryTotal', 'bkDayAddTender', 'bkDaySales', 'bkNoCloseNotice', 'bkDvChoreNotices'], BOOKS, { txf: (s) => s, bkDvFmt: () => '3 Dec', navTo() {}, bkDvTodoNotices: () => [] }); return JSON.parse(JSON.stringify(cx.bkDvChoreNotices(cx.bkDaySales(entries, '2026-12-03'), '2026-12-03', {}, { day: true, todo: false }))); };
+const notice = (entries) => { const cx = run(['bkDayEntryTotal', 'bkDayAddTender', 'bkDayAddTenders', 'bkCounterAtWork', 'bkDaySales', 'bkNoCloseNotice', 'bkDvChoreNotices'], BOOKS, { txf: (s) => s, bkDvFmt: () => '3 Dec', navTo() {}, bkDvTodoNotices: () => [] }); return JSON.parse(JSON.stringify(cx.bkDvChoreNotices(cx.bkDaySales(entries, '2026-12-03'), '2026-12-03', {}, { day: true, todo: false }))); };
 const journal = { posting_date: '2026-12-03', source: { kind: 'manual' }, lines: [{ dr_minor: 100 }] };
 const bill = { posting_date: '2026-12-01', source: { kind: 'bill', counter: 'C1', how: 'cash' }, lines: [{ dr_minor: 100 }] };
 ok('W-21 a shop with no counter in its entries gets no nag', () => assert.strictEqual(notice([journal]).length, 0));
 ok('W-21 a shop whose entries show a counter at work still gets the notice', () => assert.strictEqual(notice([journal, bill]).length, 1));
-ok('MUTATION: the notice without the counter test nags a counter-less shop → red', () => { const src = BOOKS.replace('&& sales.counter_used ?', '?'); const cx = run(['bkDayEntryTotal', 'bkDayAddTender', 'bkDaySales', 'bkNoCloseNotice', 'bkDvChoreNotices'], src, { txf: (s) => s, bkDvFmt: () => 'd', navTo() {}, bkDvTodoNotices: () => [] }); assert.strictEqual(cx.bkDvChoreNotices(cx.bkDaySales([journal], '2026-12-03'), '2026-12-03', {}, { day: true, todo: false }).length, 1); });
+ok('MUTATION: the notice without the counter test nags a counter-less shop → red', () => { const src = BOOKS.replace('&& sales.counter_used ?', '?'); const cx = run(['bkDayEntryTotal', 'bkDayAddTender', 'bkDayAddTenders', 'bkCounterAtWork', 'bkDaySales', 'bkNoCloseNotice', 'bkDvChoreNotices'], src, { txf: (s) => s, bkDvFmt: () => 'd', navTo() {}, bkDvTodoNotices: () => [] }); assert.strictEqual(cx.bkDvChoreNotices(cx.bkDaySales([journal], '2026-12-03'), '2026-12-03', {}, { day: true, todo: false }).length, 1); });
 
 /* W-24 */
 const drill = (src, noCode) => { const cx = run(['bkDrillLink'], src, { esc: (s) => String(s), escJs: (s) => String(s), tx: (s) => s, bkMountAttribute: () => '' }); return cx.bkDrillLink('1500', 'Business bank account', 'tb', 'a', 'b', 'tb', 'Trial balance', null, noCode); };

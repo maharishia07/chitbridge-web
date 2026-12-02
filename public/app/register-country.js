@@ -19,13 +19,19 @@ function regCountryWhy(form) {
 }
 /** W-02: the one line under the country select — what the pack sets, from the server's row (countries[]): "Australia pack · AUD · FY July–June · GST (ABN)"; '' for no country or a row that says none of it */
 function regPackLine(form) {
-  const pk = form.country && typeof regPackOf === 'function' ? regPackOf(form.country) : null;
+  const pk = form.country ? regPackOf(form.country) : null;
   if (!pk) return '';
-  const months = typeof monthNames === 'function' ? monthNames('long') : null,
-    start = pk.fy_start_month,
-    year = start && months ? months[start - 1] + '–' + months[(start + 10) % 12] : '',
-    tax = pk.tax ? [pk.tax.name || pk.tax.scheme, pk.tax.id && '(' + pk.tax.id + ')'].filter(Boolean).join(' ') : '';
-  return [txf('{c} pack', { c: regCountryName(form.country) }), pk.currency, year && txf('FY {y}', { y: year }), tax].filter(Boolean).join(' · ');
+  const year = regFyWords(pk.fy_start_month);
+  return [txf('{c} pack', { c: regCountryName(form.country) }), pk.currency, year && txf('FY {y}', { y: year }), regTaxWords(pk.tax)].filter(Boolean).join(' · ');
+}
+/** the financial year as "July–June" from its first month (1–12); '' when the pack names none */
+function regFyWords(start) {
+  const months = start ? monthNames('long') : null;
+  return months ? months[start - 1] + '–' + months[(start + 10) % 12] : '';
+}
+/** the pack's tax as "GST (ABN)": its name, then its number's kind in brackets */
+function regTaxWords(tax) {
+  return tax ? [tax.name || tax.scheme, tax.id && '(' + tax.id + ')'].filter(Boolean).join(' ') : '';
 }
 /** GREY-VERT: the default setup is never one that is not ready (the answer's `ready`; an older answer without it reads as ready) → its key, or null */
 function regDefaultSetup(list) {

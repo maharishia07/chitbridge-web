@@ -1868,6 +1868,14 @@ function bkDayEntryTotal(e, text) {
     return sum + Number(item[field] || 0);
   }, 0);
 }
+/** a sale's money into the tender rows: a walk-in day by its split, a bill by how it was paid */
+function bkDayAddTenders(tenders, order, text, total) {
+  if (text.kind === 'day')
+    (text.split || []).forEach(function (x) {
+      bkDayAddTender(tenders, order, x.how, Number(x.amount_minor || 0));
+    });
+  else if (text.how) bkDayAddTender(tenders, order, text.how, total);
+}
 /** add an amount to its tender's running total, remembering the order the tenders were first seen */
 function bkDayAddTender(tenders, order, how, amount) {
   if (!tenders[how]) {
@@ -1875,6 +1883,13 @@ function bkDayAddTender(tenders, order, how, amount) {
     order.push(how);
   }
   tenders[how].amount_minor += amount;
+}
+/** W-21: any entry of the period (not only the strip's day) shows a counter at work — a walk-in day closed, or a bill that names its counter; none, and the shop has no counter to close */
+function bkCounterAtWork(entries) {
+  return (entries || []).some(function (e) {
+    var text = e.source;
+    return !!text && (text.kind === 'day' || (text.kind === 'bill' && !!text.counter));
+  });
 }
 /**
  * ⭐ THE DAY'S STRIP (Athi, 2026-10-01: "in the daybook, you should be able to see the total sale in different
@@ -1888,11 +1903,8 @@ function bkDaySales(entries, day) {
     tenders = {},
     corder = [],
     torder = [],
-    hasDay = false,
-    counterUsed = false;
+    hasDay = false;
   (entries || []).forEach(function (e) {
-    var seen = e.source;
-    if (seen && (seen.kind === 'day' || (seen.kind === 'bill' && seen.counter))) counterUsed = true; /* W-21: any day of the period shows a counter at work; none, and the shop has no counter to close */
     if (day && String(e.posting_date || '').slice(0, 10) !== day) return;
     var text = e.source;
     if (!text) return;
@@ -1908,11 +1920,7 @@ function bkDaySales(entries, day) {
     }
     counters[c].amount_minor += total;
     counters[c].bills += bills;
-    if (text.kind === 'day')
-      (text.split || []).forEach(function (x) {
-        bkDayAddTender(tenders, torder, x.how, Number(x.amount_minor || 0));
-      });
-    else if (text.how) bkDayAddTender(tenders, torder, text.how, total);
+    bkDayAddTenders(tenders, torder, text, total);
   });
   corder.sort();
   return {
@@ -1923,7 +1931,7 @@ function bkDaySales(entries, day) {
       return tenders[item];
     }),
     day_closed: hasDay,
-    counter_used: counterUsed
+    counter_used: bkCounterAtWork(entries)
   };
 }
 /**

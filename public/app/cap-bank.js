@@ -210,6 +210,19 @@ function bkbPresets() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return (pack && pack.bank && pack.bank.presets) || {};
 }
+/** the two fields that load a statement: which bank (the country pack's presets) and the file; none for a seat that only reads */
+function bankLoadFields(known) {
+  if (bkbReadOnly()) return '';
+  const presets = Object.keys(known);
+  return (
+    peField('bk_preset', 'Which bank', peSel('bk_preset', [['', 'Find out from the file']].concat(presets.map((item) => [item, known[item].bank])), BKB.preset, ' onchange="BKB.preset=this.value"')) +
+    peField(
+      'bk_file',
+      CBBankWords.say('fileLabel'),
+      '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
+    )
+  );
+}
 /** the Bank page: the bank ledgers are read, then the form (account, which bank, statement file) and the Statements box are drawn; a sentence when there is no bank ledger */
 async function bankView(body) {
   let accts = [];
@@ -227,8 +240,7 @@ async function bankView(body) {
     return;
   }
   if (!banks.some((item) => item.code === BKB.acct)) BKB.acct = banks[0].code;
-  const known = bkbPresets(),
-    presets = Object.keys(known);
+  const known = bkbPresets();
   body.innerHTML =
     '<div class="pe-bank"><div class="pe-card" data-testid="bank-form"><div class="bk-line" id="bk_line" data-testid="bank-line"></div><div class="pe-form">' +
     peField(
@@ -241,22 +253,7 @@ async function bankView(body) {
         ' onchange="bankAcctPick(this.value)"'
       )
     ) +
-    (bkbReadOnly() ? '' : [
-    peField(
-      'bk_preset',
-      'Which bank',
-      peSel(
-        'bk_preset',
-        [['', 'Find out from the file']].concat(presets.map((item) => [item, known[item].bank])),
-        BKB.preset,
-        ' onchange="BKB.preset=this.value"'
-      )
-    ) +
-    peField(
-      'bk_file',
-      CBBankWords.say('fileLabel'),
-      '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
-    )].join('')) +
+    bankLoadFields(known) +
     '</div>' + (bkbReadOnly() ? '' : '<div class="pe-note" data-testid="bank-private">🔒 ' + bkbE(tx('The file is read on this device and is never uploaded. This device keeps the latest one.')) + '</div>') +
     '<div id="bk_out" class="pe-slot"></div></div>' +
     '<div class="pe-card bks" id="bk_stmts" data-testid="bank-stmts"></div>' /* the Statements box (cap-bank-statements.js) */ +

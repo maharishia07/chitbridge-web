@@ -10,14 +10,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
 const fn = (src, head) => { const i = src.indexOf(head); assert.ok(i >= 0, head + ' not found'); let d = 0; const j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 function page(src) {
-  const painted = { html: '' }, toasts = [], seen = { run: null, starts: 0 };
+  const painted = { html: '' }, toasts = [], seen = { run: null, starts: 0 }, node = {};
   const ctx = vm.createContext({
-    ON: true, FRESH_LEDGER: false, navPaint() {}, $: (id) => (id === 'nav' ? { innerHTML: '' } : id === 'switchOn' && /id="switchOn"/.test(painted.html) ? {} : null),
+    ON: true, FRESH_LEDGER: false, navPaint() {}, $: (id) => (id === 'nav' ? { innerHTML: '' } : id === 'switchOn' && /id="switchOn"/.test(painted.html) ? node : null),
     isOwner: () => true, window: {}, tx: (s) => s, esc: (s) => String(s), card: (h) => { painted.html = h; },
     CBLedger: { run: (on, io) => { seen.run = io; }, call() {} }, confirmAsk() {}, api() {}, toast: (m) => toasts.push(m), friendlyErr: () => 'x', start: () => { seen.starts++; }
   });
-  vm.runInContext([fn(src, 'function stepsHTML('), fn(src, 'function offCard(')].join('\n'), ctx);
-  return { ctx, painted, toasts, seen };
+  vm.runInContext([fn(src, 'function stepsHTML('), fn(src, 'function offCard('), fn(src, 'function switchOnRun('), fn(src, 'function switchFailed(')].join('\n'), ctx);
+  return { ctx, painted, toasts, seen, node };
 }
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 const steps = (p) => /data-testid="acc-steps"/.test(p.painted.html);
@@ -31,19 +31,19 @@ ok('W-05 setup done: the plain card with the live Switch on button (no steps)', 
   assert.ok(!steps(p)); assert.ok(/id="switchOn"/.test(p.painted.html) && !/disabled/.test(p.painted.html));
 });
 ok('W-05 the switch 422 COUNTRY_SETUP_PENDING paints the steps card with the server sentence, no toast', () => {
-  const p = page(html); vm.runInContext('offCard({})', p.ctx);
+  const p = page(html); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
   p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'Finish the country setup first.' } });
   assert.ok(steps(p)); assert.ok(/Finish the country setup first/.test(p.painted.html)); assert.strictEqual(p.toasts.length, 0);
 });
 ok('W-05 any other failure is still the toast', () => {
-  const p = page(html); vm.runInContext('offCard({})', p.ctx);
+  const p = page(html); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
   p.seen.run.failed({ status: 500, data: {} }); assert.strictEqual(p.toasts.length, 1); assert.ok(!steps(p));
 });
 ok('W-10 done of the switch marks FRESH_LEDGER and starts again', () => {
-  const p = page(html); vm.runInContext('offCard({})', p.ctx); p.seen.run.done(true);
+  const p = page(html); vm.runInContext('offCard({})', p.ctx); p.node.onclick(); p.seen.run.done(true);
   assert.strictEqual(p.ctx.FRESH_LEDGER, true); assert.strictEqual(p.seen.starts, 1);
 });
 ok('W-10 start() skips the avatar memory when FRESH_LEDGER', () => assert.ok(/known = acting \|\| fresh \? null : knownLedgerOn\(\)/.test(html)));
-ok('MUTATION: no steps card on the 422 → red', () => { const p = page(html.replace('return offCard({ setupPending: true, why: e.data.message });', 'return;')); vm.runInContext('offCard({})', p.ctx); p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'm' } }); assert.ok(!steps(p)); });
-ok('MUTATION: done without FRESH_LEDGER → red', () => { const p = page(html.replace('FRESH_LEDGER = true;', '')); vm.runInContext('offCard({})', p.ctx); p.seen.run.done(true); assert.strictEqual(p.ctx.FRESH_LEDGER, false); });
+ok('MUTATION: no steps card on the 422 → red', () => { const p = page(html.replace('return offCard({ setupPending: true, why: e.data.message });', 'return;')); vm.runInContext('offCard({})', p.ctx); p.node.onclick(); p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'm' } }); assert.ok(!steps(p)); });
+ok('MUTATION: done without FRESH_LEDGER → red', () => { const p = page(html.replace('FRESH_LEDGER = true;', '')); vm.runInContext('offCard({})', p.ctx); p.node.onclick(); p.seen.run.done(true); assert.strictEqual(p.ctx.FRESH_LEDGER, false); });
 console.log('8 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

@@ -126,21 +126,20 @@ function regFormatSample(locale, currency) {
 function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
 }
+/** where the picked country came from, in the panel's words: not picked yet · the installation's · the browser's · chosen */
+function regCountrySource(c, inst, name) {
+  var g = govCtx();
+  if (!c) return tx('you set this after signing in');
+  if (c === inst) return txf('This ChitBridge runs in {c}', { c: name });
+  return c === regBrowserCountry() ? (g && g.country && g.country.from) || tx('your browser') : tx('you chose it');
+}
 function regSpinRows() {
   var c = REG.country,
     inst = regInstCountry(),
     pk = regPackOf(c),
     name = regCountryName(c),
     out = [];
-  var g = govCtx(),
-    from = !c
-      ? tx('you set this after signing in')
-      : c === inst
-        ? txf('This ChitBridge runs in {c}', { c: name })
-        : c === regBrowserCountry()
-          ? (g && g.country && g.country.from) || tx('your browser')
-          : tx('you chose it');
-  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: from, known: !!c });
+  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(c, inst, name), known: !!c });
   if (pk) {
     var list = [taxNameOf(pk), pk.tax && pk.tax.id].filter(Boolean).join(' · ');
     var off = pk.offer || {},

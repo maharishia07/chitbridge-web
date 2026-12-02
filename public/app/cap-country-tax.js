@@ -33,14 +33,15 @@ function csuGstinWhy(number, country) {
 }
 /** W-07: the tax number as the PACK writes it (ABN: 53 004 085 616 — the pack check's own `formatted`); a number it cannot read stays as typed */
 function csuTaxIdShown(country, number) {
-  var typed = String(number == null ? '' : number).trim(),
-    pack = typed ? csuPack(country) : null,
-    taxId = pack && (pack.abn || pack.trn || pack.gstin);
-  if (taxId && typeof taxId.check === 'function') {
-    var verdict = taxId.check(typed);
-    if (verdict && verdict.ok && verdict.formatted) return verdict.formatted;
-  }
-  return typed;
+  var typed = String(number || '').trim(),
+    taxId = typed ? csuTaxIdPack(country) : null,
+    verdict = taxId && typeof taxId.check === 'function' ? taxId.check(typed) : null;
+  return verdict && verdict.ok && verdict.formatted ? verdict.formatted : typed;
+}
+/** the country pack's tax-number reader (ABN · TRN · GSTIN), or null */
+function csuTaxIdPack(country) {
+  var pack = csuPack(country);
+  return (pack && (pack.abn || pack.trn || pack.gstin)) || null;
 }
 /** W-07: a day as the shop's locale writes it (never the stored ISO 2026-07-01) */
 function csuDayShown(iso) {
@@ -69,8 +70,7 @@ function csuTaxIdWhy(country, number) {
     }
     return csuGstinWhy(typed, country);
   }
-  var pack = csuPack(country),
-    taxId = pack && (pack.abn || pack.trn || pack.gstin);
+  var taxId = csuTaxIdPack(country);
   if (taxId && typeof taxId.check === 'function') {
     var verdict = taxId.check(typed);
     if (!verdict.ok) return tx(verdict.why || 'That tax number does not check out.');

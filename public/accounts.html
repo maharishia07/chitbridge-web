@@ -719,26 +719,30 @@ function offCard(opts) {
           : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
   );
   const node = $('switchOn');
-  if (node && !pending)
-    node.onclick = () =>
-      CBLedger.run(true, {
-        ask: confirmAsk,
-        working: () => {
-          node.disabled = true;
-          node.textContent = 'Working…';
-        },
-        call: (on) => CBLedger.call({ api: api }, on),
-        done: () => {
-          FRESH_LEDGER = true;
-          return start();
-        },
-        failed: (e) => {
-          if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message }); /* W-05: the refusal is the two-step card, not a toast */
-          node.disabled = false;
-          node.textContent = 'Switch on';
-          toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
-        }
-      });
+  if (node && !pending) node.onclick = () => switchOnRun(node);
+}
+/** the owner pressed Switch on: confirm, call, then start again — asking the server, since the avatar's memory still says off (W-10) */
+function switchOnRun(node) {
+  CBLedger.run(true, {
+    ask: confirmAsk,
+    working: () => {
+      node.disabled = true;
+      node.textContent = 'Working…';
+    },
+    call: (on) => CBLedger.call({ api: api }, on),
+    done: () => {
+      FRESH_LEDGER = true;
+      return start();
+    },
+    failed: (e) => switchFailed(e, node)
+  });
+}
+/** the switch was refused: a country setup still to do is the two-step card (W-05), never a toast; anything else is said in a toast and the button comes back */
+function switchFailed(e, node) {
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message });
+  node.disabled = false;
+  node.textContent = 'Switch on';
+  toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
 }
 function failedCard(failure) {
   card('<div id="retry" data-testid="acc-failed"></div>', true);
@@ -803,7 +807,7 @@ function paintFrame() {
 }
 /** the card for a start that failed: Accounts off (404), a country not set up yet (422 with its code), else the failure itself */
 function startFailedCard(e) {
-  if (e && e.status === 404) return countryPending().then((pending) => offCard({ setupPending: pending }));
+  if (e && e.status === 404) return offCardChecked();
   if (e && e.status === 422 && e.data && /^(NO_COUNTRY_PACK|NO_COUNTRY|COUNTRY_SETUP_PENDING)$/.test(String(e.data.code || ''))) return countryCard(e.data);
   return failedCard(e);
 }
@@ -823,6 +827,18 @@ function sessionOf(stored, person) {
     }
   );
 }
+/** what /me (or the avatar's memory of it) says of the Ledger: { ledger_on } or {} when nothing is said. W-10: right after a Switch on it is {} — the server is asked, the avatar's memory still says off */
+async function ledgerProfile(acting) {
+  const fresh = FRESH_LEDGER;
+  FRESH_LEDGER = false;
+  const known = acting || fresh ? null : knownLedgerOn();
+  startTodoEarly(known);
+  return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
+}
+/** the off card, after the server was asked whether the country setup is still to do (W-05) */
+async function offCardChecked() {
+  return offCard({ setupPending: await countryPending() });
+}
 async function start() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
   if (!SESS) return signedOut('');
@@ -840,16 +856,18 @@ async function start() {
     /* /me says whether the Ledger is on (ledger_on): GET /books/health answers 404 LEDGER_OFF by design, a failed request in the console on a shop with none */
     /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
-    const acting = CBBooksActing.current(), fresh = FRESH_LEDGER; FRESH_LEDGER = false; const known = acting || fresh ? null : knownLedgerOn(); /* W-10: right after Switch on, ask the server — the avatar's memory still says off */
-    startTodoEarly(known);
-    const profile = acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCard({ setupPending: await countryPending() }); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    const profile = await ledgerProfile(CBBooksActing.current());
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {
     return startFailedCard(e);
   }
-  if (!ON) return offCard({ setupPending: await countryPending() });
+  if (!ON) return offCardChecked();
+  showFirstTab();
+}
+/** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
+function showFirstTab() {
   const first = hashPageOf();
   show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
 }
