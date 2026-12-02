@@ -31,6 +31,25 @@ function csuGstinWhy(number, country) {
         { id: idWord }
       );
 }
+/** W-07: the tax number as the PACK writes it (ABN: 53 004 085 616 — the pack check's own `formatted`); a number it cannot read stays as typed */
+function csuTaxIdShown(country, number) {
+  var typed = String(number == null ? '' : number).trim(),
+    pack = typed ? csuPack(country) : null,
+    taxId = pack && (pack.abn || pack.trn || pack.gstin);
+  if (taxId && typeof taxId.check === 'function') {
+    var verdict = taxId.check(typed);
+    if (verdict && verdict.ok && verdict.formatted) return verdict.formatted;
+  }
+  return typed;
+}
+/** W-07: a day as the shop's locale writes it (never the stored ISO 2026-07-01) */
+function csuDayShown(iso) {
+  try {
+    return typeof CBLocale !== 'undefined' && iso ? CBLocale.date(iso) : iso;
+  } catch (_) {
+    return iso;
+  }
+}
 function csuTaxIdWhy(country, number) {
   var typed = String(number == null ? '' : number).trim();
   if (!typed) return '';
@@ -94,8 +113,8 @@ function csuTaxSummary(e, india) {
   if (e.registered === null) return esc(tx('Not set yet'));
   return e.registered
     ? (india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) + ' · ' : esc(tx('Registered')) + ' · ') +
-      esc(e.number || '') +
-      (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: e.registeredOn })) : '')
+      esc(csuTaxIdShown(e.country, e.number)) +
+      (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: csuDayShown(e.registeredOn) })) : '')
     : esc(tx('Not registered'));
 }
 /** the registered pick (no default): not registered, or registered for this country's scheme */
