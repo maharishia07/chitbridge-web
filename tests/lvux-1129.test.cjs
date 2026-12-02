@@ -13,13 +13,13 @@ let n = 0; const ok = (m) => { n++; console.log('  ok  ' + m); };
 /* 1 */
 const rec = read('public/app/cap-crm-record.js');
 const ctx1 = {}; vm.createContext(ctx1);
-vm.runInContext(cut(rec, 'crmCountUnbilled') + '\n' + cut(rec, 'crmBillFacts') + '\nthis.f = crmBillFacts;', ctx1);
+vm.runInContext(cut(rec, 'crmBillFacts') + '\nthis.f = crmBillFacts;', ctx1);
 const hundred = []; for (let i = 0; i < 100; i++) hundred.push({ kind: 'bill', src: 'chit', at: '2026-03-' + String(1 + (i % 28)).padStart(2, '0') });
 assert.strictEqual(ctx1.f(hundred).bills, 100, 'the page alone can say only 100');
 assert.strictEqual(ctx1.f(hundred, { n: 150, last_at: '2026-06-30T00:00:00.000Z' }).bills, 150, 'the server count wins'); ok('a busy party: 150 bills, not the 100 of a timeline page');
 assert.strictEqual(ctx1.f(hundred, { n: 150, last_at: '2026-06-30T00:00:00.000Z' }).lastBill, '2026-06-30T00:00:00.000Z'); ok("the last bill date is the server's");
 assert.strictEqual(ctx1.f(hundred, { n: 0, last_at: null }).bills, 0, 'the server says none: none'); ok("server 0 is 0, not the page's count");
-assert(/crmBillFacts\(rec\.timeline_all \|\| rec\.timeline_head, rec\.bills\)/.test(rec), "both callers hand the record's bills over"); ok('the record and the due chip both read rec.bills');
+assert(/crmBillFacts\(rec\.timeline_all \|\| rec\.timeline_head, rec\.bills, rec\.unbilled\)/.test(rec), "both callers hand the record's bills over"); ok('the record and the due chip both read rec.bills');
 
 /* 2 */
 const home = read('public/app/home2.js');

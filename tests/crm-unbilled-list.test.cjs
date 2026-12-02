@@ -5,7 +5,8 @@
  */
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-crm.js'), 'utf8').replace(/\r\n/g, '\n');
+const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r\n/g, '\n');
+const src = app('cap-crm.js') + '\n' + app('cap-crm-dues.js'); /* the party money lives in cap-crm-dues.js */
 /* just the named functions, cut out of the page's own file - no second copy of the wording lives in this test */
 /* the function whose first line is `function name(`: a one-liner ends on its own line, else at the first line that is a lone closing brace */
 const NL = String.fromCharCode(10);
@@ -18,7 +19,7 @@ globalThis.tx = (s) => s; globalThis.esc = (s) => String(s);
 globalThis.bkMoney = (m, c) => (c === 'INR' ? '\u20b9' : c + ' ') + (m / 100).toLocaleString('en-IN');
 globalThis.bkDate = (d) => d;
 globalThis.CRM = { ledger: true, currency: 'INR' };
-eval(['crmPlural', 'crmUnbilledMoney', 'crmUnbilledSaid', 'crmNothingDueCell', 'crmDueCell', 'crmDueListCell'].map(fn).join('\n') + '\nglobalThis.cell = crmDueListCell; globalThis.said = crmUnbilledSaid;');
+eval(['crmPlural', 'crmUnbilledMoney', 'crmUnbilledSaid', 'crmMoneyWord', 'crmNothingDueCell', 'crmDueLate', 'crmDueCell', 'crmDueListCell'].map(fn).join('\n') + '\nglobalThis.cell = crmDueListCell; globalThis.said = crmUnbilledSaid;');
 const P = (o) => Object.assign({ party_id: 'pid-1', balance_minor: 0 }, o);
 
 assert.strictEqual(said({ n: 1, minor: 42000, currency: 'INR' }, 'INR'), '1 order not billed yet \u20b9420', 'the record\'s own words');
