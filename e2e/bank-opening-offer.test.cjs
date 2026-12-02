@@ -27,7 +27,10 @@ const no = (what, change) => {
   assert.strictEqual(O.offerOf(Object.assign({}, walk, change)), null, what);
   ok('W-16: no offer - ' + what);
 };
-no('a later statement (starts 90 days after the books)', { statementFrom: '2027-03-03' });
+assert.ok(O.offerOf(Object.assign({}, walk, { statementFrom: '2027-03-03', today: '2027-03-04' })), 'no source for a window: a statement after the start over books of exactly 0 is offered');
+/* the books' start from the api: null (a shop with no entries and no #1629) is no offer; a start from entries is the offer */
+no('books_start is null (no entries)', { booksStart: null });
+assert.ok(O.offerOf(Object.assign({}, walk, { booksStart: '2026-12-01', statementFrom: '2026-12-03' })), 'books_start from entries: the offer shows');
 no('the books already hold a figure', { booksOpeningMinor: 500000 });
 no('the bank is overdrawn (a negative opening)', { statementOpeningMinor: -2000000 });
 no('the statement starts before the books do', { statementFrom: '2026-12-01' });
