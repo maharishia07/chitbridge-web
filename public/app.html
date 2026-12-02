@@ -1589,7 +1589,8 @@ body.lab-only #cbtestpanel{
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05: cap-books.js (lazy) says every money through CBUiMoney (bkMoney, bkOwes): without it the Customers/Suppliers Balance chips threw and painted nothing; AFTER ui-field.js, which it reads -->
 <script src="/app/cap-suppliers.js"></script>   <!-- supName · supKindOf · isUserId (MOVED, T3-OPS) — CB Operations › Suppliers reads the same; CBSuppliers is not mounted here -->
 <script src="/engine/signin.js"></script><script src="/app/signin-more-ways.js"></script><script src="/app/signin-session.js"></script><script src="/app/signin-ui.js"></script>   <!-- SSO-1129: the register form draws CBSignin.soonRow (Google · Microsoft, greyed with their sentence until the provider door is whole) -->
-<script src="/app/register-form.js"></script>   <!-- the register form (#/register) — shared with CB Settings › New shop; govCtx with it (cap-country reads it) -->
+<script src="/app/register-form.js"></script>
+<script src="/app/register-country.js"></script>   <!-- the register form's country step (REQ-COUNTRY-FIRST): the server list, asked first -->   <!-- the register form (#/register) — shared with CB Settings › New shop; govCtx with it (cap-country reads it) -->
 <script src="/app/one-person.js"></script>   <!-- ONE BROWSER, ONE SHOP: the check route()'s gate asks (2026-10-01) -->
 <script src="/app/page.js"></script>   <!-- CBPage: which detail page opens a chit — business_json.page, the registry app/pages.json, base + a note when not installed (N03) -->
 <!-- ⭐ THE FIVE LIST CONTROLS, WRITTEN ONCE — search · filters · sort · count · lazy rows, for a list the browser
