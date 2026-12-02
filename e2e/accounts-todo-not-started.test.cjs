@@ -30,7 +30,7 @@ assert.ok(/data-testid="todo-none"/.test(on) && /Books up to date/.test(on) && !
 ok('books on: "Books up to date"');
 
 const page = read('accounts.html');
-assert.ok(/todoNoneHtml(ON)/.test(page), 'the To do paints through todoNoneHtml with the page switch');
+assert.ok(/todoNoneHtml\(ON\)/.test(page), 'the To do paints through todoNoneHtml with the page switch');
 assert.ok(!/✓ ' \+ esc\(tx\('Books up to date'\)\)/.test(page), 'accounts.html holds no second "up to date" line');
 ok('the To do paints through the one line');
 console.log(ran + ' checks passed');
