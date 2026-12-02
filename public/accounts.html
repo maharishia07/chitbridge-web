@@ -701,10 +701,15 @@ async function countryPending() {
   }
 }
 /** W-05: a shop whose country setup is still to do sees BOTH steps before any Switch on — step 2 greyed until step 1 is done */
-function stepsHTML(why) {
+/** the labels the server says are not answered yet (422 COUNTRY_SETUP_PENDING `missing`: time zone · tax registration · period · basis); '' from an older api that sends none */
+function missingWords(missing) {
+  const labels = (Array.isArray(missing) ? missing : []).map((item) => item && item.label).filter(Boolean);
+  return labels.length ? ': ' + esc(labels.join(', ')) : '';
+}
+function stepsHTML(why, missing) {
   return (
     `<ol class="acc-steps" data-testid="acc-steps">` +
-    `<li data-testid="acc-step-country" data-done="0"><b>${tx('Step 1 · Country setup')}</b>: ${tx('not done')} <a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Do it now')}</a></li>` +
+    `<li data-testid="acc-step-country" data-done="0"><b>${tx('Step 1 · Country setup')}</b>: ${tx('not done')}${missingWords(missing)} <a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Do it now')}</a></li>` +
     `<li data-testid="acc-step-switch"><b>${tx('Step 2 · Switch on')}</b> <button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn" disabled>${tx('Switch on')}</button></li></ol>` +
     (why ? `<p data-testid="acc-country-why">${esc(why)}</p>` : '')
   );
@@ -721,7 +726,7 @@ function offCard(opts) {
   card(
     `<h2 data-testid="acc-off">Accounts is not switched on</h2>` +
       (pending
-        ? stepsHTML(opts.why)
+        ? stepsHTML(opts.why, opts.missing)
         : maySwitch
           ? `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn">Switch on</button>`
           : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
@@ -747,7 +752,7 @@ function switchOnRun(node) {
 }
 /** the switch was refused: a country setup still to do is the two-step card (W-05), never a toast; anything else is said in a toast and the button comes back */
 function switchFailed(e, node) {
-  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message });
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message, missing: e.data.missing });
   node.disabled = false;
   node.textContent = 'Switch on';
   toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));

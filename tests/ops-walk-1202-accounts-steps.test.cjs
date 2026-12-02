@@ -16,7 +16,7 @@ function page(src) {
     isOwner: () => true, window: {}, tx: (s) => s, esc: (s) => String(s), card: (h) => { painted.html = h; },
     CBLedger: { run: (on, io) => { seen.run = io; }, call() {} }, confirmAsk() {}, api() {}, toast: (m) => toasts.push(m), friendlyErr: () => 'x', start: () => { seen.starts++; }
   });
-  vm.runInContext([fn(src, 'function stepsHTML('), fn(src, 'function offCard('), fn(src, 'function switchOnRun('), fn(src, 'function switchFailed(')].join('\n'), ctx);
+  vm.runInContext([fn(src, 'function missingWords('), fn(src, 'function stepsHTML('), fn(src, 'function offCard('), fn(src, 'function switchOnRun('), fn(src, 'function switchFailed(')].join('\n'), ctx);
   return { ctx, painted, toasts, seen, node };
 }
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
@@ -34,6 +34,13 @@ ok('W-05 the switch 422 COUNTRY_SETUP_PENDING paints the steps card with the ser
   const p = page(html); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
   p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'Finish the country setup first.' } });
   assert.ok(steps(p)); assert.ok(/Finish the country setup first/.test(p.painted.html)); assert.strictEqual(p.toasts.length, 0);
+});
+ok('W-05 the 422 `missing` labels are listed in step 1; absent (older api) the plain step stays', () => {
+  const p = page(html); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
+  p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'm', missing: [{ field: 'timezone', label: 'time zone' }, { field: 'tax_registration', label: 'GST registration' }, { field: 'period', label: 'BAS period' }] } });
+  assert.ok(/not done: time zone, GST registration, BAS period/.test(p.painted.html));
+  p.seen.run.failed({ status: 422, data: { code: 'COUNTRY_SETUP_PENDING', message: 'm' } });
+  assert.ok(/not done <a/.test(p.painted.html));
 });
 ok('W-05 any other failure is still the toast', () => {
   const p = page(html); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
