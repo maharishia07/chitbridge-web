@@ -291,9 +291,9 @@ $('nav').addEventListener('click', (e) => {
     navPaint(on ? on.dataset.view : '');
     return;
   }
-  const b = e.target.closest('.nav-btn');
-  if (b && b.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
-  if (b) show(b.dataset.view);
+  const navButton = e.target.closest('.nav-btn');
+  if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
+  if (navButton) show(navButton.dataset.view);
 });
 $('toggleNav').addEventListener('click', () => {
   const open = $('side').classList.toggle('collapsed') === false;
@@ -681,11 +681,11 @@ function closeFirst(waiting) {
       item.onclick = () => {
         $('content')
           .querySelectorAll('button')
-          .forEach((x) => {
-            x.disabled = true;
+          .forEach((button) => {
+            button.disabled = true;
           });
         item.textContent = 'Signing it out…';
-        CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
+        CBOnePerson.clearOut(waiting.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
       };
     });
 }
@@ -726,14 +726,14 @@ function failedCard(failure) {
 /* ⭐ CS1: the country decides whether books may open here — a country with no pack (or no country, or the setup still to do) is SAID in the
    server's own sentence (engines regulation.status, 422 with a code), never the quiet 404 and never India's rules by default. The one button
    that fixes it is the Country setup step; a co-assist is told whom to ask. Selling and the rail still work. */
-function countryCard(d) {
+function countryCard(refusal) {
   ON = false;
   navPaint('');
   $('nav').innerHTML = '';
-  const pending = d && d.code === 'COUNTRY_SETUP_PENDING';
+  const pending = refusal && refusal.code === 'COUNTRY_SETUP_PENDING';
   card(
     `<h2 data-testid="acc-country">${pending ? 'Country setup first' : 'No books here yet'}</h2>
-    <p data-testid="acc-country-why">${esc((d && d.message) || '')}</p>` +
+    <p data-testid="acc-country-why">${esc((refusal && refusal.message) || '')}</p>` +
       (isOwner()
         ? `<a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${pending ? 'Country setup' : 'See country setup'}</a>`
         : `<p data-testid="acc-ask-owner">Ask the owner</p>`)
