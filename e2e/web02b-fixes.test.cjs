@@ -5,7 +5,7 @@
  *
  * OWNS      the proof that (1) the bank difference says who shows more with ONE helper (CBBankBand.differenceWords), amount unsigned; (2) the "Right account?" facts are counted by ONE function
  *           and a fact that could not be compared (no books balance, no currency) is "none", never agreement; the break count prefers the reader's own number; (3) openNext skips Ready lines and
- *           lands on the next line that needs an answer; (4) editPartyFrom on a vanished line or a line with no new party does nothing (no TypeError); (5) inputMoved measures a select against the
+ *           lands on the next line that needs an answer; (4) addPartyFor on a vanished line or a line with no new party does nothing (no TypeError), else opens the CRM add sheet prefilled and matches the line to the saved party; (5) inputMoved measures a select against the
  *           choice recorded AFTER the page's own script set it, not the painted option
  * CALLED BY ci.yml (the unit checks): node e2e/web02b-fixes.test.cjs
  * FLOW      load the files, or lift a function from the file text -> call it with plain stand-ins -> assert
@@ -71,19 +71,28 @@ assert.strictEqual(mounted.openNext('a'), '');
 assert.deepStrictEqual(mounted.list.opened[1], ['a', false]);
 ok('only Ready lines left: nothing opens, the open row closes');
 
-/* 4 · editPartyFrom guard */
+/* 4 · addPartyFor guard (W-26: the new party's one form is the CRM's add sheet) */
 const ui = src('app/bank-preview-ui.js'), told = [];
-const sandbox = { told };
+const sandbox = { told, preview: { asWritten: () => 'ORIGIN ENERGY' } };
 vm.createContext(sandbox);
-vm.runInContext(grab(ui, 'function editPartyFrom'), sandbox);
-const cfgOf = (list) => ({ controller: () => ({ view: () => ({ items: list }), editParty: (k, v) => (told.push([k, v]), { ok: true }) }), say() {}, changed() {} });
-sandbox.editPartyFrom(cfgOf([]), { value: 'x' }, 'pname', 'gone');
-sandbox.editPartyFrom(cfgOf([{ key: 'k' }]), { value: 'x' }, 'pname', 'k');
+vm.runInContext(grab(ui, 'function addPartyFor'), sandbox);
+const cfgOf = (list, opened) => ({ controller: () => ({ view: () => ({ items: list }), editParty: (k, v) => (told.push([k, v]), { ok: true }), resolveLine: (k) => (told.push(['resolve', k]), { ok: true }) }), say() {}, changed() {}, addParty: opened });
+assert.strictEqual(sandbox.addPartyFor(cfgOf([], () => told.push('opened')), 'gone').ok, false);
+assert.strictEqual(sandbox.addPartyFor(cfgOf([{ key: 'k' }], () => told.push('opened')), 'k').ok, false);
 assert.strictEqual(told.length, 0);
-ok('a vanished line, or a line with no new party: no TypeError, the controller is not told');
-sandbox.editPartyFrom(cfgOf([{ key: 'k', party: { name: 'Old', kind: 'supplier' } }]), { value: 'New' }, 'pname', 'k');
-assert.strictEqual(JSON.stringify(told[0]), JSON.stringify(['k', { name: 'New', kind: 'supplier' }]));
-ok('a real party edit still reaches the controller');
+ok('a vanished line, or a line with no new party: no TypeError, no sheet, the controller is not told');
+let sheet = null;
+const line = { key: 'k', party: { name: 'Origin', kind: 'supplier' } };
+assert.strictEqual(sandbox.addPartyFor(cfgOf([line], (prefill, done) => (sheet = { prefill, done })), 'k').ok, true);
+assert.strictEqual(JSON.stringify(sheet.prefill), JSON.stringify({ name: 'ORIGIN ENERGY', kind: 'supplier' }));
+ok('the CRM add sheet opens prefilled with the words and kind of the line');
+sheet.done({ id: 'S1', name: 'Origin Energy' });
+assert.strictEqual(JSON.stringify(told[0]), JSON.stringify(['k', { status: 'existing', id: 'S1', name: 'Origin Energy' }]));
+ok('the party the sheet saved matches the line (its id, as Did-you-mean does)');
+told.length = 0;
+sandbox.addPartyFor(cfgOf([line], null), 'k');
+assert.strictEqual(JSON.stringify(told), JSON.stringify([['resolve', 'k']]));
+ok('a page with no party list (the demo) uses the proposed party, with no second form');
 
 /* 5 · inputMoved against the recorded choice */
 const shell = src('app/accounts-shell.js') + '\n' + src('app/accounts-shell-unsaved.js'), box = { IGNORED_TYPES: ['button', 'submit'] };
