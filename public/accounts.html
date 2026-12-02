@@ -643,8 +643,8 @@ function card(html, bad) {
   $('content').innerHTML = `<div class="card${bad ? ' bad' : ''}" data-testid="acc-card">${html}</div>`;
   $('summary').textContent = '';
 }
-/** signedOut(why) → forgets the session and shows the sign-in with the reason */
-function signedOut(why) {
+/** signedOut(reason) → forgets the session and shows the sign-in with the reason */
+function signedOut(reason) {
   SESS = null;
   MINE = null;
   ON = false;
@@ -653,7 +653,7 @@ function signedOut(why) {
   navPaint('');
   $('nav').innerHTML = '';
   /* ⭐ M14: the one sign-in window, here in the card — mobile number or e-mail, the first-time PIN step; signed in → start() */
-  card(`<h2>${esc(why || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
+  card(`<h2>${esc(reason || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
   CBSignin.mount($('signin-host'), {
     apiBase: CFG.API_BASE,
     surface: 'accounts',
