@@ -73,6 +73,7 @@ function cmpLoadList(pick) {
       if (g !== CMP.gen) return;
       CMP.list = null;
       CMP.err = bkWhy(e, tx('Could not be read'));
+      CMP.fail = e; /* the refusal itself, so the screen paints it through the ONE error card (scrErr), code and all */
       cmpPaint();
     }
   );
@@ -132,7 +133,7 @@ function cmpPaint() {
     (!may.may && may.why ? '<div data-testid="cmp-why" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px">' + esc(may.why) + '</div>' : '');
   if (CMP.ld) return;
   if (CMP.err && !CMP.list) {
-    main.innerHTML = '<div class="err" data-testid="cmp-err" style="color:var(--warn-2)">' + esc(CMP.err) + '</div>';
+    main.innerHTML = cmpFailCard(CMP.fail, CMP.err);
     return;
   }
   if (!snaps.length) {
@@ -141,6 +142,10 @@ function cmpPaint() {
     return;
   }
   main.innerHTML = '<div data-testid="cmp-loading" style="color:var(--grey)">' + esc(tx('Reading…')) + '</div>';
+}
+/** a refused or failed read, painted by the ONE error card: the api's own sentence, its next step and its code (data-cb-error-code: a 403 COST_BLIND says its sentence here, never a blank pane) */
+function cmpFailCard(e, words) {
+  return '<div data-testid="cmp-err">' + scrErr(e && e.message ? e : { message: words }) + '</div>';
 }
 function cmpPick(id) {
   CMP.id = id;
@@ -164,7 +169,7 @@ function cmpRead(id) {
     function (e) {
       if (g !== CMP.gen) return;
       var node = document.getElementById('cmp_main');
-      if (node) node.innerHTML = '<div class="err" data-testid="cmp-err" style="color:var(--warn-2)">' + esc(bkWhy(e, tx('Could not be read'))) + '</div>';
+      if (node) node.innerHTML = cmpFailCard(e, bkWhy(e, tx('Could not be read')));
     }
   );
 }
@@ -436,6 +441,18 @@ function cmpOpenLedger(code, from, to) {
   BK.lt.last = { code: code };
   show('ledgers');
 }
+/** the file's refusal (403 COST_BLIND, a 404 …): the api's own problem answer is read and kept as the last refusal, so the toast says its sentence and carries its code */
+function cmpCsvRefusal(res) {
+  return res.clone().json().then(
+    function (body) { return body || {}; },
+    function () { return {}; }
+  ).then(function (body) {
+    var err = new Error(answerWords(body, res.status) || tx('Could not download it'));
+    err.status = res.status;
+    refusalFacts(err, body, res.headers && res.headers.get && res.headers.get('x-request-id'), '');
+    throw err;
+  });
+}
 /* the auditor's file: the server's .csv, fetched with the session as Packs fetch theirs */
 function cmpCsv(btn) {
   if (!CMP.id) return;
@@ -448,8 +465,8 @@ function cmpCsv(btn) {
         headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {}
       })
         .then(function (res) {
-          if (!res.ok) throw new Error(tx('Could not download it'));
-          return res.blob();
+          if (res.ok) return res.blob();
+          return cmpCsvRefusal(res);
         })
         .then(function (blob) {
           var node = document.createElement('a');

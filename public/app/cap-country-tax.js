@@ -190,7 +190,19 @@ function csuTaxSinceInput(e) {
     esc(csuTodayISO()) +
     '" value="' +
     esc(e.registeredOn) +
-    '" onchange="csuSet(\'registeredOn\', this.value)"></label>'
+    '" onchange="csuSet(\'registeredOn\', this.value)"></label>' +
+    csuTaxSinceSkip(e)
+  );
+}
+/** W-44: the way past the date for a shop registered before it began using the books: no day is sent (the server keeps its own); only on the first-day flow */
+function csuTaxSinceSkip(e) {
+  if (!e.number || e.registeredOn || !csuFirstSetup()) return '';
+  return (
+    '<label style="display:flex;align-items:center;gap:6px;font-size:.9em"><input type="checkbox" data-testid="cs-tax-since-skip"' +
+    (e.dateSkipped ? ' checked' : '') +
+    ' onchange="csuSet(\'dateSkipped\', this.checked)">' +
+    esc(tx('Registered before I started using the books')) +
+    '</label>'
   );
 }
 /** the tax number's error line; empty unless registered and one is held */

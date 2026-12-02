@@ -285,6 +285,7 @@ function csuPrefill() {
     number: '',
     scheme: 'regular',
     registeredOn: '',
+    dateSkipped: false /* W-44: the owner said the registration was before the books */,
     timezone: '',
     words: (CSU.flags && CSU.flags.number_words) || 'pack',
     supplies: csuStoredSupplies() || 'goods'
@@ -542,6 +543,9 @@ var CSU_CLEAN = {
   registeredOn: function (typed) {
     return String(typed || '').slice(0, 10);
   },
+  dateSkipped: function (typed) {
+    return typed === true || typed === 'yes';
+  },
   timezone: function (typed) {
     return String(typed || '');
   },
@@ -561,16 +565,23 @@ var CSU_SOURCE_KEY = {
   number: 'tax',
   scheme: 'tax',
   registeredOn: 'tax',
+  dateSkipped: 'tax',
   timezone: 'timezone',
   words: 'words',
   supplies: 'supplies'
 };
 /** the row a field belongs to — the tax row holds four fields (registered · number · scheme · registered since) */
-var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax' };
+var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax', dateSkipped: 'tax' };
+/** W-44: a registered shop's first-day tax row is complete only with its number AND its registered-since day, or the owner's "registered before I started" (no day); a shop already set up is not asked again */
+function csuTaxComplete(e) {
+  if (!e.registered) return true;
+  if (!e.number) return false;
+  return !csuFirstSetup() || !!e.registeredOn || !!e.dateSkipped;
+}
 /** a row after a change: a tax number the checker refuses keeps the tax row open; otherwise the row counts as answered and closes (the tax row only once it has its number) */
 function csuSettleRow(row) {
   if (CSU.taxErr) { CSU.open.tax = true; CSU.answered.tax = false; }
-  else if (row !== 'tax' || !CSU.edit.registered || CSU.edit.number) { CSU.answered[row] = true; CSU.open[row] = false; }
+  else if (row !== 'tax' || csuTaxComplete(CSU.edit)) { CSU.answered[row] = true; CSU.open[row] = false; }
 }
 /** one field changed on screen: hold the cleaned value, say "you chose" as its source (W12), mark the step touched (W24), close its row once answered
     (WALK-REG R10c — the tax row stays open while it still needs the number), and repaint */
