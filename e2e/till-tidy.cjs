@@ -107,8 +107,16 @@ const SIZES = [{ n: '1366', o: { viewport: { width: 1366, height: 768 } } },
     });
     say('"not connected to a shop" is said once, with its Connect button', nc.n === 1 && nc.connect, JSON.stringify(nc));
 
+    /* The scroll boxes are measured only once the layout has settled: fonts loaded, nothing left to paint, and the two boxes' sizes
+       unchanged over two animation frames. A measure taken mid-layout read 2 scrolling boxes once on CI and 0 on the rerun (2 Dec). */
+    const settled = () => p.waitForFunction(() => {
+      var q = document.getElementById('quick'), h = document.getElementById('hits'), sig = (e) => e ? e.scrollHeight + ':' + e.clientHeight : '-';
+      var now = sig(q) + '|' + sig(h), w = window.__tidySig || (window.__tidySig = { s: '', n: 0 });
+      w.n = w.s === now ? w.n + 1 : 0; w.s = now;
+      return document.fonts.status === 'loaded' && w.n >= 3;
+    }, null, { timeout: 15000, polling: 'raf' });
     /* 5 · search shown once, one scroll, chips */
-    await p.fill('#q', 'dosa'); await p.waitForTimeout(400);
+    await p.fill('#q', 'dosa'); await p.waitForTimeout(400); await settled();
     await shot('03-search');
     const sr = await p.evaluate(() => {
       var q = document.getElementById('quick'), h = document.getElementById('hits');
@@ -118,7 +126,7 @@ const SIZES = [{ n: '1366', o: { viewport: { width: 1366, height: 768 } } },
     });
     say('search results shown once (tiles OR list)', !(sr.quick && sr.hits), JSON.stringify(sr));
     say('one scroll area for the items', sr.scrolls <= 1, 'scrolling boxes: ' + sr.scrolls);
-    await p.fill('#q', ''); await p.waitForTimeout(300);
+    await p.fill('#q', ''); await p.waitForTimeout(300); await settled();
     const cl = await p.evaluate(() => {
       var c = document.getElementById('chips'); var cr = c.getBoundingClientRect();
       var bs = [].slice.call(c.querySelectorAll('button')).filter((b) => b.offsetParent);
@@ -127,6 +135,7 @@ const SIZES = [{ n: '1366', o: { viewport: { width: 1366, height: 768 } } },
     });
     say('category chips are not cut mid-word', cl.cut === 0 && cl.scrollW <= cl.w + 2, JSON.stringify(cl));
     await shot('04-chips');
+    await settled();
     const two = await p.evaluate(() => { var q = document.getElementById('quick'), h = document.getElementById('hits');
       var vis = (e) => e && e.offsetParent !== null && e.getBoundingClientRect().height > 4;
       return [q, h].filter((e) => vis(e) && e.scrollHeight > e.clientHeight + 2).length; });
