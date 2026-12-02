@@ -343,16 +343,21 @@ const exact = moveScenario({ 'public/app/src.js': SRC0, 'public/app/dst.js': DST
 ok(exact.verdict.status === 0 && /moved: 1 function \(exact body match\)/.test(exact.verdict.stdout), 'an exact move (whitespace and comments differ) passes and prints "moved: N functions (exact body match)"' + (exact.verdict.status ? '\n' + exact.verdict.stdout : ''));
 ok(/listTotals[^\n]*public\/app\/src\.js:\d+ → public\/app\/dst\.js:\d+/.test(exact.verdict.stdout), 'the move is listed with its old and new place');
 
+const intoNew = moveScenario({ 'public/app/src.js': SRC0 }, { 'public/app/src.js': SRC1, 'public/app/fresh.js': HEADER('fresh') + REFORMATTED }, ['--write']);
 const rowsNew = intoNew.rows1();
+ok(intoNew.verdict.status === 0 && rowsNew['public/app/fresh.js'] && rowsNew['public/app/fresh.js'].cryptic === 1, 'a move to a NEW file carries the score: it passes and its row holds the cryptic name (' + JSON.stringify(rowsNew['public/app/fresh.js']) + ')' + (intoNew.verdict.status ? '\n' + intoNew.verdict.stdout : ''));
 ok(rowsNew['public/app/src.js'].cryptic === 0 && sumOf(rowsNew) === sumOf(intoNew.rows0), 'the ratchet total does not move by a move alone (' + sumOf(intoNew.rows0) + ' → ' + sumOf(rowsNew) + ')');
 
+const renamed = moveScenario({ 'public/app/src.js': SRC0 }, { 'public/app/src.js': SRC1, 'public/app/fresh.js': HEADER('fresh') + REFORMATTED.replace(/\bq\b/g, 'z') });
 ok(renamed.verdict.status === 1 && /\[cryptic-name\]/.test(renamed.verdict.stdout) && !/moved: /.test(renamed.verdict.stdout), 'a move plus ONE renamed variable fails as today (judged as new code, no "moved" line)');
 
+const copied = moveScenario({ 'public/app/src.js': SRC0 }, { 'public/app/src.js': SRC0, 'public/app/fresh.js': HEADER('fresh') + REFORMATTED });
 ok(copied.verdict.status === 1 && !/moved: /.test(copied.verdict.stdout), 'a COPY (the old function stays) is not a move: it fails as new code');
 
 const dropped = moveScenario({ 'public/app/src.js': SRC0 }, { 'public/app/src.js': SRC1 });
 ok(dropped.verdict.status === 0 && /tighten the ratchet/.test(dropped.verdict.stdout) && !/moved: /.test(dropped.verdict.stdout), 'a deleted-but-not-re-added function lowers debt as today (tighten told, no move)');
 
+const whole = moveScenario({ 'public/app/src.js': SRC0, 'public/app/keep.js': DST0 }, { 'public/app/src.js': null, 'public/app/fresh.js': HEADER('fresh') + REFORMATTED, 'public/app/keep.js': DST0 });
 ok(whole.verdict.status === 0 && /moved: 1 function \(exact/.test(whole.verdict.stdout), 'a function moved out of a DELETED file counts as a move too');
 
 /* the binding name sits OUTSIDE the function node (const x = () => …, key: function …): renaming it is a change, in EVERY function form (cb-critic, #438) */
@@ -365,6 +370,8 @@ const FORMS = {
 };
 const formRuns = [];
 for (const [form, [code, binding]] of Object.entries(FORMS)) {
+  const sameName = moveScenario({ 'public/app/src.js': HEADER('src') + code + SRC1.replace(HEADER('src'), '') }, { 'public/app/src.js': SRC1, 'public/app/fresh.js': HEADER('fresh') + code });
+  const otherName = moveScenario({ 'public/app/src.js': HEADER('src') + code + SRC1.replace(HEADER('src'), '') }, { 'public/app/src.js': SRC1, 'public/app/fresh.js': HEADER('fresh') + code.split(binding).join('totalRows') });
   formRuns.push(sameName, otherName);
   ok(sameName.verdict.status === 0 && /moved: 1 function/.test(sameName.verdict.stdout), form + ' moved unchanged = a move' + (sameName.verdict.status ? '\n' + sameName.verdict.stdout : ''));
   ok(!/moved: /.test(otherName.verdict.stdout), form + ' moved with its binding renamed = new code (no "moved" line)');
