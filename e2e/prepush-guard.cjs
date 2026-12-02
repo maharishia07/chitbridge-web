@@ -32,8 +32,7 @@ check('a syntax error: red and named', out.status === 1 && /broken\.cjs \(syntax
 /* the draft PR body, before gh pr create (platform 1202): no §6 = red, a filled one = green */
 const bodyFile = path.join(repo, 'body.md');
 const bodyRun = () => spawnSync(process.execPath, [prepush, '--root', repo, '--repo', 'api', '--base', 'HEAD', '--only', 'draft PR body', '--body-file', bodyFile], { encoding: 'utf8', windowsHide: true });
-fs.writeFileSync(bodyFile, 'Fixes the thing.
-');
+fs.writeFileSync(bodyFile, 'Fixes the thing.\n');
 out = bodyRun();
 check('a draft body without the §6 lines: red', out.status === 1 && /draft PR body/.test(out.stdout), out.stdout);
 fs.writeFileSync(bodyFile, [
@@ -42,9 +41,7 @@ fs.writeFileSync(bodyFile, [
   '- [x] Pass 2 · humanify: cryptic names 0 → 0 · functions with a what-line 0/0 → 0/0 · empty catches 0 → 0',
   '- [x] Pass 3 · structure: module header 2/2 → 2/2 · CARD line 2/2 · TRACE row: tests 2/2 · spec `READ-GUARD.md` · design `touch.cjs`',
   '- [x] Guard green: `readability --changed --ratchet` — 0 failures · 0 warnings'
-].join('
-') + '
-');
+].join('\n') + '\n');
 out = bodyRun();
 check('a draft body with the §6 numbers: green', out.status === 0, out.stdout);
 fs.rmSync(repo, { recursive: true, force: true });
