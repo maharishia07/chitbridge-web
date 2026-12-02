@@ -361,8 +361,8 @@ async function crmConsentSet(p, ch, pu, allowed, note) {
     CRMR.keep.consentOpen = true;
     crmRecordOpen(CRM.route);
   } catch (e) {
-    var words = e && e.status === 400 ? answerWords(e.data) : '';
-    if (words && field) field.textContent = words; /* the api's own 400 words, on the field */
+    var words = e && (e.status === 400 || e.status === 422) ? answerWords(e.data) : '';
+    if (words && field) field.textContent = words; /* the api's own 400 or 422 words, on the field */
     else
       toast(
         e && e.status === 503
