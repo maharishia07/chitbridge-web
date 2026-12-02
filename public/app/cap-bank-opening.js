@@ -1,5 +1,5 @@
 /* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new.
- * OWNS      bankOpeningOffer (the third answer of the opening check) · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today)
+ * OWNS      bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today)
  * CALLED BY public/accounts.html (script tag, before cap-bank.js); cap-bank.js calls them at run time (bankOpeningFacts · bankOpeningHtml · bankPaint); its functions are global
  * FLOW      bankOpeningFacts → bankOpeningOffer → CBBankOpening.offerOf → the button in bankOpeningHtml → bankOpeningUse → OPENING.seed + bkTab('opening') (cap-opening.js obNew → obSeedApply: the owner balances and saves there)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -11,8 +11,10 @@
 'use strict';
 /** { offer: { minor, date, figure, start } } when the statement's opening may be the books' opening bank balance (the rule: bank-opening-offer.js), else { offer: null }. The books' start: api GET /bank/statement-files books_start (#1629, kept by cap-bank-statements.js), else GET /periods books_start (cap-books.js) */
 function bankOpeningOffer(stated, books) {
+  const saved = bankOpeningSaved();
+  if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
   const start = BKB.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null,
-    found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, booksStart: start, today: bkToday() }) : null;
+    found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
   return { offer: found && { minor: found.minor, date: found.date, figure: bkbFig(found.minor), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
@@ -26,4 +28,24 @@ function bankOpeningUse() {
 function bankLaterNote(parsed) {
   const later = typeof CBBankOpening !== 'undefined' ? CBBankOpening.afterToday(parsed.lines, bkToday()) : null;
   return later ? [txn('{count} line is dated after today (the latest is {day}).', '{count} lines are dated after today (the latest is {day}).', later.count, { day: bkDate(later.last) })] : [];
+}
+/** the opening already saved for THIS bank ledger: { figure, date } · null = none · undefined = not read yet (the read is started, the page repaints when it lands). Kept per statement (BKB.curKey). */
+function bankOpeningSaved() {
+  if (BKB.openingSavedKey !== BKB.curKey) {
+    BKB.openingSavedKey = BKB.curKey;
+    BKB.openingSaved = undefined;
+    api('booksOpeningSaved', { fresh: true }).then(function (reply) {
+      const own = ((reply && reply.lines) || []).filter((line) => String(line.code) === String(BKB.acct) && !line.party_id),
+        net = own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
+      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net)), date: bkDate(reply.date) } : null;
+      bankPaint();
+    }).catch(function (failure) { BKB.openingSaved = null; bkQuiet('bank-opening-saved', failure); });
+  }
+  return BKB.openingSaved;
+}
+/** the third answer's html: the offer button, or (an opening already saved for this account) the sentence with View, never a dead button; '' when neither */
+function bankOpeningAnswer(facts) {
+  if (facts.offer) return '<button data-cbsid="BKS014-B67" type="button" class="act" data-testid="bank-opening-use" onclick="bankOpeningUse()">' + bkbE(txf('Use {figure} as your opening bank balance (books start {start})', facts.offer)) + '</button>';
+  if (!facts.saved) return '';
+  return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }

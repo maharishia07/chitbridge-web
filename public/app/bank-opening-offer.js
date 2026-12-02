@@ -22,6 +22,7 @@
     var from = String(facts.statementFrom || '').slice(0, 10), start = String(facts.booksStart || '').slice(0, 10), today = String(facts.today || '').slice(0, 10);
     if (!DAY.test(from) || !DAY.test(start) || !DAY.test(today)) return null;
     if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return null; /* an overdrawn bank, or books that already hold a figure, is a different question */
+    if (facts.statementCurrency && facts.booksCurrency && String(facts.statementCurrency).toUpperCase() !== String(facts.booksCurrency).toUpperCase()) return null; /* a statement in another currency is never the books' opening figure */
     if (from < start || daysBetween(start, from) > WITHIN_DAYS || start > today) return null;
     var eve = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)) - 86400000).toISOString().slice(0, 10); /* critic: the opening is the figure the statement states, the day BEFORE its first day (never before the books' start) */
     return { minor: facts.statementOpeningMinor, date: eve > start ? eve : start };

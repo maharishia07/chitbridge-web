@@ -33,6 +33,8 @@ no('the bank is overdrawn (a negative opening)', { statementOpeningMinor: -20000
 no('the statement starts before the books do', { statementFrom: '2026-12-01' });
 no("the books' start is not known", { booksStart: null });
 no("the books' start is after today", { booksStart: '2026-12-09', statementFrom: '2026-12-10' });
+no('the statement is in another currency than the books', { statementCurrency: 'NZD', booksCurrency: 'AUD' });
+assert.ok(O.offerOf(Object.assign({}, walk, { statementCurrency: 'aud', booksCurrency: 'AUD' })), 'the same currency, any case, still offers');
 no('the books figure was not read (null)', { booksOpeningMinor: null });
 
 /* W-17 */
@@ -52,5 +54,7 @@ assert.ok(!/api\('booksOpening/.test(bank + words), 'cap-bank.js never posts the
 assert.ok(/bankLaterNote\(parsed\)/.test(bank) && /CBBankOpening\.afterToday\(/.test(words) && /dated after today/.test(words), 'cap-bank.js says a line dated after today');
 assert.ok(/function obSeedApply\(\)/.test(opening) && /obSeedApply\(\);\s*obRender\(\)/.test(opening) && /row\.dr = seed\.dr_minor/.test(opening), 'the opening grid takes the seed');
 assert.ok(/bank-opening-offer\.js"><\/script><script type="cb-late" data-late-group="bank" src="\/app\/cap-bank-opening\.js"><\/script><script type="cb-late" data-late-group="bank" src="\/app\/cap-bank\.js"/.test(html), 'accounts.html loads the helper before cap-bank.js');
+assert.ok(words.includes('function bankOpeningSaved()') && words.includes('saved === undefined || saved) return { offer: null'), 'an opening already saved for this account: no offer');
+assert.ok(words.includes('Opening balance already set: {figure} on {date}') && words.includes('data-testid="bank-opening-view"') && bank.includes('bankOpeningAnswer(facts)'), 'the saved case says so and offers View, never a dead button');
 ok('the page paints the offer and the note; the seed fills the existing opening grid; accounts.html loads the helper first');
 console.log(ran + ' checks');
