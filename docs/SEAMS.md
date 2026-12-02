@@ -26,7 +26,7 @@ of file each thing is; this says what already does the job.
 | 111 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 109 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 105 | `next` | `dayopen.js` | the next thing to do — |
-| 102 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
+| 103 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 99 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 99 | `again` | `signin-ui.js` |  |
 | 97 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
@@ -81,9 +81,9 @@ of file each thing is; this says what already does the job.
 | 56 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 56 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 55 | `status` | `books-backfill.js` | read: |
+| 55 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 54 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
-| 54 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 53 | `gate` | `country-setup.js` | gate(h, entity): |
 | 52 | `open` | `cap-attention.js` | a count pressed: |
 | 51 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
