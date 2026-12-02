@@ -210,7 +210,7 @@ function bkshCounts() {
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }
 function bkshStrip() {
-  const fig = typeof bankFigures === 'function' ? bankFigures(true) : null; /* P2-10: currency on every figure of the month page */
+  const fig = typeof bankFigures === 'function' ? bankFigures() : null; /* P2-10: currency on every figure of the month page */
   if (!fig || BKSH.ctl.only()) return '';
   const count = bkshCounts();
   return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig) + (BKB.to ? ' · ' + txf('as at {date}', { date: bkDate(BKB.to) }) : '');

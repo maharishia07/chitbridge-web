@@ -32,12 +32,12 @@
 const BKB = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */
 const bkbE = (v) => esc(v);
 /** a figure on this page: plain, with no symbol. The currency is said ONCE (the header line, and the confirm's "Currency" line); the page is one account, so one currency. Money stays a value type in code; this is display only.
- *  A figure whose own currency differs from the page's keeps its code. The grouping and decimals are bkMoney's (the one formatter) with its symbol taken off. */
-function bkbFig(minor, c) {
+ *  W-20: named = true keeps the currency (A$20,535.00) — the summary cards and the reconciliation statement name it, a bare figure there reads as no money. A figure whose own currency differs from the page's keeps its code. The grouping and decimals are bkMoney's (the one formatter) with its symbol taken off. */
+function bkbFig(minor, c, named) {
   const page = String(bkCur() || '').toUpperCase(),
     code = String(c || page).toUpperCase(),
     text = bkMoney(minor, code || undefined);
-  if (!page || code !== page) return text;
+  if (named || !page || code !== page) return text;
   /* the figure alone: its sign and its digits with their own grouping marks; a symbol or code before or after is dropped. A shape not read this way stays as bkMoney wrote it. */
   const read = /^(-?)\s*[^\d-]*?\s*(\d[\d.,\s'  ]*)[^\d]*$/.exec(text);
   return read ? read[1] + read[2].trim() : text;
@@ -210,6 +210,19 @@ function bkbPresets() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return (pack && pack.bank && pack.bank.presets) || {};
 }
+/** the two fields that load a statement: which bank (the country pack's presets) and the file; none for a seat that only reads */
+function bankLoadFields(known) {
+  if (bkbReadOnly()) return '';
+  const presets = Object.keys(known);
+  return (
+    peField('bk_preset', 'Which bank', peSel('bk_preset', [['', 'Find out from the file']].concat(presets.map((item) => [item, known[item].bank])), BKB.preset, ' onchange="BKB.preset=this.value"')) +
+    peField(
+      'bk_file',
+      CBBankWords.say('fileLabel'),
+      '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
+    )
+  );
+}
 /** the Bank page: the bank ledgers are read, then the form (account, which bank, statement file) and the Statements box are drawn; a sentence when there is no bank ledger */
 async function bankView(body) {
   let accts = [];
@@ -227,8 +240,7 @@ async function bankView(body) {
     return;
   }
   if (!banks.some((item) => item.code === BKB.acct)) BKB.acct = banks[0].code;
-  const known = bkbPresets(),
-    presets = Object.keys(known);
+  const known = bkbPresets();
   body.innerHTML =
     '<div class="pe-bank"><div class="pe-card" data-testid="bank-form"><div class="bk-line" id="bk_line" data-testid="bank-line"></div><div class="pe-form">' +
     peField(
@@ -241,22 +253,7 @@ async function bankView(body) {
         ' onchange="bankAcctPick(this.value)"'
       )
     ) +
-    (bkbReadOnly() ? '' : [
-    peField(
-      'bk_preset',
-      'Which bank',
-      peSel(
-        'bk_preset',
-        [['', 'Find out from the file']].concat(presets.map((item) => [item, known[item].bank])),
-        BKB.preset,
-        ' onchange="BKB.preset=this.value"'
-      )
-    ) +
-    peField(
-      'bk_file',
-      CBBankWords.say('fileLabel'),
-      '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
-    )].join('')) +
+    bankLoadFields(known) +
     '</div>' + (bkbReadOnly() ? '' : '<div class="pe-note" data-testid="bank-private">🔒 ' + bkbE(tx('The file is read on this device and is never uploaded. This device keeps the latest one.')) + '</div>') +
     '<div id="bk_out" class="pe-slot"></div></div>' +
     '<div class="pe-card bks" id="bk_stmts" data-testid="bank-stmts"></div>' /* the Statements box (cap-bank-statements.js) */ +
@@ -676,9 +673,9 @@ function bankPaint() {
 
 /** the words of the band, ONE truth: the statement's figure and the books' figure (both carried: the engine's BRS reads them), the gap between them and what it is made of, and what nobody explained.
  *  Nothing is worked out twice: the gap is the two carried figures set side by side (as the Add sheet does), the unexplained is the BRS's own difference. */
-function bankFigures(withCurrency) {
+function bankFigures() {
   const worked = BKB.brs,
-    figureWords = withCurrency ? (minor) => bkMoney(minor, String(bkCur() || '').toUpperCase() || undefined) : bkbFig; /* P2-10: the month page's strip names the currency; the tables below keep the figure alone under their headed currency */
+    figureWords = (minor) => bkbFig(minor, undefined, true); /* W-20: every summary figure names its currency (the one formatter, bkMoney); only the tables under a headed currency keep the figure alone */
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
@@ -704,7 +701,7 @@ function bankOpeningFacts() {
   const stated = BKB.parsed && BKB.parsed.opening_minor,
     books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
   if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
-  return Object.assign({ statement: bkbFig(stated), books: bkbFig(books) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
+  return Object.assign({ statement: bkbFig(stated, undefined, true), books: bkbFig(books, undefined, true) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -848,7 +845,7 @@ function bkbBrsRows(statement) {
         '"><span>' +
         bkbE(tx(line.label === 'Difference' ? 'Unexplained' : bkbBrsWord(line.label))) + /* C-F-04: the engine's remainder after the timing items is the UNEXPLAINED figure; "Difference" is not used for two figures */
         '</span><span class="mono">' +
-        bkbE(bkbFig(Math.abs(line.minor)) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
+        bkbE(bkbFig(Math.abs(line.minor), undefined, true) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
         '</span></div>'
     )
     .join('');

@@ -194,7 +194,7 @@ function bankStoreAsk(body) {
       '<div data-testid="bank-signoff-reach">' +
       bksE(txf('{account}, {from} to {to}.', { account: (acct && acct.name) || bankStoreState.view.acct, from: bkDate(bankStoreState.view.from), to: bkDate(bankStoreState.view.to) })) +
       '<br>' +
-      bksE(txf('Difference {amount}.', { amount: bkbFig(Math.abs(body.difference_minor), body.currency) })) +
+      bksE(txf('Difference {amount}.', { amount: bkbFig(Math.abs(body.difference_minor), body.currency, true) })) +
       '<br>' +
       bksE(tx('It is kept for your accountant and cannot be edited. Signing again adds a new record.')) +
       '</div>',
@@ -391,7 +391,7 @@ function bankStoreUnmatchedWords(open) {
 function bankStoreDifferenceWords() {
   const worked = bankStoreState.view && bankStoreState.view.brs,
     gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
-  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
+  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase(), true) }) : '';
 }
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
 const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');
