@@ -22,8 +22,8 @@ of file each thing is; this says what already does the job.
 | 123 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 119 | `entry` | `books-store.js` |  |
 | 117 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
+| 111 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 111 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
-| 110 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 109 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 105 | `next` | `dayopen.js` | the next thing to do — |
 | 102 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
