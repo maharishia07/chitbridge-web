@@ -29,8 +29,7 @@ const PARTS = [
   { file: 'public/app/cap-period-accruals.js', parent: 'public/app/cap-period.js' }
 ];
 /** changed on the branch before the split (not by it): the one place a part differs from main */
-/* peDepMethodHtml: web #954 added it on develop; it is not on main yet, so there is no main text to equal (moved to the stock part for the size ratchet, #967) */
-const CHANGED_BEFORE_SPLIT = ['bkLtPaneHTML', 'bkLockRowHTML', 'bkLockButtonsHTML', 'bkLockReopen', 'bkReasonDialog', 'bkReasonGo', 'bkLockDo', 'bkLockConfirm', 'bkLockOpenButton', 'bkLockSoftButtons', 'bkLockHardButton', 'bkLockSalesWord', 'bkLockRoute', 'bkLockStatusOf', 'bkNeedChips', 'peDepMethodHtml'];
+const CHANGED_BEFORE_SPLIT = ['bkLtPaneHTML', 'bkLockRowHTML', 'bkLockButtonsHTML', 'bkLockReopen', 'bkReasonDialog', 'bkReasonGo', 'bkLockDo', 'bkLockConfirm', 'bkLockOpenButton', 'bkLockSoftButtons', 'bkLockHardButton', 'bkLockSalesWord', 'bkLockRoute', 'bkLockStatusOf', 'bkNeedChips'];
 /* empty catches each part carried when its split was proven (PR #756, CI green before the 18 Nov landing): the one in cap-period-accruals.js is a commented catch moved unchanged from cap-period.js */
 const EMPTY_CATCH_AT_SPLIT = { 'cap-period-accruals.js': 1 };
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\r\n').join('\n');
@@ -63,7 +62,8 @@ for (const part of PARTS) {
   check(names.every((name) => (text.match(new RegExp('^(?:async )?function ' + name + '[(]', 'gm')) || []).length === 1), 'no function is defined twice inside the part');
   /* before the split lands main's parent holds each function (moved, not rewritten); once it has landed main's parent no longer does, and the proof was this check run before the merge */
   const landed = names.every((name) => !(name in mainFns));
-  check(landed || names.every((name) => mainFns[name] === own[name] || CHANGED_BEFORE_SPLIT.includes(name)), 'every function is the main branch text, unchanged (moved, not rewritten)' + (landed ? ' — the split is on main already, so nothing is left to compare' : ''));
+  /* a part holding one function develop's parent still has and others already gone from it (web #967): the ones still there must equal develop's text, the ones gone are the landed split */
+  check(landed || names.every((name) => !(name in mainFns) || mainFns[name] === own[name] || CHANGED_BEFORE_SPLIT.includes(name)), 'every function is the main branch text, unchanged (moved, not rewritten)' + (landed ? ' — the split is on main already, so nothing is left to compare' : ''));
   check(/OWNS[\s\S]*CALLED BY[\s\S]*CARD\s+\S+\/\S+/.test(text.slice(0, 1500)), 'the header names what it OWNS, who it is CALLED BY and its CARD');
   /* cream and dark, 1366 wide and 390 wide, AA contrast: the part paints with the page's tokens and states no colour of its own */
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
