@@ -1,5 +1,5 @@
 /* app/accounts-start.js — CB Accounts: small first-paint helpers split out of accounts.html's inline script (file-size ratchet, batch 1128), code moved verbatim.
- * OWNS      addBankTodo (the bank row of To do) · wordBankUnexplained (the bank-difference row's words) · startTodoEarly (the To do read that leaves with the health call) · otherShopTraces · knownLedgerOn
+ * OWNS      addBankTodo (the bank row of To do) · wordBankUnexplained (the bank-difference row's words) · todoNoneHtml (the empty To do line) · startTodoEarly (the To do read that leaves with the health call) · otherShopTraces · knownLedgerOn
  * CALLED BY accounts.html (script tag, after accounts-shell.js); accTodo and start() in the page's inline script call them when they run, so load order is free
  * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACC.todoEarly; accTodo → addBankTodo
  * CARD      14-accounting/books-ledger
@@ -45,6 +45,11 @@ async function otherShopTraces() {
 /** knownLedgerOn() → whether the avatar already read the Ledger switch for this page (true · false), or null when it has not */
 function knownLedgerOn() {
   return window.CBAvatar && CBAvatar.ledgerOn ? CBAvatar.ledgerOn() : null;
+}
+/** W-33 · todoNoneHtml(booksOn) → the To do line when nothing is waiting: "up to date" only when the Ledger is ON; a shop whose books are not switched on has nothing up to date yet, so it says "Not started yet" and offers the switch (the avatar's /me answer false = off, a blank answer is not "off") */
+function todoNoneHtml(booksOn) {
+  if (booksOn === false) return '<div class="todo-ok off" data-testid="todo-not-started">⏳ ' + esc(tx('Not started yet · switch on')) + ' <button type="button" class="act" data-testid="todo-switch-on">' + esc(tx('Switch on')) + '</button></div>';
+  return '<div class="todo-ok" data-testid="todo-none">✓ ' + esc(tx('Books up to date')) + '</div>';
 }
 /** UX-221 (C3): a seat that /me says may not read the shop's money (Counter staff) is shown ONE sentence and the way back, never the owner's menu of pages that only refuse. The api still refuses every route by its own gate. true = said */
 function moneyClosed() {

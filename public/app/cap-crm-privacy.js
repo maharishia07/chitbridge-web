@@ -346,23 +346,23 @@ function crmConsentAskSave(party) {
   crmConsentSet(party, field.getAttribute('data-ch'), 'marketing', true, note);
 }
 /** a Yes / No / Stop / Allow → ONE POST (the same route the shopper's own page writes through); the record re-reads. A staff Yes to offers carries source staff + its note */
-async function crmConsentSet(p, ch, pu, allowed, note) {
+async function crmConsentSet(party, channel, purpose, allowed, note) {
   if (PRV.busy) return;
   PRV.busy = true;
   var field = document.getElementById('crm_consent_note_err');
   try {
-    var body = { channel: ch, purpose: pu, allowed: allowed };
-    if (allowed && pu === 'marketing') {
+    var body = { channel: channel, purpose: purpose, allowed: allowed };
+    if (allowed && purpose === 'marketing') {
       body.source = 'staff';
       body.note = note;
     }
-    await api('crmPrefSet', { params: { id: p.party_id }, body: body });
+    await api('crmPrefSet', { params: { id: party.party_id }, body: body });
     toast(tx('Noted'));
     CRMR.keep.consentOpen = true;
     crmRecordOpen(CRM.route);
   } catch (e) {
-    var words = e && e.status === 400 ? answerWords(e.data) : '';
-    if (words && field) field.textContent = words; /* the api's own 400 words, on the field */
+    var words = e && (e.status === 400 || e.status === 422) ? answerWords(e.data) : '';
+    if (words && field) field.textContent = words; /* the api's own 400 or 422 words, on the field */
     else
       toast(
         e && e.status === 503

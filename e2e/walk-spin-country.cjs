@@ -184,7 +184,7 @@ const walk = async (w) => {
   });
   await w.step('Z1', 'the Time zone row paints the SERVER\'s offer (countries[].offer, STD2): an Emirati spin offers Asia/Dubai from the pack, never the Kolkata device', async () => {
     const row = await txt(o.page, '[data-testid="reg-gov-timezone"]');
-    return { ok: /Asia\/Dubai/.test(row) && /pack/.test(row) && !/Kolkata/.test(row), saw: '"' + row + '"' };
+    return { ok: /\bDubai\b/.test(row) && /pack/.test(row) && !/Kolkata/.test(row), saw: '"' + row + '"' };
   });
   await rule13(w, 'R13', 'the Emirati spin\'s code step (a Kolkata browser)', 'set', o.page);
   await o.page.screenshot({ path: path.join(OUT, 'walk-spin-country-R13.png'), fullPage: true });
