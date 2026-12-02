@@ -12,20 +12,29 @@
  */
 (function (root) {
   'use strict';
-  var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  var ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  /** the first ten characters of a day (YYYY-MM-DD), empty when there is none */
+  function dayOf(value) {
+    return String(value || '').slice(0, 10);
+  }
+  /** true when both sides name a currency and they differ (no currency named on either side is not a difference) */
+  function otherCurrency(facts) {
+    if (!facts.statementCurrency || !facts.booksCurrency) return false;
+    return String(facts.statementCurrency).toUpperCase() !== String(facts.booksCurrency).toUpperCase();
+  }
   /** { minor, date } when the statement's opening may become the books' opening bank balance, else null. in: statementOpeningMinor, booksOpeningMinor (the books' balance the day before the statement), statementFrom, booksStart, today (days 'YYYY-MM-DD') */
   function offerOf(facts) {
-    var from = String(facts.statementFrom || '').slice(0, 10), start = String(facts.booksStart || '').slice(0, 10), today = String(facts.today || '').slice(0, 10);
-    if (!DAY.test(from) || !DAY.test(start) || !DAY.test(today)) return null;
+    var from = dayOf(facts.statementFrom), start = dayOf(facts.booksStart), today = dayOf(facts.today);
+    if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return null;
     if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return null; /* an overdrawn bank, or books that already hold a figure, is a different question */
-    if (facts.statementCurrency && facts.booksCurrency && String(facts.statementCurrency).toUpperCase() !== String(facts.booksCurrency).toUpperCase()) return null; /* a statement in another currency is never the books' opening figure */
+    if (otherCurrency(facts)) return null; /* a statement in another currency is never the books' opening figure */
     if (from < start || start > today) return null;
     var eve = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)) - 86400000).toISOString().slice(0, 10); /* critic: the opening is the figure the statement states, the day BEFORE its first day (never before the books' start) */
     return { minor: facts.statementOpeningMinor, date: eve > start ? eve : start };
   }
   /** the lines dated after the shop's today: { count, last } (last = the latest day), or null when none */
   function afterToday(lines, today) {
-    var day = String(today || '').slice(0, 10), later = (lines || []).map(function (item) { return String(item.date || '').slice(0, 10); }).filter(function (one) { return DAY.test(one) && DAY.test(day) && one > day; }).sort();
+    var day = String(today || '').slice(0, 10), later = (lines || []).map(function (item) { return String(item.date || '').slice(0, 10); }).filter(function (one) { return ISO_DAY.test(one) && ISO_DAY.test(day) && one > day; }).sort();
     return later.length ? { count: later.length, last: later[later.length - 1] } : null;
   }
   root.CBBankOpening = { offerOf: offerOf, afterToday: afterToday };
