@@ -17,6 +17,16 @@ function regCountryWhy(form) {
   if (form.choicesErr || !form.spin) return tx('The countries are not loaded yet. Try again in a moment.');
   return form.country ? '' : tx('Pick your country first.');
 }
+/** W-02: the one line under the country select — what the pack sets, from the server's row (countries[]): "Australia pack · AUD · FY July–June · GST (ABN)"; '' for no country or a row that says none of it */
+function regPackLine(form) {
+  const pk = form.country && typeof regPackOf === 'function' ? regPackOf(form.country) : null;
+  if (!pk) return '';
+  const months = typeof monthNames === 'function' ? monthNames('long') : null,
+    start = pk.fy_start_month,
+    year = start && months ? months[start - 1] + '–' + months[(start + 10) % 12] : '',
+    tax = pk.tax ? [pk.tax.name || pk.tax.scheme, pk.tax.id && '(' + pk.tax.id + ')'].filter(Boolean).join(' ') : '';
+  return [txf('{c} pack', { c: regCountryName(form.country) }), pk.currency, year && txf('FY {y}', { y: year }), tax].filter(Boolean).join(' · ');
+}
 /** GREY-VERT: the default setup is never one that is not ready (the answer's `ready`; an older answer without it reads as ready) → its key, or null */
 function regDefaultSetup(list) {
   const defaultSetup =
@@ -79,6 +89,7 @@ function regCountryField(form) {
       })
       .join('') +
     '</select>' +
+    (form.country ? '<div data-testid="reg-pack-line" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:4px">' + esc(regPackLine(form)) + '</div><div data-testid="reg-country-lock" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px">' + esc(tx('The country cannot be changed later.')) + '</div>' : '') +
     (suggested && !form.country ? '<div data-testid="reg-country-suggest" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px">' + esc(txf('Suggested: {c}', { c: regCountryName(suggested) })) + '</div>' : '')
   );
 }

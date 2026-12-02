@@ -111,9 +111,10 @@ function regLangsOrdered(list) {
   return all.filter(function (c) { return REG_LANGS_READY.indexOf(c) >= 0; }).concat(all.filter(function (c) { return REG_LANGS_READY.indexOf(c) < 0; }));
 }
 /** how numbers and dates print in the pack's format — the browser's own Intl: one fixed number, today's date (R4: never a hard-coded day) */
-function regFormatSample(locale) {
+function regFormatSample(locale, currency) {
   try {
-    var n = new Intl.NumberFormat(locale).format(1234567890.5),
+    var digits = typeof CBMoney !== 'undefined' && currency ? CBMoney.decimals(currency) : 2; /* W-04: the sample's decimals are the pack's money (AUD 2), never one */
+    var n = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(1234567890.5),
       d = CBShopTime.sample(locale, new Date(), { day: '2-digit', month: '2-digit', year: 'numeric' });
     return '<bdi dir="auto">' + esc(n) + '</bdi> · <bdi dir="auto">' + esc(d) + '</bdi>';
   } catch (_) {
@@ -153,7 +154,7 @@ function regSpinRows() {
       known: !!pk.fy_start_month
     });
     out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pk.tax && pk.tax.return ? txf('returns: {r}', { r: pk.tax.return }) : '', known: !!list });
-    out.push({ key: 'format', what: tx('Format'), value: pk.locale ? regFormatSample(pk.locale) : '', from: '', known: !!pk.locale });
+    out.push({ key: 'format', what: tx('Format'), value: pk.locale ? regFormatSample(pk.locale, pk.currency) : '', from: '', known: !!pk.locale });
     out.push({
       key: 'language',
       what: tx('Language'),
