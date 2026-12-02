@@ -668,6 +668,7 @@ var CSU_SEL_NAME = {
   'cs-tax-reg': 'Registered',
   'cs-tax-scheme': 'Regular'
 };
+/** a select for one registration field: options are { v, t, title, off }, the current value is selected, a change goes to csuSet */
 function csuSel(id, k, opts, cur) {
   return (
     '<select data-cbsid="ACC002-S04" class="inp" id="' +

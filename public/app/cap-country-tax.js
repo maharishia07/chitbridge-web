@@ -60,6 +60,7 @@ function csuTaxLive(input) {
   if (save) save.disabled = !!why;
   CSU.liveWhy = why;
 }
+/** why a typed tax number is refused, in words (empty when nothing is typed or it passes): the country's number shape first, then the pack's own check; the profile-map engine loads once, on demand */
 function csuTaxIdWhy(country, number) {
   var typed = String(number == null ? '' : number).trim();
   if (!typed) return '';

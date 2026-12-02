@@ -2189,6 +2189,7 @@ const ASSIST_STOP = new Set([
   'those',
   'whose'
 ]);
+/** the Assistant library entry that best matches the question (curated topic phrase 2, each meaningful word 1; context-limited), or null when it scores under 2 */
 function matchLibrary(question, contextKey) {
   const text = (question || '').toLowerCase();
   if (!text) return null;
