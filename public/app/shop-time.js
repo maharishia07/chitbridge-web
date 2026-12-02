@@ -57,16 +57,23 @@
   function shopCountryNow() {
     return root.CBAvatar && root.CBAvatar.shopCountry ? root.CBAvatar.shopCountry() || '' : '';
   }
+  /** the pack's own tag when the engine knows no region row for the shop's country; '' otherwise */
+  function packTagWhenNoRegion(engine) {
+    return engine && engine.regionInfo && !engine.regionInfo() ? packTagOf(shopCountryNow()) : '';
+  }
+  /** is the person's UI language English (the default until a language choice exists)? */
+  function uiLanguageIsEnglish(engine) {
+    var lang = (engine && engine.lang && engine.lang()) || 'en';
+    return String(lang).split('-')[0] === 'en';
+  }
   /** the tag a date is written in: the UI language's words (English) + the country's region for the order, Latin digits; an explicit nu/ca/hc choice stays */
   function tag() {
     var engine = localeEngine(),
       base = 'en';
     try {
       base = (engine && engine.tag && engine.tag()) || 'en';
-      var packTag = engine && engine.regionInfo && !engine.regionInfo() ? packTagOf(shopCountryNow()) : '';
-      if (packTag) base = packTag; /* the engine knows no region for this country: the pack's tag, from pack data */
-      var lang = (engine && engine.lang && engine.lang()) || 'en';
-      if (String(lang).split('-')[0] === 'en') base = englishTagOf(base);
+      base = packTagWhenNoRegion(engine) || base; /* the engine knows no region for this country: the pack's tag, from pack data */
+      if (uiLanguageIsEnglish(engine)) base = englishTagOf(base);
       new Intl.DateTimeFormat(base);
     } catch (failure) {
       quiet('the format tag was not readable, English is used', failure);
@@ -75,20 +82,20 @@
     return base;
   }
   function moment(ts) {
-    var l = localeEngine();
-    if (l && l._d) return l._d(ts);
+    var localeLib = localeEngine();
+    if (localeLib && localeLib._d) return localeLib._d(ts);
     if (ts === null || ts === undefined || ts === '') return null;
-    var d = new Date(ts);
-    return isNaN(d.getTime()) ? null : d;
+    var parsed = new Date(ts);
+    return isNaN(parsed.getTime()) ? null : parsed;
   }
   function withZone(opts) {
-    var o = {};
-    for (var k in opts || {}) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k];
-    if (!o.timeZone) {
-      var z = zone();
-      if (z) o.timeZone = z;
+    var zoned = {};
+    for (var key in opts || {}) if (Object.prototype.hasOwnProperty.call(opts, key)) zoned[key] = opts[key];
+    if (!zoned.timeZone) {
+      var shopZone = zone();
+      if (shopZone) zoned.timeZone = shopZone;
     }
-    return o;
+    return zoned;
   }
   /** a moment through one of Date's formatters in the shop's tag and zone; '' when absent or unreadable */
   function through(method, ts, opts) {
@@ -202,8 +209,8 @@
       var options = withZone({ year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
         pieces = {};
       function read() {
-        new Intl.DateTimeFormat('en-CA', options).formatToParts(when).forEach(function (x) {
-          pieces[x.type] = x.value;
+        new Intl.DateTimeFormat('en-CA', options).formatToParts(when).forEach(function (piece) {
+          pieces[piece.type] = piece.value;
         });
       }
       try {
@@ -218,20 +225,20 @@
     /** a SAMPLE of how a given tag writes a moment (the format pickers show each choice in its own tag): never for a real record */
     sample: function (aTag, ts, opts, aZone) {
       try {
-        var o = Object.assign({}, opts || {});
-        if (aZone) o.timeZone = aZone;
-        return new Intl.DateTimeFormat(aTag, o).format(moment(ts) || new Date());
+        var written = Object.assign({}, opts || {});
+        if (aZone) written.timeZone = aZone;
+        return new Intl.DateTimeFormat(aTag, written).format(moment(ts) || new Date());
       } catch (failure) {
         quiet('a sample for ' + aTag + ' could not be written', failure);
         return '';
       }
     },
     /** how two zones read the same instant (true when the clocks differ): Settings shows the zone hint only then */
-    zonesDiffer: function (a, b) {
-      if (!a || !b || a === b) return false;
+    zonesDiffer: function (zoneA, zoneB) {
+      if (!zoneA || !zoneB || zoneA === zoneB) return false;
       try {
-        var t = Date.now();
-        return node.sample('en-GB', t, { dateStyle: 'short', timeStyle: 'short' }, a) !== node.sample('en-GB', t, { dateStyle: 'short', timeStyle: 'short' }, b);
+        var instant = Date.now();
+        return node.sample('en-GB', instant, { dateStyle: 'short', timeStyle: 'short' }, zoneA) !== node.sample('en-GB', instant, { dateStyle: 'short', timeStyle: 'short' }, zoneB);
       } catch (failure) {
         quiet('two zones could not be compared', failure);
         return false;
