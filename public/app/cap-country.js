@@ -328,6 +328,7 @@ function csuRead() {
     api('countrySetup').then(
       function (answer) {
         CSU.p = answer || null;
+        if (CSU.p && window.CBShopTime && CBShopTime.usePacks) CBShopTime.usePacks(CSU.p.countries); /* W-36: the packs' own locale tags reach every date screen */
       },
       function () {
         CSU.p = null;
@@ -416,7 +417,7 @@ function csuDate(ts) {
   return CBShopTime.date(ts, { day: '2-digit', month: 'short', year: 'numeric' }); /* the screen's words, the shop's order and zone: the one formatter */
 }
 /** the live examples for a currency, from the engine the bills use: money · date · the symbol part of the money · decimals */
-function csuMoneyExamples(currency, wordsChoice) {
+function csuMoneyExamples(currency, wordsChoice, country) {
   var locale = window.CBLocale,
     moneyUnit = window.CBMoney,
     symbol = '',
@@ -426,7 +427,8 @@ function csuMoneyExamples(currency, wordsChoice) {
   /* the sign as the BILL writes it (A$ · ₹ · AED): CBLocale.moneySign, the one reader of it (CTRY-51) */
   try {
     money = locale.money(CSU_SAMPLE, currency);
-    date = csuDate(Date.now());
+    var packRow = csuPackOf(country);
+    date = packRow && packRow.locale ? CBShopTime.sampleDay(packRow.locale) : csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), not the browser's */
     symbol = locale.moneySign(currency);
   } catch (failure) {
     csuLogExample('locale example', failure);
@@ -460,7 +462,7 @@ function csuExampleLine(what, valueHtml, testId) {
 /** the Money row's confirm block (WALK-REG R46, Athi: "just show"): ONE line — the money as a bill writes it (symbol · grouping · decimals) · the date;
     the words for big numbers a choice only where the money's own convention is lakh, inline like every unanswered row */
 function csuMoneyConfirmHTML(e) {
-  var example = csuMoneyExamples(e.currency, e.words);
+  var example = csuMoneyExamples(e.currency, e.words, e.country);
   /* W-32: money and dates are two rows, from the same formatters (csuMoneyExamples) */
   var looks = '<span translate="no" data-testid="cs-money-number">' + esc(example.number || example.symbol) + '</span>';
   return (
@@ -604,6 +606,8 @@ function csuAnswered(key) {
   if (CSU.answered[key]) return true;
   if (key === 'supplies') return !!csuStoredSupplies();
   if (/^ask_/.test(key)) return !!((CSU.edit && CSU.edit.asked) || {})[key.slice(4)];
+  /* W-29: a shop whose tax registration was never answered is ASKED (the select), even after the step was saved; the read-only "Not set yet" + pencil is for an answer */
+  if (key === 'tax' && CSU.edit && CSU.edit.registered === null) return false;
   return !!(CSU.p && CSU.p.done);
 }
 /**
@@ -664,6 +668,7 @@ var CSU_SEL_NAME = {
   'cs-tax-reg': 'Registered',
   'cs-tax-scheme': 'Regular'
 };
+/** a select for one registration field: options are { v, t, title, off }, the current value is selected, a change goes to csuSet */
 function csuSel(id, k, opts, cur) {
   return (
     '<select data-cbsid="ACC002-S04" class="inp" id="' +
@@ -697,34 +702,23 @@ function csuSel(id, k, opts, cur) {
  * WALK-REG R46: the zones a person knows by city and state, first; every other zone the pack names stays below a divider. The value is always the
  * IANA id (an identifier, never translated — LOCALE-STANDARD); the label is only what is read. A zone not listed here reads as its city.
  */
-var CSU_ZONE_NAMES = {
-  'Australia/Sydney': 'Sydney (NSW, ACT)',
-  'Australia/Melbourne': 'Melbourne (VIC)',
-  'Australia/Brisbane': 'Brisbane (QLD)',
-  'Australia/Adelaide': 'Adelaide (SA)',
-  'Australia/Perth': 'Perth (WA)',
-  'Australia/Darwin': 'Darwin (NT)',
-  'Australia/Hobart': 'Hobart (TAS)'
-};
-/** the name a person reads for a zone: the common name above, else the zone's city */
+/* W-27: the names live in CBShopTime (zoneNames · zoneName), the one formatter the register panel reads too */
+function csuZoneNames() {
+  return CBShopTime.zoneNames;
+}
+/** the name a person reads for a zone: the common name, else the zone's city */
 function csuZoneName(zone) {
-  return (
-    CSU_ZONE_NAMES[zone] ||
-    String(zone || '')
-      .split('/')
-      .pop()
-      .replace(/_/g, ' ')
-  );
+  return CBShopTime.zoneName(zone);
 }
 /** the Time zone row: shown when the pack names zones or one is held; a picker only where the pack names several — the common ones first (R46) */
 function csuTimezoneRow(e, sources) {
   var zones = csuZones(e.country);
   if (!zones.length && !e.timezone) return '';
-  var common = Object.keys(CSU_ZONE_NAMES).filter(function (zone) {
+  var common = Object.keys(csuZoneNames()).filter(function (zone) {
       return zones.indexOf(zone) >= 0;
     }),
     rest = zones.filter(function (zone) {
-      return !CSU_ZONE_NAMES[zone];
+      return !csuZoneNames()[zone];
     });
   var opt = function (zone) {
     return { v: zone, t: csuZoneName(zone) };
@@ -802,7 +796,7 @@ function csuRowsHTML(e, sources, fixed) {
     csuAskRows(e)
   );
 }
-/** AE-F-03: the questions the shop's PACK asks at setup (the server's `asks`: emirate · VAT period · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
+/** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
 function csuAskRows(e) {
   var asks = (CSU.p && CSU.p.asks) || [];
   if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return '';
@@ -814,7 +808,7 @@ function csuAskRows(e) {
         })[0];
       var options = [{ v: '', t: tx('Pick one'), off: !!current }].concat(
         setupAsk.options.map(function (o) {
-          return { v: o.value, t: tx(o.label) };
+          return { v: o.value, t: tx(o.label) + (o.coming ? ' (' + tx('coming') + ')' : ''), off: !!o.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
         })
       );
       return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, options, current));
@@ -882,7 +876,9 @@ function csuBodyHTML(e, answer) {
     ? '<button data-cbsid="ACC002-B12" class="btn" id="cs-open" data-testid="cs-open" onclick="csuDone()">' +
       esc(tx(CSU.host ? 'Done' : 'Open the app')) +
       ' <span class=arw>→</span></button>'
-    : '<button data-cbsid="ACC002-B13" class="btn" id="cs-save" data-testid="cs-save">' +
+    : '<button data-cbsid="ACC002-B13" class="btn" id="cs-save" data-testid="cs-save"' +
+      (CSU.taxErr && e.registered ? ' disabled aria-disabled="true"' : '') + /* W-34: a number that fails its pack's rule waits */
+      '>' +
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
       '</button>' +

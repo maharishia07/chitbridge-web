@@ -5478,6 +5478,11 @@ function _locPendingBar() {
 }
 
 function localeSettingsHTML() {
+  /* engines v1.114.0: REGIONS are the packs'; a page that has not been taught them reads the pack list once (the countries call), then paints again */
+  if (!Object.keys(CBLocale.REGIONS).length && window.CBShopTime && CBShopTime.loadPacks)
+    CBShopTime.loadPacks().then(function (taught) {
+      if (taught && typeof bgRenderApp === 'function') bgRenderApp();
+    });
   if (!UI._locStage || !UI._locStage.length) return _localeSettingsBody();
   var snap = CBLocale.snapshot();
   /* ⚠️ QUIETLY — a preview that pushed would sync a value nobody chose, and the rollback would be the only

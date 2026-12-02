@@ -21,6 +21,21 @@ function regAgreeChanged(checked) {
   REG.agreed = checked === true;
   renderRegister();
 }
+/** W-03: the city a several-zone country asks (the pack's zones); kept in REG.zone and sent with verify */
+function regZoneChanged(value) {
+  REG.zone = value || '';
+  renderRegister();
+}
+/** the pack's zones as a pick by city (the one name formatter, CBShopTime.zoneName); '' when the library's Select is not on the page */
+function regZoneSelect(zones) {
+  if (!window.ui || typeof ui.select !== 'function') return '';
+  var options = [{ value: '', label: 'Pick your city', words: true }].concat(
+    zones.map(function (zone) {
+      return { value: zone, label: CBShopTime.zoneName(zone) };
+    })
+  );
+  return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || '', options: options, onChange: regZoneChanged });
+}
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
   renderRegister();
@@ -115,7 +130,7 @@ function regFormatSample(locale, currency) {
   try {
     var digits = typeof CBMoney !== 'undefined' && currency ? CBMoney.decimals(currency) : 2; /* W-04: the sample's decimals are the pack's money (AUD 2), never one */
     var n = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(1234567890.5),
-      d = CBShopTime.sample(locale, new Date(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+      d = CBShopTime.sampleDay(locale); /* W-31: the same day words as Country setup (02 Dec 2026), in the pack's order */
     return '<bdi dir="auto">' + esc(n) + '</bdi> · <bdi dir="auto">' + esc(d) + '</bdi>';
   } catch (_) {
     return esc(locale);
@@ -132,6 +147,18 @@ function regCountrySource(c, inst, name) {
   if (!c) return tx('you set this after signing in');
   if (c === inst) return txf('This ChitBridge runs in {c}', { c: name });
   return c === regBrowserCountry() ? (g && g.country && g.country.from) || tx('your browser') : tx('you chose it');
+}
+/** the Time zone row: the offered zone by its city name; a several-zone country with none offered asks the city here (W-03), never "not known" */
+function regZoneRow(packRow, zone) {
+  var zoneList = Array.isArray(packRow.zones) ? packRow.zones : [],
+    asksCity = !zone.value && zoneList.length > 1 ? regZoneSelect(zoneList) : '';
+  return {
+    key: 'timezone',
+    what: tx('Time zone'),
+    value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : ''),
+    from: asksCity ? '' : zone.from,
+    known: !!(asksCity || zone.value)
+  };
 }
 function regSpinRows() {
   var c = REG.country,
@@ -161,7 +188,7 @@ function regSpinRows() {
       from: '',
       known: !!(pk.languages && pk.languages.length)
     });
-    out.push({ key: 'timezone', what: tx('Time zone'), value: esc(zone.value), from: zone.from, known: !!zone.value });
+    out.push(regZoneRow(pk, zone));
   }
   /* the device row as the browser reads it (CBGov.rows) — the rest above replace its guesses */
   govRows().forEach(function (item) {
@@ -233,6 +260,7 @@ function regPayload() {
     p.country = REG.country;
     p.country_source = (regOfferOf(REG.country) || {}).source || 'chosen';
     if (pk && pk.currency) p.currency_code = pk.currency;
+    if (REG.zone && pk && Array.isArray(pk.zones) && pk.zones.indexOf(REG.zone) >= 0) p.timezone = REG.zone; /* W-03: the city the person picked, one of the pack's */
   }
   return p;
 }

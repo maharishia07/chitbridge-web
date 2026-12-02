@@ -67,6 +67,7 @@ async function regLoadChoices(form) {
     form.verticals = (answer && answer.constitutions) || [];
     form.constitution = regDefaultSetup(form.verticals);
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
+    if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
     form.country = '';
     form.choicesErr = '';
