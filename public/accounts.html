@@ -655,10 +655,10 @@ function signedOut(why) {
   });
 }
 /* another shop still here (an app tab, its unsent drafts) → the Ledger waits; one sentence, one button each (CBOnePerson) */
-function closeFirst(r) {
+function closeFirst(blockers) {
   $('nav').innerHTML = '';
   card(
-    r.others
+    blockers.others
       .map(
         (item, index) => `<h2 data-testid="close-first">${esc(CBOnePerson.sentence(item))}</h2>
       <button data-cbsid="BKS001-B06" type="button" class="act" data-testid="close-first-go" data-i="${index}">${esc(CBOnePerson.buttonLabel(item))}</button>`
@@ -672,11 +672,11 @@ function closeFirst(r) {
       item.onclick = () => {
         $('content')
           .querySelectorAll('button')
-          .forEach((x) => {
-            x.disabled = true;
+          .forEach((button) => {
+            button.disabled = true;
           });
         item.textContent = 'Signing it out…';
-        CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
+        CBOnePerson.clearOut(blockers.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
       };
     });
 }

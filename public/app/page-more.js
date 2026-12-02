@@ -27,61 +27,71 @@
     return result;
   }
 
-  /** spec: { fetch(page) → Promise<{ rows, total }>, keyOf(row) → string, pageSize, first: { rows, total } (page 1 when the screen already read it) } */
+  /** a fresh read state: the rows so far, the server total, the last page read, the page coming (or null) */
+  function freshState(first) {
+    return { rows: first ? first.rows.slice() : [], total: first ? Number(first.total) || first.rows.length : null, page: first ? 1 : 0, loading: null, failed: false };
+  }
+
+  /** the rows of a reply that are not held yet (a page that repeats rows adds each once) */
+  function newRowsOf(state, reply, keyOf) {
+    var seen = {}, added = [];
+    state.rows.forEach(function (row) { seen[keyOf(row)] = 1; });
+    ((reply && reply.rows) || []).forEach(function (row) { if (!seen[keyOf(row)]) { seen[keyOf(row)] = 1; added.push(row); } });
+    return added;
+  }
+
+  /** ask the next page: appended, resolves to the rows added ([] at the true end, on a failure, or while one is already coming) */
+  function askNext(state, spec) {
+    if (state.loading) return state.loading.then(function () { return []; });
+    var asked = state.page + 1;
+    state.loading = Promise.resolve(spec.fetch(asked)).then(function (reply) {
+      var added = newRowsOf(state, reply, spec.keyOf);
+      state.rows = state.rows.concat(added);
+      if (reply && reply.total != null) state.total = Number(reply.total);
+      if (!added.length) state.total = state.rows.length; /* a page that adds nothing is the end: never ask again */
+      state.page = asked; state.failed = false; state.loading = null;
+      return added;
+    }, function () { state.failed = true; state.loading = null; return []; });
+    return state.loading;
+  }
+
+  /** the ticks: a ticked row stays ticked on pages not loaded now (the row itself is kept), and "Selected only" shows exactly them */
+  function ticks(keyOf) {
+    var on = {}, picked = {};
+    return {
+      toggle: function (row) { var key = keyOf(row); if (on[key]) { delete on[key]; delete picked[key]; } else { on[key] = 1; picked[key] = row; } return !!on[key]; },
+      isOn: function (row) { return !!on[keyOf(row)]; },
+      count: function () { return Object.keys(on).length; },
+      /** the ticked rows among the loaded ones (api order), then any ticked row whose page is not loaded */
+      among: function (rows) {
+        var loaded = {}, out = rows.filter(function (row) { loaded[keyOf(row)] = 1; return on[keyOf(row)]; });
+        Object.keys(picked).forEach(function (key) { if (!loaded[key]) out.push(picked[key]); });
+        return out;
+      }
+    };
+  }
+
+  /** spec: { fetch(page) → Promise<{ rows, total }>, keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
   function create(spec) {
-    var state, selected, picked, only;
-    function reset(first) {
-      state = { rows: first ? first.rows.slice() : [], total: first ? Number(first.total) || first.rows.length : null, page: first ? 1 : 0, loading: null, failed: false };
-    }
-    reset(spec.first || null);
-    selected = {};
-    picked = {};
-    only = false;
+    var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false;
     var pager = {
-      /** every row read so far, in the api's order */
       rows: function () { return state.rows.slice(); },
       total: function () { return state.total; },
       hasMore: function () { return state.total == null ? state.page === 0 : state.rows.length < state.total; },
       failed: function () { return state.failed; },
       loading: function () { return !!state.loading; },
-      /** the next page, appended; resolves to the rows just added ([] at the true end or while one is already coming) */
-      more: function () {
-        if (state.loading) return state.loading.then(function () { return []; });
-        if (!pager.hasMore()) return Promise.resolve([]);
-        var asked = state.page + 1;
-        state.loading = Promise.resolve(spec.fetch(asked)).then(function (reply) {
-          var seen = {}, added = [];
-          state.rows.forEach(function (row) { seen[spec.keyOf(row)] = 1; });
-          ((reply && reply.rows) || []).forEach(function (row) { if (!seen[spec.keyOf(row)]) { seen[spec.keyOf(row)] = 1; added.push(row); } });
-          state.rows = state.rows.concat(added);
-          if (reply && reply.total != null) state.total = Number(reply.total);
-          if (!added.length) state.total = state.rows.length; /* a page that adds nothing is the end: never ask again */
-          state.page = asked;
-          state.failed = false;
-          state.loading = null;
-          return added;
-        }, function () { state.failed = true; state.loading = null; return []; });
-        return state.loading;
+      more: function () { return pager.hasMore() ? askNext(state, spec) : Promise.resolve([]); },
+      /** the End key (or a jump to the last record): every remaining page, one after another, so the key never stops at an invisible fence */
+      all: function (limitPages) {
+        var left = limitPages || 500;
+        return (function step(added) { return pager.hasMore() && left-- > 0 && !state.failed ? pager.more().then(function (got) { return got.length ? step(added.concat(got)) : added; }) : added; })([]);
       },
-      /** back to page 1 when the question changes; `first` is the new page 1 when the screen already read it */
-      reset: function (first) { reset(first || null); },
-      /** a ticked row stays ticked on pages not loaded now: the row itself is kept */
-      toggle: function (row) {
-        var key = spec.keyOf(row);
-        if (selected[key]) { delete selected[key]; delete picked[key]; } else { selected[key] = 1; picked[key] = row; }
-        return !!selected[key];
-      },
-      isOn: function (row) { return !!selected[spec.keyOf(row)]; },
-      selectedCount: function () { return Object.keys(selected).length; },
-      selectedOnly: function (on) { if (on !== undefined) only = !!on; return only; },
-      /** what to draw: every row read so far, or only the ticked ones (each once, in the api's order, then any ticked row whose page is not loaded) */
-      visible: function () {
-        if (!only) return pager.rows();
-        var loaded = {}, out = state.rows.filter(function (row) { loaded[spec.keyOf(row)] = 1; return selected[spec.keyOf(row)]; });
-        Object.keys(picked).forEach(function (key) { if (!loaded[key]) out.push(picked[key]); });
-        return out;
-      },
-      /** a scroll box: when the reader nears the end, ask for the next page and hand the rows added to `draw` (which appends them or repaints through keepScroll) */
+      /** back to page 1 when the QUESTION changes (a filter, a search, a day): no stale rows, ticks kept */
+      reset: function (first) { state = freshState(first || null); },
+      toggle: mark.toggle, isOn: mark.isOn, selectedCount: mark.count,
+      selectedOnly: function (value) { if (value !== undefined) only = !!value; return only; },
+      visible: function () { return only ? mark.among(state.rows) : pager.rows(); },
+      /** a scroll box: near the end, ask the next page and hand the rows added to draw (append, or repaint through keepScroll) */
       watch: function (box, draw) {
         if (!box || !box.addEventListener) return;
         box.addEventListener('scroll', function () {
