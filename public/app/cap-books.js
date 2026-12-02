@@ -4356,7 +4356,7 @@ function bkTbBankOptions(reply, asOf) {
   var shopCurrency = reply && reply.currency;
   return {
     money: function (minor, c) { return bkMoney(minor, c || shopCurrency); }, day: function (iso) { return typeof shopDay === 'function' ? shopDay(iso) : iso; }, tx: tx, txf: typeof txf === 'function' ? txf : tx,
-    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', monthStart: String(asOf || '').slice(0, 8) + '01', /* SUSPENSE: items parked before this month read 'brought forward from <month>' */
+    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', /* SUSPENSE: the api's caveat.brought_forward reads 'brought forward from <month>' */
     onDay: function (day) { BK.tbDay = day; bkTab('tb'); } /* the tab repaints from scratch, so the day rides in BK until bkTB reads it */,
     onOpen: function () {
       var from = (reply && reply.fy_from) || '', query = new URLSearchParams(location.search || '');
@@ -4731,7 +4731,7 @@ function bkPlSectionTotal(reply, comparison, currency, kind, label) {
  */
 function bkExplainOn() {
   var seat = typeof CBBooksActing !== 'undefined' && CBBooksActing.current ? CBBooksActing.current() : null;
-  return !!seat && seat.role !== 'owner' && typeof CBFlag !== 'undefined' && !!seat.store && !!seat.store.id;
+  return !!seat && !CBBooksActing.ownerChores() && typeof CBFlag !== 'undefined' && !!seat.store && !!seat.store.id;
 }
 function bkExplainId(code, to) {
   return String(code || '').toLowerCase() + '@' + String(to || '').slice(0, 10);

@@ -162,7 +162,16 @@ const PE_CLASS_WORD = PE_CLASSES.reduce((total, item) => {
   return total;
 }, {});
 /* CX2 (A5): the basis CODE is the pack's (depreciation.entityBases); its short word is here until a pack carries a label (engines request queued) */
-const PE_BASIS = { it_act_wdv: 'Income-tax WDV', schedule_ii: 'Schedule II', div40: 'Division 40', ias16: 'IAS 16' };
+const PE_BASIS = {
+  it_act_wdv: 'Income-tax WDV',
+  schedule_ii: 'Schedule II',
+  div40: 'Division 40',
+  ias16: 'IAS 16',
+  prime_cost: 'Prime cost',
+  diminishing_value: 'Diminishing value',
+  slm: 'Straight line',
+  wdv: 'Written-down value'
+};
 const PE_ENTITY = {
   proprietor: 'proprietor',
   partnership: 'partnership',
@@ -391,6 +400,22 @@ function peDepLabel() {
   const node = peEl('pdp_run');
   if (node) node.textContent = txf('Run depreciation for {fy}', { fy: peVal('pdp_fy') });
 }
+/** the method a schedule or a run used, in words (PE_BASIS, the label the screen already uses), and when the server chose it, whose choice it was:
+ *  assumed + the shop's pack offers more than one → a warning naming the others; assumed + only one → a plain "the only method offered"; an explicit method → the line alone.
+ *  Which methods the pack offers is read from the shop's own pack (shopReg().entity_bases), never listed here. Nothing when the answer names no method (IN's basis lists none). */
+function peDepMethodHtml(answer) {
+  if (!answer || !answer.method) return '';
+  const word = (code) => tx(PE_BASIS[code] || String(code).replace(/_/g, ' '));
+  const pack = typeof shopReg === 'function' ? shopReg() : null;
+  const offered = (((pack && pack.entity_bases) || {})[answer.entity_basis] || {}).methods || [];
+  const others = offered.filter((code) => code !== answer.method).map(word);
+  let html = '<div class="pe-basis" data-testid="pdp-method">' + esc(txf('Method — {m}', { m: word(answer.method) })) + '</div>';
+  if (!answer.method_assumed) return html;
+  if (others.length)
+    html += '<div class="pe-warn" data-testid="pdp-method-assumed">⚠ ' + esc(txf('{m} assumed (the first method for your country); {o} gives a different figure.', { m: word(answer.method), o: others.join(' / ') })) + '</div>';
+  else if (offered.length) html += '<div class="pe-note" data-testid="pdp-method-only">' + esc(txf('{m} (the only method offered)', { m: word(answer.method) })) + '</div>';
+  return html;
+}
 /** one schedule row: the asset, its rate, the charge so far, what is due */
 function peDepScheduleRow(asset, currency) {
   return (
@@ -407,6 +432,7 @@ async function peDepPreview() {
     const rows = (schedule.assets || []).map((asset) => peDepScheduleRow(asset, schedule.currency)).join('');
     peEl('pdp_out').innerHTML =
       '<div class="pe-basis" data-testid="pdp-preview-head">' + esc(txf('Depreciation of {fy} up to {d} — nothing is posted yet', { fy: fiscalYear, d: bkDate(schedule.through) })) + '</div>' +
+      peDepMethodHtml(schedule) +
       '<div class="pe-rows" data-testid="pdp-preview">' + (rows || '<div class="pe-note">' + esc(tx('No asset in use yet')) + '</div>') + '</div>' +
       '<div class="pe-note" data-testid="pdp-preview-total">' + esc(txf('To post now: {m}', { m: peMoney(schedule.total_due_minor, schedule.currency) })) + '</div>';
   } catch (e) {
@@ -431,6 +457,7 @@ function peDepClassRows(byClass) {
 function peDepRunHtml(answer, fiscalYear) {
   const basis = (PE_ENTITY[answer.entity_basis] || answer.entity_basis || '') + ': ' + tx(PE_BASIS[answer.basis_rule] || 'as set for this shop');
   let html = '<div class="pe-basis" data-testid="pdp-basis">' + esc(txf('Basis used — {b}', { b: basis })) + '</div>';
+  html += peDepMethodHtml(answer);
   if (answer.entity_note) html += '<div class="pe-warn" data-testid="pdp-note">⚠ ' + esc(answer.entity_note) + '</div>';
   if (answer.nothing_to_post) html += '<div class="pe-note" data-testid="pdp-nothing">' + esc(answer.why || tx('Nothing to depreciate')) + '</div>';
   else if (answer.duplicate)

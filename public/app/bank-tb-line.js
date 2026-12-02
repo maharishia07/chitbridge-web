@@ -86,26 +86,15 @@
     return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '')
       + (line.moved_minor && line.why !== 'books_moved' ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
   }
-  /** the months before the one shown that still hold parked items: [{ ym: '2026-10', minor }] oldest first (the api's items carry the day each was parked; money is credit minus debit, shown as an amount) */
-  function broughtForward(caveat, monthStart) {
-    var months = {}, order = [];
-    ((caveat && caveat.items) || []).forEach(function (item) {
-      var ym = String(item.date || '').slice(0, 7);
-      if (!ym || !monthStart || String(item.date) >= String(monthStart)) return;
-      if (!(ym in months)) { months[ym] = 0; order.push(ym); }
-      months[ym] += item.side === 'dr' ? -item.amount_minor : item.amount_minor;
-    });
-    return order.sort().map(function (ym) { return { ym: ym, minor: Math.abs(months[ym]) }; });
-  }
   /**
-   * SUSPENSE: what sat in Suspense (2900) from this bank account, in the api's own words (caveat.words), and "A$75.00 brought forward from October" for the items parked before the month shown (o.monthStart, the first day of it).
+   * SUSPENSE: what sat in Suspense (2900) from this bank account, in the api's own words (caveat.words), and "A$75.00 brought forward from October" for the months before the one shown: the api's caveat.brought_forward [{ month, amount_minor, side }], drawn as sent (the page never adds the items; null or absent = nothing drawn).
    * One drawing for the sign-off, the reconciliation and the trial balance; nothing is worked out here (the api's caveat reader read the ledger). '' when nothing is parked.
-   * o { money(minor, currency), tx, txf, esc, currency, monthStart, monthName(ym), code }
+   * o { money(minor, currency), tx, txf, esc, currency, monthName(ym), code }
    */
   function caveatHtml(caveat, o) {
     if (!caveat || !caveat.words) return '';
     var fill = o.txf || o.tx, esc = o.esc || function (s) { return String(s); };
-    var forward = broughtForward(caveat, o.monthStart).map(function (m) { return fill('{amount} brought forward from {month}', { amount: o.money(m.minor, o.currency), month: (o.monthName || monthNameOf)(m.ym) }); });
+    var forward = (Array.isArray(caveat.brought_forward) ? caveat.brought_forward : []).map(function (m) { return fill('{amount} brought forward from {month}', { amount: o.money(m.amount_minor, o.currency), month: (o.monthName || monthNameOf)(m.month) }); });
     return '<div class="pe-note bk-caveat" data-cbsid="' + esc(o.code) + '" data-testid="' + esc(o.testid || 'bank-signoff-caveat') + '"><b>' + esc(o.tx('Reconciled with exceptions')) + '</b> · ' + esc(caveat.words) + (forward.length ? '<br><span data-testid="bank-caveat-forward">' + esc(forward.join(' · ')) + '</span>' : '') + '</div>';
   }
   /** the month's own name in the reader's language, from the one date reader (CBShopTime.month): '2026-10' → October; the bare 'YYYY-MM' when that is not loaded */
@@ -129,5 +118,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml, broughtForward: broughtForward };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

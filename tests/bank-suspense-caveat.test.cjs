@@ -33,17 +33,22 @@ t('the words are escaped', () => {
   assert.ok(!/<img/.test(h), h);
 });
 t('November: the October park reads brought forward from October; a park of this month does not', () => {
-  set({ words: WORDS, currency: 'AUD', items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }, { date: '2026-11-04', amount_minor: 1000, side: 'cr' }] }, '2026-11-01');
+  set({ words: WORDS, currency: 'AUD', items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }, { date: '2026-11-04', amount_minor: 1000, side: 'cr' }], brought_forward: [{ month: '2026-10', amount_minor: 7500, side: 'cr' }] }, '2026-11-01');
   const h = draw();
   assert.ok(h.indexOf('data-testid="bank-caveat-forward">A$75.00 brought forward from October<') > 0 && h.indexOf('A$10.00') < 0, h);
 });
 t('the trial balance line draws the same words and the same brought-forward line, under its own code', () => {
-  const caveat = { words: WORDS, items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }] };
+  const caveat = { words: WORDS, items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }], brought_forward: [{ month: '2026-10', amount_minor: 7500, side: 'cr' }] };
   const line = { account_id: 'u2', code: '1500', name: 'Bank', currency: 'AUD', state: 'reconciled', period_to: '2026-11-30', statement_minor: 100, suspense_caveat: caveat };
-  const opts = { money: (n) => money(n), day: (d) => d, tx: (s) => s, txf: fill, codes: { note: 'N', open: 'O', at: 'A', caveat: 'BKS004-P02' }, ids: 'x_', monthStart: '2026-11-01' };
+  const opts = { money: (n) => money(n), day: (d) => d, tx: (s) => s, txf: fill, codes: { note: 'N', open: 'O', at: 'A', caveat: 'BKS004-P02' }, ids: 'x_' };
   const h = ctx.CBBankTbLine.html([line], opts);
   assert.ok(h.indexOf('data-cbsid="BKS004-P02"') > 0 && h.indexOf('brought forward from October') > 0 && h.indexOf(WORDS) > 0, h);
   assert.ok(ctx.CBBankTbLine.html([Object.assign({}, line, { suspense_caveat: null })], opts).indexOf('bk-caveat') < 0, 'no caveat, nothing drawn');
+});
+t('the page never adds: old items with brought_forward null (or absent) draw no brought-forward line, never A$0.00', () => {
+  [null, undefined].forEach((bf) => { set({ words: WORDS, items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }], brought_forward: bf }, '2026-11-01'); const h = draw(); assert.ok(!/brought forward|A\$0\.00/.test(h) && h.indexOf(WORDS) > 0, h); });
+  set({ words: WORDS, items: [], brought_forward: [{ month: '2026-09', amount_minor: 3000, side: 'cr' }, { month: '2026-10', amount_minor: 7500, side: 'cr' }] }, '2026-11-01');
+  const h = draw(); assert.ok(h.indexOf('A$30.00 brought forward from September · A$75.00 brought forward from October') > 0, h);
 });
 t('null clears it again', () => { set(null, '2026-10-01'); assert.strictEqual(draw(), ''); });
 t('the log and the sign-off reply both feed it (source check)', () => assert.ok(/bankStoreState\.caveat = log\.suspense_caveat/.test(src) && /bankStoreState\.caveat = \(reply && reply\.suspense_caveat\)/.test(src)));

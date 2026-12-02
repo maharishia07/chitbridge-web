@@ -34,11 +34,12 @@ sandbox.window = sandbox;
 vm.runInContext(read('app/ui.js'), sandbox);
 vm.runInContext(read('app/ui-field.js'), sandbox);
 vm.runInContext(read('app/register-form.js'), sandbox);
+vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 (async () => {
   const why = sandbox.ui.field.emailWhy;
   check(why('') === '' && why('a@b.example') === '' && why('ravi.k+x@shop.com.au') === '', 'a real address, or none yet, has no complaint');
   check(/not an email/.test(why('not-an-email')) && /not an email/.test(why('a@b')) && /no spaces/.test(why('a b@c.example')) && /not an email/.test(why('a@@b.example')), 'no @, no dotted host, a space, two @: each is refused in words');
-  sandbox.REG = { step: 'form', shop: 'Walk S Coffee', name: '', email: '', busy: false, err: '' };
+  sandbox.REG = { step: 'form', shop: 'Walk S Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' }; /* country asked first (REQ-COUNTRY-FIRST) */
   sandbox.CBRegistration.mount(host, () => {});
   typed.r_shop = 'Walk S Coffee'; typed.r_name = 'walks-coffee-au'; typed.r_email = 'not-an-email';
   await sandbox.doRegister();

@@ -28,5 +28,5 @@ ok(/class="cbsh-box off"/.test(desk) && /aria-disabled="true"/.test(desk), 'a re
 ok(desk.includes('Being finished · not ready yet'), 'the grey setup carries the Home tile sentence');
 ok(!/onclick=/.test(desk), 'the grey setup has no click: it cannot be chosen');
 ok(/onclick="REG\.constitution='base'/.test(base) && !/cbsh-box off/.test(base), 'a ready setup stays choosable');
-ok(/const dv =[\s\S]*x\.is_default && x\.ready !== false[\s\S]*x\.ready !== false/.test(SRC), 'the default pick never lands on a setup that is not ready');
+ok(/const defaultSetup =[\s\S]*x\.is_default && x\.ready !== false[\s\S]*x\.ready !== false/.test(fs.readFileSync(__dirname + '/../public/app/register-country.js', 'utf8')), 'the default pick never lands on a setup that is not ready');
 console.log(n + ' passed');

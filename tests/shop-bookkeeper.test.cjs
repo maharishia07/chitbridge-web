@@ -56,7 +56,7 @@ assert(/owner/i.test(refusal({ role: 'other' })), 'a seat that may not post is t
 ok('a bank line: the Bookkeeper may add it, another seat is told to ask the owner');
 
 const sheet = read('cap-bank-sheet.js') + read('cap-bank-sheet-lock.js');
-assert(/role === 'bookkeeper'/.test(sheet) && !/reopen = .*bookkeeper/.test(sheet), 'reopen stays the owner\'s');
+assert(/const reopen = owner && group\.may/.test(sheet) && !/reopen = .*(bookkeeper|mayPost)/.test(sheet), 'reopen stays the owner\'s'); /* P-E: who may post is the adapter's one answer (CBBankPost.ownerRefusal); the reopen button asks the owner seat only */
 ok('Reopen a locked month is drawn for the owner only');
 
 const entry = read('cap-entry.js');

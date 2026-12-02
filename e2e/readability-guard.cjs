@@ -154,20 +154,18 @@ const ratchet1 = JSON.parse(fs.readFileSync(path.join(tmp, 'readability.ratchet.
 ok(ratchet1['public/app/better.js'].score < ratchet0['public/app/better.js'].score, '--write lowered better.js (' + ratchet0['public/app/better.js'].score + ' → ' + ratchet1['public/app/better.js'].score + ')');
 ok(ratchet1['public/app/worse.js'].score === 0 && /refused public\/app\/worse\.js/.test(tightened.stdout), '--write refused to raise worse.js (lower only)');
 
-console.log('\n3b · the touch rule (MNT-30): warn mode today, fail with --strict or from the switch date');
+console.log('\n3b · the touch rule is a RATCHET (Athi, 2 Dec 2026): a touched file passes at 0 or when better; same fails; a new file must be at 0');
 const touchOf = (file, level) => result.findings.filter((finding) => finding.rule === 'touch' && finding.text.includes(file) && finding.level === level);
 const touchRule = require(path.join(ROOT, 'tools/readability/touch.cjs'));
-ok(touchOf('partial.js', 'warn').length === 1 && /better but not at 0/.test(touchOf('partial.js', 'warn')[0].text), 'a touched file that got better but is not at 0 WARNS (partial.js)');
-ok(touchOf('stuck.js', 'warn').length === 1 && /not better/.test(touchOf('stuck.js', 'warn')[0].text), 'a touched file that is not better WARNS (stuck.js)');
-ok(touchOf('better.js', 'warn').length === 0 && touchOf('rename.js', 'warn').length === 0, 'a touched file at 0 raises no touch finding');
-ok(!result.findings.some((finding) => finding.rule === 'touch' && finding.level === 'fail'), 'warn mode turns nothing red on its own');
-ok(/Touch rule \(report, warn mode until \d{4}-\d\d-\d\d\): touched files at 0 failures \d+\/\d+/.test(result.markdown), 'the --md checklist carries the Touch rule line');
+ok(touchOf('partial.js', 'warn').length === 0 && touchOf('partial.js', 'fail').length === 0, 'a touched file that got better but is not at 0 PASSES, no finding at all (partial.js)');
+ok(touchOf('stuck.js', 'warn').length === 1 && /not better/.test(touchOf('stuck.js', 'warn')[0].text), 'a touched file that is not better is a touch finding (stuck.js; warn at this fixture date)');
 run([TOOL, '--changed', '--repo', 'web', '--root', tmp, '--base', baseSha, '--ratchet', '--strict', '--today', '2026-10-16', '--json', out]);
 const strictResult = JSON.parse(fs.readFileSync(out, 'utf8'));
-ok(['partial.js', 'stuck.js'].every((file) => strictResult.findings.some((finding) => finding.rule === 'touch' && finding.level === 'fail' && finding.text.includes(file))), '--strict makes the touch rule FAIL both files');
-run([TOOL, '--changed', '--repo', 'web', '--root', tmp, '--base', baseSha, '--ratchet', '--today', touchRule.FAIL_FROM, '--json', out]);
-ok(JSON.parse(fs.readFileSync(out, 'utf8')).findings.some((finding) => finding.rule === 'touch' && finding.level === 'fail'), 'from ' + touchRule.FAIL_FROM + ' the touch rule fails without a flag');
+ok(strictResult.findings.some((finding) => finding.rule === 'touch' && finding.level === 'fail' && finding.text.includes('stuck.js')) && !strictResult.findings.some((finding) => finding.rule === 'touch' && finding.text.includes('partial.js')), 'strict: same FAILS (stuck.js), better still passes (partial.js)');
+ok(touchOf('better.js', 'fail').length === 0 && touchOf('rename.js', 'fail').length === 0, 'a touched file at 0 raises no touch finding');
+ok(/Touch rule \(ratchet\): touched files better or at 0 \d+\/\d+/.test(result.markdown), 'the --md checklist carries the ratchet line');
 ok(touchRule.verdictOf({ score: 3 }, { score: 0 }) === 'zero' && touchRule.verdictOf({ score: 3 }, { score: 2 }) === 'better' && touchRule.verdictOf({ score: 3 }, { score: 3 }) === 'same' && touchRule.verdictOf({ score: 2 }, { score: 3 }) === 'worse' && touchRule.verdictOf(null, { score: 1 }) === 'same', 'verdictOf: zero, better, same, worse, a new file not at 0');
+ok(touchRule.ruleTouch('a.js', { score: 3 }, { score: 2 }, 'fail') === null && touchRule.ruleTouch('a.js', { score: 3 }, { score: 3 }, 'fail').level === 'fail' && touchRule.ruleTouch('a.js', null, { score: 1 }, 'fail').level === 'fail', 'ruleTouch: better passes, same fails, a new file not at 0 fails (undo the ratchet and this goes red)');
 ok(touchRule.modeFor('2026-11-06') === 'warn' && touchRule.modeFor(touchRule.FAIL_FROM) === 'fail' && touchRule.modeFor('2026-11-06', 'fail') === 'fail', 'modeFor: warn before the date, fail from it, an explicit option wins');
 
 console.log('\n4 · a docs-only change judges nothing and passes');

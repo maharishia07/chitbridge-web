@@ -48,7 +48,7 @@ const WANT = [
   ["SCR052-B01","app/rail-advice.js","button","type=\"button\" class=\"ra-b pri' + (send.ok ? '' : ' off') + '\" da"],
   ["SCR052-B02","app/rail-advice.js","button","type=\"button\" class=\"ra-b\" data-ra-act=\"copy\" data-testid=\"adv-c"],
   ["SCR052-B03","app/rail-advice.js","button","type=\"button\" class=\"ra-b off\" aria-disabled=\"true\" data-testid="],
-  ["SCR053-S01","app/register-form.js","select","class=\"inp\" data-testid=\"reg-country\" style=\"width:auto;max-widt"],
+  ["SCR053-S01","app/register-country.js","select","class=\"inp\" data-testid=\"reg-country\" style=\"width:auto;max-widt"],
   ["SCR053-B01","app/register-form.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ${R.busy ? '"],
   ["SCR053-C01","app/register-form.js","a","onclick=\"regReset()\">${esc(tx('change'))}</a></div> ${regVertica"],
   ["SCR053-B02","app/register-form.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ${R.busy || "],
@@ -111,7 +111,7 @@ for (const file of FILES) {
 }
 const perFile = (file) => source(file).match(/data-cbsid=\\?"(?:NET00[123]|SCR05[0-5]|SLB001)-[A-Z][0-9]{2}\\?"/g) || [];
 check(WANT.length === 55, 'the table holds 55 coded elements: ' + WANT.length);
-check(perFile('app/signin-ui.js').length === 14 && perFile('app/register-form.js').length === 8, 'signin-ui.js has 14 coded elements and register-form.js 8 (its four fields are ui.field mounts, UX-137 wave 3)');
+check(perFile('app/signin-ui.js').length === 14 && perFile('app/register-form.js').length === 7 && perFile('app/register-country.js').length === 1, 'signin-ui.js has 14 coded elements, register-form.js 7 and register-country.js 1 (the Country select moved with the country step; its four fields are ui.field mounts, UX-137 wave 3)');
 
 /** the register */
 let reg = null;

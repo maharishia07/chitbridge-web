@@ -22,7 +22,8 @@ const W = require('./lib/walk.cjs');
 const { rule13 } = require('./lib/rule13.cjs');
 const REAL = process.argv.includes('--real');
 const API_DIR = process.env.CB_API_DIR || path.join(__dirname, '..', '..', 'chitbridge-api');
-const CS = require(path.join(API_DIR, 'lib', 'country-setup.js'));   /* the server's own pack rows and names — the stand-in paints nothing of its own */
+const CS = require(path.join(API_DIR, 'lib', 'country-setup.js'));
+const GOV = require(path.join(API_DIR, 'lib', 'govresolve.js'));   /* COUNTRY_SHOWN: the list a registrant sees is the SHOWN packs only (REQ-COUNTRY-FIRST) */   /* the server's own pack rows and names — the stand-in paints nothing of its own */
 const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -43,7 +44,7 @@ const name = (c) => CS.nameOf(c);
 /** what the server answers GET /entities/constitutions?tz= with, for a stand-in installation (country-setup.atSignup's shape; STD2: each country row
     carries the server's `offer` — country-setup.offered, the SAME function the route calls — so the stand-in never computes a second answer) */
 const spinAnswer = (inst, allowed, tz) => {
-  const at = { installation: { country: inst.country }, timezone: inst.timezone, countries: CS.countries().filter((c) => !allowed || allowed.indexOf(c.code) >= 0) };
+  const at = { installation: { country: inst.country }, timezone: inst.timezone, countries: CS.countries().filter((c) => GOV.countryShown(c.code) && (!allowed || allowed.indexOf(c.code) >= 0)) };
   return {
     constitutions: [{ key: 'base', label: 'Base', is_default: true, capabilities: [] }],
     installation: { key: inst.key, country: inst.country, name: inst.country ? name(inst.country) : null, timezone: inst.timezone },
@@ -74,7 +75,7 @@ const walk = async (w) => {
     return stacks[k];
   };
   /** one registrant: a browser at `br`, on installation `k` → the code step painted; returns { page, ctx, calls, email } */
-  const openAt = async (k, br, allowed) => {
+  const openAt = async (k, br, allowed, pick) => {
     const ctx = await w.contextAt(BROWSER[br]);
     const calls = [], stack = await stackFor(k);
     if (stack) {
@@ -99,8 +100,13 @@ const walk = async (w) => {
     const email = handle + '@test.example';
     await page.goto(w.base + '/settings.html#/new');
     await page.waitForSelector('[data-testid="reg-name"]', { timeout: 20000 });
+    /* REQ-COUNTRY-FIRST: the country is asked FIRST, from the server's list; default = the installation's, else the browser's; pick === null chooses none */
+    const instC = INST[k] ? INST[k].country : (k && k.country) || null, want0 = pick !== undefined ? pick : instC || BROWSER[br].country;
+    await page.waitForSelector('[data-testid="reg-country"]', { timeout: 20000 });
+    if (want0) await page.selectOption('[data-testid="reg-country"]', want0);
     await page.fill('[data-testid="reg-shop-name"]', 'Walk Shop'); await page.fill('[data-testid="reg-name"]', handle); await page.fill('[data-testid="reg-email"]', email);
     await page.click('[data-testid="reg-submit"]');
+    if (!want0) { await page.waitForSelector('[data-testid="reg-submit"]', { timeout: 5000 }); return { page, ctx, calls, email }; }   /* no country chosen: the form refuses before any call */
     await page.waitForSelector('[data-testid="reg-gov-country"]', { timeout: 20000 });
     return { page, ctx, calls, email };
   };
@@ -140,11 +146,9 @@ const walk = async (w) => {
     }
   }
 
-  await w.step('C1', 'an Australian spin, a Kolkata browser -> "Another country" -> United Arab Emirates -> the agree is UNticked by the change -> tick -> AE (chosen), AED', async () => {
-    const o = await openAt('au', 'Kolkata');
+  await w.step('C1', 'an Australian spin, a Kolkata browser -> the Country asked first: United Arab Emirates chosen -> the code step arrives UNticked and Verify greyed -> tick -> AE (chosen), AED', async () => {
+    const o = await openAt('au', 'Kolkata', undefined, 'AE');
     try {
-      await o.page.check('[data-testid="reg-agree"]');
-      await o.page.selectOption('[data-testid="reg-country"]', 'AE');
       const unticked = !(await o.page.isChecked('[data-testid="reg-agree"]')), greyed = await o.page.locator('[data-testid="reg-submit"]').isDisabled();
       const row = await txt(o.page, '[data-testid="reg-gov-country"]'), tax = await txt(o.page, '[data-testid="reg-gov-tax"]');
       await o.page.screenshot({ path: path.join(OUT, 'walk-spin-country-C1.png'), fullPage: true });
@@ -156,19 +160,18 @@ const walk = async (w) => {
   });
 
   if (!REAL) {
-    await w.step('L1', 'a LOCKED envelope (the constitution allows AE only), a Kolkata browser -> no "Another country"; the panel says why', async () => {
+    await w.step('L1', 'a LOCKED envelope (the constitution allows AE only), a Kolkata browser -> the Country list holds the one allowed country, nothing else', async () => {
       const o = await openAt({ key: 'ae-lock', country: 'AE', timezone: 'Asia/Dubai' }, 'Kolkata', ['AE']);
       try {
-        const sel = await o.page.locator('[data-testid="reg-country"]').count(), why = await txt(o.page, '[data-testid="reg-gov-why"]');
-        return { ok: sel === 0 && why === 'This ChitBridge serves United Arab Emirates only.', saw: 'select ' + sel + ' · "' + why + '"' };
+        const sel = await o.page.locator('[data-testid="reg-country"]').count(), opts = await o.page.locator('[data-testid="reg-country"] option').allInnerTexts().catch(() => []);
+        return { ok: sel === 0 || (opts.length === 1 && /United Arab Emirates/.test(opts[0])), saw: 'select ' + sel + ' · options ' + JSON.stringify(opts) };
       } finally { await o.ctx.close(); }
     });
-    await w.step('N1', 'no installation country, a browser naming no served country (Europe/Berlin · de-DE) -> Country "not known"; verify sends no country_source', async () => {
-      const o = await openAt('none', 'Berlin');
+    await w.step('N1', 'no installation country, a browser naming no served country (Europe/Berlin · de-DE) -> nothing preselected; Create without a country is refused in words and no register call is made', async () => {
+      const o = await openAt('none', 'Berlin', undefined, null);
       try {
-        const row = await txt(o.page, '[data-testid="reg-gov-country"]');
-        const sent = (await accept(o)).context || {};
-        return { ok: /not known/.test(row) && !sent.country_source, saw: '"' + row + '" · sent ' + JSON.stringify({ country: sent.country, source: sent.country_source }) };
+        const err = await txt(o.page, '[role="alert"]'), registered = o.calls.filter((c) => /\/api\/entities\/register/.test(c)).length;
+        return { ok: /Pick your country first/.test(err) && registered === 0, saw: '"' + err + '" · register calls ' + registered };
       } finally { await o.ctx.close(); }
     });
   }
