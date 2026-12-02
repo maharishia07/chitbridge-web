@@ -279,12 +279,14 @@ function navItems(items, active) {
 $('nav').addEventListener('click', (e) => {
   const node = e.target.closest('.nav-grp');
   if (node) {
-    const f = navFolded(),
+    const folded = navFolded(),
       on = document.querySelector('#nav .nav-btn.active');
-    f[node.dataset.grp] = node.getAttribute('aria-expanded') === 'true'; /* open now → shut it; shut now → open it (a default-shut group has no stored choice yet) */
+    folded[node.dataset.grp] = node.getAttribute('aria-expanded') === 'true'; /* open now → shut it; shut now → open it (a default-shut group has no stored choice yet) */
     try {
-      localStorage.setItem('cb_acc_navfold', JSON.stringify(f));
-    } catch (_) {}
+      localStorage.setItem('cb_acc_navfold', JSON.stringify(folded));
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('accounts: the folded-menu choice was not kept', failure);
+    }
     navPaint(on ? on.dataset.view : '');
     return;
   }
