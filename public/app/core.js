@@ -93,7 +93,7 @@ function cbCutShow(key, facts) {
   var words = 'Showing the first ' + (facts.shown == null ? 'page' : facts.shown) + (facts.total == null ? '' : ' of ' + facts.total) + '. More is not loaded.';
   note.setAttribute('data-testid', 'list-cut-note');
   note.setAttribute('role', 'status');
-  note.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:#fff3cd;color:#5c4400;border:1px solid #e0c36a;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;max-width:80vw';
+  note.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:var(--warn-tint);color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;max-width:80vw';
   note.textContent = words;
   note.onclick = function () { if (note.parentNode) note.parentNode.removeChild(note); };
   document.body.appendChild(note);
