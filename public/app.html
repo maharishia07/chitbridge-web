@@ -1585,9 +1585,7 @@ body.lab-only #cbtestpanel{
 <script src="/app/helpers.js"></script><script src="/app/actor-hat.js"></script><script src="/app/day-book-kind.js"></script><script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/offer-add-confirm.js"></script><script src="/app/chit-unpay.js"></script>
 <script src="/app/assign-bar.js"></script>   <!-- ASSIGN-W3 L7: CBAssign, the ONE assign popover (the workshop's 👤 and the Assign button call it); AFTER ui.js below is loaded at call time, not at load -->
 <script src="/app/ui.js"></script>   <!-- ui.action / ui.dialog: the standard action set (UX-137); cap-settings.js and cap-print.js (lazy, Settings) draw their buttons with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
-<script src="/app/ui-select.js"></script>   <!-- CMP056 Select: the register panel asks a several-zone country's city with ui.select (W-03); AFTER ui.js -->
-<script src="/app/ui-field.js"></script>   <!-- CMP055 Field: the lazy caps (cap-readiness.js, cap-definitions.js) draw their inputs with ui.field (UX-137 R2); AFTER ui.js, which it reads -->
-<script src="/app/ui-money.js"></script>   <!-- CMP055-I05: cap-books.js (lazy) says every money through CBUiMoney (bkMoney, bkOwes): without it the Customers/Suppliers Balance chips threw and painted nothing; AFTER ui-field.js, which it reads -->
+<script src="/app/ui-select.js"></script><script src="/app/ui-field.js"></script><script src="/app/ui-money.js"></script>   <!-- CMP056 Select: the register panel asks a several-zone country's city with ui.select (W-03); AFTER ui.js --> <!-- CMP055 Field: the lazy caps (cap-readiness.js, cap-definitions.js) draw their inputs with ui.field (UX-137 R2); AFTER ui.js, which it reads --> <!-- CMP055-I05: cap-books.js (lazy) says every money through CBUiMoney (bkMoney, bkOwes): without it the Customers/Suppliers Balance chips threw and painted nothing; AFTER ui-field.js, which it reads -->
 <script src="/app/cap-suppliers.js"></script>   <!-- supName · supKindOf · isUserId (MOVED, T3-OPS) — CB Operations › Suppliers reads the same; CBSuppliers is not mounted here -->
 <script src="/engine/signin.js"></script><script src="/app/signin-more-ways.js"></script><script src="/app/signin-session.js"></script><script src="/app/signin-ui.js"></script>   <!-- SSO-1129: the register form draws CBSignin.soonRow (Google · Microsoft, greyed with their sentence until the provider door is whole) -->
 <script src="/app/register-form.js"></script>
@@ -3681,8 +3679,8 @@ async function cbViewMine() {
     if (node) node.innerHTML = '<div style="color:var(--disp);font-size:var(--fs-2)">' + esc((e && e.message) || 'load failed') + '</div>';
   }
 }
-function setLogFilter(k) {
-  _logFilter = k;
+function setLogFilter(filter) {
+  _logFilter = filter;
   renderMsgConsole();
 }
 function clearMsgLog() {
@@ -4254,12 +4252,12 @@ function onbBanner() {
     '</b> — <span style="color:var(--grey)">defaults to one Blueprint for now</span></div>'
   );
 }
-function setWStep(x) {
-  WSTEP = x;
+function setWStep(step) {
+  WSTEP = step;
   renderWelcome();
 }
-function pickRole(r) {
-  ONB.role = r;
+function pickRole(role) {
+  ONB.role = role;
   ONB.bp = null;
   renderWelcome();
 }
@@ -4944,7 +4942,7 @@ function gateClean() {
 }
 /* told by another tab that a different shop is opening here: send what this tab holds, then sign out — visibly */
 function personLeave(by, why) {
-  var send = window.CBOffline && CBOffline.pending && CBOffline.pending() ? CBOffline.flush().catch(function () {}) : Promise.resolve();
+  var send = window.CBOffline && CBOffline.pending && CBOffline.pending() ? CBOffline.flush().catch((failure) => cbQuiet('person-leave-flush', failure)) : Promise.resolve();
   return send.then(function () {
     if (SESSION.token) logoutNow();
     LOGIN.gone = why || txf('Signed out — {shop} opened in another tab.', { shop: by || tx('another shop') });
