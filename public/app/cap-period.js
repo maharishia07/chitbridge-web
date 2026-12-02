@@ -503,24 +503,8 @@ async function peGstView(body) {
   body.innerHTML =
     (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') +
     '<div class="pe-card" data-testid="pg-form"><div class="pe-form">' +
-    peField(
-      'pg_fy',
-      'Financial year',
-      peSel(
-        'pg_fy',
-        years.map((y) => [y, y]),
-        lastFy
-      )
-    ) +
-    peField(
-      'pg_p',
-      'Month',
-      peSel(
-        'pg_p',
-        bkMonths().map((item, index) => [String(index + 1), item]),
-        String(lastP)
-      )
-    ) +
+    peField('pg_fy', 'Financial year', peSel('pg_fy', years.map((y) => [y, y]), lastFy)) +
+    peField('pg_p', 'Month', peSel('pg_p', bkMonths().map((item, index) => [String(index + 1), item]), String(lastP))) +
     '</div><div class="supacts">' +
     peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
     '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';

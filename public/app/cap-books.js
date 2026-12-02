@@ -4791,15 +4791,14 @@ function bkPlProfitRow(reply, cmp, c) {
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
 function bkPlNoCompareNote(reply) {
   if (!BK_PL_FOOT_ON || BK_PL.compare === 'none') return '';
-  var why = reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.'; /* PATTERN-A: the server says the range ends before the books start */
-  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(why)) + '</div>';
+  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.')) + '</div>'; /* PATTERN-A: the server says the range ends before the books start */
 }
 /** the P&L's gross profit line, the server's own (reply.gross_profit: sales less cost of sales, null when the period has no sales account): a cost of sales of 0 says it equals sales (W4-16), never a margin fact */
 function bkPlGrossHTML(reply, c) {
-  var g = reply.gross_profit;
-  if (!g || g.gross_profit_minor == null) return '';
-  var words = g.cost_of_sales_minor === 0 ? 'Gross profit (no cost of sales booked, so it equals sales)' : 'Gross profit (sales less cost of sales)';
-  return '<div style="padding:0 0 10px;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-gross">' + esc(tx(words)) + ' ' + esc(bkMoney(g.gross_profit_minor, c)) + '</div>';
+  var gross = reply.gross_profit;
+  if (!gross || gross.gross_profit_minor == null) return '';
+  var words = gross.cost_of_sales_minor === 0 ? 'Gross profit (no cost of sales booked, so it equals sales)' : 'Gross profit (sales less cost of sales)';
+  return '<div style="padding:0 0 10px;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-gross">' + esc(tx(words)) + ' ' + esc(bkMoney(gross.gross_profit_minor, c)) + '</div>';
 }
 /** the P&L's column heads: this period, last year · change · % when compared, % of income */
 function bkPlHeadHTML(cmp) {
@@ -4915,9 +4914,7 @@ function bkBsBalancedChip(balanced, reply) {
 }
 /** did the server read last year for any line (a year before the books began carries no change) */
 function bkBsHasChange(reply) {
-  return [].concat(reply.assets || [], reply.liabilities || [], reply.equity || []).some(function (x) {
-    return x.change_minor != null;
-  });
+  return [].concat(reply.assets || [], reply.liabilities || [], reply.equity || []).some(function (entry) { return entry.change_minor != null; });
 }
 /** a side's total a month ago and a year ago, from the server's compare block (null when it sent none) */
 function bkBsWas(compare, side) {
@@ -4926,12 +4923,8 @@ function bkBsWas(compare, side) {
 /** the Balance sheet's first line: Net assets, beside a month ago and a year ago when the server read them */
 function bkBsLeadHTML(reply, cmp, c) {
   return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="bs-net"><b>' + esc(tx('Net assets')) + ' ' + esc(bkMoney(reply.net_assets_minor, c)) + '</b>' +
-    bkBsLeadWas(cmp.month, 'a month ago', c, ' class="bk-wide"') + bkBsLeadWas(cmp.year, 'a year ago', c, '') + '</div>';
-}
-/** one "a month ago / a year ago" figure of the Net assets line: the figure, or "before your books" when the server says that day is before the books start (PATTERN-A) */
-function bkBsLeadWas(side, words, c, attr) {
-  if (!side) return '';
-  return ' <span' + attr + ' style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx(words)) + ' ' + esc(side.before_books ? tx('before your books') : bkMoney(side.net_assets_minor, c)) + '</span>';
+    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, c)) + '</span>' : '') +
+    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, c)) + '</span>' : '') + '</div>';
 }
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {

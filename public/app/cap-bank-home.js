@@ -145,8 +145,7 @@ function bankHomeReopen(btn) {
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
 const bkhUnexplainedWords = (un) => (un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
 /** the state of a month with no statement: still to come, in progress (not due yet, never Missing) or missing */
-/** PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start on the statements read) is "before your books": handled outside, never a statement or a sign-off to do */
-const bkhBeforeBooks = (month) => !!(BKST.data && BKST.data.books_start) && String(month) < String(BKST.data.books_start).slice(0, 7);
+const bkhBeforeBooks = (month) => !!(BKST.data && BKST.data.books_start) && String(month) < String(BKST.data.books_start).slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
 function bkhGapState(month) {
   const now = bkhThisMonth();
   return month > now ? 'future' : month === now ? 'current' : 'missing';
@@ -155,8 +154,7 @@ function bkhGapState(month) {
 function bankHomeState(account, month, cell) {
   const gap = !cell || cell.missing;
   if (gap && BANK_HOME.known && bkhSignedIn(account, month)) return 'unfiled'; /* l16 fable2 R2-2: the practice row says "unexplained to 31 Oct" from these sign-offs; the Bank page shows them too */
-  if (gap && bkhBeforeBooks(month)) return 'before';
-  if (gap) return bkhGapState(month); /* the month in progress is not due yet: its own state, never Missing */
+  if (gap) return bkhBeforeBooks(month) ? 'before' : bkhGapState(month); /* the month in progress is not due yet: its own state, never Missing */
   if (!BANK_HOME.known) return 'kept';
   return bkhSignedIn(account, month) ? 'signed' : 'open';
 }
@@ -310,8 +308,7 @@ function bkhSignedLinesHtml(data) {
 /** a month with no statement: the month in progress, a month not yet due, a month signed off with no file kept, or a gap (the person who may add gets the button to add it) */
 function bkhGapCellHtml(state, account, month, key, mayAdd) {
       if (state === 'current') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-current-' + key + '" title="' + bkhE(tx('Not due yet')) + '"><span aria-hidden="true">·</span><span class="sr-only">' + bkhE(tx('Not due yet')) + '</span></td>';
-      if (state === 'before') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-before-' + key + '" title="' + bkhE(tx('Before your books')) + '"><span aria-hidden="true">·</span><span class="sr-only">' + bkhE(tx('Before your books')) + '</span></td>';
-      if (state === 'future') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-future-' + key + '"><span aria-hidden="true">·</span></td>';
+      if (state === 'future' || state === 'before') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-' + state + '-' + key + '"' + (state === 'before' ? ' title="' + bkhE(tx('Before your books')) + '"' : '') + '><span aria-hidden="true">·</span></td>';
       if (state === 'unfiled') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap"><span class="bks-sum" data-testid="bank-stmts-unfiled-' + key + '" title="' + bkhE(tx('Signed off; no statement file is kept for this month')) + '">' + bkhE(tx('Signed off')) + '</span></td>';
       if (state === 'missing')
   return mayAdd
