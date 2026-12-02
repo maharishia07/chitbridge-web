@@ -37,12 +37,14 @@ const CORE = path.join(__dirname, '..', 'public', 'app', 'core.js');
    ⚠️ PARSED, NOT DUPLICATED. A copy here would drift the moment somebody adds a sibling, and this guard would
    then be asserting a rule the client no longer follows — the exact failure it exists to prevent. */
 const core = fs.readFileSync(CORE, 'utf8');
-const sibsM = /var SIBS = \[([^\]]*)\]/.exec(core);
 const collM = /for\s*\(const k of \[([^\]]*)\]\)\s*if\s*\(Array\.isArray/.exec(core);
-if (!sibsM) { console.error('api-envelope: could not find SIBS in core.js'); process.exit(1); }
+/* susp3 (29 Nov 2026): core.js carries EVERY sibling (carrySiblings), so there is no allow-list to parse; an allow-list coming back is a failure */
+if (/var SIBS = \[/.test(core)) { console.error('api-envelope: core.js has an allow-list of siblings again (SIBS); every sibling must ride on the array (carrySiblings), see e2e/unwrap-siblings.test.cjs'); process.exit(1); }
+if (!/function carrySiblings\(/.test(core)) { console.error('api-envelope: could not find carrySiblings in core.js'); process.exit(1); }
 if (!collM) { console.error('api-envelope: could not find the collapse list in core.js'); process.exit(1); }
 const names = (s) => (s.replace(/\/\*[\s\S]*?\*\//g, '').match(/(["'])([^"']+)\1/g) || []).map((x) => x.slice(1, -1));
-const SIBS = new Set(names(sibsM[1]));
+/* the one thing a carried sibling cannot do: take a name an array already owns (at, map, length, ...): that name is the only loss left */
+const ARRAY_OWN = new Set(Object.getOwnPropertyNames(Array.prototype).concat(['length']));
 const COLLAPSE = new Set(names(collM[1]));
 
 /* responses that core.js hands back WHOLE — it checks for these keys and returns untouched */
@@ -75,6 +77,7 @@ for (const p of EP_PATHS) {
 /* QA-20 · nine of the ten identity entries were already in APP_FILES (every EP mount); only `connectors` is
    not called through app.html's EP, and it is kept on purpose: connectors.js collapses responses the Node
    connector reads, so it must still be checked. */
+const RAW_FETCH = new Set(['till']);
 const ALIAS = { connectors: 'connectors' };
 
 /** the balanced `{…}` starting at `from`, or null */
@@ -175,6 +178,7 @@ const skipped = [];
 for (const f of files) {
   /* ⚠️ only files serving a path the app calls through api() — see EP_PATHS above */
   if (!APP_FILES.has(mountOf(f)) && !ALIAS[mountOf(f)]) { skipped.push(f); continue; }
+  if (RAW_FETCH.has(mountOf(f))) { skipped.push(f); continue; } /* the counter reads these raw, never through core.js (susp3 verdict: its `at` is Array.prototype.at, harmless there) */
   const src = fs.readFileSync(path.join(API, f), 'utf8');
   const re = /res\.json\(\s*\{/g;
   let m;
@@ -189,7 +193,7 @@ for (const f of files) {
     /* a response core.js hands back whole is never collapsed */
     if (keys.some((k) => WHOLE.has(k))) continue;
     checked++;
-    const lost = keys.filter((k) => k !== arrKey && !SIBS.has(k) && !COLLAPSE.has(k));
+    const lost = keys.filter((k) => k !== arrKey && ARRAY_OWN.has(k));
     if (lost.length) {
       const line = src.slice(0, m.index).split('\n').length;
       const key = f + '|' + lost.slice().sort().join(',');
@@ -200,7 +204,7 @@ for (const f of files) {
 
 console.log('\n── a route must not answer with a field the client throws away ──\n');
 console.log('  collapse keys : ' + [...COLLAPSE].join(', '));
-console.log('  carried (SIBS): ' + [...SIBS].join(', ') + '\n');
+console.log('  carried        : every sibling (carrySiblings), except a name an array owns\n');
 
 const RK = require('./lib/known-findings.cjs').ratchet('api-envelope', all, { owner: 'api' });
 const findings = RK.fresh.map((i) => i.show);
@@ -217,7 +221,7 @@ for (const x of findings) {
   console.log('      routes/' + x.file + ':' + x.line + '  (collapses on "' + x.arrKey + '")');
   console.log('          lost: ' + x.lost.join(', '));
 }
-console.log('\n    Either add the field to SIBS in public/app/core.js, or stop sending it.');
+console.log('\n    Rename the field: a name an array already owns (at, map, length, ...) cannot ride on the array.');
 console.log('    ⚠️ A dropped field reads as `undefined` at every call site, with no error anywhere —');
 console.log('       which is why this has now happened five times.\n');
 process.exit(1);

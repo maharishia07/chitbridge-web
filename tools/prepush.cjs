@@ -21,7 +21,7 @@ const flag = (name) => { const at = args.indexOf('--' + name); return at < 0 ? n
 const ROOT = path.resolve(flag('root') || process.cwd());
 const webRoot = path.resolve(__dirname, '..');
 const REPO = flag('repo') || (fs.existsSync(path.join(ROOT, 'public', 'app')) ? 'web' : 'api');
-const BASE = flag('base') || 'origin/develop';
+const BASE = flag('base') || require('./base-ref.cjs').defaultBase();
 const prNumber = flag('pr');
 const fixSeams = args.includes('--fix');
 /* CIFIX (29 Nov): a lane's pre-push is PR mode: the generated files and CB_BUILD are warnings here exactly as in a PR's CI (strict only on main and batch/*) */
@@ -53,15 +53,23 @@ step('syntax + LF of the changed files', () => {
   return { ok: !bad.length, note: bad.join('; ') };
 });
 
-step('seams drift (docs/SEAMS.md)', () => {
+step('seams drift (docs/SEAMS.md; develop regenerates it, a PR never commits it)', () => {
   const seams = path.join(webRoot, 'tools', 'seams.cjs');
   let result = node(seams, ['--check', '--repo', REPO]);
   if (result.status !== 0 && fixSeams) {
     node(seams, ['--write', '--repo', REPO]);
     result = node(seams, ['--check', '--repo', REPO]);
-    if (result.status === 0) return { ok: true, note: 'regenerated docs/SEAMS.md: add it to the commit' };
+    if (result.status === 0) return { ok: true, note: 'regenerated docs/SEAMS.md to read it: do NOT commit it (TASK-17: generated-guard refuses a PR that carries it; git checkout -- docs/SEAMS.md)' };
   }
-  return { ok: result.status === 0, note: result.status === 0 ? '' : 'docs/SEAMS.md is stale: run with --fix and commit it. ' + tail(result, 3) };
+  const strict = process.env.CB_GENERATED === 'strict';
+  return { ok: result.status === 0 || !strict, note: result.status === 0 ? '' : (strict ? 'docs/SEAMS.md is stale: run with --fix and commit it. ' : 'warn: docs/SEAMS.md is stale; develop regenerates it, do not commit it. ') + tail(result, 3) };
+});
+
+step('no derived file in the PR (docs/SEAMS.md, the CB_BUILD stamp; tools/generated-guard.cjs)', () => {
+  const guard = path.join(ROOT, 'tools', 'generated-guard.cjs');
+  if (!fs.existsSync(guard)) return { ok: true, note: '' };
+  const result = node(guard, ['--base', BASE]);
+  return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 6) };
 });
 
 step('file-size ratchet', () => {

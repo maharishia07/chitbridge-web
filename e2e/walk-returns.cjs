@@ -37,7 +37,7 @@ const AU_PERIODS = [
 /* ACC-357: each box carries its ledgers' own amounts, largest first (the first ledger holds the box here), the count, and "and n more" past ten; G1 stands in for a shop with twelve sales places */
 const box = (code, label, amount, tax, roles, accounts, note) => {
   const many = String(code) === 'G1' ? 12 : accounts.length;
-  return { code: String(code), label, amount_minor: amount, tax_minor: tax, roles, accounts: accounts.map((x, i) => Object.assign({}, x, { amount_minor: amount == null ? null : i === 0 ? amount : 0, tax_minor: tax == null ? null : i === 0 ? tax : 0 })), accounts_n: many, accounts_more_n: Math.max(0, many - 10), split_ok: true, note: note || null };
+  return { code: String(code), label, amount_minor: amount, tax_minor: tax, roles, accounts: accounts.map((x, i) => Object.assign({}, x, { amount_minor: amount == null ? null : i === 0 ? amount : 0, tax_minor: tax == null ? null : i === 0 ? tax : 0 })), accounts_n: many, accounts_more_n: Math.max(0, many - 10), accounts_more_amount_minor: null, accounts_more_tax_minor: null, split_ok: true, note: note || null };
 };
 const A = { sales: { code: '4000', name: 'Sales' }, ret: { code: '4090', name: 'Sales returns and allowances' }, exp: { code: '4010', name: 'Export sales' }, free: { code: '4020', name: 'GST-free sales' },
   gstc: { code: '2200', name: 'GST collected' }, gstp: { code: '2210', name: 'GST paid' }, pur: { code: '5000', name: 'Purchases' }, rent: { code: '6010', name: 'Rent' }, pc: { code: '1060', name: 'Computers' } };
@@ -101,6 +101,7 @@ const CLOSE_AE = (period) => { const P = AE_PERIODS.find((x) => x.period === per
 async function stub(ctx, kind, S) {
   await ctx.route('**/api/**', (r) => {
     const u = new URL(r.request().url()), p = u.pathname, m = r.request().method(); S.calls.push(m + ' ' + p + u.search);
+    if (p === '/api/books/may') return J(r, 200, books.may({ owner: !S.actor })); /* CBMay: what this seat may do on the screen; {} greys every control */
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: S.name, currency_code: kind === 'AU' ? 'AUD' : kind === 'AE' ? 'AED' : 'INR' } });
     if (p === '/api/books/health') return J(r, 200, books.health({ currency: kind === 'AU' ? 'AUD' : kind === 'AE' ? 'AED' : 'INR', year: kind === 'AU' ? { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 } : kind === 'AE' ? { fiscal_year: '2026', from: '2026-01-01', start_month: 1 } : { fiscal_year: '2026-27', from: '2026-04-01', start_month: 4 },
       country: books.csStatus(kind, kind === 'AU' ? 'Australia' : kind === 'AE' ? 'United Arab Emirates' : 'India') }));   /* CX2: the ledger's year + the CS1 status, as routes/books.js /health sends them (one shape: year { fiscal_year, from, start_month }, INT5b) */
@@ -134,7 +135,7 @@ async function open(w, kind, name, tz, vp, hash, theme, role, deny) {
   if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem('cb_theme', t); } catch (_) {} }, theme);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: w.base }); } catch (_) {}
-  const S = { calls: [], name, deny: !!deny };
+  const S = { calls: [], name, deny: !!deny, actor: role === 'actor' };
   await stub(ctx, kind, S);
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, SESS(name, role));
   const page = await ctx.newPage();

@@ -15,7 +15,7 @@
  *   node tools/readability.cjs --changed [--base origin/develop] [--repo web|api|engines] [--root DIR] [--ratchet] [--md] [--write] [--today YYYY-MM-DD]
  *                                                                 judge only what the change touched (git diff vs merge-base); --md prints the
  *                                                                 §6 checklist with numbers; --write tightens the touched files' ratchet rows;
- *                                                                 --strict = the touch rule FAILS a touched file not at 0 now (MNT-30; warn mode until the date in tools/readability/touch.cjs)
+ *                                                                 --strict = the touch rule in fail mode (the default since the 2 Dec ratchet: a touched file ends better or at 0)
  *   node tools/readability.cjs --headers [--roots web=.,api=..,engines=..]   READ-ONLY census of the PM/HEADER-TEMPLATE.md fields per repo and kind (never fails)
  *   node tools/readability.cjs --write [--repo api|engines --root ../chitbridge-<repo>]   write/tighten the whole ratchet (lower only)
  * MOVES    a function whose body (tokens: whitespace and comments ignored) EXACTLY equals one the same diff deletes is a MOVE: it keeps the old
@@ -35,7 +35,7 @@ const headers = require('./readability/headers.cjs');
 
 const WEB_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_ROOTS = 'web=.,api=../chitbridge-api,engines=../chitbridge-engines';
-const DEFAULT_BASE = 'origin/develop';
+const { defaultBase } = require('./base-ref.cjs');
 const TRACE_TOOL = path.join(__dirname, 'graph', 'trace.cjs');
 const TRACE_TIMEOUT_MS = 120000;
 const EXIT_FAIL = 1,
@@ -94,7 +94,7 @@ function judgeChange(repo, root) {
   const result = guard.judgeChange({
     repo,
     root,
-    baseRef: String(flag('base', DEFAULT_BASE)),
+    baseRef: String(flag('base', defaultBase())),
     trace: trace.trace,
     today: typeof today === 'string' ? today : undefined,
     ratchetRows: flag('ratchet') ? undefined : null,

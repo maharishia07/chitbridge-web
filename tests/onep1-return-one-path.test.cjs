@@ -16,6 +16,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 const cap = read('public/app/cap-period.js'), stock = read('public/app/cap-period-stock.js');
 const grab = (src, name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(src); assert.ok(m, name + ' not found'); return m[0]; };
 const code = ['const peRetKey = () => "cb_ret_shop";', grab(cap, 'peRetRemember'), grab(cap, 'peRetRecall'), grab(cap, 'peReturnLoad'), grab(stock, 'peSetupKeep'), grab(cap, 'peGstView')].join('\n');
+const mayCode = read('public/app/cb-may.js');
 const ANSWERS = {
   AU: { form: 'BAS', short: 'BAS', net_minor: 365850, boxes: [{ code: 'G1', amount_minor: 1000000 }, { code: '1A', tax_minor: 90909 }] },
   AE: { form: 'VAT201', short: 'VAT return', net_minor: -1500, boxes: [{ code: '14', tax_minor: -1500 }] },
@@ -30,6 +31,7 @@ async function open(pack, owner, held, answerOverride) {
     peReturnWord: () => {}, peReturnPaint: (r) => painted.push(r), peNoOwner: () => '[owner-only]', peOwnerOnlyCloses: () => '', peEl: () => null,
     api: async (name, o) => {
       calls.push([name, JSON.stringify((o && o.query) || null)]);
+      if (name === 'booksMay') return { may: { 'POST /gst/close': owner ? { ok: true, why: '', show: true } : { ok: false, why: 'Only the owner can close', show: false } } }; /* the server's per-seat answer (CBMay) */
       if (name === 'booksPeriods') return { periods: [{ period: 1, entries: 3, end_date: '2026-09-30' }] };
       if (name === 'countrySetup') return { country: { code: pack }, currency: 'X', fy_start_month: 1 };
       if (name === 'countrySetupSave') return {};
@@ -39,6 +41,7 @@ async function open(pack, owner, held, answerOverride) {
   };
   ctx.peOwner = () => owner;
   vm.createContext(ctx);
+  vm.runInContext(mayCode + '\n;globalThis.CBMay = CBMay;', ctx); /* peGstView reads the seat's answer through the ONE CBMay (cb-may.js), loaded as the page loads it: not a stub */
   vm.runInContext(code + '\n;globalThis.__go = peGstView;', ctx);
   await ctx.__go(body);
   return { calls, painted, html: body.innerHTML, why: ctx.PE_RET.why };
@@ -94,7 +97,7 @@ const writes = (r) => r.calls.filter((c) => c[0] === 'countrySetupSave' || c[0] 
   await ok('GUARD: the door opens the owner\'s gstclose screen in the seat, and the adviser may open it', () => {
     const view = real['books-grant-view.js'], acting = read('public/app/books-acting.js');
     assert.ok(/auditAddressOf\(.*'gstclose'/.test(view) && /id="bv_return"/.test(view) && /value: '_return'/.test(view));
-    assert.ok(/tab === 'gstclose'\) && !!context && context\.role === 'adviser'/.test(acting));
+    assert.ok(/tab === 'gstclose'\) && role === 'adviser'/.test(acting));
   });
   const mutate = (file, fn) => Object.assign({}, real, { [file]: fn(real[file]) });
   await ok('MUTATION 1: re-adding the bas report entry goes red', () => assert.ok(offenders(mutate('books-grant-reports.js', (s) => s.replace('  ];', "    { k: 'bas', label: 'Tax return' }\n  ];"))).length > 0));

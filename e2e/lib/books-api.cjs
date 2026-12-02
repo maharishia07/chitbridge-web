@@ -24,7 +24,7 @@ const health = (o) => { const h = only({ enabled: true, currency: 'INR', country
   if (!(o && 'total' in o)) h.total = c.total; if (!(o && 'todo' in o)) h.todo = c.todo; return h; };
 /** GET /api/books/party/:id/statement */
 /* M29: every line also names its entry (entry_id · entry_no · event_type), its reversal (reverses_entry_id · reversed_by · reversed_why) and, on a payment line, payment_id · unapplied_minor · advice — null = not a payment / not reversed */
-const statement = (partyId, o) => { const s = Object.assign({ currency: 'INR', party_id: partyId, from: '2026-04-01', to: '2026-10-03', code: '1300', opening_minor: 0, closing_minor: 0, lines: [] }, o || {}); s.lines = s.lines.map((l) => Object.assign({ ref: null, source_chit_id: null, entry_id: null, entry_no: null, event_type: null, reverses_entry_id: null, reversed_by: null, reversed_why: null, payment_id: null, unapplied_minor: null, advice: null }, l, { source: l.source ? Object.assign({ chit_id: null, ref: null, kind: 'bill', counter: null, by: null, count: null, how: null, how_ref: null, split: null, doc_at: null, recorded_at: '2026-10-03T05:00:00.000Z' }, l.source) : null })); return s; };
+const statement = (partyId, o) => { const s = Object.assign({ currency: 'INR', party_id: partyId, from: '2026-04-01', to: '2026-10-03', code: '1300', opening_minor: 0, closing_minor: 0, lines: [] }, o || {}); s.lines = s.lines.map((l) => Object.assign({ made_by: null, recorded_at: String(l.date || DAY).slice(0, 10) + 'T05:00:00.000Z', ref: null, source_chit_id: null, entry_id: null, entry_no: null, event_type: null, reverses_entry_id: null, reversed_by: null, reversed_why: null, payment_id: null, unapplied_minor: null, advice: null }, l, { source: l.source ? Object.assign({ chit_id: null, ref: null, kind: 'bill', counter: null, by: null, count: null, how: null, how_ref: null, split: null, doc_at: null, recorded_at: '2026-10-03T05:00:00.000Z' }, l.source) : null })); return s; };
 /** one row of GET /api/books/dues (balance_minor: + they owe you) */
 /* balance_words: the api adds the standing in words to each row (routes/books.js withBalanceWords → owesWords); a row that names its own keeps it */
 /* the one ageing (W15-94): a stand-in row carries follow_up like the api; unless the case names one, the money not 'not_due' is put in 31–60 days */
@@ -39,7 +39,15 @@ const periodRow = (fy, period, status) => ({ entity_id: 'ent-M', status: status 
 /** GET /api/books/periods */
 /* the api always names the year under review and lists the years (PERIOD, l17): a stand-in that has no case says the shop's current year and no years */
 const periods = (rows, o) => Object.assign({ under_review: { fy: '2026-27', from: '2026-04-01', to: '2027-03-31' }, years: [], periods: rows || [], return_name: 'GSTR-3B', months_to_lock: 0 }, o || {});
-module.exports = { ENGINES, health, csStatus, statement, dues, dueRow, periods, periodRow };
+/** GET /api/books/may?screen= — what a seat may do (CBMay, public/app/cb-may.js): { may: { "VERB /path": { ok, why, show } } }. The owner may everything; any other seat is refused every key in words (the owner-only screens read and write alike)
+ *  (`hidden` keys are not drawn at all). One builder for every harness whose page loads CBMay, so none answers {} (which CBMay reads as "could not check" and greys every control). */
+const MAY_KEYS = ['GET /assets', 'GET /depreciation/schedule', 'GET /recurring', 'POST /accruals', 'POST /accruals/:ref/reverse', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run',
+  'POST /gst/close', 'POST /gst/pay', 'POST /recurring', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'GET /api/books-grants/log', 'PATCH /api/books-grants/:id', 'POST /api/books-grants', 'POST /api/books-grants/:id/revoke'];
+const may = (o) => { const owner = !o || o.owner !== false, hidden = (o && o.hidden) || ['POST /gst/close'], out = {};
+  MAY_KEYS.forEach((k) => { out[k] = owner ? { ok: true, why: '', show: true } : { ok: false, why: 'Only the owner can do this', show: hidden.indexOf(k) < 0 }; });
+  return { may: out }; };
+
+module.exports = { ENGINES, may, health, csStatus, statement, dues, dueRow, periods, periodRow };
 
 /* ── the period-end answers ── */
 const DAY = TD.TODAY;
@@ -49,7 +57,7 @@ const posted = (o) => Object.assign({ ok: true, entry_id: 'e1', entry_no: 'MJ/26
 const source = (o) => (o ? Object.assign({ chit_id: null, ref: null, kind: 'bill', counter: null, by: null, count: null, bills: null, how: null, how_ref: null, split: null, doc_at: null, recorded_at: '2026-10-03T05:00:00.000Z' }, o) : null);
 /** GET /api/books/ledger/:account */
 const ledger = (code, name, lines, o) => Object.assign({ months: ledgerMonths(lines, o && o.opening_minor), currency: 'INR', account: { code, name, nature: 'asset' }, party: null, from: '2026-04-01', to: DAY, opening_minor: 0,
-  lines: (function () { let run = (o && o.opening_minor) || 0; return (lines || []).map((l) => { run += (l.dr_minor || 0) - (l.cr_minor || 0); return Object.assign({ doc_date: l.date, party_id: null, running_minor: run,
+  lines: (function () { let run = (o && o.opening_minor) || 0; return (lines || []).map((l) => { run += (l.dr_minor || 0) - (l.cr_minor || 0); return Object.assign({ doc_date: l.date, party_id: null, running_minor: run, made_by: null, recorded_at: String(l.date || l.doc_date || DAY).slice(0, 10) + 'T05:00:00.000Z',
     /* PERF1: a ledger line reads its own entry — entry_id · entry_no · event_type · the reversal pair (the API's keys, null when none) */
     entry_id: l.entry_id || ('e-' + (l.ref || l.date)), entry_no: l.entry_no || l.ref || null, event_type: l.event_type || null,
     reverses_entry_id: null, reversed_by: null, evidence: { doc: null, files: [], count: 0, flag: null }, other: null, party_name: null }, l, { source: source(l.source) }); }); })(), closing_minor: 0 }, o || {});

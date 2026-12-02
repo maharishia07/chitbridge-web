@@ -16,6 +16,8 @@
     if (line.state === 'none_by_date') return translate('No sign-off on or before this date');
     return null;
   }
+  /** the statement's closing figure in words; BLANK when the api sent none (a statement with no closing figure is null, never 0.00) */
+  function statementFigure(line, options, currency) { return line.statement_minor == null ? '' : options.money(line.statement_minor, currency); }
   /** the day a sign-off covers: its own signed_to, else the period end */
   function signedDayOf(line) { return line.signed_to || line.period_to; }
   /** NOPR9 R5#16: the statement's own period end, said when the sign-off day is another day; '' otherwise */
@@ -42,7 +44,7 @@
   function earlierMovedWords(line, options, currency) {
     var fill = options.txf, day = options.day(signedDayOf(line));
     if (line.why === 'contradicted') return fill('Signed off to {d}', { d: day }) + ' · ' + laterWords(fill, line.later_statement);
-    var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
+    var head = fill('Signed off to {d}', { d: day }) + ' · ' + fill('Statement at {d}', { d: day }) + ' ' + statementFigure(line, options, currency) + ' · ' + fill('books at {d} now {b}', { d: day, b: options.money(line.books_now_minor, currency) });
     return head + (line.moved_minor ? ', ' + fill('{a} booked since the sign-off', { a: options.money(line.moved_minor, currency) }) : ' · ' + fill('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }));
   }
   /** the ONE sentence for an account the books cannot be compared with (another currency); the Bank home status reads it here too */
@@ -68,14 +70,14 @@
     if (line.state === 'not_comparable') return notComparableWords(options.tx);
     if (line.state !== 'earlier') return null;
     if (line.status === 'not_reconciled' || line.moved_minor) return earlierMovedWords(line, options, currency);
-    return options.txf('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + options.txf('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + options.money(line.statement_minor, currency) + ' · ' + options.tx('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
+    return options.txf('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + ' · ' + options.txf('Statement at {d}', { d: options.day(signedDayOf(line)) }) + ' ' + statementFigure(line, options, currency) + ' · ' + options.tx('no difference shown for this date'); /* the line says ITS OWN day twice, so the statement amount is never read against the day the figures below are at */
   }
   /** the words of one account's line (plain text, escaped by the caller) */
   function wordsOf(line, options) {
     var translate = options.tx, fill = options.txf, currency = line.currency;
     var apart = unsignedWords(line, translate) || apartWords(line, options, currency);
     if (apart) return apart;
-    var sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + options.money(line.statement_minor, currency);
+    var sign = fill('Signed off to {d}', { d: options.day(signedDayOf(line)) }) + statementEnd(line, options) + ' · ' + translate('Statement') + ' ' + statementFigure(line, options, currency);
     /* BD-F-03: a sign-off saved before BA-F-07 can say "tied" over figures that do not meet; the api's apart_minor is named in words, never "nothing unexplained" over it */
     /* only the api's own 'reconciled' may read clean: a state this file does not know says so, never "nothing unexplained" */
     if (line.state !== 'unexplained' && line.state !== 'reconciled') return translate('Bank agreement is not known for this account');
@@ -84,6 +86,19 @@
     return sign + ' · ' + rest + (line.evidence_words ? ' · ' + String(line.evidence_words).split(' · ').map(translate).join(' · ') : '')
       + (line.moved_minor && line.why !== 'books_moved' ? ' · ' + fill('books now differ from the figure signed by {a}', { a: options.money(line.moved_minor, currency) }) : '');
   }
+  /**
+   * SUSPENSE: what sat in Suspense (2900) from this bank account, in the api's own words (caveat.words), and "A$75.00 brought forward from October" for the months before the one shown: the api's caveat.brought_forward [{ month, amount_minor, side }], drawn as sent (the page never adds the items; null or absent = nothing drawn).
+   * One drawing for the sign-off, the reconciliation and the trial balance; nothing is worked out here (the api's caveat reader read the ledger). '' when nothing is parked.
+   * o { money(minor, currency), tx, txf, esc, currency, monthName(ym), code }
+   */
+  function caveatHtml(caveat, o) {
+    if (!caveat || !caveat.words) return '';
+    var fill = o.txf || o.tx, esc = o.esc || function (s) { return String(s); };
+    var forward = (Array.isArray(caveat.brought_forward) ? caveat.brought_forward : []).map(function (m) { return fill('{amount} brought forward from {month}', { amount: o.money(m.amount_minor, o.currency), month: (o.monthName || monthNameOf)(m.month) }); });
+    return '<div class="pe-note bk-caveat" data-cbsid="' + esc(o.code) + '" data-testid="' + esc(o.testid || 'bank-signoff-caveat') + '"><b>' + esc(o.tx('Reconciled with exceptions')) + '</b> · ' + esc(caveat.words) + (forward.length ? '<br><span data-testid="bank-caveat-forward">' + esc(forward.join(' · ')) + '</span>' : '') + '</div>';
+  }
+  /** the month's own name in the reader's language, from the one date reader (CBShopTime.month): '2026-10' → October; the bare 'YYYY-MM' when that is not loaded */
+  function monthNameOf(ym) { var shopTime = root.CBShopTime; return shopTime && shopTime.month ? shopTime.month(Number(String(ym).slice(5, 7)) - 1, 'long') : String(ym); }
   function html(bank, options) {
     var lines = (bank || []).filter(Boolean);
     if (!lines.length) return '';
@@ -91,7 +106,7 @@
       var id = esc(options.ids + String(line.account_id)), act = '';
       if (line.state === 'earlier') act = '<button type="button" class="act quiet" id="' + id + '_at" data-cbsid="' + esc(options.codes.at) + '" data-testid="bv-tb-bank-at-' + esc(line.account_id) + '" data-day="' + esc(line.period_to) + '">' + esc(options.txf('See the trial balance at {d}', { d: options.day(line.period_to) })) + '</button>';
       else if (line.state !== 'not_shared') act = '<button type="button" class="act quiet" id="' + id + '_open" data-cbsid="' + esc(options.codes.open) + '" data-testid="bv-tb-bank-open-' + esc(line.account_id) + '" data-account="' + esc(line.account_id) + '">' + esc(options.tx('Open Bank')) + '</button>';
-      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '<b>' + esc(line.name || line.code) + '</b> · ' /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + '</div>';
+      return '<div data-testid="bv-tb-bank-' + esc(line.account_id) + '" data-state="' + esc(line.state) + '">' + '<b>' + esc(line.name || line.code) + '</b> · ' /* NOPR9 R5#16: every line names its bank account, one account or many (before, a single account's caption named none) */ + esc(wordsOf(line, options)) + ' ' + act + caveatHtml(line.suspense_caveat, Object.assign({ esc: typeof esc === 'function' ? esc : undefined, currency: line.currency, code: options.codes.caveat || 'BKS004-P02', testid: 'bv-tb-bank-caveat-' + line.account_id, monthName: monthNameOf }, options)) + '</div>';
     }).join('') + '</div>';
   }
   /** wire the buttons of a painted note: onOpen(line) and onDay(day); the lines are looked up by account id from the same `bank` */
@@ -103,5 +118,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml };
 })(typeof window !== 'undefined' ? window : globalThis);
