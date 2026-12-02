@@ -365,6 +365,8 @@
  "public/engine/orderhub.js":["public/till.html"],
  "public/engine/orders.js":["public/till.html"],
  "public/engine/posting-bad-debt.js":["public/accounts.html","public/bank-demo.html"],
+ "public/engine/posting-rcm-base.js":["public/accounts.html","public/bank-demo.html"],
+ "public/engine/posting-depreciation.js":["public/accounts.html","public/bank-demo.html"],
  "public/engine/posting-voucher.js":["public/accounts.html","public/bank-demo.html"],
  "public/engine/posting.js":["public/accounts.html","public/bank-demo.html"],
  "public/engine/pricing.js":["public/app.html","public/shop.html","public/testing.html","public/till.html"],

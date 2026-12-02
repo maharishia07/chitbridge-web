@@ -13,6 +13,7 @@
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-country-profiles.cjs [--show]
  */
 const W = require('./lib/walk.cjs');
+const SAMPLES = require('../public/data/country-books-samples.json').countries; /* P5 reads what the page reads: the shipped samples decide what each country's Books card must show, never a country id */
 const { measure } = require('./lib/theme-measure.cjs');
 const theme = async (page, key) => { await page.evaluate((k) => { CBAvatar.applyTheme(k); }, key); await page.waitForTimeout(120); };
 const contrast = async (page) => { const pairs = await page.evaluate(measure); return { n: pairs.length, bad: pairs.filter((x) => !x.grad && x.ratio < x.need) }; };
@@ -55,13 +56,19 @@ const walk = async (w) => {
     }
     return { ok: out.every((s) => /refused|on save true/.test(s)), saw: out.join(' · ') };
   });
-  await w.step('P5', 'the Books card: the filled return (boxes, due, pay or refund) where the books build it; the sample statements balance; India names its rail return', async () => {
+  await w.step('P5', 'the Books card: a sample WITH return periods shows its boxes, due and pay or refund; one WITHOUT periods shows the note the sample carries and no box grid; a country with no sample says so (not in the pack), never a made-up return; the sample statements balance', async () => {
     const out = [];
     for (const c of all) {
       await page.click('[data-testid="cp-pick-' + c.id + '"]'); await page.waitForSelector('[data-testid="cp-books"]', { timeout: 8000 }); await page.waitForTimeout(150);
       const card = await page.locator('[data-testid="cp-books"]').innerText(), boxes = await page.locator('[data-testid="cp-boxes"] tbody tr').count();
+      const grids = await page.locator('[data-testid="cp-boxes"]').count();
       const due = /Due\s+\d{4}-\d{2}-\d{2}/.test(card), settled = /(Pay|Refund)\s/.test(card), total = /Total assets = equity \+ liabilities/.test(card);
-      out.push({ id: c.id, ok: total && (c.id === 'IN' ? /read from the invoices/.test(card) : boxes > 0 && due && settled), saw: c.id + ' ' + (c.id === 'IN' ? 'rail' : boxes + ' boxes') });
+      const sample = SAMPLES.filter((x) => x.id === c.id)[0], note = sample && sample.returns && sample.returns.note, periods = sample && sample.returns && sample.returns.periods && sample.returns.periods.length;
+      let ok, saw;
+      if (!sample) { ok = /not in the pack/i.test(card) && grids === 0; saw = c.id + ' no sample: says so, no return grid'; }
+      else if (periods) { ok = total && boxes > 0 && due && settled; saw = c.id + ' ' + boxes + ' boxes'; }
+      else { ok = total && !!note && card.indexOf(note) >= 0 && grids === 0; saw = c.id + ' note shown, no grid'; }
+      out.push({ id: c.id, ok, saw });
     }
     return { ok: out.every((x) => x.ok), saw: out.map((x) => x.saw + (x.ok ? '' : ' ✗')).join(' · ') };
   });
