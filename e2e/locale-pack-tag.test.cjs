@@ -86,8 +86,8 @@ const admin = read('app/cap-admin.js'),
   head = admin.indexOf('function localeSettingsHTML() {');
 assert.ok(head > 0 && admin.indexOf('CBShopTime.loadPacks()', head) > head && admin.indexOf('CBShopTime.loadPacks()', head) < admin.indexOf('_localeSettingsBody()', head), 'cap-admin: the region picker reads the pack list first when REGIONS is empty');
 const lab = read('country-lab.html');
-assert.ok(/engine/tax.js/.test(lab) && lab.indexOf('engine/tax.js') < lab.indexOf('var R = CBLocale.REGIONS'), 'country-lab: loads the packs (CBRegulation) before it reads REGIONS, so the engine learns them itself');
-assert.ok(/loadPacks: function/.test(read('app/shop-time.js')) && /api('countrySetup')/.test(read('app/shop-time.js')), 'the one pack-list read is the existing countries call');
+assert.ok(lab.indexOf('engine/tax.js') >= 0 && lab.indexOf('engine/tax.js') < lab.indexOf('var R = CBLocale.REGIONS'), 'country-lab: loads the packs (CBRegulation) before it reads REGIONS, so the engine learns them itself');
+assert.ok(/loadPacks: function/.test(read('app/shop-time.js')) && read('app/shop-time.js').indexOf("api('countrySetup')") >= 0, 'the one pack-list read is the existing countries call');
 ok('every REGIONS reader is taught from the pack list first (register · cap-country · cap-admin · country-lab)');
 
 console.log(ran + ' checks passed');
