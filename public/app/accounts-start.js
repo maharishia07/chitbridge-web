@@ -48,7 +48,7 @@ function knownLedgerOn() {
 }
 /** W-33 · todoNoneHtml(booksOn) → the To do line when nothing is waiting: "up to date" only when the Ledger is ON; a shop whose books are not switched on has nothing up to date yet, so it says "Not started yet" and offers the switch (the avatar's /me answer false = off, a blank answer is not "off") */
 function todoNoneHtml(booksOn) {
-  if (booksOn === false) return '<div class="todo-ok off" data-testid="todo-not-started">⏳ ' + esc(tx('Not started yet · switch on')) + ' <button type="button" class="act" data-testid="todo-switch-on">' + esc(tx('Switch on')) + '</button></div>';
+  if (booksOn === false) return '<div class="todo-ok off" data-testid="todo-not-started">⏳ ' + esc(tx('Not started yet · switch on')) + ' <button data-cbsid="BKS001-B07" type="button" class="act" data-testid="todo-switch-on">' + esc(tx('Switch on')) + '</button></div>';
   return '<div class="todo-ok" data-testid="todo-none">✓ ' + esc(tx('Books up to date')) + '</div>';
 }
 /** UX-221 (C3): a seat that /me says may not read the shop's money (Counter staff) is shown ONE sentence and the way back, never the owner's menu of pages that only refuse. The api still refuses every route by its own gate. true = said */

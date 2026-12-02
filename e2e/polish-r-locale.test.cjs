@@ -14,6 +14,8 @@ vm.runInContext(fs.readFileSync(path.join(pub, 'engine', 'locale.js'), 'utf8'), 
 win.CB_SHOP_TZ = 'Australia/Sydney';
 vm.runInContext(fs.readFileSync(path.join(pub, 'app', 'shop-time.js'), 'utf8'), ctx); /* the one formatter (date-zone 1121): helpers route through it */
 vm.runInContext(fs.readFileSync(path.join(pub, 'app', 'helpers.js'), 'utf8') + '\nthis.shopDay = shopDay; this.shopStamp = shopStamp;', ctx);
+/* the regions are read from the packs (engines v1.114.0), and this sandbox loads none: teach it the AU pack's own locale the way the page does from the server's pack list */
+ctx.CBLocale.learnRegion('AU', { format: 'en-AU', langs: ['en'], cur: ['AUD'] });
 ctx.CBLocale.setRegion('AU');
 let bad = 0, n = 0;
 const t = (name, got, want) => { n++; const ok = got === want; if (!ok) bad++; console.log((ok ? '  ok    ' : '  FAIL  ') + name + (ok ? '' : '  got ' + JSON.stringify(got) + ' want ' + JSON.stringify(want))); };
