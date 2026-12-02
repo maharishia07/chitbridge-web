@@ -279,12 +279,14 @@ function navItems(items, active) {
 $('nav').addEventListener('click', (e) => {
   const node = e.target.closest('.nav-grp');
   if (node) {
-    const f = navFolded(),
+    const folded = navFolded(),
       on = document.querySelector('#nav .nav-btn.active');
-    f[node.dataset.grp] = node.getAttribute('aria-expanded') === 'true'; /* open now → shut it; shut now → open it (a default-shut group has no stored choice yet) */
+    folded[node.dataset.grp] = node.getAttribute('aria-expanded') === 'true'; /* open now → shut it; shut now → open it (a default-shut group has no stored choice yet) */
     try {
-      localStorage.setItem('cb_acc_navfold', JSON.stringify(f));
-    } catch (_) {}
+      localStorage.setItem('cb_acc_navfold', JSON.stringify(folded));
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('accounts: the folded-menu choice was not kept', failure);
+    }
     navPaint(on ? on.dataset.view : '');
     return;
   }
@@ -553,6 +555,12 @@ const TODO_SCREEN = {
   assets: 'assets',
   bank: 'bank'
 };
+/* the API's screens that live in another small app: the counter is the till page, the catalogue answers its own kinds (supply kind: the 0% slabs and products that wait for their kind, one tap each) */
+const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
+/** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
+function todoTab(screen) {
+  return TODO_SCREEN[screen] || (NAV.some((entry) => entry[0] === screen) ? screen : null);
+}
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
@@ -560,11 +568,11 @@ function todoGo(i) {
   const todoItem = ACC.todo && ACC.todo[i];
   if (!todoItem) return;
   const screen = (todoItem.action || {}).screen;
-  if (screen === 'catalogue') {
-    navTo('catalogue'); /* supply kind: the 0% slabs and products that wait for their kind are answered in the catalogue, one tap each */
+  if (TODO_HOME[screen]) {
+    navTo(TODO_HOME[screen]);
     return;
   }
-  const targetTab = TODO_SCREEN[screen];
+  const targetTab = todoTab(screen);
   if (targetTab) show(targetTab);
   else toast(tx('This starts after an update'));
 }
