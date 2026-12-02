@@ -17,7 +17,8 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 
 /* W-16 the walk case: books switched on 2 Dec, December statement from 3 Dec opens at 20,000.00 over books 0.00 */
 const walk = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-03', booksStart: '2026-12-02', today: '2026-12-02' };
-assert.deepStrictEqual(O.offerOf(walk), { minor: 2000000, date: '2026-12-02' });
+assert.deepStrictEqual(O.offerOf(walk), { minor: 2000000, date: '2026-12-02' }); /* from 3 Dec: the day before it */
+assert.strictEqual(O.offerOf(Object.assign({}, walk, { statementFrom: '2026-12-10', today: '2026-12-12' })).date, '2026-12-09');
 ok("W-16: the walk case is offered, the figure and the books' start day");
 assert.strictEqual(O.offerOf(Object.assign({}, walk, { statementFrom: '2026-12-02' })).date, '2026-12-02');
 ok('W-16: a statement starting ON the first day is offered too');
