@@ -47,7 +47,7 @@
       region = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?-([A-Z]{2})(?:-|$)/.exec(parts[0]);
     return 'en' + (region ? '-' + region[1] : '') + (parts[1] ? '-u-' + parts[1] : '');
   }
-  /** W-36 · the packs' own locale tags ({ NZ: 'en-NZ' }), fed from the server's pack list (usePacks): a country the adopted engine has no region row for still writes its dates in its pack's order, never the browser's (en-US) */
+  /** W-36 · the packs' own locale tags ({ <country code>: <its locale tag> }), fed from the server's pack list (usePacks): a country the adopted engine has no region row for still writes its dates in its pack's order, never the browser's (en-US) */
   var PACK_TAGS = {},
     packsLoading = null;
   function packTagOf(country) {
