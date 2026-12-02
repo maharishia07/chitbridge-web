@@ -658,7 +658,7 @@ function bankPaint() {
   /* the engine's note that a bank's format is not confirmed is for its builders: the shop is told what to do about it */
   const warnings = (parsed.warnings || []).map((item) =>
     /verify against a real file/i.test(item) ? tx('Check the lines against your statement — this bank format is not confirmed yet.') : item
-  );
+  ).concat(typeof bankLaterNote === 'function' ? bankLaterNote(parsed) : []); /* W-17: a line dated after today is said */
   const warn = warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
   const lines = BKB.tab !== 'brs';
   res.innerHTML =
@@ -709,7 +709,7 @@ function bankOpeningFacts() {
   const stated = BKB.parsed && BKB.parsed.opening_minor,
     books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
   if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
-  return { statement: bkbFig(stated), books: bkbFig(books) };
+  return Object.assign({ statement: bkbFig(stated), books: bkbFig(books) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -723,7 +723,7 @@ function bankOpeningHtml() {
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
     bkbE(txf('This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) +
-    '</span><span class="bk-wrong-acts">' + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
+    '</span><span class="bk-wrong-acts">' + (facts.offer ? '<button data-cbsid="BKS014-B67" type="button" class="act" data-testid="bank-opening-use" onclick="bankOpeningUse()">' + bkbE(txf('Use {figure} as your opening bank balance (books start {start})', facts.offer)) + '</button>' : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
     '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="BKB.openingOk=true;bankPaint()">' +
     bkbE(tx('It is right, go on')) +
     '</button></span></div>'

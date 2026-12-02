@@ -74,7 +74,7 @@ async function obView(body) {
     });
     OPENING.years = loaded[2];
     OPENING.ref = null;
-    if (OPENING.saved && OPENING.saved.lines && OPENING.saved.lines.length) obShowSaved();
+    if (OPENING.saved && OPENING.saved.lines && OPENING.saved.lines.length) (OPENING.seed = null), obShowSaved(); /* a saved opening is never overwritten by a seed */
     else obNew();
   } catch (e) {
     body.innerHTML = '<div data-testid="ob-err" style="color:var(--warn-2)">' + esc(obErr(e, tx('Could not be read'))) + '</div>';
@@ -90,7 +90,20 @@ function obNew() {
     return obRowOf(item.code, true);
   });
   OPENING.pv = null;
+  obSeedApply();
   obRender();
+  if (OPENING.rows.some(function (row) { return row.dr || row.cr; })) obPreviewNow(); /* a seeded figure is checked at once: the Difference is the server's */
+}
+/** W-16: the Bank page's "Use 20,000.00 as your opening bank balance" fills the bank ledger's Dr and the books' start date, once; the owner still balances and saves (nothing is posted from the seed) */
+function obSeedApply() {
+  var seed = OPENING.seed;
+  OPENING.seed = null;
+  if (!seed || !seed.code) return;
+  var row = OPENING.rows.filter(function (item) { return item.code === String(seed.code); })[0];
+  if (!row) OPENING.rows.push((row = obRowOf(seed.code, false)));
+  row.dr = seed.dr_minor;
+  row.cr = null;
+  if (seed.date) OPENING.date = seed.date;
 }
 function obRowOf(code, pinned) {
   var account =
