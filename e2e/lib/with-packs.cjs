@@ -2,7 +2,7 @@
  * e2e/lib/with-packs.cjs — A TEST SANDBOX THAT LOADS THE ENGINES BUT NO PAGE KNOWS NO COUNTRY: it hands CBLocale the pack list a real page fetches.
  * OWNS      PACKS (the server's countries[] answer: code · locale tag · languages · currency) and withPacks(ctx): teaches the sandbox's CBLocale through CBShopTime.usePacks,
  *           the page's own path (engines v1.114.0: CBLocale.REGIONS is read from packs, never typed). One helper, so a test never keeps its own country table.
- * CALLED BY e2e/polish-r-locale.test.cjs · e2e/locale-map.cjs (a test that sets a region or formats a day in a country's order loads this first)
+ * CALLED BY e2e/polish-r-locale.test.cjs · e2e/locale-map.cjs · e2e/gov-zone-first.test.cjs (a test that sets a region or formats a day in a country's order loads this first)
  * FLOW      sandbox with engine/locale.js + app/shop-time.js loaded --> withPacks(ctx) --> CBShopTime.usePacks(PACKS) --> CBLocale.learnRegion per pack
  */
 'use strict';
