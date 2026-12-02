@@ -22,7 +22,7 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  const threw=[];p.on('pageerror',e=>threw.push(e.message));
  /* stub only the two calls registration makes */
  await p.route('**/api/entities/register', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({email:'shop@example.in'})}));
- await p.route('**/api/constitutions', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({constitutions:[{key:'base',name:'Base',is_default:true}]})}));
+ await p.route('**/api/entities/constitutions*', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({countries:[{code:'IN',name:'India',currency:'INR'}],installation:{country:null},constitutions:[{key:'base',name:'Base',is_default:true}]})}));
  /* CS1: after verify the app goes to Country setup, which reads the step's own answer (stubbed: an Indian shop, the step still to do) */
  await p.route('**/api/governance/country-setup', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({migrated:true,done:false,required:true,country:{code:'IN',name:'India'},currency:'INR',fy_start_month:4,tax:{registered:false,number:null,scheme:null},source:{},pack:{id:'IN',version:'1.0.0',books:true,code:null,why:null}})}));
  await p.route('**/api/entities/verify', async r=>{ sent=JSON.parse(r.request().postData()||'{}');
@@ -30,6 +30,7 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
 
  await p.goto(base+'/app.html#/register');
  await p.waitForSelector('[data-testid="reg-name"]',{timeout:15000});
+ await p.waitForSelector('[data-testid="reg-country"]',{timeout:15000}); await p.selectOption('[data-testid="reg-country"]','IN'); /* REQ-COUNTRY-FIRST */
  await p.fill('[data-testid="reg-shop-name"]','Mayur Bhavan');
  await p.fill('[data-testid="reg-name"]','mayurbhavan');
  await p.fill('[data-testid="reg-email"]','shop@example.in');
