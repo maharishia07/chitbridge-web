@@ -152,7 +152,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (154)
+## Shared (155)
 
 | file | loading | what it is |
 |---|---|---|
@@ -269,6 +269,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-bell.js` | — | public/app/rail-bell.js — CBBell: the bell, mountable in any header |
 | `rail-thread-words.js` | eager |  |
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
+| `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, Athi 30 Nov 2026) |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
 | `role-names.js` | eager |  |
 | `sample-set.js` | — | public/app/sample-set.js — CBSample: the one place the web keeps SAMPLE data per country (CBSample.forCountry(cc)) |
@@ -329,7 +330,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | page | app/ scripts | what it is |
 |---|---|---|
 | `accounts.html` | 125 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 65 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `app.html` | 66 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 30 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 3 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
@@ -358,7 +359,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `product-lab.html` | 15 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 2 | the Screen Library: every entry of every screen registry drawn on one page |
-| `settings.html` | 39 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
+| `settings.html` | 40 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
 | `shell-lab.html` | 13 | the Shell Lab: the shell (app/shell.js · CBShell) on a page, the pass mark e2e/shell.cjs measures; ?harness=1 is the bare gallery. |
 | `shop.html` | 7 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
@@ -375,4 +376,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*286 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*287 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

@@ -26,7 +26,7 @@ const bkshLockGroups = () => CBBankLock.groupsOf(BKSH.ctl && BKSH.ctl.view().ite
 function bkshLockNotice() {
   const signedIn = bkshSignedIn(),
     owner = signedIn.role === 'owner',
-    mayPost = owner || signedIn.role === 'bookkeeper' || (signedIn.role === 'adviser' && !!signedIn.posts);
+    mayPost = typeof CBBankPost !== 'undefined' ? !CBBankPost.ownerRefusal(signedIn) : owner; /* P-E: who may post is decided ONCE, by the adapter's ownerRefusal (owner, the Bookkeeper, an adviser whose grant posts), never re-worked here */
   return bkshLockGroups()
     .map((group, at) => {
       const reopen = owner && group.may ? '<button data-cbsid="BKS014-B60" type="button" class="act" data-testid="bank-lock-reopen-' + at + '" data-gk="' + bkbE(group.key) + '" onclick="bkshReopen(this.dataset.gk)">' + bkbE(txf('Reopen {month}', { month: group.name })) + '</button>' : '',

@@ -29,7 +29,7 @@
   }
   /** BB-P1-2: an adviser whose grant PROPOSES (owner_approves) sends entries to the owner to approve; a receipt or payment with a named party, and a loan instalment, have no held form yet (the server refuses them), so they are said up front */
   function proposeRefusal(who, type) {
-    var proposing = !!who && who.role === 'adviser' && !who.posts && !!who.proposes;
+    var proposing = !!who && !who.posts && !!who.proposes; /* only an adviser grant carries proposes (cap-bank-sheet.js seat object): no second role compare here */
     var noHeldForm = !!PAYMENT_DIRECTION[type] || type === 'loan_repaid';
     return proposing && noHeldForm ? catalogueText('The owner records payments and loan instalments. Send the other lines to the owner to approve.') : null;
   }

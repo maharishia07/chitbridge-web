@@ -1,0 +1,95 @@
+{
+ "about": "Occurrences of P-E (a seat decided by a direct role comparison outside the shared sources). tests/seat-one-decider.test.cjs fails on an occurrence NOT listed here and on a listed one that is gone. Verdict: SAME FAULT (to fix: where = circle cell or OUTSIDE) | FINE (why) | COVERED BY PR #n. Full reading: PM/sim-year/PATTERNS-2026-11-29.md",
+ "entries": [
+  {
+   "fp": "PE public/app/books-grant-view.js :: return grantKit.viewState.o.member.role === 'adviser';",
+   "verdict": "FINE",
+   "where": "AU adviser Bank tab",
+   "why": "reads the grant's own member row, the very row that creates the acting context (enter() at the end of this file); it feeds eight uses of one local isAdviser()"
+  },
+  {
+   "fp": "PE public/app/books-grant-view.js :: root.CBBooksActing.enter({ id: options.member.id, name: options.member.name }, options.member.role === 'advise",
+   "verdict": "FINE",
+   "where": "AU adviser Bank tab",
+   "why": "reads the grant's own member row, the very row that creates the acting context (enter() at the end of this file); it feeds eight uses of one local isAdviser()"
+  },
+  {
+   "fp": "PE public/app/cap-admin.js :: if (SESSION.role === 'actor') return loadActorProfile(node); // actors get their own profile, not the entity's",
+   "verdict": "SAME FAULT",
+   "where": "OUTSIDE (Settings: the Ledger switch card, the actor profile)",
+   "why": "a seat test of its own on the Settings page; keeper: the api /me seat (edition.seatNow); backlog to cb-settings"
+  },
+  {
+   "fp": "PE public/app/cap-admin.js :: (SESSION.role === 'entity' /* the shop's own session is its owner (routes/books.js isOwner: no api key, no par",
+   "verdict": "SAME FAULT",
+   "where": "OUTSIDE (Settings: the Ledger switch card, the actor profile)",
+   "why": "a seat test of its own on the Settings page; keeper: the api /me seat (edition.seatNow); backlog to cb-settings"
+  },
+  {
+   "fp": "PE public/app/cap-bank-post.js :: if (who && who.role === 'adviser') return adviserRefusal(who); /* an adviser acting for a client: the grant's ",
+   "verdict": "FINE",
+   "where": "AU-C bank post",
+   "why": "the post adapter's ownerRefusal IS the one decider of who may post a bank line (owner, the Bookkeeper, an adviser whose grant posts); every other reader asks it"
+  },
+  {
+   "fp": "PE public/app/cap-bank-post.js :: return who && who.role && who.role !== 'owner' && who.role !== 'bookkeeper' ? catalogueText('Adding entries is",
+   "verdict": "FINE",
+   "where": "AU-C bank post",
+   "why": "the post adapter's ownerRefusal IS the one decider of who may post a bank line (owner, the Bookkeeper, an adviser whose grant posts); every other reader asks it"
+  },
+  {
+   "fp": "PE public/app/cap-bank-post.js :: return who && who.role === 'adviser' ? (typeof root.txf === 'function' ? root.txf('Ask the owner to add {name}",
+   "verdict": "FINE",
+   "where": "AU-C bank post",
+   "why": "the post adapter's ownerRefusal IS the one decider of who may post a bank line (owner, the Bookkeeper, an adviser whose grant posts); every other reader asks it"
+  },
+  {
+   "fp": "PE public/app/cap-bank-sheet-lock.js :: owner = signedIn.role === 'owner',",
+   "verdict": "FINE",
+   "where": "AU-C bank lock band",
+   "why": "reads the adapter's answer (bkshSignedIn): Reopen is the owner act; who may post is now CBBankPost.ownerRefusal (this PR)"
+  },
+  {
+   "fp": "PE public/app/cap-books.js :: var shop = SESSION.entity || (SESSION.role === 'entity' ? SESSION.name : '');",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "the shop's own NAME, not a seat decision"
+  },
+  {
+   "fp": "PE public/app/cap-books.js :: var canAdd = typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === '",
+   "verdict": "FINE",
+   "where": "-",
+   "why": "a shop CUSTOMER session never reaches the books; the server refuses anyway"
+  },
+  {
+   "fp": "PE public/app/cap-books.js :: return !!seat && seat.role === 'auditor';",
+   "verdict": "FINE",
+   "where": "SOURCE",
+   "why": "bkReadOnlySeat: the books' one read-only test (cap-attention now asks it)"
+  },
+  {
+   "fp": "PE public/app/cap-crm.js :: return typeof bkIsOwner === 'function' ? bkIsOwner() : SESSION.role === 'entity'; /* P-E: the books' one owner",
+   "verdict": "FINE",
+   "where": "CRM / Finance",
+   "why": "the FALLBACK branch only: the first branch asks the books' one owner test (bkIsOwner, this PR)"
+  },
+  {
+   "fp": "PE public/app/cap-finance.js :: var owner = typeof bkIsOwner === 'function' ? bkIsOwner() : typeof SESSION !== 'undefined' && !!SESSION && SES",
+   "verdict": "FINE",
+   "where": "CRM / Finance",
+   "why": "the FALLBACK branch only: the first branch asks the books' one owner test (bkIsOwner, this PR)"
+  },
+  {
+   "fp": "PE public/app/helpers.js :: return !!login && login.role !== 'entity' && String(claims.access_level || claims.level || '') === 'viewer';",
+   "verdict": "SAME FAULT",
+   "where": "OUTSIDE (the viewer login: access_level)",
+   "why": "a read-only decision from the claims on its own; keeper: the api seat abilities (lib/seat-abilities via /me, edition.seatNow); backlog to cb-security"
+  },
+  {
+   "fp": "PE public/app/network-app.js :: var firm = !!(N.opened && N.opened.role && N.opened.role !== 'owner'), doc = root.document;",
+   "verdict": "SAME FAULT",
+   "where": "OUTSIDE (Network: the opened store)",
+   "why": "its own owner test on the network page; keeper: the grant row; backlog to cb-network"
+  }
+ ]
+}

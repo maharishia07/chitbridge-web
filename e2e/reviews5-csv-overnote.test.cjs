@@ -19,7 +19,7 @@ const cx = vm.createContext({
   dayBookKind: () => 'Sale', bkDvTenders: () => ['Cash'], bkDvTotal: () => 123456, bkDvGist: () => [],
   bkDvParty: (e) => e.party
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkCsvCell', 'bkDvCsv', 'bkLgCsv', 'bkOverNote']) + '\nthis.f = { bkCsvCell, bkDvCsv, bkLgCsv, bkOverNote };', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkCsvCell', 'bkDvCsv', 'bkDvCsvRow', 'bkLgCsv', 'bkOverNote']) + '\nthis.f = { bkCsvCell, bkDvCsv, bkLgCsv, bkOverNote };', cx);
 const f = cx.f;
 const entry = (party, ref) => ({ posting_date: '2026-11-20', entry_no: 7, party, source: { ref }, lines: [{ cr_minor: 123456 }], made_by: 'x' });
 

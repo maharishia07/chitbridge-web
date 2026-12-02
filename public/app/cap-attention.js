@@ -131,7 +131,7 @@
   function mount(host, period, onCounts) {
     if (!host) return;
     attentionCss();
-    if (typeof root.CBBooksActing !== 'undefined' && root.CBBooksActing.current() && root.CBBooksActing.current().role === 'auditor') { host.innerHTML = ''; return; } /* l16 fable2 R2-3: the evidence counts are the owner's to-do read: the accountant reads them (api ADVISER_EXTRA_READS), the auditor's door is closed, so his page does not ask and shows no failure line */
+    if (typeof root.bkReadOnlySeat === 'function' ? root.bkReadOnlySeat() : false) { host.innerHTML = ''; return; } /* l16 fable2 R2-3: the evidence counts are the owner's to-do read: the accountant reads them (api ADVISER_EXTRA_READS), the auditor's door is closed, so his page does not ask and shows no failure line */
     host.setAttribute('data-from', period.from);
     host.setAttribute('data-to', period.to);
     var slot = key(host.id);

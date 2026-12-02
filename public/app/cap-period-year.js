@@ -69,8 +69,9 @@ function peYearChecksHtml(year, months, refs) {
 /** under the checks: the lodged tick (owner, when the server allows closing once lodged), Close the year (owner), or why a non-owner cannot */
 function peYearActionsHtml(yearState) {
   let html = '';
-  if (!yearState.closed && peOwner() && yearState.can_close_if_lodged) html += peYearLodgedTick();
-  if (!yearState.closed && peOwner())
+  const isOwner = peOwner(); /* asked once: the one owner test (bkIsOwner) */
+  if (!yearState.closed && isOwner && yearState.can_close_if_lodged) html += peYearLodgedTick();
+  if (!yearState.closed && isOwner)
     html +=
       '<div class="supacts">' +
       '<button data-cbsid="BKS016-B09" type="button" class="supact-pri" data-testid="py-close"' +
@@ -79,7 +80,7 @@ function peYearActionsHtml(yearState) {
       esc(tx(yearState.reclosing ? 'Close the year again' : 'Close the year')) + /* ACC-380: reopened, the server says reclosing */
       '</button></div>';
   html += peYearReopenHtml(yearState);
-  if (!yearState.closed && !peOwner()) html += peNote('pe-readonly', 'Only the owner can close the year');
+  if (!yearState.closed && !isOwner) html += peNote('pe-readonly', 'Only the owner can close the year');
   return html;
 }
 /** YE-F-06: what the closed year shows as evidence — when and by whom, the returns declared lodged outside ChitBridge, the profit carried (the server's closed_with; a line it did not send is not drawn) */
