@@ -37,12 +37,13 @@ let source = read('app/register-form.js');
 if (mutate === 'autofill') source = source.replace("kind: 'email', id: 'r_email'", "kind: 'text', id: 'r_email'");
 if (mutate === 'revert') source = source.replace("ui.field({ mount: 'SCR053-U04'", "String({ mount: 'SCR053-U04'");
 vm.runInContext(source, sandbox);
+vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 
 const tagOf = (html, id) => (html.match(new RegExp('<input[^>]* id="' + id + '"[^>]*>')) || [''])[0];
 const asEvent = (id, kind, extra) => ({ target: Object.assign({ id, getAttribute: (name) => ({ 'data-cbname': 'field', 'data-cbkind': kind }[name]), value: '' }, extra) });
 
 console.log('the form step: User ID and e-mail');
-sandbox.REG = { step: 'form', name: 'acme"s', email: 'a@b.example', busy: false, err: '' };
+sandbox.REG = { step: 'form', name: 'acme"s', email: 'a@b.example', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' };
 sandbox.CBRegistration.mount(host, () => {});
 let html = host.innerHTML;
 const name = tagOf(html, 'r_name'), email = tagOf(html, 'r_email');
