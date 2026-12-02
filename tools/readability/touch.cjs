@@ -7,17 +7,17 @@
  * CARD      qa/readability-guard
  *
  * THE RATCHET (Athi, 2 Dec 2026, replaces the 0-only switch): a touched EXISTING file passes at 0 or strictly lower than its base (better); same or worse fails;
- * a NEW file must be at 0. Mode is fail unless a caller asks for warn. FAIL_FROM stays only because api tools/touched-routes.cjs reads the date from here
- * for its own (route) rule; the file rule no longer looks at it.
+ * a NEW file must be at 0. The date FAIL_FROM (already past) decides only whether a miss is red; an old --today in a fixture reads warn. api tools/touched-routes.cjs reads the date from here too.
  */
 'use strict';
 
 /** from this day a touched file that is not at 0 fails the guard (no flag needed) */
 const FAIL_FROM = '2026-12-01';
 
-/** fail unless the caller explicitly asks for warn (the date no longer decides; today is kept for the callers' signature) */
+/** warn or fail: an explicit option wins, else the date decides (the ratchet below is what is judged either way; the date only says whether a miss is red) */
 function modeFor(today, option) {
-  return option === 'warn' ? 'warn' : 'fail';
+  if (option === 'warn' || option === 'fail') return option;
+  return today >= FAIL_FROM ? 'fail' : 'warn';
 }
 
 /** zero (the rule is met) · better (lower than the base, not 0) · same · worse (the ratchet rule already fails it); a new file has no base: it must be 0 */
@@ -34,7 +34,7 @@ function ruleTouch(file, before, after, mode) {
   if (verdict === 'zero' || verdict === 'better' || verdict === 'worse') return null;
   const history = before ? 'was ' + before.score + ', now ' + after.score : 'new file, now ' + after.score;
   const shortfall = before ? 'not better' : 'a new file must be at 0';
-  return { level: mode === 'warn' ? 'warn' : 'fail', rule: 'touch', text: `${file}: touch rule — ${shortfall} (${history}); a touched file ends better or at 0 readability failures`, verdict };
+  return { level: mode === 'fail' ? 'fail' : 'warn', rule: 'touch', text: `${file}: touch rule — ${shortfall} (${history}); a touched file ends better or at 0 readability failures${mode === 'warn' ? ' (warn mode until ' + FAIL_FROM + ')' : ''}`, verdict };
 }
 
 /** the verdict count over the judged files: [{ touchVerdict }] */

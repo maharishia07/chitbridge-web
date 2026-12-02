@@ -157,13 +157,16 @@ ok(ratchet1['public/app/worse.js'].score === 0 && /refused public\/app\/worse\.j
 console.log('\n3b · the touch rule is a RATCHET (Athi, 2 Dec 2026): a touched file passes at 0 or when better; same fails; a new file must be at 0');
 const touchOf = (file, level) => result.findings.filter((finding) => finding.rule === 'touch' && finding.text.includes(file) && finding.level === level);
 const touchRule = require(path.join(ROOT, 'tools/readability/touch.cjs'));
-ok(touchOf('partial.js', 'fail').length === 0 && touchOf('partial.js', 'warn').length === 0, 'a touched file that got better but is not at 0 PASSES (partial.js)');
-ok(touchOf('stuck.js', 'fail').length === 1 && /not better/.test(touchOf('stuck.js', 'fail')[0].text), 'a touched file that is not better FAILS (stuck.js)');
+ok(touchOf('partial.js', 'warn').length === 0 && touchOf('partial.js', 'fail').length === 0, 'a touched file that got better but is not at 0 PASSES, no finding at all (partial.js)');
+ok(touchOf('stuck.js', 'warn').length === 1 && /not better/.test(touchOf('stuck.js', 'warn')[0].text), 'a touched file that is not better is a touch finding (stuck.js; warn at this fixture date)');
+run([TOOL, '--changed', '--repo', 'web', '--root', tmp, '--base', baseSha, '--ratchet', '--strict', '--today', '2026-10-16', '--json', out]);
+const strictResult = JSON.parse(fs.readFileSync(out, 'utf8'));
+ok(strictResult.findings.some((finding) => finding.rule === 'touch' && finding.level === 'fail' && finding.text.includes('stuck.js')) && !strictResult.findings.some((finding) => finding.rule === 'touch' && finding.text.includes('partial.js')), 'strict: same FAILS (stuck.js), better still passes (partial.js)');
 ok(touchOf('better.js', 'fail').length === 0 && touchOf('rename.js', 'fail').length === 0, 'a touched file at 0 raises no touch finding');
 ok(/Touch rule \(ratchet\): touched files better or at 0 \d+\/\d+/.test(result.markdown), 'the --md checklist carries the ratchet line');
 ok(touchRule.verdictOf({ score: 3 }, { score: 0 }) === 'zero' && touchRule.verdictOf({ score: 3 }, { score: 2 }) === 'better' && touchRule.verdictOf({ score: 3 }, { score: 3 }) === 'same' && touchRule.verdictOf({ score: 2 }, { score: 3 }) === 'worse' && touchRule.verdictOf(null, { score: 1 }) === 'same', 'verdictOf: zero, better, same, worse, a new file not at 0');
 ok(touchRule.ruleTouch('a.js', { score: 3 }, { score: 2 }, 'fail') === null && touchRule.ruleTouch('a.js', { score: 3 }, { score: 3 }, 'fail').level === 'fail' && touchRule.ruleTouch('a.js', null, { score: 1 }, 'fail').level === 'fail', 'ruleTouch: better passes, same fails, a new file not at 0 fails (undo the ratchet and this goes red)');
-ok(touchRule.modeFor('2026-10-16') === 'fail' && touchRule.modeFor('2030-01-01') === 'fail' && touchRule.modeFor('2026-10-16', 'warn') === 'warn', 'modeFor: fail whatever the date, only an explicit warn softens it');
+ok(touchRule.modeFor('2026-11-06') === 'warn' && touchRule.modeFor(touchRule.FAIL_FROM) === 'fail' && touchRule.modeFor('2026-11-06', 'fail') === 'fail', 'modeFor: warn before the date, fail from it, an explicit option wins');
 
 console.log('\n4 · a docs-only change judges nothing and passes');
 git(tmp, ['add', '-A']); git(tmp, ['commit', '-q', '-m', 'head']);
