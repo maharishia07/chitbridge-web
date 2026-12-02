@@ -2179,11 +2179,9 @@ function bkDvText(e, c) {
 function bkDvGroupSales(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var sum = 0;
-  Object.keys(byDay).forEach(function (day) {
-    if (bkDvGroupOf(day, mode).key === key) sum += Number(byDay[day] || 0);
-  });
-  return sum;
+  return Object.keys(byDay).reduce(function (sum, day) {
+    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
+  }, 0);
 }
 /** the group head's words: how many entries, Dr, Cr, Sales (the server's, per day — bkDvGroupSales) and each tender — the other figures a sum of the server's own lines (plain text: the unit escapes it) */
 function bkDvGroupSummary(entries, c, sales) {
@@ -2198,13 +2196,10 @@ function bkDvGroupSummary(entries, c, sales) {
   var list = bkDaySales(entries, null).tenders;
   var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
-  return parts.concat(bkDvTenderWords(list, c)).join(' · ');
-}
-/** the group head's tender words, one per way the day was paid: "Cash 120.00" (the server's own tenders, shown in the order they came) */
-function bkDvTenderWords(tenders, currency) {
-  return tenders.map(function (tender) {
-    return tx(tender.how) + ' ' + bkMoney(tender.amount_minor, currency);
+  list.forEach(function (tender) {
+    parts.push(tx(tender.how) + ' ' + bkMoney(tender.amount_minor, c));
   });
+  return parts.join(' · ');
 }
 /**
  * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
