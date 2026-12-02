@@ -15,7 +15,7 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
 let failed = 0;
 const check = (ok, words) => { console.log((ok ? 'ok   ' : 'FAIL ') + words); if (!ok) failed++; };
 const PAGE = '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/app/lab-kit.css"><link rel="stylesheet" href="/app/bank-band.css"><body><div id="host" style="padding:8px"></div>' +
-  '<script>window.esc=function(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;")};</script><script src="/app/lab-kit.js"></script><script src="/app/bank-band.js"></script>';
+  '<script>window.monthNames=function(){return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};window.esc=function(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;")};</script><script src="/app/lab-kit.js"></script><script src="/app/bank-band.js"></script>';
 const FACT = { account: 'Everyday account', from: '2026-10-02', to: '2026-10-31', count: 2, currency: 'AUD', statement: 'A$1,000.00', books: 'A$0.00', difference: 'A$1,000.00', toGo: 2, inBooks: 0, total: 2, tid: 'bank-band' };
 (async () => {
   const server = http.createServer((req, res) => {
