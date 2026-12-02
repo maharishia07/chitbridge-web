@@ -2097,6 +2097,32 @@ function bkSaveCsv(name, text) {
     URL.revokeObjectURL(node.href);
   }, 2000);
 }
+/** one CSV line of the Day book: the entry's fields in the header's order; money cells are typed wrappers (see bkDvCsv), never a bare number */
+function bkDvCsvRow(entry, currency, decimalText) {
+  var source = entry.source || {},
+    cr = (entry.lines || []).reduce(function (total, item) {
+      return total + Number(item.cr_minor || 0);
+    }, 0);
+  return [
+    String(entry.posting_date).slice(0, 10),
+    entry.entry_no,
+    dayBookKind(entry),
+    bkDvParty(entry),
+    source.ref || '',
+    bkDvTenders(entry).join(' · '),
+    source.counter || '',
+    source.by || '',
+    entry.made_by || '',
+    String(currency || '').toUpperCase(),
+    { money: decimalText(bkDvTotal(entry)) },
+    { money: decimalText(cr) },
+    bkDvGist(entry)
+      .map(function (part) {
+        return part.name + ' ' + decimalText(part.amt);
+      })
+      .join('; ')
+  ];
+}
 /** the shown rows as a CSV — client-side, one line per row; a cell that starts like a formula is quoted as text */
 function bkDvCsv(list, c) {
   var pow = Math.pow(10, bkDec(c)),
@@ -2105,30 +2131,8 @@ function bkDvCsv(list, c) {
     };
   var cell = bkCsvCell;
   var rows = [['date', 'no', 'kind', 'party', 'ref', 'how', 'counter', 'by', 'made_by', 'currency', 'dr', 'cr', 'gist']]; /* H-h2-008/009: who made the entry and the money's currency ride every line */
-  list.forEach(function (e) {
-    var s = e.source || {},
-      cr = (e.lines || []).reduce(function (total, item) {
-        return total + Number(item.cr_minor || 0);
-      }, 0);
-    rows.push([
-      String(e.posting_date).slice(0, 10),
-      e.entry_no,
-      dayBookKind(e),
-      bkDvParty(e),
-      s.ref || '',
-      bkDvTenders(e).join(' · '),
-      s.counter || '',
-      s.by || '',
-      e.made_by || '',
-      String(c || '').toUpperCase(),
-      { money: amt(bkDvTotal(e)) },
-      { money: amt(cr) },
-      bkDvGist(e)
-        .map(function (x) {
-          return x.name + ' ' + amt(x.amt);
-        })
-        .join('; ')
-    ]);
+  list.forEach(function (entry) {
+    rows.push(bkDvCsvRow(entry, c, amt));
   });
   return (
     rows
@@ -2167,7 +2171,7 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines (plain text: the unit escapes it) */
+/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines and entries' figures (plain text: the unit escapes it) */
 function bkDvGroupSummary(entries, c) {
   var dr = 0,
     cr = 0,
@@ -2177,10 +2181,7 @@ function bkDvGroupSummary(entries, c) {
       dr += Number(item.dr_minor || 0);
       cr += Number(item.cr_minor || 0);
     });
-    if (dayBookKind(e) === 'Sales')
-      (e.lines || []).forEach(function (item) {
-        if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
-      });
+    sales += Number(e.sales_minor || 0); /* DRIFT RC7: the server's Sales for the entry, by account ROLE (api books-daybook salesOf); an older api that sends none shows no Sales, never a figure picked by account code */
   });
   var list = bkDaySales(entries, null).tenders;
   var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];
@@ -4734,7 +4735,7 @@ function bkPlSectionTotal(reply, comparison, currency, kind, label) {
  */
 function bkExplainOn() {
   var seat = typeof CBBooksActing !== 'undefined' && CBBooksActing.current ? CBBooksActing.current() : null;
-  return !!seat && seat.role !== 'owner' && typeof CBFlag !== 'undefined' && !!seat.store && !!seat.store.id;
+  return !!seat && !CBBooksActing.ownerChores() && typeof CBFlag !== 'undefined' && !!seat.store && !!seat.store.id;
 }
 function bkExplainId(code, to) {
   return String(code || '').toLowerCase() + '@' + String(to || '').slice(0, 10);

@@ -81,7 +81,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(64) + '· ' + d 
 
   console.log('\n── Read the day again → the two agree');
   await p.click('[data-testid="till-day-reread"]');
-  await p.waitForFunction(() => /1 bill/.test(document.getElementById('sliptitle').textContent)
+  await p.waitForFunction(() => /1 bill · ₹\s?90\.00/.test(document.getElementById('sliptitle').textContent) /* the currency symbol is painted in a later tick than the count: wait for the whole title the next line reads */
     && document.getElementById('slipdaycheck').dataset.state === 'agree', null, { timeout: 15000 });
   const r2 = await report();
   say('the day now reads 1 bill · ₹90.00', /1 bill · ₹\s?90\.00/.test(r2.title), r2.title);
