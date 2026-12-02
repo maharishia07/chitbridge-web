@@ -101,6 +101,7 @@
  "public/app/books-practice.js":"*",
  "public/app/books-suspense-list.js":["public/accounts.html"],
  "public/app/page-more.js":["public/accounts.html"],
+ "public/app/page-more-nav.js":["public/accounts.html"],
  "public/app/cap-admin-guard.js":"*",
  "public/app/cap-admin.js":"*",
  "public/app/cap-adopt.js":"*",

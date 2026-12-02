@@ -2,7 +2,7 @@
  * ID        CMP037-PM
  * OWNER     cb-speed
  * RISK      plain
- * OWNS      window.CBPageMore: create(spec) → a pager that holds the rows read so far, the server's total, the page to ask next, the ticked rows (kept across pages) and the "Selected only" view; keepScroll(box, repaint) puts the scroll position back after a repaint; nearEnd(box) says the reader is within one screen of the last drawn row.
+ * OWNS      window.CBPageMore: create(spec) (+ pager.nav(): the scroll / page-by-page modes, page-more-nav.js) → a pager that holds the rows read so far, the server's total, the page to ask next, the ticked rows (kept across pages) and the "Selected only" view; keepScroll(box, repaint) puts the scroll position back after a repaint; nearEnd(box) says the reader is within one screen of the last drawn row.
  * CALLED BY app/books-suspense-list.js (the first screen on it); the next screens to page follow by calling create(): ledger lines, bank log, party bills.
  * FLOW      spec.fetch(page) → { rows, total } (the api's page; the TOTAL is the server's, never summed here) ──▶ more() appends the next page ──▶ the screen repaints through keepScroll ──▶ a scroll near the end asks for the next page
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
@@ -73,7 +73,7 @@
 
   /** spec: { fetch(page) → Promise<{ rows, total }>, keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
   function create(spec) {
-    var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false;
+    var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false, navigation = null;
     var pager = {
       rows: function () { return state.rows.slice(); },
       total: function () { return state.total; },
@@ -88,6 +88,8 @@
       },
       /** back to page 1 when the QUESTION changes (a filter, a search, a day): no stale rows, ticks kept */
       reset: function (first) { state = freshState(first || null); },
+      /** the two reading modes (scroll · page by page): page-more-nav.js, one model per list */
+      nav: function () { return navigation || (navigation = root.CBPageMore.navOf(pager, spec)); },
       toggle: mark.toggle, isOn: mark.isOn, selectedCount: mark.count,
       selectedOnly: function (value) { if (value !== undefined) only = !!value; return only; },
       visible: function () { return only ? mark.among(state.rows) : pager.rows(); },
@@ -102,5 +104,5 @@
     return pager;
   }
 
-  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd };
+  root.CBPageMore = Object.assign(root.CBPageMore || {}, { create: create, keepScroll: keepScroll, nearEnd: nearEnd });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,6 +8,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app', 'page-more.js'), 'utf8'), ctx, { filename: 'page-more.js' });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app', 'page-more-nav.js'), 'utf8'), ctx, { filename: 'page-more-nav.js' });
 const Pager = ctx.CBPageMore;
 const SIZE = 100, BIG = 10441, results = [];
 
@@ -66,6 +67,39 @@ async function enrol(name, screen) {
     await p.more(); assert.ok(p.failed()); assert.strictEqual(p.rows().length, SIZE); assert.ok(p.hasMore()); down = false; await p.more(); assert.ok(!p.failed()); assert.strictEqual(p.rows().length, 200);
   });
   await t('the End key past the loaded rows: every page is fetched, no invisible fence (all())', async () => { const s = seedOf(999), p = build(s); const added = await p.all(); assert.strictEqual(added.length, 999 - SIZE); assert.ok(!p.hasMore()); });
+
+
+  await t('both modes: the indicator uses the server total, and the highlighted page is right at page boundaries (rows 1, 100, 101, 10441)', async () => {
+    const s = seedOf(BIG), p = build(s), nav = p.nav();
+    const at = (i) => { nav.setFirst(i); return nav.current(); };
+    assert.deepStrictEqual([at(0), at(99), at(100), at(BIG - 1)], [1, 1, 2, 105]); assert.strictEqual(nav.pages(), 105);
+    nav.setFirst(200); assert.strictEqual(nav.indicator().text, 'Page 3 of 105 · rows 201–300 of 10,441'); assert.ok(nav.buttons().includes(3) && nav.buttons()[0] === 1 && nav.buttons().slice(-1)[0] === 105);
+    nav.setFirst(BIG - 1); assert.strictEqual(nav.indicator().text, 'Page 105 of 105 · rows 10,401–10,441 of 10,441');
+  });
+  await t('page by page: Last shows the final record, First the first, Next/Prev turn one page, a jump goes to the page', async () => {
+    const s = seedOf(BIG), p = build(s), nav = p.nav(); nav.setMode('page');
+    const last = await nav.lastPage(); assert.strictEqual(screen.keyOf(last[last.length - 1]), screen.keyOf(s.all[BIG - 1])); assert.strictEqual(last.length, 41); assert.strictEqual(nav.current(), 105);
+    const top = await nav.firstPage(); assert.strictEqual(screen.keyOf(top[0]), screen.keyOf(s.all[0])); assert.strictEqual(nav.current(), 1);
+    await nav.next(); assert.strictEqual(nav.current(), 2); await nav.prev(); assert.strictEqual(nav.current(), 1);
+    const jump = await nav.goTo(7); assert.strictEqual(screen.keyOf(jump[0]), screen.keyOf(s.all[600])); assert.strictEqual((await nav.goTo(9999)).length, 41); assert.strictEqual((await nav.goTo(-4))[0].id === undefined, false);
+  });
+  await t('PgUp PgDn Home End in page mode turn the page; in scroll mode End reaches every row', async () => {
+    const s = seedOf(450), p = build(s), nav = p.nav(); nav.setMode('page');
+    await nav.key('PageDown'); assert.strictEqual(nav.current(), 2); await nav.key('End'); assert.strictEqual(nav.current(), 5); await nav.key('PageUp'); assert.strictEqual(nav.current(), 4); await nav.key('Home'); assert.strictEqual(nav.current(), 1);
+    nav.setMode('scroll'); await nav.key('End'); assert.strictEqual(p.rows().length, 450);
+  });
+  await t('switching mode keeps the first visible row; the choice is remembered per list (scroll by default)', async () => {
+    const mem = {}, store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = v; } };
+    const s = seedOf(1000), p = Pager.create({ keyOf: screen.keyOf, first: s.first, fetch: s.fetch, store, listKey: name }), nav = p.nav();
+    assert.strictEqual(nav.mode(), 'scroll'); await nav.goTo(4); nav.setFirst(345); const before = nav.first();
+    const switched = nav.setMode('page'); assert.deepStrictEqual([switched.mode, switched.first, nav.current()], ['page', before, 4]); assert.strictEqual(mem['cbpm:' + name], 'page');
+    assert.strictEqual(nav.setMode('scroll').first, 345); const again = Pager.create({ keyOf: screen.keyOf, first: s.first, fetch: s.fetch, store, listKey: name }); assert.strictEqual(again.nav().mode(), 'scroll');
+    nav.setMode('page'); assert.strictEqual(Pager.create({ keyOf: screen.keyOf, first: s.first, fetch: s.fetch, store, listKey: name }).nav().mode(), 'page');
+  });
+  await t('Selected only works in both modes over the same ticks', async () => {
+    const s = seedOf(1000), p = build(s), nav = p.nav(); [s.all[5], s.all[505]].forEach((r) => p.toggle(r)); p.selectedOnly(true);
+    for (const m of ['scroll', 'page']) { nav.setMode(m); assert.deepStrictEqual(ids(p.visible()), ids([s.all[5], s.all[505]])); }
+  });
 
   metrics.pass = failed === 0; results.push(metrics);
   console.log('  metrics [' + name + '] ' + JSON.stringify(metrics));
