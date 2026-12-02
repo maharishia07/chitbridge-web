@@ -2173,8 +2173,7 @@ function bkDvText(e, c) {
 }
 /**
  * ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the
- * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key.
- * null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
+ * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
  */
 function bkDvGroupSales(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
