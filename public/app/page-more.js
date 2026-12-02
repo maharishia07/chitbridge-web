@@ -89,7 +89,7 @@
       /** back to page 1 when the QUESTION changes (a filter, a search, a day): no stale rows, ticks kept */
       reset: function (first) { state = freshState(first || null); },
       /** the two reading modes (scroll · page by page): page-more-nav.js, one model per list */
-      nav: function () { return navigation || (navigation = root.CBPageMore.navOf(pager, spec)); },
+      nav: function () { return navigation || (navigation = root.CBPageNav.navOf(pager, spec)); },
       toggle: mark.toggle, isOn: mark.isOn, selectedCount: mark.count,
       selectedOnly: function (value) { if (value !== undefined) only = !!value; return only; },
       visible: function () { return only ? mark.among(state.rows) : pager.rows(); },
@@ -104,5 +104,5 @@
     return pager;
   }
 
-  root.CBPageMore = Object.assign(root.CBPageMore || {}, { create: create, keepScroll: keepScroll, nearEnd: nearEnd });
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd };
 })(typeof window !== 'undefined' ? window : globalThis);

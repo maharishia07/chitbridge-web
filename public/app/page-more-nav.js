@@ -2,7 +2,7 @@
  * ID        CMP037-PN
  * OWNER     cb-speed
  * RISK      plain
- * OWNS      CBPageMore.navOf(pager, spec) → the navigation MODEL of a paged list: mode (scroll | page, remembered per list, default scroll) · the first visible row · the current page · the page buttons · the indicator text · goTo / next / prev / first / last · the keys PgUp PgDn Home End.
+ * OWNS      window.CBPageNav.navOf(pager, spec) → the navigation MODEL of a paged list: mode (scroll | page, remembered per list, default scroll) · the first visible row · the current page · the page buttons · the indicator text · goTo / next / prev / first / last · the keys PgUp PgDn Home End.
  * CALLED BY page-more.js (pager.nav()); the screen draws the indicator and the buttons from this model with the shared library (CBList.pager for the Previous / Next pair; element codes from the register).
  * FLOW      pager (rows read so far, the server's total) ──▶ firstIndex (the first visible row, 0-based) ──▶ current page = floor(firstIndex / size) + 1 ──▶ the indicator "Page 3 of 12 · rows 201–300 of 1,150" ──▶ goTo(n) reads up to page n (a keyset route has no random access: the pages before it are walked) and puts the first visible row at its start
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
@@ -78,6 +78,5 @@
     return reading;
   }
 
-  root.CBPageMore = root.CBPageMore || {};
-  root.CBPageMore.navOf = navOf;
+  root.CBPageNav = { navOf: navOf };
 })(typeof window !== 'undefined' ? window : globalThis);
