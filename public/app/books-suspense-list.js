@@ -71,20 +71,44 @@
     if (panel.innerHTML) host.parentNode.insertBefore(panel, host);
     if (answer.items_total > answer.parked.length) pageMore(panel, answer, reply.to);
   }
-  /** the rest of the list, a page at a time as the reader scrolls (the ONE pager, page-more.js); the open total and the balance stay the api's first answer: nothing is summed here */
+  /** the list's own store for the reading mode (the browser's localStorage when it can be used, none otherwise) */
+  function modeStore() {
+    try { return root.localStorage || null; } catch (blocked) { if (typeof cbQuiet === 'function') cbQuiet('suspense-list:store', blocked); return null; }
+  }
+  /** one repaint of the panel: the bar, and the rows of the mode (every row read so far in scroll mode, the page shown in page mode); the scroll position is kept */
+  function paintList(view) {
+    var reading = view.reading, paged = reading.mode() === 'page', rows = paged ? reading.pageRows(reading.current()) : view.pager.rows();
+    var top = view.box.scrollTop;
+    view.bar.innerHTML = root.CBPageUI.html(reading);
+    view.box.innerHTML = root.CBSuspenseList.rowsHtml(rows, view.answer.currency, view.options);
+    view.box.scrollTop = paged ? 0 : (view.justSwitched ? reading.first() * (view.box.scrollHeight / Math.max(1, rows.length)) : top);
+    view.justSwitched = false;
+    view.note.outerHTML = root.CBSuspenseList.noteHtml({ items_total: view.pager.total(), parked: view.pager.rows() }, view.options);
+    view.note = view.panel.querySelector('[data-testid="suspense-rest"]');
+  }
+  /** scroll mode: the first row in view moves the indicator; near the end the next page is read (the same pages page mode reads) */
+  function followScroll(view) {
+    view.box.addEventListener('scroll', function () {
+      if (view.reading.mode() !== 'scroll') return;
+      var rowHeight = view.box.scrollHeight / Math.max(1, view.pager.rows().length);
+      view.reading.setFirst(Math.floor(view.box.scrollTop / Math.max(1, rowHeight)));
+      view.bar.innerHTML = root.CBPageUI.html(view.reading);
+    });
+    view.pager.watch(view.box, function () { paintList(view); });
+  }
+  /** the rest of the list: ONE pager (page-more.js), two reading modes (page-more-nav.js, page-more-ui.js); the open total and the balance stay the api's first answer: nothing is summed here */
   function pageMore(panel, answer, asAt) {
-    if (!root.CBPageMore || !panel.querySelector) return;
-    var box = panel.querySelector('[data-testid="suspense-rows"]'), note = panel.querySelector('[data-testid="suspense-rest"]'), options = pageOptions();
+    if (!root.CBPageMore || !root.CBPageUI || !panel.querySelector) return;
+    var box = panel.querySelector('[data-testid="suspense-rows"]'), bar = root.document.createElement('div');
+    box.parentNode.insertBefore(bar, box);
     var pager = root.CBPageMore.create({
-      keyOf: function (item) { return String(item.entry_no); },
-      first: { rows: answer.parked, total: answer.items_total },
+      keyOf: function (item) { return String(item.entry_no); }, first: { rows: answer.parked, total: answer.items_total }, pageSize: answer.limit, store: modeStore(), listKey: 'books-suspense',
       fetch: function (page) { return api('booksSuspenseItems', { query: { as_at: asAt, page: page, limit: answer.limit } }).then(function (reply) { return { rows: reply.parked || [], total: reply.items_total }; }); }
     });
-    pager.watch(box, function (added) {
-      box.insertAdjacentHTML('beforeend', root.CBSuspenseList.rowsHtml(added, answer.currency, options));
-      if (note) note.outerHTML = root.CBSuspenseList.noteHtml({ items_total: pager.total(), parked: pager.rows() }, options);
-      note = panel.querySelector('[data-testid="suspense-rest"]');
-    });
+    var view = { panel: panel, box: box, bar: bar, note: panel.querySelector('[data-testid="suspense-rest"]'), pager: pager, reading: pager.nav(), answer: answer, options: pageOptions(), justSwitched: false };
+    root.CBPageUI.bind(panel, view.reading, function () { view.justSwitched = true; paintList(view); });
+    followScroll(view);
+    paintList(view);
   }
   root.bkSuspenseAged = bkSuspenseAged;
 })(typeof window !== 'undefined' ? window : globalThis);

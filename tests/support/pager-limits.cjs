@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app', 'page-more.js'), 'utf8'), ctx, { filename: 'page-more.js' });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app', 'page-more-nav.js'), 'utf8'), ctx, { filename: 'page-more-nav.js' });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app', 'page-more-ui.js'), 'utf8'), ctx, { filename: 'page-more-ui.js' });
 const Pager = ctx.CBPageMore;
 const SIZE = 100, BIG = 10441, results = [];
 
@@ -107,4 +108,4 @@ async function enrol(name, screen) {
   if (failed) process.exitCode = 1;
   return metrics;
 }
-module.exports = { enrol, seedOf, Pager };
+module.exports = { enrol, seedOf, Pager, UI: ctx.CBPageUI };
