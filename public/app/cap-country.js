@@ -1056,6 +1056,7 @@ function csuDone() {
 }
 /** CB Settings › Country (settings.html): the same rows, painted in the page's pane. Re-mounting re-reads nothing the server already answered. */
 var CBCountry = {
+  /** paints the Country rows into the host pane and reads once; onDone runs after a save */
   mount: function (host, onDone) {
     CSU.host = host;
     CSU.onDone = onDone || null;

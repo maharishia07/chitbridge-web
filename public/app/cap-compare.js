@@ -50,6 +50,7 @@ function cmpView(body) {
   body.innerHTML = '<div data-testid="cmp" class="cmp"><div id="cmp_bar"></div><div id="cmp_main"></div></div>';
   cmpLoadList(CMP.id);
 }
+/** reads the snapshot list, picks the one asked for (else the newest) and reads it; a refusal is painted by the one error card */
 function cmpLoadList(pick) {
   var g = ++CMP.gen;
   return api('booksCompare').then(
@@ -154,6 +155,7 @@ function cmpPick(id) {
   cmpPaint();
   cmpRead(id);
 }
+/** reads one snapshot's compare and paints it; a refusal (403 COST_BLIND …) is painted by the one error card */
 function cmpRead(id) {
   var g = ++CMP.gen;
   api('booksCompareRead', { params: { id: id } }).then(

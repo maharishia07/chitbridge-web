@@ -60,6 +60,18 @@ function csuTaxLive(input) {
   if (save) save.disabled = !!why;
   CSU.liveWhy = why;
 }
+/** the profile-map engine loads once, on demand; when it lands the held number is checked again. Says nothing meanwhile ('') */
+function csuLoadProfileMapOnce() {
+  if (CSU.pmLoading) return '';
+  CSU.pmLoading = true;
+  var script = document.createElement('script');
+  script.src = '/engine/profilemap.js';
+  script.onload = function () {
+    if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
+  };
+  document.head.appendChild(script);
+  return '';
+}
 /** why a typed tax number is refused, in words (empty when nothing is typed or it passes): the country's number shape first, then the pack's own check; the profile-map engine loads once, on demand */
 function csuTaxIdWhy(country, number) {
   var typed = String(number == null ? '' : number).trim();
@@ -67,28 +79,18 @@ function csuTaxIdWhy(country, number) {
   var shapeWhy = csuTaxShapeWhy(country, typed);
   if (shapeWhy) return shapeWhy;
   if (packRegForm(country).idCheck === 'profilemap') {
-    if (!window.CBProfileMap) {
-      /* load the engine once, then check again */
-      if (!CSU.pmLoading) {
-        CSU.pmLoading = true;
-        var script = document.createElement('script');
-        script.src = '/engine/profilemap.js';
-        script.onload = function () {
-          if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
-        };
-        document.head.appendChild(script);
-      }
-      return '';
-    }
+    if (!window.CBProfileMap) return csuLoadProfileMapOnce();
     return csuGstinWhy(typed, country);
   }
+  return csuPackCheckWhy(country, typed);
+}
+/** the country pack's own check of a tax number (ABN · TRN · GSTIN): why it is refused, '' when it passes or the pack has none */
+function csuPackCheckWhy(country, typed) {
   var pack = csuPack(country),
     taxId = pack && (pack.abn || pack.trn || pack.gstin);
-  if (taxId && typeof taxId.check === 'function') {
-    var verdict = taxId.check(typed);
-    if (!verdict.ok) return tx(verdict.why || 'That tax number does not check out.');
-  }
-  return '';
+  if (!taxId || typeof taxId.check !== 'function') return '';
+  var verdict = taxId.check(typed);
+  return verdict.ok ? '' : tx(verdict.why || 'That tax number does not check out.');
 }
 /** WALK-REG R8: what Regular and Composition mean — an ⓘ, never a line under the row (India's GST; AU and AE have no composition) */
 var CSU_SCHEME_WHY = {
