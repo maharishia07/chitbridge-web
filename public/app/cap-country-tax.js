@@ -80,6 +80,17 @@ function csuTaxLive(input) {
   if (save) save.disabled = !!why;
   CSU.liveWhy = why;
 }
+/** load the profile-map engine once, then check the typed number again */
+function csuLoadProfileMap() {
+  if (CSU.pmLoading) return;
+  CSU.pmLoading = true;
+  var script = document.createElement('script');
+  script.src = '/engine/profilemap.js';
+  script.onload = function () {
+    if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
+  };
+  document.head.appendChild(script);
+}
 /** why a typed tax number is refused, in words (empty when nothing is typed or it passes): the country's number shape first, then the pack's own check; the profile-map engine loads once, on demand */
 function csuTaxIdWhy(country, number) {
   var typed = String(number == null ? '' : number).trim();
@@ -88,16 +99,7 @@ function csuTaxIdWhy(country, number) {
   if (shapeWhy) return shapeWhy;
   if (packRegForm(country).idCheck === 'profilemap') {
     if (!window.CBProfileMap) {
-      /* load the engine once, then check again */
-      if (!CSU.pmLoading) {
-        CSU.pmLoading = true;
-        var script = document.createElement('script');
-        script.src = '/engine/profilemap.js';
-        script.onload = function () {
-          if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
-        };
-        document.head.appendChild(script);
-      }
+      csuLoadProfileMap();
       return '';
     }
     return csuGstinWhy(typed, country);
