@@ -9,7 +9,7 @@ of file each thing is; this says what already does the job.
 
 | used by | name | defined in | what it is for |
 |---|---|---|---|
-| 230 | `list` | `amend.js` | list(entity_id, chit_id) — |
+| 231 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 224 | `rows` | `crm.js` | still in them: |
 | 208 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 197 | `words` | `variant.browser.js` |  |
@@ -19,7 +19,7 @@ of file each thing is; this says what already does the job.
 | 151 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 145 | `money` | `bill-privacy.js` | the api's line money: |
 | 128 | `list` | `cap-flag.js` |  |
-| 125 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
+| 126 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 119 | `entry` | `books-store.js` |  |
 | 117 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 111 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
@@ -79,8 +79,8 @@ of file each thing is; this says what already does the job.
 | 57 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 56 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
 | 56 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
+| 56 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 55 | `status` | `books-backfill.js` | read: |
-| 55 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 54 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 54 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
@@ -170,13 +170,13 @@ of file each thing is; this says what already does the job.
 | 28 | `cblog` | `core.js` | const __cblog = []; |
 | 28 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 28 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
+| 28 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 27 | `figures` | `bank-demo.js` |  |
 | 27 | `side` | `books-grant-reports.js` |  |
 | 27 | `more` | `lab-kit.js` | idKey: |
 | 27 | `payment` | `books-store.js` |  |
 | 27 | `plan` | `crm-leads.js` | versus new is the owner's decision (docs/critique/CRM-247-248.md), never made here. |
 | 27 | `match` | `itemmatch.js` | actually state. |
-| 27 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 26 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `screen-id.js` |  |
