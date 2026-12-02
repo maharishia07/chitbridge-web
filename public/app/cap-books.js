@@ -293,6 +293,7 @@ function bkCur(c) {
 function bkDec(c) {
   return CBUiMoney.decimals(c);
 }
+/** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
 function bkMoney(minor, c) {
   var n = Number(minor || 0) / Math.pow(10, bkDec(c));
   try {
@@ -1868,14 +1869,6 @@ function bkDayEntryTotal(e, text) {
     return sum + Number(item[field] || 0);
   }, 0);
 }
-/** a sale's money into the tender rows: a walk-in day by its split, a bill by how it was paid */
-function bkDayAddTenders(tenders, order, text, total) {
-  if (text.kind === 'day')
-    (text.split || []).forEach(function (x) {
-      bkDayAddTender(tenders, order, x.how, Number(x.amount_minor || 0));
-    });
-  else if (text.how) bkDayAddTender(tenders, order, text.how, total);
-}
 /** add an amount to its tender's running total, remembering the order the tenders were first seen */
 function bkDayAddTender(tenders, order, how, amount) {
   if (!tenders[how]) {
@@ -1883,13 +1876,6 @@ function bkDayAddTender(tenders, order, how, amount) {
     order.push(how);
   }
   tenders[how].amount_minor += amount;
-}
-/** W-21: any entry of the period (not only the strip's day) shows a counter at work — a walk-in day closed, or a bill that names its counter; none, and the shop has no counter to close */
-function bkCounterAtWork(entries) {
-  return (entries || []).some(function (e) {
-    var text = e.source;
-    return !!text && (text.kind === 'day' || (text.kind === 'bill' && !!text.counter));
-  });
 }
 /**
  * ⭐ THE DAY'S STRIP (Athi, 2026-10-01: "in the daybook, you should be able to see the total sale in different
@@ -1913,14 +1899,18 @@ function bkDaySales(entries, day) {
     if (e.reversed_by) return; /* a reversed bill is no sale: its mirror row carries no source, so the original must not count either (GF-05 M9) */
     var total = bkDayEntryTotal(e, text);
     var bills = text.kind === 'day' ? Number(text.count || 0) : 1;
-    var c = text.counter || '—';
-    if (!counters[c]) {
-      counters[c] = { counter: c, amount_minor: 0, bills: 0 };
-      corder.push(c);
+    var counterName = text.counter || '—';
+    if (!counters[counterName]) {
+      counters[counterName] = { counter: counterName, amount_minor: 0, bills: 0 };
+      corder.push(counterName);
     }
-    counters[c].amount_minor += total;
-    counters[c].bills += bills;
-    bkDayAddTenders(tenders, torder, text, total);
+    counters[counterName].amount_minor += total;
+    counters[counterName].bills += bills;
+    if (text.kind === 'day')
+      (text.split || []).forEach(function (x) {
+        bkDayAddTender(tenders, torder, x.how, Number(x.amount_minor || 0));
+      });
+    else if (text.how) bkDayAddTender(tenders, torder, text.how, total);
   });
   corder.sort();
   return {
@@ -1930,8 +1920,7 @@ function bkDaySales(entries, day) {
     tenders: torder.map(function (item) {
       return tenders[item];
     }),
-    day_closed: hasDay,
-    counter_used: bkCounterAtWork(entries)
+    day_closed: hasDay, counter_used: (entries || []).some(function (e) { return !!e.source && (e.source.kind === 'day' || (e.source.kind === 'bill' && !!e.source.counter)); }) /* W-21: any entry of the period shows a counter at work; none, and the shop has no counter to close */
   };
 }
 /**

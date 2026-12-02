@@ -17,7 +17,7 @@ const cx = vm.createContext({
   bkStRow: (cls, label, cells) => '<tr>' + label + (cells || []).map((c) => '[' + c.v + ']').join('') + '</tr>',
   bkFig: (m) => String(m), bkChange: () => '', bkPct: () => '', bkDrillLink: (code, name) => name
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkDayEntryTotal', 'bkDayAddTender', 'bkDayAddTenders', 'bkCounterAtWork', 'bkDaySales', 'bkBsSide']) + '\nthis.f = { bkDaySales, bkBsSide };', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkDayEntryTotal', 'bkDayAddTender', 'bkDaySales', 'bkBsSide']) + '\nthis.f = { bkDaySales, bkBsSide };', cx);
 const bill = (id, rev) => ({ posting_date: '2026-11-20', entry_id: id, reversed_by: rev || null, source: { kind: 'bill', counter: 'C2', how: 'cash' }, lines: [{ dr_minor: 118000 }] });
 const live = cx.f.bkDaySales([bill(1), bill(2)], '2026-11-20');
 t('two live bills count 2', live.counters[0].bills === 2 && live.counters[0].amount_minor === 236000, JSON.stringify(live));
