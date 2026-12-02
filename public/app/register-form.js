@@ -140,6 +140,18 @@ function regFormatSample(locale) {
 function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
 }
+/** the Time zone row: the offered zone by its city name; a several-zone country with none offered asks the city here (W-03), never "not known" */
+function regZoneRow(pk, zone) {
+  var zoneList = Array.isArray(pk.zones) ? pk.zones : [],
+    asksCity = !zone.value && zoneList.length > 1 ? regZoneSelect(zoneList) : '';
+  return {
+    key: 'timezone',
+    what: tx('Time zone'),
+    value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : ''),
+    from: asksCity ? '' : zone.from,
+    known: !!(asksCity || zone.value)
+  };
+}
 function regSpinRows() {
   var c = REG.country,
     inst = regInstCountry(),
@@ -176,15 +188,7 @@ function regSpinRows() {
       from: '',
       known: !!(pk.languages && pk.languages.length)
     });
-    var zoneList = Array.isArray(pk.zones) ? pk.zones : [],
-      asksCity = !zone.value && zoneList.length > 1 ? regZoneSelect(zoneList) : ''; /* W-03: several zones and none offered: ask the city here, never "not known" */
-    out.push({
-      key: 'timezone',
-      what: tx('Time zone'),
-      value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : ''),
-      from: asksCity ? '' : zone.from,
-      known: !!(asksCity || zone.value)
-    });
+    out.push(regZoneRow(pk, zone));
   }
   /* the device row as the browser reads it (CBGov.rows) — the rest above replace its guesses */
   govRows().forEach(function (item) {

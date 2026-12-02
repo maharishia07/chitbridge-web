@@ -36,15 +36,17 @@ function csuGstinWhy(number, country) {
 function csuTaxShapeWhy(country, typed) {
   var pack = csuPackOf(country),
     shape = pack && pack.tax && pack.tax.id_shape,
-    text = String(typed == null ? '' : typed).replace(/[s-]/g, '');
+    text = String(typed == null ? '' : typed).replace(/[\s-]/g, '');
   if (!shape || !text) return '';
   if (shape.numeric) {
-    var bad = [];
-    text.replace(/D/g, function (ch) {
-      if (bad.indexOf(ch) < 0) bad.push(ch);
-      return ch;
+    var wrongChars = [];
+    text.split('').forEach(function (ch) {
+      if (!/\d/.test(ch) && wrongChars.indexOf(ch) < 0) wrongChars.push(ch);
     });
-    if (bad.length) return tx('Only digits.') + ' ' + bad.map(function (ch) { return "'" + ch + "'"; }).join(', ') + ' ' + (bad.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
+    if (wrongChars.length) {
+      var quoted = wrongChars.map(function (ch) { return "'" + ch + "'"; }).join(', ');
+      return tx('Only digits.') + ' ' + quoted + ' ' + (wrongChars.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
+    }
   }
   return text.length === shape.length ? '' : txf('{n} digits needed, {m} typed.', { n: shape.length, m: text.length });
 }
