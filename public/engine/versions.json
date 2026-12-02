@@ -27,6 +27,8 @@
     "orderhub": "1.110.1",
     "orders": "1.5.0",
     "posting-bad-debt": "1.110.15",
+    "posting-depreciation": "1.112.1",
+    "posting-rcm-base": "1.112.0",
     "posting-voucher": "1.110.12",
     "posting": "1.112.0",
     "pricing": "1.99.0",

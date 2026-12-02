@@ -2171,23 +2171,32 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/** the group head's words: how many entries, Dr, Cr, Sales and each tender — every figure a sum of the server's own lines and entries' figures (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c) {
+/**
+ * ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the
+ * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
+ */
+function bkDvGroupSales(mode, key) {
+  var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
+  if (!byDay || typeof byDay !== 'object') return null;
+  return Object.keys(byDay).reduce(function (sum, day) {
+    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
+  }, 0);
+}
+/** the group head's words: how many entries, Dr, Cr, Sales (the server's, per day — bkDvGroupSales) and each tender — the other figures a sum of the server's own lines (plain text: the unit escapes it) */
+function bkDvGroupSummary(entries, c, sales) {
   var dr = 0,
-    cr = 0,
-    sales = 0;
-  entries.forEach(function (e) {
-    (e.lines || []).forEach(function (item) {
+    cr = 0;
+  entries.forEach(function (entry) {
+    (entry.lines || []).forEach(function (item) {
       dr += Number(item.dr_minor || 0);
       cr += Number(item.cr_minor || 0);
     });
-    sales += Number(e.sales_minor || 0); /* DRIFT RC7: the server's Sales for the entry, by account ROLE (api books-daybook salesOf); an older api that sends none shows no Sales, never a figure picked by account code */
   });
   var list = bkDaySales(entries, null).tenders;
   var parts = [txn('{count} entry', '{count} entries', entries.length), tx('Dr') + ' ' + bkMoney(dr, c), tx('Cr') + ' ' + bkMoney(cr, c)];
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
-  list.forEach(function (x) {
-    parts.push(tx(x.how) + ' ' + bkMoney(x.amount_minor, c));
+  list.forEach(function (tender) {
+    parts.push(tx(tender.how) + ' ' + bkMoney(tender.amount_minor, c));
   });
   return parts.join(' · ');
 }
@@ -2979,8 +2988,8 @@ function bkDvMount(el) {
         var g = bkDvGroupOf(e.posting_date, mode);
         return [g.label, g.key];
       },
-      fig: function (rows) {
-        return bkDvGroupSummary(rows, currency);
+      fig: function (rows, mode, key) {
+        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key));
       }
     },
     filters: filters,
@@ -5500,8 +5509,7 @@ function bkPbStripHTML(pbState, answer, currency) {
   /* net-gross sweep #3: the row above says the party's balance (bills less every receipt); the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor): balance = still owed less on account */
   var owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : '';
   var onAccount = Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : '';
-  var strip = '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
-  return strip;
+  return '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
 }
 /** the table of a party's bills: the columns this tab needs, one row a bill, the server's sort */
 function bkPbTableHTML(pid, pbState, answer, currency) {
