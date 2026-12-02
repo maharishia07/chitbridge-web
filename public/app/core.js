@@ -49,6 +49,56 @@ function cbDropNote(key, keys) {
   } catch (_) {}
 }
 /**
+ * ⭐ A CUT LIST CAN NEVER BE SILENT (REQ-1133b, Athi 2 Dec: 'truncation can never be silent anywhere, with no per-screen edit').
+ * A list answer that says it was cut (truncated · capped · a next cursor · a total beyond the rows) to a caller that did NOT ask for a page (no limit · page · after · before · offset in the query) is
+ * a screen showing the first page as if it were the whole list. It is recorded as LIST_CUT_NOT_PAGED (route + screen, the ring 🩺 lists) and a small visible note says how many are shown.
+ * A caller that asks a page (every screen on the shared pager CBPageMore does) is paging: nothing is raised. The page meta itself rides on the answer already (carrySiblings).
+ * Guard: e2e/list-cut-not-paged.test.cjs.
+ */
+var CBCUT = {};
+function cbCutOf(query, out) {
+  if (!out || typeof out !== 'object') return null;
+  var asked = query && ['limit', 'page', 'after', 'before', 'offset'].some(function (name) { return query[name] != null && query[name] !== ''; });
+  if (asked) return null;
+  var rows = Array.isArray(out) ? out.length : null, total = Number(out.total);
+  var isCut = out.truncated === true || out.capped === true || !!out.next || !!out.next_after || !!out.next_before || (rows !== null && isFinite(total) && total > rows);
+  return isCut ? { shown: rows, total: isFinite(total) ? total : null } : null;
+}
+/** the error ring (cbQuiet, cb-words.js) when the page has it; a page without it loses the line, never the answer */
+function cbCutLog(where, failure) {
+  if (typeof cbQuiet === 'function') cbQuiet(where, failure);
+}
+function cbCutNote(key, query, out) {
+  try {
+    var facts = cbCutOf(query, out);
+    if (!facts) return;
+    var screen = '?';
+    try { if (typeof navScreenKey === 'function') screen = navScreenKey() || '?'; } catch (navFailure) { cbCutLog('cbCutNote:screen', navFailure); }
+    var said = 'LIST_CUT_NOT_PAGED ' + key + ' @' + screen + ': showing ' + (facts.shown == null ? 'the first page' : facts.shown) + (facts.total == null ? '' : ' of ' + facts.total) + ', the rest is not loaded';
+    var first = !CBCUT[key];
+    CBCUT[key] = facts;
+    cbCutLog('LIST_CUT_NOT_PAGED', new Error(said));
+    if (first) cbCutShow(key, facts);
+  } catch (failure) { cbCutLog('cbCutNote', failure); }
+}
+/** the answer itself, after a GET list that was cut for a caller that asked no page has been noted */
+function cbCutChecked(ep, key, query, out) {
+  if (ep.m === 'GET') cbCutNote(key, query, out);
+  return out;
+}
+/** the small visible note: 'Showing the first N of M. More is not loaded.' (one per route, tap to dismiss) */
+function cbCutShow(key, facts) {
+  if (typeof document === 'undefined' || !document.body) return;
+  var note = document.createElement('div');
+  var words = 'Showing the first ' + (facts.shown == null ? 'page' : facts.shown) + (facts.total == null ? '' : ' of ' + facts.total) + '. More is not loaded.';
+  note.setAttribute('data-testid', 'list-cut-note');
+  note.setAttribute('role', 'status');
+  note.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:#fff3cd;color:#5c4400;border:1px solid #e0c36a;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;max-width:80vw';
+  note.textContent = words;
+  note.onclick = function () { if (note.parentNode) note.parentNode.removeChild(note); };
+  document.body.appendChild(note);
+}
+/**
  * ⭐ NEVER DROP A SIBLING (susp3, 29 Nov 2026): the one carry. Every key of the answer except the one the caller got back is attached to it,
  * non-enumerable (JSON and Object.keys of the host stay as they were), and never over a name the host already owns (an array's length, map, at;
  * an entity's own field): such a name is written to cbDropNote and nothing else. Replaces the named allow-list SIBS, which dropped the Suspense
@@ -1526,7 +1576,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
      * response body sitting around in a tab that is merely open. The body is also capped, because the point is
      * to see the SHAPE of the answer, not to build a network log.
      */
-    const _out = unwrap(res.status === 204 ? null : await res.json(), key);
+    const _out = cbCutChecked(ep, key, query, unwrap(res.status === 204 ? null : await res.json(), key)); /* a cut list for a caller that asked no page is never silent */
     try {
       /**
        * ⭐ TEST MODE RECORDS TOO. Athi, 2026-09-13: *"how the API is responding, how many round trips it
