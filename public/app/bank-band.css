@@ -78,3 +78,5 @@
 .bk-lock{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;padding:6px 10px;border:1px solid var(--line,#d6d3cc);border-left:3px solid var(--amber,#b7791f);border-radius:6px;font-size:var(--fs-1,13px)}
 .bk-lock-w{flex:1 1 240px;min-width:0}
 .bb-dir{font-weight:600}
+/* W-35: at ~1440 px the currency note overprinted "n of m in your books": the progress never shrinks under its own note, the currency may wrap, so the gorow wraps instead of overlapping */
+.bb-row2 .bb-progress{flex:1 0 auto;min-width:max-content}.bb-row2 .bb-cur{white-space:normal}
