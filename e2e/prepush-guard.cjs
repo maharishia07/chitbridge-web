@@ -29,6 +29,24 @@ fs.unlinkSync(path.join(repo, 'crlf.cjs'));
 fs.writeFileSync(path.join(repo, 'broken.cjs'), 'const = ;\n');
 out = prepushOn();
 check('a syntax error: red and named', out.status === 1 && /broken\.cjs \(syntax error/.test(out.stdout), out.stdout);
+/* the draft PR body, before gh pr create (platform 1202): no §6 = red, a filled one = green */
+const bodyFile = path.join(repo, 'body.md');
+const bodyRun = () => spawnSync(process.execPath, [prepush, '--root', repo, '--repo', 'api', '--base', 'HEAD', '--only', 'draft PR body', '--body-file', bodyFile], { encoding: 'utf8', windowsHide: true });
+fs.writeFileSync(bodyFile, 'Fixes the thing.
+');
+out = bodyRun();
+check('a draft body without the §6 lines: red', out.status === 1 && /draft PR body/.test(out.stdout), out.stdout);
+fs.writeFileSync(bodyFile, [
+  '- [x] Pass 0 · seams: `touch` → widened `touch.cjs`',
+  '- [x] Pass 1 · shrink: lines 15 → 14 · complexity 15 → 11 · DB trips n/a',
+  '- [x] Pass 2 · humanify: cryptic names 0 → 0 · functions with a what-line 0/0 → 0/0 · empty catches 0 → 0',
+  '- [x] Pass 3 · structure: module header 2/2 → 2/2 · CARD line 2/2 · TRACE row: tests 2/2 · spec `READ-GUARD.md` · design `touch.cjs`',
+  '- [x] Guard green: `readability --changed --ratchet` — 0 failures · 0 warnings'
+].join('
+') + '
+');
+out = bodyRun();
+check('a draft body with the §6 numbers: green', out.status === 0, out.stdout);
 fs.rmSync(repo, { recursive: true, force: true });
 console.log(failures ? failures + ' FAILED' : 'prepush guard: all ok');
 process.exit(failures ? 1 : 0);
