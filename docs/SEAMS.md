@@ -189,6 +189,7 @@ of file each thing is; this says what already does the job.
 | 26 | `reply` | `private-flag.js` | Refused in words: |
 | 26 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 26 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
+| 25 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 25 | `held` | `books-grant-api.js` |  |
 | 25 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 25 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
@@ -196,7 +197,6 @@ of file each thing is; this says what already does the job.
 | 25 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 25 | `actions` | `rail-actions.js` | the whole answer for GET /chits/:id |
 | 24 | `done` | `attach-ui.js` |  |
-| 24 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 24 | `show` | `books-grant-drill.js` |  |
 | 24 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
