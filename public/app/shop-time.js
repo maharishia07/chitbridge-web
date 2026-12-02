@@ -47,12 +47,23 @@
       region = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?-([A-Z]{2})(?:-|$)/.exec(parts[0]);
     return 'en' + (region ? '-' + region[1] : '') + (parts[1] ? '-u-' + parts[1] : '');
   }
+  /** W-36 · the packs' own locale tags ({ NZ: 'en-NZ' }), fed from the server's pack list (usePacks): a country the adopted engine has no region row for still writes its dates in its pack's order, never the browser's (en-US) */
+  var PACK_TAGS = {};
+  function packTagOf(country) {
+    return PACK_TAGS[String(country || '').toUpperCase()] || '';
+  }
+  /** the shop's country the pack tag is read for ('' until /me has landed) */
+  function shopCountryNow() {
+    return root.CBAvatar && root.CBAvatar.shopCountry ? root.CBAvatar.shopCountry() || '' : '';
+  }
   /** the tag a date is written in: the UI language's words (English) + the country's region for the order, Latin digits; an explicit nu/ca/hc choice stays */
   function tag() {
     var engine = localeEngine(),
       base = 'en';
     try {
       base = (engine && engine.tag && engine.tag()) || 'en';
+      var packTag = engine && engine.regionInfo && !engine.regionInfo() ? packTagOf(shopCountryNow()) : '';
+      if (packTag) base = packTag; /* the engine knows no region for this country: the pack's tag, from pack data */
       var lang = (engine && engine.lang && engine.lang()) || 'en';
       if (String(lang).split('-')[0] === 'en') base = englishTagOf(base);
       new Intl.DateTimeFormat(base);
@@ -104,6 +115,13 @@
   };
   var node = {
     tag: tag,
+    /** W-36 · usePacks(countries) — remembers each pack's locale tag (the server's countries[].locale); a pack with none is left out, never guessed */
+    usePacks: function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (row) {
+        if (row && row.code && row.locale) PACK_TAGS[String(row.code).toUpperCase()] = String(row.locale);
+      });
+    },
+    packTag: packTagOf,
     zoneNames: ZONE_NAMES,
     zoneName: function (zoneId) {
       return (

@@ -452,6 +452,8 @@ jobs:
           node e2e/ui-codes-pass-cat.test.cjs
           node e2e/ui-codes-labs.test.cjs
           node e2e/bank-preview.test.cjs
+          node e2e/locale-pack-tag.test.cjs
+          node e2e/accounts-todo-not-started.test.cjs
           node e2e/bank-add-batch.test.cjs
           node e2e/bank-party-post.test.cjs
           node e2e/bank-rules-1129.test.cjs
