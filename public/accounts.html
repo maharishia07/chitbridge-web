@@ -607,7 +607,7 @@ async function accTodo(body) {
       ACC.todo = list;
       body.innerHTML = list.length
         ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
-        : todoNoneHtml(ON && (CBBooksActing.current() || knownLedgerOn() !== false)); /* W-33: "up to date" only for books that are on */
+        : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
       const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
       if (switchOn) switchOn.onclick = () => offCard();
       body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
