@@ -29,7 +29,7 @@ check('golden: the day head says Dr 3000.00 · Cr 3000.00 (the page holds 1000.0
 check('golden: the week head (Mon 9 Nov) says 3500.00 each and the month head 3500.00 each', () => { assert.ok(/Dr 3500\.00 · Cr 3500\.00/.test(head('week', '2026-11-09')), head('week', '2026-11-09')); assert.ok(/Dr 3500\.00 · Cr 3500\.00/.test(head('month', '2026-11')), head('month', '2026-11')); });
 check('an older api (no drcr_by_day): no Dr and no Cr in the head, never the page\'s own sum', () => { box.BK.dv.r = {}; assert.ok(!/Dr|Cr/.test(head('day', '2026-11-10')), head('day', '2026-11-10')); });
 check('MUTATION: the old head (adds the page\'s lines) turns the scan red', () => {
-  const A = 'function bkDvGroupSummary(entries, c, sales, drcr) {\n  var list = bkDaySales(entries, null).tenders;';
+  const A = 'function bkDvGroupSummary(entries, c, sales, drcr, count) {\n  var list = bkDaySales(entries, null).tenders;';
   const old = src.replace(A, A + '\n  var dr = 0, cr = 0;\n  entries.forEach(function (e) { (e.lines || []).forEach(function (item) { dr += Number(item.dr_minor || 0); cr += Number(item.cr_minor || 0); }); });');
   assert.notStrictEqual(old, src); assert.ok(scan(old).length > 0);
 });

@@ -2171,10 +2171,7 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/**
- * ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the
- * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
- */
+/** ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page. */
 function bkDvGroupSales(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
@@ -2182,21 +2179,24 @@ function bkDvGroupSales(mode, key) {
     return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
   }, 0);
 }
-/**
- * ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range,
- * so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page.
- */
+/** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
 function bkDvGroupDrCr(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var groupDays = Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; });
-  var totalOf = function (field) { return groupDays.reduce(function (sum, day) { return sum + Number((byDay[day] || {})[field] || 0); }, 0); };
-  return { dr: totalOf('dr_minor'), cr: totalOf('cr_minor') };
+  return Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).reduce(function (total, day) { var one = byDay[day] || {}; return { dr: total.dr + Number(one.dr_minor || 0), cr: total.cr + Number(one.cr_minor || 0) }; }, { dr: 0, cr: 0 });
 }
-/** the group head's words: how many entries, Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the entry count and tenders from the loaded rows (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c, sales, drcr) {
+/** ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`). null = the server sent none (an older api): the head says no count rather than the number of rows loaded. */
+function bkDvGroupEntries(mode, key) {
+  var byDay = BK.dv && BK.dv.r && BK.dv.r.entries_by_day;
+  if (!byDay || typeof byDay !== 'object') return null;
+  return Object.keys(byDay).reduce(function (sum, day) {
+    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
+  }, 0);
+}
+/** the group head's words: how many entries (the server's, per day — bkDvGroupEntries), Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the tenders still from the loaded rows (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
+function bkDvGroupSummary(entries, c, sales, drcr, count) {
   var list = bkDaySales(entries, null).tenders;
-  var parts = [txn('{count} entry', '{count} entries', entries.length)];
+  var parts = count == null ? [] : [txn('{count} entry', '{count} entries', count)];
   if (drcr) parts.push(tx('Dr') + ' ' + bkMoney(drcr.dr, c), tx('Cr') + ' ' + bkMoney(drcr.cr, c));
   if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
   parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
@@ -2842,13 +2842,7 @@ function bkDvNeeds() {
 function bkDvSorts() {
   var by = bkSortBy;
   return [
-    {
-      key: 'rec',
-      label: tx('As recorded'),
-      cmp: function () {
-        return 0;
-      }
-    },
+    { key: 'rec', label: tx('As recorded'), cmp: function () { return 0; } },
     {
       key: 'date',
       label: tx('Date'),
@@ -2991,7 +2985,7 @@ function bkDvMount(el) {
         return [g.label, g.key];
       },
       fig: function (rows, mode, key) {
-        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key));
+        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
       }
     },
     filters: filters,
@@ -3069,6 +3063,7 @@ function bkFlagCall(method, path, body) {
 function bkFlagsOn() {
   return !!BK.fl && !BK.fl.off() && BK.fl.ready();
 }
+/** takes the evidence flags the api sent with the Day book list into the page state */
 function bkFlagsIngest(list) {
   if (typeof CBFlag === 'undefined' || !SESSION.entityId || (typeof CBBooksActing !== 'undefined' && CBBooksActing.current())) return;
   if (!BK.fl) BK.fl = CBFlag.use({ call: bkFlagCall, kind: 'posting', entity: function () { return SESSION.entityId; } });
@@ -3086,6 +3081,7 @@ function bkFlagsIngest(list) {
 /** the Day book tab: one date range of entries, the strip and the to-do read together */
 /** 5-YEAR GROWTH (l16-scale): the Day book reads one page at a time, newest first (the server's keyset, ?limit · ?order=desc · ?after); "Older" asks for the next. Never the whole range. */
 var BK_PAGE = 100;
+/** the Day book tab: the filters, the list of entries and its evidence marks */
 async function bkDaybook(body) {
   var q = bkRange('db');
   try {
@@ -4789,16 +4785,16 @@ function bkPlProfitRow(reply, cmp, c) {
   return bkStRow('bk-tot', esc(tx(profit >= 0 ? 'Profit' : 'Loss')), cells);
 }
 /** P2-13: "Same days last year" is chosen and no column came — the picker says so instead of staying silent (the server sends none when those days leave the books' years or could not be read) */
-function bkPlNoCompareNote() {
+function bkPlNoCompareNote(reply) {
   if (!BK_PL_FOOT_ON || BK_PL.compare === 'none') return '';
-  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx('No comparison column: the books hold no figures for those earlier days.')) + '</div>';
+  return '<div style="padding:6px 0;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-no-compare">' + esc(tx(reply && reply.compare_before_books ? 'No comparison column: those earlier days are before your books.' : 'No comparison column: the books hold no figures for those earlier days.')) + '</div>'; /* PATTERN-A: the server says the range ends before the books start */
 }
 /** the P&L's gross profit line, the server's own (reply.gross_profit: sales less cost of sales, null when the period has no sales account): a cost of sales of 0 says it equals sales (W4-16), never a margin fact */
 function bkPlGrossHTML(reply, c) {
-  var g = reply.gross_profit;
-  if (!g || g.gross_profit_minor == null) return '';
-  var words = g.cost_of_sales_minor === 0 ? 'Gross profit (no cost of sales booked, so it equals sales)' : 'Gross profit (sales less cost of sales)';
-  return '<div style="padding:0 0 10px;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-gross">' + esc(tx(words)) + ' ' + esc(bkMoney(g.gross_profit_minor, c)) + '</div>';
+  var gross = reply.gross_profit;
+  if (!gross || gross.gross_profit_minor == null) return '';
+  var words = gross.cost_of_sales_minor === 0 ? 'Gross profit (no cost of sales booked, so it equals sales)' : 'Gross profit (sales less cost of sales)';
+  return '<div style="padding:0 0 10px;font-size:var(--fs-1);color:var(--grey)" data-testid="pl-gross">' + esc(tx(words)) + ' ' + esc(bkMoney(gross.gross_profit_minor, c)) + '</div>';
 }
 /** the P&L's column heads: this period, last year · change · % when compared, % of income */
 function bkPlHeadHTML(cmp) {
@@ -4841,7 +4837,7 @@ async function bkPL(body) {
       bkPlGroups(by.expense, currency, comparison, reply.from, reply.to) +
       bkPlSectionTotal(reply, comparison, currency, 'expense', tx('Total expenses')) +
       bkPlProfitRow(reply, comparison, currency) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote());
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply));
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -4914,19 +4910,17 @@ function bkBsBalancedChip(balanced, reply) {
 }
 /** did the server read last year for any line (a year before the books began carries no change) */
 function bkBsHasChange(reply) {
-  return [].concat(reply.assets || [], reply.liabilities || [], reply.equity || []).some(function (x) {
-    return x.change_minor != null;
-  });
+  return [].concat(reply.assets || [], reply.liabilities || [], reply.equity || []).some(function (entry) { return entry.change_minor != null; });
 }
 /** a side's total a month ago and a year ago, from the server's compare block (null when it sent none) */
 function bkBsWas(compare, side) {
-  return { month: compare.month ? compare.month[side] : null, year: compare.year ? compare.year[side] : null };
+  return { month: compare.month && !compare.month.before_books ? compare.month[side] : null, year: compare.year && !compare.year.before_books ? compare.year[side] : null }; /* a day before the books start has no figures: the server says before_books, never a $0 */
 }
 /** the Balance sheet's first line: Net assets, beside a month ago and a year ago when the server read them */
 function bkBsLeadHTML(reply, cmp, c) {
   return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="bs-net"><b>' + esc(tx('Net assets')) + ' ' + esc(bkMoney(reply.net_assets_minor, c)) + '</b>' +
-    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(bkMoney(cmp.month.net_assets_minor, c)) + '</span>' : '') +
-    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(bkMoney(cmp.year.net_assets_minor, c)) + '</span>' : '') + '</div>';
+    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, c)) + '</span>' : '') +
+    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, c)) + '</span>' : '') + '</div>';
 }
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
@@ -5993,6 +5987,7 @@ async function bkPeriodsLoad() {
   yrs[bkFyNow()] = 1;
   var L = (BK.lk = BK.lk || {});
   L.rows = rows;
+  L.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
   L.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
   L.info = info;
   L.years = Object.keys(yrs).sort().reverse();

@@ -144,10 +144,7 @@
         })
         .join(' ');
       return (
-        '<span class="bd-party"><b>New party:</b> <input data-cbsid="BKS017-I02" class="bd-inp" type="text" maxlength="120" aria-label="New party name" data-act="pname" data-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(preview.asWritten(item) || party.name) + '"> ' +
-        '<select data-cbsid="BKS017-S04" class="bd-inp" aria-label="New party kind" data-act="pkind" data-key="' + escapeHtml(item.key) + '">' +
-        ['supplier', 'customer'].map(function (kind) { return '<option value="' + kind + '"' + (party.kind === kind ? ' selected' : '') + '>' + kind + '</option>'; }).join('') +
-        '</select> <button data-cbsid="BKS017-B07" type="button" class="bd-btn" data-act="resolve" data-key="' + escapeHtml(item.key) + '">Use this party</button> ' + (meant ? '<span class="bd-why">Did you mean</span> ' + meant : '') + '</span>'
+        '<span class="bd-party"><b>New party:</b> <button data-cbsid="BKS017-B07" type="button" class="bd-btn" data-act="addparty" data-testid="bd-add-party" data-key="' + escapeHtml(item.key) + '">+ Add as ' + (party.kind === 'customer' ? 'customer' : 'supplier') + '</button> ' + (meant ? '<span class="bd-why">Did you mean</span> ' + meant : '') + '</span>'
       );
     }
     /** B5-04: for a line nothing explained: money out goes to an expense class, money in to an income class, and BOTH name their tax kind (the pack's, never a default); the answer goes through resolve() */
