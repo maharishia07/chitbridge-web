@@ -22,7 +22,7 @@ const read = (f) => fs.readFileSync(path.join(PUB, f), 'utf8');
   ok(src.indexOf('app/ui.js') < src.indexOf('app/ui-field.js'), 'static · ' + p + '.html loads ui-field.js after ui.js');
 });
 [['app/cap-catalogue.js', 'id="cat_save" data-sheet-save'], ['app/cap-employees.js', 'id="emp_add_go" data-testid="emp-add-go" data-sheet-save'], ['app/cap-tasks.js', 'id="tk_new_go" data-testid="tk-new-go" data-sheet-save'],
-  ['app/cap-books.js', 'data-testid="pay_record" data-sheet-save'], ['app/cap-crm.js', "' data-sheet-save'"]].forEach(([f, s]) => ok(read(f).includes(s), 'static · ' + f + ' marks its save button (data-sheet-save)'));
+  ['app/cap-books.js', 'data-testid="pay_record" data-sheet-save'], ['app/cap-crm-add.js', "' data-sheet-save'"]].forEach(([f, s]) => ok(read(f).includes(s), 'static · ' + f + ' marks its save button (data-sheet-save)'));
 ['app/cap-catalogue.js', 'app/cap-employees.js', 'app/cap-tasks.js', 'app/cap-books.js'].forEach((f) => ok(/required[^\n]{0,24}data-required-msg/.test(read(f)), 'static · ' + f + ' marks its required field'));
 
 /* static: the Price list overlay (offer-lab-next.html, not a native dialog) gives the focus back to its opener on close (2c) */
