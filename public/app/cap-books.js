@@ -2171,11 +2171,7 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/**
- * ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the
- * page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key.
- * null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page.
- */
+/** ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page. */
 function bkDvGroupSales(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
@@ -2183,29 +2179,19 @@ function bkDvGroupSales(mode, key) {
     return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
   }, 0);
 }
-/**
- * ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range,
- * so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page.
- */
+/** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
 function bkDvGroupDrCr(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var groupDays = Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; });
-  var totalOf = function (field) { return groupDays.reduce(function (sum, day) { return sum + Number((byDay[day] || {})[field] || 0); }, 0); };
-  return { dr: totalOf('dr_minor'), cr: totalOf('cr_minor') };
+  return Object.keys(byDay).filter(function (day) { return bkDvGroupOf(day, mode).key === key; }).reduce(function (total, day) { var one = byDay[day] || {}; return { dr: total.dr + Number(one.dr_minor || 0), cr: total.cr + Number(one.cr_minor || 0) }; }, { dr: 0, cr: 0 });
 }
-/**
- * ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`).
- * null = the server sent none (an older api): the head says no count rather than the number of rows loaded.
- */
+/** ⭐ DRIFT per-day entry count (28 Nov 2026, P2 extra): a group's "n entries" is the SERVER's too — GET /daybook answers `entries_by_day` { day: n } for EVERY day of the range (the days add up to `total`). null = the server sent none (an older api): the head says no count rather than the number of rows loaded. */
 function bkDvGroupEntries(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.entries_by_day;
   if (!byDay || typeof byDay !== 'object') return null;
-  var sum = 0;
-  Object.keys(byDay).forEach(function (day) {
-    if (bkDvGroupOf(day, mode).key === key) sum += Number(byDay[day] || 0);
-  });
-  return sum;
+  return Object.keys(byDay).reduce(function (sum, day) {
+    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
+  }, 0);
 }
 /** the group head's words: how many entries (the server's, per day — bkDvGroupEntries), Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the tenders still from the loaded rows (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
 function bkDvGroupSummary(entries, c, sales, drcr, count) {
