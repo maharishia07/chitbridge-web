@@ -875,7 +875,9 @@ function csuBodyHTML(e, answer) {
     ? '<button data-cbsid="ACC002-B12" class="btn" id="cs-open" data-testid="cs-open" onclick="csuDone()">' +
       esc(tx(CSU.host ? 'Done' : 'Open the app')) +
       ' <span class=arw>→</span></button>'
-    : '<button data-cbsid="ACC002-B13" class="btn" id="cs-save" data-testid="cs-save">' +
+    : '<button data-cbsid="ACC002-B13" class="btn" id="cs-save" data-testid="cs-save"' +
+      (CSU.taxErr && e.registered ? ' disabled aria-disabled="true"' : '') + /* W-34: a number that fails its pack's rule waits */
+      '>' +
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
       '</button>' +

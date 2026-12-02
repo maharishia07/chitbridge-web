@@ -84,4 +84,18 @@ zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezone'; 
 ok(zoneRow.known === true && zoneRow.value === 'Kolkata', 'W-27: IN shows "Kolkata", never the IANA id');
 const fmt = run("regSpinRows().filter(function (x) { return x.key === 'format'; })[0].value");
 ok(/Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/.test(fmt), 'W-31: the Format row writes a month word (' + fmt.replace(/<[^>]+>/g, '') + ')');
+
+/* W-34: the tax number is checked as it is typed, from the pack's shape */
+const AUROW = { code: 'AU', name: 'Australia', currency: 'AUD', zones: ['Australia/Sydney'], tax: { scheme: 'GST', id: 'ABN', id_shape: { length: 11, numeric: true } } };
+t = setup({ done: false, tax: { registered: true, number: '', scheme: 'regular' }, countries: [AUROW] });
+const sbw = t.sb;
+ok(sbw.csuTaxShapeWhy('AU', '53004085616ep') === "Only digits. 'e', 'p' aren't allowed.", 'W-34: letters named');
+ok(sbw.csuTaxShapeWhy('AU', '5300408') === '11 digits needed, 7 typed.', 'W-34: how many digits needed and typed');
+ok(sbw.csuTaxShapeWhy('AU', '53 004 085 616') === '' && sbw.csuTaxShapeWhy('AU', '') === '', 'W-34: a right shape (spaces ignored) or nothing typed says nothing');
+ok(sbw.csuTaxShapeWhy('IN', 'abc') === '', 'W-34: a pack with no shape (GSTIN) invents none');
+t.sb.CSU.edit.number = '';
+t.sb.renderCountrySetup();
+ok(/inputmode="numeric"/.test(t.host.innerHTML) && /oninput="csuTaxLive\(this\)"/.test(t.host.innerHTML), 'W-34: the number box has the digits keyboard and the live check');
+t.sb.csuSet('number', '53004085616ep');
+ok(/disabled aria-disabled="true"/.test((t.host.innerHTML.match(/<button[^>]*id="cs-save"[^>]*>/) || [''])[0]) && /Only digits/.test(t.host.innerHTML), 'W-34: an invalid number shows its reason on the row and Save waits');
 console.log(n + ' passed');
