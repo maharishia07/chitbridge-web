@@ -2842,13 +2842,7 @@ function bkDvNeeds() {
 function bkDvSorts() {
   var by = bkSortBy;
   return [
-    {
-      key: 'rec',
-      label: tx('As recorded'),
-      cmp: function () {
-        return 0;
-      }
-    },
+    { key: 'rec', label: tx('As recorded'), cmp: function () { return 0; } },
     {
       key: 'date',
       label: tx('Date'),
