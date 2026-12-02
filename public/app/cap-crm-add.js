@@ -16,7 +16,7 @@
   'use strict';
   var STATE = { role: 'customer', q: '', busy: false, found: null, mine: null, opts: {} };
   var timer = null;
-  function say(text) {
+  function catalogueText(text) {
     return typeof tx === 'function' ? tx(text) : text;
   }
   function sayWith(text, values) {
@@ -32,11 +32,15 @@
     return !email || /^\S+@\S+\.\S+$/.test(email);
   }
   /** A-F-33: a typed phone finds the party that holds it however it was spaced ("+61 412 345 678" = "+61412345678"); other text matches as before */
-  function matches(item, ql) {
-    if ([item.display_name, item.nickname, item.party_no, item.user_id, item.phone, item.email].join(' ').toLowerCase().indexOf(ql) >= 0) return true;
-    var typed = ql.replace(/[^0-9]/g, '');
-    if (typed.length < 7 || /[a-z@]/.test(ql)) return false;
-    return String(item.phone || '').replace(/[^0-9]/g, '').indexOf(typed) >= 0;
+  function matches(item, lowered) {
+    var words = [item.display_name, item.nickname, item.party_no, item.user_id, item.phone, item.email].join(' ').toLowerCase();
+    return words.indexOf(lowered) >= 0 || phoneMatches(item.phone, lowered);
+  }
+  /** a typed run of 7 or more digits (no letters) is a phone: it finds the number however it was spaced */
+  function phoneMatches(phone, lowered) {
+    var digits = lowered.replace(/[^0-9]/g, '');
+    if (digits.length < 7 || /[a-z@]/.test(lowered)) return false;
+    return String(phone || '').replace(/[^0-9]/g, '').indexOf(digits) >= 0;
   }
   /** CRM-260: the contact the add door did not take (the e-mail; a supplier's phone), written once through the party's own edit route */
   async function contactRest(first, made, phone, email) {
@@ -69,11 +73,11 @@
       name = made.display_name || STATE.q.trim();
     await contactRest(first, made, contact.phone, contact.email);
     closeModal();
-    toast(say(doneWords(role)) + ': ' + name);
+    toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
   }
   function badEmail() {
-    toast(say('That e-mail does not look right.'));
+    toast(catalogueText('That e-mail does not look right.'));
     STATE.busy = false;
   }
   /** CRM-259: ask the server for the 4 parties that match the typed words; the answer is read only if the words are still the same */
@@ -89,80 +93,93 @@
       function () {} /* the loaded list keeps answering */
     );
   }
+  /** the businesses the network search answered, whichever shape it used */
+  function networkList(reply) {
+    if (Array.isArray(reply)) return reply;
+    return (reply && (reply.results || reply.entities)) || [];
+  }
+  /** the words are too short, or half an e-mail: nothing to look for yet */
+  function tooLittle(typed) {
+    return typed.length < 2 || halfEmail(typed);
+  }
   async function search() {
-    var q = STATE.q.trim();
+    var typed = STATE.q.trim();
     STATE.found = STATE.mine = null;
-    if (q.length < 2 || (q.indexOf('@') >= 0 && !/\S+@\S+\.\S+/.test(q))) return paintResults();
-    askServer(q); /* CRM-259: 'Already your party' is the server's search, not a filter over the page */
+    if (tooLittle(typed)) return paintResults();
+    askServer(typed); /* CRM-259: 'Already your party' is the server's search, not a filter over the page */
     if (STATE.opts.found === false) return paintResults();
     try {
-      var reply = await api('entitySearch', { query: { q: q } });
-      if (STATE.q.trim() === q) STATE.found = (reply && (reply.results || reply.entities)) || (Array.isArray(reply) ? reply : []);
-    } catch (_) {
+      var reply = await api('entitySearch', { query: { q: typed } });
+      if (STATE.q.trim() === typed) STATE.found = networkList(reply);
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('add party: the network search failed', failure); /* the sheet still adds a local party */
       STATE.found = [];
     }
     paintResults();
   }
-  function mineRows(ql) {
-    var rows = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []).filter(function (item) { return matches(item, ql); });
+  function mineRows(lowered) {
+    var rows = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []).filter(function (item) { return matches(item, lowered); });
     return rows.slice(0, 4);
   }
   function mineHtml(item) {
     var chips = STATE.opts.chips ? STATE.opts.chips(item) : '';
     var open = STATE.opts.onOpen
-      ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(say('Open')) + '</button>'
+      ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
-    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(say('Already your party')) + '</span><b>' + esc(item.display_name) + '</b> <span class="pno mono">' +
+    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(item.display_name) + '</b> <span class="pno mono">' +
       esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + '</div>';
   }
   function foundHtml(entry, index) {
-    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(say('On the network — is this them?')) + '</span><b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
+    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span><b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
       esc(entry.user_id || '') + '</span><span class="hint">' + (entry.city ? ' · ' + esc(entry.city) : '') + '</span></span>' +
-      '<button data-cbsid="CMP007" type="button" class="act sm" data-pa="found" data-i="' + index + '" data-testid="crm-add-this">' + esc(say('Add')) + '</button></div>';
+      '<button data-cbsid="CMP007" type="button" class="act sm" data-pa="found" data-i="' + index + '" data-testid="crm-add-this">' + esc(catalogueText('Add')) + '</button></div>';
   }
   function localHtml(text, alone) {
-    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(say('Not on the network')) + '</span><b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
-      '</b><br><span class="hint">' + esc(say('Bills are yours only until they join.')) + '</span></span>' +
-      '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(say('Add as local')) + '</button></div>';
+    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span><b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
+      '</b><br><span class="hint">' + esc(catalogueText('Bills are yours only until they join.')) + '</span></span>' +
+      '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(catalogueText('Add as local')) + '</button></div>';
+  }
+  /** is the typed text an e-mail-looking word that is not an address (the network is found by User ID or e-mail) */
+  function halfEmail(text) {
+    return text.indexOf('@') >= 0 && !/S+@S+.S+/.test(text);
+  }
+  /** the results under the one field: your own parties, the network's, then the one way forward (or the warning for half an e-mail) */
+  function resultsHtml(text) {
+    var mine = mineRows(text.toLowerCase()),
+      network = STATE.found || [];
+    var tail = halfEmail(text)
+      ? '<div class="banner" data-testid="crm-add-warn">' + (STATE.opts.icon ? STATE.opts.icon('warn') : '') + '<span>' + esc(catalogueText('Use their User ID or e-mail to find them on the network.')) + '</span></div>'
+      : localHtml(text, !(mine.length || network.length));
+    return mine.map(mineHtml).join('') + network.map(foundHtml).join('') + tail;
   }
   function paintResults() {
     var box = document.getElementById('crm_addres');
     if (!box) return;
-    var text = STATE.q.trim(),
-      ql = text.toLowerCase(),
-      html = '';
-    if (!text) {
-      box.innerHTML = '<p class="hint" style="margin:0">' + esc(say('Type a name to add a local party, or a User ID / e-mail to find them on the network.')) + '</p>';
-      return;
-    }
-    var mine = mineRows(ql);
-    html += mine.map(mineHtml).join('');
-    html += (STATE.found || []).map(foundHtml).join('');
-    if (text.indexOf('@') >= 0 && !/\S+@\S+\.\S+/.test(text)) {
-      html += '<div class="banner" data-testid="crm-add-warn">' + (STATE.opts.icon ? STATE.opts.icon('warn') : '') + '<span>' + esc(say('Use their User ID or e-mail to find them on the network.')) + '</span></div>';
-    } else html += localHtml(text, !(mine.length || (STATE.found || []).length));
-    box.innerHTML = html;
+    var text = STATE.q.trim();
+    box.innerHTML = text ? resultsHtml(text) : '<p class="hint" style="margin:0">' + esc(catalogueText('Type a name to add a local party, or a User ID / e-mail to find them on the network.')) + '</p>';
   }
-  async function go(kind, byHandle) {
-    if (STATE.busy) return;
-    STATE.busy = true;
+  /** the add door(s) for the chosen role: "both" is the two EXISTING adds (the second finds the same party and adds the other role); the customer's answer is the one the host reads */
+  async function addDoors(kind, byHandle, contact) {
     var role = STATE.role,
-      both = role === 'both',
-      first = both ? 'customer' : role,
-      door = first === 'supplier' ? 'supAdd' : 'custAdd',
-      name = STATE.q.trim().replace(/\s+/g, ' ');
-    /* CRM-260: a local party may be added with a phone and an e-mail, typed here; the server judges both (the same checks as the party's own edit) */
-    var contact = contactOf(kind);
-    if (!emailOk(contact.email)) return badEmail();
+      first = role === 'both' ? 'customer' : role,
+      name = STATE.q.trim().replace(/s+/g, ' ');
     var bodyFor = function (one) {
       return bodyOf(kind, one, byHandle, name, contact.phone);
     };
+    var reply = await api(first === 'supplier' ? 'supAdd' : 'custAdd', { body: bodyFor(first) });
+    if (role === 'both') await api('supAdd', { body: bodyFor('supplier') });
+    await done((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
+  }
+  async function addIt(kind, byHandle) {
+    if (STATE.busy) return;
+    STATE.busy = true;
+    /* CRM-260: a local party may be added with a phone and an e-mail, typed here; the server judges both (the same checks as the party's own edit) */
+    var contact = contactOf(kind);
+    if (!emailOk(contact.email)) return badEmail();
     try {
-      var reply = await api(door, { body: bodyFor(first) });
-      if (both) await api('supAdd', { body: bodyFor('supplier') }); /* "Both" = the two EXISTING adds; the second finds the same party and adds the other role */
-      await done((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
+      await addDoors(kind, byHandle, contact);
     } catch (failure) {
-      toast((failure && failure.message) || say("Couldn't add that. Try again."));
+      toast((failure && failure.message) || catalogueText("Couldn't add that. Try again."));
     }
     STATE.busy = false;
   }
@@ -173,17 +190,21 @@
     });
   }
   /** one delegated press on the sheet: a role, a found party, the local add, or Open */
+  /** the listed party whose Open was pressed (the server's answer, else the page's own rows) */
+  function openedParty(key) {
+    var shown = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []);
+    return shown.filter(function (item) {
+      return String(item.party_id || '') === key;
+    })[0];
+  }
   function onPress(event) {
     var control = event.target.closest && event.target.closest('[data-pa]');
     if (!control) return;
-    var act = control.getAttribute('data-pa');
-    if (act === 'role') chooseRole(control.getAttribute('data-v'));
-    else if (act === 'found') go('found', (STATE.found || [])[+control.getAttribute('data-i')]);
-    else if (act === 'local') go('local');
-    else if (act === 'open' && STATE.opts.onOpen) {
-      var shown = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []);
-      STATE.opts.onOpen(shown.filter(function (item) { return String(item.party_id || '') === control.getAttribute('data-k'); })[0]);
-    }
+    var action = control.getAttribute('data-pa');
+    if (action === 'role') chooseRole(control.getAttribute('data-v'));
+    else if (action === 'found') addIt('found', (STATE.found || [])[+control.getAttribute('data-i')]);
+    else if (action === 'local') addIt('local');
+    else if (action === 'open' && STATE.opts.onOpen) STATE.opts.onOpen(openedParty(control.getAttribute('data-k')));
   }
   /** Enter in the one field (rule 4): read what was typed now, not after the pause, then press the one way forward when there is exactly one (Add as local); with matches to choose from nothing is added for them */
   function onEnter(event) {
@@ -207,9 +228,9 @@
       return ' aria-pressed="' + (one === STATE.role) + '"';
     };
     var all = {
-      customer: '<button data-cbsid="CRM001-B08" type="button" data-pa="role" data-v="customer"' + pressed('customer') + ' data-testid="crm-add-role-customer">' + esc(say('Customer')) + '</button>',
-      supplier: '<button data-cbsid="CRM001-B09" type="button" data-pa="role" data-v="supplier"' + pressed('supplier') + ' data-testid="crm-add-role-supplier">' + esc(say('Supplier')) + '</button>',
-      both: '<button data-cbsid="CRM001-B10" type="button" data-pa="role" data-v="both"' + pressed('both') + ' data-testid="crm-add-role-both">' + esc(say('Both')) + '</button>'
+      customer: '<button data-cbsid="CRM001-B08" type="button" data-pa="role" data-v="customer"' + pressed('customer') + ' data-testid="crm-add-role-customer">' + esc(catalogueText('Customer')) + '</button>',
+      supplier: '<button data-cbsid="CRM001-B09" type="button" data-pa="role" data-v="supplier"' + pressed('supplier') + ' data-testid="crm-add-role-supplier">' + esc(catalogueText('Supplier')) + '</button>',
+      both: '<button data-cbsid="CRM001-B10" type="button" data-pa="role" data-v="both"' + pressed('both') + ' data-testid="crm-add-role-both">' + esc(catalogueText('Both')) + '</button>'
     };
     return roles
       .map(function (one) {
@@ -219,13 +240,22 @@
   }
   function bodyHtml(roles) {
     return (
-      '<p class="hint" style="margin:0">' + esc(say('One field — we look on the network and in your parties first.')) + '</p>' +
-      '<label>' + esc(say('Who?')) + '<input data-cbsid="CRM001-I01" class="inp" id="crm_addq" data-testid="crm-addq" value="' + esc(STATE.q) + '" placeholder="' + esc(say('Name, User ID, phone or e-mail')) + '" autocomplete="off"></label>' +
-      '<div style="display:flex;gap:8px"><label style="flex:1">' + esc(say('Phone')) + ' <span class="hint">' + esc(say('(optional)')) + '</span><input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + esc(say('E-mail')) +
-      ' <span class="hint">' + esc(say('(optional)')) + '</span><input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
-      '<div class="supacts"><span class="hint">' + esc(say('As')) + '</span><div class="seg2" role="group" aria-label="' + esc(say('Role')) + '">' + roleButtons(roles) + '</div></div>' +
+      '<p class="hint" style="margin:0">' + esc(catalogueText('One field — we look on the network and in your parties first.')) + '</p>' +
+      '<label>' + esc(catalogueText('Who?')) + '<input data-cbsid="CRM001-I01" class="inp" id="crm_addq" data-testid="crm-addq" value="' + esc(STATE.q) + '" placeholder="' + esc(catalogueText('Name, User ID, phone or e-mail')) + '" autocomplete="off"></label>' +
+      '<div style="display:flex;gap:8px"><label style="flex:1">' + esc(catalogueText('Phone')) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + esc(catalogueText('E-mail')) +
+      ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
+      '<div class="supacts"><span class="hint">' + esc(catalogueText('As')) + '</span><div class="seg2" role="group" aria-label="' + esc(catalogueText('Role')) + '">' + roleButtons(roles) + '</div></div>' +
       '<div id="crm_addres" aria-live="polite" style="display:flex;flex-direction:column;gap:8px"></div>'
     );
+  }
+  /** the sheet's one field takes the keyboard and hears typing and Enter; a press anywhere on the sheet is heard once */
+  function bindSheet(field) {
+    if (!field) return;
+    field.focus();
+    field.addEventListener('input', onType);
+    field.addEventListener('keydown', onEnter);
+    var sheet = field.closest('.mbody');
+    if (sheet) sheet.addEventListener('click', onPress);
   }
   /** open the sheet; see the header for opts */
   function open(opts) {
@@ -240,14 +270,7 @@
       body: bodyHtml(roles),
       actions: [{ name: 'cancel', options: { mount: 'CRM001-U201', onPress: opts.onCancel || undefined } }]
     });
-    var node = document.getElementById('crm_addq');
-    if (node) {
-      node.focus();
-      node.addEventListener('input', onType);
-      node.addEventListener('keydown', onEnter);
-    }
-    var sheet = node && node.closest('.mbody');
-    if (sheet) sheet.addEventListener('click', onPress);
+    bindSheet(document.getElementById('crm_addq'));
     paintResults();
     if (STATE.q.trim()) search(); /* a prefilled name looks itself up at once */
   }

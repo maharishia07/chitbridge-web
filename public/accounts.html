@@ -656,10 +656,10 @@ function signedOut(why) {
   });
 }
 /* another shop still here (an app tab, its unsent drafts) → the Ledger waits; one sentence, one button each (CBOnePerson) */
-function closeFirst(r) {
+function closeFirst(waiting) {
   $('nav').innerHTML = '';
   card(
-    r.others
+    waiting.others
       .map(
         (item, index) => `<h2 data-testid="close-first">${esc(CBOnePerson.sentence(item))}</h2>
       <button data-cbsid="BKS001-B06" type="button" class="act" data-testid="close-first-go" data-i="${index}">${esc(CBOnePerson.buttonLabel(item))}</button>`

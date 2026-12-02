@@ -312,21 +312,10 @@ function bkshEntryPreset(item, key) {
     minor = line.debit_minor || line.credit_minor || 0;
   return { v: Object.assign({ date: line.date, amount: bkMinorText(minor, bkCur()), narration: 'Bank statement ' + bkDate(line.date) + ': ' + String(line.narration || '').slice(0, 120) }, bkshBankEnd(line)), ref: item.ref || 'bank:' + ((bkshBook().file && bkshBook().file.hash) || '') + ':' + key };
 }
-/**
- * W-26: a line's new party is added through the CRM's own add sheet (CBPartyAdd, the ONE party form), prefilled with the line's words and kind (money out = supplier, money in = customer); it saves into the one party
- * list and answers the id, and done() matches the line to it. From the sheet the sheet comes back kept (as after the entry step); from the page's open row nothing was closed. Opened a tick later: the press that asked is still being answered on the sheet's own lines.
- */
+/** W-26: a line's new party is added through the CRM add sheet (CBPartyAdd, the ONE party form), prefilled with the line's name and kind; done() matches the line to the saved party. From the sheet it comes back kept (as after the entry step); opened a tick later so the press that asked is answered first. */
 function bkshAddParty(prefill, done) {
-  const inSheet = !!bkshEl('bks_lines'),
-    row = BKSH.row,
-    back = () => (inSheet ? bankSheetOpen(row) : undefined);
-  Promise.resolve().then(() =>
-    CBPartyAdd.open({
-      q: prefill.name, role: prefill.kind, roles: ['supplier', 'customer'], found: false,
-      onCancel: () => { closeModal(); return back(); },
-      onAdded: async (added) => { await back(); done(added); }
-    })
-  );
+  const inSheet = !!bkshEl('bks_lines'), row = BKSH.row, back = () => (inSheet ? bankSheetOpen(row) : undefined);
+  Promise.resolve().then(() => CBPartyAdd.open({ q: prefill.name, role: prefill.kind, roles: ['supplier', 'customer'], found: false, onCancel: () => { closeModal(); return back(); }, onAdded: async (added) => { await back(); done(added); } }));
 }
 /** the one step on a line the sheet cannot finish (a tax payment, a loan, a transfer): the ＋ Entry opens for that line, the sheet stays kept behind it. The entry is pre-filled by bankEntryPreset when the bank-match build provides it; else the date, amount and words of the line */
 function bkshEntry(key) {
