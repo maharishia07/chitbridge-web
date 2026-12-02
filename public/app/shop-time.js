@@ -119,6 +119,7 @@
     usePacks: function (list) {
       (Array.isArray(list) ? list : []).forEach(function (row) {
         if (row && row.code && row.locale) PACK_TAGS[String(row.code).toUpperCase()] = String(row.locale);
+        if (row && row.code && row.locale && localeEngine() && localeEngine().learnRegion) localeEngine().learnRegion(row.code, { format: row.locale, langs: row.languages, cur: row.currency ? [row.currency] : [] }); /* engines v1.114.0: the engine's REGIONS are taught from the same pack list */
       });
     },
     packTag: packTagOf,
