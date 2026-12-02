@@ -176,23 +176,11 @@
     "posting-voucher": [
       "public/engine/posting-voucher.js"
     ],
-    "posting": [
-      "public/engine/posting.js"
-    ],
     "bank-files": [
       "public/engine/bank-files.js"
     ],
     "posting-bad-debt": [
       "public/engine/posting-bad-debt.js"
-    ],
-    "tax-slab-words": [
-      "public/engine/tax-slab-words.js"
-    ],
-    "posting-rcm-base": [
-      "public/engine/posting-rcm-base.js"
-    ],
-    "posting-depreciation": [
-      "public/engine/posting-depreciation.js"
     ]
   },
   "bundles": {
@@ -217,6 +205,11 @@
       "tax-slab",
       "tax-export",
       "tax"
+    ],
+    "public/engine/posting.js": [
+      "posting-rcm-base",
+      "posting-depreciation",
+      "posting"
     ]
   },
   "sha256": {
@@ -257,12 +250,8 @@
     "chart": "773addbd1d30077c569572b410c9aefb708ce0e2d1e2e83dc383ae4abffe20b4",
     "accounts-packs": "08ee7a753735b46bd480582cf2035e88f4f676f0442ddf585c279616a9c3775a",
     "posting-voucher": "a969f7e66c3a6ca4b88a6c3a3dbd51f93cb96ec2d08b3c7a3e48104f392eca99",
-    "posting": "14f04e229617f9bb5f030c00ae1609d66fc52e44edf63388448da6f7c2e753c6",
     "bank-files": "1da255b51273f56b4470d5eb620f1168d79137ef2d5dbb2ad056b1908f40d977",
     "posting-bad-debt": "5bc22a859d8c0d36485b391a83fad7b6df766af36833ade9473c0a393358462b",
-    "tax-slab-words": "d938d89e95088644c0f3e2d51b5cb0ac284235a28a9994feb06810766060138f",
-    "posting-rcm-base": "f20c7a0c68699540491485e3f676e22760ba0b5ab9abbd79f989ab5b663df3d1",
-    "posting-depreciation": "f6b24c3394f270f53a510142e565cffa158da9301c5c1820fa0b5dca0d37ab31",
     "pack-kit": "3359c0c40947e79ad4b13ff28c1a6b4aaad5e0623c764ed2fd45e9a76d7cd2d6",
     "reg-in-bank": "c388d77f0d28f176c01d42168aca2678213e32d6770873e61b61b0bd91f7f8f8",
     "reg-in-movein": "9152fdb8e3248df22e0eb57392ed488b3d025df5cd26e9e5a59574603dbc65a6",
@@ -279,8 +268,12 @@
     "regulation": "e5cdc1df25c068b00ffb0c63ee644f08202b85f6733a279dc34a2a48960a650c",
     "country": "4940f96f9b0d187f0503962c874f44b4c3922ac098e65fdc6fc85891ff1b789c",
     "tax-packs": "21c940119e567b2f5ede6b4369fd2ac2ee19524902f0ffcb296f2bdd590e399b",
+    "tax-slab-words": "d938d89e95088644c0f3e2d51b5cb0ac284235a28a9994feb06810766060138f",
     "tax-slab": "387e3756a90d9ec79fcfeb0477afc1699c6a2be7c08fc4aa47d37fa598906fd9",
     "tax-export": "7883098c12bfcb9587df4130d4a92b676f36ab3f72943d0fdb030ed5f56b68ee",
-    "tax": "98542ba9d5e13213a3061ee409ef1b42f090af5b2cd53521a26e3b7592463daa"
+    "tax": "98542ba9d5e13213a3061ee409ef1b42f090af5b2cd53521a26e3b7592463daa",
+    "posting-rcm-base": "f20c7a0c68699540491485e3f676e22760ba0b5ab9abbd79f989ab5b663df3d1",
+    "posting-depreciation": "f6b24c3394f270f53a510142e565cffa158da9301c5c1820fa0b5dca0d37ab31",
+    "posting": "14f04e229617f9bb5f030c00ae1609d66fc52e44edf63388448da6f7c2e753c6"
   }
 }
