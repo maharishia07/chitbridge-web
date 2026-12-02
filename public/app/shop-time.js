@@ -48,7 +48,8 @@
     return 'en' + (region ? '-' + region[1] : '') + (parts[1] ? '-u-' + parts[1] : '');
   }
   /** W-36 · the packs' own locale tags ({ NZ: 'en-NZ' }), fed from the server's pack list (usePacks): a country the adopted engine has no region row for still writes its dates in its pack's order, never the browser's (en-US) */
-  var PACK_TAGS = {};
+  var PACK_TAGS = {},
+    packsLoading = null;
   function packTagOf(country) {
     return PACK_TAGS[String(country || '').toUpperCase()] || '';
   }
@@ -123,6 +124,25 @@
       });
     },
     packTag: packTagOf,
+    /** loadPacks() → the page's one read of the server's pack list (the existing countries call, api('countrySetup')), kept once, teaching usePacks; false when the page has no api or the read fails (no table comes back) */
+    loadPacks: function () {
+      if (packsLoading) return packsLoading;
+      if (typeof root.api !== 'function') return Promise.resolve(false);
+      packsLoading = Promise.resolve()
+        .then(function () {
+          return root.api('countrySetup');
+        })
+        .then(function (answer) {
+          node.usePacks(answer && answer.countries);
+          return true;
+        })
+        .catch(function (failure) {
+          packsLoading = null;
+          quiet('the pack list was not read', failure);
+          return false;
+        });
+      return packsLoading;
+    },
     zoneNames: ZONE_NAMES,
     zoneName: function (zoneId) {
       return (

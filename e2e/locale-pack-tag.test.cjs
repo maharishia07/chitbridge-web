@@ -77,4 +77,17 @@ assert.ok(/packRow\.locale \? CBShopTime\.sampleDay\(packRow\.locale\)/.test(cou
 assert.ok(/CBShopTime\.usePacks\(CSU\.p\.countries\)/.test(country), 'the pack list feeds CBShopTime');
 ok('Country setup reads the date from the pack row');
 
+/* 6 · engines v1.114.0 empties the typed REGIONS table: every reader of CBLocale.REGIONS / CBGov is TAUGHT from the pack list it fetched (or /me) BEFORE it reads */
+const at = (text, needle) => text.indexOf(needle);
+const reg = read('app/register-country.js');
+assert.ok(at(reg, 'CBShopTime.usePacks(answer.countries)') > 0 && at(reg, 'CBShopTime.usePacks(answer.countries)') < at(reg, 'form.spin = {'), 'register: taught before the form (and CBGov.read) can ask');
+assert.ok(at(country, 'CBShopTime.usePacks(CSU.p.countries)') > 0, 'cap-country: taught where the list lands (its REGIONS readers run after the list is read)');
+const admin = read('app/cap-admin.js'),
+  head = admin.indexOf('function localeSettingsHTML() {');
+assert.ok(head > 0 && admin.indexOf('CBShopTime.loadPacks()', head) > head && admin.indexOf('CBShopTime.loadPacks()', head) < admin.indexOf('_localeSettingsBody()', head), 'cap-admin: the region picker reads the pack list first when REGIONS is empty');
+const lab = read('country-lab.html');
+assert.ok(/engine/tax.js/.test(lab) && lab.indexOf('engine/tax.js') < lab.indexOf('var R = CBLocale.REGIONS'), 'country-lab: loads the packs (CBRegulation) before it reads REGIONS, so the engine learns them itself');
+assert.ok(/loadPacks: function/.test(read('app/shop-time.js')) && /api('countrySetup')/.test(read('app/shop-time.js')), 'the one pack-list read is the existing countries call');
+ok('every REGIONS reader is taught from the pack list first (register · cap-country · cap-admin · country-lab)');
+
 console.log(ran + ' checks passed');
