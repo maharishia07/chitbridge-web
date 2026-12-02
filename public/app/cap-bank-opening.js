@@ -1,5 +1,5 @@
-/* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new.
- * OWNS      bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today)
+/* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new (bankWarnings moved verbatim, filesize).
+ * OWNS      bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today) · bankWarnings (the warnings above a parsed statement, the later-note among them)
  * CALLED BY public/accounts.html (script tag, before cap-bank.js); cap-bank.js calls them at run time (bankOpeningFacts · bankOpeningHtml · bankPaint); its functions are global
  * FLOW      bankOpeningFacts → bankOpeningOffer → CBBankOpening.offerOf → the button in bankOpeningHtml → bankOpeningUse → OPENING.seed + bkTab('opening') (cap-opening.js obNew → obSeedApply: the owner balances and saves there)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -48,4 +48,11 @@ function bankOpeningAnswer(facts) {
   if (facts.offer) return '<button data-cbsid="BKS014-B67" type="button" class="act" data-testid="bank-opening-use" onclick="bankOpeningUse()">' + bkbE(txf('Use {figure} as your opening bank balance (books start {start})', facts.offer)) + '</button>';
   if (!facts.saved) return '';
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
+}
+/** the warnings above a parsed statement, in the shop's words: the engine's note that a bank's format is not confirmed is for its builders, so the shop is told what to do about it; W-17: a line dated after today is said */
+function bankWarnings(parsed) {
+  const own = (parsed.warnings || []).map((item) =>
+    /verify against a real file/i.test(item) ? tx('Check the lines against your statement — this bank format is not confirmed yet.') : item
+  );
+  return own.concat(typeof bankLaterNote === 'function' ? bankLaterNote(parsed) : []);
 }
