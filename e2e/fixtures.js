@@ -100,6 +100,12 @@ async function passCountryStep(page, country) {
       await page.waitForFunction((w) => { const s = document.querySelector('[data-testid="cs-country"]'); return !!s && s.value === w; }, want, { timeout: 5000 });
     }
   }
+  // W-28: the pack's own questions (AU: BAS period + GST basis; AE: VAT stagger) are answered here, as the books switch-on needs them
+  const packCountry = String(country || '').toUpperCase();
+  for (const [id, value] of [['cs-ask-period', packCountry === 'AE' ? '4' : 'quarterly'], ['cs-ask-basis', 'accrual']]) {
+    const ask = page.getByTestId(id);
+    if (await ask.isVisible().catch(() => false)) await ask.selectOption(value);
+  }
   const saved = page.waitForResponse((r) => /\/api\/governance\/country-setup/.test(r.url()) && r.request().method() === 'PUT', { timeout: 30000 }).catch(() => null);
   await page.getByTestId('cs-save').click();
   const res = await saved;

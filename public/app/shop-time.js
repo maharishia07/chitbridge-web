@@ -90,8 +90,34 @@
       return '';
     }
   }
+  /** the one short day: 02 Dec 2026 (day 2-digit, month word, year) — what date() writes by default and what a format sample shows (W-31) */
+  var DAY_SHORT = { day: '2-digit', month: 'short', year: 'numeric' };
+  /** W-27 · THE ONE NAME of a time zone a person reads: the common name for the zones people know by city and state (AU), else the zone's city (Asia/Kolkata → Kolkata). The value kept is always the IANA id. */
+  var ZONE_NAMES = {
+    'Australia/Sydney': 'Sydney (NSW, ACT)',
+    'Australia/Melbourne': 'Melbourne (VIC)',
+    'Australia/Brisbane': 'Brisbane (QLD)',
+    'Australia/Adelaide': 'Adelaide (SA)',
+    'Australia/Perth': 'Perth (WA)',
+    'Australia/Darwin': 'Darwin (NT)',
+    'Australia/Hobart': 'Hobart (TAS)'
+  };
   var node = {
     tag: tag,
+    zoneNames: ZONE_NAMES,
+    zoneName: function (zoneId) {
+      return (
+        ZONE_NAMES[zoneId] ||
+        String(zoneId || '')
+          .split('/')
+          .pop()
+          .replace(/_/g, ' ')
+      );
+    },
+    /** how a country's own locale writes today's day (the register panel's Format row): the same words and options as date(), in the pack's order */
+    sampleDay: function (aLocale, ts) {
+      return node.sample(englishTagOf(String(aLocale || 'en')), ts === undefined ? new Date() : ts, DAY_SHORT);
+    },
     /** the zone this device's clock sits in (M196's reading); '' when it cannot be read */
     deviceZone: function () {
       try {
@@ -104,7 +130,7 @@
     zone: zone,
     zoneOk: zoneOk,
     date: function (ts, opts) {
-      return through('toLocaleDateString', ts, opts || { day: '2-digit', month: 'short', year: 'numeric' });
+      return through('toLocaleDateString', ts, opts || DAY_SHORT);
     },
     datetime: function (ts, opts) {
       return through('toLocaleString', ts, opts || { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
