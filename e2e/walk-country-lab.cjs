@@ -9,7 +9,7 @@
  *   L3  IN -> AU: the ABN check box answers from the pack (a wrong digit is said); the GSTIN box from the profile-map engine
  *   L4  IN -> AU: the cart is billed by the tax engine under both - CGST+SGST on one side, one GST head on the other, the GST-free line said in the notes
  *   L5  AU -> AE: GST -> VAT, BAS -> VAT201 with its boxes, TRN 15 digits with no check digit (said); a kind the UAE pack does not know is said by the engine
- *   L6  IN -> SA (pack-less): the TO side paints the server's sentence; the cart is NOT billed under Saudi Arabia; every row says "no pack"
+ *   L6  IN -> a pack-less country from the served list (skipped, said, when there is none): the TO side paints the server's sentence; the cart is NOT billed under it; every row says "no pack"
  *   L7  this shop: with no product or transaction the rows that differ are the list; with one, the country is final and a new entity is named
  *   C1  (#1) Cream and Dark: every visible text is AA on the ground it is painted on (e2e/lib/theme-measure.cjs, the crm-themes eyes); the TO cell is
  *       marked by a rule, never a tinted column - its ground is the FROM cell's ground; the bill's differing figures are underlined, not tinted
@@ -27,7 +27,7 @@
  *       (sidebar + main), the kural foot, the shell's font on the lab, and the text size reaching the lab's own words
  *   R2  IN -> AU: "Where ChitBridge is for Australia" beside the TO side — the pack line, one row per product area (✅ ⚠️ ❌), Payroll "—",
  *       each row one short line, read from /data/country-ready.json (never typed: the rows equal the file's)
- *   R3  -> UAE: the block follows the TO side; -> Saudi Arabia (pack-less): it says there is no pack, not a made-up row
+ *   R3  -> UAE: the block follows the TO side; -> a pack-less country from the served list: it says there is no pack, not a made-up row
  *   R4  rule 13, SIGNED OUT, Cream and Dark at 1366 and 390: AA on every text, nothing clipped, no inner sideways scroll, nothing floating over
  *       the block, no link to app.html, the copy within its budget
  *   R5  the same, SIGNED IN (the avatar's initial, never "Sign in"); the readiness block and the flow are the same for both
@@ -39,8 +39,10 @@
 const W = require('./lib/walk.cjs');
 const { measure } = require('./lib/theme-measure.cjs');   /* the contrast measurement, run INSIDE the page - one copy, shared with crm-themes.cjs */
 /* KNOWN GAP CTY-91 (20 Nov): engine tax.js missing-pack sentence per XC-1119; release + re-adopt. Until then the adopted engine (public/engine/tax.js) still says the old sentence; L6 accepts exactly that one sentence as the gap and every other L6 assertion stays. Once the engine is re-adopted the old sentence fails here: delete OLD_ENGINE_WHY. */
-const OLD_ENGINE_WHY = 'ChitBridge does not keep books for Saudi Arabia yet';
-const SA_WHY = "The Saudi Arabia pack is missing, so Saudi Arabia rules can't be checked."; /* XC-1119: the one sentence */
+const oldEngineWhy = (name) => 'ChitBridge does not keep books for ' + name + ' yet';
+const missingPackWhy = (name) => 'The ' + name + ' pack is missing, so ' + name + " rules can't be checked."; /* XC-1119: the one sentence, said for whichever country is pack-less */
+/** the pack-less country the picker offers right now (engines #199 dropped the fixed SA/GB/DE/FR/LK rows: the list is whatever the page's own picker holds, never a country typed here); null when it offers none */
+const packless = (page) => page.evaluate(() => { const o = [...document.querySelectorAll('#to option')].find((x) => /no pack/.test(x.textContent)); return o ? { code: o.value, name: countryName(o.value) } : null; });
 const text = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel);
 const verdicts = async (page) => { const raw = await page.evaluate(() => { const o = {}; document.querySelectorAll('#rows-body tr[data-row]').forEach((t) => { o[t.dataset.row] = t.querySelector('.verdict').textContent.trim(); }); return o; }); Object.keys(raw).forEach((k) => { raw[k] = kind(raw[k]); }); return raw; };
 /** CTRY-49: a verdict cell reads "Same" or "Changes: ..." - the word is the first one */
@@ -76,11 +78,12 @@ const walk = async (w) => {
     const r = await page.evaluate(() => ({
       packs: CBRegulation.list().map((p) => p.id),
       opts: [...document.querySelectorAll('#to option')].map((o) => ({ v: o.value, t: o.textContent })),
+      served: Object.keys(CBLocale.REGIONS || {}).map((c) => c.toUpperCase()).filter((c) => !CBRegulation.list().some((p) => p.id === c)),   /* the setup step's list (CBLocale.REGIONS), minus the registered packs */
       chip: document.getElementById('src').textContent, nofuel: document.getElementById('nofuel').hidden,
     }));
     const withPack = r.opts.filter((o) => / pack /.test(o.t)).map((o) => o.v), without = r.opts.filter((o) => /no pack/.test(o.t)).map((o) => o.v);
-    const ok = r.nofuel && JSON.stringify(withPack) === JSON.stringify(r.packs) && without.includes('SA') && !without.some((c) => r.packs.includes(c));
-    return { ok, saw: r.chip + ' · pack-less: ' + without.join(' ') };
+    const ok = r.nofuel && JSON.stringify(withPack) === JSON.stringify(r.packs) && JSON.stringify(without) === JSON.stringify(r.served) && !without.some((c) => r.packs.includes(c));
+    return { ok, saw: r.chip + ' · pack-less (the served list minus the packs): ' + (without.join(' ') || 'none') };
   });
 
   await w.step('L2', 'IN -> AU: every row read from the packs and marked - INR -> AUD, April -> July, state-split GST -> one head, BAS with its nine boxes', async () => {
@@ -131,13 +134,15 @@ const walk = async (w) => {
     return { ok, saw: trn + ' · ' + notes.slice(0, 60) + '… · then: ' + notes2.slice(0, 40) + '…' };
   });
 
-  await w.step('L6', 'IN -> SA (pack-less): the server\'s sentence on the TO side, the cart NOT billed under Saudi Arabia, every row says "no pack"', async () => {
-    await pick(page, 'from', 'IN'); await pick(page, 'to', 'SA');
+  await w.step('L6', 'IN -> a pack-less country (the served list own): the server sentence on the TO side, the cart NOT billed under it, every row says "no pack"', async () => {
+    const pl = await packless(page);
+    if (!pl) return { ok: true, saw: 'SKIPPED · the served list (CBLocale.REGIONS) holds no pack-less country now (engines #199 dropped SA/GB/DE/FR/LK); every offered country has a pack, so there is no pack-less branch to walk' };
+    await pick(page, 'from', 'IN'); await pick(page, 'to', pl.code);
     const st = await text(page, '[data-testid="cl-status-to"]'), bill = await text(page, '[data-testid="cl-bill-to"]'), v = await verdicts(page);
     const billedFrom = !!(await page.$('[data-testid="cl-total-from"]')), billedTo = !!(await page.$('[data-testid="cl-total-to"]'));
-    const whyOk = (text) => text.includes(SA_WHY) || text.includes(OLD_ENGINE_WHY); /* CTY-91 */
+    const why = missingPackWhy(pl.name), whyOk = (t) => t.includes(why) || t.includes(oldEngineWhy(pl.name)); /* CTY-91 */
     const ok = whyOk(st) && bill.includes('not billed') && whyOk(bill) && billedFrom && !billedTo && Object.values(v).every((x) => x === 'no pack');
-    return { ok, saw: (st.includes(SA_WHY) ? '' : 'KNOWN GAP CTY-91 (old engine sentence) · ') + st.slice(0, 80) + '… · IN billed ' + billedFrom + ' · SA billed ' + billedTo };
+    return { ok, saw: pl.code + ' · ' + (st.includes(why) ? '' : 'KNOWN GAP CTY-91 (old engine sentence) · ') + st.slice(0, 80) + '… · IN billed ' + billedFrom + ' · ' + pl.code + ' billed ' + billedTo };
   });
 
   await w.step('L7', 'This shop: with no product or transaction the differing rows are the list; with one, the country is final and a new entity is named', async () => {
@@ -420,13 +425,16 @@ const walk = async (w) => {
       && !!pay && pay.state === 'out' && /Not offered in Australia/.test(pay.text) && r.rows.some((x) => x.state === 'partial') && r.rows.some((x) => x.state === 'ok');
     return { ok, saw: '"' + r.title + '" · "' + r.pack + '" · ' + r.rows.length + '/' + want + ' rows · symbols ' + syms + ' · = file ' + same + ' · longest ' + words + ' words · "' + (pay ? pay.text : 'no payroll row') + '" · e.g. "' + (r.rows[2] || {}).text + '"' };
   });
-  await w.step('R3', '-> UAE: the block follows the TO side; -> Saudi Arabia (pack-less): it says there is no pack, never a made-up row', async () => {
+  await w.step('R3', '-> UAE: the block follows the TO side; -> a pack-less country (the served list own): it says there is no pack, never a made-up row', async () => {
     await pick(page, 'to', 'AE'); await page.waitForTimeout(150);
     const a = await ready();
-    await pick(page, 'to', 'SA'); await page.waitForTimeout(150);
+    const okA = /United Arab Emirates/.test(a.title) && /VAT/.test(a.pack) && a.rows.length > 10;
+    const pl = await packless(page);
+    if (!pl) { await pick(page, 'to', 'AU'); return { ok: okA, saw: '"' + a.title + '" ' + a.rows.length + ' rows · pack-less side SKIPPED: the served list holds no pack-less country now (engines #199)' }; }
+    await pick(page, 'to', pl.code); await page.waitForTimeout(150);
     const b = await ready();
     await pick(page, 'to', 'AU'); await page.waitForTimeout(150);
-    const ok = /United Arab Emirates/.test(a.title) && /VAT/.test(a.pack) && a.rows.length > 10 && /Saudi Arabia/.test(b.title) && b.rows.length === 0 && /No pack for Saudi Arabia yet/.test(b.none);
+    const ok = okA && b.title.includes(pl.name) && b.rows.length === 0 && b.none.includes('No pack for ' + pl.name + ' yet');
     return { ok, saw: '"' + a.title + '" ' + a.rows.length + ' rows · "' + b.title + '" — "' + b.none + '"' };
   });
 
