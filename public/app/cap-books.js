@@ -5987,6 +5987,7 @@ async function bkPeriodsLoad() {
   yrs[bkFyNow()] = 1;
   var L = (BK.lk = BK.lk || {});
   L.rows = rows;
+  L.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
   L.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
   L.info = info;
   L.years = Object.keys(yrs).sort().reverse();

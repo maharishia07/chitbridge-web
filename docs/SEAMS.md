@@ -15,21 +15,21 @@ of file each thing is; this says what already does the job.
 | 201 | `words` | `variant.browser.js` |  |
 | 168 | `withEntity` | `books-hooks.js` |  |
 | 157 | `answer` | `availability.js` | from March; then nearest. |
-| 152 | `item` | `bank-band.js` |  |
+| 153 | `item` | `bank-band.js` |  |
 | 151 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 145 | `money` | `bill-privacy.js` | the api's line money: |
 | 129 | `list` | `cap-flag.js` |  |
 | 126 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 121 | `entry` | `books-store.js` |  |
-| 117 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
+| 118 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 113 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 111 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 110 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 105 | `next` | `dayopen.js` | the next thing to do — |
 | 104 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
-| 101 | `pack` | `books-store-packs.js` |  |
+| 103 | `pack` | `books-store-packs.js` |  |
+| 100 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 100 | `again` | `signin-ui.js` |  |
-| 99 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 99 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 90 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
@@ -122,15 +122,15 @@ of file each thing is; this says what already does the job.
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 38 | `ensureCap` | `app.html` |  |
 | 38 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
+| 38 | `note` | `device-id.js` | note(where, problem) — |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `bkMoney` | `cap-books.js` |  |
-| 37 | `note` | `device-id.js` | note(where, problem) — |
 | 37 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
+| 36 | `bkDate` | `cap-books.js` |  |
 | 36 | `shown` | `country-compare.js` | one side's value for the line: |
 | 36 | `reason` | `lab-kit.js` | W9: |
-| 35 | `bkDate` | `cap-books.js` |  |
 | 34 | `form` | `accounts-shell-unsaved.js` |  |
 | 34 | `control` | `period-pick.js` | the control: |
 | 34 | `panel` | `sides.js` |  |
@@ -175,6 +175,7 @@ of file each thing is; this says what already does the job.
 | 28 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 27 | `figures` | `bank-demo.js` |  |
 | 27 | `side` | `books-grant-reports.js` |  |
+| 27 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 27 | `more` | `lab-kit.js` | idKey: |
 | 27 | `plan` | `crm-leads.js` | versus new is the owner's decision (docs/critique/CRM-247-248.md), never made here. |
 | 27 | `match` | `itemmatch.js` | actually state. |
@@ -192,8 +193,8 @@ of file each thing is; this says what already does the job.
 | 25 | `done` | `attach-ui.js` |  |
 | 25 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 25 | `held` | `books-grant-api.js` |  |
+| 25 | `account` | `cap-settings.js` |  |
 | 25 | `said` | `cap-shop.js` |  |
-| 25 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 25 | `update` | `folder-rules.js` |  |
 | 25 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
 | 25 | `totals` | `orders.js` | ONE READER for what an order comes to, so no screen adds up its own version |
@@ -203,7 +204,6 @@ of file each thing is; this says what already does the job.
 | 24 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
 | 24 | `send` | `cap-quotes.js` |  |
-| 24 | `account` | `cap-settings.js` |  |
 | 24 | `label` | `bill-privacy.js` | label(step, mine) — |
 | 24 | `terms` | `books-store-parties.js` | the party's credit terms, from whichever list holds them (a customer's for a sale, a supplier's for a purchase |
 | 24 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
