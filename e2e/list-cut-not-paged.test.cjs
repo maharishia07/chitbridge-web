@@ -22,7 +22,7 @@ const drawn = [], quiet = [];
 const sandbox = {
   apiErrorWords: (j) => String(j && j.error), noteShopZone: () => {}, keepIncluded: () => {},
   cbQuiet: (where, e) => quiet.push(where + ' | ' + e.message), navScreenKey: () => 'books',
-  document: { body: { appendChild: (n) => drawn.push(n) }, createElement: () => ({ style: {}, setAttribute(k, v) { this[k] = v; } }) },
+  document: { body: { firstChild: null, insertBefore: (n) => drawn.push(n) }, createElement: () => ({ style: {}, setAttribute(k, v) { this[k] = v; } }) },
 };
 vm.createContext(sandbox);
 vm.runInContext('var CBDROP = {};\n' + functionSource('cbDropNote') + functionSource('carrySiblings') + functionSource('unwrap') + 'var CBCUT = {};\n' + functionSource('cbCutOf') + functionSource('cbCutLog') + functionSource('cbCutNote') + functionSource('cbCutShow'), sandbox);

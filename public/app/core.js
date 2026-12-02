@@ -93,10 +93,10 @@ function cbCutShow(key, facts) {
   var words = 'Showing the first ' + (facts.shown == null ? 'page' : facts.shown) + (facts.total == null ? '' : ' of ' + facts.total) + '. More is not loaded.';
   note.setAttribute('data-testid', 'list-cut-note');
   note.setAttribute('role', 'status');
-  note.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;background:var(--warn-tint);color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;max-width:80vw';
+  note.style.cssText = 'background:var(--warn-tint);color:var(--warn);border-bottom:1px solid var(--warn);padding:4px 12px;font-size:12px;cursor:pointer'; /* in the flow, never over a control */
   note.textContent = words;
   note.onclick = function () { if (note.parentNode) note.parentNode.removeChild(note); };
-  document.body.appendChild(note);
+  document.body.insertBefore(note, document.body.firstChild);
 }
 /**
  * ⭐ NEVER DROP A SIBLING (susp3, 29 Nov 2026): the one carry. Every key of the answer except the one the caller got back is attached to it,
