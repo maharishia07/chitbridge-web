@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.98.0 · bank-statement-check · sha256 9b94f9c75965381ae0f2088025935b9770f85e9aae9113c3e3326488258d32c4 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.111.4 · bank-statement-check · sha256 ba51442d4984827b100d0a8c421ac945bccdccb8dfdc1b1acdd88c9e58855ca1 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-statement-check.js: "IS THIS THE RIGHT STATEMENT?" — the questions asked BEFORE any line of a bank statement is worked. PURE: no I/O, no clock (today is an argument), nothing saved.
  * OWNS check (account · continuity · overlap and gapDays · date sanity · what is already done) · maskAccount.
@@ -144,8 +144,22 @@
   function periodText_(from, to) {
     return dayText_(from) + ' to ' + dayText_(to);
   }
-  function madeText_(row) {
-    return (row.made_at ? ' on ' + dayText_(String(row.made_at).slice(0, 10)) : '') + (row.made_by ? ' by ' + row.made_by : '');
+  /** the shop's calendar day of a stored moment: in the zone the caller names (input.zone, an IANA zone), else the stamp's own UTC day. The UTC cut read "28 Nov" for a sign-off made at 00:06 on 29 Nov in Sydney (walk AU-R5). */
+  function dayOfMoment_(moment, zone) {
+    var when = new Date(moment);
+    if (zone && !isNaN(when.getTime())) {
+      try {
+        var p = {};
+        new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(when).forEach(function (x) { p[x.type] = x.value; });
+        return p.year + '-' + p.month + '-' + p.day;
+      } catch (zoneUnknown) {
+        /* an unknown zone falls back to the stamp's own day */
+      }
+    }
+    return String(moment).slice(0, 10);
+  }
+  function madeText_(row, zone) {
+    return (row.made_at ? ' on ' + dayText_(dayOfMoment_(row.made_at, zone)) : '') + (row.made_by ? ' by ' + row.made_by : '');
   }
   function reconciledOf_(row) {
     return { from: row.period_from, to: row.period_to, at: row.made_at || null, by: row.made_by || null };
@@ -217,9 +231,9 @@
     rows.forEach(function (row) {
       var same = (row.period_from === from && row.period_to === to) || (input.file_hash && row.file_hash && row.file_hash === input.file_hash);
       if (same)
-        items.push(item_('period_repeat', 'refuse', 'This statement (' + periodText_(row.period_from, row.period_to) + ') was already reconciled' + madeText_(row) + '. Loading it again does nothing new.', { override: true, reconciled: reconciledOf_(row) }));
+        items.push(item_('period_repeat', 'refuse', 'This statement (' + periodText_(row.period_from, row.period_to) + ') was already reconciled' + madeText_(row, input.zone) + '. Loading it again does nothing new.', { override: true, reconciled: reconciledOf_(row) }));
       else if (row.period_from <= to && row.period_to >= from)
-        items.push(item_('period_overlap', 'confirm', periodText_(row.period_from, row.period_to) + ' already reconciled' + madeText_(row) + '; this statement covers ' + periodText_(from, to) + '.', { reconciled: reconciledOf_(row) }));
+        items.push(item_('period_overlap', 'confirm', periodText_(row.period_from, row.period_to) + ' already reconciled' + madeText_(row, input.zone) + '; this statement covers ' + periodText_(from, to) + '.', { reconciled: reconciledOf_(row) }));
     });
     var last = lastBefore_(rows, from),
       gapDays = last ? dayNo_(from) - dayNo_(last.period_to) - 1 : 0;
