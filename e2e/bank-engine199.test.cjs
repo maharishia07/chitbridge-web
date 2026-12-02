@@ -45,11 +45,11 @@ const ok = (n) => console.log('ok  ' + n) || ran++;
   assert.strictEqual(LINE.sentenceOf('balance_break'), WORDS.balance_break);
   delete globalThis.CBBankProject;
   assert.strictEqual(LINE.sentenceOf('balance_break'), '', 'an engine copy without the words shows the label alone, never a copy');
-  const src = fs.readFileSync(pub('app/bank-preview-line.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8');
+  const src = fs.readFileSync(pub('app/bank-preview-line.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-asks.js'), 'utf8');
   assert.ok(!/does not follow from the line before/.test(src) && !/Say which tax liability/.test(src), 'no engine sentence is copied into web');
   ok('balance_break and which_liability are asked, with the engine\'s sentence read from BLOCKER_WORDS');
 
-  const ui = fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui.js'), 'utf8');
+  const ui = fs.readFileSync(pub('app/bank-preview-ui-parts.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui-asks.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-ui.js'), 'utf8');
   assert.ok(/stays on the/.test(ui) && /item\.what\.options/.test(ui) && /act="liability"/.test(ui));
   assert.ok(!/gst_collected|payg/i.test(ui), 'no liability name or role is written in web: the options are the engine\'s');
   assert.ok(/choice.note/.test(ui) && /bd-choice-note/.test(ui), 'the engine note is rendered with its choice');
@@ -76,10 +76,10 @@ const ok = (n) => console.log('ok  ' + n) || ran++;
   assert.strictEqual(LINE.lineOf({ ref: 'r', i: 0, state: 'needs_you', blockers: ['no_entry', 'interest'] }, {}, null, null, []).needs, 'interest');
   ok('drawings posts as an event; a loan repayment posts to /loans/:ref/emi only with a picked loan and the owner-typed interest (125,000.00 principal + 25,000.00 interest hand-computed from 1,500.00 and 250.00)');
   /* the loan picker and the lodged BAS nets are wired to the api reads (GET /books/loans, GET /books/gst/lodged), one picker, nothing worked out in web */
-  const books = fs.readFileSync(pub('app/cap-books.js'), 'utf8'), bank = fs.readFileSync(pub('app/cap-bank.js'), 'utf8'), sheet = fs.readFileSync(pub('app/cap-bank-sheet.js'), 'utf8'), prev = fs.readFileSync(pub('app/bank-preview.js'), 'utf8');
+  const books = fs.readFileSync(pub('app/cap-books.js'), 'utf8'), bank = fs.readFileSync(pub('app/cap-bank.js'), 'utf8'), sheet = fs.readFileSync(pub('app/cap-bank-sheet.js'), 'utf8'), prev = fs.readFileSync(pub('app/bank-preview.js'), 'utf8') + fs.readFileSync(pub('app/bank-preview-post.js'), 'utf8'); /* itemForPost lives in bank-preview-post.js (bank web 1130) */
   assert.ok(books.includes("booksLoans: { m: 'GET', p: '/api/books/loans'") && books.includes("booksGstLodged: { m: 'GET', p: '/api/books/gst/lodged'"), "the two reads are in the api table");
   assert.ok(bank.includes("net_minor: one.net_minor") && sheet.includes("lodged_bas: bkshBook().lodged"), "the lodged net of each period reaches suggest as lodged_bas");
-  assert.ok(prev.includes("loanRef: preview.loan[item.key]") && ui.includes("BKS017-S11") && ui.includes("Choose which loan this pays") && ui.includes("outstanding_minor"), "the picked loan rides into the post and the picker shows what each owes");
+  assert.ok(prev.includes("loanRef: preview.loan[item.key]") && ui.includes("BKS017-S11") && !ui.includes("Choose which loan this pays") && typeof POST.loanNeed === 'function' && ui.includes("outstanding_minor"), "the picked loan rides into the post and the picker shows what each owes");
   ok('the loan picker and lodged_bas are wired to GET /loans and GET /gst/lodged');
   console.log(ran + ' checks passed');
 })().catch((e) => { console.error('FAIL', e && e.stack || e); process.exit(1); });

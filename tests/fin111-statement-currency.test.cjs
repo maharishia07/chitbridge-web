@@ -3,7 +3,8 @@
    Hand cases: file 'USD' -> USD; no file currency, nothing confirmed -> '' (ask); no file currency, confirmed 'usd' on this device -> USD; file wins over a stale confirmation.
    Run: node tests/fin111-statement-currency.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
-const text = fs.readFileSync(__dirname + '/../public/app/cap-bank.js', 'utf8');
+const bankText = fs.readFileSync(__dirname + '/../public/app/cap-bank.js', 'utf8');
+const text = fs.readFileSync(__dirname + '/../public/app/cap-bank-currency.js', 'utf8'); /* the currency cluster lives in its own file (bank web 1130) */
 function fn(name) {
   const i = text.indexOf('function ' + name + '('); assert(i >= 0, name);
   let d = 0;
@@ -16,5 +17,5 @@ ok(cx.bkbStatementCurrency('USD', '') === 'USD', 'the file says USD: USD');
 ok(cx.bkbStatementCurrency('', '') === '' && cx.bkbStatementCurrency(undefined, undefined) === '', 'the file is silent, nothing confirmed: asked (empty), not the account\'s');
 ok(cx.bkbStatementCurrency('', 'usd') === 'USD', 'confirmed once for this file: not asked again');
 ok(cx.bkbStatementCurrency('EUR', 'USD') === 'EUR', 'the file wins over a confirmation');
-ok(!/BKB\.stmtCur = parsed\.currency \|\| bkbAcctCur\(\)/.test(text), 'the account default is gone from bankTake');
+ok(!/BKB\.stmtCur = parsed\.currency \|\| bkbAcctCur\(\)/.test(bankText), 'the account default is gone from bankTake');
 console.log(n + ' ok');

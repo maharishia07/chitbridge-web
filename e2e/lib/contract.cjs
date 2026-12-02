@@ -6,7 +6,7 @@
  * docs/contracts/web-api.json, kept true by its tests/web-api-contract.test.cjs). Every harness that answers a /api/books or /api/crm call from the page
  * wraps its route in C.wrap(route): each answer it serves for a route in the contract is checked, and the harness ends with C.finish(ok).
  *
- * ⚠️ THE API'S COPY IS THE MASTER. This is the same file; e2e/contract.cjs fails when the two differ and both repos are side by side.
+ * ⚠️ THE API'S COPY IS THE MASTER, and this file is GENERATED from it (api scripts/vendor-till.cjs, at the api sha in vendor.lock.json): never hand-edit it — CI job till-copies fails a fixture that differs.
  * ⚠️ The matcher is the same as chitbridge-api tests/support/contract-shape.cjs; the file's `_selftest` cases keep the two honest.
  *
  *   const C = require('./lib/contract.cjs');

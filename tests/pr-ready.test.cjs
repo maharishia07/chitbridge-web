@@ -39,7 +39,8 @@ ok(args.repo === 'api' && args.bodyFile === 'b.md' && args.fast === true, 'flags
 const apiPlan = ready.generatedChecks({ repo: 'api', branch: 'batch/x', base: 'origin/develop' });
 ok(apiPlan.some((item) => item.name === 'api-ratchet') && apiPlan.some((item) => item.name === 'seams'), 'a batch branch checks the ratchet and seams');
 ok(ready.generatedChecks({ repo: 'api', branch: 'feat/x', base: 'origin/develop' }).some((item) => item.name === 'generated-guard'), 'a feature branch runs the generated-guard');
-ok(ready.generatedChecks({ repo: 'web', branch: 'feat/x', base: 'origin/develop' }).length === 4, 'web checks modules, screen list, process docs, seams');
+ok(ready.generatedChecks({ repo: 'web', branch: 'feat/x', base: 'origin/develop' }).length === 4, 'web checks modules, screen list, process docs, and the generated-guard on a feature branch (TASK-17: SEAMS.md belongs to develop)');
+ok(ready.generatedChecks({ repo: 'web', branch: 'batch/x', base: 'origin/develop' }).some((item) => item.name === 'seams'), 'a web batch branch still checks seams strictly');
 ok(apiPlan.concat(ready.generatedChecks({ repo: 'web', branch: 'b', base: 'x' })).every((item) => item.fix), 'every generated check names its fix');
 
 /* a real temp repo: a new test file that no home names is an enrol failure, one that GUARDS names is not */

@@ -20,6 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const checklist = require('./pr-checklist.cjs');
+const { defaultBase } = require('./base-ref.cjs');
 
 const TOOLS = __dirname;
 const TEXT_EXT = /\.(js|cjs|mjs|json|md|html|css|sh|ya?ml|sql|txt)$/i;
@@ -117,23 +118,31 @@ function checkEnrolled(ctx) {
   }));
 }
 
+/** main, develop and batch/* are judged strictly (every generated file equals its generator); a feature branch leaves the develop-written files alone (TASK-17) */
+const isStrictBranch = (ctx) => ctx.branch === 'main' || ctx.branch === 'develop' || ctx.branch.startsWith('batch/');
+
+/** the generated-file checks of the api: [{ name, cmd, args, fix, env? }] */
+function apiGeneratedChecks(ctx, seams) {
+  const strict = isStrictBranch(ctx);
+  const mode = { CB_GENERATED: strict ? 'strict' : 'regen' };
+  const list = [{ name: 'api-register', cmd: 'node', args: ['tools/api-register.cjs', '--check'], env: mode, fix: 'node tools/api-register.cjs (regenerates docs/api-register.json, API-REGISTER.md, error-codes) in a worktree of origin/develop + the branch' }];
+  list.push(strict
+      ? { name: 'api-ratchet', cmd: 'node', args: ['tools/api-ratchet.cjs', '--base', ctx.base], fix: 'node tools/api-ratchet.cjs --write' }
+      : { name: 'generated-guard', cmd: 'node', args: ['tools/generated-guard.cjs', '--base', ctx.base], env: mode, fix: 'git checkout $(git merge-base origin/develop HEAD) -- <the derived files it names> (CI regenerates them on a feature branch)' });
+  return strict ? list.concat(seams) : list; /* a feature branch never carries SEAMS.md: generated-guard refuses it */
+}
+
+/** the generated-file checks of the web: SEAMS.md and the CB_BUILD stamp are develop's, so a feature branch runs the generated-guard instead of the seams check */
+function webGeneratedChecks(ctx, seams) {
+  const docCheck = (name, file, remedy) => ({ name, cmd: 'node', args: [path.join(TOOLS, file), '--check'], fix: remedy });
+  return [docCheck('modules-doc', 'gen-modules-doc.cjs', 'node tools/gen-modules-doc.cjs (from an LF checkout)'), docCheck('screen-list', 'screen-list.cjs', 'node tools/screen-list.cjs --write'), docCheck('process-docs', 'gen-process-docs.cjs', 'node tools/gen-process-docs.cjs')].concat(isStrictBranch(ctx) ? [seams] : [{ name: 'generated-guard', cmd: 'node', args: ['tools/generated-guard.cjs', '--base', ctx.base], env: { CB_GENERATED: 'regen' }, fix: 'git checkout $(git merge-base origin/develop HEAD) -- docs/SEAMS.md, and put the CB_BUILD line back (seams-regen on develop writes both)' }]);
+}
+
 /** the generated-file checks of one repo: [{ name, cmd, args, fix, env? }] */
 function generatedChecks(ctx) {
   const seams = { name: 'seams', cmd: 'node', args: [path.join(TOOLS, 'seams.cjs'), '--check', '--repo', ctx.repo], fix: 'patch the lines the check names in docs/SEAMS.md (never the all-checkout seams --write)' };
-  if (ctx.repo === 'api') {
-    const strict = ctx.branch === 'main' || ctx.branch === 'develop' || ctx.branch.startsWith('batch/');
-    const mode = { CB_GENERATED: strict ? 'strict' : 'regen' };
-    const list = [{ name: 'api-register', cmd: 'node', args: ['tools/api-register.cjs', '--check'], env: mode, fix: 'node tools/api-register.cjs (regenerates docs/api-register.json, API-REGISTER.md, error-codes) in a worktree of origin/develop + the branch' }];
-    list.push(strict
-      ? { name: 'api-ratchet', cmd: 'node', args: ['tools/api-ratchet.cjs', '--base', ctx.base], fix: 'node tools/api-ratchet.cjs --write' }
-      : { name: 'generated-guard', cmd: 'node', args: ['tools/generated-guard.cjs', '--base', ctx.base], env: mode, fix: 'git checkout $(git merge-base origin/develop HEAD) -- <the derived files it names> (CI regenerates them on a feature branch)' });
-    return list.concat(seams);
-  }
-  if (ctx.repo === 'web') {
-    const docCheck = (name, file, remedy) => ({ name, cmd: 'node', args: [path.join(TOOLS, file), '--check'], fix: remedy });
-    return [docCheck('modules-doc', 'gen-modules-doc.cjs', 'node tools/gen-modules-doc.cjs (from an LF checkout)'), docCheck('screen-list', 'screen-list.cjs', 'node tools/screen-list.cjs --write'), docCheck('process-docs', 'gen-process-docs.cjs', 'node tools/gen-process-docs.cjs'), seams];
-  }
-  return [];
+  if (ctx.repo === 'api') return apiGeneratedChecks(ctx, seams);
+  return ctx.repo === 'web' ? webGeneratedChecks(ctx, seams) : [];
 }
 
 /** each generated file equals what its generator says */
@@ -193,7 +202,7 @@ function checkBody(ctx) {
 
 /** the arguments of the command line */
 function parseArgs(argv) {
-  const out = { repo: 'web', root: process.cwd(), base: 'origin/develop', fast: false, noFetch: false, json: false };
+  const out = { repo: 'web', root: process.cwd(), base: defaultBase(), fast: false, noFetch: false, json: false };
   for (let at = 0; at < argv.length; at += 1) {
     const key = argv[at];
     if (key === '--fast') out.fast = true;
