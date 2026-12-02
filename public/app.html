@@ -6498,7 +6498,7 @@ function _renderApp() {
         // (same device, same person) costs nothing; the new-device case repaints once, in their language.
         /* always — an entity with NO saved choice gets its own country's region, never the browser's leftovers (2026-09-05) */
         try {
-          if (CBLocale.hydrate(_e.locale_prefs || {}, { country: _e.country || null })) bgRenderApp();
+          if (CBLocale.hydrate(_e.locale_prefs || {}, { country: _e.country || null, locale: _e.locale || null })) bgRenderApp();
         } catch (_) {}
         // b166 — and the LOOK, off the same response. Both hydrates are cheap no-ops when nothing differs.
         try {

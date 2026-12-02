@@ -328,6 +328,7 @@ function csuRead() {
     api('countrySetup').then(
       function (answer) {
         CSU.p = answer || null;
+        if (CSU.p && window.CBShopTime && CBShopTime.usePacks) CBShopTime.usePacks(CSU.p.countries); /* W-36: the packs' own locale tags reach every date screen */
       },
       function () {
         CSU.p = null;
@@ -416,7 +417,7 @@ function csuDate(ts) {
   return CBShopTime.date(ts, { day: '2-digit', month: 'short', year: 'numeric' }); /* the screen's words, the shop's order and zone: the one formatter */
 }
 /** the live examples for a currency, from the engine the bills use: money · date · the symbol part of the money · decimals */
-function csuMoneyExamples(currency, wordsChoice) {
+function csuMoneyExamples(currency, wordsChoice, country) {
   var locale = window.CBLocale,
     moneyUnit = window.CBMoney,
     symbol = '',
@@ -426,7 +427,8 @@ function csuMoneyExamples(currency, wordsChoice) {
   /* the sign as the BILL writes it (A$ · ₹ · AED): CBLocale.moneySign, the one reader of it (CTRY-51) */
   try {
     money = locale.money(CSU_SAMPLE, currency);
-    date = csuDate(Date.now());
+    var packRow = csuPackOf(country);
+    date = packRow && packRow.locale ? CBShopTime.sampleDay(packRow.locale) : csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), not the browser's */
     symbol = locale.moneySign(currency);
   } catch (failure) {
     csuLogExample('locale example', failure);
@@ -460,7 +462,7 @@ function csuExampleLine(what, valueHtml, testId) {
 /** the Money row's confirm block (WALK-REG R46, Athi: "just show"): ONE line — the money as a bill writes it (symbol · grouping · decimals) · the date;
     the words for big numbers a choice only where the money's own convention is lakh, inline like every unanswered row */
 function csuMoneyConfirmHTML(e) {
-  var example = csuMoneyExamples(e.currency, e.words);
+  var example = csuMoneyExamples(e.currency, e.words, e.country);
   var looks =
     '<span translate="no" data-testid="cs-money-number">' +
     esc(example.number || example.symbol) +
