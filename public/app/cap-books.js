@@ -3067,6 +3067,7 @@ function bkFlagCall(method, path, body) {
 function bkFlagsOn() {
   return !!BK.fl && !BK.fl.off() && BK.fl.ready();
 }
+/** takes the evidence flags the api sent with the Day book list into the page state */
 function bkFlagsIngest(list) {
   if (typeof CBFlag === 'undefined' || !SESSION.entityId || (typeof CBBooksActing !== 'undefined' && CBBooksActing.current())) return;
   if (!BK.fl) BK.fl = CBFlag.use({ call: bkFlagCall, kind: 'posting', entity: function () { return SESSION.entityId; } });
@@ -3084,6 +3085,7 @@ function bkFlagsIngest(list) {
 /** the Day book tab: one date range of entries, the strip and the to-do read together */
 /** 5-YEAR GROWTH (l16-scale): the Day book reads one page at a time, newest first (the server's keyset, ?limit · ?order=desc · ?after); "Older" asks for the next. Never the whole range. */
 var BK_PAGE = 100;
+/** the Day book tab: the filters, the list of entries and its evidence marks */
 async function bkDaybook(body) {
   var q = bkRange('db');
   try {

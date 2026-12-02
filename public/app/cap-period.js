@@ -85,6 +85,7 @@ function peWhy(e, fallback) {
   const text = bkWhy(e, fallback || tx('Could not be saved'));
   return { text, calm: false, fix: peFix(text, e && e.data && e.data.code) }; /* the answer's own body rides on e.data (core.js _fail) */
 }
+/** shows a failed read or write in the slot `id`, in the server words (or the fallback) */
 function peBad(id, e, fallback) {
   const el = peEl(id);
   if (!el) return;
@@ -108,6 +109,7 @@ function peNote(tid, text) {
 }
 const peNoOwner = (what) => peNote('pe-readonly', what);
 const peField = (id, label, inner) => '<label class="pe-f"><span>' + esc(tx(label)) + '</span>' + inner + '</label>';
+/** one text input of a Period-end form: its id, value, placeholder, type and any extra attributes */
 const peInput = (id, val, ph, type, extra) =>
   '<input data-cbsid="BKS016-I01" class="inp" id="' +
   id +
@@ -882,6 +884,7 @@ function peReturnPickers(returnAnswer) {
   const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : peReturnBasFields(returnAnswer);
   return '<div class="pe-card" data-testid="pr-card"><div class="pe-form">' + peReturnPeriodField(returnAnswer) + picks + '</div>';
 }
+/** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
 function peReturnPaint(r) {
   const host = peEl('pr_host');
   if (!host) return;
