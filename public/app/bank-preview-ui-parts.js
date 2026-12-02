@@ -79,10 +79,16 @@
       var kinds = (pack.tax && pack.tax.supplyKinds) || {};
       return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: Object.keys(kinds).map(function (id) { return { id: id, name: kinds[id].name }; }) };
     }
-    function optionsOf(list, valueOf, nameOf) {
-      return '<option value="">Choose</option>' + list.map(function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '">' + escapeHtml(nameOf(one)) + '</option>'; }).join('');
+    /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
+    function optionsOf(list, valueOf, nameOf, picked) {
+      return '<option value="">Choose</option>' + list.map(function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '"' + (picked && picked === valueOf(one) ? ' selected' : '') + '>' + escapeHtml(nameOf(one)) + '</option>'; }).join('');
     }
-    Object.assign(ctx, { entryNote, chartOf, optionsOf });
+    /** W-18: the pack's SUGGESTION of the tax kind for a line, from its words (the engine's one matcher, CBBankEntry.suggestTaxKind, over the pack's own bank.suggest rows); null when the engine or the pack has none. A suggestion only: it is shown selected with its reason, never answered for the owner. */
+    function suggestionOf(item) {
+      var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
+      return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
+    }
+    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf });
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   function resultNote(ctx, item, result) {
