@@ -31,6 +31,26 @@ function csuGstinWhy(number, country) {
         { id: idWord }
       );
 }
+/** W-07: the tax number as the PACK writes it (ABN: 53 004 085 616 — the pack check's own `formatted`); a number it cannot read stays as typed */
+function csuTaxIdShown(country, number) {
+  var typed = String(number || '').trim(),
+    taxId = typed ? csuTaxIdPack(country) : null,
+    verdict = taxId && typeof taxId.check === 'function' ? taxId.check(typed) : null;
+  return verdict && verdict.ok && verdict.formatted ? verdict.formatted : typed;
+}
+/** the country pack's tax-number reader (ABN · TRN · GSTIN), or null */
+function csuTaxIdPack(country) {
+  var pack = csuPack(country);
+  return (pack && (pack.abn || pack.trn || pack.gstin)) || null;
+}
+/** W-07: a day as the shop's locale writes it (never the stored ISO 2026-07-01) */
+function csuDayShown(iso) {
+  try {
+    return typeof CBLocale !== 'undefined' && iso ? CBLocale.date(iso) : iso;
+  } catch (_) {
+    return iso;
+  }
+}
 /** W-34: the pack's number shape ({ length, numeric }, served by the api in countries[].tax.id_shape) → what is wrong with what is typed, in words; '' when the shape is right.
     The SAME sentences the api refuses with (lib/tax-id-shape.explain); the pack's checksum is asked after this. */
 function csuTaxShapeWhy(country, typed) {
@@ -60,6 +80,17 @@ function csuTaxLive(input) {
   if (save) save.disabled = !!why;
   CSU.liveWhy = why;
 }
+/** load the profile-map engine once, then check the typed number again */
+function csuLoadProfileMap() {
+  if (CSU.pmLoading) return;
+  CSU.pmLoading = true;
+  var script = document.createElement('script');
+  script.src = '/engine/profilemap.js';
+  script.onload = function () {
+    if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
+  };
+  document.head.appendChild(script);
+}
 /** why a typed tax number is refused, in words (empty when nothing is typed or it passes): the country's number shape first, then the pack's own check; the profile-map engine loads once, on demand */
 function csuTaxIdWhy(country, number) {
   var typed = String(number == null ? '' : number).trim();
@@ -68,22 +99,12 @@ function csuTaxIdWhy(country, number) {
   if (shapeWhy) return shapeWhy;
   if (packRegForm(country).idCheck === 'profilemap') {
     if (!window.CBProfileMap) {
-      /* load the engine once, then check again */
-      if (!CSU.pmLoading) {
-        CSU.pmLoading = true;
-        var script = document.createElement('script');
-        script.src = '/engine/profilemap.js';
-        script.onload = function () {
-          if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
-        };
-        document.head.appendChild(script);
-      }
+      csuLoadProfileMap();
       return '';
     }
     return csuGstinWhy(typed, country);
   }
-  var pack = csuPack(country),
-    taxId = pack && (pack.abn || pack.trn || pack.gstin);
+  var taxId = csuTaxIdPack(country);
   if (taxId && typeof taxId.check === 'function') {
     var verdict = taxId.check(typed);
     if (!verdict.ok) return tx(verdict.why || 'That tax number does not check out.');
@@ -126,8 +147,8 @@ function csuTaxSummary(e, india) {
   if (e.registered === null) return esc(tx('Not set yet'));
   return e.registered
     ? (india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) + ' · ' : esc(tx('Registered')) + ' · ') +
-      esc(e.number || '') +
-      (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: e.registeredOn })) : '')
+      esc(csuTaxIdShown(e.country, e.number)) +
+      (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: csuDayShown(e.registeredOn) })) : '')
     : esc(tx('Not registered'));
 }
 /** the registered pick (no default): not registered, or registered for this country's scheme */

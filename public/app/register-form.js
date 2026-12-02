@@ -126,9 +126,10 @@ function regLangsOrdered(list) {
   return all.filter(function (c) { return REG_LANGS_READY.indexOf(c) >= 0; }).concat(all.filter(function (c) { return REG_LANGS_READY.indexOf(c) < 0; }));
 }
 /** how numbers and dates print in the pack's format — the browser's own Intl: one fixed number, today's date (R4: never a hard-coded day) */
-function regFormatSample(locale) {
+function regFormatSample(locale, currency) {
   try {
-    var n = new Intl.NumberFormat(locale).format(1234567890.5),
+    var digits = typeof CBMoney !== 'undefined' && currency ? CBMoney.decimals(currency) : 2; /* W-04: the sample's decimals are the pack's money (AUD 2), never one */
+    var n = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(1234567890.5),
       d = CBShopTime.sampleDay(locale); /* W-31: the same day words as Country setup (02 Dec 2026), in the pack's order */
     return '<bdi dir="auto">' + esc(n) + '</bdi> · <bdi dir="auto">' + esc(d) + '</bdi>';
   } catch (_) {
@@ -139,6 +140,13 @@ function regFormatSample(locale) {
 /** the tax's display name the api sends (countries[].tax.name: Consumption tax, not JCT), else its scheme */
 function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
+}
+/** where the picked country came from, in the panel's words: not picked yet · the installation's · the browser's · chosen */
+function regCountrySource(c, inst, name) {
+  var g = govCtx();
+  if (!c) return tx('you set this after signing in');
+  if (c === inst) return txf('This ChitBridge runs in {c}', { c: name });
+  return c === regBrowserCountry() ? (g && g.country && g.country.from) || tx('your browser') : tx('you chose it');
 }
 /** the Time zone row: the offered zone by its city name; a several-zone country with none offered asks the city here (W-03), never "not known" */
 function regZoneRow(packRow, zone) {
@@ -158,15 +166,7 @@ function regSpinRows() {
     pk = regPackOf(c),
     name = regCountryName(c),
     out = [];
-  var g = govCtx(),
-    from = !c
-      ? tx('you set this after signing in')
-      : c === inst
-        ? txf('This ChitBridge runs in {c}', { c: name })
-        : c === regBrowserCountry()
-          ? (g && g.country && g.country.from) || tx('your browser')
-          : tx('you chose it');
-  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: from, known: !!c });
+  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(c, inst, name), known: !!c });
   if (pk) {
     var list = [taxNameOf(pk), pk.tax && pk.tax.id].filter(Boolean).join(' · ');
     var off = pk.offer || {},
@@ -180,7 +180,7 @@ function regSpinRows() {
       known: !!pk.fy_start_month
     });
     out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pk.tax && pk.tax.return ? txf('returns: {r}', { r: pk.tax.return }) : '', known: !!list });
-    out.push({ key: 'format', what: tx('Format'), value: pk.locale ? regFormatSample(pk.locale) : '', from: '', known: !!pk.locale });
+    out.push({ key: 'format', what: tx('Format'), value: pk.locale ? regFormatSample(pk.locale, pk.currency) : '', from: '', known: !!pk.locale });
     out.push({
       key: 'language',
       what: tx('Language'),

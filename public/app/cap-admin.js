@@ -162,13 +162,13 @@ function misBand() {
   return UI.misBand || 'overview';
 }
 /* Repaint from the cached model when we have one — switching band is not a reason to re-fetch five endpoints. */
-function misSetBand(k) {
-  UI.misBand = k;
+function misSetBand(band) {
+  UI.misBand = band;
   renderApp();
   _capShowDetail();
   if (UI._mis) {
     const node = document.getElementById('misbody');
-    if (node) node.innerHTML = misBandHTML(k, UI._mis);
+    if (node) node.innerHTML = misBandHTML(band, UI._mis);
   } else {
     loadMIS();
   }
@@ -176,8 +176,8 @@ function misSetBand(k) {
 function misPeriod() {
   return UI.misPeriod || 'all';
 }
-function misSetPeriod(p) {
-  UI.misPeriod = p;
+function misSetPeriod(period) {
+  UI.misPeriod = period;
   renderApp();
   loadMIS(true);
 } /* ⚠ FORCED: a new window is a new question */ // a new window DOES need the data re-bucketed
@@ -1119,9 +1119,7 @@ async function _loadMIS() {
     const _since = misWindow(misPeriod()); /* ONE window rule (app/cap-mis.js, T3-P4-ACCOUNT): the same `since` CB Finance › Reports sends */
     const [inb, snt, dq, ac, sp, msgRaw, srv] = await Promise.all([
       api('inbox'),
-      api('sent').catch(function () {
-        return [];
-      }),
+      api('sent').catch((failure) => (cbQuiet('mis-sent', failure), [])),
       api('disputeQueue').catch(function () {
         return {};
       }),
@@ -5478,11 +5476,7 @@ function _locPendingBar() {
 }
 
 function localeSettingsHTML() {
-  /* engines v1.114.0: REGIONS are the packs'; a page that has not been taught them reads the pack list once (the countries call), then paints again */
-  if (!Object.keys(CBLocale.REGIONS).length && window.CBShopTime && CBShopTime.loadPacks)
-    CBShopTime.loadPacks().then(function (taught) {
-      if (taught && typeof bgRenderApp === 'function') bgRenderApp();
-    });
+  if (window.CBShopTime && CBShopTime.teachRegions) CBShopTime.teachRegions(); /* engines v1.114.0: the packs' REGIONS are read once, then the page paints again */
   if (!UI._locStage || !UI._locStage.length) return _localeSettingsBody();
   var snap = CBLocale.snapshot();
   /* ⚠️ QUIETLY — a preview that pushed would sync a value nobody chose, and the rollback would be the only
@@ -8563,8 +8557,7 @@ async function intKeyMint() {
 function intKeyForget() {
   clearTimeout(_KEY_TIMER);
   _KEY_SHOWN = '';
-  var shown = document.getElementById('int_key_out');
-  if (shown) shown.innerHTML = '';
+  var shown = document.getElementById('int_key_out'); if (shown) shown.innerHTML = '';
 }
 window.addEventListener('pagehide', intKeyForget);
 async function intKeyRevoke(jti) {

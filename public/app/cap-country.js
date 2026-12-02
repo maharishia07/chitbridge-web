@@ -72,8 +72,8 @@ function csuCountryName(code, list) {
     if (R && R[code] && R[code].name) return R[code].name;
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
   try {
-    var n = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }).of(code);
-    if (n && n !== code && !/unknown/i.test(n)) return n;
+    var regionName = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }).of(code);
+    if (regionName && regionName !== code && !/unknown/i.test(regionName)) return regionName;
   } catch (_) { /* browser feature missing: the default applies */ }
   return code;
 }
@@ -463,14 +463,12 @@ function csuExampleLine(what, valueHtml, testId) {
     the words for big numbers a choice only where the money's own convention is lakh, inline like every unanswered row */
 function csuMoneyConfirmHTML(e) {
   var example = csuMoneyExamples(e.currency, e.words, e.country);
-  var looks =
-    '<span translate="no" data-testid="cs-money-number">' +
-    esc(example.number || example.symbol) +
-    '</span>' +
-    (example.date ? ' · <span translate="no" data-testid="cs-money-date">' + esc(example.date) + '</span>' : '');
+  /* W-32: money and dates are two rows, from the same formatters (csuMoneyExamples) */
+  var looks = '<span translate="no" data-testid="cs-money-number">' + esc(example.number || example.symbol) + '</span>';
   return (
     '<div class="govbox" data-testid="cs-money-confirm" style="margin-top:4px">' +
-    csuExampleLine(tx('Looks like'), looks, 'looks') +
+    csuExampleLine(tx('Money looks like'), looks, 'looks') +
+    (example.date ? csuExampleLine(tx('Dates look like'), '<span translate="no" data-testid="cs-money-date">' + esc(example.date) + '</span>', 'dates') : '') +
     (example.lakhPack
       ? csuExampleLine(
           tx('Big numbers'),
