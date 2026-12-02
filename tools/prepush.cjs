@@ -10,6 +10,7 @@
  *
  *   node tools/prepush.cjs [--repo web|api] [--root DIR] [--base origin/develop] [--pr N] [--fix]
  *     --pr N   also reads PR #N's body (gh) with the CI pr-checklist reader: run it after the PR is opened or its body edited
+ *     --body-file F   the same reader on a DRAFT body in a file, BEFORE `gh pr create` (the commonest red: a body without the §6 numbers); exit 1 = do not open the PR yet
  *     --only W run only the steps whose name contains W (used by e2e/prepush-guard.cjs)
  *     --fix    regenerate docs/SEAMS.md when it has drifted (then re-check), instead of only reporting it
  *   The api: node tools/prepush.cjs  (delegates here from ../chitbridge-web).
@@ -23,6 +24,7 @@ const webRoot = path.resolve(__dirname, '..');
 const REPO = flag('repo') || (fs.existsSync(path.join(ROOT, 'public', 'app')) ? 'web' : 'api');
 const BASE = flag('base') || require('./base-ref.cjs').defaultBase();
 const prNumber = flag('pr');
+const draftBody = flag('body-file');
 const fixSeams = args.includes('--fix');
 /* CIFIX (29 Nov): a lane's pre-push is PR mode: the generated files and CB_BUILD are warnings here exactly as in a PR's CI (strict only on main and batch/*) */
 if (!process.env.CB_GENERATED) process.env.CB_GENERATED = 'regen';
@@ -114,6 +116,14 @@ if (prNumber) {
     fs.writeFileSync(file, info.body || '');
     const result = node(path.join(webRoot, 'tools', 'pr-checklist.cjs'), ['--body-file', file, '--author', (info.author || {}).login || '', '--base', 'origin/' + info.baseRefName, '--root', ROOT]);
     fs.unlinkSync(file);
+    return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 8) };
+  });
+}
+
+if (draftBody) {
+  step('draft PR body (' + path.basename(draftBody) + ') carries the §6 numbers (the CI pr-checklist reader)', () => {
+    if (!fs.existsSync(draftBody)) return { ok: false, note: 'no such body file: ' + draftBody };
+    const result = node(path.join(webRoot, 'tools', 'pr-checklist.cjs'), ['--body-file', path.resolve(draftBody), '--author', '', '--base', BASE, '--root', ROOT]);
     return { ok: result.status === 0, note: result.status === 0 ? '' : tail(result, 8) };
   });
 }

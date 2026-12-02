@@ -111,7 +111,7 @@ function finRetry() {
 function finOff() {
   var node = document.getElementById('screen');
   if (!node) return;
-  var owner = typeof SESSION !== 'undefined' && SESSION && SESSION.role === 'entity';
+  var owner = typeof bkIsOwner === 'function' ? bkIsOwner() : typeof SESSION !== 'undefined' && !!SESSION && SESSION.role === 'entity'; /* P-E: the books' one owner test */
   node.className = 'screen';
   node.innerHTML =
     '<div class="card" data-testid="fin-off"><h2>' +
