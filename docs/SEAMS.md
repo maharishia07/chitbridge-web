@@ -15,7 +15,7 @@ of file each thing is; this says what already does the job.
 | 194 | `words` | `variant.browser.js` |  |
 | 168 | `withEntity` | `books-hooks.js` |  |
 | 154 | `answer` | `availability.js` | from March; then nearest. |
-| 151 | `item` | `bank-band.js` |  |
+| 150 | `item` | `bank-band.js` |  |
 | 150 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 142 | `money` | `bill-privacy.js` | the api's line money: |
 | 127 | `list` | `cap-flag.js` |  |
@@ -98,7 +98,7 @@ of file each thing is; this says what already does the job.
 | 49 | `shell` | `pick.js` |  |
 | 49 | `rules` | `docnumber.js` | the rule set for a country — |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
-| 47 | `order` | `cap-iddocs.js` | var LIST = null; |
+| 46 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 45 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 44 | `load` | `books-grant-view.js` |  |
@@ -127,9 +127,9 @@ of file each thing is; this says what already does the job.
 | 37 | `note` | `device-id.js` | note(where, problem) — |
 | 37 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 37 | `guess` | `move-in.js` | `table` (optional, PR1): |
-| 36 | `shown` | `country-compare.js` | one side's value for the line: |
 | 36 | `reason` | `lab-kit.js` | W9: |
 | 35 | `bkDate` | `cap-books.js` |  |
+| 35 | `shown` | `country-compare.js` | one side's value for the line: |
 | 35 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 34 | `panel` | `sides.js` |  |
 | 34 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
@@ -155,6 +155,7 @@ of file each thing is; this says what already does the job.
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
+| 31 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 31 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 30 | `card` | `cap-shop.js` |  |
 | 30 | `step` | `cart.js` |  |
@@ -162,7 +163,6 @@ of file each thing is; this says what already does the job.
 | 30 | `field` | `ui-field.js` | the part: |
 | 30 | `summary` | `catalogue-read.js` | A count a person can act on: |
 | 30 | `move` | `rail.js` | Order = the order the server refused in: |
-| 30 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 29 | `chart` | `fx-rates.js` |  |
