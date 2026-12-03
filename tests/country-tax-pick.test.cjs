@@ -60,6 +60,21 @@ ok(t.runs[0].confirm === undefined && t.sent[0].confirm_deregister === undefined
 t = load({ registered: null });
 t.sb.csuSet('registered', 'no'); t.sb.csuSave();
 ok(t.runs[0].confirm === undefined && t.sent[0].confirm_deregister === undefined, 'csuSave: a first answer of not registered (nothing held) has no popup');
+/* W-44: a registered shop's first-day tax row stays open until the registered-since day is answered or skipped; an unregistered shop is never asked */
+t = load({ registered: null });
+t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '51824753556');
+ok(/id="cs-tax-registered-on"/.test(t.host.innerHTML), 'W-44: registered + number, no day yet: the row stays open and the since-date input is offered');
+ok(/data-testid="cs-tax-since-skip"/.test(t.host.innerHTML), 'W-44: the way past the date is offered beside it');
+t.sb.csuSet('registeredOn', '2020-07-01');
+ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && /since 2020-07-01/.test(t.host.innerHTML), 'W-44: once the day is answered the row collapses to its summary, with the day');
+t = load({ registered: null });
+t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '51824753556'); t.sb.csuSet('dateSkipped', true);
+ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML), 'W-44: "registered before I started" closes the row with no day');
+t.sb.csuSave();
+ok(t.sent.length === 1 && t.sent[0].tax.registered === true && !('registered_on' in t.sent[0].tax), 'W-44: skipping the day sends no registered_on');
+t = load({ registered: null });
+t.sb.csuSet('registered', 'no');
+ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && !/cs-tax-since-skip/.test(t.host.innerHTML) && /Not registered/.test(t.host.innerHTML), 'W-44: an unregistered shop is never asked the day; the row closes');
 const waitFor = (p) => p.then(() => 1, () => 0);
 (async () => {
   t = load(REG); let asked = 0;

@@ -1951,191 +1951,28 @@ async function crmFuAct(id, body, done) {
   }
 }
 
-/* ═══ 3 · ADD PARTY — one field; look on ChitBridge and in your parties first (F1) ═══════════════════════════════ */
-var ADD = { role: 'customer', q: '', busy: false, found: null, mine: null }; /* mine: the server's ?q answer (CRM-259); null = not asked yet, the loaded list answers meanwhile */
+/* ═══ 3 · ADD PARTY — the one sheet is cap-crm-add.js (CBPartyAdd); this page gives it its list, its chips and what happens after ═══════════════════════════════ */
+/** crm.html's Add party: the one add sheet over this page's own parties; after the add the list loads again and the new record opens */
 function crmAddOpen(q) {
-  ADD.q = q || '';
-  ADD.found = ADD.mine = null;
-  ADD.busy = false;
-  ui.dialog({
-    mount: 'CRM001-U201',
-    pop: 'POP095',
-    title: 'Add party',
-    testid: 'crm-add-sheet',
-    body:
-      '<p class="hint" style="margin:0">' +
-      esc(tx('One field — we look on the network and in your parties first.')) +
-      '</p>' +
-      '<label>' +
-      esc(tx('Who?')) +
-      '<input data-cbsid="CRM001-I01" class="inp" id="crm_addq" data-testid="crm-addq" value="' +
-      esc(ADD.q) +
-      '" placeholder="' +
-      esc(tx('Name, User ID, phone or e-mail')) +
-      '" autocomplete="off"></label>' +
-      '<div style="display:flex;gap:8px"><label style="flex:1">' + esc(tx('Phone')) +
-      ' <span class="hint">' + esc(tx('(optional)')) + '</span><input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + esc(tx('E-mail')) +
-      ' <span class="hint">' + esc(tx('(optional)')) + '</span><input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
-      '<div class="supacts"><span class="hint">' +
-      esc(tx('As')) +
-      '</span><div class="seg2" role="group" aria-label="' +
-      esc(tx('Role')) +
-      '"><button data-cbsid="CRM001-B08" type="button" data-crm="addrole" data-v="customer" aria-pressed="true" data-testid="crm-add-role-customer">' +
-      esc(tx('Customer')) +
-      '</button><button data-cbsid="CRM001-B09" type="button" data-crm="addrole" data-v="supplier" aria-pressed="false" data-testid="crm-add-role-supplier">' +
-      esc(tx('Supplier')) +
-      '</button><button data-cbsid="CRM001-B10" type="button" data-crm="addrole" data-v="both" aria-pressed="false" data-testid="crm-add-role-both">' +
-      esc(tx('Both')) +
-      '</button></div></div>' +
-      '<div id="crm_addres" aria-live="polite" style="display:flex;flex-direction:column;gap:8px"></div>',
-    actions: [
-      { name: 'cancel', options: { mount: 'CRM001-U201' } }
-    ]
+  CBPartyAdd.open({
+    q: q || '',
+    rows: function () {
+      return CRM.rows;
+    },
+    normalize: crmNormalize,
+    icon: crmIcon,
+    chips: function (item) {
+      return crmRoleChips(item) + ' ' + crmRailChip(item);
+    },
+    onOpen: function (item) {
+      return crmGo('#/party/' + encodeURIComponent(crmKey(item)));
+    },
+    onAdded: async function (result) {
+      await crmLoad(true);
+      var p = result.id && CRM.byKey[result.id];
+      crmGo(p ? '#/party/' + encodeURIComponent(crmKey(p)) : '#/parties');
+    }
   });
-  ADD.role = 'customer';
-  var node = document.getElementById('crm_addq');
-  if (node) {
-    node.focus();
-    node.addEventListener('input', crmAddType);
-    node.addEventListener('keydown', crmAddEnter);
-  }
-  crmAddResults();
-}
-/** Enter in the one field (rule 4): read what was typed now, not after the pause, then press the one way forward when there is exactly one (Add as local); with matches to choose from nothing is added for them */
-function crmAddEnter(ev) {
-  if (ev.key !== 'Enter' || ev.isComposing) return;
-  ev.preventDefault();
-  clearTimeout(_addT);
-  crmAddSearch().then(function () {
-    var only = document.querySelector('#crm_addres [data-sheet-save]');
-    if (only) only.click();
-  });
-}
-var _addT = null;
-function crmAddType(ev) {
-  ADD.q = ev.target.value;
-  clearTimeout(_addT);
-  _addT = setTimeout(crmAddSearch, 250);
-  crmAddResults();
-}
-async function crmAddSearch() {
-  var q = ADD.q.trim();
-  ADD.found = ADD.mine = null;
-  if (q.length < 2 || (q.indexOf('@') >= 0 && !/\S+@\S+\.\S+/.test(q))) {
-    crmAddResults();
-    return;
-  }
-  var mine = q;
-  crmAddAskServer(mine); /* CRM-259: 'Already your party' is the server's search, not a filter over the page */
-  try {
-    var reply = await api('entitySearch', { query: { q: q } });
-    if (ADD.q.trim() === mine) ADD.found = (reply && (reply.results || reply.entities)) || (Array.isArray(reply) ? reply : []);
-  } catch (_) {
-    ADD.found = [];
-  }
-  crmAddResults();
-}
-/** A-F-33: a typed phone finds the party that holds it however it was spaced ("+61 412 345 678" = "+61412345678"); other text matches as before */
-function crmAddMatches(item, ql) {
-  if ([item.display_name, item.nickname, item.party_no, item.user_id, item.phone, item.email].join(' ').toLowerCase().indexOf(ql) >= 0) return true;
-  var typed = ql.replace(/[^0-9]/g, '');
-  if (typed.length < 7 || /[a-z@]/.test(ql)) return false;
-  return String(item.phone || '').replace(/[^0-9]/g, '').indexOf(typed) >= 0;
-}
-function crmAddResults() {
-  var box = document.getElementById('crm_addres');
-  if (!box) return;
-  var text = ADD.q.trim(),
-    ql = text.toLowerCase(),
-    h = '';
-  if (!text) {
-    box.innerHTML =
-      '<p class="hint" style="margin:0">' + esc(tx('Type a name to add a local party, or a User ID / e-mail to find them on the network.')) + '</p>';
-    return;
-  }
-  var mine = (ADD.mine || CRM.rows.filter(function (item) {
-    return crmAddMatches(item, ql);
-  })).slice(0, 4);
-  mine.forEach(function (item) {
-    h +=
-      '<div class="result" data-testid="crm-add-mine"><span><span class="k">' +
-      esc(tx('Already your party')) +
-      '</span><b>' +
-      esc(item.display_name) +
-      '</b> <span class="pno mono">' +
-      esc(item.party_no || '') +
-      '</span><br>' +
-      crmRoleChips(item) +
-      ' ' +
-      crmRailChip(item) +
-      '</span>' +
-      '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-crm="addopen" data-k="' +
-      esc(crmKey(item)) +
-      '">' +
-      esc(tx('Open')) +
-      '</button></div>';
-  });
-  (ADD.found || []).forEach(function (e, index) {
-    h +=
-      '<div class="result" data-testid="crm-add-found"><span><span class="k">' +
-      esc(tx('On the network — is this them?')) +
-      '</span><b>' +
-      esc(e.display_name) +
-      '</b><br><span class="mono hint">' +
-      esc(e.user_id || '') +
-      '</span><span class="hint">' +
-      (e.city ? ' · ' + esc(e.city) : '') +
-      '</span></span>' +
-      '<button data-cbsid="CMP007" type="button" class="act sm" data-crm="addfound" data-i="' +
-      index +
-      '" data-testid="crm-add-this">' +
-      esc(tx('Add')) +
-      '</button></div>';
-  });
-  if (text.indexOf('@') >= 0 && !/\S+@\S+\.\S+/.test(text))
-    h +=
-      '<div class="banner" data-testid="crm-add-warn">' +
-      crmIcon('warn') +
-      '<span>' +
-      esc(tx('Use their User ID or e-mail to find them on the network.')) +
-      '</span></div>';
-  else
-    h +=
-      '<div class="result" data-testid="crm-add-local"><span><span class="k">' +
-      esc(tx('Not on the network')) +
-      '</span><b>' +
-      esc(txf('Add “{q}” as a local party', { q: text })) +
-      '</b><br><span class="hint">' +
-      esc(tx('Bills are yours only until they join.')) +
-      '</span></span>' +
-      '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-crm="addlocal" data-testid="crm-add-local-go"' + (mine.length || (ADD.found || []).length ? '' : ' data-sheet-save') + '>' +
-      esc(tx('Add as local')) +
-      '</button></div>';
-  box.innerHTML = h;
-}
-async function crmAddGo(kind, byHandle) {
-  if (ADD.busy) return;
-  ADD.busy = true;
-  var role = ADD.role,
-    both = role === 'both',
-    first = both ? 'customer' : role,
-    ep = first === 'supplier' ? 'supAdd' : 'custAdd',
-    name = ADD.q.trim().replace(/\s+/g, ' ');
-  /* CRM-260: a local party may be added with a phone and an e-mail, typed here; the server judges both (the same checks as the party's own edit) */
-  var contact = crmAddContact(kind),
-    phone = contact.phone;
-  if (!crmAddEmailOk(contact.email)) return crmAddBadEmail();
-  var bodyFor = function (rl) {
-    return crmAddBody(kind, rl, byHandle, name, phone);
-  };
-  try {
-    var reply = await api(ep, { body: bodyFor(first) });
-    if (both) await api('supAdd', { body: bodyFor('supplier') }); /* "Both" = the two EXISTING adds; the second finds the same party and adds the other role */
-    await crmAddDone((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
-  } catch (e) {
-    toast((e && e.message) || tx("Couldn't add that. Try again."));
-  }
-  ADD.busy = false;
 }
 
 /* ═══ 4 · ADD FOLLOW-UP — party picker · what · when (presets write into the date) · who ═════════════════════════ */
@@ -2333,21 +2170,6 @@ var CRM_CLICK = {
         toast(tx("Couldn't delete that. Try again."));
       }
     );
-  },
-  addrole: function (control, id, value) {
-    ADD.role = value;
-    document.querySelectorAll('[data-crm="addrole"]').forEach(function (item) {
-      item.setAttribute('aria-pressed', String(item.getAttribute('data-v') === value));
-    });
-  },
-  addopen: function (control) {
-    return crmGo('#/party/' + encodeURIComponent(control.getAttribute('data-k')));
-  },
-  addfound: function (control) {
-    return crmAddGo('found', (ADD.found || [])[+control.getAttribute('data-i')]);
-  },
-  addlocal: function () {
-    return crmAddGo('local');
   },
   fupreset: function (control, id, value) {
     document.getElementById('crm_fu_due').value = crmDayPlus(crmShopDay(), value === 'tomorrow' ? 1 : value === 'week' ? 7 : 0);

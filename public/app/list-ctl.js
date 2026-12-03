@@ -95,7 +95,7 @@
     MEM[k] = v;
     try {
       root.localStorage.setItem(k, JSON.stringify(v));
-    } catch (_) { /* storage blocked or full: the page works without it */ }
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: storage blocked or full: the page works without it', failure); }
   }
 
   /* ── the look: injected ONCE (#cblist_css), design tokens only, a fallback for every one, so a bare page renders right ── */
@@ -152,16 +152,16 @@
     I.dead = true;
     try {
       if (I.io) I.io.disconnect();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
     clearTimeout(I.qt);
     try {
       var node = I.el.querySelector(':scope > .cbl-list');
       if (node && node.__cblRO) node.__cblRO.disconnect();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
     (I.off || []).forEach(function (x) {
       try {
         I.el.removeEventListener(x[0], x[1]);
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+      } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
     });
     I.off = [];
   }
@@ -991,11 +991,11 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
         .join('') +
       '</div>' +
       (nestedVal === 'custom'
-        ? '<div class="cbl-custom"><input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-from type="date" value="' +
+        ? '<div class="cbl-custom"><input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-from type="date" data-cbdate value="' +
           esc((p.custom && p.custom.from) || '') +
           '" aria-label="' +
           esc(T(I, 'From')) +
-          '"> → <input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-to type="date" value="' +
+          '"> → <input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-to type="date" data-cbdate value="' +
           esc((p.custom && p.custom.to) || '') +
           '" aria-label="' +
           esc(T(I, 'To')) +

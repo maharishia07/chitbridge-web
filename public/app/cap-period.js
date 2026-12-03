@@ -85,6 +85,7 @@ function peWhy(e, fallback) {
   const text = bkWhy(e, fallback || tx('Could not be saved'));
   return { text, calm: false, fix: peFix(text, e && e.data && e.data.code) }; /* the answer's own body rides on e.data (core.js _fail) */
 }
+/** shows a failed read or write in the slot `id`, in the server words (or the fallback) */
 function peBad(id, e, fallback) {
   const el = peEl(id);
   if (!el) return;
@@ -108,6 +109,7 @@ function peNote(tid, text) {
 }
 const peNoOwner = (what) => peNote('pe-readonly', what);
 const peField = (id, label, inner) => '<label class="pe-f"><span>' + esc(tx(label)) + '</span>' + inner + '</label>';
+/** one text input of a Period-end form: its id, value, placeholder, type and any extra attributes */
 const peInput = (id, val, ph, type, extra) =>
   '<input data-cbsid="BKS016-I01" class="inp" id="' +
   id +
@@ -162,16 +164,7 @@ const PE_CLASS_WORD = PE_CLASSES.reduce((total, item) => {
   return total;
 }, {});
 /* CX2 (A5): the basis CODE is the pack's (depreciation.entityBases); its short word is here until a pack carries a label (engines request queued) */
-const PE_BASIS = {
-  it_act_wdv: 'Income-tax WDV',
-  schedule_ii: 'Schedule II',
-  div40: 'Division 40',
-  ias16: 'IAS 16',
-  prime_cost: 'Prime cost',
-  diminishing_value: 'Diminishing value',
-  slm: 'Straight line',
-  wdv: 'Written-down value'
-};
+const PE_BASIS = { it_act_wdv: 'Income-tax WDV', schedule_ii: 'Schedule II', div40: 'Division 40', ias16: 'IAS 16' };
 const PE_ENTITY = {
   proprietor: 'proprietor',
   partnership: 'partnership',
@@ -400,25 +393,6 @@ function peDepLabel() {
   const node = peEl('pdp_run');
   if (node) node.textContent = txf('Run depreciation for {fy}', { fy: peVal('pdp_fy') });
 }
-/** the method a schedule or a run used, in words (PE_BASIS, the label the screen already uses), and when the server chose it, whose choice it was:
- *  assumed + the shop's pack offers more than one → a warning naming the others; assumed + only one → a plain "the only method offered"; an explicit method → the line alone.
- *  Which methods the pack offers is read from the shop's own pack (shopReg().entity_bases), never listed here. Nothing when the answer names no method (IN's basis lists none). */
-function peDepMethodHtml(answer) {
-  if (!answer || !answer.method) return '';
-  const word = (code) => tx(PE_BASIS[code] || String(code).replace(/_/g, ' '));
-  const pack = typeof shopReg === 'function' ? shopReg() : null;
-  const offered = (((pack && pack.entity_bases) || {})[answer.entity_basis] || {}).methods || [];
-  const others = offered.filter((code) => code !== answer.method).map(word);
-  let html = '<div class="pe-basis" data-testid="pdp-method">' + esc(txf('Method — {m}', { m: word(answer.method) })) + '</div>';
-  if (!answer.method_assumed) return html;
-  /* DEP-M: the owner's choice per asset starts after the next update (REQ-DEPRECIATION-METHOD rule 4): the part stays grey, never an error */
-  const grey = '<span class="pe-undecided-choose" data-testid="pdp-method-choose" aria-disabled="true" title="' + esc(tx('Choosing starts after the next update')) + '">' + esc(tx('choose your method')) + '</span>';
-  if (others.length)
-    html += '<div class="pe-warn" data-testid="pdp-method-assumed">⚠ ' + esc(txf('{m} assumed (the first method for your country); {o} gives a different figure.', { m: word(answer.method), o: others.join(' / ') })) + ' ' + grey + '</div>';
-  else if (offered.length) html += '<div class="pe-note" data-testid="pdp-method-only">' + esc(txf('{m} (the only method offered)', { m: word(answer.method) })) + '</div>';
-  else html += '<div class="pe-note pe-undecided" data-testid="pdp-method-assumed" role="status">' + esc(txf('{m} assumed', { m: word(answer.method) })) + ' — ' + grey + '</div>';
-  return html;
-}
 /** one schedule row: the asset, its rate, the charge so far, what is due */
 function peDepScheduleRow(asset, currency) {
   return (
@@ -434,8 +408,7 @@ async function peDepPreview() {
     const schedule = (await api('perDepSchedule', { query: through ? { fy: fiscalYear, through } : { fy: fiscalYear } })) || {};
     const rows = (schedule.assets || []).map((asset) => peDepScheduleRow(asset, schedule.currency)).join('');
     peEl('pdp_out').innerHTML =
-      '<div class="pe-basis" data-testid="pdp-preview-head">' + esc(txf('Depreciation of {fy} up to {d} — nothing is posted yet', { fy: fiscalYear, d: bkDate(schedule.through) })) + '</div>' +
-      peDepMethodHtml(schedule) +
+      '<div class="pe-basis" data-testid="pdp-preview-head">' + esc(txf('Depreciation of {fy} up to {d} — nothing is posted yet', { fy: fiscalYear, d: bkDate(schedule.through) })) + '</div>' + peDepMethodHtml(schedule) +
       '<div class="pe-rows" data-testid="pdp-preview">' + (rows || '<div class="pe-note">' + esc(tx('No asset in use yet')) + '</div>') + '</div>' +
       '<div class="pe-note" data-testid="pdp-preview-total">' + esc(txf('To post now: {m}', { m: peMoney(schedule.total_due_minor, schedule.currency) })) + '</div>';
   } catch (e) {
@@ -459,8 +432,7 @@ function peDepClassRows(byClass) {
 /** what a depreciation run tells the owner: the basis used, the note, then posted / nothing / already run, then the classes */
 function peDepRunHtml(answer, fiscalYear) {
   const basis = (PE_ENTITY[answer.entity_basis] || answer.entity_basis || '') + ': ' + tx(PE_BASIS[answer.basis_rule] || 'as set for this shop');
-  let html = '<div class="pe-basis" data-testid="pdp-basis">' + esc(txf('Basis used — {b}', { b: basis })) + '</div>';
-  html += peDepMethodHtml(answer);
+  let html = '<div class="pe-basis" data-testid="pdp-basis">' + esc(txf('Basis used — {b}', { b: basis })) + '</div>' + peDepMethodHtml(answer);
   if (answer.entity_note) html += '<div class="pe-warn" data-testid="pdp-note">⚠ ' + esc(answer.entity_note) + '</div>';
   if (answer.nothing_to_post) html += '<div class="pe-note" data-testid="pdp-nothing">' + esc(answer.why || tx('Nothing to depreciate')) + '</div>';
   else if (answer.duplicate)
@@ -531,24 +503,8 @@ async function peGstView(body) {
   body.innerHTML =
     (PE_RET.why ? '<div class="pe-note" data-testid="pg-rail-why">' + esc(tx(PE_RET.why)) + '</div>' : '') +
     '<div class="pe-card" data-testid="pg-form"><div class="pe-form">' +
-    peField(
-      'pg_fy',
-      'Financial year',
-      peSel(
-        'pg_fy',
-        years.map((y) => [y, y]),
-        lastFy
-      )
-    ) +
-    peField(
-      'pg_p',
-      'Month',
-      peSel(
-        'pg_p',
-        bkMonths().map((item, index) => [String(index + 1), item]),
-        String(lastP)
-      )
-    ) +
+    peField('pg_fy', 'Financial year', peSel('pg_fy', years.map((y) => [y, y]), lastFy)) +
+    peField('pg_p', 'Month', peSel('pg_p', bkMonths().map((item, index) => [String(index + 1), item]), String(lastP))) +
     '</div><div class="supacts">' +
     peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
     '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
@@ -912,6 +868,7 @@ function peReturnPickers(returnAnswer) {
   const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : peReturnBasFields(returnAnswer);
   return '<div class="pe-card" data-testid="pr-card"><div class="pe-form">' + peReturnPeriodField(returnAnswer) + picks + '</div>';
 }
+/** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
 function peReturnPaint(r) {
   const host = peEl('pr_host');
   if (!host) return;
@@ -1023,10 +980,16 @@ function peReturnCloseSection(r) {
   if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
   return CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
+/** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
+function peReturnBeforeBooksCard(period) {
+  return '<div class="pe-card" data-testid="pr-before-books"><div class="pe-sub">' + esc(txf('{period} is before your books', { period: period.label })) + '</div>' +
+    '<div class="pe-note" data-testid="pr-before-books-why">' + esc(tx('Your books start after this period, so there is nothing here to close. If you lodged it outside ChitBridge, leave it. To have its figures here, bring them in as opening balances (Setup, Opening balances).')) + '</div></div>';
+}
 /** W2-BOOKS: close and pay THIS period from the return (the same close & pay India has, per return period) — the server decides: a period still running (`ended` false) is greyed with the day it ends */
 function peReturnCloseCard(r) {
   const period = r.period;
   if (!period) return '';
+  if (period.before_books) return peReturnBeforeBooksCard(period); /* PATTERN-A (W-13): the server marks a period wholly before the books start: no Close at nil, the way in instead */
   const greyWhy = period.ended ? '' : txf('Ends on {day}', { day: bkDate(period.end) });
   return (
     '<div class="pe-card pe-sticky-foot" data-testid="pr-close-card"><div class="pe-sub">' +

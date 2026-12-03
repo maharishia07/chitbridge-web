@@ -342,7 +342,7 @@ function go() {
 <script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>   <!-- CBShell: THE ONE HEADER (SHELL-ONE) — mounted into #shell by CBFrame -->
 <script src="/app/page-frame.js"></script>   <!-- CBFrame.mount({ host }): the frame every page wears; this page's own sidebar stays -->
 <script src="/app/ui.js"></script>   <!-- ui.action: the standard action set (UX-137); chit-sheet.js draws its Try again with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
-<script src="/app/ui-field.js"></script>   <!-- CMP055 Field: ui.field.error draws a sheet's missing-field line (aria-invalid + aria-describedby); AFTER ui.js -->
+<script src="/app/ui-field.js"></script><script src="/app/ui-date-face.js"></script>   <!-- CMP055 Field: ui.field.error draws a sheet's missing-field line (aria-invalid + aria-describedby); AFTER ui.js -->
 <script src="/app/sheet-dialog.js"></script>   <!-- the keyboard contract of every dialog.sheet: first field, focus back, Enter saves, empty save names the field, Esc asks (rules 1b 2c 4 5 8) -->
 <script src="/app/chit-sheet-sample.js"></script><script src="/app/chit-doc-head.js"></script><script src="/app/chit-sheet.js"></script>
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
@@ -381,8 +381,8 @@ function session() {
   try {
     const parsed = JSON.parse(localStorage.getItem('cb_sess') || 'null');
     return window.CBOnePerson && CBOnePerson.who(parsed) ? parsed : null;
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); return null;
   }
 }
 /* the SMALL APP a screen key hands over to (CB_HOMES, accounts-shell.js) — never the workshop (IX0) */
@@ -543,8 +543,8 @@ async function start() {
   let t;
   try {
     t = await CBOnePerson.traces(MINE);
-  } catch (_) {
-    t = { others: [] };
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); t = { others: [] };
   }
   if (g !== FIN.gen || !MINE) return;
   if (t.others.length) return closeFirst(t);

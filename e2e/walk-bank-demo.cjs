@@ -20,7 +20,7 @@ const fs = require('fs'),
   http = require('http');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', 'public');
-const NEEDS = ['bank-project.js', 'bank-entry.js', 'chart.js', 'accounts-packs.js', 'posting-voucher.js', 'posting-bad-debt.js', 'posting.js', 'bank-json.js', 'bank-brs.js'];
+const NEEDS = ['bank-project.js', 'bank-entry.js', 'chart.js', 'accounts-packs.js', 'posting-voucher.js', 'posting-bad-debt.js', 'posting-rcm-base.js', 'posting-depreciation.js', 'posting.js', 'bank-json.js', 'bank-brs.js'];
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
 const SIZES = [[1366, 768], [390, 844]];
 const SHOTS = path.join(__dirname, 'shots');
@@ -184,12 +184,12 @@ async function signedOutStates(page, tag, width, shot, fits) {
     await page.click('#bd_list .bd-openrow [data-act=inv][data-v=held]');
     await countsAgree(page, tag, 'after "Yes, I hold it"');
   }
-  const newParty = page.locator('#bd_list [data-act=resolve]');
+  const newParty = page.locator('#bd_list [data-act=addparty]');
   if (await page.locator('#bd_list [data-row]', { hasText: 'PACIFIC' }).count()) {
     const panel = await openLine(page, 'PACIFIC');
     check((await panel.textContent()).includes('What is this?'), tag + ': a payee nobody knows asks "What is this?" in its panel, with the way to a new customer under "Someone or something else"');
     await page.locator('#bd_list .bd-openrow [data-act=more]').first().click();
-    await page.locator('#bd_list .bd-openrow [data-act=resolve]').first().click();
+    await page.locator('#bd_list .bd-openrow [data-act=addparty]').first().click();
     await countsAgree(page, tag, 'after "New customer"');
   }
   await fits('before the press');
