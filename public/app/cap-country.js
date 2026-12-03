@@ -993,6 +993,7 @@ function csuSave() {
       key: 'cs-save',
       busy: tx('Saving…'),
       confirm: deregisters ? csuDeregisterConfirm() : undefined,
+      /* what the save says once it is done: the saved note, or the refusal in the shop's words */
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
@@ -1044,6 +1045,7 @@ function csuDone() {
 }
 /** CB Settings › Country (settings.html): the same rows, painted in the page's pane. Re-mounting re-reads nothing the server already answered. */
 var CBCountry = {
+  /** mount(host, onDone): paint Country setup into the settings pane and call onDone when it is saved */
   mount: function (host, onDone) {
     CSU.host = host;
     CSU.onDone = onDone || null;

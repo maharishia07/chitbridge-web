@@ -76,15 +76,9 @@ function errLine(testid, words) {
 function scrErr(e, subject, retry) {
   e = e || {};  var name = subject || e.capability || '';
   return (
-    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-error-code="' +
-    esc(e.code || '') +
-    '"><div class="big">⚠</div>' +
-    '<div class="t">' +
-    esc("Couldn't load" + (name ? ' ' + name : '')) +
-    '</div>' +
-    '<div>' +
-    esc(e.message) +
-    '</div>' +
+    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-error-code="' + esc(e.code || '') + '"><div class="big">⚠</div>' +
+    '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div>' +
+    '<div>' + esc(e.message) + '</div>' +
     errLine('err-hint', e.hint) +
     errLine('err-request-id', e.status >= 500 && e.requestId ? tx('Quote this reference:') + ' ' + e.requestId : '') +
     (retry ? '<button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="' + esc(retry) + '" style="margin-top:4px">' + tx('Try again') + '</button>' : '') +
@@ -272,12 +266,8 @@ function cbSumByCurrency(rows, amtKey, curKey) {
   });
   /* ⚠️ ORDERED BIGGEST FIRST, so the figure a reader is most likely to want is the one they read first. */
   return Object.keys(by)
-    .map(function (item) {
-      return { currency: item, total: by[item] };
-    })
-    .sort(function (first, second) {
-      return second.total - first.total;
-    });
+    .map((item) => ({ currency: item, total: by[item] }))
+    .sort((first, second) => second.total - first.total);
 }
 /**
  * Render what cbSumByCurrency returns. One currency prints as a plain amount; several print side by side with
@@ -287,9 +277,7 @@ function cbMoneyList(list, opts) {
   opts = opts || {};
   if (!list || !list.length) return opts.empty || '—';
   var body = list
-    .map(function (x) {
-      return fmtMoney(x.total, x.currency);
-    })
+    .map((x) => fmtMoney(x.total, x.currency))
     .join('<span style="color:var(--grey)"> + </span>');
   if (list.length < 2 || opts.quiet) return body;
   return (
@@ -397,11 +385,7 @@ function timeAgo(ts) {
  */
 function emptyState(icon, title, sub, node) {
   return (
-    '<div class="empty"><div class="big">' +
-    (icon || '✨') +
-    '</div><div class="t">' +
-    esc(title) +
-    '</div>' +
+    '<div class="empty"><div class="big">' + (icon || '✨') + '</div><div class="t">' + esc(title) + '</div>' +
     (sub ? '<div>' + sub + '</div>' : '') +
     (node && node.label
       ? '<button data-cbsid="SCR038-B01" class="btn pri" data-testid="empty-act" onclick="' + esc(node.onclick || '') + '" style="margin-top:4px">' + esc(node.label) + '</button>'
@@ -411,9 +395,7 @@ function emptyState(icon, title, sub, node) {
 }
 function loader(label) {
   return (
-    '<div style="padding:40px 16px;text-align:center;color:var(--grey)"><span class="spin" style="display:inline-block;margin-bottom:10px"></span><div>' +
-    esc(label || 'Loading…') +
-    '</div></div>'
+    '<div style="padding:40px 16px;text-align:center;color:var(--grey)"><span class="spin" style="display:inline-block;margin-bottom:10px"></span><div>' + esc(label || 'Loading…') + '</div></div>'
   );
 }
 /**
@@ -582,6 +564,7 @@ function moneyValueFor(value, code, empty) {
   if (seen.amount === null) return { text: empty === undefined ? '—' : empty };
   return { amount: seen.amount, code: seen.currency && !seen.assumed ? seen.currency : code };
 }
+/** fmtMoney(amount, code, empty) → the amount written with its currency as Intl writes it for that code; a missing amount gives `empty` (default —) */
 function fmtMoney(amount, code, empty) {
   var painted = moneyValueFor(amount, code, empty);
   if (painted.text !== undefined) return painted.text;
@@ -620,19 +603,17 @@ function monthNames(form) {
    (one without the symbol, a different amount, the date on the money's line). The money is CBLocale.money (the symbol as the bill writes it, the currency's
    grouping and decimals); the date is CBShopTime.sampleDay in the pack's order. → { money, date }; '' for a part the engines cannot write. */
 var FORMAT_SAMPLE_AMOUNT = 1234567890.89;
+/** formatSample(currency, locale) → { money, date }: the one sample both Register step 2 and Country setup show */
 function formatSample(currency, locale) {
-  var out = { money: '', date: '' };
-  try {
-    out.money = CBLocale.money(FORMAT_SAMPLE_AMOUNT, currency);
-  } catch (failure) {
-    if (typeof cblog === 'function') cblog('error', 'format sample money: ' + ((failure && failure.message) || failure));
+  function written(part, write) {
+    try {
+      return write();
+    } catch (failure) {
+      if (typeof cblog === 'function') cblog('error', 'format sample ' + part + ': ' + ((failure && failure.message) || failure));
+      return '';
+    }
   }
-  try {
-    out.date = locale ? CBShopTime.sampleDay(locale) : '';
-  } catch (failure) {
-    if (typeof cblog === 'function') cblog('error', 'format sample date: ' + ((failure && failure.message) || failure));
-  }
-  return out;
+  return { money: written('money', () => CBLocale.money(FORMAT_SAMPLE_AMOUNT, currency)), date: written('date', () => (locale ? CBShopTime.sampleDay(locale) : '')) };
 }
 /* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD — the offline-tool JSON GET /api/tax/gstr builds (tax-lines gstr1 · gstr3b, the one builder), saved as a file
    named gstr1-YYYY-MM.json / gstr3b-YYYY-MM.json. The workshop's Tax band (cap-admin.js misTaxExport) and CB Finance › Returns (cap-finance-returns.js)

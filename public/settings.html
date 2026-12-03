@@ -228,6 +228,7 @@ function go() {
       );
     paintNow(k);
   }
+  /* paint the named section into the page now (go() decides which and when) */
   function paintNow(section) {
     shown = section;
     if (window.CBUnsaved) CBUnsaved.reset();

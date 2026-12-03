@@ -162,6 +162,7 @@ function regZoneRow(packRow, zone) {
     known: !!(asksCity || zone.value || zoneList.length > 1)
   };
 }
+/** the Register step-2 rows: what the chosen country's pack applies (currency, tax, year start, zone, format, language) */
 function regSpinRows() {
   var c = REG.country,
     inst = regInstCountry(),
@@ -208,6 +209,7 @@ function regCountryChoice() {
   if (inst && br && br !== inst) h += '<div data-testid="reg-gov-browser">' + esc(txf('Your browser says {c}', { c: regCountryName(br) })) + '</div>';
   return h;
 }
+/** the "what your country sets" panel: the pack's rows (or the governance rows before the server answers), with the heading and its ⓘ */
 function govPanel() {
   var spin = !!(REG.spin && Array.isArray(REG.spin.countries) && REG.spin.countries.length);
   var rows = spin
@@ -268,6 +270,7 @@ function regPayload() {
   }
   return p;
 }
+/** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const R = REG;
   const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
@@ -369,6 +372,7 @@ function regCountryPicked(code) {
   REG.err = '';
   renderRegister();
 }
+/** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
   const v_shop = val('r_shop'),
