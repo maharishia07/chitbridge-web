@@ -71,7 +71,8 @@ const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(
 const bkbShop = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.entityId) || 'shop';
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('bank: the shop id was not readable', failure);
     return 'shop';
   }
 };
@@ -87,14 +88,15 @@ function bkbLoad(what, dflt) {
 function bkbSave(what, v) {
   try {
     localStorage.setItem(bkbKey(what), JSON.stringify(v));
-  } catch (_) { /* storage blocked or full: the page works without it */ }
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('bank: storage blocked or full, the page works without it', failure); }
 }
 const bkbRec = () => (BKB.rec = BKB.rec || bkbLoad('marks:' + BKB.acct, {}));
 const bkbRules = () => (BKB.rules = BKB.rules || bkbLoad('rules', []));
 const bkbBy = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.name) || null;
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('bank: the signed-in name was not readable', failure);
     return null;
   }
 };
@@ -599,7 +601,7 @@ function bankMoreSignAgain() {
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
-function bankMoreHtml(worked, withStore) {
+function bankMoreHtml(worked, withStore, details) {
   const download =
     worked && worked.ok
       ? '<button data-cbsid="BKS014-B02" type="button" role="menuitem" class="bk-mi" data-testid="bank-brs-download" onclick="bankMoreToggle(false);bankBrsDownload()">' + bkbE(tx('Download the reconciliation')) + '</button>'
@@ -607,6 +609,7 @@ function bankMoreHtml(worked, withStore) {
   return (
     '<span class="bk-menu"><button data-cbsid="BKS014-B19" type="button" class="act" id="bk_more" data-testid="bank-more" aria-haspopup="menu" aria-expanded="false" onclick="bankMoreToggle()">' +
     bkbE(tx('More')) + ' ▾</button><div class="bk-pop" id="bk_pop" role="menu" data-testid="bank-more-menu" hidden>' +
+    (details || '') + /* W-50: the currency said once · lines in the books · who shows more */
     (withStore && typeof bankStoreLine === 'function'
       ? '<div class="bk-note" id="bk_store_line" data-testid="bank-store-line" data-mode="' + bankStoreState.mode + '">' + bkbE(bankStoreLine()) + '</div>'
       : '') +
@@ -759,10 +762,15 @@ const bkbWrongAccountButton = (testid, label) =>
 function bankFinish() {
   return bankBandCore() + (typeof bkshLockNotice === 'function' ? bkshLockNotice() : ''); /* W15-85: a locked month is said under the band, before any work */
 }
+/** W-50: the band's small print (currency · lines in the books · who shows more) for the More menu — the same facts the band's own painter words (CBBankBand.detailsHtml) */
+function bankBandDetails(figures) {
+  if (!figures || !BKB.parsed) return '';
+  return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
+}
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();
-  const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs') + '</div>';
+  const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
   if (!figures && !bkbMayAct())
     return '<div class="bk-band" data-testid="bank-finish-ask"><span>' + (BKB.tab === 'brs' ? '' : bkbE(tx("This file does not say the bank's closing balance."))) + '</span>' + acts + '</div>'; /* l16 R5 R3-3: the sign-off view says it once, in the box under the record (bankBrsPaint); the band says it on the other tabs. l16 fable3 R3-3: a read-only seat is told, never asked to type */
   if (!figures)
@@ -775,14 +783,14 @@ function bankBandCore() {
   const parsed = BKB.parsed,
     code = bkCur();
   return CBBankBand.html({
-    tid: 'bank-finish',
+    tid: 'bank-finish', compact: true, skipOpening: !!bankOpeningFacts(),
     account: bkbAcctName() || BKB.stmtAcct,
     from: parsed.from, to: parsed.to, count: parsed.lines.length, currency: code,
     change: typeof BKST !== 'undefined' && BKST.mode === 'server' ? '' /* the trail's Back (cap-bank-home.js) is the way to the files and the other statements */ : '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>',
     rightAct: bkbReadOnly() ? '' : bkbWrongAccountButton('bank-wrong-account', 'Wrong account? Change') + '<button data-cbsid="BKS014-B27" type="button" class="act" data-testid="bank-details-open" onclick="bankDetailsOpen()">' + bkbE(tx('Bank details')) + '</button>',
     actions: acts,
     right: CBBankBand.rightAccount({
-      parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
+      skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
       booksOpening_minor: BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
