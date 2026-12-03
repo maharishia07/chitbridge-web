@@ -50,6 +50,7 @@ function cmpView(body) {
   body.innerHTML = '<div data-testid="cmp" class="cmp"><div id="cmp_bar"></div><div id="cmp_main"></div></div>';
   cmpLoadList(CMP.id);
 }
+/** reads the snapshot list, picks the one asked for (else the newest) and reads it; a refusal is painted by the one error card */
 function cmpLoadList(pick) {
   var g = ++CMP.gen;
   return api('booksCompare').then(
@@ -57,15 +58,7 @@ function cmpLoadList(pick) {
       if (g !== CMP.gen) return;
       CMP.list = reply || {};
       var s = CMP.list.snapshots || [];
-      CMP.id =
-        pick &&
-        s.some(function (x) {
-          return x.snapshot_id === pick;
-        })
-          ? pick
-          : s[0]
-            ? s[0].snapshot_id
-            : null;
+      CMP.id = pick && s.some((x) => x.snapshot_id === pick) ? pick : s[0] ? s[0].snapshot_id : null;
       cmpPaint();
       if (CMP.id) cmpRead(CMP.id);
     },
@@ -73,6 +66,7 @@ function cmpLoadList(pick) {
       if (g !== CMP.gen) return;
       CMP.list = null;
       CMP.err = bkWhy(e, tx('Could not be read'));
+      CMP.fail = e; /* the refusal itself, so the screen paints it through the ONE error card (scrErr), code and all */
       cmpPaint();
     }
   );
@@ -132,7 +126,7 @@ function cmpPaint() {
     (!may.may && may.why ? '<div data-testid="cmp-why" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px">' + esc(may.why) + '</div>' : '');
   if (CMP.ld) return;
   if (CMP.err && !CMP.list) {
-    main.innerHTML = '<div class="err" data-testid="cmp-err" style="color:var(--warn-2)">' + esc(CMP.err) + '</div>';
+    main.innerHTML = cmpFailCard(CMP.fail, CMP.err);
     return;
   }
   if (!snaps.length) {
@@ -142,6 +136,10 @@ function cmpPaint() {
   }
   main.innerHTML = '<div data-testid="cmp-loading" style="color:var(--grey)">' + esc(tx('Reading…')) + '</div>';
 }
+/** a refused or failed read, painted by the ONE error card: the api's own sentence, its next step and its code (data-cb-error-code: a 403 COST_BLIND says its sentence here, never a blank pane) */
+function cmpFailCard(e, words) {
+  return '<div data-testid="cmp-err">' + scrErr(e && e.message ? e : { message: words }) + '</div>';
+}
 function cmpPick(id) {
   CMP.id = id;
   CMP.r = null;
@@ -149,6 +147,7 @@ function cmpPick(id) {
   cmpPaint();
   cmpRead(id);
 }
+/** reads one snapshot's compare and paints it; a refusal (403 COST_BLIND …) is painted by the one error card */
 function cmpRead(id) {
   var g = ++CMP.gen;
   api('booksCompareRead', { params: { id: id } }).then(
@@ -164,7 +163,7 @@ function cmpRead(id) {
     function (e) {
       if (g !== CMP.gen) return;
       var node = document.getElementById('cmp_main');
-      if (node) node.innerHTML = '<div class="err" data-testid="cmp-err" style="color:var(--warn-2)">' + esc(bkWhy(e, tx('Could not be read'))) + '</div>';
+      if (node) node.innerHTML = cmpFailCard(e, bkWhy(e, tx('Could not be read')));
     }
   );
 }
@@ -436,6 +435,16 @@ function cmpOpenLedger(code, from, to) {
   BK.lt.last = { code: code };
   show('ledgers');
 }
+/** the file's refusal (403 COST_BLIND, a 404 …): the api's own problem answer is read and kept as the last refusal, so the toast says its sentence and carries its code */
+function cmpCsvRefusal(res) {
+  return res.clone().json().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('compare: the refusal body was not JSON, its status words are used', failure); return {}; }).then(function (body) {
+    body = body || {};
+    var err = new Error(answerWords(body, res.status) || tx('Could not download it'));
+    err.status = res.status;
+    refusalFacts(err, body, res.headers && res.headers.get && res.headers.get('x-request-id'), '');
+    throw err;
+  });
+}
 /* the auditor's file: the server's .csv, fetched with the session as Packs fetch theirs */
 function cmpCsv(btn) {
   if (!CMP.id) return;
@@ -443,14 +452,8 @@ function cmpCsv(btn) {
     btn,
     function () {
       var base = (typeof CFG !== 'undefined' && CFG.API_BASE) || '';
-      return fetch(base + EP.booksCompareCsv.p.replace(':id', encodeURIComponent(CMP.id)), {
-        cache: 'no-store',
-        headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {}
-      })
-        .then(function (res) {
-          if (!res.ok) throw new Error(tx('Could not download it'));
-          return res.blob();
-        })
+      return fetch(base + EP.booksCompareCsv.p.replace(':id', encodeURIComponent(CMP.id)), { cache: 'no-store', headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {} })
+        .then((res) => (res.ok ? res.blob() : cmpCsvRefusal(res)))
         .then(function (blob) {
           var node = document.createElement('a');
           node.href = URL.createObjectURL(blob);
@@ -459,24 +462,12 @@ function cmpCsv(btn) {
           document.body.appendChild(node);
           node.click();
           setTimeout(function () {
-            try {
-              URL.revokeObjectURL(node.href);
-              node.remove();
-            } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+            try { URL.revokeObjectURL(node.href); node.remove(); } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('compare: the download link was already gone', failure); }
           }, 1500);
           return true;
         });
     },
-    {
-      key: 'cmp-csv',
-      busy: tx('Preparing…'),
-      outcome: function () {
-        toast(tx('Downloaded.'));
-      },
-      onFail: function (w) {
-        toast(w);
-      }
-    }
+    { key: 'cmp-csv', busy: tx('Preparing…'), outcome: () => { toast(tx('Downloaded.')); }, onFail: (w) => { toast(w); } }
   );
 }
 
