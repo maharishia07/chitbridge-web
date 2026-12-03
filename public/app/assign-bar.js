@@ -34,10 +34,10 @@
   assignApi.showsBar = function (said) { return said === true; };
   /** MTX-new-4: a seat that may only TAKE work (the server's `may_take`, W17 staff pick-up) gets the ticks and the one "Assign to me" button, never Assign to… / Hand over / Back to pool */
   assignApi.showsTake = function (opts) { return !!opts && (opts.said === true || opts.take === true); };
-  /** the signed-in person's id as the sign-in stored it (for the Mine view and the I key); '' when the session does not carry one */
+  /** who I am (Mine, the I key): the id the session keeps, else a seat's CBOnePerson.who (the token's own claims: sign-in stores no id, W3-16); '' otherwise */
   assignApi.meId = function () {
-    var s = session();
-    return String(s.actor_id || s.identity_id || s.user_id || '');
+    var s = session(), kept = String(s.actor_id || s.identity_id || ''), person = kept || s.role !== 'actor' || !root.CBOnePerson ? null : root.CBOnePerson.who(s); /* a seat only: an owner holds no client, so no id (the page opens on its own view) */
+    return kept || (person && person.uid ? String(person.uid) : '');
   };
   /** the holder column as plain markup: the names the server sent, or "Unassigned"; a row with no `holders` key at all (the firm's switch is off) shows nothing */
   assignApi.heldBy = function (row) {
