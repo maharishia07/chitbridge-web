@@ -63,6 +63,11 @@ function fpKeepTotals(reply) {
   FP.books = reply ? Number(reply.total_minor) || 0 : 0;
   FP.groups = (reply && reply.groups) || null; /* PG-1: the group heads' figures, the whole set's */
 }
+/** the ledger's currency: the page's own for the rows, and the session's so Pay opens in it (finance.html sets none) */
+function fpKeepCurrency(reply) {
+  FP.cur = (reply && reply.currency) || bkCur();
+  if (reply && reply.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = reply.currency;
+}
 /** the Payables read: the suppliers' payable rows kept in FP (a late answer is dropped; Ledger-off and not-allowed are said in the page's words) */
 async function fpLoad(quiet) {
   var generation = ++FP.gen;
@@ -74,9 +79,7 @@ async function fpLoad(quiet) {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ asOf: bkToday(), side: 'supplier', finance: '1' }, more) }); });
     if (generation !== FP.gen) return;
     bkDuesStore(reply);
-    FP.cur = (reply && reply.currency) || bkCur();
-    if (reply && reply.currency && typeof SESSION !== 'undefined' && SESSION)
-      SESSION.currency = reply.currency; /* the ledger's currency reaches Pay (finance.html sets none) */
+    fpKeepCurrency(reply);
     FP.rows = ((reply && reply.parties) || []).filter(fpKeeps);
     FP.held = {}; /* the held bills are read again when a row opens: the hold may have moved */
     fpKeepTotals(reply);
