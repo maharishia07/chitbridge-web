@@ -616,6 +616,24 @@ function monthNames(form) {
   for (var index = 0; index < 12; index++) out.push(CBShopTime.month(index, form));
   return out;
 }
+/* ⭐ W-46 (Athi, 3 Dec): ONE SAMPLE OF "HOW MONEY AND DATES LOOK", for every screen that shows it. Register step 2 and Country setup each wrote their own
+   (one without the symbol, a different amount, the date on the money's line). The money is CBLocale.money (the symbol as the bill writes it, the currency's
+   grouping and decimals); the date is CBShopTime.sampleDay in the pack's order. → { money, date }; '' for a part the engines cannot write. */
+var FORMAT_SAMPLE_AMOUNT = 1234567890.89;
+function formatSample(currency, locale) {
+  var out = { money: '', date: '' };
+  try {
+    out.money = CBLocale.money(FORMAT_SAMPLE_AMOUNT, currency);
+  } catch (failure) {
+    if (typeof cblog === 'function') cblog('error', 'format sample money: ' + ((failure && failure.message) || failure));
+  }
+  try {
+    out.date = locale ? CBShopTime.sampleDay(locale) : '';
+  } catch (failure) {
+    if (typeof cblog === 'function') cblog('error', 'format sample date: ' + ((failure && failure.message) || failure));
+  }
+  return out;
+}
 /* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD — the offline-tool JSON GET /api/tax/gstr builds (tax-lines gstr1 · gstr3b, the one builder), saved as a file
    named gstr1-YYYY-MM.json / gstr3b-YYYY-MM.json. The workshop's Tax band (cap-admin.js misTaxExport) and CB Finance › Returns (cap-finance-returns.js)
    both call this; neither builds a second. → Promise<filename>; a failure rejects with api()'s error — the caller says its own sentence. */

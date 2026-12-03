@@ -363,7 +363,7 @@ function csuRead() {
  * each a LIVE EXAMPLE from the SAME engine the bills use (CBLocale.money/symbol/date — the currency's own grouping, MONEY_LOCALE; CBMoney.decimals).
  * This file computes nothing: it paints what the engine paints. The grouping is the currency's (not a choice: ₹1,23,45,67,890 is how rupees are
  * written, A$1,234,567,890 how dollars are; INT7c W29: a long sample, so the grouping shows from the 3rd comma on); the WORDS are the shop's (policy_flags.number_words — an Indian shop may say lakh/crore or million). */
-var CSU_SAMPLE = 1234567890.89,
+var CSU_SAMPLE = FORMAT_SAMPLE_AMOUNT, /* the one sample amount (helpers.js formatSample) */
   CSU_WORDS = [
     ['pack', 'as the money is written'],
     ['lakh', 'lakh · crore'],
@@ -426,9 +426,10 @@ function csuMoneyExamples(currency, wordsChoice, country) {
     decimals = 2;
   /* the sign as the BILL writes it (A$ · ₹ · AED): CBLocale.moneySign, the one reader of it (CTRY-51) */
   try {
-    money = locale.money(CSU_SAMPLE, currency);
-    var packRow = csuPackOf(country);
-    date = packRow && packRow.locale ? CBShopTime.sampleDay(packRow.locale) : csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), not the browser's */
+    var packRow = csuPackOf(country),
+      sample = formatSample(currency, packRow && packRow.locale); /* W-46: the one sample formatter (helpers.js), shared with Register step 2 */
+    money = sample.money;
+    date = sample.date || csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), else the browser's */
     symbol = locale.moneySign(currency);
   } catch (failure) {
     csuLogExample('locale example', failure);

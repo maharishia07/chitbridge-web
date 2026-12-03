@@ -40,6 +40,14 @@ function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
   renderRegister();
 }
+/** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
+function regBack() {
+  REG.step = 'form';
+  REG.agreed = false;
+  REG.busy = false;
+  REG.err = '';
+  renderRegister();
+}
 /* SCREEN: Register (#/register) · module target: auth.js
    Real flow: POST EP.register {display_name, email} -> OTP -> POST EP.ownerVerify {email, otp} -> token + active entity (signed in).
    GAPS (API-side, for CLI): STEP 2 role/blueprint carry (not stored yet) · STEP 3 schema gate (fresh entity needs a default entity_schemas, else catalogue 404s). */
@@ -125,16 +133,10 @@ function regLangsOrdered(list) {
   var all = (list || []).slice();
   return all.filter(function (c) { return REG_LANGS_READY.indexOf(c) >= 0; }).concat(all.filter(function (c) { return REG_LANGS_READY.indexOf(c) < 0; }));
 }
-/** how numbers and dates print in the pack's format — the browser's own Intl: one fixed number, today's date (R4: never a hard-coded day) */
+/** how money and dates print in the pack's format: two plain rows' values from the ONE sample formatter (helpers.js formatSample, shared with Country setup — W-46) */
 function regFormatSample(locale, currency) {
-  try {
-    var digits = typeof CBMoney !== 'undefined' && currency ? CBMoney.decimals(currency) : 2; /* W-04: the sample's decimals are the pack's money (AUD 2), never one */
-    var n = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(1234567890.5),
-      d = CBShopTime.sampleDay(locale); /* W-31: the same day words as Country setup (02 Dec 2026), in the pack's order */
-    return '<bdi dir="auto">' + esc(n) + '</bdi> · <bdi dir="auto">' + esc(d) + '</bdi>';
-  } catch (_) {
-    return esc(locale);
-  }
+  var sample = formatSample(currency, locale);
+  return { money: '<bdi dir="auto">' + esc(sample.money) + '</bdi>', date: '<bdi dir="auto">' + esc(sample.date) + '</bdi>' };
 }
 /** the rows when the server sent its countries: the country (with its source), then what that country's pack applies */
 /** the tax's display name the api sends (countries[].tax.name: Consumption tax, not JCT), else its scheme */
@@ -180,7 +182,9 @@ function regSpinRows() {
       known: !!pk.fy_start_month
     });
     out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pk.tax && pk.tax.return ? txf('returns: {r}', { r: pk.tax.return }) : '', known: !!list });
-    out.push({ key: 'format', what: tx('Format'), value: pk.locale ? regFormatSample(pk.locale, pk.currency) : '', from: '', known: !!pk.locale });
+    var looks = pk.locale ? regFormatSample(pk.locale, pk.currency) : { money: '', date: '' };
+    out.push({ key: 'moneylooks', what: tx('Money looks like'), value: looks.money, from: '', known: !!(pk.locale && looks.money) });
+    out.push({ key: 'dates', what: tx('Dates look like'), value: looks.date, from: '', known: !!(pk.locale && looks.date) });
     out.push({
       key: 'language',
       what: tx('Language'),
@@ -291,7 +295,7 @@ function renderRegister() {
        ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
     `;
   } else {
-    form = `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" onclick="regReset()">${esc(tx('change'))}</a></div>
+    form = `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
        ${regVerticalChooser()}
        ${govPanel()}
        ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
@@ -475,7 +479,7 @@ var CBRegistration = {
   mount: function (host, onDone) {
     REG_AT.host = host || null;
     REG_AT.onDone = onDone || null;
-    renderRegister();
+    regReset(); /* W-47: opening the form (the sidebar's New shop, a new visit) starts fresh — a pending code is never carried over */
   }
 };
 try {
