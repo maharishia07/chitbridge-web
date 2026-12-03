@@ -12,9 +12,9 @@
    POST /closing-stock { date, value_minor, nrv_minor?, method: 'manual', client_ref } — only the DIFFERENCE from the books posts (the engine reads `book`).
    The last counts are the stock ledger's own lines (GET /ledger/stock): date · entry · what it changed · stock after. */
 async function peStockView(body) {
-  const own = peOwner();
+  const ownerSeat = peOwner();
   body.innerHTML =
-    (own
+    (ownerSeat
       ? '<div class="pe-card" data-testid="ps-form"><div class="pe-form">' +
         peField('ps_date', 'Month end', peInput('ps_date', peMonthEnd(1), '', 'date')) +
         peField('ps_val', 'Stock on hand, at cost', peAmt('ps_val')) +
@@ -149,19 +149,88 @@ async function peSetupKeep(returnAnswer, stagger, emirate) {
 /* ═══ 4 · THE DEPRECIATION METHOD IN WORDS (web #954, moved here from cap-period.js for the file-size ratchet, code unchanged) ═══
    The method words join PE_BASIS (cap-period.js, loaded before this file) so the schedule rows and the run both say them. */
 Object.assign(PE_BASIS, { prime_cost: 'Prime cost', diminishing_value: 'Diminishing value', slm: 'Straight line', wdv: 'Written-down value' });
-/** the method a schedule or a run used, in words (PE_BASIS, the label the screen already uses), and when the server chose it, whose choice it was:
- *  assumed + the shop's pack offers more than one → a warning naming the others; assumed + only one → a plain "the only method offered"; an explicit method → the line alone.
- *  Which methods the pack offers is read from the shop's own pack (shopReg().entity_bases), never listed here. Nothing when the answer names no method (IN's basis lists none). */
+/** the method words: one place (PE_BASIS, the label the screen already uses) */
+const peMethodWord = (code) => tx(PE_BASIS[code] || String(code).replace(/_/g, ' '));
+/**
+ * the depreciation answer's method part (REQ-DEPRECIATION-METHOD, Athi 2 Dec: RECOMMEND ONLY): the assets that still need a method are named and nothing is posted for them;
+ * each shows the server's side-by-side and a picker (peMethodChoiceHtml). The screen never reads the country pack: the options are the server's. Nothing here ever says the system guessed a method.
+ */
 function peDepMethodHtml(answer) {
-  if (!answer || !answer.method) return '';
-  const word = (code) => tx(PE_BASIS[code] || String(code).replace(/_/g, ' '));
-  const pack = typeof shopReg === 'function' ? shopReg() : null;
-  const offered = (((pack && pack.entity_bases) || {})[answer.entity_basis] || {}).methods || [];
-  const others = offered.filter((code) => code !== answer.method).map(word);
-  let html = '<div class="pe-basis" data-testid="pdp-method">' + esc(txf('Method — {m}', { m: word(answer.method) })) + '</div>';
-  if (!answer.method_assumed) return html;
-  if (others.length)
-    html += '<div class="pe-warn" data-testid="pdp-method-assumed">⚠ ' + esc(txf('{m} assumed (the first method for your country); {o} gives a different figure.', { m: word(answer.method), o: others.join(' / ') })) + '</div>';
-  else if (offered.length) html += '<div class="pe-note" data-testid="pdp-method-only">' + esc(txf('{m} (the only method offered)', { m: word(answer.method) })) + '</div>';
-  return html;
+  const waiting = ((answer && answer.assets) || []).filter((asset) => asset.needs_method);
+  if (!waiting.length) return answer && (answer.needs_method || []).length ? '<div class="pe-warn" data-testid="pdp-method-left-out">⚠ ' + esc(tx('Some assets have no method yet, so nothing was posted for them. Press See it first to choose.')) + '</div>' : '';
+  return (
+    '<div class="pe-warn" data-testid="pdp-method-needed">⚠ ' + esc(txf('Choose how to depreciate {names}: nothing is posted for them until you do.', { names: waiting.map((asset) => asset.name).join(', ') })) + '</div>' +
+    waiting.map(peMethodChoiceHtml).join('')
+  );
+}
+/** one asset's side-by-side from the server: each method with this year's charge, the larger deduction marked Recommended with the reason, and the picker (empty until a person chooses) */
+function peMethodChoiceHtml(asset) {
+  const options = (asset.compare && asset.compare.options) || [];
+  if (!options.length) return '';
+  const id = asset.asset_id,
+    rows = options
+      .map(
+        (option) =>
+          '<div class="pe-row" data-testid="pdp-option-' + esc(id) + '-' + esc(option.method) + '"><span>' + esc(peMethodWord(option.method)) +
+          (option.method === asset.compare.recommended ? ' <span class="optchip" data-testid="pdp-recommended">' + esc(tx('Recommended')) + '</span>' : '') +
+          '</span><span class="mono">' + esc(CBLocale.money(Number(option.amount), bkCur())) + '</span></div>'
+      )
+      .join('');
+  const reasonLine = asset.compare.recommended ? '<div class="pe-note" data-testid="pdp-recommended-why">' + esc(tx(asset.compare.recommended_reason || 'larger deduction this year')) + '</div>' : '';
+  return (
+    '<div class="pe-card" data-testid="pdp-choice-' + esc(id) + '"><div class="pe-sub">' + esc(asset.name) + '</div><div class="pe-rows">' + rows + '</div>' + reasonLine +
+    '<div class="pe-form">' + peField('pdm_' + id, 'Method for this asset', peSel('pdm_' + id, [['', tx('Choose…')]].concat(options.map((option) => [option.method, peMethodWord(option.method)])), '')) + '</div>' +
+    '<div class="supacts">' + peBtn('pdp-use-' + id, 'Use this method', "peMethodSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/method') + '</div></div>'
+  );
+}
+/** a person's choice, kept on the asset (refused by the server once anything is posted for it, in words) */
+async function peMethodSave(btn, id) {
+  const method = peVal('pdm_' + id);
+  if (!method) return peBad('pdp_out', tx('Choose a method first.'));
+  await bkOnce('pe-method-' + id, btn, async () => {
+    try {
+      await api('perAssetMethod', { params: { id }, body: { method } });
+      peOk('pa_out', esc(tx('Method saved')));
+      peAssetsList();
+      if (peEl('pdp_out')) peDepPreview();
+    } catch (e) {
+      peBad('pdp_out', e);
+    }
+  });
+}
+/** "Post missed years": the server works each missed year, oldest first; the person sees every year BEFORE anything posts */
+async function peMissedForm(id) {
+  const host = peEl('pa_form');
+  try {
+    const offer = (await api('perMissedPreview', { params: { id } })) || {};
+    const rows = (offer.years || [])
+      .map(
+        (line) =>
+          '<div class="pe-row" data-testid="pmy-year-' + esc(line.fy) + '"><span>' + esc(line.fy) + '</span><span class="mono">' + esc(peMoney(line.opening_wdv_minor, offer.currency)) +
+          '</span><span class="mono">' + esc(peMoney(line.charge_minor, offer.currency)) + '</span><span class="mono">' + esc(peMoney(line.closing_wdv_minor, offer.currency)) + '</span></div>'
+      )
+      .join('');
+    host.innerHTML = rows
+      ? '<div class="pe-card" data-testid="pmy-form"><div class="pe-sub">' + esc(offer.name) + ' · ' + esc(peMethodWord(offer.method)) + '</div>' +
+        '<div class="pe-note">' + esc(tx('Year · value at the start · charge · value at the end')) + '</div><div class="pe-rows" data-testid="pmy-years">' + rows + '</div>' +
+        '<div class="pe-note" data-testid="pmy-total">' + esc(txf('To post: {m}, one entry for each year, dated {d}', { m: peMoney(offer.total_minor, offer.currency), d: bkDate(offer.dated) })) + '</div>' +
+        '<div class="supacts">' + peBtn('pmy-post', 'Post these years', "peMissedPost(this,'" + escJs(id) + "','" + escJs((offer.years || []).map((line) => line.fy).join(',')) + "')", undefined, 'POST /assets/:id/missed-years') +
+        peBtn('pmy-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') + '</div><div id="pmy_out" class="pe-slot"></div></div>'
+      : '<div class="pe-note" data-testid="pmy-none">' + esc(tx('No year is missing for this asset.')) + '</div>';
+  } catch (e) {
+    peBad('pa_out', e);
+  }
+}
+/** posts exactly the years that were on the screen; the server refuses a list that is not what is missed now */
+async function peMissedPost(btn, id, years) {
+  await bkOnce('pe-missed-' + id, btn, async () => {
+    try {
+      const done = (await api('perMissedPost', { params: { id }, body: { years: String(years).split(',') } })) || {};
+      peEl('pa_form').innerHTML = '';
+      peOk('pa_out', esc(txf('Saved · {n} years', { n: (done.years || []).length })));
+      peAssetsList();
+    } catch (e) {
+      peBad('pmy_out', e);
+    }
+  });
 }
