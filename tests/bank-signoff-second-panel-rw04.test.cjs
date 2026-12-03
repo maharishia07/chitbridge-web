@@ -6,8 +6,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-store.js'), 'utf8');
 const home = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8');
 let pass = 0, fail = 0;
-const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '
-      ' + e.message); } };
+const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const calls = { run: 0, toasts: [] };
 const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bksE: (s) => String(s), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: (n) => String(n),
   bkbFig: (n) => (n / 100).toFixed(2), BKB: { counts: { needs_you: 0 } }, bkbBound: () => true, toast: (m) => calls.toasts.push(m), CBAction: { run: () => { calls.run++; } }, api: () => {} };
@@ -30,5 +29,4 @@ t('second panel: a surviving press is refused in the same words and never reache
 });
 panel(1008050, 1008050, 'h2', '2026-12-01', '2026-12-02');
 t('second panel explained (difference 0): the press goes through to the api', () => { vm.runInContext('bankStoreSignOff({})', ctx); assert.strictEqual(calls.run, 1); });
-console.log('
-' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
