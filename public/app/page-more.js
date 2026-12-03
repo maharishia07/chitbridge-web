@@ -29,7 +29,7 @@
 
   /** a fresh read state: the rows so far, the server total, the last page read, the page coming (or null) */
   function freshState(first) {
-    return { rows: first ? first.rows.slice() : [], total: first ? Number(first.total) || first.rows.length : null, page: first ? 1 : 0, loading: null, failed: false };
+    return { rows: first ? first.rows.slice() : [], total: first ? Number(first.total) || first.rows.length : null, more: first && typeof first.more === 'boolean' ? first.more : null, next: first && first.next != null ? first.next : null, page: first ? 1 : 0, loading: null, failed: false };
   }
 
   /** the rows of a reply that are not held yet (a page that repeats rows adds each once) */
@@ -44,11 +44,12 @@
   function askNext(state, spec) {
     if (state.loading) return state.loading.then(function () { return []; });
     var asked = state.page + 1;
-    state.loading = Promise.resolve(spec.fetch(asked)).then(function (reply) {
+    state.loading = Promise.resolve(spec.fetch(asked, state.next)).then(function (reply) {
       var added = newRowsOf(state, reply, spec.keyOf);
       state.rows = state.rows.concat(added);
       if (reply && reply.total != null) state.total = Number(reply.total);
-      if (!added.length) state.total = state.rows.length; /* a page that adds nothing is the end: never ask again */
+      if (reply && typeof reply.more === 'boolean') { state.more = reply.more; state.next = reply.next != null ? reply.next : null; } /* the till's shape (api lib/page-limit peek): more + next, no count asked */
+      if (!added.length) { state.total = state.rows.length; state.more = false; } /* a page that adds nothing is the end: never ask again */
       state.page = asked; state.failed = false; state.loading = null;
       return added;
     }, function () { state.failed = true; state.loading = null; return []; });
@@ -71,13 +72,13 @@
     };
   }
 
-  /** spec: { fetch(page) → Promise<{ rows, total }>, keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
+  /** spec: { fetch(page, next) → Promise<{ rows, total } or { rows, more, next }> (the till's shape: more + the cursor to send back, no total needed), keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
   function create(spec) {
     var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false, navigation = null;
     var pager = {
       rows: function () { return state.rows.slice(); },
       total: function () { return state.total; },
-      hasMore: function () { return state.total == null ? state.page === 0 : state.rows.length < state.total; },
+      hasMore: function () { return state.more !== null && state.total == null ? state.more : state.total == null ? state.page === 0 : state.rows.length < state.total; },
       failed: function () { return state.failed; },
       loading: function () { return !!state.loading; },
       more: function () { return pager.hasMore() ? askNext(state, spec) : Promise.resolve([]); },

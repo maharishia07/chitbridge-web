@@ -56,11 +56,24 @@ function bankStoreReplay(marks) {
   });
   return state;
 }
+/** REQ-1133b: AN EXPLICIT WHOLE-RANGE ASK, with its reason: the replay needs every mark and the api answers the exceptions only on a complete first page, so this asks the ceiling and follows next. FIRST SCREEN TO MOVE ONTO THE PAGE BAR (coordinator, 3 Dec). The log is read a PAGE at a time. The first page asks the server's own ceiling (marks_limit 5000, the newest marks) so the exceptions stay known (the api answers them only on a complete first page); a shop with more marks follows marks_next to the older pages, prepended, until none is left. Never one unbounded read. */
+async function bankStoreReadLog(view) {
+  const base = { account: view.acct, from: view.from, to: view.to };
+  const log = (await api('booksBankLog', { query: Object.assign({ marks_limit: BANK_STORE_MARKS }, base), fresh: true })) || {};
+  let older = log.next || log.marks_next, marks = log.marks || [], guard = 0;
+  while (older && guard++ < 50) {
+    const more = (await api('booksBankLog', { query: Object.assign({ marks_limit: BANK_STORE_MARKS, marks_before: older }, base), fresh: true })) || {};
+    marks = (more.marks || []).concat(marks);
+    older = more.next || more.marks_next;
+  }
+  return Object.assign({}, log, { marks: marks, marks_next: null });
+}
+const BANK_STORE_MARKS = 5000; /* the api's own marks ceiling (lib/bank-rec-log MAX_LOG) */
 /** the marks of the picked account: the shared record when it answers, else this device's own copy (and the line says which) */
 async function bankStoreLoad(view) {
   bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
   try {
-    const log = (await api('booksBankLog', { query: { account: bankStoreState.view.acct, from: bankStoreState.view.from, to: bankStoreState.view.to }, fresh: true })) || {};
+    const log = (await bankStoreReadLog(bankStoreState.view)) || {};
     bankStoreState.mode = 'server';
     bankStoreState.statements = log.statements || [];
     bankStoreState.posted = log.posted || []; /* api #1350: the bank-line entries posted, who and when (the statement check reads them) */
