@@ -140,7 +140,7 @@ function enClose() {
   if (node && node.open) node.close();
   try {
     document.documentElement.style.overflow = '';
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry: best effort: failing here changes nothing the user sees', failure); }
 }
 
 /* ── the one door ── */
@@ -178,7 +178,7 @@ async function enOpen(preset) {
   enPaint();
   try {
     document.documentElement.style.overflow = 'hidden';
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry: best effort: failing here changes nothing the user sees', failure); }
   if (!node.open) {
     if (node.showModal) { node.setAttribute('data-pop', 'POP120'); node.showModal(); }
     else node.setAttribute('open', '');

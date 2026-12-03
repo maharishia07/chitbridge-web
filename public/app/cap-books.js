@@ -3144,6 +3144,7 @@ function bkDvPartialNote(d) {
   var held = (d.r.entries || []).length;
   return txf('NOT COMPLETE: only {held} of {total} entries were loaded, so this list and file leave out the older ones. Narrow the dates to see them all.', { held: held, total: Number(d.r.total || held) });
 }
+/** read every remaining page of the day book (up to BK_ALL_PAGES) so a total or an export covers the whole range; one read at a time, kept on the book */
 function bkDvLoadAll() {
   var book = BK.dv;
   if (!book || !bkDvIncomplete()) return Promise.resolve();
@@ -3839,6 +3840,7 @@ function bkLgActions() {
       when: function (l) {
         return l.entry_id ? bkCanReverse(l) : !!(l.entry_no || l.ref || l.source_chit_id || (l.source && l.source.chit_id));
       },
+      /* press: reverse the entry itself, or find its journal entry first and reverse that */
       run: function (l) {
         if (l.entry_id) return bkReverseLine(l, BK.lt.sel && BK.lt.sel.party);
         bkLgJournal(l).then(function () {
@@ -5753,6 +5755,7 @@ function bkDuesGroup(c) {
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
+    /* the group line: how many parties, and what they owe in all */
     fig: function (rows) {
       return (
         txn('{count} party', '{count} parties', rows.length) +

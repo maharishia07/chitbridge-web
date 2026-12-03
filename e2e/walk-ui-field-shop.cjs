@@ -126,7 +126,7 @@ W.run('ui-field-shop', async (w) => {
     return { ok: !bad.length && !packs.length, saw: bad.length ? bad.join(' · ') : 'within 3 / 8 words; "Required" is in the four packs' };
   });
 
-  await w.step('U4', 'check 7, 12, 18 · typed text reads as ASCII decimal; "1,50" is a sentence, never 150; the browser language changes nothing; a date echoes as words', async () => {
+  await w.step('U4', 'check 7, 12, 18 · typed text reads as ASCII decimal; "1,50" is a sentence, never 150; the browser language changes nothing; a date shows as words', async () => {
     await paint('mode'); await page.evaluate(() => { _ord.mode = 'delivery'; });
     await paint('who'); await paint('schema');
     const r = await page.evaluate(async () => {
@@ -142,11 +142,12 @@ W.run('ui-field-shop', async (w) => {
       return out;
     });
     await paint('mode');
-    const dateEcho = await page.evaluate(() => { const d = document.getElementById('o_date'); d.value = '2026-11-13'; d.dispatchEvent(new Event('change', { bubbles: true })); return (document.getElementById('o_date-x') || {}).textContent; });
+    /* the date box shows the day itself in the shop's words (W-31/W-51), so there is no echo line any more: assert the face text and that no echo exists */
+    const dateEcho = await page.evaluate(() => { const d = document.getElementById('o_date'); d.value = '2026-11-13'; d.dispatchEvent(new Event('change', { bubbles: true })); const face = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(d); return document.getElementById('o_date-x') ? 'echo line present: ' + face : face; });
     const ok = r.grouped.value === '1234.5' && r.grouped.read.value === '1234.5' && r.grouped.echo === '1,234.5' && r.arabic.value === '123'
       && r.comma.value === '1,50' && r.comma.invalid === 'true' && /dot|\./.test(r.comma.err) && Number.isNaN(r.comma.read.value) && r.bad.invalid === 'true'
       && r.fixed.value === '7' && r.fixed.invalid === null && /^13[.]? Nov[.]? 2026$/.test(dateEcho) /* XC-1119 (locale 1.100.0): a reader with no choice gets the BROWSER's tag, so under de-DE the date reads 13. Nov. 2026 */;
-    return { ok, saw: '"1,234.5" -> ' + r.grouped.value + ' echo ' + r.grouped.echo + ' · Arabic -> ' + r.arabic.value + ' · "1,50" -> kept, error "' + r.comma.err + '", read ' + r.comma.read.value + ' (the page language) · "12,34.5" invalid=' + r.bad.invalid + ' · date echo "' + dateEcho + '"' };
+    return { ok, saw: '"1,234.5" -> ' + r.grouped.value + ' echo ' + r.grouped.echo + ' · Arabic -> ' + r.arabic.value + ' · "1,50" -> kept, error "' + r.comma.err + '", read ' + r.comma.read.value + ' (the page language) · "12,34.5" invalid=' + r.bad.invalid + ' · date face "' + dateEcho + '"' };
   });
 
   await w.step('U5', 'checks 2, 13, 14 · no role=alert on first render; ui.field.error adds exactly one; focusFirstError lands on the first error with its sentence', async () => {

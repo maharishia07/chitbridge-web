@@ -59,8 +59,8 @@ function miSkippedColumns() {
 }
 function miPaintSkipped() {
   var el = document.getElementById('mi_skipped');
-  if (!el || !MIV.out) return;
-  var rows = MIV.out.rows || [];
+  if (!el || !MOVE_IN_VIEW.out) return;
+  var rows = MOVE_IN_VIEW.out.rows || [];
   if (!rows.length) {
     el.innerHTML = '<div style="color:var(--grey);font-size:var(--fs-1)">' + esc(tx('Nothing was skipped')) + '</div>';
     return;
@@ -96,7 +96,7 @@ function miPaintSkipped() {
 }
 /* the skipped rows as a .csv (line · what · why) — the same three columns the server's skippedCsv writes */
 function miDownload() {
-  var rows = (MIV.out && MIV.out.rows) || [],
+  var rows = (MOVE_IN_VIEW.out && MOVE_IN_VIEW.out.rows) || [],
     quoted = function (value) {
       return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
     };
@@ -110,7 +110,7 @@ function miDownload() {
       .join('\n') + '\n';
   var node = document.createElement('a');
   node.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-  node.download = 'skipped-' + (MIV.f.kind || 'rows') + '.csv';
+  node.download = 'skipped-' + (MOVE_IN_VIEW.f.kind || 'rows') + '.csv';
   document.body.appendChild(node);
   node.click();
   setTimeout(function () {
@@ -125,8 +125,8 @@ function miDownload() {
 }
 function miAgain() {
   miFresh();
-  if (MIV.st) {
-    MIV.st.reset();
-    MIV.st.paint();
+  if (MOVE_IN_VIEW.st) {
+    MOVE_IN_VIEW.st.reset();
+    MOVE_IN_VIEW.st.paint();
   }
 }

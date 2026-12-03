@@ -4,7 +4,7 @@
  * HAND-COMPUTED  3 Dec 2026 in an en-AU shop reads "3 Dec 2026" (label and box), typed "03/12/2026" is 2026-12-03 (day first); the same day in an en-US shop reads "Dec 3, 2026",
  *   and typed "03/12/2026" is 2026-03-12 (month first). "31/02/2026" is no day (null), "3 Dec 2026" is 2026-12-03, a blank is ''.
  * GUARD  every raw type="date" in the auditor-circle files carries data-cbdate (the date box); the count of raw boxes elsewhere only falls (RAW_BASELINE, the follow-up list in the PR).
- * OWNS the date box: public/app/ui-field.js dateFace / dateWords / dateFromTyped. CARD 29-qa-test-tooling-ux-locale-and-design-system/locale */
+ * OWNS the date box: public/app/ui-date-face.js dateFace / dateFromTyped (dateWords stays in public/app/ui-field.js). CARD 29-qa-test-tooling-ux-locale-and-design-system/locale */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const PUB = path.join(__dirname, '..', 'public');
 let pass = 0;
@@ -18,7 +18,7 @@ function world(store) {
   root.addEventListener = () => {}; root.setTimeout = setTimeout; root.clearTimeout = clearTimeout; root.requestAnimationFrame = () => {};
   root.tx = (t) => t; root.esc = (t) => String(t);
   const ctx = vm.createContext(root);
-  for (const f of ['engine/locale.js', 'app/shop-time.js', 'app/ui.js', 'app/ui-field.js']) vm.runInContext(fs.readFileSync(path.join(PUB, f), 'utf8'), ctx, { filename: f });
+  for (const f of ['engine/locale.js', 'app/shop-time.js', 'app/ui.js', 'app/ui-field.js', 'app/ui-date-face.js']) vm.runInContext(fs.readFileSync(path.join(PUB, f), 'utf8'), ctx, { filename: f });
   return root;
 }
 ok('the label and the date box agree, and the Region setting changes both (AU 3 Dec 2026 -> US Dec 3, 2026)', () => {

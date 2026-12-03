@@ -28,45 +28,45 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var FXV = { r: null, err: '', add: null, gen: 0, lk: null };
+var FX_VIEW = { r: null, err: '', add: null, gen: 0, lk: null };
 var FX_SOURCE = { manual: 'Typed', import: 'Imported', official: 'Official' };
 
 /* ── the view (BK.views.rates) ── */
 function fxView(body) {
-  FXV.add = null;
-  FXV.err = '';
+  FX_VIEW.add = null;
+  FX_VIEW.err = '';
   body.innerHTML =
     '<div data-testid="fx" class="fx"><div id="fx_bar"></div><div id="fx_form"></div><div id="fx_rows" data-testid="fx-rows" style="min-height:240px"></div></div>';
   fxLoad();
 }
 /** read the rate list from the server and repaint, ignoring an answer that a newer read has overtaken */
 function fxLoad() {
-  var generation = ++FXV.gen;
+  var generation = ++FX_VIEW.gen;
   return api('booksFxRates').then(
     function (reply) {
-      if (generation !== FXV.gen) return;
-      FXV.r = reply || {};
-      FXV.lk = null; /* reviews7 EL-10 M2: new rates change the revaluation figure; never show the cached one */
-      FXV.err = '';
+      if (generation !== FX_VIEW.gen) return;
+      FX_VIEW.r = reply || {};
+      FX_VIEW.lk = null; /* reviews7 EL-10 M2: new rates change the revaluation figure; never show the cached one */
+      FX_VIEW.err = '';
       fxPaint();
     },
     function (e) {
-      if (generation !== FXV.gen) return;
-      FXV.r = null;
-      FXV.err = bkWhy(e, tx('Could not be read'));
+      if (generation !== FX_VIEW.gen) return;
+      FX_VIEW.r = null;
+      FX_VIEW.err = bkWhy(e, tx('Could not be read'));
       fxPaint();
     }
   );
 }
 function fxMay() {
-  return (FXV.r && FXV.r.may && FXV.r.may.add) || { may: false, why: FXV.err || null };
+  return (FX_VIEW.r && FX_VIEW.r.may && FX_VIEW.r.may.add) || { may: false, why: FX_VIEW.err || null };
 }
 /** paint the toolbar (add-rate form, disabled with the reason when the viewer may not add rates) */
 function fxPaint() {
   var bar = document.getElementById('fx_bar');
   if (!bar) return;
   var permission = fxMay(),
-    reply = FXV.r || {},
+    reply = FX_VIEW.r || {},
     rule = reply.rule || {};
   var disabledAttr = permission.may ? '' : ' disabled title="' + esc(permission.why || '') + '"';
   bar.innerHTML =
@@ -91,8 +91,8 @@ function fxPaint() {
         esc(txf('Tax value uses the {name}.', { name: rule.official_name })) +
         '</div>'
       : '');
-  if (FXV.err && !FXV.r) {
-    document.getElementById('fx_rows').innerHTML = '<div class="err" data-testid="fx-err" style="color:var(--warn-2)">' + esc(FXV.err) + '</div>';
+  if (FX_VIEW.err && !FX_VIEW.r) {
+    document.getElementById('fx_rows').innerHTML = '<div class="err" data-testid="fx-err" style="color:var(--warn-2)">' + esc(FX_VIEW.err) + '</div>';
     return;
   }
   fxList();
@@ -101,7 +101,7 @@ function fxPaint() {
 function fxList() {
   var el = document.getElementById('fx_rows');
   if (!el) return;
-  var reply = FXV.r || {},
+  var reply = FX_VIEW.r || {},
     rows = reply.rates || [],
     currency = reply.currency || '';
   CBList.reset('fx-rates');
@@ -209,14 +209,14 @@ function fxList() {
 function fxAddOpen() {
   var node = document.getElementById('fx_form');
   if (!node) return;
-  FXV.add = { err: '' };
+  FX_VIEW.add = { err: '' };
   var today = bkToday();
   node.innerHTML =
     '<div data-testid="fx-form" style="max-width:420px;margin-bottom:10px">' +
     miRow(tx('Day'), '<input data-cbsid="BKS025-I02" class="inp" type="date" data-cbdate id="fx_date" data-testid="fx-date" value="' + esc(today) + '" onchange="fxSuggest()" style="width:auto;max-width:100%">') +
     miRow(tx('Currency'), '<input data-cbsid="BKS025-I03" class="inp" id="fx_cur" data-testid="fx-cur" maxlength="3" placeholder="USD" oninput="fxSuggest()" style="width:6em;text-transform:uppercase">') +
     miRow(
-      txf('Rate in {c}', { c: (FXV.r && FXV.r.currency) || '' }),
+      txf('Rate in {c}', { c: (FX_VIEW.r && FX_VIEW.r.currency) || '' }),
       '<input data-cbsid="BKS025-I04" class="inp" id="fx_rate" data-testid="fx-rate" inputmode="decimal" placeholder="83.25" style="width:9em">'
     ) +
     miRow(
@@ -252,18 +252,18 @@ function fxSuggest() {
   hint.textContent = '';
   if (!dayKey || currency.length !== 3) return;
   var asked = dayKey + currency;
-  FXV.asked = asked;
+  FX_VIEW.asked = asked;
   api('booksFxRates', { query: { from: currency, suggest_for: dayKey } }).then(
     function (reply) {
       var near = reply && reply.suggestion;
-      if (FXV.asked !== asked || !near) return;
+      if (FX_VIEW.asked !== asked || !near) return;
       hint.textContent = txf('No {c} rate for {d}. The last one was {r} on {e} — type it below to use it.', { c: currency, d: bkDate(dayKey), r: near.rate, e: bkDate(near.date) });
     },
     function () {}
   );
 }
 function fxAddCancel() {
-  FXV.add = null;
+  FX_VIEW.add = null;
   var node = document.getElementById('fx_form');
   if (node) node.innerHTML = '';
 }
@@ -346,13 +346,13 @@ function fxLockLine() {
     return;
   }
   var k = month.fy + '|' + month.p;
-  if (FXV.lk && FXV.lk.k === k && FXV.lk.r) return fxLockPaint(host, FXV.lk.r);
-  FXV.lk = { k: k, r: null };
+  if (FX_VIEW.lk && FX_VIEW.lk.k === k && FX_VIEW.lk.r) return fxLockPaint(host, FX_VIEW.lk.r);
+  FX_VIEW.lk = { k: k, r: null };
   api('booksFxRevalue', { query: { fiscal_year: month.fy, period: month.p } }).then(
     function (reply) {
-      if (FXV.lk && FXV.lk.k === k) {
-        FXV.lk.r = reply || {};
-        fxLockPaint(host, FXV.lk.r);
+      if (FX_VIEW.lk && FX_VIEW.lk.k === k) {
+        FX_VIEW.lk.r = reply || {};
+        fxLockPaint(host, FX_VIEW.lk.r);
       }
     },
     function () {
@@ -415,7 +415,7 @@ function fxRevalue(btn) {
       busy: tx('Revaluing…'),
       outcome: function (r) {
         toast(txf('Revalued — {no}. It comes back on {d}.', { no: (r && r.entry_no) || '', d: bkDate((r && r.reverses_on) || '') }));
-        FXV.lk = null;
+        FX_VIEW.lk = null;
         fxLockLine();
       },
       onFail: function (words) {
