@@ -27,12 +27,13 @@ async function peStockView(body) {
 }
 /* the counts the list shows - one array, so a count just saved is added here and painted at once (M173) */
 var PE_STOCK = { lines: [], api: null };
+/** the closing-stock counts of the last 400 days (the stock ledger's "closing stock" lines, newest first), painted as the shared list */
 async function peStockList() {
   const host = peEl('bkl_stock');
   if (!host) return;
   let lines = [];
   try {
-    const reply = await api('booksLedger', { params: { account: 'stock' }, query: { from: peDaysAgo(400), to: peYmd(new Date()) } });
+    const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: 'stock' }, query: Object.assign({ from: peDaysAgo(400), to: peYmd(new Date()), limit: 500 }, after ? { after } : {}) })); /* REQ-1133: every count of 400 days, read page after page through `next` */
     lines = ((reply && reply.lines) || [])
       .filter((item) => /closing stock/i.test(String(item.what || '')))
       .map((item, index) => Object.assign({ i: index }, item))
@@ -77,16 +78,16 @@ async function peStockList() {
   });
 }
 /** M173: the count just saved goes into the list below at once, from the server's answer (only the difference posted: book_minor is what the ledger held) - no second read */
-function peStockAdd(body, v, r) {
-  const now = body.nrv_minor != null ? Math.min(v, body.nrv_minor) : v,
-    book = Number(r && r.book_minor) || 0,
+function peStockAdd(body, valueMinor, reply) {
+  const now = body.nrv_minor != null ? Math.min(valueMinor, body.nrv_minor) : valueMinor,
+    book = Number(reply && reply.book_minor) || 0,
     diff = now - book;
   const i = PE_STOCK.lines.reduce((total, item) => Math.max(total, item.i), -1) + 1;
   PE_STOCK.lines = [
     {
       i,
       date: body.date,
-      ref: (r && r.entry_no) || '',
+      ref: (reply && reply.entry_no) || '',
       what: 'Closing stock ' + body.date,
       dr_minor: diff > 0 ? diff : 0,
       cr_minor: diff < 0 ? -diff : 0,
@@ -96,22 +97,23 @@ function peStockAdd(body, v, r) {
   if (PE_STOCK.api) PE_STOCK.api.refresh();
   else peStockList();
 }
+/** Save closing stock: the month end and the value on hand (and a lower worth, if any) go to the server as one count; the answer is added to the list below */
 async function peStockSave(btn) {
   const date = peVal('ps_date'),
-    v = bkMoneyMinor(peVal('ps_val'));
-  if (!date || isNaN(v)) return peBad('ps_out', tx('Enter the month end and the value of the stock on hand.'));
-  const body = { date, value_minor: v, method: 'manual', client_ref: peRef('stock') };
+    valueMinor = bkMoneyMinor(peVal('ps_val'));
+  if (!date || isNaN(valueMinor)) return peBad('ps_out', tx('Enter the month end and the value of the stock on hand.'));
+  const body = { date, value_minor: valueMinor, method: 'manual', client_ref: peRef('stock') };
   if (peVal('ps_nrv')) {
-    const n = bkMoneyMinor(peVal('ps_nrv'));
-    if (isNaN(n)) return peBad('ps_out', tx('The lower value must be an amount.'));
-    body.nrv_minor = n;
+    const lowerMinor = bkMoneyMinor(peVal('ps_nrv'));
+    if (isNaN(lowerMinor)) return peBad('ps_out', tx('The lower value must be an amount.'));
+    body.nrv_minor = lowerMinor;
   }
   await bkOnce('pe-stock', btn, async () => {
     try {
       const reply = await api('perStock', { body });
       PE.ref.stock = null;
       peOk('ps_out', reply && reply.entry_no ? esc(txf('Saved · {no}', { no: reply.entry_no })) : esc(tx((reply && reply.why) || 'Saved')));
-      peStockAdd(body, v, reply);
+      peStockAdd(body, valueMinor, reply);
     } catch (e) {
       peBad('ps_out', e);
     }
