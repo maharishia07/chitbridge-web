@@ -25,7 +25,7 @@
   grantKit.mountQueues = mountQueues;
   /* ── rank 10: changed since my last check. The Day book can be read as "the entries posted since THIS person last pressed Mark as checked on this client" (api: GET /daybook?since=mine; the server holds the check point and
      the count, this page adds nothing up). Mark as checked sends back the watermark the list carried (seen_to), never a moment of its own. The act is the person's own (POST /api/books-grants/practice/baseline), never the client's. ── */
-  grantKit.SINCE_LIMIT = 500;
+  grantKit.SINCE_LIMIT = 200; /* AU4-04: the api refuses a limit over 200 (the Day book follows the Ledger: one page rule) */
   var MARK_CODE = 'NET005-B09';
   var TOGGLE_CODE = 'NET005-B08';
   function sinceAsked() {
