@@ -254,7 +254,7 @@ function taxCloseWord() {
  * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. Two readers of the one fact, both the api's answers: the owner's held setup (read once) and the return read's own `needs`.
  */
 function taxNavHid(active) {
-  const heldNo = ACC.unregistered === true, readNo = !!(window.PE_RET && window.PE_RET.r && window.PE_RET.r.needs === 'registration'); /* cap-period.js owns PE_RET (a window var) */
+  const heldNo = ACC.unregistered === true, returnRead = window['PE_RET'] && window['PE_RET'].r, readNo = !!(returnRead && returnRead.needs === 'registration'); /* cap-period.js owns PE_RET (a window var) */
   return active !== 'gstclose' && (heldNo || readNo);
 }
 /** reads the owner's held registration once and repaints the menu when it says not registered (owner's own books only; countryRead is null for any other seat, which keeps the entry) */
