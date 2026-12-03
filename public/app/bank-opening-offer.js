@@ -7,8 +7,8 @@
  * ID        BKS014
  * OWNER     cb-finance
  * RISK      money
- * ⭐ THE RULE (walk 2 Dec 2026, W-16): a statement that opens on or after the books' start, over books whose balance the day before it is exactly 0, is the shop's own opening bank balance, not a wrong account. Books that already
- *   hold a figure, an overdrawn bank, a statement that starts before the books do, or an unknown books start keep the old question ("Is it the right bank account?"). books_start: api GET /bank/statement-files (lib/books-start.js, api #1629).
+ * ⭐ THE RULE (walk 2 Dec 2026, W-16; W-53 3 Dec): a statement that opens on or after the books' start (or before it: the figure is then the running balance at the start), over books whose balance the day before it is exactly 0, is the shop's own opening bank balance, not a wrong account. Books that already
+ *   hold a figure, an overdrawn bank, a statement that starts before the books do, or an unknown books start keep the old question ("Is it the right bank account?"). A statement that starts before the books do (W-53) is offered at the books' start with the running balance then. books_start: api GET /bank/statement-files (lib/books-start.js, api #1629).
  */
 (function (root) {
   'use strict';
@@ -28,9 +28,13 @@
     if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return null;
     if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return null; /* an overdrawn bank, or books that already hold a figure, is a different question */
     if (otherCurrency(facts)) return null; /* a statement in another currency is never the books' opening figure */
-    if (from < start || start > today) return null;
+    if (start > today) return null;
     var eve = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)) - 86400000).toISOString().slice(0, 10); /* critic: the opening is the figure the statement states, the day BEFORE its first day (never before the books' start) */
-    return { minor: facts.statementOpeningMinor, date: eve > start ? eve : start };
+    if (from >= start) return { minor: facts.statementOpeningMinor, date: eve > start ? eve : start, before: 0 };
+    /* W-53 (walk 3 Dec, critic): a statement that starts BEFORE the books do: the opening is the statement's running balance at the books' start minus a day = its opening plus the lines dated before the start; those lines are in the figure, so they are counted and said, never posted again */
+    var early = (facts.lines || []).filter(function (item) { return dayOf(item.date) < start; }),
+      minor = early.reduce(function (sum, item) { return sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0); }, facts.statementOpeningMinor);
+    return minor > 0 ? { minor: minor, date: start, before: early.length } : null;
   }
   /** the lines dated after the shop's today: { count, last } (last = the latest day), or null when none */
   function afterToday(lines, today) {
