@@ -567,6 +567,15 @@ jobs:
           node tests/acc342-todo-no-action.test.cjs
           node tests/shop-bookkeeper.test.cjs
           node tests/p2-seat-rule.test.cjs
+          node tests/evidence-one-count.test.cjs
+          node tests/aw07-accounts-door.test.cjs
+          node tests/aw06-first-steps-ready.test.cjs
+          node tests/aw17-need-rules.test.cjs
+          node tests/aw16-aw19-text-cut.test.cjs
+          node tests/fw2-13-needs-unknown.test.cjs
+          node tests/w22-w23-tb-lines.test.cjs
+          node tests/nw14-opening-saved-day.test.cjs
+          node tests/nw01-statement-accept.test.cjs
           node tests/p2-pl-foot.test.cjs
           node tests/wx-chit-door.test.cjs
           node tests/wx-pay-name.test.cjs

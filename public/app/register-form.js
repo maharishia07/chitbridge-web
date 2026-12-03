@@ -27,14 +27,14 @@ function regZoneChanged(value) {
   renderRegister();
 }
 /** the pack's zones as a pick by city (the one name formatter, CBShopTime.zoneName); '' when the library's Select is not on the page */
-function regZoneSelect(zones) {
+function regZoneSelect(zones, offered) {
   if (!window.ui || typeof ui.select !== 'function') return '';
   var options = [{ value: '', label: 'Pick your city', words: true }].concat(
     zones.map(function (zone) {
       return { value: zone, label: CBShopTime.zoneName(zone) };
     })
   );
-  return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || '', options: options, onChange: regZoneChanged });
+  return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
@@ -158,10 +158,10 @@ function regCountrySource(c, inst, name) {
   if (c === inst) return txf('This ChitBridge runs in {c}', { c: name });
   return c === regBrowserCountry() ? (g && g.country && g.country.from) || tx('your browser') : tx('you chose it');
 }
-/** the Time zone row: the offered zone by its city name; a several-zone country with none offered asks the city here (W-03), never "not known" */
+/** the Time zone row: a several-zone country always offers the pick by city (W-03; AW-05 walk 3 Dec: Sydney was shown fixed, no Perth), the offered zone preselected; one zone is said */
 function regZoneRow(packRow, zone) {
   var zoneList = Array.isArray(packRow.zones) ? packRow.zones : [],
-    asksCity = !zone.value && zoneList.length > 1 ? regZoneSelect(zoneList) : '';
+    asksCity = zoneList.length > 1 ? regZoneSelect(zoneList, zone.value) : '';
   return {
     key: 'timezone',
     what: tx('Time zone'),
@@ -442,7 +442,7 @@ function regVerticalChooser() {
     '">ⓘ</span></div>' +
     list
       .map(function (item) {
-        const sel = (REG.constitution || '') === item.key;
+        const isPicked = (REG.constitution || '') === item.key;
         /* GREY-VERT (Athi, 21 Nov): a setup the api says is not ready is the same grey tile as the Home card (cbsh-box off, "Being finished · not ready yet") and cannot be chosen; ONE element, two states, so the one code SCR053-C03 is written once */
         const greyedOut = item.ready === false;
         return (
@@ -450,8 +450,8 @@ function regVerticalChooser() {
           (greyedOut
             ? ' class="cbsh-box off" aria-disabled="true" data-ready="no" style="border:1px dashed var(--line);background:var(--card);color:var(--grey);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:default"><div style="font-weight:700;font-size:var(--fs-2)">○ ' +
               esc(regSetupLabel(item)) + '</div><span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '" style="display:block;font-size:var(--fs-1);margin-top:4px">' + esc(tx('Being finished · not ready yet')) + '</span>'
-            : ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" style="border:1px solid ' + (sel ? 'var(--blue)' : 'var(--line)') + ';background:' + (sel ? 'var(--blue-tint)' : 'var(--card)') +
-              ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (sel ? '● ' : '○ ') + esc(regSetupLabel(item)) +
+            : ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
+              ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) +
               ' <span data-testid="reg-vertical-why" style="font-weight:400;color:var(--grey);cursor:help" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '">ⓘ</span></div>') +
           '</div>'
         );

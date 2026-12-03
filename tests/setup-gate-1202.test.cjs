@@ -63,7 +63,7 @@ function register(pk) {
   const sb = {
     console, setTimeout, window: {}, location: {}, navigator: { language: 'en-AU' },
     tx: (s) => s, txf: (s) => s, esc: (s) => String(s == null ? '' : s), monthNames: () => [], CBUnsaved: { form() {} },
-    ui: { field: () => '', select: (o) => '<select data-testid="' + o.testid + '">' + o.options.map((x) => '<option value="' + x.value + '">' + x.label + '</option>').join('') + '</select>' },
+    ui: { field: () => '', select: (o) => '<select data-testid="' + o.testid + '" data-value="' + (o.value || '') + '">' + o.options.map((x) => '<option value="' + x.value + '">' + x.label + '</option>').join('') + '</select>' },
     document: { getElementById: () => null, querySelector: () => null, addEventListener() {} },
   };
   sb.window = sb; const cx = vm.createContext(sb);
@@ -79,6 +79,11 @@ let zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezon
 ok(zoneRow.known === true && /data-testid="reg-zone"/.test(zoneRow.value) && /Perth \(WA\)/.test(zoneRow.value) && /Eucla/.test(zoneRow.value), 'W-03: AU (eleven zones, none offered) asks the city, not "not known"');
 run("regZoneChanged('Australia/Perth')");
 ok(run('REG.zone') === 'Australia/Perth', 'W-03: the picked city is kept');
+/* AW-05 (walk 3 Dec, sit-au): the server OFFERED Sydney and the row was fixed text, no way to pick Perth; a several-zone country always offers the pick, the offer preselected */
+run = register(Object.assign({}, AU, { offer: { timezone: 'Australia/Sydney', from: 'This ChitBridge runs in Australia' } }));
+zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezone'; })[0]");
+ok(/data-testid="reg-zone"/.test(zoneRow.value) && /Perth \(WA\)/.test(zoneRow.value), 'AW-05: AU with Sydney offered still offers Perth (a pick, not fixed text)');
+ok(/data-value="Australia\/Sydney"/.test(zoneRow.value), 'AW-05: the offered Sydney is the one shown picked (untouched, the server keeps its offer)');
 const IN = { code: 'IN', currency: 'INR', fy_start_month: 4, tax: { scheme: 'GST' }, locale: 'en-IN', languages: ['en'], zones: ['Asia/Kolkata'], offer: { timezone: 'Asia/Kolkata' } };
 run = register(IN);
 zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezone'; })[0]");

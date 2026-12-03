@@ -1,5 +1,5 @@
 /* app/cap-books-needs.js — CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / Payables with a chip for each reason, and the press that opens a party on its fix. Split out of cap-books.js, code moved verbatim; nothing is counted here, every count and amount is the server's (the sums stay in cap-books.js: bkNeedsSum, bkNeedRank).
- * OWNS      BK_NEED · BK_NEED_ORDER · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkNeedsHead · bkNeedsHeadPress · bkNeedOpen
+ * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkNeedsHead · bkNeedsHeadPress · bkNeedOpen
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books.js; the Dues list calls it at run time) · app.html CAP_WITH books: books-needs; its functions are global
  * FLOW      the Dues read (BK.duesRaw.needs) → bkNeedsHead (the header line, each chip a filter) → bkNeedFilters (CBList) → a row's bkNeedChips → bkNeedOpen → the party on its Needs you tab
  * CARD      16-finance/cb-finance
@@ -12,25 +12,30 @@
  * ⭐ W15-114 · WHO NEEDS YOU, AND WHY — the server's reasons (api lib/books-needs), in the shopkeeper's words. Nothing is counted here: a party row carries `needs { bills, <reason>: n, overdue_minor }`
  * and the answer carries the same by side. [word of a chip, the one action it offers]. A chip is a press: it opens that party on its Needs you tab, narrowed to that reason.
  */
+/* AW-17 (walk 3 Dec: "1 no terms" and "1 overdue" on one bill, the rule unsaid): the third word is the RULE the server used (api lib/books-needs + books-bill-bands, ACC-412), shown on every chip's hover */
 var BK_NEED = {
-  disputed: ['disputed', 'Answer'],
-  query: ['open query', 'Answer'],
-  held: ['on hold', 'Release'],
-  no_tax_invoice: ['no tax invoice', 'Attach'],
-  no_terms: ['no terms', 'Set terms'],
-  overdue: ['overdue', 'Pay']
+  disputed: ['disputed', 'Answer', 'A dispute on this bill is open'],
+  query: ['open query', 'Answer', 'A question on this entry waits for an answer'],
+  held: ['on hold', 'Release', 'Held: not paid or counted until it is released'],
+  no_tax_invoice: ['no tax invoice', 'Attach', 'No tax invoice is held for this purchase, so its tax cannot be claimed'],
+  no_terms: ['no terms', 'Set terms', 'No payment terms: the bill is due on its own date, so it is overdue from the next day. Set terms to give it time'],
+  overdue: ['overdue', 'Pay', 'Past its due date: the due date on the bill, else its date plus the terms (no terms: the bill date)']
 };
+/** the rule behind a reason, for the chip's hover (title); '' for a kind with none (the "needs you" total) */
+function bkNeedRule(kind) {
+  return BK_NEED[kind] && BK_NEED[kind][2] ? ' title="' + esc(tx(BK_NEED[kind][2])) + '"' : '';
+}
 var BK_NEED_ORDER = ['disputed', 'query', 'held', 'no_tax_invoice', 'no_terms', 'overdue'];
 /** the chips of one party row: up to three reasons with their counts, then "+n"; each opens the party on its fix. Nothing wraps (one line a row). */
 function bkNeedChips(party) {
   var needTotals = party.needs || {},
     kinds = BK_NEED_ORDER.filter(function (kind) {
-      return Number(needTotals[kind]) > 0; /* ACC-412: the api's counts already leave a no-terms bill out of overdue (billBands.overdue), so nothing is re-derived here */
+      return Number(needTotals[kind]) > 0; /* ACC-412: the api decides each reason (a no-terms bill is due on its date: both chips), nothing is re-derived here */
     });
   if (!kinds.length) return '';
   var shown = kinds.slice(0, 3).map(function (kind) {
     return (
-      '<button type="button" class="cbl-nchip bk-need" data-cbsid="CMP033-B01"' + bkMountAttribute('CMP033') + ' data-b="need-' + kind + '" data-testid="need-' + kind + '-' + esc(party.party_id) + '" onclick="bkNeedOpen(event,\'' + escJs(party.party_id) + "','" + kind + '\')">' +
+      '<button type="button" class="cbl-nchip bk-need" data-cbsid="CMP033-B01"' + bkMountAttribute('CMP033') + ' data-b="need-' + kind + '" data-testid="need-' + kind + '-' + esc(party.party_id) + '"' + bkNeedRule(kind) + ' onclick="bkNeedOpen(event,\'' + escJs(party.party_id) + "','" + kind + '\')">' +
       '<b>' + esc(String(needTotals[kind])) + '</b> ' + esc(tx(BK_NEED[kind][0])) + '</button>'
     );
   });
@@ -57,9 +62,9 @@ function bkNeedFilters() {
 }
 /** one chip of the header line: pressed when the list is narrowed to that reason */
 function bkNeedsChip(kind, text, pressed, tidSuffix) {
-  return '<button type="button" class="attn-chip" data-cbsid="CMP033-B01"' + bkMountAttribute('CMP033') + ' data-b="needs-head-' + kind + (tidSuffix || '') + '" data-testid="needs-head-' + kind + (tidSuffix || '') + '" aria-pressed="' + (pressed === kind) + '" onclick="bkNeedsHeadPress(\'' + kind + '\')">' + text + '</button>';
+  return '<button type="button" class="attn-chip" data-cbsid="CMP033-B01"' + bkMountAttribute('CMP033') + ' data-b="needs-head-' + kind + (tidSuffix || '') + '" data-testid="needs-head-' + kind + (tidSuffix || '') + '" aria-pressed="' + (pressed === kind) + '"' + bkNeedRule(kind) + ' onclick="bkNeedsHeadPress(\'' + kind + '\')">' + text + '</button>';
 }
-/** the overdue chip(s) of the header line, from the api's own overdue counts (a no-terms bill is never in them: ACC-412) */
+/** the overdue chip(s) of the header line, from the api's own overdue counts (a no-terms bill is due on its date and is in them: ACC-412) */
 function bkNeedsOverdueParts(sum, currency, pressed) {
   var parts = [];
   /* FW-35: both sides on one list = two overdue figures, never one sum of what is owed to us and what we owe */

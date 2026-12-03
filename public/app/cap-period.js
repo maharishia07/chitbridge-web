@@ -76,7 +76,6 @@ function peDaysAgo(n) {
 function peList(r, k) {
   return Array.isArray(r) ? r : (r && r[k]) || [];
 }
-
 /* ── words: the server's sentence, its one fix button, and the calm line for "not migrated yet" ── */
 function peFix(msg, code) {
   if (code === 'PERIOD_RETURN_OPEN') return { label: txf('Open {name}', { name: peReturnName() }), tab: 'gstclose' }; /* ACC-204: the year close waits for every BAS period — branch on the code, never the prose */
@@ -126,17 +125,19 @@ const peInput = (id, val, ph, type, extra) =>
   '"' +
   (extra || '') +
   '>';
-const peAmt = (id, val, ph) => bkMoneyInput({ id: id, text: val || '', ph: ph == null ? undefined : ph }); /* the one money input (cap-books bkMoneyInput) */
-const peSel = (id, opts, cur, extra) =>
+const peAmt = (id, text, hint) => bkMoneyInput({ id: id, text: text || '', ph: hint == null ? undefined : hint }); /* the one money input (cap-books bkMoneyInput) */
+const peSelTitle = (opts, chosen) => (opts.filter((item) => String(item[0]) === String(chosen))[0] || [])[1]; /* AW-16 (walk 3 Dec, BAS period cut at 75%): the chosen option whole on hover */
+const peSel = (id, opts, chosen, extra) =>
   '<select data-cbsid="BKS016-S01" class="inp" id="' +
   id +
   '" data-testid="' +
   id +
   '"' +
+  (peSelTitle(opts, chosen) ? ' title="' + esc(tx(peSelTitle(opts, chosen))) + '"' : '') +
   (extra || '') +
   '>' +
   opts
-    .map((item) => '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(cur) ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>')
+    .map((item) => '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(chosen) ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>')
     .join('') +
   '</select>';
 /** the ways to pay the books take (cash, bank, card) plus UPI only where the shop's pack carries it (payHasUpi: the country pack, never a hard-coded list; F-33) */
@@ -150,7 +151,6 @@ function peText(minor) {
 const peMoney = (minor, c) =>
   bkMoney(minor, c); /* c: the answer's currency (BAS1: an AU return is in AUD, an AE one in AED) — the India pages pass none, as before */
 const peHeads = ['cgst', 'sgst', 'igst', 'cess'];
-
 /* ═══ 2 · ASSETS & DEPRECIATION ═════════════════════════════════════════════════════════════════════════════════════════
    GET /assets → the register; POST /assets (by hand); POST /assets/:id/dispose; POST /depreciation/run { fy } → one entry, and the basis it used.
    The classes are the pack's — the same six keys in IN · AU · AE (the server refuses another and names them). */

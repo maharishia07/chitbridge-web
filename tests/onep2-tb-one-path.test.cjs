@@ -20,7 +20,7 @@ async function open(seat, search, state) {
   const ctx = {
     BK: state || { tbDay: '' }, URLSearchParams, JSON, Date, Number, Promise, isNaN, Object,
     window: {}, location: { search }, document: { getElementById: () => null },
-    bkToday: () => '2026-11-28', esc: String, tx: (s) => s, bkStmtCss: () => '', bkTbBarHTML: (d, good) => '[bar ' + d + (good ? ' balances' : ' off') + ']',
+    bkToday: () => '2026-11-28', esc: String, tx: (s) => s, bkStmtCss: () => '', bkAmountsIn: () => '', bkTbBarHTML: (d, good) => '[bar ' + d + (good ? ' balances' : ' off') + ']',
     bkTbRowHTML: (x) => '[' + x.code + ' ' + (x.dr_minor || '') + '|' + (x.cr_minor || '') + ']', bkTbTotalRowHTML: (r) => '[total ' + r.total_dr_minor + '/' + r.total_cr_minor + ']',
     bkTable: (h, rows, tot) => rows + tot, bkOverNote: () => '', bkRefused: (e) => 'REFUSED ' + e, bkTbBankOptions: () => ({}),
     api: async (name, o) => { calls.push([name, JSON.stringify((o && o.query) || null), seat ? 'X-Books-For' : '-']); return FIX; }
