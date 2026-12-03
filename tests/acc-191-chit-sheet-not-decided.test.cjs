@@ -27,3 +27,14 @@ const decided = { total: 1180, taxable: 1000, tax: 180, cgst: 90, sgst: 90, igst
 const normal = S.moneyBlockHTML({ money: decided, cur: 'INR', bj: {} });
 ok(normal.includes('data-testid="cs-gst-18"') && !normal.includes('cs-gst-undecided'), 'a decided bill prints its rate grid as before');
 console.log('\n  ' + n + ' passed, 0 failed');
+
+/* FW2-22 (walk 27 Nov): an expense (server doc 'expense', the books took it at send) showed "To accept" beside "Already in your books".
+   Both directions: the expense has no step; the same chit pending as a plain bill still reads "To accept". */
+const expenseRead = (doc) => ({ doc: doc, actions: { accept: { ok: false, why: 'already_booked' } },
+  header: { chit_id: 'e1', purpose: 'expense', current_status: 'pending', created_at: '2026-11-15T16:09:21Z', all_recipients: [{ role: 'sender', display_name: 'Shop', entity_id: 'me' }, { role: 'receiver', display_name: 'Supplier', entity_id: 'them' }],
+    summary_json: { purpose: 'expense', total_value: null, currency_code: 'AUD', line_item_count: 0 },
+    business_json: { bill_no: 'S068-22', expense: { mode: 'On credit', what: 'Coffee', amount: 34030.5, supplier: 'sup-1', input_tax: { gst: 3093.68 } } } }, detail: { line_items: [] } });
+const exp = S.model(expenseRead('expense'));
+ok(exp.expenseDoc === true && S.stepWords(exp) === '', 'FW2-22: an expense already in the books has no "To accept" step');
+const plain = S.model(expenseRead('bill_received'));
+ok(plain.expenseDoc === false && S.stepWords(Object.assign({}, plain, { readOnly: false, status: 'pending' })) === 'To accept', 'FW2-22: a bill waiting on you still reads "To accept"');

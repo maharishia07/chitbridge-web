@@ -129,7 +129,8 @@
     );
   }
   var readOnlySet = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = readOnlySet.isReadOnly, selfTest = readOnlySet.selfTest;
-  function stepWords(m) { return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status)); }
+  /** the step beside who: nothing for a read-only sheet or an expense (FW2-22: the books took it at send, there is nothing to accept; it read "To accept" over "Already in your books") */
+  function stepWords(m) { return m.readOnly || m.expenseDoc ? '' : T(STEP[m.status] || statusWord(m.status)); }
   function model(r) {
     var h = (r && r.header) || r || {},
       det = (r && r.detail) || {}, selfOf = selfTest(r);
@@ -1525,6 +1526,7 @@
     orderHTML: orderHTML,
     moneyFor: moneyFor,
     moneyBlockHTML: moneyBlockHTML,
+    stepWords: stepWords,
     open: open,
     close: close,
     retry: retry,
