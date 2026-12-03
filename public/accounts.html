@@ -594,6 +594,7 @@ function todoRow(item, index) {
     ${todoButton(item, index, notChecked)}
   </div>`;
 }
+function accTodoAgain() { if (ACC.todoHost) accTodo(ACC.todoHost); } /* the error card's Try again */
 /** accTodo(body) → paints the To do list from the books' todo read, or the failure card with Try again */
 async function accTodo(body) {
   const g = ACC.gen;
@@ -619,7 +620,7 @@ async function accTodo(body) {
     wordBankUnexplained(list);
     paintList();
   } catch (e) {
-    body.innerHTML = e && e.status === 503 ? '<div class="todo-ok off" data-testid="todo-503">⏳ ' + esc(tx('Starts after an update')) + '</div>' : bkErr(e);
+    body.innerHTML = e && e.status === 503 ? '<div class="todo-ok off" data-testid="todo-503">⏳ ' + esc(tx('Starts after an update')) + '</div>' : (ACC.todoHost = body, scrErr(e, tx('the To do list'), 'accTodoAgain()')); /* W-48: a refusal is the ONE error card (data-cb-error-code), not a bare sentence */
   }
 }
 
