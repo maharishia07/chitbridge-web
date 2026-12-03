@@ -43,7 +43,7 @@ function bkbBrsList(title, list, testId) {
         bkbE(line.name || '') +
         (line.ref ? ' · ' + bkbE(line.ref) : '') +
         '</span><span class="mono">' +
-        bkbE(bkbFig(line.amount_minor, undefined, true)) +
+        bkbE(bkbFig(line.amount_minor, undefined)) +
         '</span></div>'
     )
     .join('');
