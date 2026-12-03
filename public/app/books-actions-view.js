@@ -92,14 +92,17 @@
   }
 
   /* ── the read ── */
-  /** read the queue on show; an answer that arrives after the store changed is dropped, so one store's rows never land on another's screen */
+  /** read the queue on show, EVERY page to the server's total (REQ-1133: the bulk accept names the whole reach, so no action past page 1 is left unseen); an answer that arrives after the store changed is dropped, so one store's rows never land on another's screen */
   function readQueue() {
-    var asked = root.CBBooksActing.current().store.id;
-    return api('actionsList', { query: Object.assign({ limit: LIMIT, page: 1 }, queueOf(view.queue).query) }).then(
-      function (answer) {
+    var asked = root.CBBooksActing.current().store.id, head = null;
+    var readPage = function (page) {
+      return api('actionsList', { query: Object.assign({ limit: LIMIT, page: page }, queueOf(view.queue).query) }).then(function (answer) { head = head || answer || {}; return answer; });
+    };
+    return root.CBList.every(readPage, 'actions').then(
+      function (rows) {
         if (root.CBBooksActing.current().store.id !== asked) return false;
-        view.rows = (answer && answer.actions) || [];
-        view.total = (answer && answer.total) || view.rows.length;
+        view.rows = rows || [];
+        view.total = (head && head.total) || view.rows.length;
         view.why = null;
         if (view.rows[0]) root.CBBooksActing.setCurrency(view.rows[0].currency);
       },
