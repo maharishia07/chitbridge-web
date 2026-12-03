@@ -32,13 +32,25 @@
     if (line.why === 'books_moved') return options.txf('books now {b}, {a} booked since the sign-off', { b: options.money(line.books_now_minor, currency), a: options.money(line.moved_minor, currency) });
     return line.why === 'earlier_untied' ? options.txf('an earlier month is signed with {a} unexplained', { a: options.money(line.earlier_untied_minor, currency) }) : null;
   }
+  /**
+   * V2-02 (re-walk 3 Dec, DECISIONS "Re-walk decisions" 3): a sign-off that left anything out never says the difference is nil. It says "signed off with exclusions" and what was left out: the lines still open
+   * (the count, or that they were not counted) and the statement's last day not recorded. No excluded AMOUNT is stored on a sign-off, so the line says so rather than print one. '' when nothing was left out.
+   */
+  function exclusionWords(line, translate, fill) {
+    var open = line.open_lines, parts = [];
+    if (open > 0) parts.push(fill('{n} statement lines were still open', { n: open }));
+    else if (open == null && line.evidence_words) parts.push(translate('lines still open were not counted'));
+    if (line.evidence_words && /last day of the statement was not recorded/.test(line.evidence_words)) parts.push(translate('the last day of the statement was not recorded'));
+    if (!parts.length) return '';
+    return (open > 0 ? translate('signed off with exclusions') : translate('signed off; what was left out was not recorded')) + ' · ' + parts.join(' · ') + ' · ' + translate('the amount left out was not recorded'); /* critic: "with exclusions" only when the count is KNOWN above 0; an unrecorded fact is not a proven exclusion */
+  }
   /** what a signed account says after its sign-off day: the difference it was signed with, or the books figure when apart, or that nothing is unexplained */
   function restWords(line, options, currency) {
     var fill = options.txf, translate = options.tx;
     var said = whyWords(line, options, currency);
     if (said) return said;
     return line.state === 'unexplained' ? (line.legacy_difference_minor ? fill('Signed with a difference of {a} (before the rule)', { a: options.money(line.legacy_difference_minor, currency) }) /* made before rule 4: said in words, never hidden */ : fill('unexplained {a}', { a: options.money(line.unexplained_minor, currency) }))
-      : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : line.evidence_words ? translate('difference nil when signed') : translate('nothing unexplained');
+      : line.apart_minor ? fill('books {b} when signed, {a} apart', { b: options.money(line.books_signed_minor, currency), a: options.money(line.apart_minor, currency) }) : exclusionWords(line, translate, fill) || translate('nothing unexplained');
   }
   /** bankfix2: an earlier sign-off day under a later trial balance: the statement and the BOOKS AS AT THE SIGNED DAY (never a later day's balance), what was booked since, or the earlier month still untied; never "no difference" */
   function earlierMovedWords(line, options, currency) {
@@ -118,5 +130,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, exclusionWords: exclusionWords, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml };
 })(typeof window !== 'undefined' ? window : globalThis);
