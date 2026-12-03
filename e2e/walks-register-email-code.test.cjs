@@ -40,7 +40,7 @@ vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (
   check(why('') === '' && why('a@b.example') === '' && why('ravi.k+x@shop.com.au') === '', 'a real address, or none yet, has no complaint');
   check(/not an email/.test(why('not-an-email')) && /not an email/.test(why('a@b')) && /no spaces/.test(why('a b@c.example')) && /not an email/.test(why('a@@b.example')), 'no @, no dotted host, a space, two @: each is refused in words');
   sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh; the step under test is set after the mount and painted */
-  sandbox.REG = { step: 'form', shop: 'Walk S Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' }; /* country asked first (REQ-COUNTRY-FIRST) */ sandbox.renderRegister();
+  sandbox.REG = { step: 'form', shop: 'Walk S Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' }; /* country asked first (REQ-COUNTRY-FIRST) */ sandbox.renderRegister(); calls.length = 0; /* the mount's own country read is not the call under test */
   typed.r_shop = 'Walk S Coffee'; typed.r_name = 'walks-coffee-au'; typed.r_email = 'not-an-email';
   await sandbox.doRegister();
   check(calls.length === 0 && /not an email/.test(sandbox.REG.err), 'Register with "not-an-email": no call, the sentence says why');
@@ -49,7 +49,7 @@ vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (
   check(calls.length === 1 && calls[0].name === 'register', 'a good address goes on to the register call');
   sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh; the step under test is set after the mount and painted */
   painted.length = 0;
-  sandbox.REG = { step: 'code', shop: 'x', name: 'walks-coffee-au', email: 'a@b.example', busy: false, err: '' }; sandbox.renderRegister();
+  sandbox.REG = { step: 'code', shop: 'x', name: 'walks-coffee-au', email: 'a@b.example', busy: false, err: '' }; sandbox.renderRegister(); calls.length = 0; /* the mount's own country read is not the call under test */
   const otp = (host.innerHTML.match(/<input[^>]* id="r_otp"[^>]*>/) || [''])[0];
   check(/data-testid="reg-otp"/.test(otp) && /maxlength="320"/.test(otp), 'the code box (reg-otp) takes the long tester code, not 6 characters');
   process.exit(failures ? 1 : 0);
