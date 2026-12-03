@@ -49,6 +49,56 @@ function cbDropNote(key, keys) {
   } catch (_) {}
 }
 /**
+ * ⭐ A CUT LIST CAN NEVER BE SILENT (REQ-1133b, Athi 2 Dec: 'truncation can never be silent anywhere, with no per-screen edit').
+ * A list answer that says it was cut (truncated · capped · a next cursor · a total beyond the rows) to a caller that did NOT ask for a page (no limit · page · after · before · offset in the query) is
+ * a screen showing the first page as if it were the whole list. It is recorded as LIST_CUT_NOT_PAGED (route + screen, the ring 🩺 lists) and a small visible note says how many are shown.
+ * A caller that asks a page (every screen on the shared pager CBPageMore does) is paging: nothing is raised. The page meta itself rides on the answer already (carrySiblings).
+ * Guard: e2e/list-cut-not-paged.test.cjs.
+ */
+var CBCUT = {};
+function cbCutOf(query, out) {
+  if (!out || typeof out !== 'object') return null;
+  var asked = query && ['limit', 'page', 'after', 'before', 'offset'].some(function (name) { return query[name] != null && query[name] !== ''; });
+  if (asked) return null;
+  var rows = Array.isArray(out) ? out.length : null, total = Number(out.total);
+  var isCut = out.truncated === true || out.capped === true || !!out.next || !!out.next_after || !!out.next_before || (rows !== null && isFinite(total) && total > rows);
+  return isCut ? { shown: rows, total: isFinite(total) ? total : null } : null;
+}
+/** the error ring (cbQuiet, cb-words.js) when the page has it; a page without it loses the line, never the answer */
+function cbCutLog(where, failure) {
+  if (typeof cbQuiet === 'function') cbQuiet(where, failure);
+}
+function cbCutNote(key, query, out) {
+  try {
+    var facts = cbCutOf(query, out);
+    if (!facts) return;
+    var screen = '?';
+    try { if (typeof navScreenKey === 'function') screen = navScreenKey() || '?'; } catch (navFailure) { cbCutLog('cbCutNote:screen', navFailure); }
+    var said = 'LIST_CUT_NOT_PAGED ' + key + ' @' + screen + ': showing ' + (facts.shown == null ? 'the first page' : facts.shown) + (facts.total == null ? '' : ' of ' + facts.total) + ', the rest is not loaded';
+    var first = !CBCUT[key];
+    CBCUT[key] = facts;
+    cbCutLog('LIST_CUT_NOT_PAGED', new Error(said));
+    if (first) cbCutShow(key, facts);
+  } catch (failure) { cbCutLog('cbCutNote', failure); }
+}
+/** the answer itself, after a GET list that was cut for a caller that asked no page has been noted */
+function cbCutChecked(ep, key, query, out) {
+  if (ep.m === 'GET') cbCutNote(key, query, out);
+  return out;
+}
+/** the small visible note: 'Showing the first N of M. More is not loaded.' (one per route, tap to dismiss) */
+function cbCutShow(key, facts) {
+  if (typeof document === 'undefined' || !document.body) return;
+  var note = document.createElement('div');
+  var words = 'Showing the first ' + (facts.shown == null ? 'page' : facts.shown) + (facts.total == null ? '' : ' of ' + facts.total) + '. More is not loaded.';
+  note.setAttribute('data-testid', 'list-cut-note');
+  note.setAttribute('role', 'status');
+  note.style.cssText = 'background:var(--warn-tint);color:var(--warn);border-bottom:1px solid var(--warn);padding:4px 12px;font-size:12px;cursor:pointer'; /* in the flow, never over a control */
+  note.textContent = words;
+  note.onclick = function () { if (note.parentNode) note.parentNode.removeChild(note); };
+  document.body.insertBefore(note, document.body.firstChild);
+}
+/**
  * ⭐ NEVER DROP A SIBLING (susp3, 29 Nov 2026): the one carry. Every key of the answer except the one the caller got back is attached to it,
  * non-enumerable (JSON and Object.keys of the host stay as they were), and never over a name the host already owns (an array's length, map, at;
  * an entity's own field): such a name is written to cbDropNote and nothing else. Replaces the named allow-list SIBS, which dropped the Suspense
@@ -100,63 +150,10 @@ function unwrap(j, _key) {
   if ('token' in j || 'my_disputes' in j || 'header' in j || 'has_catalogue' in j || 'searched' in j) return j; // auth / structured / compound -> whole, untouched
   for (const k of ['chits', 'messages', 'connections', 'requests', 'suppliers', 'items', 'results', 'actors'])
     if (Array.isArray(j[k])) {
-      const a = j[k]; /**
-       * ── ⚠️⚠️⚠️ `truncated` JOINS THIS LIST, AND IT IS THE FIFTH INSTANCE OF THE BUG DESCRIBED ABOVE ────────
-       *
-       * Athi, 2026-09-13: *"when I search cycle from the catalogue in the webapp it is not showing — I guess the
-       * search works only within the data what has been browsed? I could see Cycle Candle from the counter."*
-       * He was exactly right, and the cause is this line.
-       *
-       * ⚠️⚠️ THE SHOP HAS 10,441 PRODUCTS AND THE SCREEN LOADS 500. That is deliberate and fine — the code for
-       * it is already written: `/api/products` returns `truncated`, `prodSearchServer()` exists to search the
-       * whole shelf, and the input calls it with `if(UI.prodTruncated)`. Every piece was in place.
-       *
-       * ⭐ AND THIS LINE THREW THE FLAG AWAY. It carries `total`, `page` and `limit` off a compound response and
-       * silently drops everything else — so `page.truncated` was undefined, `UI.prodTruncated` stayed false, the
-       * server search never fired, and the box searched the 500 rows it happened to be holding. Nine thousand
-       * products could not be found by typing their name, and nothing anywhere said so.
-       *
-       * ⚠️ THE COMMENT ABOVE ALREADY WARNED ABOUT THIS IN CAPITALS — "IF YOU ADD AN ENDPOINT THAT RETURNS AN
-       * ARRAY BESIDE ANY OTHER KEY, IT BELONGS ON THIS LINE" — after it had disabled the catalogue overlay, the
-       * "which item?" sheet, supplier availability and the /me bundle. A warning is not a guard.
-       */
-      /**
-       * ⚠️⚠️⚠️ THIS LIST HAS NOW EATEN THREE FIELDS, AND EACH ONE LOOKED LIKE A DIFFERENT BUG.
-       *   · "truncated" — so the catalogue search never asked the server and answered "no such product"
-       *     about 96 products that exist (2026-09-13, morning).
-       *   · "status_counts" — so the availability chips counted the 500 loaded rows and reported "495 / 5"
-       *     for a shop of 10,441 (2026-09-13, evening). Athi found both.
-       *   · and "counts"/"open", which the incident and requirement boards read for their filter chips.
-       *
-       * ⚠️ THE FAILURE IS ALWAYS SILENT AND ALWAYS FLATTERING: the value reads undefined, the screen shows a
-       * smaller, tidier number, and nothing anywhere says a field was dropped. A named allow-list on a shared
-       * envelope needs a REPORT, the way importCases got one — that is in the backlog now.
-       */
-      /**
-       * ⚠️⚠️⚠️ AND THE FOURTH AND FIFTH: "category_counts" and "uncategorised" (2026-09-16).
-       *
-       * `/api/products` now counts the categories where the rows are — one GROUP BY over every product, in the same
-       * batched round trip. The Categories screen read `r.category_counts`, got undefined, and fell back to counting
-       * the page: "Biscuits 19" for a shop holding 400. THE SERVER WAS RIGHT AND THE SCREEN WAS WRONG, which is the
-       * signature of this line every single time.
-       *
-       * ⚠️ Exactly as the capitals above predicted, on the same day they were re-read. A warning is not a guard —
-       * so `cbDropNote` below records every dropped key by endpoint, and `e2e/api-envelope.cjs` now FAILS when a
-       * route answers with a sibling this list does not carry.
-       */
-      /**
-       * ⚠️⚠️⚠️ AND THE SIXTH: "actor_health" and "actor_last_seen" (2026-09-16), found by e2e/api-envelope.cjs the
-       * hour it was written. `/connectors/:actorId/connections` answers {actor_health, actor_last_seen, connections}
-       * and cap-connector read all three off the result — but the response COLLAPSES to the connections array, so
-       * every one of them was undefined. The connector cockpit has been reading "offline" with an empty device list
-       * no matter what the Pi was actually doing, which is the single thing that screen exists to tell you.
-       */
-      /**
-       * ⚠️ 2026-09-16 — `migrated` is the SEVENTH instance: the product-enquiry thread read it to say "this is not
-       * enabled on this deployment yet", the sibling was dropped, and the banner could never fire. `supplier` and
-       * `groups` join it for a different reason — they ARE read, but only because supCatalogueFull() bypasses this
-       * function entirely to keep them. Carrying them here is what would let that bypass be retired.
-       */
+      const a = j[k];
+      /* History (2026-08 to 09, Athi): this collapse once kept only a named list of siblings and silently dropped truncated, status_counts, counts/open, category_counts,
+         uncategorised, actor_health, actor_last_seen and migrated: each looked like a different bug (a catalogue search that never reached the server, chips counting 500 rows of 10,441).
+         Since susp3 EVERY other key rides on the array (carrySiblings), cbDropNote records what could not, and e2e/unwrap-siblings.test.cjs + e2e/list-cut-not-paged.test.cjs hold it. */
       carrySiblings(a, j, k, _key); /* EVERY other key rides on the array (susp3, 29 Nov): there is no allow-list to forget to extend */
       return a;
     }
@@ -1526,7 +1523,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
      * response body sitting around in a tab that is merely open. The body is also capped, because the point is
      * to see the SHAPE of the answer, not to build a network log.
      */
-    const _out = unwrap(res.status === 204 ? null : await res.json(), key);
+    const _out = cbCutChecked(ep, key, query, unwrap(res.status === 204 ? null : await res.json(), key)); /* a cut list for a caller that asked no page is never silent */
     try {
       /**
        * ⭐ TEST MODE RECORDS TOO. Athi, 2026-09-13: *"how the API is responding, how many round trips it
