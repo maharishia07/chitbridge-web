@@ -11,13 +11,13 @@ of file each thing is; this says what already does the job.
 |---|---|---|---|
 | 233 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 231 | `rows` | `crm.js` | still in them: |
-| 211 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
+| 212 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 201 | `words` | `variant.browser.js` |  |
 | 168 | `withEntity` | `books-hooks.js` |  |
 | 158 | `answer` | `availability.js` | from March; then nearest. |
 | 153 | `item` | `bank-band.js` |  |
 | 151 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 144 | `money` | `bill-privacy.js` | the api's line money: |
+| 145 | `money` | `bill-privacy.js` | the api's line money: |
 | 130 | `list` | `cap-flag.js` |  |
 | 127 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 125 | `entry` | `books-store.js` |  |
@@ -55,13 +55,13 @@ of file each thing is; this says what already does the job.
 | 71 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 71 | `named` | `bank-rec-log.js` | W15-71: |
 | 71 | `shape` | `books-practice.js` | a client's practice row: |
+| 71 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 71 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
 | 70 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
+| 70 | `view` | `books-payables.js` | group: |
 | 70 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
-| 70 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
+| 70 | `account` | `home-facts.js` | OMITTED: |
 | 69 | `facts` | `bill-steps.js` | MY state_log — |
-| 69 | `view` | `books-payables.js` | group: |
-| 69 | `account` | `home-facts.js` | OMITTED: |
 | 68 | `body` | `books-acting.js` | a write's body: |
 | 68 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 68 | `write` | `junitresults.js` | control characters are not legal XML at all — |
@@ -70,7 +70,7 @@ of file each thing is; this says what already does the job.
 | 65 | `note` | `dbwatch.js` |  |
 | 64 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 63 | `live` | `receivables.js` | the allocations that still count: |
-| 62 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
+| 63 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 61 | `lines` | `cart.js` |  |
 | 61 | `name` | `role-names.js` | the one word for the role |
 | 61 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
@@ -155,13 +155,13 @@ of file each thing is; this says what already does the job.
 | 32 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `allowed` | `trips.js` | let _idsFrom = null, |
+| 31 | `card` | `cap-shop.js` |  |
 | 31 | `step` | `cart.js` |  |
 | 31 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 31 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
 | 31 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 30 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
-| 30 | `card` | `cap-shop.js` |  |
 | 30 | `summary` | `catalogue-read.js` | A count a person can act on: |
 | 30 | `chart` | `fx-rates.js` |  |
 | 30 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
@@ -196,16 +196,16 @@ of file each thing is; this says what already does the job.
 | 25 | `held` | `books-grant-api.js` |  |
 | 25 | `account` | `cap-settings.js` |  |
 | 25 | `said` | `cap-shop.js` |  |
+| 25 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
 | 25 | `update` | `folder-rules.js` |  |
 | 25 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
 | 25 | `totals` | `orders.js` | ONE READER for what an order comes to, so no screen adds up its own version |
 | 25 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 25 | `actions` | `rail-actions.js` | the whole answer for GET /chits/:id |
+| 24 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 24 | `show` | `books-grant-drill.js` |  |
 | 24 | `country` | `cap-catalogue.js` | the shop's country, off its own record (the pack the chip's words come from) |
 | 24 | `counts` | `cap-flag.js` | function list(call, o) { return askFlag(call, 'flagsList', { query: |
 | 24 | `send` | `cap-quotes.js` |  |
+| 24 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 24 | `shows` | `edition.js` |  |
-| 24 | `label` | `bill-privacy.js` | label(step, mine) — |
-| 24 | `terms` | `books-store-parties.js` | the party's credit terms, from whichever list holds them (a customer's for a sale, a supplier's for a purchase |
-| 24 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |

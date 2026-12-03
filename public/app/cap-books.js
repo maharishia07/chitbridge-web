@@ -1048,7 +1048,7 @@ function payOpen(kind, partyId, pre) {
       esc(tx('Cheque no')) +
       '"><input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_bank" placeholder="' +
       esc(tx('Bank')) +
-      '"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqdate" type="date"></div>' +
+      '"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqdate" type="date" data-cbdate></div>' +
       '<div style="display:flex;gap:8px;align-items:center"><input data-cbsid="CMP040-I03"' + bkMountAttribute('CMP040') + ' type="checkbox" id="pay_adv" data-testid="pay_adv" onchange="payAdvToggle()"><label for="pay_adv" style="display:inline;margin:0">' +
       tx('Keep as advance') +
       '</label></div>' +
@@ -1818,13 +1818,13 @@ function bkRange(id) {
 function bkRangeHTML(id, again) {
   var r = bkRange(id);
   return (
-    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="' +
+    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="' +
     id +
     '_from" aria-label="' +
     esc(tx('From')) +
     '" value="' +
     r.from +
-    '"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="' +
+    '"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="' +
     id +
     '_to" aria-label="' +
     esc(tx('To')) +
@@ -3147,6 +3147,7 @@ function bkDvPartialNote(d) {
   var held = (d.r.entries || []).length;
   return txf('NOT COMPLETE: only {held} of {total} entries were loaded, so this list and file leave out the older ones. Narrow the dates to see them all.', { held: held, total: Number(d.r.total || held) });
 }
+/** read every remaining page of the day book (up to BK_ALL_PAGES) so a total or an export covers the whole range; one read at a time, kept on the book */
 function bkDvLoadAll() {
   var book = BK.dv;
   if (!book || !bkDvIncomplete()) return Promise.resolve();
@@ -3842,6 +3843,7 @@ function bkLgActions() {
       when: function (l) {
         return l.entry_id ? bkCanReverse(l) : !!(l.entry_no || l.ref || l.source_chit_id || (l.source && l.source.chit_id));
       },
+      /* press: reverse the entry itself, or find its journal entry first and reverse that */
       run: function (l) {
         if (l.entry_id) return bkReverseLine(l, BK.lt.sel && BK.lt.sel.party);
         bkLgJournal(l).then(function () {
@@ -4421,7 +4423,7 @@ function bkTbPicksHTML() {
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
 function bkTbBarHTML(asOf, ok, shown) {
   return (
-    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
+    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
     asOf +
     '"><button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' onclick="bkTbShow()">' +
     tx('Show') +
@@ -4824,7 +4826,7 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = (reply.presets || []).map(function (x) { return [x.id, x.label]; }).concat([['custom', 'Custom dates']]);
     var dates = custom
-      ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
+      ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
     var cmpSel = bkPlCompareHTML();
     var range = bkPlRangeHTML(reply, period, comparison, custom);
@@ -4942,7 +4944,7 @@ async function bkBS(body) {
       fyFrom = reply.fy_from || bkFyFrom(),
       change = bkBsHasChange(reply);
     var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
-    var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
+    var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
     var wasOf = function (side) {
       return bkBsWas(comparison, side);
     };
@@ -5757,6 +5759,7 @@ function bkDuesGroup(c) {
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
+    /* the group line: how many parties, and what they owe in all */
     fig: function (rows) {
       return (
         txn('{count} party', '{count} parties', rows.length) +

@@ -106,7 +106,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
       ok(/Signed off to 31 May 2026/.test(t) && /Statement at 31 May 2026 A[$]150,000[.]00/.test(t) && /no difference shown/.test(t) && /See the trial balance at 31 May 2026/.test(t) && !/unexplained/.test(t), width + ' · P9.3 earlier: date and statement as signed, no difference: ' + t);
       await p.locator('[data-testid="bv-tb-bank-at-acc-1500"]').click();
       await p.waitForTimeout(800);
-      ok(S.reqs.some((x) => x === 'GET /api/books/trial-balance') && (await p.locator('#tb_asof').inputValue()) === '2026-05-31', width + ' · the link reads the trial balance at the signed date');
+      ok(S.reqs.some((x) => x === 'GET /api/books/trial-balance') && (await p.locator('#tb_asof').evaluate((box) => box.value)) === '2026-05-31', width + ' · the link reads the trial balance at the signed date');
       await ctx.close();
     }
     {
