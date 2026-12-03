@@ -717,11 +717,9 @@ function bkHowPart(text, tid, cur) {
     );
   return '';
 }
-/* ⭐ the person who rang it up is NOT the party (2026-10-02: a 1300 row read as if the shop owed itself) — "rung by", and last. V2-03: an entry that carries the api's posted_by stamp says who made it
-   through the ONE formatter (CBBooksActing.madeByWords) and never the till's source.by (a sign-in handle); only a reader that sends no stamp yet (ledger, statement line) keeps the till's person */
+/* ⭐ the person who rang it up is NOT the party (2026-10-02: a 1300 row read as if the shop owed itself) — "rung by", and last. V2-03: an entry carrying the api's posted_by says who made it through the ONE formatter (CBBooksActing.madeByWords), never the till's source.by (a sign-in handle); only a reader with no stamp yet (ledger, statement line) keeps the till's person */
 function bkRungPart(source, entry) {
-  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.madeByWho(entry)) return '';
-  return source && source.by ? esc(tx('rung by')) + ' ' + esc(source.by) + (bkIsShopName(source.by) ? ' ' + esc(tx('(owner)')) : '') : '';
+  return source && source.by && !(typeof CBBooksActing !== 'undefined' && CBBooksActing.madeByWho(entry)) ? esc(tx('rung by')) + ' ' + esc(source.by) + (bkIsShopName(source.by) ? ' ' + esc(tx('(owner)')) : '') : '';
 }
 /* the words that say where an entry came from: the kind word once, then its number and who made it */
 function bkSourceParts(s, tid, cur, lead, entry) {
@@ -2052,8 +2050,7 @@ function bkDvVals(entry, dim) {
   var source = (entry && entry.source) || {};
   if (dim === 'kind') return [dayBookKind(entry)];
   if (dim === 'how') return bkDvTenders(entry);
-  if (dim === 'by' && typeof CBBooksActing !== 'undefined' && CBBooksActing.madeByWho(entry)) return [CBBooksActing.madeByWho(entry)]; /* V2-03: the Person filter lists who MADE it (the one formatter), never a sign-in handle */
-  return source[dim] ? [source[dim]] : [];
+  if (dim === 'by' && typeof CBBooksActing !== 'undefined' && CBBooksActing.madeByWho(entry)) return [CBBooksActing.madeByWho(entry)]; /* V2-03: the Person filter lists who MADE it (the one formatter), never a sign-in handle */ else return source[dim] ? [source[dim]] : [];
 }
 function bkDvFmt(day, o) {
   try {

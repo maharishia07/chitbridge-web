@@ -396,10 +396,8 @@
     Object.keys(holes).forEach(function (key) { text = text.split('{' + key + '}').join(holes[key]); });
     return text;
   }
-  /** the short "who made it" of an entry for a list column: the same words as madeByWords (one formatter; kept under this name for the practice door's Day book column) */
-  function postedByWords(entry) {
-    return madeByWords(entry);
-  }
+  /** the "who made it" of an entry for a list column: the same words as madeByWords (one formatter; kept under this name for the practice door's Day book column) */
+  function postedByWords(entry) { return madeByWords(entry); }
   /**
    * R8-04: the words naming the statement line an entry names (the api's bank_line { via, file_name, line_no, date, how }): "From bank line 6" (posted from it), "On bank statement <file>, line 7 · matched by
    * the same amount and date · 30 Oct" (accepted against it). Nothing is invented for a part the api left null. ONE wording for the shop's Day book and the practice door's entry panel (dayWords = the screen's own date words).
@@ -425,10 +423,9 @@
     return how && table && table[how] ? words(table[how]) : '';
   }
   /**
-   * V2-03 (DECISIONS 3 Dec, Money & tax item 4): WHO MADE AN ENTRY, said ONE way on every screen that shows an entry (the shop's Day book, the acting Day book, the practice door's entry panel and
-   * its "Made by" filter). Read ONLY from the api's posted_by { name, role, firm } (api #1682, stamped at the one journal writer): never the entry's made_by (an owner's made_by is the COMPANY's
-   * name) and never the till's source.by (a sign-in handle). role 'owner' | 'staff' | 'adviser' | 'system'; a null name is said "name not recorded" (owner option A: the owner has no person
-   * name yet); posted_by null = a row stamped before V2-03 ran: "not recorded", never guessed; no posted_by key at all = this reader does not carry the stamp: nothing is said.
+   * V2-03 (DECISIONS 3 Dec, Money & tax item 4): WHO MADE AN ENTRY, said ONE way on every screen that shows an entry (Day books, the practice door's entry panel, its "Made by" filter). Read ONLY
+   * from the api's posted_by { name, role, firm } (api #1682): never made_by (an owner's is the COMPANY's name), never the till's source.by (a sign-in handle). role owner | staff | adviser | system;
+   * a null name is "name not recorded" (owner option A); posted_by null = a row from before V2-03: "not recorded", never guessed; no posted_by key = the reader sends no stamp: nothing is said.
    */
   /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat handle, never the name the api writes) */
   function signedInShop() {

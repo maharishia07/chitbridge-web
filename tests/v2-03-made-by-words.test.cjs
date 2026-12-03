@@ -87,7 +87,7 @@ t('the screens that say who made an entry call the formatter', () => {
   assert.ok(/CBBooksActing\.madeByWords\(e\)/.test(body(books, 'bkPostedByText')), 'Day book line + detail');
   assert.ok(/root\.CBBooksActing\.madeByWords\(entry\)/.test(body(drill, 'entryMadeBy')), 'practice door entry panel');
   assert.ok(/CBBooksActing\.madeByWho\(row\)/.test(body(filters, 'madeBy')), 'auditor "Made by" filter');
-  assert.ok(/CBBooksActing\.madeByWho\(entry\)\) return ''/.test(body(books, 'bkRungPart')), 'a stamped entry never shows the till handle ("rung by")');
+  assert.ok(/!\(typeof CBBooksActing !== 'undefined' && CBBooksActing\.madeByWho\(entry\)\) \?/.test(body(books, 'bkRungPart')), 'a stamped entry never shows the till handle ("rung by")');
 });
 t('hostile: a screen that builds its own made-by words is caught', () => {
   const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'v203-'));
