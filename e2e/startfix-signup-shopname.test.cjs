@@ -40,8 +40,8 @@ vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (
 
 (async () => {
   /* the country is asked first, from the server's list (REQ-COUNTRY-FIRST): the list is loaded and AU chosen, as the form does before Register */
-  sandbox.REG = { step: 'form', shop: 'Walk A Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' };
-  sandbox.CBRegistration.mount(host, () => {});
+  sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh; the step under test is set after the mount and painted */
+  sandbox.REG = { step: 'form', shop: 'Walk A Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' }; sandbox.renderRegister();
   const html = host.innerHTML;
   const shop = (html.match(/<input[^>]* id="r_shop"[^>]*>/) || [''])[0];
   check(/data-testid="reg-shop-name"/.test(shop) && /value="Walk A Coffee"/.test(shop), 'the form has a Business name box (reg-shop-name) with its value');
