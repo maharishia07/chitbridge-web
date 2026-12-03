@@ -1765,7 +1765,6 @@ function bkBack() {
 function bkCloseSheetOnMove(next) {
   if (next !== BK.tab && typeof CBSheet !== 'undefined') CBSheet.close();
 }
-/** the tab list on the left shows which tab is open */
 function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
   if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
@@ -4698,8 +4697,7 @@ function bkPlSeed() {
     win = bkPlWindow(address.get('from') || '', address.get('to') || '') || (opens.from === bkFyFrom() ? null : [opens.from, opens.to]); /* PATTERN-A (W-51): no address and the books start inside this year: open on the same default window as the Day book */
   if (!win) return;
   BK_PL.preset = 'custom';
-  BK_PL.from = win[0];
-  BK_PL.to = win[1];
+  BK_PL.from = win[0]; BK_PL.to = win[1];
   BK_PL.compare = ['year', 'period', 'none'].indexOf(address.get('compare')) >= 0 ? address.get('compare') : 'year';
 }
 /** a carried window as [from, to], or null when either end is no real date or from is after to */
