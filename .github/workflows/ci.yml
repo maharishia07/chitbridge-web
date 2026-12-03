@@ -461,6 +461,7 @@ jobs:
           node e2e/bank-rules-1129.test.cjs
           node e2e/bank-ui-answers.test.cjs
           node e2e/bank-add-party-w26.test.cjs
+          node e2e/bank-add-flow-w54-57.test.cjs
           node e2e/web02-fixes.test.cjs
           node e2e/web02b-fixes.test.cjs
           node e2e/bank-chips-add-up.test.cjs

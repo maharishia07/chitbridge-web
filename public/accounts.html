@@ -367,6 +367,7 @@ function closeModal() {
   }
   node.innerHTML = '';
 }
+document.getElementById('acc_sheet').addEventListener('close', () => { document.getElementById('acc_sheet').innerHTML = ''; }); /* W-55: however the dialog closed (Close, Escape, the backdrop, a route change) it holds nothing */
 document.getElementById('acc_sheet').addEventListener('cancel', (e) => {
   e.preventDefault();
   closeModal();
@@ -432,8 +433,16 @@ function seatTabsPaint(active) {
     .map(([id, label]) => `<button data-cbsid="BKS001-B12" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
     .join('');
 }
+let chromeView = null;
+/** W-55: a sheet (the Add dialog) opened on one view never stays over another; false-to-true on the FIRST view is no change */
+function closeSheetOnMove(next) {
+  if (chromeView && chromeView !== next) closeModal();
+  chromeView = next;
+}
+/** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
 function chrome(view) {
   const nav = NAV.find((item) => item[0] === view) || NAV[0];
+  closeSheetOnMove(nav[0]);
   if (window.CBScreenId) CBScreenId.here('accounts', nav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
   navPaint(nav[0]);
   document.body.classList.toggle('lg-on', nav[0] === 'ledgers');
