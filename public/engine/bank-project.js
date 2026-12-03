@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.117.0 · bank-project · sha256 4d341d51f4e0848bab8563282e687220a0e3dc6d63c3643020e6660d14337ed5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.119.0 · bank-project · sha256 4d341d51f4e0848bab8563282e687220a0e3dc6d63c3643020e6660d14337ed5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-project.js: THE BANK LEDGER AND THE RECONCILIATION AS THEY WILL READ ONCE THE PROPOSED ENTRIES ARE POSTED. PURE: no I/O, no clock, nothing saved.
  * OWNS project (the preview: bank ledger after posting, the BRS, each line's state) · refsOf / fingerprintOf / readRef (the idempotency key of a statement line) · partyKeyOf.
