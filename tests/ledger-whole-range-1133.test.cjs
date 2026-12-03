@@ -31,8 +31,8 @@ const serve = (size, asked) => (after) => {
   const never = []; await P.readAllPages((after) => { never.push(after); return Promise.resolve({ lines: [], next: 'again' }); }, 'lines', 5);
   assert.strictEqual(never.length, 5); ok('an answer that never ends stops at the page cap');
   const sheet = read('cap-bank-sheet.js');
-  assert.ok(/CBPageMore.readAllPages(/.test(sheet) && /limit: 500/.test(sheet), 'cap-bank-sheet.js no longer reads the receipts ledger through readAllPages');
-  assert.ok(!/api('booksLedger', { params: {[^}]*}, query: (?!Object.assign)/.test(sheet), 'cap-bank-sheet.js has a bare booksLedger read again (the first page only)');
+  assert.ok(/CBPageMore\.readAllPages\(/.test(sheet) && /limit: 500/.test(sheet), 'cap-bank-sheet.js no longer reads the receipts ledger through readAllPages');
+  assert.ok(!/api\('booksLedger', \{ params: \{[^}]*\}, query: (?!Object\.assign)/.test(sheet), 'cap-bank-sheet.js has a bare booksLedger read again (the first page only)');
   ok('the bank receipts (every line of the 90 days) read the ledger page after page, none bare');
   console.log('\nall ok (' + pass + ')');
 })().catch((e) => { console.log('  FAIL ' + (e.stack || e.message)); process.exitCode = 1; });
