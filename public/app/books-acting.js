@@ -413,8 +413,8 @@
     if (line.via !== 'accepted') return lineNo != null ? fill('From bank line {n}', { n: lineNo }) : words('From a bank line');
     var head = line.file_name ? fill('On bank statement {file}', { file: line.file_name }) : words('On a bank statement'),
       parts = [head + (lineNo != null ? fill(', line {n}', { n: lineNo }) : '')],
-      how = matchWords(line.how);
-    if (how) parts.push(fill('matched by {how}', { how: how }));
+      matchedBy = matchWords(line.how);
+    if (matchedBy) parts.push(fill('matched by {how}', { how: matchedBy }));
     if (line.date) parts.push(dayWords ? dayWords(line.date) : line.date);
     return parts.join(' · ');
   }

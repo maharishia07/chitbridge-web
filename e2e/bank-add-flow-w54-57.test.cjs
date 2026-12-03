@@ -25,7 +25,7 @@ ok('W-54: the Add press asks nothing a second time (no CBAction.ask in bkshAdd) 
 
 /* 2 · W-55 */
 const acc = pub('accounts.html');
-const chromeCut = /let chromeView = null;\r?\nfunction chrome\(view\) \{[\s\S]*?\n\}\r?\n/.exec(acc);
+const chromeCut = /let chromeView = null;[\s\S]*?\nfunction chrome\(view\) \{[\s\S]*?\n\}\r?\n/.exec(acc);
 ok('W-55: chrome() closes the sheet when the view CHANGES, not when the same view repaints', () => {
   assert(chromeCut, 'chrome() carries the view memory');
   let closed = 0;
@@ -61,7 +61,7 @@ ok('W-57: a posted entry names a bank line number only when the api sent the sta
   assert(/line 7/.test(words({ via: 'accepted', line_no: 7, file_name: 'a.csv' })), 'an accepted link keeps its real row');
 });
 const books = pub('app/cap-books.js');
-const line = /function bkBankLineHTML\(e\) \{[\s\S]*?\n\}\r?\n/.exec(books)[0];
+const line = /function bkBankLineRecorded\(e\) \{[\s\S]*?\n\}\r?\n/.exec(books)[0] + /function bkBankLineHTML\(e\) \{[\s\S]*?\n\}\r?\n/.exec(books)[0];
 ok('W-57: "recorded" is printed once: the bank-line part drops it when the Bill cell already printed it', () => {
   const mk = (printed) => {
     const c = { esc: String, txf: (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => o[k]), bkTime: () => '12:30 pm', bkQuiet() {}, CBLocale: { date: () => '03 Dec' }, tx: (t) => t, bkDate: (d) => d, CBBooksActing: { bankLineWords: () => 'From a bank line' }, bkRecordedHTML: () => (printed ? ' recorded 03 Dec' : '') };

@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8');
-const cut = /function bkBankLineHTML\(e\) \{[\s\S]*?\n\}\r?\n/.exec(src);
+const cut = [(/function bkBankLineRecorded\(e\) \{[\s\S]*?\n\}\r?\n/.exec(src) || [''])[0] + (/function bkBankLineHTML\(e\) \{[\s\S]*?\n\}\r?\n/.exec(src) || [''])[0]];
 assert.ok(cut, 'bkBankLineHTML exists in cap-books.js');
 const ctx = {
   esc: (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),

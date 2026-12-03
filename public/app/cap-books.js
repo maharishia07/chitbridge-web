@@ -2203,6 +2203,16 @@ function bkDvGroupSummary(entries, c, sales, drcr, count) {
   parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
   return parts.join(' · ');
 }
+/** the " · recorded 29 Nov, 12:30 pm" of a bank-line entry; '' when it has no time or the Bill cell already printed "recorded" (W-57: said once) */
+function bkBankLineRecorded(e) {
+  if (!e.recorded_at || bkRecordedHTML(e, 'db-bank-line')) return '';
+  try {
+    return ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
+  } catch (failure) {
+    bkQuiet('bank-line-recorded', failure);
+    return '';
+  }
+}
 /**
  * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
  * account's month in Bank (#bank/<account>/<YYYY-MM>, cap-bank-home.js bankHomeRoute); with no account code it is words only. Nothing here is worked out: the api read the source_ref.
@@ -2213,14 +2223,7 @@ function bkBankLineHTML(e) {
   var words = esc(CBBooksActing.bankLineWords(bankLine, bkDate)); /* the ONE wording, shared with the practice door's entry panel */
   var month = String(bankLine.date || e.posting_date || e.date || '').slice(0, 7); /* the line's own month when the api read its date */
   var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
-  var when = '';
-  if (e.recorded_at && !bkRecordedHTML(e, 'db-bank-line')) { /* W-57: the Bill cell already printed "recorded <date>" (a late entry): said once */
-    try {
-      when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
-    } catch (failure) {
-      bkQuiet('bank-line-recorded', failure);
-    }
-  }
+  var when = bkBankLineRecorded(e);
   return '<div class="sub" data-testid="db-bank-from">' + link + when + '</div>';
 }
 /** the Day book's Bill cell: a walk-in day's count link, else the bill it came from, else what the entry says (the dash when it says nothing) */
