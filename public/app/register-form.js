@@ -47,6 +47,16 @@ function regExistingWords(reply) {
   const shop = reply.entity && reply.entity.display_name ? String(reply.entity.display_name) : '';
   return txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
 }
+/** W3-03: the answer says this e-mail already had a sign-in → park the form on the sentence (true), or leave it alone (false) */
+function regHoldOnExisting(R, reply) {
+  const words = regExistingWords(reply);
+  if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words });
+  return !!words;
+}
+/** W3-03: Continue — the host's next step with the same answer (the session was made by the verify) */
+function regContinue(R) {
+  return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined;
+}
 function regBack() {
   REG.step = 'form';
   REG.agreed = false;
@@ -276,6 +286,17 @@ function regPayload() {
   }
   return p;
 }
+/** the code step's html (W3-03: when the e-mail already had a sign-in the sentence replaces the fields and the one button goes on); `who` is the line naming the shop and User ID */
+function regCodeStep(R, who) {
+  const meetsExisting = R.step === 'existing'; /* W3-03: the e-mail already had a sign-in: the sentence replaces the fields, the one button goes on */
+  let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
+     ${regVerticalChooser()}
+     ${govPanel()}
+     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
+     ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}`;
+  form += `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+  return form;
+}
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const R = REG;
@@ -304,13 +325,7 @@ function renderRegister() {
        ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
     `;
   } else {
-    const meetsExisting = R.step === 'existing'; /* W3-03: the e-mail already had a sign-in: the sentence replaces the fields, the one button goes on */
-    form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
-       ${regVerticalChooser()}
-       ${govPanel()}
-       ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
-       ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}`;
-    form += `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+    form = regCodeStep(R, who);
   }
   /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
   if (REG_AT.host) {
@@ -382,7 +397,7 @@ function regCountryPicked(code) {
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
-  if (R.step === 'existing') return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; /* W3-03: the person read the sentence; now the host's next step */
+  if (R.step === 'existing') return regContinue(R); /* W3-03: the person read the sentence; now the host's next step */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
@@ -422,13 +437,7 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
-    const existingWords = regExistingWords(reply);
-    if (existingWords) {
-      R.step = 'existing';
-      R.reply = reply;
-      R.existingWords = existingWords;
-      return renderRegister();
-    }
+    if (regHoldOnExisting(R, reply)) return renderRegister();
     /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
     if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
   } catch (e) {

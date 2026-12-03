@@ -15,8 +15,8 @@ const said = words({ already_registered: true, entity: { display_name: 'W3 Walk 
 ok(/already has a ChitBridge sign-in \(W3 Walk Cafe\)/.test(said) && /signed in to it/.test(said) && /No new business was made/.test(said), 'an existing shop is named, and the sentence says no new business was made');
 ok(/already has a ChitBridge sign-in\./.test(words({ already_registered: true })), 'no shop name in the answer: the sentence still says it, without a name');
 ok(words({ entity: { display_name: 'X' } }) === '' && words({ already_registered: false }) === '' && words(null) === '' && words({ already_registered: 'yes' }) === '', 'a new shop (no flag, false, null, a non-true word) shows nothing: the form goes straight on as before');
-ok(/R\.step = 'existing';[\s\S]{0,120}return renderRegister\(\);/.test(src) && /regExistingWords\(reply\)/.test(src), 'doRegister stops on the sentence before the host onDone when the answer says so');
-ok(/if \(R\.step === 'existing'\) return REG_AT\.onDone/.test(src), 'the Continue press hands the same answer to the host (the session was already made by the verify)');
+ok(/step: 'existing'/.test(src) && src.includes('if (regHoldOnExisting(R, reply)) return renderRegister();') && src.includes('regExistingWords(reply)'), 'doRegister stops on the sentence before the host onDone when the answer says so');
+ok(src.includes("if (R.step === 'existing') return regContinue(R)") && src.includes('return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined;'), 'the Continue press hands the same answer to the host (the session was already made by the verify)');
 ok(/meetsExisting \? `<div data-testid="reg-existing" role="status"/.test(src) && /esc\(R\.existingWords\)/.test(src), 'the sentence is painted escaped (the shop name is a person\'s typing)');
 ok((src.match(/data-cbsid="SCR053-B02"/g) || []).length === 1, 'the one button keeps the one register code (no code twice)');
 console.log(n + ' passed');
