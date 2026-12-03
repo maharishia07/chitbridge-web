@@ -51,24 +51,41 @@ function csuDayShown(iso) {
     return iso;
   }
 }
+/** W-34: the sentence naming each character that is not a digit in a typed number, or '' when all are digits */
+function csuNonDigits(text) {
+  var wrongChars = [];
+  text.split('').forEach(function (ch) {
+    if (!/\d/.test(ch) && wrongChars.indexOf(ch) < 0) wrongChars.push(ch);
+  });
+  if (!wrongChars.length) return '';
+  var quoted = wrongChars.map(function (ch) { return "'" + ch + "'"; }).join(', ');
+  return tx('Only digits.') + ' ' + quoted + ' ' + (wrongChars.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
+}
+/** W-34: how many digits the pack takes (a range when it has one) against how many were typed */
+function csuDigitsNeeded(lo, hi, typedCount) {
+  if (lo < hi) return txf('{lo} or {n} digits needed, {m} typed.', { lo: lo, n: hi, m: typedCount });
+  return txf('{n} digits needed, {m} typed.', { n: hi, m: typedCount });
+}
 /** W-34: the pack's number shape ({ length, numeric }, served by the api in countries[].tax.id_shape) → what is wrong with what is typed, in words; '' when the shape is right.
     The SAME sentences the api refuses with (lib/tax-id-shape.explain); the pack's checksum is asked after this. */
 function csuTaxShapeWhy(country, typed) {
-  var pack = csuPackOf(country),
-    shape = pack && pack.tax && pack.tax.id_shape,
-    text = String(typed == null ? '' : typed).replace(/[\s-]/g, '');
+  var shape = csuIdShape(country),
+    text = csuUntyped(typed);
   if (!shape || !text) return '';
-  if (shape.numeric) {
-    var wrongChars = [];
-    text.split('').forEach(function (ch) {
-      if (!/\d/.test(ch) && wrongChars.indexOf(ch) < 0) wrongChars.push(ch);
-    });
-    if (wrongChars.length) {
-      var quoted = wrongChars.map(function (ch) { return "'" + ch + "'"; }).join(', ');
-      return tx('Only digits.') + ' ' + quoted + ' ' + (wrongChars.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
-    }
-  }
-  return text.length === shape.length ? '' : txf('{n} digits needed, {m} typed.', { n: shape.length, m: text.length });
+  var letters = shape.numeric ? csuNonDigits(text) : '';
+  if (letters) return letters;
+  var shortest = shape.min || shape.length; /* a pack that takes a range (NZ IRD: 8 or 9) says both, as the api does */
+  if (text.length >= shortest && text.length <= shape.length) return '';
+  return csuDigitsNeeded(shortest, shape.length, text.length);
+}
+/** W-34: the pack's number shape for a country (served as countries[].tax.id_shape), or null */
+function csuIdShape(country) {
+  var pack = csuPackOf(country);
+  return (pack && pack.tax && pack.tax.id_shape) || null;
+}
+/** a typed number without its spaces and dashes */
+function csuUntyped(typed) {
+  return String(typed == null ? '' : typed).replace(/[\s-]/g, '');
 }
 /** W-34: the number box checks as the person types: the reason appears under it and Save waits; no repaint (focus stays) */
 function csuTaxLive(input) {
