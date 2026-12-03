@@ -16,10 +16,10 @@ root.window = root;
 vm.runInNewContext(read('books-acting.js'), Object.assign(root, { SESSION, jwtPayload }));
 const A = root.CBBooksActing;
 const entry = { made_by: SHOP, source: null, posted_by: null };
-assert.strictEqual(A.madeByWords(entry, SESSION), '', 'R8-06b: the shop\'s own screen says nothing a person made (the live session names the handle)');
+assert.strictEqual(A.madeByWords(entry), 'Maker not recorded', 'V2-03: an old row says not recorded, never the shop name or the session handle');
 assert.strictEqual(A.isShopName(SHOP, ''), true, 'the token\'s display_name is the shop');
 assert.strictEqual(A.isShopName('Alex Accountant', ''), false);
-assert.strictEqual(A.madeByWords({ made_by: 'Ravi Kumar', source: null }, SESSION), 'Made by Ravi Kumar');
+assert.strictEqual(A.madeByWords({ made_by: 'Ravi Kumar', source: null }), '', 'V2-03: made_by alone is never read for words (no posted_by key = the reader sent no stamp)');
 // R8-06 sign-off: the same test, not a second one (and not a function that does not exist)
 const store = read('cap-bank-store.js');
 assert.ok(!/bkShopName/.test(store), 'no call to bkShopName: nothing defines it');

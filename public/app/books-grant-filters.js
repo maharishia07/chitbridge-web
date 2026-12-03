@@ -97,8 +97,9 @@
   function noNarration(row) {
     return !!(row && row.no_narration);
   }
+  /** V2-03: who made the row, from the one formatter (posted_by), never made_by (an owner's made_by is the company's name) */
   function madeBy(row) {
-    return (row && row.made_by) || '';
+    return root.CBBooksActing && root.CBBooksActing.madeByWho ? root.CBBooksActing.madeByWho(row) : '';
   }
   /** the people who made the entries on the page, once each, in order of name */
   function makers(rows) {

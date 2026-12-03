@@ -135,20 +135,20 @@
     var chip = ctx.ev && ctx.ev.chip(entry);
     return chip ? '<div class="nw-acts" data-testid="bd-evidence">' + chip + '</div>' : '';
   }
-  /** who made an entry and when, in words. R8-11: the entry's own made_by + recorded_at (what the owner's Day book reads: cap-books bkPostedByHTML), else the source the server carried (a bill the counter rang: source.by); an entry from a bank line or a manual journal has source null, so reading source alone drew nothing for the auditor */
-  function madeByWords(entry) {
-    var src = entry.source || {}, by = src.by || entry.made_by, recorded = src.recorded_at || entry.recorded_at;
-    return [by ? words('Made by') + ' ' + by : '', recorded ? words('recorded') + ' ' + whenWords(recorded) : '', src.doc_at ? words('bill') + ' ' + whenWords(src.doc_at) : ''].filter(Boolean).join(' · ');
+  /** WHEN an entry was made, in words (R8-11: the ledger's recorded_at, else the chit's; the bill's own time). Who made it is NOT said here: V2-03, the one formatter CBBooksActing.madeByWords */
+  function madeWhenWords(entry) {
+    var src = entry.source || {}, recorded = src.recorded_at || entry.recorded_at;
+    return [recorded ? words('recorded') + ' ' + whenWords(recorded) : '', src.doc_at ? words('bill') + ' ' + whenWords(src.doc_at) : ''].filter(Boolean).join(' · ');
   }
   /** R8-04: the statement line the entry names (the same words as the Day book, CBBooksActing.bankLineWords), read from the entry the list already holds: no second fetch */
   function bankLineLine(entry) {
     return entry.bank_line ? '<p class="sub" data-testid="bd-bank-line">' + esc(root.CBBooksActing.bankLineWords(entry.bank_line, root.shopDay)) + '</p>' : '';
   }
-  /** R8-11: who made an entry and when, for the entry panel: the chit's till person and times, the time the ledger took a typed entry (it has no chit), and the owner's one 'made by' sentence (CBBooksActing.madeByWords) */
+  /** R8-11 / V2-03: who made an entry and when, for the entry panel: the one 'made by' sentence (CBBooksActing.madeByWords, from posted_by), then the times (the ledger's for a typed entry, it has no chit) */
   function entryMadeBy(entry) {
     var source = entry.source || {};
     var timed = source.recorded_at ? source : Object.assign({}, source, { recorded_at: entry.recorded_at });
-    return [madeByWords({ source: timed }), root.CBBooksActing.madeByWords(entry, '')].filter(Boolean).join(' · ');
+    return [root.CBBooksActing.madeByWords(entry), madeWhenWords({ source: timed })].filter(Boolean).join(' · ');
   }
   /* ── the source document of an entry (SEC-117, P1-3): read only; the server answers only for a chit that is the source of an entry of THIS client's books ── */
   /** the entry's source link: the same element code as the Day book's (CMP044-C02); nothing when the entry names no chit */

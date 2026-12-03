@@ -11,22 +11,18 @@ vm.runInNewContext(read('books-acting.js'), root);
 const A = root.CBBooksActing;
 const shop = 'Banksia Corner Cafe Pty Ltd (SIT AU R5)';
 const typed = { entry_no: 'MJ/2026-27/000006', narration: 'ACCOUNT KEEPING FEE', made_by: shop, source: null, posted_by: null, recorded_at: '2026-11-29T01:00:00Z' };
-// the shop's own screen: a writer that is the shop's name says nothing a person made (RW1-14)
-assert.strictEqual(A.madeByWords(typed, shop), '');
-assert.strictEqual(A.madeByWords(typed, { role: 'entity', name: shop }), ''); // the session object itself (cap-books reads SESSION once)
-// a firm seat inside the client's books reads the writer, with the seat's role: never a bare company name
+// V2-03 (4 Dec): the words come from posted_by only. An old row (posted_by null) says "not recorded" on every screen, never the company name (made_by) as if it were a person
+assert.strictEqual(A.madeByWords(typed), 'Maker not recorded');
 A.enter({ id: 'S', name: shop }, 'auditor');
-assert.strictEqual(A.madeByWords(typed, ''), 'Made by ' + shop + ' (owner)');
-// a person who made it is named as before; a bill the counter rang names its person itself
-assert.strictEqual(A.madeByWords({ made_by: 'Ravi Kumar', source: null }, shop), 'Made by Ravi Kumar');
-assert.strictEqual(A.madeByWords({ made_by: 'Ravi Kumar', source: { by: 'Casey Cashier' } }, shop), '');
-// an adviser's posting still wins
-assert.match(A.madeByWords({ made_by: 'x', posted_by: { name: 'Pat Lee', firm: 'Bayside Bookkeeping' } }, shop), /Pat Lee/);
+assert.strictEqual(A.madeByWords(typed), 'Maker not recorded', 'the firm seat: never "Made by <company> (owner)"');
+// a stamped person is named with the role; the till's person (source.by) is never read for it
+assert.strictEqual(A.madeByWords({ made_by: 'x', source: { by: 'casey-till' }, posted_by: { name: 'Ravi Kumar', role: 'staff', firm: null } }), 'Made by Ravi Kumar (staff) for ' + shop);
+assert.match(A.madeByWords({ made_by: 'x', posted_by: { name: 'Pat Lee', role: 'adviser', firm: 'Bayside Bookkeeping' } }), /^Made by Pat Lee \(adviser, Bayside Bookkeeping\)/);
 // both screens use it, neither keeps its own made_by rule
 const drill = read('books-grant-drill.js'), books = read('cap-books.js');
 assert.ok(/CBBooksActing\.madeByWords\(entry/.test(drill), 'the practice door entry panel says who made it with the shared sentence');
 assert.ok(/recorded_at: entry\.recorded_at/.test(drill), 'and the time the ledger took a typed entry');
-assert.ok(/CBBooksActing\.madeByWords\(e, /.test(books), "the shop's Day book uses the same one");
+assert.ok(/CBBooksActing\.madeByWords\(e\)/.test(books), "the shop's Day book uses the same one");
 assert.ok(!/e\.made_by !== SESSION\.entity/.test(books), 'no second made_by rule in the Day book');
 console.log('  ok  R8-06/R8-11 who made an entry: one sentence, both screens');
 // the sign-off: "signed off by <company>" is not a person an auditor can ask (R8-06)

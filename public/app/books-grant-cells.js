@@ -94,9 +94,9 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return root.shopDay(value); /* any day, whatever the column is called */
     return /^[a-z]+(_[a-z]+)+$/.test(String(value)) && column[0] !== 'name' ? groupWords(value) : String(value); /* a key (payment_received, soft_locked) as words */
   }
-  /** the Party · ref cell (html, so escaped here): the text, and a second line "posted by …" only when the entry was posted by an adviser firm's person */
+  /** the Party · ref cell (html, so escaped here): the text, and a second line saying who made the entry (V2-03: the one formatter's sentence, CBBooksActing.madeByWords, as it is) */
   function partyCell(row, v) {
-    var text = v == null || v === '' ? '—' : String(v), by = row.posted_by_words ? '<div class="sub" data-testid="bv-posted-by">' + esc(grantKit.words('posted') + ' ' + String(row.posted_by_words).replace(/^Posted /, '')) + '</div>' : '';
+    var text = v == null || v === '' ? '—' : String(v), by = row.posted_by_words ? '<div class="sub" data-testid="bv-posted-by">' + esc(String(row.posted_by_words)) + '</div>' : '';
     return esc(text) + by;
   }
   /** W21: on a phone the aged table is a card of values, so each aged figure names its bucket ("1–30 A$220.00"); on a wide screen the column head does that */

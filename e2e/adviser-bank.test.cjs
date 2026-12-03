@@ -80,9 +80,10 @@ const callOf = (list) => () => Promise.resolve({ received: list.map((g) => Objec
   check(sb.f.madeBy({ made_by: 'Pat', by_name: 'Pat Lee', by_firm: 'Bayside' }) === 'Pat Lee, Bayside', 'the owner reads "name, firm"');
   A.enter({ id: 'c1', name: 'Client Co' }, 'adviser', 'adviser_posts');
   check(sb.f.madeBy({ made_by: 'Pat', by_name: 'Pat Lee', by_firm: 'Bayside' }) === 'Pat Lee for Client Co', 'the adviser reads "name for client"');
-  check(A.postedByWords({ posted_by: { name: 'Pat Lee', firm: 'Bayside' } }) === 'by Pat Lee for Client Co' && A.postedByWords({ posted_by: null }) === '', 'Day book: adviser view words, none when nobody posted');
+  /* V2-03 (4 Dec): the Day book's words are the one formatter's (CBBooksActing.madeByWords, from posted_by { name, role, firm }) */
+  check(A.postedByWords({ posted_by: { name: 'Pat Lee', role: 'adviser', firm: 'Bayside' } }) === 'Made by Pat Lee (adviser, Bayside) for Client Co' && A.postedByWords({ posted_by: null }) === 'Maker not recorded', 'Day book: adviser view words; an old row says not recorded');
   A.enter({ id: 'c1', name: 'Client Co' }, 'owner');
-  check(A.postedByWords({ posted_by: { name: 'Pat Lee', firm: 'Bayside' } }) === 'Posted by Pat Lee, Bayside', 'Day book: owner view words');
+  check(A.postedByWords({ posted_by: { name: 'Pat Lee', role: 'adviser', firm: 'Bayside' } }) === 'Made by Pat Lee (adviser, Bayside)', 'Day book: owner view words');
   const routes = read('books-grant-words.js');
   for (const k of ['GET /bank/log', 'POST /bank/marks', 'POST /bank/statements', 'POST /events', 'POST /payments']) check(routes.includes("'" + k + "':"), 'the owner\'s log words cover ' + k);
   console.log(failures ? failures + ' FAILED' : 'adviser-bank: all ok');
