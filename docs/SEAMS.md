@@ -186,6 +186,7 @@ of file each thing is; this says what already does the job.
 | 27 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
 | 26 | `done` | `attach-ui.js` |  |
 | 26 | `held` | `books-grant-api.js` |  |
+| 26 | `said` | `cap-shop.js` |  |
 | 26 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `screen-id.js` |  |
@@ -200,7 +201,6 @@ of file each thing is; this says what already does the job.
 | 26 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
 | 25 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 25 | `account` | `cap-settings.js` |  |
-| 25 | `said` | `cap-shop.js` |  |
 | 25 | `shows` | `edition.js` |  |
 | 25 | `label` | `bill-privacy.js` | label(step, mine) — |
 | 25 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
