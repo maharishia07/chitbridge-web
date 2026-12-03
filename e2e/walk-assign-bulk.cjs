@@ -45,7 +45,7 @@ function standIn() {
     holders: s.holder.has(id(n)) ? [s.holder.get(id(n))] : []
   });
   s.practice = () => {
-    const rows = s.assistant ? [1, 2, 3, 4, 5].map((n) => { s.holder.set(id(n), { actor_id: 'self', name: 'Dev Assistant' }); return rowOf(n); }) : Array.from({ length: 150 }, (_, i) => rowOf(i + 1));
+    const rows = s.assistant ? [1, 2, 3, 4, 5].map((n) => { s.holder.set(id(n), { actor_id: 'ac000000-0000-4000-8000-000000000001', name: 'Dev Assistant' }); return rowOf(n); }) : Array.from({ length: 150 }, (_, i) => rowOf(i + 1));
     return { rule: 'r', words: WORDS, today: '2026-11-17', band: { bands: [{ key: 'pipeline', first: true, tiles: [] }], pipeline: [] }, clients: rows, may_assign: !s.assistant, total: rows.length, page: 1, limit: 200, has_more: false, truncated: false, own_trade: false };
   };
   s.assignBulk = (body) => {
