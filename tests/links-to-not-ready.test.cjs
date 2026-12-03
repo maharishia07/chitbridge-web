@@ -64,6 +64,6 @@ const tabDoc = { querySelectorAll: (sel) => (/nav-btn/.test(sel) ? tabs.filter((
 Shell.hintLinks(tabDoc, man, { location: { pathname: '/settings.html', href: 'https://x/settings.html', origin: 'https://x' }, URL });
 const hinted = tabs.filter((b) => b.attrs['data-cbsh-hint']).map((b) => b.attrs['data-sec']);
 assert.strictEqual(JSON.stringify(hinted), JSON.stringify(['counters', 'connectors', 'policy', 'plan']), 'Setup tabs not ready carry the hint: ' + hinted);
-assert.ok(tabs.filter((b) => b.attrs['data-cbsh-hint']).every((b) => /data-ready="no"/.test(b.html) && /Being finished/.test(b.html) && !b.attrs['aria-disabled'] && !b.attrs.disabled), 'the hint is the one control; the tab is not blocked');
+assert.ok(tabs.filter((b) => b.attrs['data-cbsh-hint']).every((b) => /data-ready="no"/.test(b.html) && /Not ready yet/.test(b.html) && !b.attrs['aria-disabled'] && !b.attrs.disabled), 'the hint is the one control; the tab is not blocked');
 assert.ok(tabs.filter((b) => ['shop', 'account', 'country', 'print'].indexOf(b.attrs['data-sec']) >= 0).every((b) => !b.attrs['data-cbsh-hint'] && !b.html), 'ready tabs show nothing');
 console.log('links-to-not-ready: ' + found.length + ' static links known · no cover anywhere · Setup tabs hinted: ' + hinted.join(', '));

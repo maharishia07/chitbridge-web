@@ -62,12 +62,12 @@ man.entries.filter((e) => e.state === 'built' && e.route && !/{bridge_id}/.test(
 assert.strictEqual(open.nodes.length, 0, 'nothing was ever appended to a page');
 /* the hint is ONE control, said at the element */
 const hint = Shell.readyHintHTML('network');
-assert(/data-ready="no"/.test(hint) && /Being finished/.test(hint) && /shell-hint-network/.test(hint), 'the one hint: small, "Being finished", on the element');
+assert(/data-ready="no"/.test(hint) && /Not ready yet/.test(hint) && /shell-hint-network/.test(hint), 'the one hint: small, "Not ready yet", on the element');
 assert(!/not ready yet/.test(hint) && !/Back to Home/.test(hint), 'no slogan, no Back to Home');
 /* the shell's source: no code path appends a cover, and a not-ready Home card is a live link with the hint */
 const shellSrc = fs.readFileSync(path.join(root, 'public/app/shell.js'), 'utf8');
 assert(!/appendChild(cover)|cbsh-unready'/.test(shellSrc), 'no page cover is built anywhere');
-assert(shellSrc.indexOf('(e.ready === false ? readyHintHTML(e.id)') >= 0, 'a not-ready Home card carries the hint');
+assert(shellSrc.indexOf('(e.ready === false ? readyHintHTML(e.id, false, e)') >= 0, 'a not-ready Home card carries the hint');
 
 
 /* 4. the shortcut and the facts read skip a not-ready card (no way in by key, no read for a grey tile) */

@@ -225,7 +225,7 @@ var CBUiField = (function () {
   }
   /** the register and page-owned attributes: id, name, testid, class, data-* and the closed attrs list, all as the page wrote them */
   function ownedPairs(options, shape, id) {
-    var own = [['data-cbsid', 'CMP055-' + shape.el], ['data-cbname', 'field'], ['data-cbmount', options.mount], ['data-cbkind', options.kind], ['id', id], ['name', options.name],
+    var own = [['data-cbsid', 'CMP055-' + shape.el], ['data-cbname', 'field'], ['data-cbmount', options.mount], ['data-cbkind', options.kind], [options.kind === 'date' ? 'data-cbdate' : '', options.kind === 'date' ? '1' : null], ['id', id], ['name', options.name],
       ['data-testid', options.testid], ['class', 'cbf-in' + (isCompact(options) ? ' cbf-dn' : '') + (options.cls ? ' ' + options.cls : '')]];
     var data = Object.keys(options.data || {}).map(function (suffix) { return ['data-' + suffix, String(options.data[suffix])]; });
     var extra = Object.keys(options.attrs || {}).map(function (name) { return [name, options.attrs[name]]; });
@@ -244,7 +244,7 @@ var CBUiField = (function () {
   }
   /** required, locked, invalid and described-by: the state of the field */
   function statePairs(options, shape, id, reason) {
-    var hasNote = !!(options.hint || reason || (!isCompact(options) && (shape.decimal || shape.type === 'date')));
+    var hasNote = !!(options.hint || reason || (!isCompact(options) && shape.decimal));
     return [['required', !!options.required], ['readonly', reason !== null], ['aria-invalid', options.error ? 'true' : null],
       ['aria-describedby', describedBy(id, hasNote, !!options.error, options.kind === 'file')]];
   }
@@ -269,7 +269,7 @@ var CBUiField = (function () {
     var shape = KINDS[options.kind], esc = library().escape;
     var hintText = esc(noteText(options, reason));
     if (isCompact(options)) return hintText ? '<span class="cbf-vh" id="' + id + '-h">' + hintText + '</span>' : '';
-    var echoes = shape.decimal || shape.type === 'date';
+    var echoes = shape.decimal; /* a date shows itself in the shop's words (dateFace), so it needs no echo line */
     if (!hintText && !echoes) return '';
     return '<div class="cbf-h" id="' + id + '-h"><span>' + hintText + '</span>' + (echoes ? ' <span id="' + id + '-x" aria-live="polite"></span>' : '') + '</div>';
   }
@@ -366,9 +366,10 @@ var CBUiField = (function () {
     var parsed = KINDS[kind] && KINDS[kind].decimal && have.trim() ? parse(have) : null;
     return parsed && parsed.ok ? String(CBLocale.number(Number(parsed.value), { maximumFractionDigits: 20 })) : '';
   }
-  /** an ISO date as words in the shop's locale, read at noon UTC in UTC so the day never moves */
+  /** an ISO date as words in the shop's locale (the reader's Region, the one setting), read at noon UTC in UTC so the day never moves; the ONE reader is CBShopTime.day */
   function dateWords(iso) {
     var part = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso);
+    if (part && typeof CBShopTime !== 'undefined' && CBShopTime.day) return CBShopTime.day(iso);
     return part ? CBLocale.date(Date.UTC(+part[1], +part[2] - 1, +part[3], 12), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
   }
   /** when the person leaves a number field: read it, say what was understood, or say what to fix; a good number is written back canonical so a page's own .value reader agrees */
@@ -440,6 +441,7 @@ var CBUiField = (function () {
     document.addEventListener('change', onChange);
     document.addEventListener('focusout', onFocusOut);
   }
+  field.dateWords = dateWords; /* the shop's words for an ISO day: the date box (app/ui-date-face.js, loaded after this file) shows it */
   field.read = read;
   field.set = set;
   field.error = showError;

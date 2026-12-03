@@ -128,8 +128,8 @@ function _previewKey() {
     var kept = JSON.parse(localStorage.getItem('cb_preview@' + BRIDGE) || 'null');
     if (kept && kept.t && kept.exp > Date.now()) return kept.t;
     if (kept) localStorage.removeItem('cb_preview@' + BRIDGE);
-  } catch (e) {
-    /* an unreadable key is no key */
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('shop: an unreadable key is no key', failure);
   }
   return null;
 }
@@ -607,8 +607,8 @@ function symOf(code) {
       return x.type === 'currency';
     });
     return (pt && pt.value) || code + ' ';
-  } catch (e) {
-    return code + ' ';
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('shop: an optional step failed, the default applies', failure); return code + ' ';
   }
 }
 function priceUnit() {

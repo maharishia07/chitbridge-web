@@ -187,7 +187,7 @@ function obHeadHtml() {
   return (
     '<div class="ob-head" data-testid="ob-head"><label style="display:flex;gap:6px;align-items:center">' +
     tx('Start date') +
-    '<input class="inp" type="date" data-cbsid="CMP040-I02"' + obMount('CMP040') + ' id="ob_date" data-testid="ob_date" value="' + esc(OPENING.date) + '"' + (fixed ? ' disabled' : '') + ' onchange="obDate(this.value)"></label>' +
+    '<input class="inp" type="date" data-cbdate data-cbsid="CMP040-I02"' + obMount('CMP040') + ' id="ob_date" data-testid="ob_date" value="' + esc(OPENING.date) + '"' + (fixed ? ' disabled' : '') + ' onchange="obDate(this.value)"></label>' +
     '<div class="ob-diff" id="ob_diff" data-testid="ob-diff" role="status" aria-live="polite"></div>' +
     '<span id="ob_balance"></span>' +
     '<button type="button" class="supact-pri" data-cbsid="CMP042-B14"' + obMount('CMP042') + ' id="ob_save" data-testid="ob-save" onclick="obSave()" disabled>' + (fixed ? tx('Save change') : tx('Save')) + '</button>' +
