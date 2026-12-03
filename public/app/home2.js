@@ -15,7 +15,6 @@
   var ROW_SHAPE = { items: '.ix-item', key: 'data-pillar', row: '.ix-row', panel: '.ix-panel' };
   var live = null;
   var pending = null;
-
   /** a label through the page's string layer (English until a pack lands) */
   function sayText(label) {
     return typeof root.tx === 'function' ? root.tx(label) : label;
@@ -88,7 +87,6 @@
     var parts = /^(\S+\s*\S*%)\s+(.+)$/.exec(words);
     return parts ? { short: parts[1], full: words } : null;
   }
-
   /** the manifest's pillars and foundation as groups, and which group owns each card id */
   function groupIndex(cfg) {
     var groups = cfg.pillars.concat(cfg.foundation), owner = {}, byId = {};
@@ -180,7 +178,6 @@
     var tools = (home.shell.el || doc).querySelector('.cbsh-tools');
     if (tools) home.host.querySelector('.ix-fs').appendChild(tools);
   }
-
   function lead(card) { return root.CBEdition && root.CBEdition.isLead(idOf(card)) ? 1 : 0; } /* UX-221: 1 when this card is the entry the seat works from first (the Till for Counter staff) */
   /** the id of a card node */
   function idOf(node) {
@@ -273,7 +270,6 @@
       heading.setAttribute('data-say', PLAIN_WORDS[id]);
     }
   }
-
   /** every card of the pillar rows (the foot's foundation panels are not counted) */
   function pillarCards(home) {
     var all = [];
@@ -298,11 +294,18 @@
   function doorLinkHTML(door) {
     return '<a href="' + esc(door.h || '#') + '">' + esc(door.t) + ' ›</a>';
   }
+  /* AW-06 (walk 3 Dec): a new shop was told "Add what you sell · Not ready yet". The first steps are the first three READY ones (the shell's readyAt over manifest `ready`) */
+  var FIRST_STEPS = [['shop', 'Add your business'], ['catalogue', 'Add what you sell'], ['till', 'Make the first bill'], ['accounts', 'Switch on your books'], ['bank', 'Add a bank statement']];
+  /** the first three steps a new shop can take today: [{ id, words, entry }] (an entry missing, with no route or not ready is skipped) */
+  function firstSteps(home) {
+    var ready = home.shell.readyAt || function (entry) { return entry.ready !== false; }, entries = home.manifest.entries || [];
+    return FIRST_STEPS.map(function (step) { return { id: step[0], words: step[1], entry: entries.filter(function (candidate) { return candidate.id === step[0]; })[0] }; })
+      .filter(function (step) { return step.entry && step.entry.route && ready(step.entry, { search: '' }); }).slice(0, 3);
+  }
   /** the first steps of a shop with nothing started */
   function firstRunHTML(home) {
-    var steps = [['shop', 'Add your business'], ['catalogue', 'Add what you sell'], ['till', 'Make the first bill']].map(function (step, index) {
-      var entry = (home.manifest.entries || []).filter(function (candidate) { return candidate.id === step[0]; })[0];
-      return entry && entry.route ? '<a href="' + esc(home.shell.route ? home.shell.route(entry) : entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + step[0] + '"><i>' + (index + 1) + '</i>' + esc(sayText(step[1])) + '</a>' : '';
+    var steps = firstSteps(home).map(function (step, index) {
+      return '<a href="' + esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + step.id + '"><i>' + (index + 1) + '</i>' + esc(sayText(step.words)) + '</a>';
     });
     return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>';
   }
@@ -361,7 +364,6 @@
     home.queued = true;
     (root.requestAnimationFrame || root.setTimeout)(function () { home.queued = false; adopt(home); });
   }
-
   function open(home, id, keep) {
     root.CBShell.openRow(home.list, id, true, ROW_SHAPE); /* the shell's one way to open a row (shell.js openRow) */
     home.host.classList.toggle('has-open', !!id);
@@ -494,6 +496,5 @@
     if (live && live.setWork) live.setWork(figures);
     else pending = figures;
   }
-
-  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline };
+  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: firstSteps };
 })(window);
