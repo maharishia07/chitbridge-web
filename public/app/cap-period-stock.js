@@ -12,9 +12,9 @@
    POST /closing-stock { date, value_minor, nrv_minor?, method: 'manual', client_ref } — only the DIFFERENCE from the books posts (the engine reads `book`).
    The last counts are the stock ledger's own lines (GET /ledger/stock): date · entry · what it changed · stock after. */
 async function peStockView(body) {
-  const own = peOwner();
+  const ownerSeat = peOwner();
   body.innerHTML =
-    (own
+    (ownerSeat
       ? '<div class="pe-card" data-testid="ps-form"><div class="pe-form">' +
         peField('ps_date', 'Month end', peInput('ps_date', peMonthEnd(1), '', 'date')) +
         peField('ps_val', 'Stock on hand, at cost', peAmt('ps_val')) +
@@ -176,9 +176,9 @@ function peMethodChoiceHtml(asset) {
           '</span><span class="mono">' + esc(CBLocale.money(Number(option.amount), bkCur())) + '</span></div>'
       )
       .join('');
-  const why = asset.compare.recommended ? '<div class="pe-note" data-testid="pdp-recommended-why">' + esc(tx(asset.compare.recommended_reason || 'larger deduction this year')) + '</div>' : '';
+  const reasonLine = asset.compare.recommended ? '<div class="pe-note" data-testid="pdp-recommended-why">' + esc(tx(asset.compare.recommended_reason || 'larger deduction this year')) + '</div>' : '';
   return (
-    '<div class="pe-card" data-testid="pdp-choice-' + esc(id) + '"><div class="pe-sub">' + esc(asset.name) + '</div><div class="pe-rows">' + rows + '</div>' + why +
+    '<div class="pe-card" data-testid="pdp-choice-' + esc(id) + '"><div class="pe-sub">' + esc(asset.name) + '</div><div class="pe-rows">' + rows + '</div>' + reasonLine +
     '<div class="pe-form">' + peField('pdm_' + id, 'Method for this asset', peSel('pdm_' + id, [['', tx('Choose…')]].concat(options.map((option) => [option.method, peMethodWord(option.method)])), '')) + '</div>' +
     '<div class="supacts">' + peBtn('pdp-use-' + id, 'Use this method', "peMethodSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/method') + '</div></div>'
   );

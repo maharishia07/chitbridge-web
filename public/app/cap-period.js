@@ -92,15 +92,15 @@ function peWhy(e, fallback) {
 function peBad(id, e, fallback) {
   const el = peEl(id);
   if (!el) return;
-  const w = typeof e === 'string' ? { text: e, calm: false, fix: null } : peWhy(e, fallback);
+  const words = typeof e === 'string' ? { text: e, calm: false, fix: null } : peWhy(e, fallback);
   el.innerHTML =
     '<div class="pe-' +
-    (w.calm ? 'calm' : 'bad') +
+    (words.calm ? 'calm' : 'bad') +
     '" data-testid="pe-refused" role="alert"><span>' +
-    (w.calm ? '⏳ ' : '⚠ ') +
-    esc(w.text) +
+    (words.calm ? '⏳ ' : '⚠ ') +
+    esc(words.text) +
     '</span>' +
-    (w.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + w.fix.tab + '\')">' + esc(w.fix.label) + '</button>' : '') +
+    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + words.fix.tab + '\')">' + esc(words.fix.label) + '</button>' : '') +
     '</div>';
 }
 function peOk(id, html) {
