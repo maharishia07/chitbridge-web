@@ -99,7 +99,7 @@
 
   /* ── the line that says what happened, with Undo ──────────────────────────────────────────── */
   function resultStyle(tone) {
-    return 'margin:6px 0;padding:8px 12px;border:1px solid ' + (tone === 'bad' ? 'var(--bad,#B42318)' : 'var(--line,#DDD6C6)') + ';border-radius:10px;background:var(--card,#fff);color:var(--ink,#1B1B1B);font-size:14px';
+    return 'margin:6px 0;padding:8px 12px;border:1px solid ' + (tone === 'bad' ? 'var(--bad,#B42318)' : tone === 'warn' ? 'var(--warn,#B54708)' : 'var(--line,#DDD6C6)') + ';border-radius:10px;background:var(--card,#fff);color:var(--ink,#1B1B1B);font-size:14px';
   }
   function slotInner() {
     if (!last) return '';
@@ -242,7 +242,7 @@
   function sayRunOutcome(sum, opts, rows, wordsFor) { /* the one outcome line of a run: some done and one refused · refused · or all done with the skipped named */
     if (sum.refused && sum.done) showOutcome('bad', sayText('{n} {noun} assigned, {m} refused.', { n: sum.done, noun: nounOf(opts, sum.done), m: Math.max(rows.length - sum.done - sum.skipped.length, 0) }), [sum.refused].concat(skipLines(sum.skipped)), sum.undo); /* the part that went through keeps its Undo and its count; the refusal is the reason */
     else if (sum.refused) showOutcome('bad', sum.refused, []);
-    else showOutcome(sum.skipped.length && !sum.done ? 'bad' : 'good', wordsFor(sum.done), skipLines(sum.skipped).concat(replacedLine(sum.before)), sum.undo);
+    else showOutcome(sum.skipped.length && !sum.done ? 'bad' : sum.notes.length ? 'warn' : 'good', wordsFor(sum.done), skipLines(sum.skipped).concat(replacedLine(sum.before), sum.notes), sum.undo); /* the server's own notes of the move (an overload warning: Athi 3 Dec) are shown as a WARNING line, never as an error */
   }
   function finishRun(sum, opts, rows, wordsFor) { /* after the calls: say the outcome (good · bad), clear the ticks, keep the last run's reload, then reload the list */
     sayRunOutcome(sum, opts, rows, wordsFor);
@@ -251,7 +251,7 @@
   }
   /** one call per role (the api takes one role per call); counts, skip sentences and previous holders are added; the first refusal stops the run and its sentence is shown */
   function runCalls(opts, rows, target, note, wordsFor) {
-    var sum = { done: 0, skipped: [], refused: null, undo: [], before: [] };
+    var sum = { done: 0, skipped: [], refused: null, undo: [], before: [], notes: [] };
     return byRole(rows, opts.roleOf).reduce(function (chain, group) {
       return chain.then(function () {
         if (sum.refused) return null;
@@ -260,7 +260,7 @@
         return (opts.write ? opts.write(body.subject_ids, target, note) : call('POST', ASSIGN_PATH, body)).then(function (r) {
           if (opts.write) r = { ok: r.ok !== false, body: { assigned: r.assigned, skipped: r.skipped, previous: r.previous, detail: r.sentence } };
           if (!r.ok) { sum.refused = refusalOf(r); return null; }
-          sum.done += Number(r.body.assigned) || 0; sum.skipped = sum.skipped.concat(r.body.skipped || []);
+          sum.done += Number(r.body.assigned) || 0; sum.skipped = sum.skipped.concat(r.body.skipped || []); if (r.body.access_note) sum.notes.push(String(r.body.access_note));
           sum.undo = sum.undo.concat(undoOf(opts.plug, group.role, r.body.previous, opts.write)); (r.body.previous || []).forEach(function (p) { if (p.actor_id && p.actor_id !== target) sum.before.push(nameById[p.actor_id] || ''); });
         });
       });

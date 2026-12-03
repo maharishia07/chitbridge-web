@@ -121,6 +121,13 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   poolOf(opts, partial).run([heldRow]);
   await settle();
   check(partial.slot.innerHTML.includes('2 · ' + skipSentence) && partial.slot.innerHTML.includes('T(1 T(client) back in the pool.)'), 'skips are grouped by the server sentence with a count, and the done count goes through tx');
+  /* Athi 3 Dec: over the cap a hand-assign goes through and the server's own sentence is shown as a WARNING, never as an error */
+  const overloadSentence = 'Priya already has 12 of a maximum 12 tasks. This makes 13: you are overloading them.';
+  const overloaded = ownerWindow([reply(true, { assigned: 1, skipped: [], access_note: overloadSentence })]);
+  poolOf(opts, overloaded).run([heldRow]);
+  await settle();
+  check(overloaded.slot.innerHTML.includes(overloadSentence) && overloaded.slot.style.includes('--warn') && !overloaded.slot.style.includes('--bad'), "the server's overload sentence is shown in the warning tone, not the bad one: " + overloaded.slot.style.slice(0, 120));
+  check(!partial.slot.style.includes('--warn') && !/overloading/.test(partial.slot.innerHTML), 'a run with no note keeps its tone and says nothing about overloading');
   check(partial.calls[0].body.target_actor_id === null && partial.calls[0].body.subject_ids[0] === 'a', 'back to pool sends target null and the row subject ids');
 
   const noHolder = ownerWindow();
