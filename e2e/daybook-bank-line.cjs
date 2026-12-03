@@ -11,7 +11,7 @@ assert.ok(cut, 'bkBankLineHTML exists in cap-books.js');
 const ctx = {
   esc: (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
   txf: (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => o[k]),
-  bkTime: () => '12:30 pm', bkQuiet: () => '', CBLocale: { date: () => '29 Nov' }, tx: (t) => t, bkDate: (d) => ({ '2026-10-30': '30 Oct' }[d] || d), BKB_HOW: { 'amount+date': 'the same amount and date' }
+  bkTime: () => '12:30 pm', bkRecordedHTML: () => '', bkQuiet: () => '', CBLocale: { date: () => '29 Nov' }, tx: (t) => t, bkDate: (d) => ({ '2026-10-30': '30 Oct' }[d] || d), BKB_HOW: { 'amount+date': 'the same amount and date' }
 };
 vm.createContext(ctx);
 /* the ONE wording lives in books-acting.js (CBBooksActing.bankLineWords), shared with the practice door's entry panel: run the real file */
@@ -23,11 +23,11 @@ vm.runInContext(cut[0], ctx);
 const fn = ctx.bkBankLineHTML;
 let pass = 0; const ok = (n, f) => { f(); pass++; console.log('  ok   ' + n); };
 ok('an entry from a bank line names its line, links to its account month, and says when it was recorded', () => {
-  const html = fn({ entry_no: 'MJ/2026-27/000006', posting_date: '2026-10-21', recorded_at: '2026-11-29T02:30:00Z', bank_line: { via: 'posted', file_name: null, line_no: 6, date: null, how: null, account_code: '1100' } });
+  const html = fn({ entry_no: 'MJ/2026-27/000006', posting_date: '2026-10-21', recorded_at: '2026-11-29T02:30:00Z', bank_line: { via: 'posted', file_name: null, place: 6, date: null, how: null, account_code: '1100' } });
   assert.ok(/From bank line 6/.test(html) && /href="#bank\/1100\/2026-10"/.test(html) && /recorded 29 Nov, 12:30 pm/.test(html), html);
 });
 ok('with no account code the line is words only, never a broken link', () => {
-  const html = fn({ entry_no: 'X', posting_date: '2026-10-21', bank_line: { via: 'posted', file_name: null, line_no: 3, date: null, how: null, account_code: null } });
+  const html = fn({ entry_no: 'X', posting_date: '2026-10-21', bank_line: { via: 'posted', file_name: null, place: 3, date: null, how: null, account_code: null } });
   assert.ok(/From bank line 3/.test(html) && !/<a /.test(html), html);
 });
 ok('R8-04: an entry accepted against a statement line names the file, the line, how it was matched and its date, and opens that month', () => {

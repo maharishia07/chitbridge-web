@@ -408,7 +408,8 @@
    * the same amount and date · 30 Oct" (accepted against it). Nothing is invented for a part the api left null. ONE wording for the shop's Day book and the practice door's entry panel (dayWords = the screen's own date words).
    */
   function bankLineWords(line, dayWords) {
-    var lineNo = line.place != null ? line.place : line.line_no; /* develop's place (the line's position on the statement) wins over line_no, as bkBankLineHTML read it */
+    /* W-57: a POSTED link's line_no is the entry's place among identical lines (the ref's -n), not its row on the statement: two different lines both read "line 1". It is said only when the api sends the statement row as `place`; an accepted link's line_no is the real row (:L<n>). */
+    var lineNo = line.place != null ? line.place : line.via === 'accepted' ? line.line_no : null;
     if (line.via !== 'accepted') return lineNo != null ? fill('From bank line {n}', { n: lineNo }) : words('From a bank line');
     var head = line.file_name ? fill('On bank statement {file}', { file: line.file_name }) : words('On a bank statement'),
       parts = [head + (lineNo != null ? fill(', line {n}', { n: lineNo }) : '')],

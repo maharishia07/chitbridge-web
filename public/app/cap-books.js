@@ -2214,7 +2214,7 @@ function bkBankLineHTML(e) {
   var month = String(bankLine.date || e.posting_date || e.date || '').slice(0, 7); /* the line's own month when the api read its date */
   var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
   var when = '';
-  if (e.recorded_at) {
+  if (e.recorded_at && !bkRecordedHTML(e, 'db-bank-line')) { /* W-57: the Bill cell already printed "recorded <date>" (a late entry): said once */
     try {
       when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
     } catch (failure) {
