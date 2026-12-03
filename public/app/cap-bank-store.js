@@ -220,6 +220,7 @@ function bankStoreSignOff(btn) {
   if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
   if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
+  if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
   const body = bankStoreBody();
   return CBAction.run(btn, () => api('booksBankStatements', { body }), {
     key: 'bank-signoff:' + bankStoreState.view.acct,

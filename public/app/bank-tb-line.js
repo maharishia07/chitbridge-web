@@ -38,11 +38,11 @@
    */
   function exclusionWords(line, translate, fill) {
     var open = line.open_lines, parts = [];
-    if (open > 0) parts.push(fill('{n} statement lines were still open', { n: open }));
+    if (open > 0) parts.push(fill('{n} lines still open', { n: open }));
     else if (open == null && line.evidence_words) parts.push(translate('lines still open were not counted'));
     if (line.evidence_words && /last day of the statement was not recorded/.test(line.evidence_words)) parts.push(translate('the last day of the statement was not recorded'));
     if (!parts.length) return '';
-    return (open > 0 ? translate('signed off with exclusions') : translate('signed off; what was left out was not recorded')) + ' · ' + parts.join(' · ') + ' · ' + translate('the amount left out was not recorded'); /* critic: "with exclusions" only when the count is KNOWN above 0; an unrecorded fact is not a proven exclusion */
+    return (open > 0 ? translate('signed off with exclusions') : translate('signed off, what was left out is not known')) + ' · ' + parts.join(' · ') + ' · ' + translate('amount left out not recorded'); /* critic: "with exclusions" only when the count is KNOWN above 0; an unrecorded fact is not a proven exclusion */
   }
   /** what a signed account says after its sign-off day: the difference it was signed with, or the books figure when apart, or that nothing is unexplained */
   function restWords(line, options, currency) {
