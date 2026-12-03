@@ -43,12 +43,25 @@ async function bankOpeningRecordGo() {
     BKB.openingRef = null;
     BKB.openingOk = true;
     BKB.openingSavedKey = null;
+    if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* the Add sheet reads the statement again, now without the lines the opening holds */
     toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
     if (typeof bankRun === 'function') await bankRun();
   } catch (failure) {
     toast(tx('Could not record the opening balance: ') + ((failure && failure.message) || ''));
     bkQuiet('bank-opening-record', failure);
   }
+}
+/**
+ * W-53: lines dated BEFORE the day the shop's opening balance stands on are already in that opening (its figure is the statement's running balance at that day): they are left off the Add list and the statement's opening becomes that running balance,
+ * so "opening + lines = closing" still adds up and no line is posted twice. The day is the saved opening of THIS bank ledger (bankOpeningSaved); no saved opening, or none dated after a line, changes nothing.
+ */
+function bankOpeningAfterParse(parsed) {
+  const saved = bankOpeningSaved(), day = saved && saved.day;
+  if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
+  const early = parsed.lines.filter((item) => String(item.date).slice(0, 10) < day);
+  if (!early.length) return parsed;
+  const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
+  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
 }
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
@@ -63,7 +76,7 @@ function bankOpeningSaved() {
     api('booksOpeningSaved', { fresh: true }).then(function (reply) {
       const own = ((reply && reply.lines) || []).filter((line) => String(line.code) === String(BKB.acct) && !line.party_id),
         net = own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
-      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined, true), date: bkDate(reply.date) } : null;
+      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined, true), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       bankPaint();
     }).catch(function (failure) { BKB.openingSaved = null; bkQuiet('bank-opening-saved', failure); });
   }
