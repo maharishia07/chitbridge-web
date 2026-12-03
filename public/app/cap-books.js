@@ -975,8 +975,6 @@ function statementHTML(r, partyId) {
     '</b></td></tr></tbody></table>'
   );
 }
-
-
 /* ══ 2 · RECEIVE / PAY — ONE unit (M27, SPEC-payments §1.1 · §5): the amount, how, the bills table, the band, Record, the outcome ══
    One call (booksPayRecord, M26) posts the payment and settles the bills together; /payments/preview paints the bills table and the
    duplicate band. There is no "Later": "Keep it as an advance" is a switch that says what it does. The words of every warning and of
@@ -1697,7 +1695,6 @@ function booksAfterPay(r) {
     }
   });
 }
-
 /* ══ 3 · THE LEDGER SCREEN — the house layout: a list of views on the left, the view on the right ═════════════ */
 var BK_TABS = [
   ['daybook', '📖', 'Day book'],
@@ -4383,19 +4380,22 @@ function bkTbBankOptions(reply, asOf) {
   };
 }
 /** one trial-balance row: code · ledger (a link that opens its lines) · Dr · Cr, and with a comparison last year · change · % (a row over the rule is marked) */
-function bkTbRowHTML(x, reply, compare, currency, asOf) {
-  var changed = compare && window.CBTbChange ? window.CBTbChange.read(x) : x; /* F3: Change and % on the account's own side, the one helper the auditor's books view uses (tb-change.js) */
+/** W-22: the one currency line over a statement ("All amounts in Australian dollars (AUD)"), the Bank band's own words (bank-band.js currencyLine) */
+function bkAmountsIn(code) { return code ? '<div class="pe-note" data-testid="amounts-in">' + esc(window.CBBankBand ? CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) + '</div>' : ''; }
+function bkTbRowHTML(row, reply, compare, currency, asOf) {
+  var changed = compare && window.CBTbChange ? window.CBTbChange.read(row) : row; /* F3: Change and % on the account's own side, the one helper the auditor's books view uses (tb-change.js) */
   return (
-    '<tr' + (compare && x.change_over ? ' class="bk-over"' : '') + '><td class="mono">' +
-    esc(x.code) +
+    '<tr' + (compare && row.change_over ? ' class="bk-over"' : '') + '><td class="mono">' +
+    esc(row.code) +
     '</td><td>' +
-    bkDrillLink(x.code, x.name, 'tb', reply.fy_from || bkFyFrom(), asOf, 'tb', tx('Trial balance'), null, true /* W-24: the TB has its own Code column — the name does not repeat it */) +
+    bkDrillLink(row.code, row.name, 'tb', reply.fy_from || bkFyFrom(), asOf, 'tb', tx('Trial balance'), null, true /* W-24: the TB has its own Code column — the name does not repeat it */) +
+    (row.clearing_unmatched ? ' <span class="optchip" data-testid="tb-unmatched-' + esc(row.code) + '">' + esc(tx('not yet matched to sales')) + '</span>' : '') + /* W-23: the api's flag on a clearing ledger in credit, in the engine's words */
     '</td><td class="num" data-l="' + esc(tx('Dr')) + '">' +
-    (x.dr_minor ? esc(bkMoney(x.dr_minor, currency)) : '') +
+    (row.dr_minor ? esc(bkMoney(row.dr_minor, currency)) : '') +
     '</td><td class="num" data-l="' + esc(tx('Cr')) + '">' +
-    (x.cr_minor ? esc(bkMoney(x.cr_minor, currency)) : '') +
+    (row.cr_minor ? esc(bkMoney(row.cr_minor, currency)) : '') +
     '</td>' +
-    (compare ? '<td class="num" data-testid="tb-prior">' + (x.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(x.prior_net_minor, currency))) + '</td><td class="num">' + bkChange(changed.change_minor, x.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num">' + bkPct(changed.change_bp, true) + '</td>' : '') +
+    (compare ? '<td class="num" data-testid="tb-prior">' + (row.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(row.prior_net_minor, currency))) + '</td><td class="num">' + bkChange(changed.change_minor, row.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num">' + bkPct(changed.change_bp, true) + '</td>' : '') +
     '</tr>'
   );
 }
@@ -4477,7 +4477,7 @@ async function bkTB(body) {
     var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
-      bkTbBarHTML(asOf, ok, bkShownAsAt(reply)) +
+      bkTbBarHTML(asOf, ok, bkShownAsAt(reply)) + bkAmountsIn(currency) +
       (window.CBBankTbLine && reply.bank ? CBBankTbLine.html(reply.bank, bkTbBankOptions(reply, asOf)) : '') +
       bkTable(
         [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(comparison ? [{ t: tx('Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }] : []),
@@ -4834,7 +4834,7 @@ async function bkPL(body) {
       bkStmtCss() +
       bkPeriodBar({ tid: 'pl', aria: 'Period', opts: opts, cur: BK_PL.preset, pick: 'bkPlPick', step: 'bkPlStep', custom: custom, canNext: period.can_next, dates: dates, extra: cmpSel, range: range }) +
       lead +
-      '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
+      bkAmountsIn(currency) + '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
       bkStRow('bk-sec', esc(tx('Income')), []).replace('</tr>', '<td colspan="' + (comparison ? 5 : 2) + '"></td></tr>') +
       bkPlGroups(by.income, currency, comparison, reply.from, reply.to) +
       bkPlSectionTotal(reply, comparison, currency, 'income', tx('Total income')) +
@@ -6175,11 +6175,11 @@ function bkPackPick() {
 async function bkPackBuild() {
   var out = document.getElementById('pk_out');
   var node = (document.getElementById('pk_fy') || {}).value,
-    v = (document.getElementById('pk_p') || {}).value,
-    p = parseInt(v, 10);
-  if (!p && v !== 'year') return; /* the button is off until a month or the whole year is chosen; this is the same fence for a key press */
+    picked = (document.getElementById('pk_p') || {}).value,
+    month = parseInt(picked, 10);
+  if (!month && picked !== 'year') return; /* the button is off until a month or the whole year is chosen; this is the same fence for a key press */
   try {
-    await api('booksPackBuild', { body: p ? { kind: 'month', fiscal_year: node, period: p } : { kind: 'year', fiscal_year: node, period: null } });
+    await api('booksPackBuild', { body: month ? { kind: 'month', fiscal_year: node, period: month } : { kind: 'year', fiscal_year: node, period: null } });
     bkTab('packs');
   } catch (e) {
     if (out) out.textContent = bkWhy(e, tx('Could not make it'));
