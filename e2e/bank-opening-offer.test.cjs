@@ -56,7 +56,7 @@ const bank = fs.readFileSync(pub('app/cap-bank.js'), 'utf8'),
   words = fs.readFileSync(pub('app/cap-bank-opening.js'), 'utf8'),
   opening = fs.readFileSync(pub('app/cap-opening.js'), 'utf8'),
   html = fs.readFileSync(pub('accounts.html'), 'utf8');
-assert.ok(/bankOpeningOffer\(stated, books\)/.test(bank) && /data-testid="bank-opening-use"/.test(bank) && /Use \{figure\} as your opening bank balance \(books start \{start\}\)/.test(bank) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
+assert.ok(/bankOpeningOffer\(stated, books\)/.test(bank) && /data-testid="bank-opening-use"/.test(bank + words) && /Record \{figure\} as the opening balance on \{start\} \(books start\)/.test(bank + words) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
 assert.ok(/function bankOpeningUse\(\)[\s\S]*?OPENING\.seed = [\s\S]*?bkTab\('opening'\)/.test(words), 'the press opens the existing opening page with a seed');
 assert.ok(!/api\('booksOpening/.test(bank + words), 'cap-bank.js never posts the opening itself: the owner saves on the opening page');
 assert.ok(/bankLaterNote\(parsed\)/.test(bank) && /CBBankOpening\.afterToday\(/.test(words) && /dated after today/.test(words), 'cap-bank.js says a line dated after today');
