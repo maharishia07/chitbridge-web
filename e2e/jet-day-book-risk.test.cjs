@@ -32,16 +32,18 @@ box.window = box; box.globalThis = box; box.CB_SHOP_TZ = 'Australia/Sydney';
 vm.createContext(box);
 vm.runInContext(pub('engine', 'money.js'), box);
 loadShopTime(box); /* the one formatter: the shop's zone for the recorded day */
+box.document = { getElementById() { return null; } }; box.sessionStorage = { setItem() {} };
+vm.runInContext(pub('app', 'books-acting.js'), box); /* V2-03: the Made by filter reads the one formatter (CBBooksActing.madeByWho, from posted_by) */
 vm.runInContext(pub('app', 'books-grant-filters.js'), box);
 const F = box.CBBooksGrantFilters;
 const rows = [
-  { id: 'E1', posting_date: '2026-06-30', recorded_at: '2026-07-14T02:00:00.000Z', amount_minor: 150000, made_by: 'Ann', no_narration: false },
-  { id: 'E2', posting_date: '2026-06-15', recorded_at: '2026-06-15T22:30:00.000Z', amount_minor: 12345, made_by: 'Bob', no_narration: true },
-  { id: 'E3', posting_date: '2026-06-20', recorded_at: '2026-06-20T13:00:00.000Z', amount_minor: 1000000, made_by: 'Ann', no_narration: false },
-  { id: 'E4', posting_date: '2026-06-10', recorded_at: '2026-06-10T19:30:00.000Z', amount_minor: 100, made_by: 'Bob', no_narration: true },
-  { id: 'E5', posting_date: '2026-05-01', recorded_at: '2026-07-20T00:00:00.000Z', amount_minor: 5000000, made_by: 'Cara', no_narration: false },
-  { id: 'E6', posting_date: '2026-06-30', recorded_at: '2026-06-30T13:30:00.000Z', amount_minor: 777700, made_by: 'Cara', no_narration: false },
-  { id: 'E7', posting_date: '2026-07-05', recorded_at: '2026-07-05T01:00:00.000Z', amount_minor: 20000, made_by: 'Ann', no_narration: false },
+  { id: 'E1', posting_date: '2026-06-30', recorded_at: '2026-07-14T02:00:00.000Z', amount_minor: 150000, made_by: 'Ann', posted_by: { name: 'Ann', role: 'staff', firm: null }, no_narration: false },
+  { id: 'E2', posting_date: '2026-06-15', recorded_at: '2026-06-15T22:30:00.000Z', amount_minor: 12345, made_by: 'Bob', posted_by: { name: 'Bob', role: 'staff', firm: null }, no_narration: true },
+  { id: 'E3', posting_date: '2026-06-20', recorded_at: '2026-06-20T13:00:00.000Z', amount_minor: 1000000, made_by: 'Ann', posted_by: { name: 'Ann', role: 'staff', firm: null }, no_narration: false },
+  { id: 'E4', posting_date: '2026-06-10', recorded_at: '2026-06-10T19:30:00.000Z', amount_minor: 100, made_by: 'Bob', posted_by: { name: 'Bob', role: 'staff', firm: null }, no_narration: true },
+  { id: 'E5', posting_date: '2026-05-01', recorded_at: '2026-07-20T00:00:00.000Z', amount_minor: 5000000, made_by: 'Cara', posted_by: { name: 'Cara', role: 'staff', firm: null }, no_narration: false },
+  { id: 'E6', posting_date: '2026-06-30', recorded_at: '2026-06-30T13:30:00.000Z', amount_minor: 777700, made_by: 'Cara', posted_by: { name: 'Cara', role: 'staff', firm: null }, no_narration: false },
+  { id: 'E7', posting_date: '2026-07-05', recorded_at: '2026-07-05T01:00:00.000Z', amount_minor: 20000, made_by: 'Ann', posted_by: { name: 'Ann', role: 'staff', firm: null }, no_narration: false },
   { id: 'E8', posting_date: '2026-06-17', recorded_at: '2026-06-17T00:00:00.000Z', amount_minor: 550, made_by: '', no_narration: false }
 ];
 const period = { from: '2025-07-01', to: '2026-06-30' };
@@ -61,8 +63,8 @@ check(ids('time', 'weekend') === 'E3 E7', 'Weekend (shop time): E3 (Sat 23:00) a
 check(ids('time', 'night') === 'E3 E4 E6', 'After hours: E3 23:00 · E4 05:30 · E6 23:30');
 check(ids('round', '100') === 'E1 E3 E5 E7' && ids('round', '1000') === 'E3 E5', 'Round sum, A$: multiple of 100 = E1 E3 E5 E7 · of 1,000 = E3 E5');
 check(F.round(rows[0], 1000, 'JPY') === true && F.round(rows[0], 1000, 'AUD') === false, 'the currency decides what a minor unit is: 150000 is Y150,000 (round to 1,000) but A$1,500.00 (not)');
-check(ids('by', 'Ann') === 'E1 E3 E7' && ids('by', 'Bob') === 'E2 E4' && ids('by', 'Cara') === 'E5 E6', 'Made by: Ann 3 · Bob 2 · Cara 2');
-check(JSON.stringify(by('by').options().map((o) => o.v)) === '["Ann","Bob","Cara"]', 'the Made by choices are the people on the page, sorted');
+check(ids('by', 'Ann (staff)') === 'E1 E3 E7' && ids('by', 'Bob (staff)') === 'E2 E4' && ids('by', 'Cara (staff)') === 'E5 E6', 'Made by: Ann 3 · Bob 2 · Cara 2 (the person and the role, V2-03)');
+check(JSON.stringify(by('by').options().map((o) => o.v)) === '["Ann (staff)","Bob (staff)","Cara (staff)"]', 'the Made by choices are the people on the page, sorted');
 check(ids('narr', 'none') === 'E2 E4', 'Narration none written: E2 E4');
 check(ids('ye', 'recorded') === 'E1 E5' && ids('ye', 'dated') === 'E7', 'Year end: recorded after it, dated inside = E1 E5 · dated after it = E7');
 check(ids('ye', 'recorded').split(' ').every((x) => ids('rec', 'afterend').split(' ').indexOf(x) >= 0), 'one definition: Year end "recorded after" is a subset of Recorded "after period end" (same afterEnd)');

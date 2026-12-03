@@ -717,12 +717,12 @@ function bkHowPart(text, tid, cur) {
     );
   return '';
 }
-/* ⭐ the person who rang it up is NOT the party (2026-10-02: a 1300 row read as if the shop owed itself) — "rung by", and last */
-function bkRungPart(s) {
-  return s && s.by ? esc(tx('rung by')) + ' ' + esc(s.by) + (bkIsShopName(s.by) ? ' ' + esc(tx('(owner)')) : '') : '';
+/* ⭐ the person who rang it up is NOT the party (2026-10-02: a 1300 row read as if the shop owed itself) — "rung by", and last. V2-03: an entry carrying the api's posted_by says who made it through the ONE formatter (CBBooksActing.madeByWords), never the till's source.by (a sign-in handle); only a reader with no stamp yet (ledger, statement line) keeps the till's person */
+function bkRungPart(source, entry) {
+  return source && source.by && !(typeof CBBooksActing !== 'undefined' && CBBooksActing.madeByWho(entry)) ? esc(tx('rung by')) + ' ' + esc(source.by) + (bkIsShopName(source.by) ? ' ' + esc(tx('(owner)')) : '') : '';
 }
 /* the words that say where an entry came from: the kind word once, then its number and who made it */
-function bkSourceParts(s, tid, cur, lead) {
+function bkSourceParts(s, tid, cur, lead, entry) {
   if (!s) return [];
   var out = [];
   /* ⭐ the kind word ONCE (2026-10-03: "Expense · Expense C2/…"): when the entry's own word already says it, only the number follows */
@@ -738,7 +738,7 @@ function bkSourceParts(s, tid, cur, lead) {
   var how = bkHowPart(s, tid, cur);
   if (how) out.push(how);
   if (s.counter) out.push(esc(counterWord(s.counter)));
-  var rung = bkRungPart(s);
+  var rung = bkRungPart(s, entry);
   if (rung) out.push(rung);
   return out;
 }
@@ -751,7 +751,7 @@ function bkEntryHead(e, tid, cur, party) {
       : s && s.kind === 'receipt'
         ? esc(tx('Received'))
         : esc((e && (e.narration || e.what || e.event_type)) || '');
-  return [head].concat(party ? [esc(party)] : [], bkSourceParts(s, tid, cur, head)).join(' · ') + bkRecordedHTML(e, tid);
+  return [head].concat(party ? [esc(party)] : [], bkSourceParts(s, tid, cur, head, e)).join(' · ') + bkRecordedHTML(e, tid);
 }
 /** the bill's own time of day, in the shop's zone (CBLocale.time) — "beside the bill number" */
 function bkTime(ts) {
@@ -761,14 +761,14 @@ function bkTime(ts) {
     return bkQuiet('time', failure, '');
   }
 }
-/** the small line under a Day book entry: an adviser's "Posted by Pat Lee, Bayside Bookkeeping" (the api's posted_by), else the shop's own person who made it "Made by Ravi" (the api's made_by, the entry's created_by named; a bill the counter rang already says who rang it) */
+/** the small line under a Day book entry: who made it, from the api's posted_by stamp (V2-03): "Made by Ravi (staff)", "Made by the owner (name not recorded)", "Made automatically", "Maker not recorded" */
 function bkPostedByHTML(e) {
   var words = bkPostedByText(e);
   return words ? '<div class="sub" data-testid="db-posted-by">' + esc(words) + '</div>' : '';
 }
-/** P-H: the words of who made an entry, for every row that carries the api's made_by (Day book, statement line, ledger line); '' says nothing. ONE writer of the sentence: the shared CBBooksActing.madeByWords (R8-06), shared with the practice door */
+/** P-H / V2-03: the words of who made an entry, for every row that carries the api's posted_by (Day book; a ledger or statement line whose reader sends none says nothing); ONE writer of the sentence: the shared CBBooksActing.madeByWords, shared with the practice door */
 function bkPostedByText(e) {
-  return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : '';
+  return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e) : '';
 }
 /** a day as the shop's locale writes it; the plain ISO day when the locale cannot */
 function bkLocaleDay(value, options) {
@@ -2046,11 +2046,11 @@ var BK_DV_DIMS = [
   ['counter', 'Counter'],
   ['by', 'Person']
 ];
-function bkDvVals(e, dim) {
-  var s = (e && e.source) || {};
-  if (dim === 'kind') return [dayBookKind(e)];
-  if (dim === 'how') return bkDvTenders(e);
-  return s[dim] ? [s[dim]] : [];
+function bkDvVals(entry, dim) {
+  var source = (entry && entry.source) || {};
+  if (dim === 'kind') return [dayBookKind(entry)];
+  if (dim === 'how') return bkDvTenders(entry);
+  if (dim === 'by' && typeof CBBooksActing !== 'undefined' && CBBooksActing.madeByWho(entry)) return [CBBooksActing.madeByWho(entry)]; /* V2-03: the Person filter lists who MADE it (the one formatter), never a sign-in handle */ else return source[dim] ? [source[dim]] : [];
 }
 function bkDvFmt(day, o) {
   try {
@@ -2099,7 +2099,7 @@ function bkSaveCsv(name, text) {
 /** one CSV line of the Day book: the entry's fields in the header's order; money cells are typed wrappers (see bkDvCsv), never a bare number */
 function bkDvCsvRow(entry, currency, decimalText) {
   var source = entry.source || {},
-    cr = (entry.lines || []).reduce(function (total, item) {
+    credits = (entry.lines || []).reduce(function (total, item) {
       return total + Number(item.cr_minor || 0);
     }, 0);
   return [
@@ -2111,10 +2111,10 @@ function bkDvCsvRow(entry, currency, decimalText) {
     bkDvTenders(entry).join(' · '),
     source.counter || '',
     source.by || '',
-    entry.made_by || '',
+    bkPostedByText(entry) /* V2-03: who made it, the one formatter, never made_by (an owner's made_by is the company) */,
     String(currency || '').toUpperCase(),
     { money: decimalText(bkDvTotal(entry)) },
-    { money: decimalText(cr) },
+    { money: decimalText(credits) },
     bkDvGist(entry)
       .map(function (part) {
         return part.name + ' ' + decimalText(part.amt);
@@ -2314,7 +2314,7 @@ function bkDvCols(c) {
       cell: function (e) {
         var s = e.source || {},
           cw = s.counter ? esc(counterWord(s.counter)) : '',
-          by = bkRungPart(s);
+          by = bkRungPart(s, e);
         /* the cashier and the counter are NOT the party: secondary text, never in the Party column */
         return cw + (cw && by ? ' · ' : '') + (by ? '<span style="color:var(--grey)">' + by + '</span>' : '') || dash;
       }
@@ -3546,7 +3546,7 @@ function bkLgFacts(line) {
   if (!on('entry') && (line.entry_no || line.ref)) facts.push(esc(tx('Entry')) + ' <span class="mono">' + esc(line.entry_no || line.ref) + '</span>');
   if (!on('tender') && source.how) facts.push(esc(tx(source.how)));
   if (!on('counter') && source.counter) facts.push(esc(counterWord(source.counter)));
-  if (!on('person') && source.by) facts.push(bkRungPart(source));
+  if (!on('person') && source.by) facts.push(bkRungPart(source, line));
   return facts;
 }
 /** the Details cell: the kind and the bill, ONCE ("Expense C2/26-27/0007 11:44") — the entry number, the tender, the counter and who rang it live in ⚙ and in the opened entry */
