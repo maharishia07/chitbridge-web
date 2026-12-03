@@ -34,6 +34,14 @@ const row = (id, who, may) => ({ chit_id: id, assignee: who ? { id: who, name: w
   assert.deepStrictEqual(q.preset, { filt: {} });
   pass('the owner opens on Everyone (Assigned and Unassigned)');
 }
+// RW-02: the owner may take CLIENTS only: no task row says may_take, so the Tasks bar has no "Assign to me" (a manager's rows say may_take and keep it)
+{
+  const own = world('own').CBTasksAssign.queue({ view: 'tasks', rows: [Object.assign(row('c1', null, true), { may_take: false })] }, () => null);
+  assert(own.bulk.length > 0 && own.bulk.every((b) => b.label !== 'Assign to me'), 'owner: no Assign to me on tasks');
+  const mgr = world('m1').CBTasksAssign.queue({ view: 'tasks', rows: [Object.assign(row('c1', null, true), { may_take: true })] }, () => null);
+  assert(mgr.bulk.some((b) => b.label === 'Assign to me'), 'manager keeps Assign to me');
+  pass('the Tasks bar hides Assign to me when the server gives no row a may_take (the owner), and keeps it for a manager');
+}
 // W11: the ticks go after the assign, the filters stay
 {
   const win = world('a1');
