@@ -1,5 +1,5 @@
 /* app/cap-opening-saved.js — OPENING BALANCES, the SAVED VIEW capability: who entered it, when and from where, every line the server kept, and the year strip under it. Split out of cap-opening.js, code moved verbatim; nothing is added up here, every figure is the server's.
- * OWNS      obSourceWord · obPartyName · obShowSaved
+ * OWNS      obSourceWord · obSavedDay · obPartyName · obShowSaved
  * CALLED BY public/accounts.html (script tag, before cap-opening.js) · public/app.html (CAP_WITH books: opening-saved); cap-opening.js calls obShowSaved at run time; its functions are global
  * FLOW      obView (cap-opening.js) → obShowSaved → obEnsureParties (cap-opening-bills.js) → the saved rows + obYearsHtml (cap-opening-years.js)
  * CARD      14-accounting/README
@@ -11,6 +11,11 @@
 /* ── what is saved ── */
 function obSourceWord(kind) {
   return tx(OB_SOURCE[kind] || OB_SOURCE.posted);
+}
+/** NW-14: the SHOP's day of the moment it was saved (CBShopTime.today, the shop's zone), never the UTC day the timestamp starts with (03:30 Sydney 4 Dec read "03 Dec") */
+function obSavedDay(at) {
+  var day = typeof CBShopTime !== 'undefined' ? CBShopTime.today(at) : String(at).slice(0, 10); /* utc-ok: the shop clock is not loaded */
+  return typeof bkDate === 'function' ? bkDate(day) : day;
 }
 function obPartyName(id) {
   var hit = (OPENING.parties || []).filter(function (item) {
@@ -32,7 +37,7 @@ async function obShowSaved() {
         '</b> · ' +
         esc(entry.entry_no || '') +
         (entry.by_name ? ' · ' + esc(entry.by_name) : '') +
-        (entry.at ? ' · ' + esc(bkDate ? bkDate(String(entry.at).slice(0, 10)) : String(entry.at).slice(0, 10)) : '') +
+        (entry.at ? ' · ' + esc(obSavedDay(entry.at)) : '') +
         '</div>'
       );
     })
