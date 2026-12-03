@@ -33,7 +33,12 @@ no('books_start is null (no entries)', { booksStart: null });
 assert.ok(O.offerOf(Object.assign({}, walk, { booksStart: '2026-12-01', statementFrom: '2026-12-03' })), 'books_start from entries: the offer shows');
 no('the books already hold a figure', { booksOpeningMinor: 500000 });
 no('the bank is overdrawn (a negative opening)', { statementOpeningMinor: -2000000 });
-no('the statement starts before the books do', { statementFrom: '2026-12-01' });
+/* W-53 (walk 3 Dec): a statement from 2 Dec, books start 3 Dec: offered at the books' start with the RUNNING balance (opening 20,000.00 + the 550.00 line of 2 Dec = 20,550.00), the early line counted for the note */
+const early = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-02', booksStart: '2026-12-03', today: '2026-12-03', lines: [{ date: '2026-12-02', credit_minor: 55000, debit_minor: 0 }, { date: '2026-12-03', credit_minor: 0, debit_minor: 1500 }] };
+assert.deepStrictEqual(O.offerOf(early), { minor: 2055000, date: '2026-12-03', before: 1 });
+ok("W-53: a statement starting before the books' start is offered at the start with the running balance, the early line counted");
+assert.strictEqual(O.offerOf(Object.assign({}, early, { lines: [{ date: '2026-12-02', credit_minor: 0, debit_minor: 3000000 }] })), null, 'a running balance that is not above nothing is no offer');
+ok('W-53: no offer when the running balance at the start is not positive');
 no("the books' start is not known", { booksStart: null });
 no("the books' start is after today", { booksStart: '2026-12-09', statementFrom: '2026-12-10' });
 no('the statement is in another currency than the books', { statementCurrency: 'NZD', booksCurrency: 'AUD' });
@@ -51,7 +56,7 @@ const bank = fs.readFileSync(pub('app/cap-bank.js'), 'utf8'),
   words = fs.readFileSync(pub('app/cap-bank-opening.js'), 'utf8'),
   opening = fs.readFileSync(pub('app/cap-opening.js'), 'utf8'),
   html = fs.readFileSync(pub('accounts.html'), 'utf8');
-assert.ok(/bankOpeningOffer\(stated, books\)/.test(bank) && /data-testid="bank-opening-use"/.test(bank) && /Use \{figure\} as your opening bank balance \(books start \{start\}\)/.test(bank) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
+assert.ok(/bankOpeningOffer\(stated, books\)/.test(bank) && /data-testid="bank-opening-use"/.test(bank + words) && /Record \{figure\} as the opening balance on \{start\} \(books start\)/.test(bank + words) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
 assert.ok(/function bankOpeningUse\(\)[\s\S]*?OPENING\.seed = [\s\S]*?bkTab\('opening'\)/.test(words), 'the press opens the existing opening page with a seed');
 assert.ok(!/api\('booksOpening/.test(bank + words), 'cap-bank.js never posts the opening itself: the owner saves on the opening page');
 assert.ok(/bankLaterNote\(parsed\)/.test(bank) && /CBBankOpening\.afterToday\(/.test(words) && /dated after today/.test(words), 'cap-bank.js says a line dated after today');

@@ -182,7 +182,7 @@ function bkshController() {
     account: bkshRefAccount(),
     ledger: bkshLedger,
     post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf }),
-    lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
+    afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
     amountText: bkshAmountText,
