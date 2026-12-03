@@ -2652,7 +2652,7 @@ function bkDvHead() {
   var chores = bkSeatChores();
   notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
-  bkEvSummary(notices, (reply && reply.entries) || []);
+  bkEvSummary(notices);
   bkDvClaimTie(notices, currency);
   if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
@@ -2703,14 +2703,10 @@ function bkMarkChips(notices, entries) {
   });
   return count.waiting;
 }
-/** P2-8: ONE head chip for the evidence that is missing — "13 No file · 7 No source · 4 No tax invoice", the Evidence filter's own counts — pressed it narrows the list to those rows (again: all) */
-function bkEvSummary(notices, entries) {
+/** P2-8: ONE head chip for the missing evidence ("13 No file · 7 No receipt"), pressed it narrows the list. AW-14: its numbers are bkEvCounts' (the strip's server count), never the rows held */
+function bkEvSummary(notices) {
   if (!BK.ev) return;
-  var count = {};
-  entries.forEach(function (e) {
-    var st = bkDvEvState(e);
-    if (st && st.key !== 'held') count[st.key] = (count[st.key] || 0) + 1;
-  });
+  var count = bkEvCounts([]); /* no strip read yet (or none on the page): {} and no chip */
   var parts = ['flag', 'none', 'nodoc'].filter(function (k) { return count[k]; }).map(function (k) { return count[k] + ' ' + tx(CBEvidence.words[k]); });
   if (!parts.length) return;
   notices.push({
@@ -2747,29 +2743,31 @@ function bkDvEvRank(e) {
   var s = bkDvEvState(e);
   return s ? s.rank : 9;
 }
-/** the fifth filter, Evidence: one choice per state the chip can show, with how many entries hold it */
+/** AW-14 THE ONE COUNT of the evidence states { flag, none, nodoc, held }: the Needs attention strip's server counts when it is on the page, else the rows held (tests/evidence-one-count.test.cjs) */
+function bkEvCounts(ents) {
+  var tally = {}, server = typeof CBAttention !== 'undefined' && CBAttention.evidenceCounts ? CBAttention.evidenceCounts('bk_attn_db') : null;
+  ents.forEach(function (entry) { var state = bkDvEvState(entry); if (state) tally[state.key] = (tally[state.key] || 0) + 1; });
+  return server ? Object.assign(tally, server) : tally;
+}
+/** the fifth filter, Evidence: one choice per state the chip can show, with how many entries hold it (R8: a purchase return the BAS netted off counts beside the flagged) */
 function bkDvEvidenceFilter(ents) {
-  var n = {};
-  ents.forEach(function (e) {
-    var s = bkDvEvState(e);
-    if (s) n[s.key] = (n[s.key] || 0) + 1;
-    if (bkDvClaimReturn(e)) n.flag = (n.flag || 0) + 1;
-  });
+  var held = bkEvCounts(ents);
+  held.flag = (held.flag || 0) + ents.filter(bkDvClaimReturn).length;
   var evidenceWords = CBEvidence.words;
   return {
     key: 'evidence',
     label: tx('Evidence'),
     all: tx('Evidence'),
     match: function (e, v) {
-      var s = bkDvEvState(e);
-      return (!!s && s.key === v) || (v === 'flag' && bkDvClaimReturn(e));
+      var state = bkDvEvState(e);
+      return (!!state && state.key === v) || (v === 'flag' && bkDvClaimReturn(e));
     },
     options: ['flag', 'none', 'nodoc', 'held']
       .filter(function (k) {
-        return n[k];
+        return held[k];
       })
       .map(function (k) {
-        return { v: k, label: tx(evidenceWords[k]) + ' · ' + n[k] };
+        return { v: k, label: tx(evidenceWords[k]) + ' · ' + held[k] };
       })
   };
 }

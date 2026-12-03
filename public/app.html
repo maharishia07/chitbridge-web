@@ -4067,9 +4067,7 @@ function routeAppPopups(text) {
   /* ⭐ SUPPORT, from another page's avatar (CB Accounts, the index page, a Lab): the app opens on its Support popup */
   if (SESSION.token && text === '#/app/support') {
     renderApp();
-    try {
-      supportOpen();
-    } catch (_) {}
+    try { supportOpen(); } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app door: the screen opened without its popup or memory', failure); }
     return true;
   }
   /* ⭐ TO1b: ＋ New from Tasks & Orders (tasks.html) — the app opens on its ONE composer, as the support door above opens its popup */
@@ -4077,25 +4075,30 @@ function routeAppPopups(text) {
     UI.nav = 'task';
     UI.folder = 'task';
     renderApp();
-    try {
-      compose();
-    } catch (_) {}
+    try { compose(); } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app door: the screen opened without its popup or memory', failure); }
     return true;
   }
   return false;
 }
-/** the app's own doors (ledger · support · compose · #/app/<nav> · a bill by id); true = the route was handled here */
-function routeAppDoors(text) {
-  /* ⭐ THE SMALLEST DEEP LINK (index page, 2026-09-30): #/app/<nav> sets UI.nav on arrival, and nothing else —
-     the app still routes by UI.nav, never by hash. Exact #/app keeps the counter jump above: a deep link is a
-     deliberate ask for one screen, and answering a specific request with the till is its own bug. */
-  /* ⭐ THE OLD LEDGER DOOR IS CLOSED (Athi, 2026-10-02): the Ledger lives on /accounts.html. A nav to 'ledger' — typed #/app/ledger,
-     bookmarked, or remembered in cb_nav@<id> — goes there, to the same view. cap-books.js stays: accounts.html runs it. */
-  var ledgerHash = /^#\/app\/ledger(?:\/([a-z]+))?$/.exec(text);
+/** the doors that left the app (the Ledger, CB Accounts, a bare screen word): true = sent to its small-app home */
+function routeMovedDoors(text) {
+  /* ⭐ THE OLD LEDGER DOOR IS CLOSED (Athi, 2026-10-02): the Ledger lives on /accounts.html; #/app/ledger, bookmarked or remembered, goes there, to the same view.
+     AW-07 (walk 3 Dec): app.html#accounts (#/accounts, #/app/accounts) opened the developer shell for a new owner: CB Accounts is the same door. */
+  var ledgerHash = /^#\/?(?:app\/)?(?:ledger|accounts)(?:\/([a-z]+))?$/.exec(text);
   if (SESSION.token && ledgerHash) {
     ledgerDoorClosed(ledgerHash[1]);
     return true;
   }
+  /* AW-07: a bare screen word (#crm, #settings…: no app route is written without its slash) goes to its small-app home through the ONE map, CB_HOMES */
+  var bareWord = /^#([a-z][a-z0-9-]*)$/.exec(text);
+  var home = SESSION.token && bareWord && typeof CB_HOMES !== 'undefined' && Object.prototype.hasOwnProperty.call(CB_HOMES, bareWord[1]) ? CB_HOMES[bareWord[1]] : '';
+  if (home) location.replace(home);
+  return !!home;
+}
+/** the app's own doors (ledger · support · compose · #/app/<nav> · a bill by id); true = the route was handled here */
+function routeAppDoors(text) {
+  /* ⭐ THE SMALLEST DEEP LINK (2026-09-30): #/app/<nav> sets UI.nav on arrival, nothing else (the app routes by UI.nav); exact #/app keeps the counter jump above */
+  if (routeMovedDoors(text)) return true;
   if (routeAppPopups(text)) return true;
   var deepNav = /^#\/app\/([a-z][a-z0-9-]*)$/.exec(text);
   if (deepNav && SESSION.token) {
@@ -4103,24 +4106,17 @@ function routeAppDoors(text) {
     if (deepNav[1] === 'order') UI.folder = 'order';
     else if (['drafts', 'trash', 'archive'].indexOf(deepNav[1]) >= 0) UI.folder = deepNav[1];
     else if (deepNav[1] === 'task') UI.folder = 'task';
-    try {
-      localStorage.setItem(uk('cb_nav'), deepNav[1]);
-    } catch (_) {}
+    try { localStorage.setItem(uk('cb_nav'), deepNav[1]); } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app door: the screen opened without its popup or memory', failure); }
   }
-  /* ⭐ A BILL OPENED FROM CB ACCOUNTS (#/app/chit/<id>): the app arrives on Task and opens that chit with its own openChit — nothing else
-     is decided here. "For now": the chit sheet may replace the way a bill opens. */
+  /* ⭐ A BILL OPENED FROM CB ACCOUNTS (#/app/chit/<id>): the app arrives on Task and opens that chit with its own openChit */
   var billHash = /^#\/app\/chit\/([A-Za-z0-9_-]+)$/.exec(text);
-  /* ⚠️ WX-P2P-09 (2026-10-13, the real stack): a bill is NOT in the Task list (bills are not tasks), so the list's load used to drop the chit this
-     door had just opened — a fresh shop saw "Your bogie is empty" in the tab CB Accounts' "Open page" opened. UI._byId pins it: loadList keeps a
-     chit opened by its id whether or not the page lists it; picking another chit un-pins. */
+  /* ⚠️ WX-P2P-09: a bill is not in the Task list, so UI._byId pins the chit this door opened (loadList keeps it; picking another un-pins) */
   if (billHash && SESSION.token) {
     UI.nav = 'task';
     UI.folder = 'task';
     UI._byId = decodeURIComponent(billHash[1]);
     renderApp();
-    try {
-      openChit(UI._byId);
-    } catch (_) {}
+    try { openChit(UI._byId); } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app door: the screen opened without its popup or memory', failure); }
     return true;
   }
   return false;
