@@ -90,5 +90,15 @@ t('the chip and the sheet draw colours from the page theme (dark follows at 1366
   const tokens = (block.match(/var\(--[a-z0-9-]+,\s*#[0-9a-fA-F]{3,6}\)/g) || []).length, hard = (block.match(/#[0-9a-fA-F]{3,6}\b/g) || []).length;
   assert.ok(tokens > 0 && hard === tokens, 'every colour is a theme variable with its fallback: ' + hard + ' vs ' + tokens);
 });
+t('FW2-17: the filter press says "All queries · n" (the open count) and, pressed, "All entries" with no query count', () => {
+  const src = fs.readFileSync(path.join(APP, 'cap-mark.js'), 'utf8');
+  const lift = (name) => { const at = src.indexOf('function ' + name + '('); let depth = 0, i = src.indexOf('{', at); for (; i < src.length; i++) { if (src[i] === '{') depth++; if (src[i] === '}' && --depth === 0) break; } return src.slice(at, i + 1); };
+  const box = vm.createContext({ esc: (x) => String(x), markText: (x) => x, fill: (w, o) => w.replace('{n}', o.n).replace('{m}', o.m), markKit: { MARK_WORDS: { allQueries: 'All queries', allEntries: 'All entries', checkedOf: 'Checked {n} of {m}', openQueries: 'Open queries' } } });
+  vm.runInContext(lift('filterWords') + lift('barHTML') + ';this.bar = barHTML;', box);
+  const c = { sum: { checked: 4, total: 24, open: [{}, {}, {}] } };
+  assert.ok(/All queries · 3</.test(box.bar(c, { on: false })), box.bar(c, { on: false }));
+  const on = box.bar(c, { on: true });
+  assert.ok(/All entries</.test(on) && !/All entries · /.test(on), 'pressed: All entries, never with the query count: ' + on);
+});
 console.log(failures ? failures + ' FAILED' : 'cap-mark-sheet: all ok');
 process.exit(failures ? 1 : 0);
