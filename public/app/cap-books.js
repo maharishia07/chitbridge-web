@@ -4381,7 +4381,7 @@ function bkTbBankOptions(reply, asOf) {
 }
 /** one trial-balance row: code · ledger (a link that opens its lines) · Dr · Cr, and with a comparison last year · change · % (a row over the rule is marked) */
 /** W-22: the one currency line over a statement ("All amounts in Australian dollars (AUD)"), the Bank band's own words (bank-band.js currencyLine) */
-function bkAmountsIn(code) { return code ? '<div class="pe-note" data-testid="amounts-in">' + esc(window.CBBankBand ? CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) + '</div>' : ''; }
+function bkAmountsIn(code) { return code ? '<div class="pe-note" data-testid="amounts-in">' + esc(window.CBBankBand ? window.CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) + '</div>' : ''; }
 function bkTbRowHTML(row, reply, compare, currency, asOf) {
   var changed = compare && window.CBTbChange ? window.CBTbChange.read(row) : row; /* F3: Change and % on the account's own side, the one helper the auditor's books view uses (tb-change.js) */
   return (
