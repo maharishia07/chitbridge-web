@@ -54,4 +54,15 @@ ok('W-45 the public New shop page is named "Register", not "Settings" (page titl
   assert.ok(/title: isNew \? \{ icon: '[^']*', name: 'Register' \} : undefined/.test(s) && /manifest: isNew \? \{ entries: \[\] \} : undefined/.test(s));
   assert.ok(/name: isNew \? 'Register' : 'Settings'/.test(s));
 });
-console.log('6 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
+ok('W-03 AU (several zones, none offered): step 2 shows the city question, or says Country setup asks next, never "not known"', () => {
+  const AU = { code: 'AU', name: 'Australia', currency: 'AUD', fy_start_month: 7, tax: { scheme: 'GST' }, locale: 'en-AU', languages: ['en'], zones: ['Australia/Sydney', 'Australia/Perth'], offer: { timezone: '' } };
+  const r2 = register();
+  r2("REG = { step: 'otp', spin: { installation: null, countries: [" + JSON.stringify(AU) + "] }, country: 'AU' }; ui.select = undefined;");
+  const z = r2("regSpinRows().filter(function (x) { return x.key === 'timezone'; })[0]");
+  assert.ok(z.known === true && z.value === 'set in Country setup, next', JSON.stringify(z));
+});
+ok('W-03 the New shop page loads ui-select.js (the walk path had no ui.select, so the city question was empty)', () => {
+  const s = read('settings.html');
+  assert.ok(/<script src="/app/ui-select.js"></script>/.test(s) && s.indexOf('ui-select.js') < s.indexOf('register-form.js'));
+});
+console.log('8 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

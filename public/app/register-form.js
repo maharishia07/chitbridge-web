@@ -157,9 +157,9 @@ function regZoneRow(packRow, zone) {
   return {
     key: 'timezone',
     what: tx('Time zone'),
-    value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : ''),
-    from: asksCity ? '' : zone.from,
-    known: !!(asksCity || zone.value)
+    value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : zoneList.length > 1 ? tx('set in Country setup, next') : ''), /* a several-zone country is never "not known": the city is asked here, or said to be asked next */
+    from: asksCity || (!zone.value && zoneList.length > 1) ? '' : zone.from,
+    known: !!(asksCity || zone.value || zoneList.length > 1)
   };
 }
 function regSpinRows() {
