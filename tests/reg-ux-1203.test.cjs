@@ -63,6 +63,6 @@ ok('W-03 AU (several zones, none offered): step 2 shows the city question, or sa
 });
 ok('W-03 the New shop page loads ui-select.js (the walk path had no ui.select, so the city question was empty)', () => {
   const s = read('settings.html');
-  assert.ok(/<script src="/app/ui-select.js"></script>/.test(s) && s.indexOf('ui-select.js') < s.indexOf('register-form.js'));
+  assert.ok(/<script src="\/app\/ui-select\.js"><\/script>/.test(s) && s.indexOf('ui-select.js') < s.indexOf('register-form.js'));
 });
 console.log('8 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

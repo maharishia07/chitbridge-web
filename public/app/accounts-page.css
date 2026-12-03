@@ -109,19 +109,9 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 .act.ghost{background:transparent;color:var(--accent-text)}
 .act[disabled]{opacity:.6;cursor:default}
 /* "Before your books start" (accounts.html stepsHTML): one row per step; state in words, never colour alone */
-.acc-lead{margin:0;font-size:15px;font-weight:700;color:var(--ink)}
-.acc-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.acc-step{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.acc-step[data-done="0"]:first-child{border-color:var(--amber-b);background:var(--amber-t)}
-.acc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--ink)}
-.acc-state{font-size:12.5px;font-weight:700;color:var(--amber-i);white-space:nowrap}
-.acc-step[data-testid="acc-step-switch"] .acc-state{color:var(--muted-2)}
-.acc-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.acc-items li{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--ink)}
-.acc-items li .acc-state{margin-inline-start:auto}
-.acc-items li[data-done="1"] .acc-state{color:var(--green-d)}
-.acc-mark{width:1.2em;text-align:center;color:var(--amber-i)}
-.acc-items li[data-done="1"] .acc-mark{color:var(--green-d)}
+.acc-lead{margin:0;font-size:15px;font-weight:700;color:var(--ink)}.acc-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}.acc-step{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.acc-step[data-done="0"]:first-child{border-color:var(--amber-b);background:var(--amber-t)}.acc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--ink)}.acc-state{font-size:12.5px;font-weight:700;color:var(--amber-i);white-space:nowrap}.acc-step[data-testid="acc-step-switch"] .acc-state{color:var(--muted-2)}
+.acc-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.acc-items li{display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--ink)}.acc-items li .acc-state{margin-inline-start:auto}.acc-items li[data-done="1"] .acc-state{color:var(--green-d)}.acc-mark{width:1.2em;text-align:center;color:var(--amber-i)}.acc-items li[data-done="1"] .acc-mark{color:var(--green-d)}
 
 /* Bills — the two system folders as two tabs, one step chip per bill (the server decides every step) */
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
