@@ -1585,7 +1585,7 @@ body.lab-only #cbtestpanel{
 <script src="/app/helpers.js"></script><script src="/app/actor-hat.js"></script><script src="/app/day-book-kind.js"></script><script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/offer-add-confirm.js"></script><script src="/app/chit-unpay.js"></script>
 <script src="/app/assign-bar.js"></script>   <!-- ASSIGN-W3 L7: CBAssign, the ONE assign popover (the workshop's 👤 and the Assign button call it); AFTER ui.js below is loaded at call time, not at load -->
 <script src="/app/ui.js"></script>   <!-- ui.action / ui.dialog: the standard action set (UX-137); cap-settings.js and cap-print.js (lazy, Settings) draw their buttons with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
-<script src="/app/ui-select.js"></script><script src="/app/ui-field.js"></script><script src="/app/ui-money.js"></script>   <!-- CMP056 Select: the register panel asks a several-zone country's city with ui.select (W-03); AFTER ui.js --> <!-- CMP055 Field: the lazy caps (cap-readiness.js, cap-definitions.js) draw their inputs with ui.field (UX-137 R2); AFTER ui.js, which it reads --> <!-- CMP055-I05: cap-books.js (lazy) says every money through CBUiMoney (bkMoney, bkOwes): without it the Customers/Suppliers Balance chips threw and painted nothing; AFTER ui-field.js, which it reads -->
+<script src="/app/ui-select.js"></script><script src="/app/ui-field.js"></script><script src="/app/ui-date-face.js"></script><script src="/app/ui-money.js"></script>   <!-- CMP056 Select: the register panel asks a several-zone country's city with ui.select (W-03); AFTER ui.js --> <!-- CMP055 Field: the lazy caps (cap-readiness.js, cap-definitions.js) draw their inputs with ui.field (UX-137 R2); AFTER ui.js, which it reads --> <!-- CMP055-I05: cap-books.js (lazy) says every money through CBUiMoney (bkMoney, bkOwes): without it the Customers/Suppliers Balance chips threw and painted nothing; AFTER ui-field.js, which it reads -->
 <script src="/app/cap-suppliers.js"></script>   <!-- supName · supKindOf · isUserId (MOVED, T3-OPS) — CB Operations › Suppliers reads the same; CBSuppliers is not mounted here -->
 <script src="/engine/signin.js"></script><script src="/app/signin-more-ways.js"></script><script src="/app/signin-session.js"></script><script src="/app/signin-ui.js"></script>   <!-- SSO-1129: the register form draws CBSignin.soonRow (Google · Microsoft, greyed with their sentence until the provider door is whole) -->
 <script src="/app/register-form.js"></script>
@@ -2122,8 +2122,8 @@ async function answer(question, contextKey) {
     try {
       const a = await Promise.race([askLLM(question, contextKey), _timeout(6000)]);
       if (a) return a; // got a model answer — use it
-    } catch (_) {
-      /* swallow — NEVER surface the failure; fall through to the floor */
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('app: swallow - NEVER surface the failure; fall through to the floor', failure);
     }
   }
   return matchLibrary(question, contextKey); // tier 2 — the floor (cannot be "down")
@@ -2506,8 +2506,8 @@ function screenCode() {
     var U = typeof UI !== 'undefined' ? UI : {};
     if (typeof cbScreenCode !== 'function') return null;
     return cbScreenCode(fine) || cbScreenCode(U.nav);
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('app: an optional step failed, the default applies', failure); return null;
   }
 }
 /**
@@ -2611,7 +2611,7 @@ function codeChipDoor(tag, what) {
         incidentHere();
       }
     });
-  } catch (e) {}
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app: an optional read failed, the default applies', failure); }
 }
 
 /**

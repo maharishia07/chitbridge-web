@@ -158,6 +158,8 @@ async function route(S, r) {
   const sw = (p) => p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, dlg: (document.getElementById('en_body') || {}).scrollWidth || 0, dcw: (document.getElementById('en_body') || {}).clientWidth || 0 }));
   const shot = (p, n, tag) => p.screenshot({ path: path.join(SHOTS, 'manual-entry-' + n + '-' + tag + '.png') });
   const t = (p, id) => p.locator('[data-testid="' + id + '"]');
+  /* the date box is a text box showing the day in the shop's words (W-51): a typed day is taken when the box changes, as it is when a person leaves it */
+  const fillDate = async (box, day) => { await box.fill(day); await box.dispatchEvent('change'); };
   const OFFERED = EVENTS.filter((e) => e.preview !== false);
   const stepOf = (f) => (f.kind === 'lines' || (f.kind === 'pick' && f.pick !== 'mode') ? 2 : 3);
   /* fill whatever the event asks, the way a person would: only the fields the event lists */
@@ -266,14 +268,14 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     await t(p, 'db-add').click(); await t(p, 'en-event-capital').click(); await t(p, 'en-step-3').waitFor();
-    await t(p, 'en-f-amount').fill('500'); await t(p, 'en-f-into').selectOption('cash'); await t(p, 'en-f-date').fill('2020-01-15');
+    await t(p, 'en-f-amount').fill('500'); await t(p, 'en-f-into').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-01-15');
     await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
     ok(await t(p, 'en-next').isDisabled(), 'a locked month is refused as soon as the date is picked (Next is off)');
     ok(S.previews.some((x) => x.date === '2020-01-15') && S.previews.every((x) => !x.lines), 'the refusal came from the server, at the date, not from the page');
     ok(/Pick another date/.test(await t(p, 'en-fix-PERIOD_LOCKED').innerText()), 'the refusal has its fix button');
     await shot(p, 'locked', 'laptop');
     await t(p, 'en-fix-PERIOD_LOCKED').click();
-    await t(p, 'en-f-date').fill(TODAY); await p.waitForFunction(() => !document.querySelector('[data-testid="en-refusal-PERIOD_LOCKED"]'));
+    await fillDate(t(p, 'en-f-date'), TODAY); await p.waitForFunction(() => !document.querySelector('[data-testid="en-refusal-PERIOD_LOCKED"]'));
     ok(await t(p, 'en-next').isEnabled(), 'a good date lifts the refusal and Next is on again');
     await ctx.close();
   }
@@ -346,8 +348,8 @@ async function route(S, r) {
     await t(p, 'en-event-expense').click(); await t(p, 'en-step-2').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: step 2, scrollWidth === 390');
     await t(p, 'en-f-class').selectOption('rent'); await shot(p, 'form', 'phone'); await t(p, 'en-next').click();
     await t(p, 'en-step-3').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: step 3, scrollWidth === 390');
-    await t(p, 'en-f-amount').fill('1500'); await t(p, 'en-f-paid_from').selectOption('cash'); await t(p, 'en-f-date').fill('2020-02-02'); await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
-    await shot(p, 'locked', 'phone'); await t(p, 'en-f-date').fill(TODAY); await p.waitForFunction(() => !document.querySelector('[data-testid="en-refusal-PERIOD_LOCKED"]'));
+    await t(p, 'en-f-amount').fill('1500'); await t(p, 'en-f-paid_from').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-02-02'); await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
+    await shot(p, 'locked', 'phone'); await fillDate(t(p, 'en-f-date'), TODAY); await p.waitForFunction(() => !document.querySelector('[data-testid="en-refusal-PERIOD_LOCKED"]'));
     await t(p, 'en-next').click(); await t(p, 'en-step-4').waitFor(); await p.waitForSelector('[data-testid^="en-pline-"]'); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the preview, scrollWidth === 390 (' + w.sw + ')');
     await shot(p, 'preview', 'phone');
     await t(p, 'en-save').click(); await t(p, 'en-saved').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: saved, scrollWidth === 390'); await shot(p, 'saved', 'phone');

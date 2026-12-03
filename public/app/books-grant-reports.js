@@ -154,6 +154,6 @@
   }
   /** the Day pick (a report that can stand at one day) */
   function dayPick(report) {
-    return report.day ? '<label class="sub" for="bv_day">' + esc(grantKit.words('Day')) + '</label><input data-cbsid="NET005-I01" id="bv_day" class="inp" type="date" value="' + esc(grantKit.viewState.day) + '" data-testid="bv-day">' : '';
+    return report.day ? '<label class="sub" for="bv_day">' + esc(grantKit.words('Day')) + '</label><input data-cbsid="NET005-I01" id="bv_day" class="inp" type="date" data-cbdate value="' + esc(grantKit.viewState.day) + '" data-testid="bv-day">' : '';
   }
 })(typeof window !== 'undefined' ? window : globalThis);

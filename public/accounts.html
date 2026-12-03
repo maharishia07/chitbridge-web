@@ -87,7 +87,7 @@ function go() {
 <script src="/app/ui.js"></script>   <!-- ui.action: the standard action set (UX-137); chit-sheet.js draws its Try again with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
 <script src="/app/chit-sheet-sample.js"></script><script src="/app/chit-doc-head.js"></script><script src="/app/chit-sheet.js"></script>   <!-- THE CHIT SHEET: the same popup the app opens (a bill number here opens it) -->
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
-<script src="/app/ui-field.js"></script>   <!-- CMP055 Field: the money field reads its marks and number reader from it -->
+<script src="/app/ui-field.js"></script><script src="/app/ui-date-face.js"></script>   <!-- CMP055 Field: the money field reads its marks and number reader from it -->
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05 the money field: cap-books.js bkMoneyInput and its readers live here -->
 <script src="/app/bank-tb-line.js"></script><script src="/app/books-suspense-list.js"></script><script src="/app/tb-change.js"></script>
 <script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>
@@ -215,8 +215,8 @@ function session() {
   try {
     const parsed = JSON.parse(localStorage.getItem('cb_sess') || 'null');
     return window.CBOnePerson && CBOnePerson.who(parsed) ? parsed : null;
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: an optional step failed, the default applies', failure); return null;
   }
 }
 const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is its owner (routes/books.js isOwner); a co-assist is not */
@@ -235,8 +235,8 @@ const NAV_GROUPS = [
 const navFolded = () => {
   try {
     return JSON.parse(localStorage.getItem('cb_acc_navfold') || '{}') || {};
-  } catch (_) {
-    return {};
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: an optional step failed, the default applies', failure); return {};
   }
 };
 /** the period-end item says the shop's own tax (its pack's words, else the scheme): "GST close & pay" in India, "Consumption tax close & pay" in Japan */
