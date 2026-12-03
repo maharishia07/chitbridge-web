@@ -5,7 +5,7 @@
  *   2. no reduce / += over a *_minor figure in the dues callers (the group heads read reply.groups);
  *   3. bkDuesPages goes through CBPageMore.readAllPages (the one page-following helper), carries the first page's asOf, and checks the join against the server's total;
  *   4. the page loads page-more.js before cap-books.js on every page that loads cap-books.js.
- * HAND-COMPUTED: 5 parties, page size 2 → three answers 2 · 2 · 1; a join that repeats a party or comes up short of `total` is read again, a second miss throws DUES_MOVED.
+ * HAND-COMPUTED: 5 parties, page size 2 → three answers 2 · 2 · 1; a join that repeats a party or comes up short of `total` is read again, a second miss throws LIST_MOVED.
  * OWNER cb-finance · CARD finance/dues
  */
 const fs = require('fs'), assert = require('assert'), path = require('path'), vm = require('vm');
@@ -34,8 +34,8 @@ ok('no dues caller adds a *_minor figure (reduce / +=): the group heads read the
 });
 ok('bkDuesPages: the one helper, the first page\'s asOf on later pages, the join checked against total', () => {
   const books = read('public/app/cap-books.js');
-  const fn = books.slice(books.indexOf('async function bkDuesPages'), books.indexOf('async function booksDuesLoad'));
-  assert(/CBPageMore\.readAllPages\(/.test(fn) && /asOf: day/.test(fn) && /reply\.total/.test(fn) && /DUES_MOVED/.test(fn));
+  const fn = books.slice(books.indexOf('function bkDuesPages'), books.indexOf('async function booksDuesLoad')), more = read('public/app/page-more.js');
+  [[fn, 'CBPageMore.readAllChecked('], [fn, "carry: 'asOf'"], [more, 'readAllPages('], [more, 'reply.total'], [more, 'LIST_MOVED']].forEach((pair) => assert(pair[0].includes(pair[1]), 'missing ' + pair[1]));
   assert(!/_minor/.test(strip(fn)), 'bkDuesPages must not touch a money figure');
 });
 ok('every page that loads cap-books.js loads page-more.js first', () => {
@@ -46,9 +46,9 @@ ok('every page that loads cap-books.js loads page-more.js first', () => {
     assert(more >= 0 && more < at, name + ' loads cap-books.js without page-more.js before it');
   });
 });
-ok('behaviour: 5 parties over pages of 2 · 2 · 1 join to all five; a repeat is read again; a second miss throws DUES_MOVED', () => {
+ok('behaviour: 5 parties over pages of 2 · 2 · 1 join to all five; a repeat is read again; a second miss throws LIST_MOVED', () => {
   const books = read('public/app/cap-books.js');
-  const src = books.slice(books.indexOf('async function bkDuesPages'), books.indexOf('/** ⭐ ONE READ for every row')) + '\nthis.bkDuesPages = bkDuesPages;';
+  const src = books.slice(books.indexOf('function bkDuesPages'), books.indexOf('/** ⭐ ONE READ for every row')) + '\nthis.bkDuesPages = bkDuesPages;';
   const more = read('public/app/page-more.js');
   const ctx = { window: {}, globalThis: null, Promise, Object, Number, Error };
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(more, ctx); vm.runInContext(src, ctx);
@@ -64,7 +64,7 @@ ok('behaviour: 5 parties over pages of 2 · 2 · 1 join to all five; a repeat is
     assert.strictEqual((await ctx.bkDuesPages(answers(moved))).parties.length, 5);
     const bad = [page(['a', 'b'], '2'), page(['b', 'c'], '4'), page(['d'], null), page(['a', 'b'], '2'), page(['b', 'c'], '4'), page(['d'], null)];
     let failed = null; try { await ctx.bkDuesPages(answers(bad)); } catch (error) { failed = error; }
-    assert(failed && failed.code === 'DUES_MOVED');
+    assert(failed && failed.code === 'LIST_MOVED');
   })().then(() => { console.log('  ok   (async part)'); }, (error) => { console.error(error); process.exit(1); });
 });
 console.log('\n' + pass + ' passed');

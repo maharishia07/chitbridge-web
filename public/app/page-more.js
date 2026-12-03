@@ -125,5 +125,37 @@
     return step(undefined);
   }
 
-  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, PAGE_LIMIT: PAGE_LIMIT };
+  /**
+   * readAllChecked(readOne, rowsKey, opt): readAllPages for a list whose answer carries its own count (`total`): opt { size: the page size asked (default the helper's PAGE_LIMIT), carry: a first-answer field every later page must repeat (a day the rows are aged at), idKey: the row's id }.
+   * readOne(more) → Promise<answer> where more = { limit, after?, <carry>? }. The join is CHECKED, never summed: no repeated id and as many rows as `total`. A list that moved between pages is read once more from page 1;
+   * a second miss rejects with { status: 409, code: 'LIST_MOVED' } — a half list is never handed to a screen. An answer with no `total` (a stand-in) is taken as whole.
+   */
+  function readAllChecked(readOne, rowsKey, opt) {
+    var o = opt || {}, key = rowsKey || 'rows', idKey = o.idKey || 'id';
+    function once() {
+      var carried = null;
+      return readAllPages(function (next, limit) {
+        var more = { limit: o.size || limit };
+        if (next) { more.after = next; if (carried) more[o.carry] = carried; }
+        return Promise.resolve(readOne(more)).then(function (answer) {
+          if (answer && carried == null && o.carry && answer[o.carry]) carried = answer[o.carry];
+          return answer;
+        });
+      }, key);
+    }
+    function whole(reply) {
+      if (!reply || reply.total == null) return true;
+      var seen = {}, rows = reply[key] || [];
+      rows.forEach(function (row) { seen[row[idKey]] = 1; });
+      return Object.keys(seen).length === Number(reply.total) && rows.length === Number(reply.total);
+    }
+    return once().then(function (reply) { return whole(reply) ? reply : once(); }).then(function (reply) {
+      if (whole(reply)) return reply;
+      var moved = new Error('The list changed while it was being read. Try again.');
+      moved.status = 409; moved.code = 'LIST_MOVED';
+      throw moved;
+    });
+  }
+
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, PAGE_LIMIT: PAGE_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);
