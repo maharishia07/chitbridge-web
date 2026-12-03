@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.110.0 · bank-project · sha256 1f89bc1dda1414952cb6fff6b2ef843778f7498c6d2c353ab8d4baf9dadcd24c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.117.0 · bank-project · sha256 4d341d51f4e0848bab8563282e687220a0e3dc6d63c3643020e6660d14337ed5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-project.js: THE BANK LEDGER AND THE RECONCILIATION AS THEY WILL READ ONCE THE PROPOSED ENTRIES ARE POSTED. PURE: no I/O, no clock, nothing saved.
  * OWNS project (the preview: bank ledger after posting, the BRS, each line's state) · refsOf / fingerprintOf / readRef (the idempotency key of a statement line) · partyKeyOf.
@@ -249,6 +249,7 @@
     view.entry = res.entry || null;
     view.tax = res.tax || null;
     view.party = res.party || null;
+    view.ask = res.ask || null; /* W-56: the question a proposal asks (card_sales_in_books), carried so a screen can paint it */
     view.what = res.what || null; /* l16-bank-rules: what the pack's words say the line is (transfer · tax_payment · card_settlement), carried so a screen can lead with it */
     view.blockers = blockers;
     view.state = res.entry ? 'proposed' : 'needs_you';
