@@ -17,6 +17,24 @@ function accBillOwed(c) {
   const b = c.bill || {};
   return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.part_paid === true && b.of_minor != null ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
 }
+/* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
+function accBillCols() {
+  const dash = '<span style="color:var(--muted)">—</span>',
+    received = ACC.billTab === 'B-2100';
+  return [
+    {
+      key: 'who',
+      label: received ? 'Supplier' : 'Customer',
+      prio: 1,
+      sort: 'who',
+      w: 300,
+      html: true,
+      cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
+    },
+    ...accBillNumberCols(dash),
+    ...accBillDateCols(dash)
+  ];
+}
 /** the Bill no and Amount columns of the Bills list (the amount is the server's owed figure when it sent one) */
 function accBillNumberCols(dash) {
   return [
@@ -74,24 +92,6 @@ function accBillDateCols(dash) {
           : dash;
       }
     }
-  ];
-}
-/* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
-function accBillCols() {
-  const dash = '<span style="color:var(--muted)">—</span>',
-    received = ACC.billTab === 'B-2100';
-  return [
-    {
-      key: 'who',
-      label: received ? 'Supplier' : 'Customer',
-      prio: 1,
-      sort: 'who',
-      w: 300,
-      html: true,
-      cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
-    },
-    ...accBillNumberCols(dash),
-    ...accBillDateCols(dash)
   ];
 }
 /** accBillNext(c) → the next step of one bill row: who accepted it and what is left to do */
