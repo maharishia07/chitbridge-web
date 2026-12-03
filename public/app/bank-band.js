@@ -31,17 +31,20 @@
       b = dayText(to);
     return a.slice(-4) === b.slice(-4) ? a.slice(0, -5) + ' ' + sayText('to') + ' ' + b : a + ' ' + sayText('to') + ' ' + b;
   }
-  /** is the reader's language English? (the plural "s" below is English grammar: another language's name is said as the locale gives it) */
-  function englishReader() {
-    var tag = root.CBLocale && typeof root.CBLocale.tag === 'function' ? String(root.CBLocale.tag() || '') : 'en';
-    return /^en(-|$)/i.test(tag);
+  /** the language the SCREEN is drawn in (CBLocale.lang, the same one the string catalogue follows) — never the shop's number-format locale, which can be Arabic on an English screen (CW3-01 re-check) */
+  function screenLanguage() {
+    return (root.CBLocale && typeof root.CBLocale.lang === 'function' && String(root.CBLocale.lang() || '')) || 'en';
   }
-  /** ⭐ THE ONE READER OF A CURRENCY'S WORDS ('AUD' → "Australian dollars", 'AED' → "United Arab Emirates dirhams"): the locale's own currency name in the reader's language (CBLocale.currencyName / Intl).
-   *  English: the last word in lower case and plural. Any other language: the name as the locale spells it, never an English "s" glued on (CW3-01: "درهم إماراتيs"). Every "amounts in …" line says it through here. */
+  /** is the screen's language English? (the plural "s" below is English grammar: another language's name is said as its own locale gives it) */
+  function englishReader() {
+    return /^en(-|$)/i.test(screenLanguage());
+  }
+  /** ⭐ THE ONE READER OF A CURRENCY'S WORDS ('AUD' → "Australian dollars", 'AED' → "United Arab Emirates dirhams"): Intl's currency name in the SCREEN's language.
+   *  English: the last word in lower case and plural. Any other language: the name as that language spells it, never an English "s" glued on (CW3-01: "درهم إماراتيs"). Every "amounts in …" line says it through here. */
   function currencyWords(code) {
     var name = code;
     try {
-      name = (root.CBLocale && root.CBLocale.currencyName && root.CBLocale.currencyName(code)) || new Intl.DisplayNames(['en-AU'], { type: 'currency' }).of(code) || code;
+      name = new Intl.DisplayNames([screenLanguage()], { type: 'currency' }).of(code) || code;
     } catch (unavailable) {
       name = code;
     }
