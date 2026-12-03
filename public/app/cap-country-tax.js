@@ -163,9 +163,13 @@ function csuTaxRow(e, sources) {
 function csuTaxSummary(e, india) {
   if (e.registered === null) return esc(tx('Not set yet'));
   return e.registered
-    ? (india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) + ' · ' : esc(tx('Registered')) + ' · ') +
-      esc(csuTaxIdShown(e.country, e.number)) +
-      (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: csuDayShown(e.registeredOn) })) : '')
+    ? [
+        india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) : esc(tx('Registered')),
+        esc(csuTaxIdShown(e.country, e.number)), /* no number yet: no empty part, so no stray dot after "Registered" */
+        e.registeredOn ? esc(txf('since {d}', { d: csuDayShown(e.registeredOn) })) : ''
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : esc(tx('Not registered'));
 }
 /** the registered pick (no default): not registered, or registered for this country's scheme */

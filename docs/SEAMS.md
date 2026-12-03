@@ -50,7 +50,7 @@ of file each thing is; this says what already does the job.
 | 79 | `record` | `access-events.js` |  |
 | 79 | `failed` | `service.js` | what every catch answers: |
 | 76 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
-| 74 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 75 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 73 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 73 | `host` | `chit-sheet.js` |  |
 | 73 | `shape` | `books-practice.js` | a client's practice row: |
