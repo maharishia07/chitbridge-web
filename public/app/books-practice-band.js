@@ -52,7 +52,8 @@
      and the visible caption under it. Year end: clients by CURRENT stage (the tiles sum to the clients). On us today: the work left, each part labelled in its own unit. */
   var PICTURES = {
     pipeline: { id: 'bp-pic-stage', title: 'Clients by year-end stage', unit: 'clients', parts: [['books_in', 'help'], ['complete', 'watch'], ['checked', 'watch'], ['ready', 'good'], ['lodged', 'good']] },
-    on_us: { id: 'bp-pic-left', title: 'Work left on us', unit: '', parts: [['bank_unexplained', 'help'], ['to_check', 'watch'], ['months_unlocked', 'watch']] }
+    on_us: { id: 'bp-pic-left', title: 'Work left on us', unit: '', parts: [['bank_unexplained', 'help'], ['to_check', 'watch'], ['months_unlocked', 'watch']],
+      counts: { bank_unexplained: 'bank not explained', to_check: 'to check', months_unlocked: 'to lock' } } /* FW2-11 (walk 27 Nov): the caption read "21 · 132 · 123" with no words; each figure now says what it counts */
   };
   function picParts(shown, spec) {
     var byKey = {};
@@ -69,9 +70,9 @@
   function paletteHere() {
     try { return root.CBDraw.paletteNow(null, root.document.getElementById('bp_practice') || root.document.documentElement); } catch (failure) { if (root.cbQuiet) root.cbQuiet('practice:palette', failure); return undefined; }
   }
-  /** the words under a picture: "<total> [of <listed>] <unit>" when the picture has a unit, else its parts' figures side by side */
+  /** the words under a picture: "<total> [of <listed>] <unit>" when the picture has a unit, else its parts' figures side by side, each with its own count word ("21 bank not explained · 132 to check") */
   function pictureCountText(spec, parts, total, listed) {
-    if (!spec.unit) return parts.map(function (p) { return p.value; }).join(' · ');
+    if (!spec.unit) return parts.map(function (p) { var word = (spec.counts || {})[p.key]; return p.value + (word ? ' ' + practiceKit.translate(word) : ''); }).join(' · ');
     return total + (listed > total ? ' ' + practiceKit.translate('of') + ' ' + listed : '') + ' ' + practiceKit.translate(spec.unit === 'clients' && (listed > total ? listed : total) === 1 ? 'client' : spec.unit); /* NOPR9 R5#20: one client is '1 client', never '1 clients' */
   }
   function pictureHTML(shown) {

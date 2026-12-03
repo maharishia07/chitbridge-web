@@ -35,7 +35,7 @@ t('On us today: the three kinds of work left equal their tiles, each in its own 
   const html = T.pictureHTML({ key: 'on_us', tiles: left });
   assert.deepStrictEqual(titles(html).map(num), [7, 41, 12]);
   assert.ok(/Bank not explained: 7/.test(html) && /Clients with entries to check \(quarter\): 41/.test(html) && /Clients with months to lock: 12/.test(html));
-  assert.ok(/data-testid="practice-pic-count">7 · 41 · 12</.test(html));
+  assert.ok(/data-testid="practice-pic-count">7 bank not explained · 41 to check · 12 to lock</.test(html), 'FW2-11: each figure under the picture says what it counts, never a bare "7 · 41 · 12"');
 });
 t('a tile with no count or zero is left out, never drawn as 0; no parts = no picture; the advice band has none', () => {
   assert.deepStrictEqual(titles(T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 5 }, { key: 'complete', n: 0 }, { key: 'checked', n: null }] })).map(num), [5]);
