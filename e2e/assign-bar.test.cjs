@@ -77,6 +77,7 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   check(fakeWindow({ role: 'actor', token: signed('actor-A'), user_id: 'login-handle' }, []).win.CBAssign.meId() === 'actor-A', 'W3-16: a login handle (user_id) is never taken for the id a holder column carries');
   check(fakeWindow({ role: 'actor', token: signed('actor-A'), actor_id: 'kept-id' }, []).win.CBAssign.meId() === 'kept-id', 'an id the session does keep is still read first');
   check(fakeWindow({ role: 'actor' }, []).win.CBAssign.meId() === '', 'nobody signed in: no id');
+  check(fakeWindow({ role: 'entity', token: signed('shop-1') }, []).win.CBAssign.meId() === '', 'an owner (role entity) is no holder: no id, so its page does not open on Mine (the tasks walk)');
   /* A2 (18 Nov): the bar is shown on the SERVER's verdict only; a token (hat Manager included) and a role are never read */
   check(owner.win.CBAssign.showsBar() === false && manager.win.CBAssign.showsBar() === false && assistant.win.CBAssign.showsBar() === false, 'with no server verdict nobody is shown the bar: the token and the role say nothing');
   check(manager.win.CBAssign.showsBar(true) === true && owner.win.CBAssign.showsBar(false) === false && assistant.win.CBAssign.showsBar(true) === true, "the server's verdict alone decides (a manager the server approves sees it, an owner it refuses does not)");

@@ -34,17 +34,10 @@
   assignApi.showsBar = function (said) { return said === true; };
   /** MTX-new-4: a seat that may only TAKE work (the server's `may_take`, W17 staff pick-up) gets the ticks and the one "Assign to me" button, never Assign to… / Hand over / Back to pool */
   assignApi.showsTake = function (opts) { return !!opts && (opts.said === true || opts.take === true); };
-  /**
-   * the signed-in person's id (for the Mine view and the I key), '' when nobody is signed in. W3-16 (3 Dec): the stored session (cb_sess) keeps token, role, name, entity, bridgeId and duty, never an id, so this read
-   * `actor_id / identity_id / user_id` of nothing and Mine could never match a seat. ONE place knows who a stored session is: CBOnePerson.who (public/app/one-person.js: the signed claims of the token), so it asks there;
-   * an id the session does keep is still read first. `user_id` is gone: it is a login handle, never the id a holder column carries.
-   */
+  /** who I am (Mine, the I key): the id the session keeps, else a seat's CBOnePerson.who (the token's own claims: sign-in stores no id, W3-16); '' otherwise */
   assignApi.meId = function () {
-    var s = session();
-    var kept = String(s.actor_id || s.identity_id || '');
-    if (kept) return kept;
-    var person = root.CBOnePerson && typeof root.CBOnePerson.who === 'function' ? root.CBOnePerson.who(s) : null;
-    return person && person.uid ? String(person.uid) : '';
+    var s = session(), kept = String(s.actor_id || s.identity_id || ''), person = kept || s.role !== 'actor' || !root.CBOnePerson ? null : root.CBOnePerson.who(s); /* a seat only: an owner holds no client, so no id (the page opens on its own view) */
+    return kept || (person && person.uid ? String(person.uid) : '');
   };
   /** the holder column as plain markup: the names the server sent, or "Unassigned"; a row with no `holders` key at all (the firm's switch is off) shows nothing */
   assignApi.heldBy = function (row) {
