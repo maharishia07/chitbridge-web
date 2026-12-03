@@ -87,9 +87,31 @@
       })[0] || null
     );
   }
+  /** a line in a closed month is held on the PROPOSAL (the one `needs` code the engine already turns into a blocker), so the engine's own totals, counts and closing balance leave it out: the popup's money is what will post, never the lines the lock refuses (unless the owner chose the next open month for it) */
+  function lockHold(proposal, line, opts, preview) {
+    var locked = proposal && opts.lockedMonth ? opts.lockedMonth(line.date) : null;
+    if (!locked || (locked.next && preview.moved && preview.moved[locked.key])) return proposal;
+    return Object.assign({}, proposal, { needs: 'closed_month' });
+  }
+  /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
+  function withBillPick(proposal, pick) {
+    return pick && proposal && proposal.event && proposal.event.type === 'payment_made' ? Object.assign({}, proposal, { against: [pick] }) : proposal;
+  }
+  /** W-56: the card takings the books hold are cleared ONCE: a settlement of this statement that the engine settles against the card ledger (a contra from it to the bank) uses its amount; returns the proposal */
+  function cardUsed(preview, proposal) {
+    var event = proposal && proposal.event;
+    if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = (preview.cardUsed || 0) + proposal.amount_minor;
+    return proposal;
+  }
+  /** the card takings still open for THIS line: the books' open takings less what the lines before it settled (one entry summing the rest; the engine reads only the sum) */
+  function cardSalesLeft(shown, used) {
+    if (!Array.isArray(shown) || !used) return shown;
+    var open = shown.reduce(function (sum, one) { return sum + Math.max(0, Math.round(+(one && one.open_minor) || 0)); }, 0);
+    return [{ code: (shown[0] && shown[0].code) || null, open_minor: Math.max(0, open - used) }];
+  }
   /** what the engine carried about a line besides its entry: the tax record, what made the proposal, the books entries it may already be */
   function carriedOf_(projected) {
-    return { tax: projected.tax || null, basis: projected.basis || null, near: projected.near || [], what: projected.what || null };
+    return { tax: projected.tax || null, basis: projected.basis || null, near: projected.near || [], what: projected.what || null, ask: projected.ask || null };
   }
 
   /** the month lock of one line: a locked month holds a line the books do not have yet (never one already in them). W15-85: the person chose "Post in <next month> instead" for this month:
@@ -145,7 +167,11 @@
     moneyText: moneyText,
     dateText: dateText,
     lineOf: lineOf_,
-    MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS
+    MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS,
+    lockHold: lockHold,
+    withBillPick: withBillPick,
+    cardUsed: cardUsed,
+    cardSalesLeft: cardSalesLeft
   };
   root.CBBankPreviewLine = lineKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = lineKit;
