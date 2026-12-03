@@ -24,6 +24,7 @@
     board.rows.forEach(function (row) { row.holders = holdersOf(row); });
     var key = 'tasks-' + board.view;
     var made = root.CBAssign.queue({ key: key, rows: board.rows, said: true, everyone: board.rows.some(function (row) { return row.may_assign === true; }), plug: 'task', beforePick: beforePick, noun: 'task', nounMany: 'tasks', subjectOf: function (row) { return row.chit_id; }, roleOf: function () { return ''; }, reload: reload });
+    if (made.bulk && board.rows.some(function (row) { return row.may_assign === true; }) && !board.rows.some(function (row) { return row.may_take === true; })) made.bulk = made.bulk.filter(function (button) { return button.id !== 'me'; }); /* RW-02: the server gives the partner may_take on client jobs only (never on a task), so with no row to take the board shows no "Assign to me" it would refuse */
     if (opened[key] || cameBack()) delete made.preset; /* TSK004: back from a client's books (keep=1) the list opens on the filter he left */
     if (made.views) opened[key] = true;
     return made;

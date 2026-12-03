@@ -77,7 +77,23 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   check(fakeWindow({ role: 'actor', token: signed('actor-A'), user_id: 'login-handle' }, []).win.CBAssign.meId() === 'actor-A', 'W3-16: a login handle (user_id) is never taken for the id a holder column carries');
   check(fakeWindow({ role: 'actor', token: signed('actor-A'), actor_id: 'kept-id' }, []).win.CBAssign.meId() === 'kept-id', 'an id the session does keep is still read first');
   check(fakeWindow({ role: 'actor' }, []).win.CBAssign.meId() === '', 'nobody signed in: no id');
-  check(fakeWindow({ role: 'entity', token: signed('shop-1') }, []).win.CBAssign.meId() === '', 'an owner (role entity) is no holder: no id, so its page does not open on Mine (the tasks walk)');
+  /* RW-02 (Athi, 3 Dec): the firm OWNER holds clients like any staff, so it has an id: its own identity */
+  const ownerSees = fakeWindow({ role: 'entity', token: signed('shop-1') }, []).win.CBAssign;
+  check(ownerSees.meId() === 'shop-1', 'RW-02: the owner (role entity) knows its own id from the token');
+  const clientRows = (holder) => [{ id: 'c1', holders: holder ? [{ actor_id: holder, name: 'Owner' }] : [] }, { id: 'c2', holders: [] }];
+  const presetOf = (win, rows) => win.queue({ key: 'k', rows, said: true, everyone: true, plug: 'client', noun: 'client', subjectOf: (row) => row.id, roleOf: () => 'adviser' }).preset.filt;
+  check(JSON.stringify(presetOf(ownerSees, clientRows(null))) === '{}', 'RW-02: an owner holding NOTHING opens on Everyone (Mine would be an empty view), not Mine');
+  check(presetOf(ownerSees, clientRows('shop-1')).held === 'mine', "RW-02: an owner that holds a client opens on Mine, and Mine counts it");
+  check(ownerSees.heldFilter(clientRows('shop-1')).match(clientRows('shop-1')[0], 'mine') === true && ownerSees.heldFilter(clientRows('shop-1')).match(clientRows('shop-1')[1], 'mine') === false, "RW-02: the owner's Mine counts the client it holds and not the pool's");
+  /* RW-01: a plain task goes as chit_ids; a client's job as plug + role + subject_ids */
+  const taskRun = ownerWindow([reply(true, { assigned: 1, skipped: [] })]);
+  taskRun.win.CBAssign.bulk({ said: true, plug: 'task', subjectOf: (row) => row.id, roleOf: () => '', reload() {} }).find((button) => button.id === 'pool').run([{ id: 't1', holders: [{ name: 'X' }] }]);
+  await settle();
+  check(taskRun.calls.length === 1 && Array.isArray(taskRun.calls[0].body.chit_ids) && taskRun.calls[0].body.chit_ids[0] === 't1' && !('plug' in taskRun.calls[0].body) && !('role' in taskRun.calls[0].body) && !('subject_ids' in taskRun.calls[0].body), 'RW-01: assigning a plain task sends chit_ids (no plug, no role, no subject_ids): ' + JSON.stringify(taskRun.calls[0] && taskRun.calls[0].body));
+  const clientRun = ownerWindow([reply(true, { assigned: 1, skipped: [] })]);
+  clientRun.win.CBAssign.bulk({ said: true, plug: 'client', subjectOf: (row) => row.id, roleOf: () => 'adviser', reload() {} }).find((button) => button.id === 'pool').run([{ id: 'k1', holders: [{ name: 'X' }] }]);
+  await settle();
+  check(clientRun.calls[0].body.plug === 'client' && clientRun.calls[0].body.role === 'adviser' && clientRun.calls[0].body.subject_ids[0] === 'k1' && !('chit_ids' in clientRun.calls[0].body), 'RW-01 the other way: a client keeps plug + role + subject_ids');
   /* A2 (18 Nov): the bar is shown on the SERVER's verdict only; a token (hat Manager included) and a role are never read */
   check(owner.win.CBAssign.showsBar() === false && manager.win.CBAssign.showsBar() === false && assistant.win.CBAssign.showsBar() === false, 'with no server verdict nobody is shown the bar: the token and the role say nothing');
   check(manager.win.CBAssign.showsBar(true) === true && owner.win.CBAssign.showsBar(false) === false && assistant.win.CBAssign.showsBar(true) === true, "the server's verdict alone decides (a manager the server approves sees it, an owner it refuses does not)");
