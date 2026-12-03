@@ -219,7 +219,7 @@ function csuTaxSinceInput(e) {
 function csuTaxSinceSkip(e) {
   if (!e.number || e.registeredOn || !csuFirstSetup()) return '';
   return (
-    '<label style="display:flex;align-items:center;gap:6px;font-size:.9em"><input type="checkbox" data-testid="cs-tax-since-skip"' +
+    '<label style="display:flex;align-items:center;gap:6px;font-size:.9em"><input type="checkbox" data-cbsid="ACC002-I32" data-testid="cs-tax-since-skip"' +
     (e.dateSkipped ? ' checked' : '') +
     ' onchange="csuSet(\'dateSkipped\', this.checked)">' +
     esc(tx('Registered before the books')) +
