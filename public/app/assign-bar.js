@@ -34,9 +34,9 @@
   assignApi.showsBar = function (said) { return said === true; };
   /** MTX-new-4: a seat that may only TAKE work (the server's `may_take`, W17 staff pick-up) gets the ticks and the one "Assign to me" button, never Assign to… / Hand over / Back to pool */
   assignApi.showsTake = function (opts) { return !!opts && (opts.said === true || opts.take === true); };
-  /** who I am (Mine, the I key): the id the session keeps, else a seat's CBOnePerson.who (the token's own claims: sign-in stores no id, W3-16); '' otherwise */
+  /** who I am (Mine, the I key): the id the session keeps, else CBOnePerson.who (the token's own claims: sign-in stores no id, W3-16); '' when nobody is signed in */
   assignApi.meId = function () {
-    var s = session(), kept = String(s.actor_id || s.identity_id || ''), person = kept || s.role !== 'actor' || !root.CBOnePerson ? null : root.CBOnePerson.who(s); /* a seat only: an owner holds no client, so no id (the page opens on its own view) */
+    var s = session(), kept = String(s.actor_id || s.identity_id || ''), person = kept || !root.CBOnePerson ? null : root.CBOnePerson.who(s); /* RW-02: the owner holds clients like any seat, so it has an id too; its page still opens on Everyone while it holds none (the preset below) */
     return kept || (person && person.uid ? String(person.uid) : '');
   };
   /** the holder column as plain markup: the names the server sent, or "Unassigned"; a row with no `holders` key at all (the firm's switch is off) shows nothing */
@@ -248,9 +248,9 @@
     return byRole(rows, opts.roleOf).reduce(function (chain, group) {
       return chain.then(function () {
         if (sum.refused) return null;
-        var body = { plug: opts.plug, role: group.role, subject_ids: group.rows.map(function (r) { return opts.subjectOf(r); }), target_actor_id: target }; if (note) body.note = note;
+        var ids = group.rows.map(function (r) { return opts.subjectOf(r); }), body = opts.plug === 'task' ? { chit_ids: ids, target_actor_id: target } : { plug: opts.plug, role: group.role, subject_ids: ids, target_actor_id: target }; if (note) body.note = note; /* RW-01: a plain task is its own subject: the door takes it as chit_ids (plug+role+subject_ids is the shape of a CLIENT's job and answered a task 400) */
         /* opts.write: a plug whose rows are not chits (CRM follow-ups) is written by its own route; it answers like assign-bulk: { ok, sentence?, assigned, skipped, previous[{subject_id, actor_id}] } */
-        return (opts.write ? opts.write(body.subject_ids, target, note) : call('POST', ASSIGN_PATH, body)).then(function (r) {
+        return (opts.write ? opts.write(ids, target, note) : call('POST', ASSIGN_PATH, body)).then(function (r) {
           if (opts.write) r = { ok: r.ok !== false, body: { assigned: r.assigned, skipped: r.skipped, previous: r.previous, detail: r.sentence } };
           if (!r.ok) { sum.refused = refusalOf(r); return null; }
           sum.done += Number(r.body.assigned) || 0; sum.skipped = sum.skipped.concat(r.body.skipped || []); if (r.body.access_note) sum.notes.push(String(r.body.access_note));
@@ -283,7 +283,7 @@
     if (!assignApi.hasHolders(rows)) return {};
     var holds = !!me && rows.some(function (r) { return held.match(r, 'mine'); });
     var opts = Object.assign({ listKey: q.key }, q);
-    return { views: assignApi.quickViews(q.staff === true), bulk: assignApi.bulk(opts), bulkAlways: assignApi.showsTake(q), preset: { filt: me && (holds || !q.everyone) ? { held: 'mine' } : {} },
+    return { views: assignApi.quickViews(q.staff === true), bulk: assignApi.bulk(opts), bulkAlways: assignApi.showsTake(q), preset: { filt: me && (holds || (!q.everyone && session().role === 'actor')) ? { held: 'mine' } : {} },
       emptyFor: function (state) { return queueEmpty(opts, rows, state); },
       filter: { key: 'held', label: tr('Held by'), all: tr('Anyone'), options: held.options.map(function (o) { return { v: o[0], label: tr(o[1]) }; }), match: held.match } };
   };
