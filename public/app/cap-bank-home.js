@@ -146,6 +146,15 @@ function bankHomeReopen(btn) {
 const bkhUnexplainedWords = (un) => (un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
 /** the state of a month with no statement: still to come, in progress (not due yet, never Missing) or missing */
 const bkhBeforeBooks = (month) => !!(BKST.data && BKST.data.books_start) && String(month) < String(BKST.data.books_start).slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
+/** FW2-08 (walk 27 Nov): a ledger the chart gives another payment role (card or UPI settlements: a clearing channel, api lib/cash-roles TRANSIT) is not a bank account; a user's own bank ledger has role 'bank' or none */
+const bkhClearingLedger = (account) => ((typeof BKB !== 'undefined' && BKB.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
+/** a clearing ledger is ASKED for no statement until one is kept or signed for it; from then on its gaps count like a bank's */
+const bkhNotAsked = (account) => bkhClearingLedger(account) && !((BKST.data && BKST.data.cells) || []).some((cell) => cell.account_id === account.account_id && !cell.missing) && !(BANK_HOME.signed[account.account_id] || []).length;
+/** a month with no statement: before the books · a clearing ledger's month, never asked (FW2-08) · else by the calendar (the month in progress is not due yet: never Missing) */
+function bkhGapOf(account, month) {
+  if (bkhBeforeBooks(month)) return 'before';
+  return bkhNotAsked(account) ? 'not_asked' : bkhGapState(month);
+}
 function bkhGapState(month) {
   const now = bkhThisMonth();
   return month > now ? 'future' : month === now ? 'current' : 'missing';
@@ -154,7 +163,7 @@ function bkhGapState(month) {
 function bankHomeState(account, month, cell) {
   const gap = !cell || cell.missing;
   if (gap && BANK_HOME.known && bkhSignedIn(account, month)) return 'unfiled'; /* l16 fable2 R2-2: the practice row says "unexplained to 31 Oct" from these sign-offs; the Bank page shows them too */
-  if (gap) return bkhBeforeBooks(month) ? 'before' : bkhGapState(month); /* the month in progress is not due yet: its own state, never Missing */
+  if (gap) return bkhGapOf(account, month);
   if (!BANK_HOME.known) return 'kept';
   return bkhSignedIn(account, month) ? 'signed' : 'open';
 }
@@ -303,12 +312,24 @@ function bkhStatusHtml(data) {
 /** one line per account: its monthly sign-offs "n of m" (named when there is more than one account) */
 function bkhSignedLinesHtml(data) {
   const many = data.accounts.length > 1;
-  return data.accounts.map((account) => { const t = bkhTally(data, [account]); return '<div data-testid="bank-home-signed-' + bkhE(account.account_id) + '">' + (many ? bkhE(bkstAccountName(account)) + ' · ' : '') + bkhE(txf('Monthly sign-offs: {n} of {m}', { n: bkhHeldCount(data, account).held, m: bkhMonthsDue(data) })) + bkhE(bkhHeldCount(data, account).lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: bkhHeldCount(data, account).lapsed }) : '') + bkhE(bkhUnexplainedMonths(data, account)) + bkhE(bkhCrossedWords(data, account)) + bkhE(t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : '') /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */ + '</div>'; }).join('');
+  return data.accounts.map((account) => '<div data-testid="bank-home-signed-' + bkhE(account.account_id) + '">' + (many ? bkhE(bkstAccountName(account)) + ' · ' : '') + bkhE(bkhNotAsked(account) ? tx('No statement asked: a clearing account') : bkhSignedWords(data, account)) + '</div>').join('');
+}
+/** one bank account's sign-off words: "Monthly sign-offs: n of m", what no longer holds, the unexplained months, two statements over a month, the shop's no-run phrase */
+function bkhSignedWords(data, account) {
+  const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
+  const noRun = t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : ''; /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */
+  return txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: bkhMonthsDue(data) }) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
+}
+/** the quiet dot of a month nothing is asked for: not begun, before the books, or a clearing ledger's month (FW2-08); its title says why */
+const BKH_DOT_TITLE = { future: '', before: 'Before your books', not_asked: 'No statement asked: a clearing account' };
+function bkhDotCellHtml(state, month, key) {
+  const title = BKH_DOT_TITLE[state] ? ' title="' + bkhE(tx(BKH_DOT_TITLE[state])) + '"' : '';
+  return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-' + state + '-' + key + '"' + title + '><span aria-hidden="true">·</span></td>';
 }
 /** a month with no statement: the month in progress, a month not yet due, a month signed off with no file kept, or a gap (the person who may add gets the button to add it) */
 function bkhGapCellHtml(state, account, month, key, mayAdd) {
       if (state === 'current') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-current-' + key + '" title="' + bkhE(tx('Not due yet')) + '"><span aria-hidden="true">·</span><span class="sr-only">' + bkhE(tx('Not due yet')) + '</span></td>';
-      if (state === 'future' || state === 'before') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap bkh-future" data-testid="bank-stmts-' + state + '-' + key + '"' + (state === 'before' ? ' title="' + bkhE(tx('Before your books')) + '"' : '') + '><span aria-hidden="true">·</span></td>';
+      if (BKH_DOT_TITLE[state] !== undefined) return bkhDotCellHtml(state, month, key);
       if (state === 'unfiled') return '<td data-m="' + bkhE(bkstMonth(month)) + '" class="bks-gap"><span class="bks-sum" data-testid="bank-stmts-unfiled-' + key + '" title="' + bkhE(tx('Signed off; no statement file is kept for this month')) + '">' + bkhE(tx('Signed off')) + '</span></td>';
       if (state === 'missing')
   return mayAdd
@@ -347,7 +368,7 @@ function bkhMonthCellHtml(account, month, mayAdd) {
   const cell = bkhCellOf(account, month),
   state = bankHomeState(account, month, cell),
   key = bkhE(account.account_id) + '-' + bkhE(month);
-  if (['current', 'future', 'before', 'unfiled', 'missing'].indexOf(state) >= 0) return bkhGapCellHtml(state, account, month, key, mayAdd);
+  if (['current', 'future', 'before', 'not_asked', 'unfiled', 'missing'].indexOf(state) >= 0) return bkhGapCellHtml(state, account, month, key, mayAdd);
   return bkhHaveCellHtml(account, month, cell, state, key);
 }
 /** one row of the grid: the account and its months across, the year's tally at the end */
