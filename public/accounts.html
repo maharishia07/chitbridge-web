@@ -601,29 +601,39 @@ function todoFailed(body, e) {
 }
 function accTodoAgain() { accTodo(ACC.todoHost); } /* the error card's Try again */
 /** accTodo(body) → paints the To do list from the books' todo read, or the failure card with Try again */
+/** the To do read: the one that left with the health read (start) is used once; Try again reads fresh → the rows */
+async function todoRowsRead() {
+  const early = ACC.todoEarly; ACC.todoEarly = null;
+  const earlyRead = early ? await early : null;
+  if (earlyRead && earlyRead.e) throw earlyRead.e;
+  const reply = earlyRead ? earlyRead.r : await api('booksTodo');
+  return { reply };
+}
+/** the rows of a todo answer, an array or { items | todo } */
+function todoRowsOf(reply) {
+  return (Array.isArray(reply) ? reply : (reply && (reply.items || reply.todo)) || []).slice();
+}
+/** draws the rows (or the none card) and wires their buttons */
+function paintTodoList(body, list) {
+  ACC.todo = list;
+  body.innerHTML = list.length
+    ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
+    : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
+  const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
+  if (switchOn) switchOn.onclick = () => offCard();
+  body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
+  if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
+}
 async function accTodo(body) {
-  const g = ACC.gen;
+  const generation = ACC.gen;
   try {
-    const early = ACC.todoEarly; ACC.todoEarly = null; /* the read that left with the health read (start) is used once; Try again reads fresh */
-    const earlyRead = early ? await early : null;
-    if (earlyRead && earlyRead.e) throw earlyRead.e;
-    const reply = earlyRead ? earlyRead.r : await api('booksTodo');
-    if (g !== ACC.gen) return;
-    const list = (Array.isArray(reply) ? reply : (reply && (reply.items || reply.todo)) || []).slice();
+    const read = await todoRowsRead();
+    if (generation !== ACC.gen) return;
+    const list = todoRowsOf(read.reply);
     /* BR1: the bank lines that need a person — counted on THIS device (the statement never reaches the server), drawn by the same row */
-    const paintList = () => {
-      ACC.todo = list;
-      body.innerHTML = list.length
-        ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
-        : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
-      const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
-      if (switchOn) switchOn.onclick = () => offCard();
-      body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
-      if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
-    };
-    addBankTodo(list, () => { if (g === ACC.gen && body.isConnected) { wordBankUnexplained(list); paintList(); } });
+    addBankTodo(list, () => { if (generation === ACC.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
     wordBankUnexplained(list);
-    paintList();
+    paintTodoList(body, list);
   } catch (e) {
     todoFailed(body, e);
   }
