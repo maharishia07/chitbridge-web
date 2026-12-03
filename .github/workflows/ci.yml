@@ -575,6 +575,7 @@ jobs:
           node tests/fw2-13-needs-unknown.test.cjs
           node tests/w22-w23-tb-lines.test.cjs
           node tests/nw14-opening-saved-day.test.cjs
+          node tests/nw01-statement-accept.test.cjs
           node tests/p2-pl-foot.test.cjs
           node tests/wx-chit-door.test.cjs
           node tests/wx-pay-name.test.cjs
