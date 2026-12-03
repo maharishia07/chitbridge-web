@@ -65,7 +65,7 @@
     "posting-bad-debt": "1.110.15",
     "tax-slab-words": "1.112.0",
     "posting-rcm-base": "1.112.0",
-    "posting-depreciation": "1.112.1"
+    "posting-depreciation": "1.119.0"
   },
   "adopt": {
     "money": [
@@ -263,7 +263,7 @@
     "bank-files": "1da255b51273f56b4470d5eb620f1168d79137ef2d5dbb2ad056b1908f40d977",
     "posting-bad-debt": "5bc22a859d8c0d36485b391a83fad7b6df766af36833ade9473c0a393358462b",
     "posting-rcm-base": "f20c7a0c68699540491485e3f676e22760ba0b5ab9abbd79f989ab5b663df3d1",
-    "posting-depreciation": "f6b24c3394f270f53a510142e565cffa158da9301c5c1820fa0b5dca0d37ab31",
+    "posting-depreciation": "c168d25aed4cab8607717111e172af06fd838e466d35af7ed6b1075cf14d41d2",
     "pack-kit": "3359c0c40947e79ad4b13ff28c1a6b4aaad5e0623c764ed2fd45e9a76d7cd2d6",
     "reg-in-bank": "c388d77f0d28f176c01d42168aca2678213e32d6770873e61b61b0bd91f7f8f8",
     "reg-in-movein": "9152fdb8e3248df22e0eb57392ed488b3d025df5cd26e9e5a59574603dbc65a6",
