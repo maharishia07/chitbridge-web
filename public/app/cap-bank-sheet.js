@@ -230,10 +230,14 @@ function bkshSay(words, good) {
   node.textContent = words || '';
   node.className = good ? 'pe-ok' : 'pe-bad';
 }
+/** what the pairs and moved months of the controller say now: the page repaints only when this changes (W3-10: a controller made without a baseline made the FIRST answer of any kind a full repaint, which folded the open row) */
+function bkshPairSig() {
+  return JSON.stringify((BKSH.ctl.pairsMade && BKSH.ctl.pairsMade()) || {}) + JSON.stringify((BKSH.ctl.movedMonths && BKSH.ctl.movedMonths()) || {});
+}
 /** paint the sheet again from the controller: the strip, the lines, and the Add button with its count */
 /** a "Same payment" answer is the page's truth too: when the pairs changed, the page counts its lines again (no read: the engine's match with the pairs added) */
 function bkshPageFollows() {
-  const sig = JSON.stringify((BKSH.ctl.pairsMade && BKSH.ctl.pairsMade()) || {}) + JSON.stringify((BKSH.ctl.movedMonths && BKSH.ctl.movedMonths()) || {});
+  const sig = bkshPairSig();
   if (sig === BKSH.pairSig) return;
   BKSH.pairSig = sig;
   if (typeof bankExplain === 'function' && typeof bankPaint === 'function') {
@@ -420,6 +424,7 @@ async function bkshPrime() {
     BKSH.key = bkshKey();
     BKSH.said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
   } else BKSH.ctl.answer('ledger_read', Date.now());
+  BKSH.pairSig = bkshPairSig(); /* the baseline the page follows from */
   BKSH.refs = null;
   bkshTodo();
 }
@@ -485,6 +490,7 @@ async function bankSheetOpen(row) {
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */
   else BKSH.said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+  BKSH.pairSig = bkshPairSig();
   bkshSay(bkshFirstWords(BKSH.said || { ok: true }, BKSH.taxRegistered), false);
   bkshPaint();
 }
