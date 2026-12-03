@@ -770,6 +770,18 @@ function bkPostedByHTML(e) {
 function bkPostedByText(e) {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : '';
 }
+/** a day as the shop's locale writes it; the plain ISO day when the locale cannot */
+function bkLocaleDay(value, options) {
+  try {
+    return CBLocale.date(value, options);
+  } catch (_) {
+    return String(value).slice(0, 10);
+  }
+}
+/** the ledger took the entry on another day than the document or the posting date */
+function bkEnteredLate(doc, post, rec) {
+  return !!((doc && post && doc !== post) || (doc && rec && bkLocaleDay(rec) !== bkLocaleDay(doc)));
+}
 /**
  * ⭐ BOTH TIMES (Athi, 2026-10-01: "the time the bill was made or the time the entry was accepted? both should be there").
  * The row is the bill's (its date, its time beside the number); when the ledger took it on ANOTHER day — a late bill, a
@@ -781,15 +793,8 @@ function bkRecordedHTML(e, tid) {
     doc = e.doc_date || null,
     post = e.posting_date || e.date || null,
     rec = s.recorded_at || e.recorded_at || null; /* P-H: a typed entry has no source: the api's recorded_at (when the ledger took it) stands in */
-  var day = function (v, o) {
-    try {
-      return CBLocale.date(v, o);
-    } catch (_) {
-      return String(v).slice(0, 10);
-    }
-  };
-  var late = (doc && post && doc !== post) || (doc && rec && day(rec) !== day(doc));
-  if (!late) return '';
+  var day = bkLocaleDay;
+  if (!bkEnteredLate(doc, post, rec)) return '';
   return (
     ' <span data-testid="' +
     esc(tid) +

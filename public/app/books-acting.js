@@ -408,8 +408,7 @@
    * the same amount and date · 30 Oct" (accepted against it). Nothing is invented for a part the api left null. ONE wording for the shop's Day book and the practice door's entry panel (dayWords = the screen's own date words).
    */
   function bankLineWords(line, dayWords) {
-    /* W-57: a POSTED link's line_no is the entry's place among identical lines (the ref's -n), not its row on the statement: two different lines both read "line 1". It is said only when the api sends the statement row as `place`; an accepted link's line_no is the real row (:L<n>). */
-    var lineNo = line.place != null ? line.place : line.via === 'accepted' ? line.line_no : null;
+    var lineNo = bankLineRow(line);
     if (line.via !== 'accepted') return lineNo != null ? fill('From bank line {n}', { n: lineNo }) : words('From a bank line');
     var head = line.file_name ? fill('On bank statement {file}', { file: line.file_name }) : words('On a bank statement'),
       parts = [head + (lineNo != null ? fill(', line {n}', { n: lineNo }) : '')],
@@ -417,6 +416,11 @@
     if (matchedBy) parts.push(fill('matched by {how}', { how: matchedBy }));
     if (line.date) parts.push(dayWords ? dayWords(line.date) : line.date);
     return parts.join(' · ');
+  }
+  /** W-57: the statement row a bank link names, or null. A POSTED link's line_no is the entry's place among identical lines (the ref's -n), not its row (two different lines both read "line 1"), so it counts only as `place`, the row the api sends; an ACCEPTED link's line_no is the real row (:L<n>). */
+  function bankLineRow(line) {
+    if (line.place != null) return line.place;
+    return line.via === 'accepted' ? line.line_no : null;
   }
   /** how a line was matched, in the Bank page's own words (its table, when that page's script is loaded); '' when none is known */
   function matchWords(how) {
@@ -440,8 +444,13 @@
       return !!own && seen === String(own).trim();
     }); /* the session's shop name, the client's name while acting, or the shop the token signed in as */
   }
+  /** the shop's name from what a screen passes: the name itself, or the session (so a screen reads SESSION once) */
+  function shopNameOf(given) {
+    if (!given || typeof given !== 'object') return given;
+    return given.entity || (given.role === 'entity' ? given.name : '');
+  }
   function madeByWords(entry, shopName) {
-    if (shopName && typeof shopName === 'object') shopName = shopName.entity || (shopName.role === 'entity' ? shopName.name : ''); /* the session itself may be passed, so a screen reads SESSION once */
+    shopName = shopNameOf(shopName);
     var posted = postedByWords(entry);
     if (posted) return posted;
     var by = entry && entry.made_by ? String(entry.made_by).trim() : '';
