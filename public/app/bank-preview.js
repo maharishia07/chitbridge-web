@@ -75,35 +75,16 @@
   }
   /** the proposal for one line the books lack: what suggest() says, or, once the owner has answered the line, what CBBankEntry.resolve() composes from the answer (the same path, one taught rule) */
   function proposalFor(opts, preview, line, ref) {
-    var proposal = lockHold_(proposalCore_(opts, preview, line, ref), line, opts, preview);
-    cardUsed_(preview, proposal);
-    return proposal;
-  }
-  /** W-56: the card takings the books hold are cleared ONCE: each settlement of this statement that the engine settles against the card ledger (a contra from it) uses its amount, so the next line sees only what is left (two settlements of 550 against 550 open: the second has nothing to clear) */
-  function cardUsed_(preview, proposal) {
-    var event = proposal && proposal.event;
-    if (event && event.type === 'contra' && event.to === 'bank' && /^(card|d+)$/.test(String(event.from)) && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = (preview.cardUsed || 0) + proposal.amount_minor;
-  }
-  /** the card takings still open for THIS line: the books' open takings less what the lines before it settled (one entry summing the rest; the engine reads only the sum) */
-  function cardSalesLeft_(shown, used) {
-    if (!Array.isArray(shown) || !used) return shown;
-    var open = shown.reduce(function (sum, one) { return sum + Math.max(0, Math.round(+(one && one.open_minor) || 0)); }, 0);
-    return [{ code: (shown[0] && shown[0].code) || null, open_minor: Math.max(0, open - used) }];
-  }
-  /** a line in a closed month is held on the PROPOSAL (the one `needs` code the engine already turns into a blocker), so the engine's own totals, counts and closing balance leave it out: the popup's money is what will post, never the lines the lock refuses (unless the owner chose the next open month for it) */
-  function lockHold_(proposal, line, opts, preview) {
-    var locked = proposal && opts.lockedMonth ? opts.lockedMonth(line.date) : null;
-    if (!locked || (locked.next && preview.moved && preview.moved[locked.key])) return proposal;
-    return Object.assign({}, proposal, { needs: 'closed_month' });
+    return Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview));
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */
     var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref] }),
       asked = preview.resolved[ref],
       entry = opts.engine.entry;
-    suggestOpts.card_sales = cardSalesLeft_(suggestOpts.card_sales, preview.cardUsed || 0); /* W-56: running open across the lines of one statement */
+    suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed); /* W-56: running open across the lines */
     if (preview.receipt[ref]) suggestOpts.receipts = (opts.suggestOpts.receipts || []).filter(function (one) { return one.ref === preview.receipt[ref]; }); /* BB-P1-1: the receipt the owner said the bank returned */
-    var proposal = withBillPick_(opts.engine.recon.suggest(line, suggestOpts), preview.billPick[ref]);
+    var proposal = Line.withBillPick(opts.engine.recon.suggest(line, suggestOpts), preview.billPick[ref]);
     delete preview.taught[ref];
     if (!asked || !entry || !entry.resolve) return holdProposal_(proposal, opts, preview, ref, line);
     var answers = { party: asked.party && asked.party.id, party_name: asked.party && asked.party.name, kind: asked.kind, account: asked.account, tax_kind: asked.tax_kind };
@@ -114,11 +95,7 @@
     }
     delete preview.resolveRefusal[ref];
     if (resolved.taught) preview.taught[ref] = resolved.taught;
-    return holdProposal_(withBillPick_(resolved, preview.billPick[ref]), opts, preview, ref, line);
-  }
-  /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
-  function withBillPick_(proposal, pick) {
-    return pick && proposal && proposal.event && proposal.event.type === 'payment_made' ? Object.assign({}, proposal, { against: [pick] }) : proposal;
+    return holdProposal_(Line.withBillPick(resolved, preview.billPick[ref]), opts, preview, ref, line);
   }
   /** the statement as the engine's project() reads it: its currency is what the FILE or the person said (B5-05), its balances and the rows the reader skipped */
   function statementOf_(opts, parsed) {
@@ -127,7 +104,7 @@
   }
   /** match against the books, a proposal for each line the books lack (null for a line already there), then the engine's preview of it all */
   function projectNow(opts, preview) {
-    preview.cardUsed = 0; /* W-56: the running card takings used, from the first line */
+    preview.cardUsed = 0;
     var books = opts.ledger(),
       lines = preview.parsed.lines,
       account = opts.account,

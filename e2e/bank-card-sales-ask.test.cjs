@@ -10,7 +10,7 @@
  */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8');
-const sheet = src('app/cap-bank-sheet.js'), prev = src('app/bank-preview.js'), asks = src('app/bank-preview-ui-asks.js'), line = src('app/bank-preview-line.js'), ui = src('app/bank-preview-ui.js');
+const sheet = src('app/cap-bank-sheet.js'), prev = src('app/bank-preview.js'), asks = src('app/bank-preview-ui-asks.js'), line = src('app/bank-preview-line.js'), L = require('../public/app/bank-preview-line.js'), ui = src('app/bank-preview-ui.js');
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
@@ -22,11 +22,15 @@ const asked = asks.split('function cardSalesAsk')[1].split('function')[0];
 assert.ok(/data-act="tick"/.test(asked) && /data-act="kind"/.test(asked) && /data-kind="' \+ escapeHtml\(yes\.kind\)/.test(asked) && /if \(item\.ask && item\.ask\.answers && item\.ask\.answers\.length === 2\) return cardSalesAsk\(item\)/.test(asks), 'the question has No (the tick) and Yes (the card_settlement answer)');
 assert.ok(/BKS017-B39/.test(ui) && /BKS017-B40/.test(ui), 'both buttons are in the register header');
 ok('the question is painted with both answers, each coded');
-assert.ok(/preview\.cardUsed = 0/.test(prev) && /cardSalesLeft_\(suggestOpts\.card_sales, preview\.cardUsed \|\| 0\)/.test(prev) && /function cardUsed_\(preview, proposal\)/.test(prev) && /proposal\.what\.kind === 'card_settlement'/.test(prev), 'the running open takings across the lines of one statement');
+assert.ok(/preview.cardUsed = 0/.test(prev) && /Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed)/.test(prev) && /Line.cardUsed(preview, Line.lockHold(/.test(prev) && /proposal.what.kind === 'card_settlement'/.test(line), 'the running open takings across the lines of one statement');
 ok('two settlements against one open takings: the second sees what is left');
 /* the arithmetic of the reduction, from the source's own function */
-const body = prev.match(/function cardSalesLeft_\(shown, used\) \{[\s\S]*?\n  \}/)[0];
-const left = new Function(body + '; return cardSalesLeft_;')();
+const left = L.cardSalesLeft;
+const preview = {};
+L.cardUsed(preview, { event: { type: 'contra', from: 'card', to: 'bank' }, amount_minor: 55000, what: { kind: 'card_settlement' } });
+assert.strictEqual(preview.cardUsed, 55000, 'a settlement against the card ledger uses its amount');
+L.cardUsed(preview, { event: { type: 'walkin_day' }, amount_minor: 55000 });
+assert.strictEqual(preview.cardUsed, 55000, 'a sales proposal uses none of the open takings');
 assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 55000), [{ code: '1520', open_minor: 0 }], 'a first settlement of 550.00 used all 550.00 open: nothing is left for the second');
 assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 0), [{ code: '1520', open_minor: 55000 }], "nothing used yet: the books' figure as it is");
 assert.strictEqual(left(undefined, 100), undefined, 'a caller that sends no card_sales stays as before (the engine proposes the clearing)');
