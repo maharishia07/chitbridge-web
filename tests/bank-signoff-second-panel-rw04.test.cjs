@@ -20,12 +20,12 @@ t('first panel (difference nil): the button is live', () => assert.ok(!/disabled
 panel(1008050, 965750, 'h2', '2026-12-01', '2026-12-02'); /* second statement, same month: differs by 423.00 */
 t('second panel: the words name 423.00 and the button is disabled with them as its title', () => {
   const h = vm.runInContext('bankStoreSignButton()', ctx);
-  assert.ok(/Bank and books differ by 423\.00/.test(h) && /disabled aria-disabled="true" title="Bank and books differ by 423\.00/.test(h), h);
+  assert.ok(/423.00 unexplained/.test(h) && /disabled aria-disabled="true" title="423.00 unexplained/.test(h), h);
 });
 t('second panel: a surviving press is refused in the same words and never reaches the api', () => {
   vm.runInContext('bankStoreSignOff({})', ctx);
   assert.strictEqual(calls.run, 0);
-  assert.ok(/Bank and books differ by 423\.00/.test(calls.toasts[calls.toasts.length - 1] || ''), String(calls.toasts));
+  assert.ok(/423.00 unexplained/.test(calls.toasts[calls.toasts.length - 1] || ''), String(calls.toasts));
 });
 panel(1008050, 1008050, 'h2', '2026-12-01', '2026-12-02');
 t('second panel explained (difference 0): the press goes through to the api', () => { vm.runInContext('bankStoreSignOff({})', ctx); assert.strictEqual(calls.run, 1); });

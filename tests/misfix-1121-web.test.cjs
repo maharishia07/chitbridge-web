@@ -16,7 +16,7 @@ ctx.NAV = [['todo', 'To do', ''], ['overview', 'Overview', ''], ['daybook', 'Day
 vm.createContext(ctx);
 vm.runInContext(cut(page, 'const NAV_GROUPS', 'const navFolded').replace('const NAV_GROUPS', 'var NAV_GROUPS'), ctx);
 vm.runInContext(cut(page, 'const navFolded', '/** the period-end item'), ctx);
-vm.runInContext('function taxCloseWord(){}\n' + cut(page, 'function navPaint(', "$('nav').addEventListener"), ctx);
+vm.runInContext('function taxCloseWord(){}\nfunction taxNavHid(){return false}\n' + cut(page, 'function navGroupShut(', "$('nav').addEventListener"), ctx);
 const shutGroups = () => (nav.innerHTML.match(/class="nav-sec shut"/g) || []).length;
 vm.runInContext("navPaint('overview')", ctx);
 assert.strictEqual(shutGroups(), 3, 'short window, no choice yet: Outstandings, Period end and Setup are folded, Books (open view) is not');
