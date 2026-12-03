@@ -213,7 +213,7 @@ function fxAddOpen() {
   var today = bkToday();
   node.innerHTML =
     '<div data-testid="fx-form" style="max-width:420px;margin-bottom:10px">' +
-    miRow(tx('Day'), '<input data-cbsid="BKS025-I02" class="inp" type="date" id="fx_date" data-testid="fx-date" value="' + esc(today) + '" onchange="fxSuggest()" style="width:auto;max-width:100%">') +
+    miRow(tx('Day'), '<input data-cbsid="BKS025-I02" class="inp" type="date" data-cbdate id="fx_date" data-testid="fx-date" value="' + esc(today) + '" onchange="fxSuggest()" style="width:auto;max-width:100%">') +
     miRow(tx('Currency'), '<input data-cbsid="BKS025-I03" class="inp" id="fx_cur" data-testid="fx-cur" maxlength="3" placeholder="USD" oninput="fxSuggest()" style="width:6em;text-transform:uppercase">') +
     miRow(
       txf('Rate in {c}', { c: (FXV.r && FXV.r.currency) || '' }),

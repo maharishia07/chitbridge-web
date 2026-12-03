@@ -991,11 +991,11 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
         .join('') +
       '</div>' +
       (nestedVal === 'custom'
-        ? '<div class="cbl-custom"><input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-from type="date" value="' +
+        ? '<div class="cbl-custom"><input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-from type="date" data-cbdate value="' +
           esc((p.custom && p.custom.from) || '') +
           '" aria-label="' +
           esc(T(I, 'From')) +
-          '"> → <input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-to type="date" value="' +
+          '"> → <input data-cbsid="CMP045-I02"' + mountAttribute('CMP045') + ' data-cbl-to type="date" data-cbdate value="' +
           esc((p.custom && p.custom.to) || '') +
           '" aria-label="' +
           esc(T(I, 'To')) +

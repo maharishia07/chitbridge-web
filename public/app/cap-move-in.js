@@ -236,7 +236,7 @@ function miFileStepHTML(form) {
     (miNeedsDate(form.kind)
       ? miRow(
           tx('As at'),
-          '<input data-cbsid="BKS024-I01" class="inp" type="date" id="mi-asat" data-testid="mi-asat" value="' +
+          '<input data-cbsid="BKS024-I01" class="inp" type="date" data-cbdate id="mi-asat" data-testid="mi-asat" value="' +
             esc(form.as_at) +
             '" onchange="miSet(\'as_at\', this.value)" style="width:auto">',
           'mi-asat'

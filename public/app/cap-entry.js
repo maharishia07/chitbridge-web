@@ -666,7 +666,7 @@ function enFieldHTML(f) {
   if (f.kind === 'amount') return wrap(bkMoneyInput({ id: tid, text: v == null ? '' : String(v), on: on, extra: 'onchange="enCheckDate()"' }));
   if (f.kind === 'date')
     return (
-      wrap('<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" value="' + esc(v) + '" onchange="enSet(\'date\',this.value);enCheckDate()">') +
+      wrap('<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(v) + '" onchange="enSet(\'date\',this.value);enCheckDate()">') +
       '<div id="en_dateref">' +
       enRefusalHTML(EN.dateRef) +
       '</div>'
@@ -682,7 +682,7 @@ function enFieldHTML(f) {
           esc(EN.v.cheque_no || '') +
           '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
           esc(tx('Cheque date')) +
-          '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" value="' +
+          '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
           esc(EN.v.cheque_date || '') +
           '" onchange="enSet(\'cheque_date\',this.value)"></label>'
         : '')

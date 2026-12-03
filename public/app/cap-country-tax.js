@@ -186,7 +186,7 @@ function csuTaxSinceInput(e) {
   return (
     '<label style="display:flex;align-items:center;gap:6px;font-size:.9em">' +
     esc(tx('Registered since')) +
-    '<input data-cbsid="ACC002-I07" class="inp" type="date" id="cs-tax-registered-on" data-testid="cs-tax-registered-on" max="' +
+    '<input data-cbsid="ACC002-I07" class="inp" type="date" data-cbdate id="cs-tax-registered-on" data-testid="cs-tax-registered-on" max="' +
     esc(csuTodayISO()) +
     '" value="' +
     esc(e.registeredOn) +
