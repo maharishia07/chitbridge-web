@@ -820,7 +820,7 @@ function bankAdd(row) {
 if (typeof BK !== 'undefined')
   BK.onEntrySaved = () => {
     if (BK.tab === 'bank' && BKB.parsed) {
-      bankRun().catch(() => {});
+      bankRun().catch((failure) => console.warn('the bank view could not repaint after a saved entry', failure));
     }
   };
 /** BR1 · the Accounts Home to-do row for the bank: the count of lines that need a person, from the last statement read ON THIS DEVICE (the statement never
