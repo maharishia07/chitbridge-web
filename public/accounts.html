@@ -251,19 +251,11 @@ function taxCloseWord() {
 }
 /**
  * AU4-06: the return's menu entry is for a shop that files one. A shop that SAID it is not registered owes no return (the api's own rule: GET /returns needs 'registration', To do and Home raise none), so the entry is not drawn;
- * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. Two readers of the one fact, both the api's answers: the owner's held setup (read once) and the return read's own `needs`.
+ * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. The fact is the return read's own answer (cap-period.js peReturnNotRegistered), known once the return was read; no extra request is made for the menu.
  */
 function taxNavHid(active) {
-  const heldNo = ACC.unregistered === true, readNo = typeof peReturnNotRegistered === 'function' && peReturnNotRegistered(); /* cap-period.js owns the return read */
-  return active !== 'gstclose' && (heldNo || readNo);
-}
-/** reads the owner's held registration once and repaints the menu when it says not registered (owner's own books only; countryRead is null for any other seat, which keeps the entry) */
-async function taxNavRead() {
-  if (ACC.unregistered !== undefined) return;
-  const answer = await countryRead();
-  ACC.unregistered = !!(answer && answer.tax && answer.tax.registered === false);
-  const current = document.querySelector('#nav .nav-btn.active');
-  if (ACC.unregistered) navPaint(current ? current.dataset.view : '');
+  const readNo = typeof peReturnNotRegistered === 'function' && peReturnNotRegistered(); /* cap-period.js owns the return read */
+  return active !== 'gstclose' && readNo;
 }
 /** is a menu group folded: not the open view's group, and the device's own choice, else (F-54: no choice made yet + a short window) only the open view's group is open so the whole menu fits 1366×768 */
 function navGroupShut(text, ids, active, fold) {
@@ -962,7 +954,6 @@ async function start() {
 function showFirstTab() {
   const first = hashPageOf();
   show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
-  taxNavRead(); /* AU4-06 */
 }
 
 /* ⭐ THE ONLY READER OF THE `storage` EVENT HERE: a session gone, or now another SHOP's, signs this page out and says why */
