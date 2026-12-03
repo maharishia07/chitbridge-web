@@ -68,7 +68,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
       if (p === '/api/books/events') return J(r, 200, books.eventsAnswer(EVENTS));
       if (p === '/api/books/ledger/1500') return J(r, 200, books.ledger('1500', 'Business bank account', LEDGER, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: globalThis.__opening == null ? OPENING : globalThis.__opening, closing_minor: CLOSING }));
       if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Debtors', [], { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 })); /* the Add sheet reads the debtors ledger beside the bank's (BB-P1-1 receipts): the builder's shape, never {} */
-      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [], open_items: [] }, may: { ask: { ok: true } } });
+      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [], open_items: [], card_sales: [] }, may: { ask: { ok: true } } });
       return J(r, 200, {});
     });
     await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, who || OWNER);

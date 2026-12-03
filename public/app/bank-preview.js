@@ -248,7 +248,7 @@
     var refusal = textRefusal(opts, text);
     if (refusal) return { refusal: refusal };
     var parsed = opts.engine.recon.parse(text, opts.parseOpts || {});
-    return parsed.ok ? { parsed: parsed } : { refusal: parsed.why || 'This file could not be read as a bank statement.' };
+    return parsed.ok ? { parsed: opts.afterParse ? opts.afterParse(parsed) : parsed } : { refusal: parsed.why || 'This file could not be read as a bank statement.' };
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
