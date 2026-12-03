@@ -55,18 +55,26 @@ const pr = scan(planted);
 ok(pr.filter((x) => /bare amount/.test(x.why)).length === 2 && pr.filter((x) => /minus/.test(x.why)).length === 1, 'PLANTED: a bare <input inputmode="decimal">, a type="number" and a minus on a balance are all caught (' + pr.length + ' findings)');
 ok(scan("+ bkMoneyInput({ id: 'a' })").length === 0 && scan('<input class="mi-in" data-money="1" inputmode="decimal">').length === 1 && scan('<input class="mi-in" data-money="1" inputmode="decimal">', true).length === 0, 'PLANTED: a hand-drawn data-money input outside ui-money.js is caught; inside it, and a call to the unit, are not findings');
 
-/* ⭐ W-20 (walk 2 Dec): a BARE AMOUNT printed on a circle screen reads as no money ("Statement 20,535.00" beside a modal that says A$). On the bank screens the
-   summary cards, the reconciliation statement and every sentence with an amount call bkbFig(minor, code, true) (named: the one formatter, currency kept); a plain
-   bkbFig(minor) is only for a table row under a headed currency. The allow-list below only FALLS: a new unnamed call fails here. */
-const BARE_OK = { 'app/cap-bank-rows.js': 4, 'app/cap-bank-sheet.js': 1, 'app/cap-bank.js': 1 };
-function bareFigCalls(src) {
-  return src.split(/\r?\n/).filter((ln) => !/^\s*(\/\/|\*|\/\*)/.test(ln) && !/function bkbFig\(/.test(ln) && /\bbkbFig\(/.test(ln) && !/true\)/.test(ln)).length;
+/* ⭐ W-20 (walk 2 Dec, CUR-1): a BARE AMOUNT on a circle screen reads as no money. ONE enforcer: bkbFig has no bare mode (it is bkMoney, the one formatter);
+   this guard fails if a bare path comes back (a symbol-stripping regex, a 'named' flag) or any circle screen formats an amount by hand (toFixed/toLocaleString/Intl on a
+   minor-unit division) outside the one formatter. CSV exports say `csv-ok` on the line (plain decimals are the file format). */
+const CIRCLE = /^(cap-(bank|books|finance|crm|attention)|bank-|books-|accounts-|crm-|finance-)/;
+const figSrc = fs.readFileSync(path.join(PUB, 'app/cap-bank.js'), 'utf8').split('function bkbFig(')[1].split('
 }
-for (const f of fs.readdirSync(path.join(PUB, 'app')).filter((n) => /^cap-bank.*\.js$/.test(n)).map((n) => 'app/' + n)) {
-  const n = bareFigCalls(fs.readFileSync(path.join(PUB, f), 'utf8')), allowed = BARE_OK[f] || 0;
-  ok(n <= allowed, f + ': bare bkbFig(minor) calls ' + n + ' (allowed ' + allowed + ') — a summary or sentence amount names its currency: bkbFig(minor, code, true)');
+')[0];
+ok(/bkMoney(/.test(figSrc) && !/named|.exec(|.replace(/.test(figSrc), 'bkbFig is bkMoney alone: no bare mode, no symbol stripping');
+function handFormatted(src) {
+  return src.split(/?
+/).filter((ln) => !/^s*(//|*|/*)/.test(ln) && !/csv-ok/.test(ln) && /(Math.pow(10|/s*pow)[^
+]*.toFixed(|.toFixed([^)]*)[^
+]*(Math.pow(10|pow)|toLocaleString([^)]|Intl.NumberFormat/.test(ln)).length;
 }
-ok(bareFigCalls('a: bkbFig(x),\nb: bkbFig(y, c, true)') === 1 && bareFigCalls('// bkbFig(x)\nfunction bkbFig(m, c, named) {') === 0, 'PLANTED: a plain bkbFig(x) is counted, a named one and the definition are not');
+const HAND_OK = { 'app/cap-books.js': 7, 'app/cap-books-cheques.js': 1, 'app/bank-preview-line.js': 1 }; /* today's: CSV exports, bkMoney's own fallback, moneyText (carries its code); only falls */
+for (const n of fs.readdirSync(path.join(PUB, 'app')).filter((n) => CIRCLE.test(n) && /.js$/.test(n))) {
+  const c = handFormatted(fs.readFileSync(path.join(PUB, 'app', n), 'utf8')), allowed = HAND_OK['app/' + n] || 0;
+  ok(c <= allowed, 'app/' + n + ': hand-formatted amounts ' + c + ' (allowed ' + allowed + ') - use bkMoney / fmtMoney, the one formatter');
+}
+ok(handFormatted('x = (m / Math.pow(10, 2)).toFixed(2)') === 1 && handFormatted('x = (m / pow).toFixed(2) // csv-ok') === 0, 'PLANTED: a hand-formatted amount is counted, a csv-ok one is not');
 
 console.log(fail ? '\nmoney-input-guard: FAIL' : '\nmoney-input-guard: PASS');
 process.exit(fail ? 1 : 0);

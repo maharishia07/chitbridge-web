@@ -31,16 +31,10 @@
 /* stmtAcct = the account the statement on screen was read FOR; stmtCur = the currency the person said the file is in (B5-05: never the account's by default) */
 const BKB = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */
 const bkbE = (v) => esc(v);
-/** a figure on this page: plain, with no symbol. The currency is said ONCE (the header line, and the confirm's "Currency" line); the page is one account, so one currency. Money stays a value type in code; this is display only.
- *  W-20: named = true keeps the currency (A$20,535.00) — the summary cards and the reconciliation statement name it, a bare figure there reads as no money. A figure whose own currency differs from the page's keeps its code. The grouping and decimals are bkMoney's (the one formatter) with its symbol taken off. */
-function bkbFig(minor, c, named) {
-  const page = String(bkCur() || '').toUpperCase(),
-    code = String(c || page).toUpperCase(),
-    text = bkMoney(minor, code || undefined);
-  if (named || !page || code !== page) return text;
-  /* the figure alone: its sign and its digits with their own grouping marks; a symbol or code before or after is dropped. A shape not read this way stays as bkMoney wrote it. */
-  const read = /^(-?)\s*[^\d-]*?\s*(\d[\d.,\s'  ]*)[^\d]*$/.exec(text);
-  return read ? read[1] + read[2].trim() : text;
+/** W-20 (CUR-1): a figure on a bank screen ALWAYS names its currency (A$20,535.00): the ONE formatter, bkMoney. There is no bare mode (a bare amount reads as no money; guard: e2e/money-input-guard.cjs). A figure of another currency passes its code as c. */
+function bkbFig(minor, c) {
+  const code = String(c || bkCur() || '').toUpperCase();
+  return bkMoney(minor, code || undefined);
 }
 const bkbEl = (id) => document.getElementById(id);
 const bkbWords = {
@@ -678,7 +672,7 @@ function bankPaint() {
  *  Nothing is worked out twice: the gap is the two carried figures set side by side (as the Add sheet does), the unexplained is the BRS's own difference. */
 function bankFigures() {
   const worked = BKB.brs,
-    figureWords = (minor) => bkbFig(minor, undefined, true); /* W-20: every summary figure names its currency (the one formatter, bkMoney); only the tables under a headed currency keep the figure alone */
+    figureWords = (minor) => bkbFig(minor, undefined); /* W-20: every summary figure names its currency (the one formatter, bkMoney); only the tables under a headed currency keep the figure alone */
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
@@ -704,7 +698,7 @@ function bankOpeningFacts() {
   const stated = BKB.parsed && BKB.parsed.opening_minor,
     books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
   if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
-  return Object.assign({ statement: bkbFig(stated, undefined, true), books: bkbFig(books, undefined, true) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
+  return Object.assign({ statement: bkbFig(stated, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -853,7 +847,7 @@ function bkbBrsRows(statement) {
         '"><span>' +
         bkbE(tx(line.label === 'Difference' ? 'Unexplained' : bkbBrsWord(line.label))) + /* C-F-04: the engine's remainder after the timing items is the UNEXPLAINED figure; "Difference" is not used for two figures */
         '</span><span class="mono">' +
-        bkbE(bkbFig(Math.abs(line.minor), undefined, true) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
+        bkbE(bkbFig(Math.abs(line.minor), undefined) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
         '</span></div>'
     )
     .join('');
