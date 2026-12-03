@@ -38,9 +38,9 @@ async function peStockList() {
       .filter((item) => /closing stock/i.test(String(item.what || '')))
       .map((item, index) => Object.assign({ i: index }, item))
       .reverse();
-  } catch (e) {
-    if (!(e && e.status === 404)) {
-      host.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
+  } catch (failure) {
+    if (!(failure && failure.status === 404)) {
+      host.innerHTML = '<div class="pe-bad">' + bkErr(failure) + '</div>';
       return;
     }
   }
@@ -49,17 +49,17 @@ async function peStockList() {
   if (PE_STOCK.api) {
     try {
       PE_STOCK.api.destroy();
-    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('stock:destroy', failure); } /* best effort: the person sees nothing change */
+    } catch (destroyFailure) { if (typeof cbQuiet === 'function') cbQuiet('stock:destroy', destroyFailure); } /* best effort: the person sees nothing change */
   }
   PE_STOCK.api = CBList.mount(host, {
     key: 'stock',
     t: tx,
     rows: () => PE_STOCK.lines,
-    id: (l) => String(l.ref) + '#' + l.i,
-    rowTid: (l) => 'stock-' + l.i,
+    id: (line) => String(line.ref) + '#' + line.i,
+    rowTid: (line) => 'stock-' + line.i,
     columns: [
-      { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (l) => esc(bkDate(l.date)) },
-      { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (l) => '<span class="mono">' + esc(l.ref || '') + '</span>' },
+      { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (line) => esc(bkDate(line.date)) },
+      { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (line) => '<span class="mono">' + esc(line.ref || '') + '</span>' },
       {
         key: 'change',
         label: tx('Changed the stock by'),
@@ -68,11 +68,11 @@ async function peStockList() {
         num: true,
         w: 200,
         html: true,
-        cell: (l) => esc(l.dr_minor ? peMoney(l.dr_minor) + ' ' + tx('Dr') : peMoney(l.cr_minor) + ' ' + tx('Cr'))
+        cell: (line) => esc(line.dr_minor ? peMoney(line.dr_minor) + ' ' + tx('Dr') : peMoney(line.cr_minor) + ' ' + tx('Cr'))
       },
-      { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (l) => esc(bkDrCr(l.running_minor)) }
+      { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (line) => esc(bkDrCr(line.running_minor)) }
     ],
-    search: (l) => [l.date, l.ref, l.what].join(' '),
+    search: (line) => [line.date, line.ref, line.what].join(' '),
     sorts: [{ key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.date).localeCompare(String(a.date)) }],
     empty: { title: tx('No counts yet') }
   });

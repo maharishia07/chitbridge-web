@@ -347,9 +347,9 @@ function bkbAsAt(reply, from, to) {
 }
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
-  const window = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
-  /* REQ-1133: the match needs EVERY bank line of the statement's window: an explicit whole-range read, page after page (500 a page) */
-  const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({}, { from: window.from, to: window.to }, { limit: 500 }, after ? { after } : {}) }));
+  const statementWindow = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
+  /* REQ-1133: the match needs EVERY bank line of the statement's statementWindow: an explicit whole-range read, page after page (500 a page) */
+  const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({}, { from: statementWindow.from, to: statementWindow.to }, { limit: 500 }, after ? { after } : {}) }));
   BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
