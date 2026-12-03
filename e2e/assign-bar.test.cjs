@@ -18,6 +18,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const BAR = 'public/app/assign-bar.js';
 const HAT = 'public/app/actor-hat.js';
+const PERSON = 'public/app/one-person.js';
 const text = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 let failures = 0;
 const check = (ok, what) => {
@@ -50,6 +51,7 @@ function fakeWindow(session, answers) {
     }
   };
   vm.runInNewContext(text(BAR), { window: win, globalThis: win }, { filename: BAR });
+  vm.runInNewContext(text(PERSON), { window: win, globalThis: win }, { filename: PERSON }); /* the page loads one-person.js too (app.html, crm, employees, tasks): CBOnePerson.who is the ONE reading of a stored session */
   return { win, calls, slot, quiet };
 }
 const reply = (ok, body) => ({ ok, status: ok ? 200 : 403, json: () => Promise.resolve(body) });
@@ -64,6 +66,17 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   const owner = ownerWindow();
   const manager = fakeWindow({ role: 'actor', token: tokenWith({ hat: 'Manager' }) }, []);
   const assistant = fakeWindow({ role: 'actor', token: tokenWith({ hat: 'act' }) }, []);
+  /* W3-16 (3 Dec): the stored session keeps no id (sign-in writes token, role, name, entity, bridgeId, duty), so Mine could never match a seat. "Who am I" is CBOnePerson.who, the signed claims of the token. */
+  const signed = (identityId) => 'h.' + Buffer.from(JSON.stringify({ identity_id: identityId, identity_type: 'actor', parent_entity_id: 'shop-1', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64') + '.s';
+  const seatA = fakeWindow({ role: 'actor', token: signed('actor-A'), name: 'A', entity: 'Firm', bridgeId: 'CBF', duty: 'duty' }, []).win.CBAssign;
+  const seatB = fakeWindow({ role: 'actor', token: signed('actor-B'), name: 'B', entity: 'Firm', bridgeId: 'CBF', duty: 'duty' }, []).win.CBAssign;
+  const pickedByA = [{ id: 'c1', holders: [{ actor_id: 'actor-A', name: 'A' }] }, { id: 'c2', holders: [] }, { id: 'c3', holders: [{ actor_id: 'actor-B', name: 'B' }] }];
+  check(seatA.meId() === 'actor-A' && seatB.meId() === 'actor-B', "W3-16: a seat's session with NO id stored still knows who it is (from the token's claims)");
+  check(pickedByA.filter((row) => seatA.heldFilter(pickedByA).match(row, 'mine')).map((row) => row.id).join() === 'c1', "W3-16: A's Mine counts the client A picked up (and not the pool's or B's)");
+  check(pickedByA.filter((row) => seatB.heldFilter(pickedByA).match(row, 'mine')).map((row) => row.id).join() === 'c3', "W3-16 both ways: B's Mine does not show A's pick-up");
+  check(fakeWindow({ role: 'actor', token: signed('actor-A'), user_id: 'login-handle' }, []).win.CBAssign.meId() === 'actor-A', 'W3-16: a login handle (user_id) is never taken for the id a holder column carries');
+  check(fakeWindow({ role: 'actor', token: signed('actor-A'), actor_id: 'kept-id' }, []).win.CBAssign.meId() === 'kept-id', 'an id the session does keep is still read first');
+  check(fakeWindow({ role: 'actor' }, []).win.CBAssign.meId() === '', 'nobody signed in: no id');
   /* A2 (18 Nov): the bar is shown on the SERVER's verdict only; a token (hat Manager included) and a role are never read */
   check(owner.win.CBAssign.showsBar() === false && manager.win.CBAssign.showsBar() === false && assistant.win.CBAssign.showsBar() === false, 'with no server verdict nobody is shown the bar: the token and the role say nothing');
   check(manager.win.CBAssign.showsBar(true) === true && owner.win.CBAssign.showsBar(false) === false && assistant.win.CBAssign.showsBar(true) === true, "the server's verdict alone decides (a manager the server approves sees it, an owner it refuses does not)");
