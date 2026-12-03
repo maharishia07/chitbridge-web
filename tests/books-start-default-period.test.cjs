@@ -10,11 +10,11 @@ const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const cap = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8').replace(/\r\n/g, '\n');
 const per = fs.readFileSync(__dirname + '/../public/app/cap-period.js', 'utf8').replace(/\r\n/g, '\n');
 const grab = (src, name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(src); assert.ok(m, name + ' not found'); return m[0]; };
-const code = ['bkDbPeriod', 'bkRange', 'bkPlSeed', 'bkPlWindow', 'bkPlQuery'].map((n) => grab(cap, n)).join('') + /var BK_PL = \{[^}]*\};/.exec(cap)[0] + grab(per, 'peReturnSeeClaim');
+const code = ['bkDbPeriod', 'bkDbStep', 'bkRange', 'bkPlSeed', 'bkPlWindow', 'bkPlQuery'].map((n) => grab(cap, n)).join('') + /var BK_PL = \{[^}]*\};/.exec(cap)[0] + grab(per, 'peReturnSeeClaim');
 function shop(start, search) {
   const ctx = { BK: { lk: start === undefined ? undefined : { booksStart: start } }, URLSearchParams, Object, Date, isNaN, location: { search: search || '' }, document: { getElementById: () => null }, bkToday: () => '2026-12-03', bkFyFrom: () => '2026-07-01', show() {}, PE_RET: { r: { period: { start: '2026-10-01', end: '2026-12-31' } } } };
   vm.createContext(ctx);
-  vm.runInContext(code + '\nthis.db = bkDbPeriod; this.range = bkRange; this.pl = BK_PL; this.query = bkPlQuery; this.see = peReturnSeeClaim;', ctx);
+  vm.runInContext(code + '\nthis.db = bkDbPeriod; this.step = bkDbStep; this.range = bkRange; this.pl = BK_PL; this.query = bkPlQuery; this.see = peReturnSeeClaim;', ctx);
   return ctx;
 }
 const win = (r) => r.from + '..' + r.to;
@@ -27,6 +27,9 @@ for (const [start, want] of [['2026-12-02', '2026-12-02..2026-12-03'], [undefine
   assert.strictEqual(plWin, want, 'the P&L opens on the same window for a start of ' + start + ' (query ' + JSON.stringify(q) + ')');
   if (want.startsWith('2026-07-01')) assert.deepStrictEqual(Object.assign({}, q), { compare: 'year', preset: 'ytd', step: 0 }, 'a year-start window keeps the owner default (ytd)');
 }
+const opened = shop('2026-12-02'), back = opened.step(opened.db('fy'), -1);
+assert.strictEqual(win(back), '2025-07-01..2026-06-30', 'a step back from the opening window is the whole financial year before, not 2 Dec of last year');
+assert.strictEqual(opened.step(opened.db('fy'), 1), null, 'nothing after this year');
 const a = shop('2026-12-02'), b = shop('2026-11-15');
 assert.notStrictEqual(win(a.db('fy')), win(b.db('fy')), 'the window moves when the books start moves (Day book)');
 assert.notStrictEqual(a.query().from, b.query().from, 'the window moves when the books start moves (P&L)');

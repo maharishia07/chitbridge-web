@@ -1768,10 +1768,7 @@ function bkCloseSheetOnMove(next) {
 /** the tab list on the left shows which tab is open */
 function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
-  if (tabs)
-    Array.prototype.forEach.call(tabs.children, function (el) {
-      el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open);
-    });
+  if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
 }
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
@@ -2462,12 +2459,12 @@ function bkDvNext(e, c, lines, noParty, mine) {
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
 function bkDbPeriod(preset, custom) {
-  var today = bkToday(),
-    fy = [bkFyFrom(), Object(BK.lk).booksStart || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
+  var today = bkToday(), year = bkFyFrom(),
+    fy = [year, Object(BK.lk).booksStart || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
-  return { preset: 'fy', from: fy, to: today };
+  return { preset: 'fy', from: fy, to: today, year: year };
 }
 /** the period one step back (dir -1) or forward (+1) from the Day book's: a day, a month, a financial year, or the same span of a custom range; never past today. null when there is nowhere to go. */
 function bkDbStep(period, dir) {
@@ -2488,7 +2485,7 @@ function bkDbStep(period, dir) {
     first = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + dir, 1));
     last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0));
   } else if (period.preset === 'fy') {
-    var yearFrom = dayOf([period.from, bkFyFrom()].sort()[0]); /* the opening window may start at the books' start: a step goes by the whole year */
+    var yearFrom = dayOf(period.year || period.from); /* the opening window may start at the books' start: a step goes by the whole year, from the year's own first day */
     first = new Date(Date.UTC(yearFrom.getUTCFullYear() + dir, yearFrom.getUTCMonth(), yearFrom.getUTCDate()));
     last = new Date(Date.UTC(first.getUTCFullYear() + 1, first.getUTCMonth(), first.getUTCDate() - 1));
   } else {
