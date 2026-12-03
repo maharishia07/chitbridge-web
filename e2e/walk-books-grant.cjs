@@ -135,7 +135,7 @@ W.run('books-grant', async (w) => {
   await w.step('D2', 'the auditor drill · the ledger line opens its entry: who made it, when, each line account · party · Dr · Cr', async () => {
     await page.click(T('bd-line-0')); await page.waitForSelector(T('bd-jl-1'), { timeout: 10000 });
     const title = await txt(T('bd-title')), who = await txt(T('bd-who')), facts = await txt(T('bd-facts')), l0 = await txt(T('bd-jl-0')), l1 = await txt(T('bd-jl-1'));
-    return { ok: /JV-0001/.test(title) && /Made (by|automatically)/.test(who) /* V2-03: the one formatter (posted_by), with the role */ && /recorded/.test(who) && /Amount/.test(facts) && !(await has(T('bd-unbalanced'))) && /Cash/.test(l0) && /Walk-in buyer/.test(l0) && /Sales/.test(l1), saw: title + ' · ' + who + ' · ' + l0 + ' · ' + l1 };
+    return { ok: /JV-0001/.test(title) && /^(Made by |Made automatically|Maker not recorded)/.test(who) /* V2-03: the one formatter (posted_by); this fixture entry carries no stamp, so "Maker not recorded" */ && /recorded/.test(who) && /Amount/.test(facts) && !(await has(T('bd-unbalanced'))) && /Cash/.test(l0) && /Walk-in buyer/.test(l0) && /Sales/.test(l1), saw: title + ' · ' + who + ' · ' + l0 + ' · ' + l1 };
   });
   await w.step('D3', 'the auditor drill · Back to the ledger; an entry line (Sales) opens the Sales ledger', async () => {
     await page.click(T('bd-back')); await page.waitForSelector(T('bd-line-0'), { timeout: 10000 });
