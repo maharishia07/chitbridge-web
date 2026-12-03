@@ -27,38 +27,19 @@ async function peStockView(body) {
 }
 /* the counts the list shows - one array, so a count just saved is added here and painted at once (M173) */
 var PE_STOCK = { lines: [], api: null };
-/** the stock count list's columns (a count's month end, its entry, what it changed the stock by, the stock after) */
-function peStockColumns() {
-  return [
-    { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (line) => esc(bkDate(line.date)) },
-    { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (line) => '<span class="mono">' + esc(line.ref || '') + '</span>' },
-    {
-      key: 'change',
-      label: tx('Changed the stock by'),
-      prio: 2,
-      sort: 'change',
-      num: true,
-      w: 200,
-      html: true,
-      cell: (line) => esc(line.dr_minor ? peMoney(line.dr_minor) + ' ' + tx('Dr') : peMoney(line.cr_minor) + ' ' + tx('Cr'))
-    },
-    { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (line) => esc(bkDrCr(line.running_minor)) }
-  ];
-}
 async function peStockList() {
   const host = peEl('bkl_stock');
   if (!host) return;
   let lines = [];
   try {
-    /* REQ-1133: the count list picks every 'closing stock' line of 400 days: an explicit whole-range read, page after page */
-    const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: 'stock' }, query: Object.assign({}, { from: peDaysAgo(400), to: peYmd(new Date()) }, { limit: 500 }, after ? { after } : {}) }));
+    const reply = await api('booksLedger', { params: { account: 'stock' }, query: { from: peDaysAgo(400), to: peYmd(new Date()) } });
     lines = ((reply && reply.lines) || [])
       .filter((item) => /closing stock/i.test(String(item.what || '')))
       .map((item, index) => Object.assign({ i: index }, item))
       .reverse();
-  } catch (failure) {
-    if (!(failure && failure.status === 404)) {
-      host.innerHTML = '<div class="pe-bad">' + bkErr(failure) + '</div>';
+  } catch (e) {
+    if (!(e && e.status === 404)) {
+      host.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
       return;
     }
   }
@@ -67,16 +48,30 @@ async function peStockList() {
   if (PE_STOCK.api) {
     try {
       PE_STOCK.api.destroy();
-    } catch (destroyFailure) { if (typeof cbQuiet === 'function') cbQuiet('stock:destroy', destroyFailure); } /* best effort: the person sees nothing change */
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('stock:destroy', failure); } /* best effort: the person sees nothing change */
   }
   PE_STOCK.api = CBList.mount(host, {
     key: 'stock',
     t: tx,
     rows: () => PE_STOCK.lines,
-    id: (line) => String(line.ref) + '#' + line.i,
-    rowTid: (line) => 'stock-' + line.i,
-    columns: peStockColumns(),
-   search: (line) => [line.date, line.ref, line.what].join(' '),
+    id: (l) => String(l.ref) + '#' + l.i,
+    rowTid: (l) => 'stock-' + l.i,
+    columns: [
+      { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (l) => esc(bkDate(l.date)) },
+      { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (l) => '<span class="mono">' + esc(l.ref || '') + '</span>' },
+      {
+        key: 'change',
+        label: tx('Changed the stock by'),
+        prio: 2,
+        sort: 'change',
+        num: true,
+        w: 200,
+        html: true,
+        cell: (l) => esc(l.dr_minor ? peMoney(l.dr_minor) + ' ' + tx('Dr') : peMoney(l.cr_minor) + ' ' + tx('Cr'))
+      },
+      { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (l) => esc(bkDrCr(l.running_minor)) }
+    ],
+    search: (l) => [l.date, l.ref, l.what].join(' '),
     sorts: [{ key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.date).localeCompare(String(a.date)) }],
     empty: { title: tx('No counts yet') }
   });
