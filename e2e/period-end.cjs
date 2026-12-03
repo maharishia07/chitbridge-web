@@ -223,6 +223,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     await p.click('[data-testid="pmy-post"]'); await p.waitForTimeout(700);
     ok(posts(S, /missed-years$/)[0].body.years.join() === '2024-25,2025-26', 'DEP-M: posting sends exactly the years that were shown, oldest first');
     S.depNeeds = false;
+    await p.click('[data-testid="pa-dep-open"]'); await p.waitForSelector('[data-testid="pdp-run"]'); /* the missed-years card replaced the depreciation form: open it again for the steps below */
     await p.screenshot({ path: path.join(SHOTS, 'period-assets-run-laptop.png') });
     S.depRefuse = true; await p.selectOption('#pdp_fy', FYNOW); await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('#pdp_out [data-testid="pe-refused"]', { timeout: 5000 });
     ok(/has not ended/.test(await p.textContent('#pdp_out')), 'a year that has not ended is refused in plain words');
