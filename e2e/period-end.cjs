@@ -91,6 +91,11 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
         S.assets.push({ asset_id: 'a3', name: body.name, asset_class: body.class, cost_minor: body.cost_minor, put_to_use: body.date, accumulated_minor: 0, wdv_minor: body.cost_minor, disposed_on: null }); return J(r, 200, books.posted({ entry_no: 'MJ/26-27/0010', asset: books.assetPosted({ asset_id: 'a3', name: body.name, asset_class: body.class, cost_minor: body.cost_minor, wdv_minor: body.cost_minor }) }));
       }
       if (/^\/api\/books\/assets\/[^/]+\/dispose$/.test(p)) { S.assets[0].disposed_on = body.date; S.assets[0].wdv_minor = 0; return J(r, 200, books.posted({ entry_no: 'MJ/26-27/0011', asset: books.assetPosted({ asset_id: 'a1', disposed_on: body.date }) })); }
+      if (p === '/api/books/depreciation/schedule' && S.depNeeds) return J(r, 200, { ok: true, currency: 'AUD', fy: '2026-27', through: '2027-06-30', needs_method: ['a1'], total_due_minor: 0, by_class: [], assets: [{ asset_id: 'a1', name: 'Desk', asset_class: 'office', rate_pct: null, ytd_minor: 0, due_minor: 0, needs_method: true, method: null, compare: { id: 'a1', class: 'office', options: [{ method: 'prime_cost', amount: 2000 }, { method: 'diminishing_value', amount: 4000 }], recommended: 'diminishing_value', recommended_reason: 'larger deduction this year', chosen: null } }] });
+      if (/^\/api\/books\/assets\/[^/]+\/method$/.test(p)) return J(r, 200, { ok: true, asset_id: 'a1', method: body.method });
+      if (/^\/api\/books\/assets\/[^/]+\/missed-years$/.test(p)) return m === 'GET'
+        ? J(r, 200, { ok: true, asset_id: 'a1', name: 'Desk', method: 'diminishing_value', currency: 'AUD', dated: '2027-02-01', total_minor: 640000, years: [{ fy: '2024-25', opening_wdv_minor: 1000000, charge_minor: 400000, closing_wdv_minor: 600000 }, { fy: '2025-26', opening_wdv_minor: 600000, charge_minor: 240000, closing_wdv_minor: 360000 }] })
+        : J(r, 200, { ok: true, years: [{ fy: '2024-25', charge_minor: 400000, entry_no: 'JV/1' }, { fy: '2025-26', charge_minor: 240000, entry_no: 'JV/2' }] });
       if (p === '/api/books/depreciation/run') {
         if (S.depRefuse) return J(r, 409, { error: 'Depreciation for ' + body.fy + ' runs at the year end (2027-03-31) or after — the year has not ended.' });
         return J(r, 200, { ok: true, fy: body.fy, entity_basis: 'proprietor', basis_assumed: true, basis_rule: 'it_act_wdv', entity_note: 'The entity type is not set for this shop yet, so depreciation was worked as a proprietor (Income-tax Act written-down value).',
@@ -204,6 +209,20 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
     ok((await p.textContent('[data-testid="pdp-basis"]')).trim() === 'Basis used — proprietor: Income-tax WDV', 'the basis used is shown from the response: "proprietor: Income-tax WDV"');
     ok(/not set for this shop/.test(await p.textContent('[data-testid="pdp-note"]')) && /JV\/26-27\/0020/.test(await p.textContent('[data-testid="pdp-done"]')), 'the response\'s note on the assumed basis and its entry number are shown');
     ok(posts(S, /depreciation/)[0].body.fy === PREV, 'POST /depreciation/run { fy }');
+    /* DEP-M (REQ-DEPRECIATION-METHOD, recommend only): an asset with no method shows the server's side-by-side with Recommended, a picker that starts empty and never a word that says the method was guessed; the choice is posted; missed years show every year before anything posts */
+    S.depNeeds = true; await p.click('[data-testid="pdp-preview"]'); await p.waitForSelector('[data-testid="pdp-choice-a1"]', { timeout: 5000 });
+    const choice = await p.textContent('#pdp_out');
+    ok(/Recommended/.test(choice) && /Diminishing value/.test(choice) && /Prime cost/.test(choice) && /larger deduction this year/.test(choice) && /nothing is posted for them/.test(choice), 'DEP-M: both methods with their charge, Recommended on the larger deduction with the reason, and "nothing is posted" said');
+    ok(!/assum/i.test(await p.textContent('body')), 'DEP-M: the word "assumed" is on no screen');
+    ok((await p.inputValue('#pdm_a1')) === '', 'DEP-M: the picker starts empty, the system chooses nothing');
+    await p.selectOption('#pdm_a1', 'diminishing_value'); await p.click('[data-testid="pdp-use-a1"]'); await p.waitForTimeout(700);
+    const chosen = posts(S, /\/assets\/a1\/method$/)[0];
+    ok(chosen && chosen.body.method === 'diminishing_value', 'DEP-M: POST /assets/a1/method { method: diminishing_value }');
+    await p.evaluate(() => peMissedForm('a1')); await p.waitForSelector('[data-testid="pmy-years"]', { timeout: 5000 });
+    ok(/2024-25/.test(await p.textContent('[data-testid="pmy-year-2024-25"]')) && /2025-26/.test(await p.textContent('[data-testid="pmy-year-2025-26"]')) && posts(S, /missed-years$/).length === 0, 'DEP-M: each missed year is shown with its charge and nothing is posted yet');
+    await p.click('[data-testid="pmy-post"]'); await p.waitForTimeout(700);
+    ok(posts(S, /missed-years$/)[0].body.years.join() === '2024-25,2025-26', 'DEP-M: posting sends exactly the years that were shown, oldest first');
+    S.depNeeds = false;
     await p.screenshot({ path: path.join(SHOTS, 'period-assets-run-laptop.png') });
     S.depRefuse = true; await p.selectOption('#pdp_fy', FYNOW); await p.click('[data-testid="pdp-run"]'); await p.waitForSelector('#pdp_out [data-testid="pe-refused"]', { timeout: 5000 });
     ok(/has not ended/.test(await p.textContent('#pdp_out')), 'a year that has not ended is refused in plain words');
