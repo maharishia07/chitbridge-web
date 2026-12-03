@@ -199,6 +199,7 @@ if (railMq.addEventListener) railMq.addEventListener('change', railFit);
 railFit();
 /* SHELL-ONE: the frame, mounted once per session change (the shell mounts the bell and the avatar itself); signed out, the avatar's door scrolls to the sign-in card */
 let FRAME = null;
+/** put the page frame (avatar, Home, bell) on the shell once per sign-in; the same token twice changes nothing */
 function whoPaint() {
   const sessionToken = SESS ? SESS.token : null,
     role = typeof crmRole === 'function' ? crmRole() : 'owner';
