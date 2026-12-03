@@ -432,6 +432,7 @@ function seatTabsPaint(active) {
     .map(([id, label]) => `<button data-cbsid="BKS001-B12" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
     .join('');
 }
+/** paints the page chrome for a view: the screen chip, the menu highlight and the ledgers layout switch (NAV picks the view, the first when unknown) */
 function chrome(view) {
   const nav = NAV.find((item) => item[0] === view) || NAV[0];
   if (window.CBScreenId) CBScreenId.here('accounts', nav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
@@ -624,6 +625,7 @@ function paintTodoList(body, list) {
   body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
   if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
 }
+/** the Needs attention strip for the view on show: reads the to-do rows once, drops the answer when the view changed meanwhile (ACC.gen), and paints the strip */
 async function accTodo(body) {
   const generation = ACC.gen;
   try {
