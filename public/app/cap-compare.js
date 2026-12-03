@@ -437,7 +437,7 @@ function cmpOpenLedger(code, from, to) {
 }
 /** the file's refusal (403 COST_BLIND, a 404 …): the api's own problem answer is read and kept as the last refusal, so the toast says its sentence and carries its code */
 function cmpCsvRefusal(res) {
-  return res.clone().json().catch(() => ({})).then(function (body) {
+  return res.clone().json().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('compare: the refusal body was not JSON, its status words are used', failure); return {}; }).then(function (body) {
     body = body || {};
     var err = new Error(answerWords(body, res.status) || tx('Could not download it'));
     err.status = res.status;
@@ -462,7 +462,7 @@ function cmpCsv(btn) {
           document.body.appendChild(node);
           node.click();
           setTimeout(function () {
-            try { URL.revokeObjectURL(node.href); node.remove(); } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+            try { URL.revokeObjectURL(node.href); node.remove(); } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('compare: the download link was already gone', failure); }
           }, 1500);
           return true;
         });
