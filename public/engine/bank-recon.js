@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon · sha256 32ee0ea4cd5cfb68914e2c9cdb2e6a31697720480c1a7d7451fa7b1756645374 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.117.0 · bank-recon · sha256 b9282c365d1acc4662b4bbf97a1a1bc4a9a6f29c3608a9f23b0ac140ce2646ee — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -782,7 +782,7 @@
       var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, input_credit: options.input_credit });
       return finish_(taxed.event, rule, confidence, reason, minor, Object.assign({ tax: taxed.tax, confirmed: !!options.confirmed }, extra), currency, bankRules.pack);
     };
-    return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none };
+    return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none, currency: currency, decimals: decimals };
   }
   /** the answer for an unexplained line, with the party it would be — only when the caller handed in its parties (opt-in: no caller's answer changes): a payee who is no party yet is PROPOSED new (never created here), near names listed first */
   function withNewParty_(answer, situation) {
@@ -811,8 +811,26 @@
   function notAPartySuggestion_(situation) {
     var not = Array.isArray(situation.options.parties) && bankEntry_().notAParty(situation.text, { rules: situation.rules, out: situation.out, has: hasWord_ });
     if (!not || not.kind === 'transfer') return null;
+    var sales = not.kind === 'card_settlement' ? cardSalesSuggestion_(situation, not) : null;
+    if (sales) return sales;
     var made = bankEntry_().eventOfAnswer({ kind: not.kind }, situation.out, situation.pack, situation.options);
     return made.event ? situation.base(made.event, 'not_a_party', 'medium', 'narration says "' + not.word + '"' + (not.kind === 'tax_payment' ? ' — tax paid to the tax office' : ' — card takings paid to the bank'), { what: not }) : null;
+  }
+  /**
+   * W-56: a card settlement is proposed as the SALES when the caller says the books hold no card takings to clear (options.card_sales, GET /bank/rail books.card_sales: [{ code, open_minor }]; opt-in, absent = the clearing proposal as before).
+   * Less open than the line means nothing (or not enough) to clear, so Dr bank / Cr clearing would leave takings out of income and the return: the proposal is bank-entry.cardSales (walk-in sales, tax-inclusive through the one splitter) and it ASKS
+   * "Are these sales already in your till or invoices?" (res.ask); the answer yes is the existing card_settlement answer. As much open as the line (the till's takings are on the books): no change, the clearing contra.
+   */
+  function cardSalesSuggestion_(situation, not) {
+    var shown = situation.options.card_sales;
+    if (situation.out || !Array.isArray(shown)) return null;
+    var open = shown.reduce(function (sum, item) {
+      return sum + Math.max(0, Math.round(+(item && item.open_minor) || 0));
+    }, 0);
+    if (open > 0) return null; /* critic 3 Dec: a partial open amount keeps the clearing proposal (sales for the shortfall plus clearing is two events); only nothing open is the sales */
+    var sale = bankEntry_().cardSales({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis });
+    if (!sale) return null;
+    return situation.base(sale.event, 'card_sales', 'low', 'narration says "' + not.word + '" — card takings, and your books hold no card sales to clear them against (the settlement is after card fees)', { what: not, tax: sale.tax, ask: bankEntry_().CARD_SALES_ASK });
   }
   /** BR1: a rule a person taught (learn()) is tried first — still only a PROPOSAL, shown with where it came from */
   function learnedSuggestion_(situation) {
@@ -986,6 +1004,7 @@
       if (extra.tax.tax_minor > 0 && !extra.tax.basis) res.needs = 'gst_basis'; /* cash or accrual is in no pack: the owner says once, never defaulted */
       else if (taxInvoiceUnanswered_(extra.tax)) res.needs = 'tax_invoice'; /* B5-03: the credit waits for the person's word on the tax invoice */
     }
+    if (extra && extra.ask) res.ask = extra.ask; /* W-56: the question the owner answers (card_sales_in_books) */
     if (extra && extra.what) res.what = extra.what; /* l16-bank-rules: the pack's words said what the line is (tax_payment · card_settlement) */
     if (extra && extra.source !== undefined) {
       res.source = extra.source;
