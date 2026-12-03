@@ -27,22 +27,29 @@ async function peStockView(body) {
 }
 /* the counts the list shows - one array, so a count just saved is added here and painted at once (M173) */
 var PE_STOCK = { lines: [], api: null };
+/** the closing-stock lines of the last 400 days (newest first), every page of the ledger; a missing ledger (404) is no lines, any other failure is thrown */
+async function peStockLines() {
+  try {
+    const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: 'stock' }, query: Object.assign({ from: peDaysAgo(400), to: peYmd(new Date()), limit }, after ? { after } : {}) })); /* REQ-1133: every count of 400 days, read page after page through `next`; the page size is the helper's */
+    return ((reply && reply.lines) || [])
+      .filter((item) => /closing stock/i.test(String(item.what || '')))
+      .map((item, index) => Object.assign({ i: index }, item))
+      .reverse();
+  } catch (failure) {
+    if (failure && failure.status === 404) return [];
+    throw failure;
+  }
+}
 /** the closing-stock counts of the last 400 days (the stock ledger's "closing stock" lines, newest first), painted as the shared list */
 async function peStockList() {
   const host = peEl('bkl_stock');
   if (!host) return;
   let lines = [];
   try {
-    const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: 'stock' }, query: Object.assign({ from: peDaysAgo(400), to: peYmd(new Date()), limit: 500 }, after ? { after } : {}) })); /* REQ-1133: every count of 400 days, read page after page through `next` */
-    lines = ((reply && reply.lines) || [])
-      .filter((item) => /closing stock/i.test(String(item.what || '')))
-      .map((item, index) => Object.assign({ i: index }, item))
-      .reverse();
-  } catch (e) {
-    if (!(e && e.status === 404)) {
-      host.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
-      return;
-    }
+    lines = await peStockLines();
+  } catch (failure) {
+    host.innerHTML = '<div class="pe-bad">' + bkErr(failure) + '</div>';
+    return;
   }
   CBList.reset && CBList.reset('stock');
   PE_STOCK.lines = lines;

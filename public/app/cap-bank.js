@@ -332,9 +332,9 @@ function bkbLedgerWindow(from, to, kept) {
   const first = String(from || '').slice(0, 10), last = String(to || '').slice(0, 10);
   const monthStart = (day) => day.slice(0, 7) + '-01';
   const monthEnd = (day) => day.slice(0, 7) + '-' + String(new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7), 0)).getUTCDate()).padStart(2, '0');
-  const periodFrom = kept && kept.from ? String(kept.from).slice(0, 10) : first && monthStart(first);
-  const periodTo = kept && kept.to ? String(kept.to).slice(0, 10) : last && monthEnd(last);
-  return { from: first && periodFrom && periodFrom < first ? periodFrom : first, to: last && periodTo && periodTo > last ? periodTo : last };
+  const edge = (keptDay, ownDay, monthEdge) => (keptDay ? String(keptDay).slice(0, 10) : ownDay && monthEdge(ownDay)), /* the kept file's own day, else the calendar-month edge of the statement's own */
+    widen = (ownDay, periodDay, lies) => (ownDay && periodDay && lies(periodDay, ownDay) ? periodDay : ownDay); /* the period's edge when it lies further out, else the statement's own day */
+  return { from: widen(first, edge(kept && kept.from, first, monthStart), (day, own) => day < own), to: widen(last, edge(kept && kept.to, last, monthEnd), (day, own) => day > own) };
 }
 /** R7-01/02: the books' figures AS AT the statement's own days, read from the ledger's OWN running balance in the one reply (nothing is added here): { ok, opening_minor (the day before the statement starts), closing_minor (its last day) } or { ok:false, why }.
  *  Valid only for an unpaged, oldest-first reply whose lines all carry running_minor: anything else is refused in words, never guessed or read as the window's own figure. Cut on the line's DATE only. */
@@ -348,7 +348,7 @@ function bkbAsAt(reply, from, to) {
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   const window = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
-  const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({ from: window.from, to: window.to, limit: 500 }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
+  const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,

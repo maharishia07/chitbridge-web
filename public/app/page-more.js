@@ -107,14 +107,15 @@
 
   /**
    * readAllPages(fetchPage, rowsKey, maxPages): a caller that needs EVERY row of a window (the bank match, the stock count list) reads the pages one after another through the answer's `next`:
-   * an EXPLICIT whole-range read with its reason at the call site, never one unbounded request (REQ-1133 s13.8). fetchPage(next) → Promise<answer> (next = undefined for the first page).
+   * an EXPLICIT whole-range read with its reason at the call site, never one unbounded request (REQ-1133 s13.8). fetchPage(next, limit) → Promise<answer> (next = undefined for the first page; limit = the ONE page size this helper owns, PAGE_LIMIT: a caller never hard-codes its own, the api refuses one above its contract's max, 200).
    * Resolves to the FIRST answer (its opening, totals and closing are the range's) with the rows of every page joined under rowsKey and next null.
    */
+  var PAGE_LIMIT = 100; /* rows a page of a whole-range read asks: the api's default page, inside its contract max (bounds.LIMIT_MAX) */
   function readAllPages(fetchPage, rowsKey, maxPages) {
     var key = rowsKey || 'lines', left = maxPages || 200, first = null, rows = [];
     function finish() { var out = Object.assign({}, first); out[key] = rows; out.next = null; out.more = false; return out; }
     function step(next) {
-      return Promise.resolve(fetchPage(next)).then(function (reply) {
+      return Promise.resolve(fetchPage(next, PAGE_LIMIT)).then(function (reply) {
         if (!reply) return first ? finish() : reply;
         if (!first) first = reply;
         rows = rows.concat(reply[key] || []);
@@ -124,5 +125,5 @@
     return step(undefined);
   }
 
-  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages };
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, PAGE_LIMIT: PAGE_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);
