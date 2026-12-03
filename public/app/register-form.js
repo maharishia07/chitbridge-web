@@ -41,6 +41,12 @@ function regReset() {
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
+/** W3-03: the verify answer of an e-mail that ALREADY had a sign-in (api: already_registered, only after the right code) → the sentence the person must read before going on, or '' (a new shop) */
+function regExistingWords(reply) {
+  if (!reply || reply.already_registered !== true) return '';
+  const shop = reply.entity && reply.entity.display_name ? String(reply.entity.display_name) : '';
+  return txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
+}
 function regBack() {
   REG.step = 'form';
   REG.agreed = false;
@@ -298,12 +304,13 @@ function renderRegister() {
        ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
     `;
   } else {
-    form = `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
+    const meetsExisting = R.step === 'existing'; /* W3-03: the e-mail already had a sign-in: the sentence replaces the fields, the one button goes on */
+    form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
        ${regVerticalChooser()}
        ${govPanel()}
        ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
-       ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
-       <button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+       ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}`;
+    form += `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
   }
   /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
   if (REG_AT.host) {
@@ -375,6 +382,7 @@ function regCountryPicked(code) {
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
+  if (R.step === 'existing') return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; /* W3-03: the person read the sentence; now the host's next step */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
@@ -414,6 +422,13 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
+    const existingWords = regExistingWords(reply);
+    if (existingWords) {
+      R.step = 'existing';
+      R.reply = reply;
+      R.existingWords = existingWords;
+      return renderRegister();
+    }
     /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
     if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
   } catch (e) {
