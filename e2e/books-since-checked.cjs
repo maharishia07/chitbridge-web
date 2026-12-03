@@ -74,7 +74,7 @@ async function apiSince(token, clientId) {
   const owner = await ownerIn(CLIENT, 'Client ' + CLIENT);
   const firm = await ownerIn(FIRM, 'Q17 Practice - demo');
   const cs = await j('/api/governance/country-setup', firm.token);
-  if (!cs.b.done) await j('/api/governance/country-setup', firm.token, { method: 'PUT', body: { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, source: { country: 'q17', currency: 'q17', fy_start_month: 'q17', tax: 'q17' } } });
+  if (!cs.b.done) await j('/api/governance/country-setup', firm.token, { method: 'PUT', body: { country: 'AU', particulars: { period: 'quarterly', basis: 'accrual' }, currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, source: { country: 'q17', currency: 'q17', fy_start_month: 'q17', tax: 'q17' } } });
   for (const [key, name] of [['aud1', 'Auditor A'], ['aud2', 'Auditor B']]) {
     const a = await j('/api/actors', firm.token, { body: { display_name: name, actor_key: key, access_level: 'commenter', whole_entity: true } });
     say('actor ' + key + ': ' + a.status + (a.status >= 300 && a.status !== 409 ? ' ' + JSON.stringify(a.b).slice(0, 120) : ''));

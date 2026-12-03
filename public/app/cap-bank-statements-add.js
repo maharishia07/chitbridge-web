@@ -56,7 +56,7 @@ async function bkstChecked(text, code) {
   if (!currency) return { ok: false, why: CBBankWords.say('whichCurrency') };
   const hash = await bkbHash(text);
   if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, why: tx('This page cannot fingerprint the file here. Open ChitBridge over its secure address to keep statements.') };
-  return { ok: true, period, currency, hash };
+  return { ok: true, period, currency, hash, closing: bankStoreFileClosing(parsed) };
 }
 /** what the server said about the statement it kept: the words it sent (or "Kept."), amber when it overlaps another kept statement */
 function bkstKeptSay(kept) {
@@ -70,7 +70,7 @@ async function bkstKeep(out, code, file, text, checked) {
   BKST.busy = true;
   BKST.open = true; /* the person is adding: the form stays open for the next file */
   try {
-    const kept = await api('booksStmtAdd', { body: { account: code, label: String((bkstEl('bks_label') || {}).value || '').trim() || undefined, period_from: period.from, period_to: period.to, currency, sha256: hash, name: file.name, text } });
+    const kept = await api('booksStmtAdd', { body: { account: code, label: String((bkstEl('bks_label') || {}).value || '').trim() || undefined, period_from: period.from, period_to: period.to, currency, sha256: hash, name: file.name, text, closing_minor: Number.isSafeInteger(checked.closing) ? checked.closing : undefined } }); /* REQ-STATEMENT-CLOSING: the file's own closing, so a later sign-off can be compared to it (a typed figure is never sent here) */
     BKST.pickAcct = code;
     await bankStmtLoad();
     const slot = bkstEl(out);

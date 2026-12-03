@@ -79,10 +79,16 @@
       var kinds = (pack.tax && pack.tax.supplyKinds) || {};
       return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: Object.keys(kinds).map(function (id) { return { id: id, name: kinds[id].name }; }) };
     }
-    function optionsOf(list, valueOf, nameOf) {
-      return '<option value="">Choose</option>' + list.map(function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '">' + escapeHtml(nameOf(one)) + '</option>'; }).join('');
+    /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
+    function optionsOf(list, valueOf, nameOf, picked) {
+      return '<option value="">Choose</option>' + list.map(function (one) { return '<option value="' + escapeHtml(valueOf(one)) + '"' + (picked && picked === valueOf(one) ? ' selected' : '') + '>' + escapeHtml(nameOf(one)) + '</option>'; }).join('');
     }
-    Object.assign(ctx, { entryNote, chartOf, optionsOf });
+    /** W-18: the pack's SUGGESTION of the tax kind for a line, from its words (the engine's one matcher, CBBankEntry.suggestTaxKind, over the pack's own bank.suggest rows); null when the engine or the pack has none. A suggestion only: it is shown selected with its reason, never answered for the owner. */
+    function suggestionOf(item) {
+      var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country }), entry = root.CBBankEntry;
+      return pack && entry && typeof entry.suggestTaxKind === 'function' ? entry.suggestTaxKind(pack, item && item.line ? item.line.narration : '') : null;
+    }
+    Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf });
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   function resultNote(ctx, item, result) {
@@ -144,10 +150,7 @@
         })
         .join(' ');
       return (
-        '<span class="bd-party"><b>New party:</b> <input data-cbsid="BKS017-I02" class="bd-inp" type="text" maxlength="120" aria-label="New party name" data-act="pname" data-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(preview.asWritten(item) || party.name) + '"> ' +
-        '<select data-cbsid="BKS017-S04" class="bd-inp" aria-label="New party kind" data-act="pkind" data-key="' + escapeHtml(item.key) + '">' +
-        ['supplier', 'customer'].map(function (kind) { return '<option value="' + kind + '"' + (party.kind === kind ? ' selected' : '') + '>' + kind + '</option>'; }).join('') +
-        '</select> <button data-cbsid="BKS017-B07" type="button" class="bd-btn" data-act="resolve" data-key="' + escapeHtml(item.key) + '">Use this party</button> ' + (meant ? '<span class="bd-why">Did you mean</span> ' + meant : '') + '</span>'
+        '<span class="bd-party"><b>New party:</b> <button data-cbsid="BKS017-B07" type="button" class="bd-btn" data-act="addparty" data-testid="bd-add-party" data-key="' + escapeHtml(item.key) + '">+ Add as ' + (party.kind === 'customer' ? 'customer' : 'supplier') + '</button> ' + (meant ? '<span class="bd-why">Did you mean</span> ' + meant : '') + '</span>'
       );
     }
     /** B5-04: for a line nothing explained: money out goes to an expense class, money in to an income class, and BOTH name their tax kind (the pack's, never a default); the answer goes through resolve() */
