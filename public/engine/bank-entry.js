@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.117.0 · bank-entry · sha256 9c8ce16f99ff188304ee0b945970170deb9365d97eadfb0d0562705886d7c5bb — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.119.0 · bank-entry · sha256 c4c0e0190f5b49b09d4ee011077820b3545e9ff949fbd49fcf7cd94d07ee15fa — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales (W-56: a card settlement with no card takings on the books to clear is the sales: the walk-in sales entry, tax through the one splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -376,7 +376,7 @@
    * cardSales(ctx) → { event, tax } | null: W-56 (walk 3 Dec). A card / EFTPOS settlement paid into the bank when the books hold NO card takings to clear (nothing on the card clearing ledger) is the takings
    * themselves: the sales were never recorded, so Dr bank / Cr clearing would leave them out of income and out of the return. The proposal is a walk-in sales entry: Dr bank (the whole figure) · Cr sales · Cr output tax,
    * the tax worked back from the tax-inclusive figure by the ONE splitter (splitOf_) at the pack's own 'taxable' supply kind, never a rate written here.
-   *   ctx { pack, currency, minor (the line, tax included), decimals, date, basis }
+   *   ctx { pack, currency, minor (the line, tax included), decimals, date, basis, collects (false = a shop that collects no tax: the whole figure is sales, no tax row) }
    * null when the pack cannot say it (more or fewer than one tax head, no 'taxable' kind, no rate): the caller then keeps the clearing proposal. Posting.post composes the entry; nothing is posted here.
    */
   function cardSales(ctx) {
@@ -384,8 +384,9 @@
     if (!pack || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return null;
     var kind = pack.supplyKindOf({ supply_kind: 'taxable' });
     if (!kind || !(kind.rate > 0)) return null;
-    var scale = Math.pow(10, ctx.decimals),
-      split = splitOf_(ctx.minor / scale, kind.rate, ctx.currency);
+    var scale = Math.pow(10, ctx.decimals);
+    if (ctx.collects === false) return { event: { type: 'walkin_day', date: ctx.date, currency: ctx.currency, modes: { bank: ctx.minor / scale }, by_rate: [{ taxable: ctx.minor / scale }] }, tax: null }; /* an unregistered shop collects no tax: all sales (the door's bank_sale with no tax figure) */
+    var split = splitOf_(ctx.minor / scale, kind.rate, ctx.currency);
     if (!split) return null;
     var taxMinor = Math.round(split.tax * scale),
       row = { rate: kind.rate, taxable: (ctx.minor - taxMinor) / scale };

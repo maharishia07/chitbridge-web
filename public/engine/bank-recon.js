@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.117.0 · bank-recon · sha256 b9282c365d1acc4662b4bbf97a1a1bc4a9a6f29c3608a9f23b0ac140ce2646ee — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.119.0 · bank-recon · sha256 a0f1c72ba5e0f86bac34ba6cdf58904b3ffaeaefdfb8d406ed4e6a3ec957c2b5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -828,7 +828,7 @@
       return sum + Math.max(0, Math.round(+(item && item.open_minor) || 0));
     }, 0);
     if (open > 0) return null; /* critic 3 Dec: a partial open amount keeps the clearing proposal (sales for the shortfall plus clearing is two events); only nothing open is the sales */
-    var sale = bankEntry_().cardSales({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis });
+    var sale = bankEntry_().cardSales({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false });
     if (!sale) return null;
     return situation.base(sale.event, 'card_sales', 'low', 'narration says "' + not.word + '" — card takings, and your books hold no card sales to clear them against (the settlement is after card fees)', { what: not, tax: sale.tax, ask: bankEntry_().CARD_SALES_ASK });
   }
