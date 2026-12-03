@@ -2,9 +2,6 @@
  "_": "browser sums / verdicts of server-answered money figures, keyed on file :: line text. Dated 2026-11-30. May only SHRINK (e2e/guard-browser-sum.cjs). Each site belongs to its area queue (PM/area-queue).",
  "dated": "2026-11-30",
  "hits": {
-  "public/accounts.html :: dueParties = ((owed && owed.parties) || []).filter((p) => Number(p.balance_minor) !== 0),": 1,
-  "public/accounts.html :: .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: Math.abs(Number(p.balance_minor)) / Math.": 1,
-  "public/accounts.html :: booksSide = !list.length && booksWords ? { n: dueParties.length, words: booksWords, supplier: supplierSide, credit: supplierSide ? Number(owed.total_minor) > 0 ": 1,
   "public/app/bank-band.js :: var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_minor));": 1,
   "public/app/bank-lines.js :: { key: 'band', label: 'Amount', all: 'Any amount', options: function (rows) { return BANDS.filter(function (band) { return rows.some(function (row) { return ban": 1,
   "public/app/bank-preview-ui-parts.js :: var out = item.line.debit_minor > 0,": 2,
