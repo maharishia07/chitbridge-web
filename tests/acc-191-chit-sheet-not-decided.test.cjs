@@ -34,7 +34,10 @@ const expenseRead = (doc) => ({ doc: doc, actions: { accept: { ok: false, why: '
   header: { chit_id: 'e1', purpose: 'expense', current_status: 'pending', created_at: '2026-11-15T16:09:21Z', all_recipients: [{ role: 'sender', display_name: 'Shop', entity_id: 'me' }, { role: 'receiver', display_name: 'Supplier', entity_id: 'them' }],
     summary_json: { purpose: 'expense', total_value: null, currency_code: 'AUD', line_item_count: 0 },
     business_json: { bill_no: 'S068-22', expense: { mode: 'On credit', what: 'Coffee', amount: 34030.5, supplier: 'sup-1', input_tax: { gst: 3093.68 } } } }, detail: { line_items: [] } });
+const sheetSrc = fs.readFileSync(APP('chit-sheet.js'), 'utf8'), stepAt = sheetSrc.indexOf('function stepWords(m)');
+const stepBox = vm.createContext({ T: (w) => w, statusWord: (w) => w, STEP: { pending: 'To accept', delivered: 'To accept', read: 'To accept' } });
+vm.runInContext(sheetSrc.slice(stepAt, sheetSrc.indexOf(String.fromCharCode(10), stepAt)) + ';this.stepWords = stepWords;', stepBox);
 const exp = S.model(expenseRead('expense'));
-ok(exp.expenseDoc === true && S.stepWords(exp) === '', 'FW2-22: an expense already in the books has no "To accept" step');
+ok(exp.expenseDoc === true && stepBox.stepWords(Object.assign({}, exp, { readOnly: false, status: 'pending' })) === '', 'FW2-22: an expense already in the books has no "To accept" step');
 const plain = S.model(expenseRead('bill_received'));
-ok(plain.expenseDoc === false && S.stepWords(Object.assign({}, plain, { readOnly: false, status: 'pending' })) === 'To accept', 'FW2-22: a bill waiting on you still reads "To accept"');
+ok(plain.expenseDoc === false && stepBox.stepWords(Object.assign({}, plain, { readOnly: false, status: 'pending' })) === 'To accept', 'FW2-22: a bill waiting on you still reads "To accept"');
