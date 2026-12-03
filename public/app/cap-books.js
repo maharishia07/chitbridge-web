@@ -770,6 +770,14 @@ function bkPostedByHTML(e) {
 function bkPostedByText(e) {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : '';
 }
+/** a day as the shop's locale writes it; the plain ISO day when the locale cannot */
+function bkLocaleDay(value, options) {
+  try { return CBLocale.date(value, options); } catch (_) { return String(value).slice(0, 10); }
+}
+/** the ledger took the entry on another day than the document or the posting date */
+function bkEnteredLate(doc, post, rec) {
+  return !!((doc && post && doc !== post) || (doc && rec && bkLocaleDay(rec) !== bkLocaleDay(doc)));
+}
 /**
  * ⭐ BOTH TIMES (Athi, 2026-10-01: "the time the bill was made or the time the entry was accepted? both should be there").
  * The row is the bill's (its date, its time beside the number); when the ledger took it on ANOTHER day — a late bill, a
@@ -781,20 +789,12 @@ function bkRecordedHTML(e, tid) {
     doc = e.doc_date || null,
     post = e.posting_date || e.date || null,
     rec = s.recorded_at || e.recorded_at || null; /* P-H: a typed entry has no source: the api's recorded_at (when the ledger took it) stands in */
-  var day = function (v, o) {
-    try {
-      return CBLocale.date(v, o);
-    } catch (_) {
-      return String(v).slice(0, 10);
-    }
-  };
-  var late = (doc && post && doc !== post) || (doc && rec && day(rec) !== day(doc));
-  if (!late) return '';
+  if (!bkEnteredLate(doc, post, rec)) return '';
   return (
     ' <span data-testid="' +
     esc(tid) +
     '-rec" style="color:var(--grey);font-weight:400;white-space:nowrap">' +
-    esc(txf('recorded {date}', { date: day(rec || post, { day: '2-digit', month: 'short' }) })) +
+    esc(txf('recorded {date}', { date: bkLocaleDay(rec || post, { day: '2-digit', month: 'short' }) })) +
     '</span>'
   );
 }
@@ -2203,6 +2203,11 @@ function bkDvGroupSummary(entries, c, sales, drcr, count) {
   parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
   return parts.join(' · ');
 }
+/** the " · recorded 29 Nov, 12:30 pm" of a bank-line entry; '' when it has no time or the Bill cell already printed "recorded" (W-57: said once) */
+function bkBankLineRecorded(e) {
+  if (!e.recorded_at || bkRecordedHTML(e, 'db-bank-line')) return '';
+  try { return ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) })); } catch (failure) { bkQuiet('bank-line-recorded', failure); return ''; }
+}
 /**
  * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
  * account's month in Bank (#bank/<account>/<YYYY-MM>, cap-bank-home.js bankHomeRoute); with no account code it is words only. Nothing here is worked out: the api read the source_ref.
@@ -2213,14 +2218,7 @@ function bkBankLineHTML(e) {
   var words = esc(CBBooksActing.bankLineWords(bankLine, bkDate)); /* the ONE wording, shared with the practice door's entry panel */
   var month = String(bankLine.date || e.posting_date || e.date || '').slice(0, 7); /* the line's own month when the api read its date */
   var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
-  var when = '';
-  if (e.recorded_at) {
-    try {
-      when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
-    } catch (failure) {
-      bkQuiet('bank-line-recorded', failure);
-    }
-  }
+  var when = bkBankLineRecorded(e);
   return '<div class="sub" data-testid="db-bank-from">' + link + when + '</div>';
 }
 /** the Day book's Bill cell: a walk-in day's count link, else the bill it came from, else what the entry says (the dash when it says nothing) */
