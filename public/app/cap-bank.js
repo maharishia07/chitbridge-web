@@ -348,7 +348,7 @@ function bkbAsAt(reply, from, to) {
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   const window = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
-  const reply = await api('booksLedger', { params: { account: BKB.acct }, query: { from: window.from, to: window.to } });
+  const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({ from: window.from, to: window.to, limit: 500 }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
@@ -367,8 +367,8 @@ async function bankRail() {
   try {
     const r = (await api('booksBankRail', { query: { from: BKB.from, to: BKB.to } })) || {};
     return { chits: r.rail_chits || [], parties: r.parties || [], books: r.books || { parties: [], open_items: [] }, may: r.may || {}, me: r.me || null, currency: r.currency || null };
-  } catch (e) {
-    return { chits: [], parties: [], may: {}, failed: true };
+  } catch (failure) {
+    return bkQuiet('bank-rail', failure, { chits: [], parties: [], may: {}, failed: true }); /* said on the page (failed), logged here; the lines still match the books */
   }
 }
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */

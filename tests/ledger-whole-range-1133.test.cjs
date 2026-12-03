@@ -2,7 +2,7 @@
 /**
  * tests/ledger-whole-range-1133.test.cjs — REQ-1133: GET /api/books/ledger/:account now answers ONE page when nothing is asked, so every web caller that needs the whole window reads it page after page (CBPageMore.readAllPages).
  * HAND CASES: 250 lines, 100 a page -> 3 requests (no cursor, then the cursor each answer gave), every line once in order, the FIRST answer's opening and closing kept, next null at the end; a one-page window = 1 request;
- *   a run of answers that never ends stops at the page cap (no endless loop); the bank receipts read (every line of 90 days) goes through readAllPages with limit 500, no bare booksLedger read. KNOWN GAP (touch rule: cap-bank.js score 7, cap-period-stock.js 9): the bank match and the stock count list still ask no page and get the first 500 lines plus core.js's visible 'list cut' note.
+ *   a run of answers that never ends stops at the page cap (no endless loop); the bank receipts read (every line of 90 days) goes through readAllPages with limit 500, no bare booksLedger read. The bank match (cap-bank.js) and the stock count list (cap-period-stock.js) read page after page too (3 Dec); SWEEP: every booksLedger read in public/app either asks a page (limit) or goes through readAllPages, none asks the default first page and stops.
  * OWNS    the proof that the bank match and the stock list are not cut to the first page of the ledger.
  * CALLED BY npm test (tests/*.test.cjs)       CARD    16-finance/bank-reconciliation-and-bank-rails
  */
@@ -34,5 +34,17 @@ const serve = (size, asked) => (after) => {
   assert.ok(/CBPageMore\.readAllPages\(/.test(sheet) && /limit: 500/.test(sheet), 'cap-bank-sheet.js no longer reads the receipts ledger through readAllPages');
   assert.ok(!/api\('booksLedger', \{ params: \{[^}]*\}, query: (?!Object\.assign)/.test(sheet), 'cap-bank-sheet.js has a bare booksLedger read again (the first page only)');
   ok('the bank receipts (every line of the 90 days) read the ledger page after page, none bare');
+  for (const name of ['cap-bank.js', 'cap-period-stock.js']) {
+    assert.ok(/CBPageMore\.readAllPages\(\(after\) => api\('booksLedger'/.test(read(name)), name + ' reads the ledger without following next (the first page only)');
+  }
+  ok('the bank match and the stock count list follow next through CBPageMore.readAllPages');
+  const bare = [];
+  for (const name of fs.readdirSync(APP).filter((file) => file.endsWith('.js'))) {
+    read(name).split('\n').forEach((line, index) => {
+      if (/api\('booksLedger'/.test(line) && !/readAllPages\(/.test(line) && !/limit: /.test(line)) bare.push(name + ':' + (index + 1));
+    });
+  }
+  assert.deepStrictEqual(bare, [], 'a booksLedger read asks no page and does not follow next: ' + bare.join(', '));
+  ok('sweep: every booksLedger read in public/app asks a page or follows next');
   console.log('\nall ok (' + pass + ')');
 })().catch((e) => { console.log('  FAIL ' + (e.stack || e.message)); process.exitCode = 1; });
