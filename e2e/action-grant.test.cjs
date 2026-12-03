@@ -20,7 +20,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 require('vm').runInThisContext(fs.readFileSync(path.join(root, 'public', 'app', 'helpers.js'), 'utf8')); /* the page's own esc(), which cb-may.js uses (one escaper, not a copy) */
 const CBMay = require('../public/app/cb-may.js');
 const KEYS = [
-  'GET /assets', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run', 'GET /depreciation/schedule',
+  'GET /assets', 'POST /assets', 'POST /assets/:id/dispose', 'POST /assets/:id/method', 'GET /assets/:id/missed-years', 'POST /assets/:id/missed-years', 'POST /depreciation/run', 'GET /depreciation/schedule',
   'GET /recurring', 'POST /recurring', 'PATCH /recurring/:id', 'DELETE /recurring/:id', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'POST /accruals', 'POST /accruals/:ref/reverse',
   'GET /api/books-grants', 'POST /api/books-grants', 'PATCH /api/books-grants/:id', 'POST /api/books-grants/:id/revoke', 'GET /api/books-grants/log',
   'POST /gst/close', 'POST /gst/pay', 'POST /periods/:fy/:p/:act'

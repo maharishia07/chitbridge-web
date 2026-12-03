@@ -41,7 +41,7 @@ const periodRow = (fy, period, status) => ({ entity_id: 'ent-M', status: status 
 const periods = (rows, o) => Object.assign({ under_review: { fy: '2026-27', from: '2026-04-01', to: '2027-03-31' }, years: [], periods: rows || [], return_name: 'GSTR-3B', months_to_lock: 0 }, o || {});
 /** GET /api/books/may?screen= — what a seat may do (CBMay, public/app/cb-may.js): { may: { "VERB /path": { ok, why, show } } }. The owner may everything; any other seat is refused every key in words (the owner-only screens read and write alike)
  *  (`hidden` keys are not drawn at all). One builder for every harness whose page loads CBMay, so none answers {} (which CBMay reads as "could not check" and greys every control). */
-const MAY_KEYS = ['GET /assets', 'GET /depreciation/schedule', 'GET /recurring', 'POST /accruals', 'POST /accruals/:ref/reverse', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run',
+const MAY_KEYS = ['GET /assets', 'GET /depreciation/schedule', 'GET /recurring', 'POST /accruals', 'POST /accruals/:ref/reverse', 'POST /assets', 'POST /assets/:id/dispose', 'POST /assets/:id/method', 'GET /assets/:id/missed-years', 'POST /assets/:id/missed-years', 'POST /depreciation/run',
   'POST /gst/close', 'POST /gst/pay', 'POST /recurring', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'GET /api/books-grants/log', 'PATCH /api/books-grants/:id', 'POST /api/books-grants', 'POST /api/books-grants/:id/revoke'];
 const may = (o) => { const owner = !o || o.owner !== false, hidden = (o && o.hidden) || ['POST /gst/close'], out = {};
   MAY_KEYS.forEach((k) => { out[k] = owner ? { ok: true, why: '', show: true } : { ok: false, why: 'Only the owner can do this', show: hidden.indexOf(k) < 0 }; });
