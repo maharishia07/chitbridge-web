@@ -4350,6 +4350,20 @@ function bkLtShellHTML() {
         '</main></div></div>'
   );
 }
+/** the Ledgers tree repaints (and the open pane refreshes) when the page crosses the narrow / wide line */
+function bkLtWatchWidth(root) {
+  if (typeof ResizeObserver === 'undefined') return;
+  var wasNarrow = bkLtNarrow();
+  try {
+    new ResizeObserver(function () {
+      var narrow = bkLtNarrow();
+      if (narrow === wasNarrow) return;
+      wasNarrow = narrow;
+      bkLtTreePaint();
+      if (BK.lt.api) BK.lt.api.refresh();
+    }).observe(root);
+  } catch (failure) { bkQuiet('resize-observer', failure); }
+}
 /* the Ledgers tab: the tree of control accounts and parties and the pane for the open one */
 async function bkLedgers(body) {
   try {
@@ -4369,19 +4383,7 @@ async function bkLedgers(body) {
     var root = document.getElementById('bk_lt');
     bkLtBind(root);
     bkLtTreePaint();
-    if (typeof ResizeObserver !== 'undefined') {
-      var last = bkLtNarrow();
-      try {
-        new ResizeObserver(function () {
-          var n = bkLtNarrow();
-          if (n !== last) {
-            last = n;
-            bkLtTreePaint();
-            if (BK.lt.api) BK.lt.api.refresh();
-          }
-        }).observe(root);
-      } catch (failure) { bkQuiet('resize-observer', failure); }
-    }
+    bkLtWatchWidth(root);
     var s0 = BK.lt.sel,
       go = !!BK.lt.go;
     BK.lt.sel = null;

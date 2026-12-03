@@ -61,7 +61,10 @@ function fpKeepTotals(reply) {
   FP.remount = FP.remount || before !== fpColsKey(); /* the server's sets changed the age columns or the toggle: fpPaint draws the frame again */
   FP.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0; /* drift 8: the held (disputed) bills the total leaves out, the server's one held reader */
   FP.books = reply ? Number(reply.total_minor) || 0 : 0;
-  FP.groups = (reply && reply.groups) || null; /* PG-1: the group heads' figures, the whole set's */
+}
+/** PG-1: the group heads' figures are the server's, over the whole set (reply.groups); the browser adds nothing */
+function fpKeepGroups(reply) {
+  FP.groups = (reply && reply.groups) || null;
 }
 /** the ledger's currency: the page's own for the rows, and the session's so Pay opens in it (finance.html sets none) */
 function fpKeepCurrency(reply) {
@@ -83,6 +86,7 @@ async function fpLoad(quiet) {
     FP.rows = ((reply && reply.parties) || []).filter(fpKeeps);
     FP.held = {}; /* the held bills are read again when a row opens: the hold may have moved */
     fpKeepTotals(reply);
+    fpKeepGroups(reply);
     FP.state = 'ready';
   } catch (e) {
     if (generation !== FP.gen) return;
