@@ -31,7 +31,13 @@
       b = dayText(to);
     return a.slice(-4) === b.slice(-4) ? a.slice(0, -5) + ' ' + sayText('to') + ' ' + b : a + ' ' + sayText('to') + ' ' + b;
   }
-  /** 'AUD' → "Australian dollars": the reader's own currency name (CBLocale.currencyName / Intl), the last word in lower case and plural */
+  /** is the reader's language English? (the plural "s" below is English grammar: another language's name is said as the locale gives it) */
+  function englishReader() {
+    var tag = root.CBLocale && typeof root.CBLocale.tag === 'function' ? String(root.CBLocale.tag() || '') : 'en';
+    return /^en(-|$)/i.test(tag);
+  }
+  /** ⭐ THE ONE READER OF A CURRENCY'S WORDS ('AUD' → "Australian dollars", 'AED' → "United Arab Emirates dirhams"): the locale's own currency name in the reader's language (CBLocale.currencyName / Intl).
+   *  English: the last word in lower case and plural. Any other language: the name as the locale spells it, never an English "s" glued on (CW3-01: "درهم إماراتيs"). Every "amounts in …" line says it through here. */
   function currencyWords(code) {
     var name = code;
     try {
@@ -39,7 +45,7 @@
     } catch (unavailable) {
       name = code;
     }
-    if (name === code) return code;
+    if (name === code || !englishReader()) return name;
     return String(name).replace(/(\S+)$/, function (last) {
       var low = last.toLowerCase();
       return NO_PLURAL[low] || /s$/.test(low) ? low : low + 's';
