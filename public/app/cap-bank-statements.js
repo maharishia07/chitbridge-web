@@ -78,7 +78,7 @@ function bkstRestWords(row, cur) {
   if (row.unexplained_minor) return legacy || txf('unexplained {a}', { a: bkMoney(row.unexplained_minor, cur) });
   /* BD-F-03: the api carries how far the stored statement and books figures are apart; a sign-off saved before BA-F-07 can say "tied" over a gap, so the gap is named, never "nothing unexplained" */
   if (row.apart_minor) return txf('books {b} when signed, {a} apart', { b: bkMoney(row.books_signed_minor, cur), a: bkMoney(row.apart_minor, cur) });
-  return row.evidence_words ? tx('difference nil when signed') + ' · ' + String(row.evidence_words).split(' · ').map(tx).join(' · ') : tx('nothing unexplained'); /* walk AU-R5: a legacy row cannot say more than "difference nil when signed" and what it did not record */
+  return CBBankTbLine.exclusionWords(row, tx, txf) || tx('nothing unexplained'); /* V2-02: the ONE reader of what a sign-off left out (bank-tb-line.js); nil is never said while anything was left out */
 }
 /** the bank balance at the period end, READ from the sign-off the api chose (GET /bank/statement-files asOf → signed_as_at: the ONE rule, the newest period end on or before the day; no choosing, no sum here).
  *  The words: the statement figure and "nothing unexplained" / "unexplained A$Y" (the absolute remainder after the timing items; it is NOT statement minus books, so no Books or Difference figure is shown). '' when no account was signed by then. */
