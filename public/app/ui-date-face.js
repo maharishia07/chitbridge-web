@@ -1,11 +1,11 @@
 /**
- * ui-date-face.js — THE DATE BOX IN THE SHOP'S FORMAT (W-31/W-51, Athi 3 Dec 2026). A native <input type="date"> draws itself in the BROWSER's order (03-12-2026) while every label says
+ * ui-date-face.js — THE DATE BOX IN THE SHOP'S FORMAT (W-31/W-51, Athi 3 Dec 2026). A native date input draws itself in the BROWSER's order (03-12-2026) while every label says
  * 03 Dec 2026; a box marked data-cbdate becomes a text box that shows the day in the shop's words (the Region setting changes it with every label), with a native date input kept
  * beside it to open the picker. The page keeps its element, id, class, aria-label and onchange; its .value is still the ISO day (YYYY-MM-DD) that the API takes.
  *
  * OWNS       ui.field.dateFace(box) · ui.field.dateFaceAll(scope) · ui.field.dateFromTyped(text) (typed text to an ISO day) · the one observer that faces a date box a page adds later.
  * CALLED BY  every page that loads app/ui-field.js (accounts, app, catalogue, crm, employees, finance, network, settings, shop, tasks), AFTER it; a page marks a box with data-cbdate.
- * FLOW       <input type="date" data-cbdate> ──▶ dateFace ──▶ a text box showing CBShopTime.day(iso) + a hidden native picker; typed text is read first (ISO, the shop's numeric order, or "3 Dec 2026").
+ * FLOW       a date input marked data-cbdate ──▶ dateFace ──▶ a text box showing CBShopTime.day(iso) + a hidden native picker; typed text is read first (ISO, the shop's numeric order, or "3 Dec 2026").
  * CARD       29-qa-test-tooling-ux-locale-and-design-system/locale
  * ID         CMP055-I02
  * OWNER      cb-ux-locale
