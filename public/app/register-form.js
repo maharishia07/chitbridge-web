@@ -192,8 +192,8 @@ function regSpinRows() {
     });
     out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pk.tax && pk.tax.return ? txf('returns: {r}', { r: pk.tax.return }) : '', known: !!list });
     var looks = pk.locale ? regFormatSample(pk.locale, pk.currency) : { money: '', date: '' };
-    out.push({ key: 'moneylooks', what: tx('Money looks like'), value: looks.money, from: '', known: !!(pk.locale && looks.money) });
-    out.push({ key: 'dates', what: tx('Dates look like'), value: looks.date, from: '', known: !!(pk.locale && looks.date) });
+    out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pk.locale && looks.money) });
+    out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pk.locale && looks.date) });
     out.push({
       key: 'language',
       what: tx('Language'),

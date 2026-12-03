@@ -469,8 +469,8 @@ function csuMoneyConfirmHTML(e) {
   var looks = '<span translate="no" data-testid="cs-money-number">' + esc(example.number || example.symbol) + '</span>';
   return (
     '<div class="govbox" data-testid="cs-money-confirm" style="margin-top:4px">' +
-    csuExampleLine(tx('Money looks like'), looks, 'looks') +
-    (example.date ? csuExampleLine(tx('Dates look like'), '<span translate="no" data-testid="cs-money-date">' + esc(example.date) + '</span>', 'dates') : '') +
+    csuExampleLine(tx('Money format'), looks, 'looks') +
+    (example.date ? csuExampleLine(tx('Date format'), '<span translate="no" data-testid="cs-money-date">' + esc(example.date) + '</span>', 'dates') : '') +
     (example.lakhPack
       ? csuExampleLine(
           tx('Big numbers'),
