@@ -68,7 +68,9 @@ function csuTaxShapeWhy(country, typed) {
       return tx('Only digits.') + ' ' + quoted + ' ' + (wrongChars.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
     }
   }
-  return text.length === shape.length ? '' : txf('{n} digits needed, {m} typed.', { n: shape.length, m: text.length });
+  var shortest = shape.min || shape.length; /* a pack that takes a range (NZ IRD: 8 or 9) says both, as the api does */
+  if (text.length >= shortest && text.length <= shape.length) return '';
+  return shortest < shape.length ? txf('{lo} or {n} digits needed, {m} typed.', { lo: shortest, n: shape.length, m: text.length }) : txf('{n} digits needed, {m} typed.', { n: shape.length, m: text.length });
 }
 /** W-34: the number box checks as the person types: the reason appears under it and Save waits; no repaint (focus stays) */
 function csuTaxLive(input) {
