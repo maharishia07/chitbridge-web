@@ -22,6 +22,12 @@
     if (!facts.statementCurrency || !facts.booksCurrency) return false;
     return String(facts.statementCurrency).toUpperCase() !== String(facts.booksCurrency).toUpperCase();
   }
+  /** the statement's running balance at the books' start: its opening plus the lines dated before that day (credit minus debit), and how many those lines are */
+  function runningAt(facts, start) {
+    var early = (facts.lines || []).filter(function (item) { return dayOf(item.date) < start; });
+    var minor = early.reduce(function (sum, item) { return sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0); }, facts.statementOpeningMinor);
+    return { minor: minor, before: early.length };
+  }
   /** { minor, date } when the statement's opening may become the books' opening bank balance, else null. in: statementOpeningMinor, booksOpeningMinor (the books' balance the day before the statement), statementFrom, booksStart, today (days 'YYYY-MM-DD') */
   function offerOf(facts) {
     var from = dayOf(facts.statementFrom), start = dayOf(facts.booksStart), today = dayOf(facts.today);
@@ -29,12 +35,11 @@
     if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return null; /* an overdrawn bank, or books that already hold a figure, is a different question */
     if (otherCurrency(facts)) return null; /* a statement in another currency is never the books' opening figure */
     if (start > today) return null;
-    var eve = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)) - 86400000).toISOString().slice(0, 10); /* critic: the opening is the figure the statement states, the day BEFORE its first day (never before the books' start) */
-    if (from >= start) return { minor: facts.statementOpeningMinor, date: eve > start ? eve : start, before: 0 };
+    var dayBefore = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)) - 86400000).toISOString().slice(0, 10); /* critic: the opening is the figure the statement states, the day BEFORE its first day (never before the books' start) */
+    if (from >= start) return { minor: facts.statementOpeningMinor, date: dayBefore > start ? dayBefore : start, before: 0 };
     /* W-53 (walk 3 Dec, critic): a statement that starts BEFORE the books do: the opening is the statement's running balance at the books' start minus a day = its opening plus the lines dated before the start; those lines are in the figure, so they are counted and said, never posted again */
-    var early = (facts.lines || []).filter(function (item) { return dayOf(item.date) < start; }),
-      minor = early.reduce(function (sum, item) { return sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0); }, facts.statementOpeningMinor);
-    return minor > 0 ? { minor: minor, date: start, before: early.length } : null;
+    var running = runningAt(facts, start);
+    return running.minor > 0 ? { minor: running.minor, date: start, before: running.before } : null;
   }
   /** the lines dated after the shop's today: { count, last } (last = the latest day), or null when none */
   function afterToday(lines, today) {

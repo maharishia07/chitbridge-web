@@ -38,18 +38,26 @@ async function bankOpeningRecordGo() {
     const saved = await api('booksOpeningSaved', { fresh: true }),
       capital = ((saved && saved.pinned) || []).filter((item) => item.role === 'capital')[0];
     if (!capital) return toast(tx('Open the Opening balances page: this shop has no owner equity ledger to balance against.'));
-    BKB.openingRef = BKB.openingRef || 'bank-opening:' + (typeof bkRef === 'function' ? bkRef() : String(Date.now()));
-    const reply = await api('booksOpening', { body: { rows: [{ code: String(BKB.acct), dr_minor: offer.minor }, { code: String(capital.code), cr_minor: offer.minor }], date: offer.date, client_ref: BKB.openingRef, require_balanced: true } });
-    BKB.openingRef = null;
-    BKB.openingOk = true;
-    BKB.openingSavedKey = null;
-    if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* the Add sheet reads the statement again, now without the lines the opening holds */
-    toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
-    if (typeof bankRun === 'function') await bankRun();
+    const reply = await api('booksOpening', { body: bankOpeningBody(offer, capital.code) });
+    bankOpeningRecorded(reply);
   } catch (failure) {
     toast(tx('Could not record the opening balance: ') + ((failure && failure.message) || ''));
     bkQuiet('bank-opening-record', failure);
   }
+}
+/** the existing Opening balances body: the bank ledger's Dr against the owner's capital ledger, balanced, one ref per press */
+function bankOpeningBody(offer, capitalCode) {
+  BKB.openingRef = BKB.openingRef || 'bank-opening:' + (typeof bkRef === 'function' ? bkRef() : String(Date.now()));
+  return { rows: [{ code: String(BKB.acct), dr_minor: offer.minor }, { code: String(capitalCode), cr_minor: offer.minor }], date: offer.date, client_ref: BKB.openingRef, require_balanced: true };
+}
+/** the opening is saved: the check is answered, the saved opening re-read, the Add sheet reads the statement again (without the lines the opening holds), the books are read again */
+function bankOpeningRecorded(reply) {
+  BKB.openingRef = null;
+  BKB.openingOk = true;
+  BKB.openingSavedKey = null;
+  if (typeof BKSH !== 'undefined') BKSH.ctl = null;
+  toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
+  if (typeof bankRun === 'function') bankRun();
 }
 /**
  * W-53: lines dated BEFORE the day the shop's opening balance stands on are already in that opening (its figure is the statement's running balance at that day): they are left off the Add list and the statement's opening becomes that running balance,
