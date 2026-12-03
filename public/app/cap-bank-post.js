@@ -74,6 +74,12 @@
   /** the event types this adapter posts: through POST /events, and through POST /payments for a party */
   var CHEQUE_RETURN = 'cheque_dishonoured'; /* BB-P1-1: POST /entries/:id/reverse on the receipt it names (postChequeReturn) */
   var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN]); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
+  /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
+  function outputTaxKeysOf(event, taxRecord) {
+    if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
+    if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
+    return {};
+  }
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
@@ -82,8 +88,7 @@
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
     }
-    if (event.type === 'other_income' && taxRecord.direction === 'output') return { output_tax_minor: taxRecord.tax_minor }; /* the GST collected INSIDE the bank figure, the engine's own split: amount is the NET */
-    if (event.type === 'walkin_day' && taxRecord.direction === 'output') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) }; /* W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
+    if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord);
     if (event.type === 'contra' && event.fee != null) return { fee_tax_minor: taxRecord.tax_minor }; /* a card settlement net of its fee: the taxRecord inside the fee, the engine's own figure; fee is the NET of it */
     return {};
   }
@@ -92,6 +97,12 @@
     var row = (event.by_rate || [])[0] || {};
     return { kind: 'bank_sale', amount: row.taxable, into: 'bank' };
   }
+  /** the keys one event type adds to the body: card takings as sales (bank_sale, the net as amount, in on the bank) · the tax payment (the whole figure, the statement account's mode; the api puts it on the pack's one tax head) */
+  function kindBodyOf(event) {
+    if (event.type === 'walkin_day') return saleBodyOf(event);
+    if (event.type === 'tax_payment') return { paid_from: 'bank' };
+    return {};
+  }
   /**
    * the body POST /events takes, built from the proposal's own event (the one posting.post composed the entry from): `kind` (the server reads kind, not type), the common fields, the
    * kind's own keys, the one client_ref. A taxed expense sends the NET as amount and the tax inside the bank figure as input_tax_minor, both the engine's own figures (nothing is worked out here).
@@ -99,7 +110,6 @@
   function bodyOf(item, partyId, modeOf) {
     var event = item.event || {},
       body = { kind: kindOf(event, item, partyId || namedPartyId(event)), date: event.date, amount: event.amount, narration: event.narration, client_ref: item.ref };
-    if (event.type === 'walkin_day') Object.assign(body, saleBodyOf(event)); /* W-56: the walk-in sales entry the engine proposed for card takings with nothing to clear is the bank_sale kind of POST /events */
     (KIND_KEYS[event.type] || []).forEach(function (key) {
       if (event[key] != null) body[key] = event[key];
     });
@@ -108,7 +118,7 @@
       body.supplier = partyId || namedPartyId(event); /* the party's id, made first when new */
       if (item.notThisBill) body.not_this_bill = true; /* the owner said it is a new expense, not the open bill the api found */
     }
-    if (event.type === 'tax_payment') Object.assign(body, { paid_from: 'bank' }); /* the whole figure, the statement account's mode (modeOf below); the api puts it on the pack's one tax head */
+    Object.assign(body, kindBodyOf(event)); /* W-56: the walk-in sales entry the engine proposed for card takings with nothing to clear is the bank_sale kind of POST /events */
     if (item.moveTo) body.if_locked = 'next_open'; /* W15-85: the person chose to post this locked month's line in the next open month; the api adds the "<Month> locked" note (W15-85a, one wording) */
     return modeOf ? modeOf(body) : body;
   }
