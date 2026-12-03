@@ -279,6 +279,7 @@ function go() {
     EXTRA.forEach(function (x) {
       WORDS[x.k] = x.label;
     });
+    /** put the sidebar words (nav labels, brand name, collapse label) into the reader's language; the language pack calls it again when it lands */
     window.renderApp = function () {
       var side = document.getElementById('side');
       if (!side) return;
