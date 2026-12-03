@@ -27,6 +27,24 @@ async function peStockView(body) {
 }
 /* the counts the list shows - one array, so a count just saved is added here and painted at once (M173) */
 var PE_STOCK = { lines: [], api: null };
+/** the stock count list's columns (a count's month end, its entry, what it changed the stock by, the stock after) */
+function peStockColumns() {
+  return [
+    { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (line) => esc(bkDate(line.date)) },
+    { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (line) => '<span class="mono">' + esc(line.ref || '') + '</span>' },
+    {
+      key: 'change',
+      label: tx('Changed the stock by'),
+      prio: 2,
+      sort: 'change',
+      num: true,
+      w: 200,
+      html: true,
+      cell: (line) => esc(line.dr_minor ? peMoney(line.dr_minor) + ' ' + tx('Dr') : peMoney(line.cr_minor) + ' ' + tx('Cr'))
+    },
+    { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (line) => esc(bkDrCr(line.running_minor)) }
+  ];
+}
 async function peStockList() {
   const host = peEl('bkl_stock');
   if (!host) return;
@@ -57,22 +75,8 @@ async function peStockList() {
     rows: () => PE_STOCK.lines,
     id: (line) => String(line.ref) + '#' + line.i,
     rowTid: (line) => 'stock-' + line.i,
-    columns: [
-      { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (line) => esc(bkDate(line.date)) },
-      { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (line) => '<span class="mono">' + esc(line.ref || '') + '</span>' },
-      {
-        key: 'change',
-        label: tx('Changed the stock by'),
-        prio: 2,
-        sort: 'change',
-        num: true,
-        w: 200,
-        html: true,
-        cell: (line) => esc(line.dr_minor ? peMoney(line.dr_minor) + ' ' + tx('Dr') : peMoney(line.cr_minor) + ' ' + tx('Cr'))
-      },
-      { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (line) => esc(bkDrCr(line.running_minor)) }
-    ],
-    search: (line) => [line.date, line.ref, line.what].join(' '),
+    columns: peStockColumns(),
+   search: (line) => [line.date, line.ref, line.what].join(' '),
     sorts: [{ key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.date).localeCompare(String(a.date)) }],
     empty: { title: tx('No counts yet') }
   });
