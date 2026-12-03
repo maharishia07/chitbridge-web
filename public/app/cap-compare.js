@@ -58,15 +58,7 @@ function cmpLoadList(pick) {
       if (g !== CMP.gen) return;
       CMP.list = reply || {};
       var s = CMP.list.snapshots || [];
-      CMP.id =
-        pick &&
-        s.some(function (x) {
-          return x.snapshot_id === pick;
-        })
-          ? pick
-          : s[0]
-            ? s[0].snapshot_id
-            : null;
+      CMP.id = pick && s.some((x) => x.snapshot_id === pick) ? pick : s[0] ? s[0].snapshot_id : null;
       cmpPaint();
       if (CMP.id) cmpRead(CMP.id);
     },
@@ -445,10 +437,8 @@ function cmpOpenLedger(code, from, to) {
 }
 /** the file's refusal (403 COST_BLIND, a 404 …): the api's own problem answer is read and kept as the last refusal, so the toast says its sentence and carries its code */
 function cmpCsvRefusal(res) {
-  return res.clone().json().then(
-    function (body) { return body || {}; },
-    function () { return {}; }
-  ).then(function (body) {
+  return res.clone().json().catch(() => ({})).then(function (body) {
+    body = body || {};
     var err = new Error(answerWords(body, res.status) || tx('Could not download it'));
     err.status = res.status;
     refusalFacts(err, body, res.headers && res.headers.get && res.headers.get('x-request-id'), '');
@@ -462,14 +452,8 @@ function cmpCsv(btn) {
     btn,
     function () {
       var base = (typeof CFG !== 'undefined' && CFG.API_BASE) || '';
-      return fetch(base + EP.booksCompareCsv.p.replace(':id', encodeURIComponent(CMP.id)), {
-        cache: 'no-store',
-        headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {}
-      })
-        .then(function (res) {
-          if (res.ok) return res.blob();
-          return cmpCsvRefusal(res);
-        })
+      return fetch(base + EP.booksCompareCsv.p.replace(':id', encodeURIComponent(CMP.id)), { cache: 'no-store', headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {} })
+        .then((res) => (res.ok ? res.blob() : cmpCsvRefusal(res)))
         .then(function (blob) {
           var node = document.createElement('a');
           node.href = URL.createObjectURL(blob);
@@ -478,24 +462,12 @@ function cmpCsv(btn) {
           document.body.appendChild(node);
           node.click();
           setTimeout(function () {
-            try {
-              URL.revokeObjectURL(node.href);
-              node.remove();
-            } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+            try { URL.revokeObjectURL(node.href); node.remove(); } catch (_) { /* best effort: failing here changes nothing the user sees */ }
           }, 1500);
           return true;
         });
     },
-    {
-      key: 'cmp-csv',
-      busy: tx('Preparing…'),
-      outcome: function () {
-        toast(tx('Downloaded.'));
-      },
-      onFail: function (w) {
-        toast(w);
-      }
-    }
+    { key: 'cmp-csv', busy: tx('Preparing…'), outcome: () => { toast(tx('Downloaded.')); }, onFail: (w) => { toast(w); } }
   );
 }
 

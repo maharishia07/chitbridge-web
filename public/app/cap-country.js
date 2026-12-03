@@ -522,37 +522,17 @@ function csuApplyCountry(country) {
 /** each other field: how a typed value is cleaned before it is held */
 var CSU_CLEAN = {
   currency: function (typed) {
-    return String(typed || '')
-      .toUpperCase()
-      .slice(0, 3);
+    return String(typed || '').toUpperCase().slice(0, 3);
   },
-  fy: function (typed) {
-    return Number(typed) || 0;
-  },
-  registered: function (typed) {
-    return typed === true || typed === 'yes' ? true : typed === false || typed === 'no' ? false : null;
-  },
-  number: function (typed) {
-    return String(typed || '');
-  },
-  scheme: function (typed) {
-    return String(typed || 'regular');
-  },
-  registeredOn: function (typed) {
-    return String(typed || '').slice(0, 10);
-  },
-  dateSkipped: function (typed) {
-    return typed === true || typed === 'yes';
-  },
-  timezone: function (typed) {
-    return String(typed || '');
-  },
-  words: function (typed) {
-    return String(typed || 'pack');
-  },
-  supplies: function (typed) {
-    return String(typed || 'goods');
-  }
+  fy: function (typed) { return Number(typed) || 0; },
+  registered: function (typed) { return typed === true || typed === 'yes' ? true : typed === false || typed === 'no' ? false : null; },
+  number: function (typed) { return String(typed || ''); },
+  scheme: function (typed) { return String(typed || 'regular'); },
+  registeredOn: function (typed) { return String(typed || '').slice(0, 10); },
+  dateSkipped: function (typed) { return typed === true || typed === 'yes'; },
+  timezone: function (typed) { return String(typed || ''); },
+  words: function (typed) { return String(typed || 'pack'); },
+  supplies: function (typed) { return String(typed || 'goods'); }
 };
 /** the key under which the server records where a field's value came from */
 var CSU_SOURCE_KEY = {
