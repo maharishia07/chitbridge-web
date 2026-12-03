@@ -147,6 +147,7 @@
     /** the one question a held-back line asks next: the ones this file draws here, else the ones the other parts of the screen draw */
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
+      if (item.needs === 'gst_basis' && item.tillAsked) return '<span class="bd-why">Waiting for your answer to the question above.</span>';
       if (item.needs === 'gst_basis') return '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>';
       if (item.needs === 'tax_invoice') return invoiceQuestion(item);
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);

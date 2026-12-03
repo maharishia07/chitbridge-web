@@ -48,7 +48,7 @@
           items = only ? model.items.filter(function (item) { return item.key === only; }) : model.items;
         return (
           (only ? '' : ctx.checkBox(model) + ctx.skipBox(model)) +
-          (items.some(function (item) { return item.needs === 'gst_basis'; }) ? '<p class="bd-find bd-confirm" data-testid="bd-gst-basis">' + ctx.basisQuestion() + '</p>' : '') +
+          (items.some(function (item) { return item.needs === 'gst_basis' && !item.tillAsked; }) ? '<p class="bd-find bd-confirm" data-testid="bd-gst-basis">' + ctx.basisQuestion() + '</p>' : '') +
           '<table class="bd-table"><thead><tr><th>Date</th><th>What the bank says</th><th>Out</th><th>In</th><th>In your books?</th></tr></thead><tbody>' +
           ctx.rowsHtml(items, model.results) + '</tbody></table>'
         );
