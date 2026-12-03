@@ -10,7 +10,7 @@
  */
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8');
-const sheet = src('app/cap-bank-sheet.js'), prev = src('app/bank-preview.js'), asks = src('app/bank-preview-ui-asks.js'), line = src('app/bank-preview-line.js'), L = require('../public/app/bank-preview-line.js'), ui = src('app/bank-preview-ui.js');
+const sheet = src('app/cap-bank-sheet.js'), prev = src('app/bank-preview.js'), asks = src('app/bank-preview-ui-asks.js'), line = src('app/bank-preview-line.js'), L = require('../public/app/bank-preview-line.js');
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
@@ -20,7 +20,7 @@ assert.ok(/ask: projected\.ask \|\| null/.test(line), "the line carries the engi
 ok("the engine's ask reaches the item");
 const asked = asks.split('function cardSalesAsk')[1].split('function')[0];
 assert.ok(/data-act="tick"/.test(asked) && /data-act="kind"/.test(asked) && /data-kind="' \+ escapeHtml\(yes\.kind\)/.test(asked) && /if \(item\.ask && item\.ask\.answers && item\.ask\.answers\.length === 2\) return cardSalesAsk\(item\)/.test(asks), 'the question has No (the tick) and Yes (the card_settlement answer)');
-assert.ok(/BKS017-B39/.test(ui) && /BKS017-B40/.test(ui), 'both buttons are in the register header');
+assert.ok(/data-cbsid="BKS017-B09"[^>]*data-testid="bd-card-sales-no"/.test(asks) && /data-cbsid="BKS017-B19"[^>]*data-testid="bd-card-sales-yes"/.test(asks), 'the two buttons carry the codes of the controls they are (the tick, the kind choice), no new register row');
 ok('the question is painted with both answers, each coded');
 assert.ok(prev.includes('preview.cardUsed = 0') && prev.includes('Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed)') && prev.includes('Line.cardUsed(preview, Line.lockHold(') && line.includes("proposal.what.kind === 'card_settlement'"), 'the running open takings across the lines of one statement');
 ok('two settlements against one open takings: the second sees what is left');
