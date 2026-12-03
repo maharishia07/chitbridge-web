@@ -109,7 +109,6 @@
     node.textContent = CSS.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
     d.head.appendChild(node);
   }
-
   /* ── small helpers ── */
   function px(w, dflt) {
     if (typeof w === 'number') return w;
@@ -134,10 +133,8 @@
     }
     return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
   }
-
   var INST = []; /* every live mount; pruned when its element leaves the document */
   var STATE = {}; /* key → the choices that must survive a repaint (search, filters, open rows) */
-
   function prune() {
     INST = INST.filter(function (item) {
       if (item.dead) return false;
@@ -1033,7 +1030,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   }
   /* ── ⚑ NEEDS YOU (W15-116 / W15-117) — ONE toggle for every list, FIRST in the toolbar (left of the search), and the stepper that walks what it holds ──
      A page that has something to ask of the person says so with `needs: { count, match(row), rank?(row), onToggle?(on), onNext?(row), unit? }`:
-       count   the SERVER's number of rows that need the person (a number or a function): what the button says, and what the filtered list must hold
+       count   the SERVER's number of rows that need the person (a number or a function; null = not read yet): what the button says, and what the filtered list must hold
        match   the row's own answer, from the figures the server sent with it (never counted here)
        rank    higher = more urgent: with the toggle on the list shows the most urgent first (a sort the person chose is kept)
        onNext  a list whose rows are not a next level (the Day book) opens the row itself; else Next opens the next row's next level
@@ -1047,6 +1044,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function needsCount(I) {
     var n = needsOf(I) && needsOf(I).count;
     n = typeof n === 'function' ? safe(n, 0) : n;
+    if (n === null) return null; /* FW2-13: the page does not know yet (its read is out): neither a number nor "All clear" */
     return Number(n) > 0 ? Number(n) : 0;
   }
   /** the rows that need the person, most urgent first (the page's own match and rank; no search, no filter) */
@@ -1064,6 +1062,8 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
       });
     return rows;
   }
+  /** FW2-13: the " · n" after Needs you; nothing while the count is unknown (null) */
+  function needsTally(n) { return n === null ? '' : ' · ' + n; }
   function needsHTML(I) {
     var spec = needsOf(I);
     if (!spec) return '';
@@ -1074,7 +1074,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var html =
       '<button type="button" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' class="cbl-tbtn cbl-needs' + (clear ? ' clear' : '') + (on ? ' on' : '') + '" data-cbl-needs aria-pressed="' + on + '"' + (clear ? ' aria-disabled="true"' : '') +
       ' data-testid="cbl-needs-' + k + '" title="' + esc(T(I, 'Show only what needs you')) + '">' +
-      (clear ? '✓ ' + esc(T(I, 'All clear')) : '⚑ ' + esc(T(I, 'Needs you')) + ' · ' + n) +
+      (clear ? '✓ ' + esc(T(I, 'All clear')) : '⚑ ' + esc(T(I, 'Needs you')) + needsTally(n)) +
       '</button>';
     if (on) {
       var left = needsRows(I).length,

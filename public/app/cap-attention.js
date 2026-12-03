@@ -80,7 +80,8 @@
       );
     }).filter(Boolean).join(' · ');
     var body = total === 0 ? '<span class="attn-ok" data-b="attn-ok" data-testid="attn-ok">' + esc(translate('ok')) + '</span>' : chips;
-    host.innerHTML = '<div class="attn-strip" role="status" data-testid="attn-strip"><b class="attn-t">' + esc(translate('title')) + '</b> ' + body + '</div>' + (slot.list ? listHTML(host, slot) : '');
+    var title = total === 0 ? '' : '<b class="attn-t">' + esc(translate('title')) + '</b> '; /* W-13b: nothing needs attention: the strip says only "✓ all evidence in place", never under a "Needs attention" title */
+    host.innerHTML = '<div class="attn-strip" role="status" data-testid="attn-strip">' + title + body + '</div>' + (slot.list ? listHTML(host, slot) : '');
   }
   function listHTML(host, slot) {
     var list = slot.list,
@@ -184,10 +185,11 @@
     var s = key(id);
     load(id, s.kind, Math.max(1, s.page + step));
   }
-  /** the server's count of what wants the owner over the range (no tax invoice, or an open query) — the ⚑ Needs you toggle of the Day book says it; 0 until the strip has read */
+  /** the server's count of what wants the owner over the range (no tax invoice, or an open query) — the ⚑ Needs you toggle of the Day book says it; null until the strip has read */
   function needs(id) {
     var c = key(id).counts;
-    return c && c.needs > 0 ? Number(c.needs) : 0;
+    if (!c) return null; /* FW2-13: not read yet (or failed) is UNKNOWN, never 0: the list never says "All clear" while the strip is reading */
+    return c.needs > 0 ? Number(c.needs) : 0;
   }
   /** AW-14: THE evidence counts of a mounted strip, keyed as the chip's states (flag · none · nodoc): the server's attentionIn over the range, the one count every
    *  other place on the page shows (the Day book head chip reads THIS, never counts its loaded rows); null until the strip has read, or when it failed */

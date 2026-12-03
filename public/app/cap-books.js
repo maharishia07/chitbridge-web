@@ -2542,6 +2542,10 @@ function bkDvChoreNotices(sales, stripDay, todoCounts, chores) {
 function bkTodoNone(todoCounts) {
   return !(todoCounts.accept || todoCounts.supplier || todoCounts.overdue || todoCounts.cheques || todoCounts.waiting);
 }
+/** FW2-13: "Nothing waiting on you" only when the to-do, the marks AND the ⚑ Needs you count (read, and 0) all say so: never beside "Needs you · 6" */
+function bkNothingWaiting(todoCounts, askWaiting) {
+  return bkTodoNone(todoCounts) && !askWaiting && typeof CBAttention !== 'undefined' && CBAttention.needs('bk_attn_db') === 0;
+}
 /** what waits on you, as notices that open their fix (accept · suppliers to add · overdue · cheques · waiting); a count of 0 says nothing */
 function bkDvTodoNotices(todoCounts) {
   var notices = [];
@@ -2654,7 +2658,7 @@ function bkDvHead() {
   var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
   bkEvSummary(notices);
   bkDvClaimTie(notices, currency);
-  if (chores.todo && bkTodoNone(todoCounts) && !askWaiting) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
+  if (chores.todo && bkNothingWaiting(todoCounts, askWaiting)) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
       label: bkDbPeriodLabel(dayRange, period.preset),
