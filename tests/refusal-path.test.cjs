@@ -44,8 +44,19 @@ ok(run('cbStampRefusal(stampWrap)') === 1 && line.attrs['data-cb-error-code'] ==
 cx.window.CB_LAST_REFUSAL.at = Date.now() - 10000; line.attrs = {};
 ok(run('cbStampRefusal(stampWrap)') === 0, 'a refusal older than 3 s stamps nothing');
 
+/* a screen's own friendlier sentence keeps the refusal's code once it says so with cbRefusalSaid (lane errReg, 2 Dec: the CRM remove and lead import 409 words) */
+vm.runInContext([grab(shell, 'cbRefusalSaid'), grab(shell, 'cbRefusalFresh'), grab(shell, 'toastLevel')].join(String.fromCharCode(10)), cx);
+cx.dues = Object.assign(new Error('There are open dues.'), { code: 'HAS_DUES', status: 409, at: Date.now() });
+cx.window.CB_LAST_REFUSAL = cx.dues;
+ok(run("toastRefusal('There are dues open on this party.').attr") === '', 'a friendly plain sentence nobody registered carries no code on its toast');
+ok(run("toastRefusal(cbRefusalSaid(dues, 'There are dues open on this party.')).attr").includes('HAS_DUES'), 'the same sentence registered with cbRefusalSaid carries the refusal code on its toast');
+const saidLine = node('There are dues open on this party.'), saidWrap = node('', [saidLine]);
+cx.saidWrap = saidWrap;
+ok(run('cbStampRefusal(saidWrap)') === 1 && saidLine.attrs['data-cb-error-code'] === 'HAS_DUES', 'the line that paints the registered sentence is stamped with the code');
+ok(run("cbRefusalSaid({ message: 'x' }, 'words')") === 'words' && run("cbRefusalSaid(null, 'words')") === 'words', 'an error with no code, or none, is left alone and the words pass through');
+
 (async () => {
-  cx.api = (key) => key === 'empty' ? Promise.resolve([]) : key === 'full' ? Promise.resolve([1]) : key === 'slow' ? new Promise(() => {}) : Promise.reject(err);
+  cx.api =(key) => key === 'empty' ? Promise.resolve([]) : key === 'full' ? Promise.resolve([1]) : key === 'slow' ? new Promise(() => {}) : Promise.reject(err);
   const empty = await run("apiRead('empty')"), full = await run("apiRead('full')"), failed = await run("apiRead('bad')");
   ok(empty.state === 'empty' && !empty.error, 'a 200 with nothing is empty, not failed');
   ok(full.state === 'ok' && full.data.length === 1, 'a 200 with rows is ok');
