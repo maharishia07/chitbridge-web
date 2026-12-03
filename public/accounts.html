@@ -291,9 +291,9 @@ $('nav').addEventListener('click', (e) => {
     navPaint(on ? on.dataset.view : '');
     return;
   }
-  const b = e.target.closest('.nav-btn');
-  if (b && b.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
-  if (b) show(b.dataset.view);
+  const navButton = e.target.closest('.nav-btn');
+  if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
+  if (navButton) show(navButton.dataset.view);
 });
 $('toggleNav').addEventListener('click', () => {
   const open = $('side').classList.toggle('collapsed') === false;
@@ -379,6 +379,7 @@ document.getElementById('acc_sheet').addEventListener('click', (e) => {
 /** the PAGE the address names: the first segment of the # (`#bank/B-1100/2026-03` is the Bank page; the rest belongs to that page, cap-bank-home.js bankHomeRoute reads it) */
 const hashPageOf = () => (location.hash || '').replace(/^#\/?/, '').split('/')[0];
 let chromeSeen = false;
+let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
 /** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
 function inClientBooks(view) {
   const acting = window.CBBooksActing && CBBooksActing.current();
@@ -683,43 +684,85 @@ function closeFirst(waiting) {
       item.onclick = () => {
         $('content')
           .querySelectorAll('button')
-          .forEach((x) => {
-            x.disabled = true;
+          .forEach((button) => {
+            button.disabled = true;
           });
         item.textContent = 'Signing it out…';
-        CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
+        CBOnePerson.clearOut(waiting.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
       };
     });
 }
+/** the server's answer for "is the country set up?" (GET /governance/country-setup → done); only a clear false is "not done" — unknown stays quiet, the switch refuses by itself */
+async function countryPending() {
+  if (!isOwner() || (window.CBBooksActing && CBBooksActing.current())) return false;
+  try {
+    const answer = await api('countrySetup');
+    return !!answer && answer.done === false;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: country setup not read, the switch decides', failure);
+    return false;
+  }
+}
+/** W-05: a shop whose country setup is still to do sees BOTH steps before any Switch on — step 2 greyed until step 1 is done */
+/** the labels the server says are not answered yet (422 COUNTRY_SETUP_PENDING `missing`: time zone · tax registration · period · basis); '' from an older api that sends none */
+function missingWords(missing) {
+  const labels = (Array.isArray(missing) ? missing : []).map((item) => item && item.label).filter(Boolean);
+  return labels.length ? ': ' + esc(labels.join(', ')) : '';
+}
+/** the ONE Switch on button (BKS001-B07); greyed while step 1 of the country setup is still to do */
+function switchButtonHTML(greyed) {
+  return `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn"${greyed ? ' disabled' : ''}>${tx('Switch on')}</button>`;
+}
+function stepsHTML(why, missing) {
+  return (
+    `<ol class="acc-steps" data-testid="acc-steps">` +
+    `<li data-testid="acc-step-country" data-done="0"><b>${tx('Step 1 · Country setup')}</b>: ${tx('not done')}${missingWords(missing)} <a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Do it now')}</a></li>` +
+    `<li data-testid="acc-step-switch"><b>${tx('Step 2 · Switch on')}</b> ${switchButtonHTML(true)}</li></ol>` +
+    (why ? `<p data-testid="acc-country-why">${esc(why)}</p>` : '')
+  );
+}
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the
-   index tile); anyone else is told whom to ask. */
-function offCard() {
+   index tile); anyone else is told whom to ask. opts.setupPending: the country setup is still to do (read from the server, or the
+   422 COUNTRY_SETUP_PENDING of the switch itself). */
+function offCard(opts) {
   ON = false;
   navPaint('');
   $('nav').innerHTML = '';
+  const maySwitch = isOwner() && !(window.CBBooksActing && CBBooksActing.current()); /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
+  const pending = maySwitch && opts && opts.setupPending;
   card(
     `<h2 data-testid="acc-off">Accounts is not switched on</h2>` +
-      (isOwner() && !(window.CBBooksActing && CBBooksActing.current()) /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
-        ? `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn">Switch on</button>`
-        : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
+      (pending
+        ? stepsHTML(opts.why, opts.missing)
+        : maySwitch
+          ? switchButtonHTML(false)
+          : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
   );
   const node = $('switchOn');
-  if (node)
-    node.onclick = () =>
-      CBLedger.run(true, {
-        ask: confirmAsk,
-        working: () => {
-          node.disabled = true;
-          node.textContent = 'Working…';
-        },
-        call: (on) => CBLedger.call({ api: api }, on),
-        done: () => start(),
-        failed: (e) => {
-          node.disabled = false;
-          node.textContent = 'Switch on';
-          toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
-        }
-      });
+  if (node && !pending) node.onclick = () => switchOnRun(node);
+}
+/** the owner pressed Switch on: confirm, call, then start again — asking the server, since the avatar's memory still says off (W-10) */
+function switchOnRun(node) {
+  CBLedger.run(true, {
+    ask: confirmAsk,
+    working: () => {
+      node.disabled = true;
+      node.textContent = 'Working…';
+    },
+    call: (on) => CBLedger.call({ api: api }, on),
+    done: () => {
+      FRESH_LEDGER = true;
+      return start();
+    },
+    failed: (e) => switchFailed(e, node)
+  });
+}
+/** the switch was refused: a country setup still to do is the two-step card (W-05), never a toast; anything else is said in a toast and the button comes back */
+function switchFailed(e, node) {
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message, missing: e.data.missing });
+  node.disabled = false;
+  node.textContent = 'Switch on';
+  toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
 }
 function failedCard(failure) {
   card('<div id="retry" data-testid="acc-failed"></div>', true);
@@ -728,14 +771,14 @@ function failedCard(failure) {
 /* ⭐ CS1: the country decides whether books may open here — a country with no pack (or no country, or the setup still to do) is SAID in the
    server's own sentence (engines regulation.status, 422 with a code), never the quiet 404 and never India's rules by default. The one button
    that fixes it is the Country setup step; a co-assist is told whom to ask. Selling and the rail still work. */
-function countryCard(d) {
+function countryCard(refusal) {
   ON = false;
   navPaint('');
   $('nav').innerHTML = '';
-  const pending = d && d.code === 'COUNTRY_SETUP_PENDING';
+  const pending = refusal && refusal.code === 'COUNTRY_SETUP_PENDING';
   card(
     `<h2 data-testid="acc-country">${pending ? 'Country setup first' : 'No books here yet'}</h2>
-    <p data-testid="acc-country-why">${esc((d && d.message) || '')}</p>` +
+    <p data-testid="acc-country-why">${esc((refusal && refusal.message) || '')}</p>` +
       (isOwner()
         ? `<a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${pending ? 'Country setup' : 'See country setup'}</a>`
         : `<p data-testid="acc-ask-owner">Ask the owner</p>`)
@@ -784,7 +827,7 @@ function paintFrame() {
 }
 /** the card for a start that failed: Accounts off (404), a country not set up yet (422 with its code), else the failure itself */
 function startFailedCard(e) {
-  if (e && e.status === 404) return offCard();
+  if (e && e.status === 404) return offCardChecked();
   if (e && e.status === 422 && e.data && /^(NO_COUNTRY_PACK|NO_COUNTRY|COUNTRY_SETUP_PENDING)$/.test(String(e.data.code || ''))) return countryCard(e.data);
   return failedCard(e);
 }
@@ -804,6 +847,18 @@ function sessionOf(stored, person) {
     }
   );
 }
+/** what /me (or the avatar's memory of it) says of the Ledger: { ledger_on } or {} when nothing is said. W-10: right after a Switch on it is {} — the server is asked, the avatar's memory still says off */
+async function ledgerProfile(acting) {
+  const fresh = FRESH_LEDGER;
+  FRESH_LEDGER = false;
+  const known = acting || fresh ? null : knownLedgerOn();
+  startTodoEarly(known);
+  return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
+}
+/** the off card, after the server was asked whether the country setup is still to do (W-05) */
+async function offCardChecked() {
+  return offCard({ setupPending: await countryPending() });
+}
 async function start() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
   if (!SESS) return signedOut('');
@@ -821,16 +876,18 @@ async function start() {
     /* /me says whether the Ledger is on (ledger_on): GET /books/health answers 404 LEDGER_OFF by design, a failed request in the console on a shop with none */
     /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
-    const acting = CBBooksActing.current(), known = acting ? null : knownLedgerOn();
-    startTodoEarly(known);
-    const profile = acting ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCard(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    const profile = await ledgerProfile(CBBooksActing.current());
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {
     return startFailedCard(e);
   }
-  if (!ON) return offCard();
+  if (!ON) return offCardChecked();
+  showFirstTab();
+}
+/** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
+function showFirstTab() {
   const first = hashPageOf();
   show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
 }

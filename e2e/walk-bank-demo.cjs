@@ -184,12 +184,12 @@ async function signedOutStates(page, tag, width, shot, fits) {
     await page.click('#bd_list .bd-openrow [data-act=inv][data-v=held]');
     await countsAgree(page, tag, 'after "Yes, I hold it"');
   }
-  const newParty = page.locator('#bd_list [data-act=resolve]');
+  const newParty = page.locator('#bd_list [data-act=addparty]');
   if (await page.locator('#bd_list [data-row]', { hasText: 'PACIFIC' }).count()) {
     const panel = await openLine(page, 'PACIFIC');
     check((await panel.textContent()).includes('What is this?'), tag + ': a payee nobody knows asks "What is this?" in its panel, with the way to a new customer under "Someone or something else"');
     await page.locator('#bd_list .bd-openrow [data-act=more]').first().click();
-    await page.locator('#bd_list .bd-openrow [data-act=resolve]').first().click();
+    await page.locator('#bd_list .bd-openrow [data-act=addparty]').first().click();
     await countsAgree(page, tag, 'after "New customer"');
   }
   await fits('before the press');

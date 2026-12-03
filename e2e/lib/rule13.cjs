@@ -21,7 +21,8 @@ const audit = (page, hostId) => page.evaluate((hostId) => {
     const href = (el.getAttribute('href') || '') + ' ' + (el.getAttribute('onclick') || '');
     if (/app\.html/.test(href)) out.app.push(el.outerHTML.slice(0, 80));
   });
-  if (document.documentElement.scrollWidth > window.innerWidth + 1) out.scroll.push('page ' + document.documentElement.scrollWidth + '>' + window.innerWidth);
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) { let wide = null; document.querySelectorAll('body *').forEach((el) => { const r = el.getBoundingClientRect(); if (r.right > window.innerWidth + 1 && (!wide || r.right > wide.right)) wide = { right: Math.round(r.right), what: el.tagName + (el.id ? '#' + el.id : '') + '.' + String(el.className).slice(0, 30) }; });
+    out.scroll.push('page ' + document.documentElement.scrollWidth + '>' + window.innerWidth + (wide ? ' (widest ' + wide.what + ' to ' + wide.right + ')' : '')); }
   host.querySelectorAll('button,input,select,textarea,a').forEach((c) => {
     if (!vis(c)) return; c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -52,6 +53,11 @@ async function setTheme(page, t) {
     return CBCustomerBar.theme(key || 'cream');
   }, t || null);
 }
+/** the page is measured once its layout has settled (fonts loaded, page width and height unchanged over 3 frames): a resize or a theme change reflows after the call returns */
+const settle = (page) => page.waitForFunction(() => {
+  const d = document.documentElement, now = d.scrollWidth + 'x' + d.scrollHeight, w = window.__r13Sig || (window.__r13Sig = { s: '', n: 0 });
+  w.n = w.s === now ? w.n + 1 : 0; w.s = now; return document.fonts.status === 'loaded' && w.n >= 3;
+}, null, { timeout: 15000, polling: 'raf' });
 async function rule13(w, id, label, hostId, page, restore) {
   page = page || w.page;
   for (const theme of ['cream', 'dark']) {
@@ -59,7 +65,7 @@ async function rule13(w, id, label, hostId, page, restore) {
       await page.setViewportSize({ width, height: width > 500 ? 900 : 844 });
       await w.step(id + '·' + theme + '·' + width, label + ' · ' + theme + ' · ' + width + ' px -> AA contrast, no clipping, no inner sideways scroll, nothing over a control, no app.html link, copy in budget', async () => {
         await setTheme(page, theme); await page.waitForTimeout(150);
-        if (restore) await restore();   /* a workshop screen (a window, a pane) is repainted away by a theme change: the caller puts it back before it is measured */
+        if (restore) await restore();   await settle(page);   /* a workshop screen (a window, a pane) is repainted away by a theme change: the caller puts it back before it is measured */
         const pairs = await page.evaluate(measure), bad = pairs.filter((x) => !x.grad && x.ratio < x.need), a = await audit(page, hostId);
         const fails = [].concat(bad.map((x) => 'contrast ' + x.ratio + ' "' + x.text + '"'), a.clip.map((x) => 'clipped "' + x + '"'), a.scroll.map((x) => 'scroll ' + x),
           a.cover.map((x) => 'covered ' + x), a.app.map((x) => 'app.html ' + x), a.budget.map((x) => 'budget ' + x), (a.blank || []).map((x) => 'blank ' + x));

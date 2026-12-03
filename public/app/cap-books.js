@@ -293,6 +293,7 @@ function bkCur(c) {
 function bkDec(c) {
   return CBUiMoney.decimals(c);
 }
+/** a minor-unit amount as the shop's money (A$1,234.50): the ONE formatter, fmtMoney with the currency's own decimals */
 function bkMoney(minor, c) {
   var n = Number(minor || 0) / Math.pow(10, bkDec(c));
   try {
@@ -1898,13 +1899,13 @@ function bkDaySales(entries, day) {
     if (e.reversed_by) return; /* a reversed bill is no sale: its mirror row carries no source, so the original must not count either (GF-05 M9) */
     var total = bkDayEntryTotal(e, text);
     var bills = text.kind === 'day' ? Number(text.count || 0) : 1;
-    var c = text.counter || '—';
-    if (!counters[c]) {
-      counters[c] = { counter: c, amount_minor: 0, bills: 0 };
-      corder.push(c);
+    var counterName = text.counter || '—';
+    if (!counters[counterName]) {
+      counters[counterName] = { counter: counterName, amount_minor: 0, bills: 0 };
+      corder.push(counterName);
     }
-    counters[c].amount_minor += total;
-    counters[c].bills += bills;
+    counters[counterName].amount_minor += total;
+    counters[counterName].bills += bills;
     if (text.kind === 'day')
       (text.split || []).forEach(function (x) {
         bkDayAddTender(tenders, torder, x.how, Number(x.amount_minor || 0));
@@ -1919,7 +1920,7 @@ function bkDaySales(entries, day) {
     tenders: torder.map(function (item) {
       return tenders[item];
     }),
-    day_closed: hasDay
+    day_closed: hasDay, counter_used: (entries || []).some(function (e) { return !!e.source && (e.source.kind === 'day' || (e.source.kind === 'bill' && !!e.source.counter)); }) /* W-21: any entry of the period shows a counter at work; none, and the shop has no counter to close */
   };
 }
 /**
@@ -2534,7 +2535,7 @@ function bkSeatChores() {
 }
 /** the owner's chores as notices, for the seats that are shown them (bkSeatChores): the day not closed, then what waits */
 function bkDvChoreNotices(sales, stripDay, todoCounts, chores) {
-  var notices = !sales.day_closed && chores.day ? [bkNoCloseNotice(sales, stripDay)] : [];
+  var notices = !sales.day_closed && chores.day && sales.counter_used ? [bkNoCloseNotice(sales, stripDay)] : [];
   return chores.todo ? notices.concat(bkDvTodoNotices(todoCounts)) : notices;
 }
 /** nothing waits: every to-do count is zero */
@@ -4384,7 +4385,7 @@ function bkTbRowHTML(x, reply, compare, currency, asOf) {
     '<tr' + (compare && x.change_over ? ' class="bk-over"' : '') + '><td class="mono">' +
     esc(x.code) +
     '</td><td>' +
-    bkDrillLink(x.code, x.name, 'tb', reply.fy_from || bkFyFrom(), asOf, 'tb', tx('Trial balance')) +
+    bkDrillLink(x.code, x.name, 'tb', reply.fy_from || bkFyFrom(), asOf, 'tb', tx('Trial balance'), null, true /* W-24: the TB has its own Code column — the name does not repeat it */) +
     '</td><td class="num" data-l="' + esc(tx('Dr')) + '">' +
     (x.dr_minor ? esc(bkMoney(x.dr_minor, currency)) : '') +
     '</td><td class="num" data-l="' + esc(tx('Cr')) + '">' +
@@ -4523,11 +4524,11 @@ function bkCarriedWords(carried, currency) {
   return words + ' · ' + bkDrCr(-Number(carried.retained_minor || 0), currency);
 }
 /** a ledger's name as a button that opens its entries BELOW the line (the server's page of ten), "Open all" going on to the Ledgers page and Back returning here; every line of every statement, one pattern */
-function bkDrillLink(code, name, tid, from, to, tab, label, members) {
+function bkDrillLink(code, name, tid, from, to, tab, label, members, noCode) {
   if (!code) return esc(name);
   return (
     '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false"' + (members && members.length > 1 ? ' data-members="' + esc(JSON.stringify(members.map(function (m) { return { code: m.code, name: m.name }; }))) + '"' : '') /* NOPR9 R5#7a: a netted line (GST collected less GST paid) opens EVERY ledger that makes it up */ + ' data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
-    escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + (members && members.length > 1 ? '' : '<span class="bk-code">' + esc(code) + ' · </span>') /* FABLE-1130-13: a netted line (2200 less 2210) names no single ledger; its members each carry their own code when it opens */ + esc(name) + ' ▸</button>'
+    escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + (noCode || (members && members.length > 1) ? '' : '<span class="bk-code">' + esc(code) + ' · </span>') /* FABLE-1130-13: a netted line (2200 less 2210) names no single ledger; its members each carry their own code when it opens */ + esc(name) + ' ▸</button>'
   );
 }
 /** open or close the entries of one ledger under its row: one read of ten, then the count and "Open all" */

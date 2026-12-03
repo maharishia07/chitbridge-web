@@ -81,7 +81,7 @@
     /** M-06: a loan repayment waits for the interest the OWNER types from the lender's statement (minor units are typed as the page shows money); never worked out, never remembered */
     function interestBox(item) {
       return loanBox(item) + '<span class="bd-ask">' + escapeHtml(preview.sentenceOf(item.needs) || "Type the interest from the lender's statement.") + '</span> ' +
-        '<input data-cbsid="BKS017-I02" class="bd-inp" type="text" inputmode="decimal" aria-label="Interest in this payment" data-act="interestfield" data-key="' + escapeHtml(item.key) + '"> ' +
+        '<input data-cbsid="BKS017-I04" class="bd-inp" type="text" inputmode="decimal" aria-label="Interest in this payment" data-act="interestfield" data-key="' + escapeHtml(item.key) + '"> ' +
         '<button data-cbsid="BKS017-B15" type="button" class="bd-btn" data-act="interest"' + dataKey(item) + '>Use this interest</button>';
     }
     Object.assign(ctx, { interestBox });
@@ -106,9 +106,11 @@
     function taxKindBox(item) {
       var kinds = chartOf().taxKinds;
       if (!kinds.length) return '<span class="bd-why">' + escapeHtml('No ' + taxWordOf() + ' kinds are set for this country, so nothing is claimed on this line.') + '</span>';
+      var hint = ctx.suggestionOf ? ctx.suggestionOf(item) : null, hinted = hint && kinds.some(function (one) { return one.id === hint.kind; }) ? hint : null; /* W-18: the pack's suggestion, shown selected with its reason */
       return (
         '<span class="bd-ask">' + escapeHtml('Does this carry ' + taxWordOf() + '? Say what kind it is.') + '</span> ' +
-        '<select data-cbsid="BKS017-S08" class="bd-inp" aria-label="' + escapeHtml(taxWordOf() + ' kind') + '" data-act="taxkind1" data-key="' + escapeHtml(item.key) + '">' + optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select> ' +
+        (hinted ? '<span class="bd-why" data-testid="bd-tax-suggest">' + escapeHtml('Suggested: ' + hinted.why + ' Check it, then press Use this.') + '</span> ' : '') +
+        '<select data-cbsid="BKS017-S08" class="bd-inp" aria-label="' + escapeHtml(taxWordOf() + ' kind') + '" data-act="taxkind1" data-key="' + escapeHtml(item.key) + '">' + optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }, hinted && hinted.kind) + '</select> ' +
         '<button data-cbsid="BKS017-B15" type="button" class="bd-btn" data-act="taxuse"' + dataKey(item) + '>Use this</button>'
       );
     }

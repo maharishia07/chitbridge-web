@@ -2,7 +2,7 @@
   "engines": {
     "accounts-packs": "1.79.0",
     "bank-brs": "1.111.1",
-    "bank-entry": "1.111.1",
+    "bank-entry": "1.115.0",
     "bank-files": "1.99.0",
     "bank-json": "1.98.0",
     "bank-project": "1.110.0",
@@ -19,7 +19,7 @@
     "govcontext": "1.42.0",
     "gs1": "1.5.0",
     "jurisdiction": "1.110.0",
-    "locale": "1.100.0",
+    "locale": "1.114.0",
     "lots": "1.5.0",
     "money": "1.110.0",
     "nums": "1.5.0",

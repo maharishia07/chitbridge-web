@@ -55,5 +55,18 @@ const pr = scan(planted);
 ok(pr.filter((x) => /bare amount/.test(x.why)).length === 2 && pr.filter((x) => /minus/.test(x.why)).length === 1, 'PLANTED: a bare <input inputmode="decimal">, a type="number" and a minus on a balance are all caught (' + pr.length + ' findings)');
 ok(scan("+ bkMoneyInput({ id: 'a' })").length === 0 && scan('<input class="mi-in" data-money="1" inputmode="decimal">').length === 1 && scan('<input class="mi-in" data-money="1" inputmode="decimal">', true).length === 0, 'PLANTED: a hand-drawn data-money input outside ui-money.js is caught; inside it, and a call to the unit, are not findings');
 
+/* ⭐ W-20 (walk 2 Dec): a BARE AMOUNT printed on a circle screen reads as no money ("Statement 20,535.00" beside a modal that says A$). On the bank screens the
+   summary cards, the reconciliation statement and every sentence with an amount call bkbFig(minor, code, true) (named: the one formatter, currency kept); a plain
+   bkbFig(minor) is only for a table row under a headed currency. The allow-list below only FALLS: a new unnamed call fails here. */
+const BARE_OK = { 'app/cap-bank-rows.js': 4, 'app/cap-bank-sheet.js': 1, 'app/cap-bank.js': 1 };
+function bareFigCalls(src) {
+  return src.split(/\r?\n/).filter((ln) => !/^\s*(\/\/|\*|\/\*)/.test(ln) && !/function bkbFig\(/.test(ln) && /\bbkbFig\(/.test(ln) && !/true\)/.test(ln)).length;
+}
+for (const f of fs.readdirSync(path.join(PUB, 'app')).filter((n) => /^cap-bank.*\.js$/.test(n)).map((n) => 'app/' + n)) {
+  const n = bareFigCalls(fs.readFileSync(path.join(PUB, f), 'utf8')), allowed = BARE_OK[f] || 0;
+  ok(n <= allowed, f + ': bare bkbFig(minor) calls ' + n + ' (allowed ' + allowed + ') — a summary or sentence amount names its currency: bkbFig(minor, code, true)');
+}
+ok(bareFigCalls('a: bkbFig(x),\nb: bkbFig(y, c, true)') === 1 && bareFigCalls('// bkbFig(x)\nfunction bkbFig(m, c, named) {') === 0, 'PLANTED: a plain bkbFig(x) is counted, a named one and the definition are not');
+
 console.log(fail ? '\nmoney-input-guard: FAIL' : '\nmoney-input-guard: PASS');
 process.exit(fail ? 1 : 0);

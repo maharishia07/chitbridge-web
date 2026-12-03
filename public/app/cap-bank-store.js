@@ -1,7 +1,7 @@
 /* cap-bank-store.js — the SERVER STORE of the Bank view's marks (FIN-70, web half; api: POST /bank/marks, POST /bank/statements, GET /bank/log).
  * OWNS      bankStoreLoad (read the log, replay the marks through the SAME CBBankRecon.step, newest wins) · bankStoreAppend (one mark per step action, in order) ·
  *           the sign-off ("Sign off this reconciliation": the BRS figures the page already shows, carried, behind one confirm) · bankStorePanel (one line saying where the
- *           marks are kept, the signed statements, the posted lines no accept names) · bankStoreNoteWords.
+ *           marks are kept, the signed statements, the posted lines no accept names) · bankStoreNoteWords · bankStoreSignedClosing.
  * CALLED BY cap-bank.js (bankRun · bkbStep · bankPaint · the note box), loaded after it by public/accounts.html. Is handed cap-bank.js's BKB at load (bankStoreState.view) and reads its bkb* helpers by name.
  * FLOW      bankRun → bankStoreLoad → GET /bank/log → replay → bankStoreState.view.rec · a step → bkbStep → bankStoreAppend → POST /bank/marks · Sign off → confirm → POST /bank/statements
  * ⭐ ONE CALCULATION: nothing is worked out here. The replay is CBBankRecon.step, the sign-off carries CBBankRecon.brs's own figures (bankStoreState.view.brs), the server stamps who and when.
@@ -194,7 +194,7 @@ function bankStoreAsk(body) {
       '<div data-testid="bank-signoff-reach">' +
       bksE(txf('{account}, {from} to {to}.', { account: (acct && acct.name) || bankStoreState.view.acct, from: bkDate(bankStoreState.view.from), to: bkDate(bankStoreState.view.to) })) +
       '<br>' +
-      bksE(txf('Difference {amount}.', { amount: bkbFig(Math.abs(body.difference_minor), body.currency) })) +
+      bksE(txf('Difference {amount}.', { amount: bkbFig(Math.abs(body.difference_minor), body.currency, true) })) +
       '<br>' +
       bksE(tx('It is kept for your accountant and cannot be edited. Signing again adds a new record.')) +
       '</div>',
@@ -278,6 +278,11 @@ const bankStoreSignedNow = () => {
   /* R6-12: a sign-off holds the page's month when it is of the file shown, ends the same day, or spans the whole of it (a statement to 25 Sept inside a month signed to 30 Sept is signed) */
   return bankStoreState.statements.filter((item) => item.period_to && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from))).sort(bkhSignOffOrder)[0] || null; /* BANK HARD (29 Nov): the api's ONE order of sign-offs (cap-bank-home.js bkhSignOffOrder), never the list's own seq-DESC order: an old Oct-only sign-off made later must not beat the Oct-Nov 28 statement that ties */
 };
+/** W4-11: a month that IS signed off already holds the bank's closing balance on its record, so it is never asked for again; null when the page has no sign-off or its record holds none */
+function bankStoreSignedClosing() {
+  const signed = bankStoreSignedNow();
+  return signed && signed.closing_bank_minor != null ? Number(signed.closing_bank_minor) : null;
+}
 /** R6-12: the SERVER's word that the books moved since this sign-off (signed_as_at line: stale, from the api re-reading the books at the period end); false when the page holds no such line. Never a web guess */
 function bankStoreSignedStale() {
   const signed = bankStoreSignedNow();
@@ -386,7 +391,7 @@ function bankStoreUnmatchedWords(open) {
 function bankStoreDifferenceWords() {
   const worked = bankStoreState.view && bankStoreState.view.brs,
     gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
-  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
+  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase(), true) }) : '';
 }
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
 const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');
