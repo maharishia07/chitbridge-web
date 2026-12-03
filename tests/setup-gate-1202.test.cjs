@@ -69,6 +69,7 @@ function register(pk) {
   sb.window = sb; const cx = vm.createContext(sb);
   for (const f of ['engine/locale.js', 'app/shop-time.js']) vm.runInContext(read(f), cx);
   vm.runInContext(read('app/register-form.js'), cx);
+  const hp = read('app/helpers.js'); vm.runInContext(hp.slice(hp.indexOf('var FORMAT_SAMPLE_AMOUNT'), hp.indexOf('/* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD')), cx);
   vm.runInContext("REG = { step: 'otp', spin: { installation: { country: 'AU' }, countries: [" + JSON.stringify(pk) + "] }, country: 'AU' }; renderRegister = function () {};", cx);
   return (code) => vm.runInContext(code, cx);
 }
@@ -82,8 +83,8 @@ const IN = { code: 'IN', currency: 'INR', fy_start_month: 4, tax: { scheme: 'GST
 run = register(IN);
 zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezone'; })[0]");
 ok(zoneRow.known === true && zoneRow.value === 'Kolkata', 'W-27: IN shows "Kolkata", never the IANA id');
-const fmt = run("regSpinRows().filter(function (x) { return x.key === 'format'; })[0].value");
-ok(/Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/.test(fmt), 'W-31: the Format row writes a month word (' + fmt.replace(/<[^>]+>/g, '') + ')');
+const fmt = run("regSpinRows().filter(function (x) { return x.key === 'dates'; })[0].value");
+ok(/Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/.test(fmt), 'W-31: the Dates row writes a month word (' + fmt.replace(/<[^>]+>/g, '') + ')');
 
 /* W-34: the tax number is checked as it is typed, from the pack's shape */
 const AUROW = { code: 'AU', name: 'Australia', currency: 'AUD', zones: ['Australia/Sydney'], tax: { scheme: 'GST', id: 'ABN', id_shape: { length: 11, numeric: true } } };

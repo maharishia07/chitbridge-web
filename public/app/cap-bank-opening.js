@@ -19,7 +19,7 @@ function bankOpeningOffer(stated, books) {
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
   const start = booksStartOf(),
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, lines: BKB.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
-  return { offer: found && { minor: found.minor, date: found.date, before: found.before || 0, figure: bkbFig(found.minor, undefined, true), start: bkDate(found.date) } };
+  return { offer: found && { minor: found.minor, date: found.date, before: found.before || 0, figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
 function bankOpeningUse() {
@@ -88,7 +88,7 @@ function bankOpeningSaved() {
     api('booksOpeningSaved', { fresh: true }).then(function (reply) {
       const own = ((reply && reply.lines) || []).filter((line) => String(line.code) === String(BKB.acct) && !line.party_id),
         net = own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
-      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined, true), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
+      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       bankPaint();
     }).catch(function (failure) { BKB.openingSaved = null; bkQuiet('bank-opening-saved', failure); });
   }

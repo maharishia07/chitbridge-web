@@ -20,7 +20,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
 const blPl = /var BK_PL = \{[^}]*\};/.exec(cap)[0];
-const FN = ['bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPL'].map(grab).join('');
+const FN = ['bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkDbPeriod', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPL'].map(grab).join('');
 const line = (code, name, amount) => ({ code, name, amount_minor: amount });
 const REPLY = (over) => Object.assign({
   currency: 'AUD', from: '2025-07-01', to: '2026-06-30', period: {}, presets: [], compare: null,

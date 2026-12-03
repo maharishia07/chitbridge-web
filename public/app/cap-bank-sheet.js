@@ -277,7 +277,7 @@ function bkshAddedWords(done) {
 async function bkshAdd(btn) {
   const question = bkshAsk();
   if (!question) return void bkshSay(CBBankWords.say('noFigures'), false);
-  if (BKSH.posting || (await CBAction.ask(question)) !== true) return;
+  if (BKSH.posting) return; /* W-54: ONE confirm: the line's "Yes, this is right" and this press are the owner's word; the extra "Add n entries?" popup is gone (its totals are the sheet's strip) */
   BKSH.posting = true;
   bkshPaint();
   try {

@@ -151,6 +151,7 @@ function go() {
 <script src="/app/kural.js"></script>
 <script src="/app/page-frame.js"></script>
 <script src="/app/ui.js"></script>             <!-- ui.action / ui.dialog: the standard action set (UX-137, CMP001..CMP010); AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
+<script src="/app/ui-select.js"></script>     <!-- CMP056 Select: the register form's city question for a several-zone country (W-03: without it step 2 said "not known" for Australia on New shop) -->
 <script src="/app/ui-field.js"></script><script src="/app/ui-date-face.js"></script>      <!-- CMP055 Field: the register form (register-form.js) draws its User ID, e-mail, code and terms tick with ui.field (UX-137 wave 3); AFTER ui.js -->
 <script src="/app/cap-shop-patch.js"></script><script src="/app/cap-shop.js"></script>        <!-- Your shop: the Profile's Business section + the vault's identity rows (MOVED from cap-admin.js) -->
 <script src="/app/cap-country-tax.js"></script><script src="/app/cap-country.js"></script>     <!-- Country setup (CS1), mounted here with CBCountry.mount -->
@@ -184,7 +185,10 @@ function go() {
   if (window.CBShell && CBShell.apiBase) CFG.API_BASE = CBShell.apiBase() || CFG.API_BASE;
   var NEW = { k: 'new', label: 'New shop', icon: 'M12 5v14M5 12h14' };
   var isNew = /^#\/?new\b/.test(location.hash || '');
-  if (isNew) SECTIONS = [NEW];
+  if (isNew) {
+    SECTIONS = [NEW];
+    document.title = window.tx ? tx('Register your business') : 'Register your business'; /* W-45 */
+  }
   var host = document.getElementById('set'),
     frame = null;
   function secOf() {
@@ -248,8 +252,11 @@ function go() {
     deepLink: true, /* T3: an ended session shows the plain sign-in window, no register door */
     work: host,
     signin: isNew ? false : undefined,
+    /* W-45: a visitor registering is not in Settings — the page, the bar's name and the side's name say "Register" (an empty manifest: the settings entry would name it again) */
+    title: isNew ? { icon: '＋', name: 'Register' } : undefined,
+    manifest: isNew ? { entries: [] } : undefined,
     skeleton: {
-      name: 'Settings',
+      name: isNew ? 'Register' : 'Settings',
       icon: 'M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3a1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8a1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1',
       sections: SECTIONS,
       active: secOf(),
@@ -271,15 +278,15 @@ function go() {
         '</div></div>';
     return;
   }
-  var me = CBOnePerson.who(sess);
+  var signedIn = CBOnePerson.who(sess);
   SESSION = {
     token: sess.token,
     role: sess.role,
     name: sess.name,
     entity: sess.entity,
     bridgeId: sess.bridgeId,
-    entityId: me && me.ent,
-    actorId: sess.role === 'actor' ? me && me.uid : null,
+    entityId: signedIn && signedIn.ent,
+    actorId: sess.role === 'actor' ? signedIn && signedIn.uid : null,
     jti: sess.jti || null,
     device_id: sess.device_id || null,
     surface: sess.surface || null,
