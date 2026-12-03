@@ -102,11 +102,11 @@ of file each thing is; this says what already does the job.
 | 47 | `entries` | `books-store.js` |  |
 | 47 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
-| 45 | `money` | `cart.js` |  |
 | 45 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 45 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 44 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 44 | `load` | `books-grant-view.js` |  |
+| 44 | `money` | `cart.js` |  |
 | 44 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 44 | `changes` | `books-store.js` |  |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
