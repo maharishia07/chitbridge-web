@@ -86,9 +86,9 @@
    "key": "GET /api/books/bank/log",
    "path": "/api/books/bank/log",
    "mode": "offset",
-   "default": 100,
-   "max": 500,
-   "unasked": "everything"
+   "default": 200,
+   "max": 200,
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/books/bank/statement-files",
@@ -185,6 +185,14 @@
    "default": null,
    "max": null,
    "unasked": "everything"
+  },
+  {
+   "key": "GET /api/books/suspense/items",
+   "path": "/api/books/suspense/items",
+   "mode": "offset",
+   "default": 100,
+   "max": 500,
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/catalogue/:bridge_id/my-documents",
@@ -328,7 +336,7 @@
    "mode": "offset",
    "default": 300,
    "max": 1000,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/crm/followups",
@@ -336,7 +344,7 @@
    "mode": "offset",
    "default": 300,
    "max": 1000,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/crm/parties",
@@ -575,6 +583,14 @@
    "path": "/api/till/bills",
    "mode": "offset",
    "default": 100,
+   "max": 500,
+   "unasked": "bounded"
+  },
+  {
+   "key": "GET /api/till/catalogue/blueprints",
+   "path": "/api/till/catalogue/blueprints",
+   "mode": "none",
+   "default": 500,
    "max": 500,
    "unasked": "bounded"
   },

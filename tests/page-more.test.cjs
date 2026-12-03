@@ -44,6 +44,13 @@ const sum = (rows) => rows.reduce((a, r) => a + r.minor, 0);
     assert.deepStrictEqual(pg.visible().map((r) => r.id), [ALL[3].id, ALL[210].id]); assert.strictEqual(pg.selectedCount(), 2);
     pg.selectedOnly(false); assert.strictEqual(pg.visible().length, 250);
   });
+  await t('the till shape: more + next (no total) pages by the cursor the answer gave, and stops when more is false (REQ-1133)', async () => {
+    const asked = [], serveNext = (page, next) => { asked.push(next); const from = next == null ? 0 : Number(next); const rows = ALL.slice(from, from + SIZE); const end = from + SIZE; return Promise.resolve({ rows, more: end < ALL.length, next: end < ALL.length ? end : null }); };
+    const pg = P.create({ keyOf: (r) => r.id, fetch: serveNext, first: { rows: ALL.slice(0, SIZE), more: true, next: SIZE } });
+    assert.ok(pg.hasMore()); assert.strictEqual(pg.total(), 100);
+    await drain(pg);
+    assert.deepStrictEqual(asked, [100, 200]); assert.deepStrictEqual(pg.rows().map((r) => r.id), ALL.map((r) => r.id)); assert.ok(!pg.hasMore());
+  });
   await t('a ticked row whose page is not loaded still shows under Selected only', () => {
     const pg = make(); pg.toggle(ALL[210]); pg.selectedOnly(true); assert.deepStrictEqual(pg.visible().map((r) => r.id), [ALL[210].id]);
   });
