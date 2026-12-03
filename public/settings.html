@@ -278,15 +278,15 @@ function go() {
         '</div></div>';
     return;
   }
-  var me = CBOnePerson.who(sess);
+  var signedIn = CBOnePerson.who(sess);
   SESSION = {
     token: sess.token,
     role: sess.role,
     name: sess.name,
     entity: sess.entity,
     bridgeId: sess.bridgeId,
-    entityId: me && me.ent,
-    actorId: sess.role === 'actor' ? me && me.uid : null,
+    entityId: signedIn && signedIn.ent,
+    actorId: sess.role === 'actor' ? signedIn && signedIn.uid : null,
     jti: sess.jti || null,
     device_id: sess.device_id || null,
     surface: sess.surface || null,
