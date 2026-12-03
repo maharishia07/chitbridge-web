@@ -2493,7 +2493,7 @@ function cmdbOpenToggle() {
       if (typeof toast === 'function') toast((e && e.message) || 'Could not open the register.');
     });
 }
-
+/** the register code of the screen open now (the fine screen, else the nav key), or null when there is none */
 function screenCode() {
   try {
     /**

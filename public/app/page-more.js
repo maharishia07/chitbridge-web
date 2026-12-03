@@ -131,14 +131,14 @@
    * a second miss rejects with { status: 409, code: 'LIST_MOVED' } — a half list is never handed to a screen. An answer with no `total` (a stand-in) is taken as whole.
    */
   function readAllChecked(readOne, rowsKey, opt) {
-    var o = opt || {}, key = rowsKey || 'rows', idKey = o.idKey || 'id';
+    var options = opt || {}, key = rowsKey || 'rows', idKey = options.idKey || 'id';
     function once() {
       var carried = null;
       return readAllPages(function (next, limit) {
-        var more = { limit: o.size || limit };
-        if (next) { more.after = next; if (carried) more[o.carry] = carried; }
+        var more = { limit: options.size || limit };
+        if (next) { more.after = next; if (carried) more[options.carry] = carried; }
         return Promise.resolve(readOne(more)).then(function (answer) {
-          if (answer && carried == null && o.carry && answer[o.carry]) carried = answer[o.carry];
+          if (answer && carried == null && options.carry && answer[options.carry]) carried = answer[options.carry];
           return answer;
         });
       }, key);
