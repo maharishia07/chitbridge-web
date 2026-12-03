@@ -28,13 +28,16 @@
     var minor = early.reduce(function (sum, item) { return sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0); }, facts.statementOpeningMinor);
     return { minor: minor, before: early.length };
   }
+  /** true when no opening can be offered: a day that is not a day · an overdrawn bank, or books that already hold a figure (a different question) · a statement in another currency (never the books' opening figure) · books that start after today */
+  function offerBlocked(facts, from, start, today) {
+    if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return true;
+    if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return true;
+    return otherCurrency(facts) || start > today;
+  }
   /** { minor, date } when the statement's opening may become the books' opening bank balance, else null. in: statementOpeningMinor, booksOpeningMinor (the books' balance the day before the statement), statementFrom, booksStart, today (days 'YYYY-MM-DD') */
   function offerOf(facts) {
     var from = dayOf(facts.statementFrom), start = dayOf(facts.booksStart), today = dayOf(facts.today);
-    if (!ISO_DAY.test(from) || !ISO_DAY.test(start) || !ISO_DAY.test(today)) return null;
-    if (!(facts.statementOpeningMinor > 0) || facts.booksOpeningMinor !== 0) return null; /* an overdrawn bank, or books that already hold a figure, is a different question */
-    if (otherCurrency(facts)) return null; /* a statement in another currency is never the books' opening figure */
-    if (start > today) return null;
+    if (offerBlocked(facts, from, start, today)) return null;
     var dayBefore = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)) - 86400000).toISOString().slice(0, 10); /* critic: the opening is the figure the statement states, the day BEFORE its first day (never before the books' start) */
     if (from >= start) return { minor: facts.statementOpeningMinor, date: dayBefore > start ? dayBefore : start, before: 0 };
     /* W-53 (walk 3 Dec, critic): a statement that starts BEFORE the books do: the opening is the statement's running balance at the books' start minus a day = its opening plus the lines dated before the start; those lines are in the figure, so they are counted and said, never posted again */

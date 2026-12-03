@@ -9,11 +9,15 @@
  * ⭐ NOTHING IS POSTED WITHOUT THE OWNER'S CONFIRM (W-53). Review first only opens the existing Opening balances page with the bank ledger's Dr and the books' start day filled; its live Difference (the server's) and its Save are the only way a figure reaches the books.
  */
 'use strict';
+/** the day the books start: the bank sheet's own read, else the Bank page's last read of it, else null */
+function booksStartOf() {
+  return BKB.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;
+}
 /** { offer: { minor, date, figure, start } } when the statement's opening may be the books' opening bank balance (the rule: bank-opening-offer.js), else { offer: null }. The books' start: api GET /bank/statement-files books_start (#1629, kept by cap-bank-statements.js), else GET /periods books_start (cap-books.js) */
 function bankOpeningOffer(stated, books) {
   const saved = bankOpeningSaved();
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
-  const start = BKB.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null,
+  const start = booksStartOf(),
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, lines: BKB.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
   return { offer: found && { minor: found.minor, date: found.date, before: found.before || 0, figure: bkbFig(found.minor, undefined, true), start: bkDate(found.date) } };
 }
