@@ -456,7 +456,7 @@ function bkshPageUi(host, changed) {
 /** BB-P1-1: the books' cleared customer receipts a returned-cheque line can reverse, read from the bank ledger from 90 days before the statement; a failure is quiet and leaves none (the line then asks, nothing is guessed) */
 async function bkshReceipts() {
   const days = bkbReadOnly() ? null : CBBankPost.receiptWindow(BKB.from, (BKB.keptPeriod && BKB.keptPeriod.to) || BKB.to);
-  const read = (account) => api('booksLedger', { params: { account }, query: days }).catch((failure) => bkQuiet('bank-receipts', failure));
+  const read = (account) => CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: account }, query: Object.assign({}, days, { limit: 500 }, after ? { after } : {}) })).catch((failure) => bkQuiet('bank-receipts', failure)); /* REQ-1133: every line of the 90 days, an explicit whole-range read (a returned cheque can reverse any of them) */
   const [bank, debtors] = days ? await Promise.all([read(BKB.acct), read('debtors')]) : [null, null]; /* the bank line carries no party: the debtors ledger's line of the same entry does */
   return CBBankPost.receiptsOf(bank && bank.lines, debtors && debtors.lines);
 }

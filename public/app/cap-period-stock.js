@@ -32,7 +32,8 @@ async function peStockList() {
   if (!host) return;
   let lines = [];
   try {
-    const reply = await api('booksLedger', { params: { account: 'stock' }, query: { from: peDaysAgo(400), to: peYmd(new Date()) } });
+    /* REQ-1133: the count list picks every 'closing stock' line of 400 days: an explicit whole-range read, page after page */
+    const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: 'stock' }, query: Object.assign({}, { from: peDaysAgo(400), to: peYmd(new Date()) }, { limit: 500 }, after ? { after } : {}) }));
     lines = ((reply && reply.lines) || [])
       .filter((item) => /closing stock/i.test(String(item.what || '')))
       .map((item, index) => Object.assign({ i: index }, item))
