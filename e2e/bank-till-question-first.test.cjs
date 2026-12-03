@@ -5,7 +5,7 @@
  * does the cash-or-accrual question follow. Yes = the settlement clears the card ledger and no basis question is ever asked.
  * FINDING   the sheet showed the card-sales question and the "Is your GST on a cash or an accrual basis?" box together, so the owner was asked about the tax basis of money that might not be a sale at all.
  * OWNS      the proof that (1) a line still carrying the unanswered till question is marked `tillAsked` from the owner's ticks, (2) the basis box is not drawn while such a line is the only one that needs it, and is drawn once the till question is answered No,
- *           (3) the row says it waits for the question above, never for the basis.
+ *           (3) a line held for the basis draws the till question itself (sit-grund proof 3 Dec: a wait note without the question left no way forward).
  * CALLED BY ci.yml (the unit checks)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
@@ -26,6 +26,6 @@ assert.strictEqual(showsBasis([{ needs: 'gst_basis', tillAsked: true }]), false,
 assert.strictEqual(showsBasis([{ needs: 'gst_basis', tillAsked: false }]), true, 'answered No: the basis question follows');
 assert.strictEqual(showsBasis([{ needs: 'gst_basis', tillAsked: true }, { needs: 'gst_basis', tillAsked: false }]), true, 'another line that only needs the basis still asks it');
 ok('the order: till question first, basis only after No');
-assert.ok(/item\.needs === 'gst_basis' && item\.tillAsked\) return[^;]*question above/.test(asks), 'the row waits for the question above, not for the basis');
-ok('the waiting words name the question above');
+assert.ok(/item\.needs === 'gst_basis' && item\.tillAsked\) return cardSalesAsk\(ctx, item\)/.test(asks), 'a line held for the basis DRAWS the till question (a wait note without it left the sheet with no way forward)');
+ok('the held line draws the till question itself');
 console.log(ran + ' passed');
