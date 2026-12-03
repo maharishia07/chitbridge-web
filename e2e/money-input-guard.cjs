@@ -1,12 +1,12 @@
-'use strict';
+﻿'use strict';
 /**
- * money-input-guard.cjs — NO AMOUNT IS TYPED OUTSIDE THE ONE MONEY INPUT (M36 · R16 · T16 · invariant I17).
+ * money-input-guard.cjs â€” NO AMOUNT IS TYPED OUTSIDE THE ONE MONEY INPUT (M36 Â· R16 Â· T16 Â· invariant I17).
  *
- * ⭐ The unit is the money field (public/app/ui-money.js, CMP055-I05; cap-books.js keeps bkMoneyInput as a wrapper): the symbol, the decimals (CBMoney.decimals) and minor units out.
- *   A field a person types an amount into that is not that unit — a bare <input inputmode="decimal">, a type="number", an id or test id that says amount, or a HAND-DRAWN
- *   data-money input outside ui-money.js — fails the build here, in every file CB Accounts and CB CRM load. The unit's own field carries data-money="1" and lives in ui-money.js only.
- * ⭐ A minus sign in front of a shown balance is the other half (Dr/Cr and "you owe" words are the rule — bkDrCr, bkOwes): `bkMoney(-x)` and `'-' + bkMoney(` fail too.
- * ⭐ The guard proves itself: it plants a bare <input> and a minus in a copy and must fail on both, every run.
+ * â­ The unit is the money field (public/app/ui-money.js, CMP055-I05; cap-books.js keeps bkMoneyInput as a wrapper): the symbol, the decimals (CBMoney.decimals) and minor units out.
+ *   A field a person types an amount into that is not that unit â€” a bare <input inputmode="decimal">, a type="number", an id or test id that says amount, or a HAND-DRAWN
+ *   data-money input outside ui-money.js â€” fails the build here, in every file CB Accounts and CB CRM load. The unit's own field carries data-money="1" and lives in ui-money.js only.
+ * â­ A minus sign in front of a shown balance is the other half (Dr/Cr and "you owe" words are the rule â€” bkDrCr, bkOwes): `bkMoney(-x)` and `'-' + bkMoney(` fail too.
+ * â­ The guard proves itself: it plants a bare <input> and a minus in a copy and must fail on both, every run.
  *
  * Run: node e2e/money-input-guard.cjs        exit 1 on a bare amount
  */
@@ -23,14 +23,14 @@ function scan(src, own) {
     while ((m = re.exec(code))) {
       const tag = m[0];
       if (/\bdata-money=/.test(tag)) {                                          /* the unit's own field: only ui-money.js draws one */
-        if (!own) out.push({ line: i + 1, why: 'a hand-drawn money field — use bkMoneyInput or ui.field({ kind: "money" })', text: tag.slice(0, 110) });
+        if (!own) out.push({ line: i + 1, why: 'a hand-drawn money field â€” use bkMoneyInput or ui.field({ kind: "money" })', text: tag.slice(0, 110) });
         continue;
       }
       if (/type=["']?(file|checkbox|radio|date|search|password|email|tel|hidden)/.test(tag)) continue;
       const amountish = /inputmode=["']decimal["']|type=["']number["']|(?:id|data-testid)=["'][^"']*(?:amt|amount)(?![a-z])/i.test(tag);
-      if (amountish) out.push({ line: i + 1, why: 'a bare amount field — use bkMoneyInput', text: tag.slice(0, 110) });
+      if (amountish) out.push({ line: i + 1, why: 'a bare amount field â€” use bkMoneyInput', text: tag.slice(0, 110) });
     }
-    if (/bkMoney\(\s*-/.test(code) || /['"][-−]['"]\s*\+\s*bkMoney\(/.test(code)) out.push({ line: i + 1, why: 'a minus sign on a balance — use bkDrCr or bkOwes', text: code.trim().slice(0, 110) });
+    if (/bkMoney\(\s*-/.test(code) || /['"][-âˆ’]['"]\s*\+\s*bkMoney\(/.test(code)) out.push({ line: i + 1, why: 'a minus sign on a balance â€” use bkDrCr or bkOwes', text: code.trim().slice(0, 110) });
   });
   return out;
 }
@@ -41,7 +41,7 @@ const ok = (c, m) => { console.log((c ? '  ok  ' : '  XX  ') + m); if (!c) fail+
 for (const f of FILES) {
   const p = path.join(PUB, f); if (!fs.existsSync(p)) { ok(false, f + ' is missing'); continue; }
   const r = scan(fs.readFileSync(p, 'utf8'));
-  ok(r.length === 0, f + ': every amount field is the money unit' + (r.length ? '\n' + r.map((x) => '        line ' + x.line + ' · ' + x.why + ' · ' + x.text).join('\n') : ''));
+  ok(r.length === 0, f + ': every amount field is the money unit' + (r.length ? '\n' + r.map((x) => '        line ' + x.line + ' Â· ' + x.why + ' Â· ' + x.text).join('\n') : ''));
 }
 const real = fs.readFileSync(path.join(PUB, 'app/ui-money.js'), 'utf8'), books = fs.readFileSync(path.join(PUB, 'app/cap-books.js'), 'utf8');
 ok(scan(real, true).length === 0, 'app/ui-money.js: its own data-money field is the unit, not a finding');
@@ -55,18 +55,22 @@ const pr = scan(planted);
 ok(pr.filter((x) => /bare amount/.test(x.why)).length === 2 && pr.filter((x) => /minus/.test(x.why)).length === 1, 'PLANTED: a bare <input inputmode="decimal">, a type="number" and a minus on a balance are all caught (' + pr.length + ' findings)');
 ok(scan("+ bkMoneyInput({ id: 'a' })").length === 0 && scan('<input class="mi-in" data-money="1" inputmode="decimal">').length === 1 && scan('<input class="mi-in" data-money="1" inputmode="decimal">', true).length === 0, 'PLANTED: a hand-drawn data-money input outside ui-money.js is caught; inside it, and a call to the unit, are not findings');
 
-/* ⭐ W-20 (walk 2 Dec): a BARE AMOUNT printed on a circle screen reads as no money ("Statement 20,535.00" beside a modal that says A$). On the bank screens the
-   summary cards, the reconciliation statement and every sentence with an amount call bkbFig(minor, code, true) (named: the one formatter, currency kept); a plain
-   bkbFig(minor) is only for a table row under a headed currency. The allow-list below only FALLS: a new unnamed call fails here. */
-const BARE_OK = { 'app/cap-bank-rows.js': 4, 'app/cap-bank-sheet.js': 1, 'app/cap-bank.js': 1 };
-function bareFigCalls(src) {
-  return src.split(/\r?\n/).filter((ln) => !/^\s*(\/\/|\*|\/\*)/.test(ln) && !/function bkbFig\(/.test(ln) && /\bbkbFig\(/.test(ln) && !/true\)/.test(ln)).length;
+/* â­ W-20 (walk 2 Dec, CUR-1): a BARE AMOUNT on a circle screen reads as no money. ONE enforcer: bkbFig has no bare mode (it is bkMoney, the one formatter);
+   this guard fails if a bare path comes back (a symbol-stripping regex, a 'named' flag) or any circle screen formats an amount by hand (toFixed/toLocaleString/Intl on a
+   minor-unit division) outside the one formatter. CSV exports say `csv-ok` on the line (plain decimals are the file format). */
+const CIRCLE = /^(cap-(bank|books|finance|crm|attention)|bank-|books-|accounts-|crm-|finance-)/;
+const figSrc = fs.readFileSync(path.join(PUB, 'app/cap-bank.js'), 'utf8').split('function bkbFig(')[1].split('\n}\n')[0];
+ok(/bkMoney\(/.test(figSrc) && !/named|\.exec\(|\.replace\(/.test(figSrc), 'bkbFig is bkMoney alone: no bare mode, no symbol stripping');
+const HAND = /(Math\.pow\(10|\/\s*pow\b)[^\n]*\.toFixed\(|\.toFixed\([^)]*\)[^\n]*(Math\.pow\(10|pow)|toLocaleString\([^)]|Intl\.NumberFormat/;
+function handFormatted(src) {
+  return src.split(/\r?\n/).filter((ln) => !/^\s*(\/\/|\*|\/\*)/.test(ln) && !/csv-ok/.test(ln) && HAND.test(ln)).length;
 }
-for (const f of fs.readdirSync(path.join(PUB, 'app')).filter((n) => /^cap-bank.*\.js$/.test(n)).map((n) => 'app/' + n)) {
-  const n = bareFigCalls(fs.readFileSync(path.join(PUB, f), 'utf8')), allowed = BARE_OK[f] || 0;
-  ok(n <= allowed, f + ': bare bkbFig(minor) calls ' + n + ' (allowed ' + allowed + ') — a summary or sentence amount names its currency: bkbFig(minor, code, true)');
+const HAND_OK = { 'app/cap-books.js': 6, 'app/cap-books-cheques.js': 1, 'app/bank-preview-line.js': 1 }; /* today's: CSV exports, bkMoney's own fallback, moneyText (carries its code); only falls */
+for (const n of fs.readdirSync(path.join(PUB, 'app')).filter((n) => CIRCLE.test(n) && /\.js$/.test(n))) {
+  const c = handFormatted(fs.readFileSync(path.join(PUB, 'app', n), 'utf8')), allowed = HAND_OK['app/' + n] || 0;
+  ok(c <= allowed, 'app/' + n + ': hand-formatted amounts ' + c + ' (allowed ' + allowed + ') - use bkMoney / fmtMoney, the one formatter');
 }
-ok(bareFigCalls('a: bkbFig(x),\nb: bkbFig(y, c, true)') === 1 && bareFigCalls('// bkbFig(x)\nfunction bkbFig(m, c, named) {') === 0, 'PLANTED: a plain bkbFig(x) is counted, a named one and the definition are not');
+ok(handFormatted('x = (m / Math.pow(10, 2)).toFixed(2)') === 1 && handFormatted('x = (m / pow).toFixed(2) // csv-ok') === 0, 'PLANTED: a hand-formatted amount is counted, a csv-ok one is not');
 
 console.log(fail ? '\nmoney-input-guard: FAIL' : '\nmoney-input-guard: PASS');
 process.exit(fail ? 1 : 0);
