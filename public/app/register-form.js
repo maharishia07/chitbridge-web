@@ -41,6 +41,14 @@ function regReset() {
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
+/** W3-03: the verify answer of an e-mail that ALREADY had a sign-in (api already_registered, only after the right code) → the sentence the person reads before going on, or '' */
+function regExistingWords(reply) {
+  const shop = reply && reply.entity && reply.entity.display_name ? String(reply.entity.display_name) : '';
+  return !reply || reply.already_registered !== true ? '' : txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
+}
+/** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
+function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
+function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }
 function regBack() {
   REG.step = 'form';
   REG.agreed = false;
@@ -270,23 +278,25 @@ function regPayload() {
   }
   return p;
 }
+/** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
+function regCodeStep(R, who) {
+  const meetsExisting = R.step === 'existing';
+  let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
+     ${regVerticalChooser()}
+     ${govPanel()}
+     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
+     ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}`;
+  return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+}
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const R = REG;
   const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
   let form = '';
   if (R.step === 'form') {
-    /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME. Athi, 2026-08-19: *"generally what we say
-       is the id created is userid, and the name is any name"* — and *"once registered, through IAM screen they can
-       change the display name. The display name can be anything and any format. No restriction."*
-
-       So this field is the one thing that is permanent, and the only place it is ever chosen. The two banned
-       characters are the grammar of the namespace, which is why the hint names them rather than just refusing:
-           acmetraders            an ENTITY      — what you register here
-           ravi@acmetraders       an EMPLOYEE    — @ binds a person to their business
-           acmetraders.clothing   a NETWORK node — . binds a store to its network
-       Only the entity ever registers. Employees are created by the business, network stores are minted by their
-       parent, and customers register at a storefront automatically. */
+    /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
+       The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
+       acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
     form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
@@ -298,12 +308,7 @@ function renderRegister() {
        ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
     `;
   } else {
-    form = `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
-       ${regVerticalChooser()}
-       ${govPanel()}
-       ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
-       ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
-       <button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+    form = regCodeStep(R, who);
   }
   /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
   if (REG_AT.host) {
@@ -375,6 +380,7 @@ function regCountryPicked(code) {
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
+  if (R.step === 'existing') return regContinue(R); /* W3-03: the person read the sentence; now the host's next step */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
@@ -414,6 +420,7 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
+    if (regHoldOnExisting(R, reply)) return renderRegister();
     /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
     if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
   } catch (e) {
