@@ -13,11 +13,11 @@ const t = (name, ok, why) => { console.log((ok ? '  ok  ' : '  FAIL') + ' ' + na
 
 (async () => {
   // M2 fxLoad drops the cached revaluation
-  const FXV = { gen: 0, lk: { k: 'a|b', r: { loss: 1200 } } };
-  const cx = vm.createContext({ FXV, api: () => Promise.resolve({ rates: [] }), tx: (s) => s, document: { getElementById: () => null }, fxPaint: () => {}, fxLockLine: () => {} });
+  const FX_VIEW = { gen: 0, lk: { k: 'a|b', r: { loss: 1200 } } };
+  const cx = vm.createContext({ FX_VIEW, api: () => Promise.resolve({ rates: [] }), tx: (s) => s, document: { getElementById: () => null }, fxPaint: () => {}, fxLockLine: () => {} });
   vm.runInContext(liftFns('public/app/cap-fx.js', ['fxLoad']) + '\nthis.f = { fxLoad };', cx);
   await cx.f.fxLoad();
-  t('new rates drop the cached revaluation', FXV.lk === null, JSON.stringify(FXV.lk));
+  t('new rates drop the cached revaluation', FX_VIEW.lk === null, JSON.stringify(FX_VIEW.lk));
 
   // M3 Asked only when the message opened
   for (const [ok, want] of [[true, true], [false, false]]) {

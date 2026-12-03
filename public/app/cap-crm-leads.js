@@ -549,12 +549,19 @@ function crmImportBody() {
     return record;
   });
 }
-/** what an import failure says, in the shop's words (the server's message is never shown) */
+/** what an import failure says, in the shop's words (the server's message is never shown); the refusal's code still rides on the line that paints it (cbRefusalSaid) */
 function crmImportWords(e) {
+  return cbRefusalSaid(e, crmImportSentence(e));
+}
+/** the sentence for the import's own refusal codes and the not-ready answer; anything else is the access or conflict sentence below */
+function crmImportSentence(e) {
   var code = e && e.data && e.data.code;
   if (e && e.status === 503) return tx(CRM_LEADS_WAIT);
   if (code === 'TOO_MANY') return tx(LIMP_CAP);
   if (code === 'NO_ROWS') return tx('Nothing to import.');
+  return crmImportRefusedSentence(e, code);
+}
+function crmImportRefusedSentence(e, code) {
   if (code === 'VIEW_ONLY' || (e && e.status === 403)) return tx('Your login can only view.');
   if (e && e.status === 409) return tx('Could not add them. Try once more.');
   return tx("Couldn't import. Try again.");
@@ -566,20 +573,11 @@ function crmImportCounts(plan) {
 /** the "Import" button: greyed with the server's sentence when view-only, disabled until the lead stages are migrated */
 function crmLeadImportBtn() {
   if (!crmEdit())
-    return crmViewOnlyBtn(
-      'crm-lead-import',
-      tx('Import'),
-      crmViewWhy()
-    ); /* shown, greyed, with the server's sentence — never hidden (the show-action rule, FX-L2C) */
+    return crmViewOnlyBtn('crm-lead-import', tx('Import'), crmViewWhy()); /* shown, greyed, with the server's sentence — never hidden (the show-action rule, FX-L2C) */
   var blocked = LEADS.loaded && !LEADS.ready;
   return (
-    '<button data-cbsid="CRM004-B04" type="button" class="act sm' +
-    (blocked ? ' ghost' : '') +
-    '" data-testid="crm-lead-import" data-crm="leadimport"' +
-    (blocked ? ' disabled title="' + esc(tx(CRM_LEADS_WAIT)) + '"' : '') +
-    '>' +
-    esc(tx('Import')) +
-    '</button>'
+    '<button data-cbsid="CRM004-B04" type="button" class="act sm' + (blocked ? ' ghost' : '') + '" data-testid="crm-lead-import" data-crm="leadimport"' +
+    (blocked ? ' disabled title="' + esc(tx(CRM_LEADS_WAIT)) + '"' : '') + '>' + esc(tx('Import')) + '</button>'
   );
 }
 /** open the Import-from-CSV flow (file → columns → check, then Import) as a stepped sheet */

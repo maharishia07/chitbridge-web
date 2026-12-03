@@ -43,8 +43,8 @@ const tagOf = (html, id) => (html.match(new RegExp('<input[^>]* id="' + id + '"[
 const asEvent = (id, kind, extra) => ({ target: Object.assign({ id, getAttribute: (name) => ({ 'data-cbname': 'field', 'data-cbkind': kind }[name]), value: '' }, extra) });
 
 console.log('the form step: User ID and e-mail');
-sandbox.REG = { step: 'form', name: 'acme"s', email: 'a@b.example', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' };
-sandbox.CBRegistration.mount(host, () => {});
+sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh, so the step under test is set after the mount and painted */
+sandbox.REG = { step: 'form', name: 'acme"s', email: 'a@b.example', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' }; sandbox.renderRegister();
 let html = host.innerHTML;
 const name = tagOf(html, 'r_name'), email = tagOf(html, 'r_email');
 check(/data-cbmount="SCR053-U02"/.test(name) && /data-cbsid="CMP055-I01"/.test(name) && /data-testid="reg-name"/.test(name) && /placeholder="acmetraders"/.test(name) && /value="acme&quot;s"/.test(name), 'User ID: a CMP055 text field, id, testid, placeholder kept, value escaped');
@@ -53,8 +53,8 @@ check(/type="email"/.test(email) && /autocomplete="email"/.test(email) && /autoc
 check(/data-cbmount="SCR053-U03"/.test(email) && /data-testid="reg-email"/.test(email) && /value="a@b.example"/.test(email) && /for="r_email"/.test(html), 'e-mail: a CMP055 field, testid and value kept, its label is tied to it (for=)');
 
 console.log('the code step: the code box and the terms tick');
-sandbox.REG = { step: 'otp', name: 'acme', email: 'a@b.example', busy: false, err: '', agreed: false, country: '', spin: null };
-sandbox.CBRegistration.mount(host, () => {});
+sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh, so the step under test is set after the mount and painted */
+sandbox.REG = { step: 'otp', name: 'acme', email: 'a@b.example', busy: false, err: '', agreed: false, country: '', spin: null }; sandbox.renderRegister();
 html = host.innerHTML;
 const otp = tagOf(html, 'r_otp'), agree = tagOf(html, 'r_agree');
 check(/data-cbmount="SCR053-U04"/.test(otp) && /data-testid="reg-otp"/.test(otp) && /autocomplete="one-time-code"/.test(otp) && /inputmode="text"/.test(otp) && /maxlength="320"/.test(otp) && /placeholder="6-digit code"/.test(otp), 'code: a CMP055 field with one-time-code, a text keyboard and room for the tester code (WALK S S-F-13, 4254e22a), placeholder and testid kept');

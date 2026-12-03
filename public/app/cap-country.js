@@ -285,6 +285,7 @@ function csuPrefill() {
     number: '',
     scheme: 'regular',
     registeredOn: '',
+    dateSkipped: false /* W-44: the owner said the registration was before the books */,
     timezone: '',
     words: (CSU.flags && CSU.flags.number_words) || 'pack',
     supplies: csuStoredSupplies() || 'goods'
@@ -363,7 +364,7 @@ function csuRead() {
  * each a LIVE EXAMPLE from the SAME engine the bills use (CBLocale.money/symbol/date — the currency's own grouping, MONEY_LOCALE; CBMoney.decimals).
  * This file computes nothing: it paints what the engine paints. The grouping is the currency's (not a choice: ₹1,23,45,67,890 is how rupees are
  * written, A$1,234,567,890 how dollars are; INT7c W29: a long sample, so the grouping shows from the 3rd comma on); the WORDS are the shop's (policy_flags.number_words — an Indian shop may say lakh/crore or million). */
-var CSU_SAMPLE = 1234567890.89,
+var CSU_SAMPLE = FORMAT_SAMPLE_AMOUNT, /* the one sample amount (helpers.js formatSample) */
   CSU_WORDS = [
     ['pack', 'as the money is written'],
     ['lakh', 'lakh · crore'],
@@ -426,9 +427,10 @@ function csuMoneyExamples(currency, wordsChoice, country) {
     decimals = 2;
   /* the sign as the BILL writes it (A$ · ₹ · AED): CBLocale.moneySign, the one reader of it (CTRY-51) */
   try {
-    money = locale.money(CSU_SAMPLE, currency);
-    var packRow = csuPackOf(country);
-    date = packRow && packRow.locale ? CBShopTime.sampleDay(packRow.locale) : csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), not the browser's */
+    var packRow = csuPackOf(country),
+      sample = formatSample(currency, packRow && packRow.locale); /* W-46: the one sample formatter (helpers.js), shared with Register step 2 */
+    money = sample.money;
+    date = sample.date || csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), else the browser's */
     symbol = locale.moneySign(currency);
   } catch (failure) {
     csuLogExample('locale example', failure);
@@ -521,34 +523,17 @@ function csuApplyCountry(country) {
 /** each other field: how a typed value is cleaned before it is held */
 var CSU_CLEAN = {
   currency: function (typed) {
-    return String(typed || '')
-      .toUpperCase()
-      .slice(0, 3);
+    return String(typed || '').toUpperCase().slice(0, 3);
   },
-  fy: function (typed) {
-    return Number(typed) || 0;
-  },
-  registered: function (typed) {
-    return typed === true || typed === 'yes' ? true : typed === false || typed === 'no' ? false : null;
-  },
-  number: function (typed) {
-    return String(typed || '');
-  },
-  scheme: function (typed) {
-    return String(typed || 'regular');
-  },
-  registeredOn: function (typed) {
-    return String(typed || '').slice(0, 10);
-  },
-  timezone: function (typed) {
-    return String(typed || '');
-  },
-  words: function (typed) {
-    return String(typed || 'pack');
-  },
-  supplies: function (typed) {
-    return String(typed || 'goods');
-  }
+  fy: function (typed) { return Number(typed) || 0; },
+  registered: function (typed) { return typed === true || typed === 'yes' ? true : typed === false || typed === 'no' ? false : null; },
+  number: function (typed) { return String(typed || ''); },
+  scheme: function (typed) { return String(typed || 'regular'); },
+  registeredOn: function (typed) { return String(typed || '').slice(0, 10); },
+  dateSkipped: function (typed) { return typed === true || typed === 'yes'; },
+  timezone: function (typed) { return String(typed || ''); },
+  words: function (typed) { return String(typed || 'pack'); },
+  supplies: function (typed) { return String(typed || 'goods'); }
 };
 /** the key under which the server records where a field's value came from */
 var CSU_SOURCE_KEY = {
@@ -559,16 +544,23 @@ var CSU_SOURCE_KEY = {
   number: 'tax',
   scheme: 'tax',
   registeredOn: 'tax',
+  dateSkipped: 'tax',
   timezone: 'timezone',
   words: 'words',
   supplies: 'supplies'
 };
 /** the row a field belongs to — the tax row holds four fields (registered · number · scheme · registered since) */
-var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax' };
+var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax', dateSkipped: 'tax' };
+/** W-44: a registered shop's first-day tax row is complete only with its number AND its registered-since day, or the owner's "registered before I started" (no day); a shop already set up is not asked again */
+function csuTaxComplete(e) {
+  if (!e.registered) return true;
+  if (!e.number) return false;
+  return !csuFirstSetup() || !!e.registeredOn || !!e.dateSkipped;
+}
 /** a row after a change: a tax number the checker refuses keeps the tax row open; otherwise the row counts as answered and closes (the tax row only once it has its number) */
 function csuSettleRow(row) {
   if (CSU.taxErr) { CSU.open.tax = true; CSU.answered.tax = false; }
-  else if (row !== 'tax' || !CSU.edit.registered || CSU.edit.number) { CSU.answered[row] = true; CSU.open[row] = false; }
+  else if (row !== 'tax' || csuTaxComplete(CSU.edit)) { CSU.answered[row] = true; CSU.open[row] = false; }
 }
 /** one field changed on screen: hold the cleaned value, say "you chose" as its source (W12), mark the step touched (W24), close its row once answered
     (WALK-REG R10c — the tax row stays open while it still needs the number), and repaint */
@@ -992,6 +984,7 @@ function csuSave() {
       key: 'cs-save',
       busy: tx('Saving…'),
       confirm: deregisters ? csuDeregisterConfirm() : undefined,
+      /* what the save says once it is done: the saved note, or the refusal in the shop's words */
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
@@ -1043,6 +1036,7 @@ function csuDone() {
 }
 /** CB Settings › Country (settings.html): the same rows, painted in the page's pane. Re-mounting re-reads nothing the server already answered. */
 var CBCountry = {
+  /** mount(host, onDone): paint Country setup into the settings pane and call onDone when it is saved */
   mount: function (host, onDone) {
     CSU.host = host;
     CSU.onDone = onDone || null;

@@ -770,6 +770,14 @@ function bkPostedByHTML(e) {
 function bkPostedByText(e) {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.madeByWords(e, SESSION) : '';
 }
+/** a day as the shop's locale writes it; the plain ISO day when the locale cannot */
+function bkLocaleDay(value, options) {
+  try { return CBLocale.date(value, options); } catch (_) { return String(value).slice(0, 10); }
+}
+/** the ledger took the entry on another day than the document or the posting date */
+function bkEnteredLate(doc, post, rec) {
+  return !!((doc && post && doc !== post) || (doc && rec && bkLocaleDay(rec) !== bkLocaleDay(doc)));
+}
 /**
  * ⭐ BOTH TIMES (Athi, 2026-10-01: "the time the bill was made or the time the entry was accepted? both should be there").
  * The row is the bill's (its date, its time beside the number); when the ledger took it on ANOTHER day — a late bill, a
@@ -781,20 +789,12 @@ function bkRecordedHTML(e, tid) {
     doc = e.doc_date || null,
     post = e.posting_date || e.date || null,
     rec = s.recorded_at || e.recorded_at || null; /* P-H: a typed entry has no source: the api's recorded_at (when the ledger took it) stands in */
-  var day = function (v, o) {
-    try {
-      return CBLocale.date(v, o);
-    } catch (_) {
-      return String(v).slice(0, 10);
-    }
-  };
-  var late = (doc && post && doc !== post) || (doc && rec && day(rec) !== day(doc));
-  if (!late) return '';
+  if (!bkEnteredLate(doc, post, rec)) return '';
   return (
     ' <span data-testid="' +
     esc(tid) +
     '-rec" style="color:var(--grey);font-weight:400;white-space:nowrap">' +
-    esc(txf('recorded {date}', { date: day(rec || post, { day: '2-digit', month: 'short' }) })) +
+    esc(txf('recorded {date}', { date: bkLocaleDay(rec || post, { day: '2-digit', month: 'short' }) })) +
     '</span>'
   );
 }
@@ -1048,7 +1048,7 @@ function payOpen(kind, partyId, pre) {
       esc(tx('Cheque no')) +
       '"><input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_bank" placeholder="' +
       esc(tx('Bank')) +
-      '"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqdate" type="date"></div>' +
+      '"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqdate" type="date" data-cbdate></div>' +
       '<div style="display:flex;gap:8px;align-items:center"><input data-cbsid="CMP040-I03"' + bkMountAttribute('CMP040') + ' type="checkbox" id="pay_adv" data-testid="pay_adv" onchange="payAdvToggle()"><label for="pay_adv" style="display:inline;margin:0">' +
       tx('Keep as advance') +
       '</label></div>' +
@@ -1765,29 +1765,29 @@ function bkBack() {
 function bkCloseSheetOnMove(next) {
   if (next !== BK.tab && typeof CBSheet !== 'undefined') CBSheet.close();
 }
+function bkTabMark(open) {
+  var tabs = document.getElementById('bk_tabs');
+  if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
+}
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
-function bkTab(t, silent) {
-  bkCloseSheetOnMove(t);
-  BK.tab = t;
+function bkTab(tabName, silent) {
+  bkCloseSheetOnMove(tabName);
+  BK.tab = tabName;
   /* ⭐ a host page that is not the app's Ledger screen (accounts.html — CB Accounts) paints its own chrome and may own a view:
-     BK.onTab(t) is told which tab opened, BK.views[t] replaces a view's painter. Both are absent in the app, so it is unchanged. */
-  if (BK.onTab) BK.onTab(t);
+     BK.onTab(tabName) is told which tab opened, BK.views[tabName] replaces a view's painter. Both are absent in the app, so it is unchanged. */
+  if (BK.onTab) BK.onTab(tabName);
   /* on a phone the tapped view replaces the rail (the way selectCust does it — cap-admin's helper may not be loaded) */
   if (!silent && UI.vp === 'mob') {
     UI.mdetail = true;
     var node = document.getElementById('panel');
     if (node) node.classList.add('showdetail');
   }
-  var tabs = document.getElementById('bk_tabs');
-  if (tabs)
-    Array.prototype.forEach.call(tabs.children, function (el) {
-      el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + t);
-    });
+  bkTabMark(tabName);
   var body = document.getElementById('bk_body');
   if (!body) return;
   body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + tx('Reading…') + '</div>';
-  var f =
-    (BK.views && BK.views[t]) ||
+  var painter =
+    Object(BK.views)[tabName] ||
     {
       daybook: bkDaybook,
       ledgers: bkLedgers,
@@ -1801,8 +1801,9 @@ function bkTab(t, silent) {
       packs: bkPacks,
       opening: bkOpeningView,
       accounts: bkAccounts
-    }[t];
-  if (f) f(body);
+    }[tabName];
+  var needStart = ['daybook', 'pl'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined; /* PATTERN-A (W-51): the Day book and the P&L open on the books' start: they wait once for its one read (bkPeriodsLoad); an older api or a refused read opens them on the year's first day */
+  if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function () { painter(body); }) : painter(body);
 }
 function bkRange(id) {
   if (id === 'db' && BK.dbp) return { from: BK.dbp.from, to: BK.dbp.to };
@@ -1810,19 +1811,19 @@ function bkRange(id) {
     return { from: BK.lgp.from, to: BK.lgp.to }; /* the Ledgers' period chip (bkLgHead) */ /* the Day book's period chip (bkDbPeriod) */
   var from = (document.getElementById(id + '_from') || {}).value,
     to = (document.getElementById(id + '_to') || {}).value;
-  return { from: from || bkFyFrom(), to: to || bkToday() };
+  return { from: from || bkDbPeriod('fy').from, to: to || bkToday() };
 }
 /* the from / to date pair and its Apply button for one report */
 function bkRangeHTML(id, again) {
   var r = bkRange(id);
   return (
-    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="' +
+    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="' +
     id +
     '_from" aria-label="' +
     esc(tx('From')) +
     '" value="' +
     r.from +
-    '"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="' +
+    '"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="' +
     id +
     '_to" aria-label="' +
     esc(tx('To')) +
@@ -2203,6 +2204,11 @@ function bkDvGroupSummary(entries, c, sales, drcr, count) {
   parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
   return parts.join(' · ');
 }
+/** the " · recorded 29 Nov, 12:30 pm" of a bank-line entry; '' when it has no time or the Bill cell already printed "recorded" (W-57: said once) */
+function bkBankLineRecorded(e) {
+  if (!e.recorded_at || bkRecordedHTML(e, 'db-bank-line')) return '';
+  try { return ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) })); } catch (failure) { bkQuiet('bank-line-recorded', failure); return ''; }
+}
 /**
  * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
  * account's month in Bank (#bank/<account>/<YYYY-MM>, cap-bank-home.js bankHomeRoute); with no account code it is words only. Nothing here is worked out: the api read the source_ref.
@@ -2213,14 +2219,7 @@ function bkBankLineHTML(e) {
   var words = esc(CBBooksActing.bankLineWords(bankLine, bkDate)); /* the ONE wording, shared with the practice door's entry panel */
   var month = String(bankLine.date || e.posting_date || e.date || '').slice(0, 7); /* the line's own month when the api read its date */
   var link = bankLine.account_code && /^\d{4}-\d{2}$/.test(month) ? '<a href="#bank/' + encodeURIComponent(bankLine.account_code) + '/' + month + '" data-testid="db-bank-line-' + esc(e.entry_no) + '">' + words + '</a>' : words;
-  var when = '';
-  if (e.recorded_at) {
-    try {
-      when = ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) }));
-    } catch (failure) {
-      bkQuiet('bank-line-recorded', failure);
-    }
-  }
+  var when = bkBankLineRecorded(e);
   return '<div class="sub" data-testid="db-bank-from">' + link + when + '</div>';
 }
 /** the Day book's Bill cell: a walk-in day's count link, else the bill it came from, else what the entry says (the dash when it says nothing) */
@@ -2457,12 +2456,12 @@ function bkDvNext(e, c, lines, noParty, mine) {
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
 function bkDbPeriod(preset, custom) {
-  var today = bkToday(),
-    fy = bkFyFrom();
+  var today = bkToday(), year = bkFyFrom(),
+    fy = [year, Object(BK.lk).booksStart || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
-  return { preset: 'fy', from: fy, to: today };
+  return { preset: 'fy', from: fy, to: today, year: year };
 }
 /** the period one step back (dir -1) or forward (+1) from the Day book's: a day, a month, a financial year, or the same span of a custom range; never past today. null when there is nowhere to go. */
 function bkDbStep(period, dir) {
@@ -2474,19 +2473,20 @@ function bkDbStep(period, dir) {
       return date.toISOString().slice(0, 10);
     },
     from = dayOf(period.from),
-    to = dayOf(period.to),
+    through = dayOf(period.to),
     first,
     last;
   if (period.preset === 'today') {
-    first = last = new Date(to.getTime() + dir * 86400000);
+    first = last = new Date(through.getTime() + dir * 86400000);
   } else if (period.preset === 'month') {
     first = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + dir, 1));
     last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0));
   } else if (period.preset === 'fy') {
-    first = new Date(Date.UTC(from.getUTCFullYear() + dir, from.getUTCMonth(), from.getUTCDate()));
+    var yearFrom = dayOf(period.year || period.from); /* the opening window may start at the books' start: a step goes by the whole year, from the year's own first day */
+    first = new Date(Date.UTC(yearFrom.getUTCFullYear() + dir, yearFrom.getUTCMonth(), yearFrom.getUTCDate()));
     last = new Date(Date.UTC(first.getUTCFullYear() + 1, first.getUTCMonth(), first.getUTCDate() - 1));
   } else {
-    var span = Math.round((to - from) / 86400000) + 1;
+    var span = Math.round((through - from) / 86400000) + 1;
     first = new Date(from.getTime() + dir * span * 86400000);
     last = new Date(first.getTime() + (span - 1) * 86400000);
   }
@@ -3144,6 +3144,7 @@ function bkDvPartialNote(d) {
   var held = (d.r.entries || []).length;
   return txf('NOT COMPLETE: only {held} of {total} entries were loaded, so this list and file leave out the older ones. Narrow the dates to see them all.', { held: held, total: Number(d.r.total || held) });
 }
+/** read every remaining page of the day book (up to BK_ALL_PAGES) so a total or an export covers the whole range; one read at a time, kept on the book */
 function bkDvLoadAll() {
   var book = BK.dv;
   if (!book || !bkDvIncomplete()) return Promise.resolve();
@@ -3839,6 +3840,7 @@ function bkLgActions() {
       when: function (l) {
         return l.entry_id ? bkCanReverse(l) : !!(l.entry_no || l.ref || l.source_chit_id || (l.source && l.source.chit_id));
       },
+      /* press: reverse the entry itself, or find its journal entry first and reverse that */
       run: function (l) {
         if (l.entry_id) return bkReverseLine(l, BK.lt.sel && BK.lt.sel.party);
         bkLgJournal(l).then(function () {
@@ -4418,7 +4420,7 @@ function bkTbPicksHTML() {
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
 function bkTbBarHTML(asOf, ok, shown) {
   return (
-    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
+    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
     asOf +
     '"><button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' onclick="bkTbShow()">' +
     tx('Show') +
@@ -4660,7 +4662,7 @@ function bkPlPick(v) {
   BK_PL.preset = v;
   BK_PL.step = 0;
   if (v === 'custom') {
-    BK_PL.from = BK_PL.from || bkFyFrom();
+    BK_PL.from = BK_PL.from || bkDbPeriod('fy').from;
     BK_PL.to = BK_PL.to || bkToday();
   }
   bkTab('pl');
@@ -4689,12 +4691,12 @@ function bkPlTotalRow(cmp, c, total) {
 function bkPlSeed() {
   if (BK.plSeeded) return;
   BK.plSeeded = true;
-  var q = new URLSearchParams(location.search || ''), win = bkPlWindow(q.get('from') || '', q.get('to') || '');
+  var address = new URLSearchParams(location.search || ''), opens = bkDbPeriod('fy'),
+    win = bkPlWindow(address.get('from') || '', address.get('to') || '') || (opens.from === bkFyFrom() ? null : [opens.from, opens.to]); /* PATTERN-A (W-51): no address and the books start inside this year: open on the same default window as the Day book */
   if (!win) return;
   BK_PL.preset = 'custom';
-  BK_PL.from = win[0];
-  BK_PL.to = win[1];
-  BK_PL.compare = ['year', 'period', 'none'].indexOf(q.get('compare')) >= 0 ? q.get('compare') : 'year';
+  BK_PL.from = win[0]; BK_PL.to = win[1];
+  BK_PL.compare = ['year', 'period', 'none'].indexOf(address.get('compare')) >= 0 ? address.get('compare') : 'year';
 }
 /** a carried window as [from, to], or null when either end is no real date or from is after to */
 function bkPlWindow(from, to) {
@@ -4714,7 +4716,7 @@ function bkPlQuery() {
   bkPlSeed();
   var query = { compare: BK_PL.compare };
   if (BK_PL.preset === 'custom') {
-    query.from = BK_PL.from || bkFyFrom();
+    query.from = BK_PL.from || bkDbPeriod('fy').from;
     query.to = BK_PL.to || bkToday();
   } else {
     query.preset = BK_PL.preset;
@@ -4820,7 +4822,7 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = (reply.presets || []).map(function (x) { return [x.id, x.label]; }).concat([['custom', 'Custom dates']]);
     var dates = custom
-      ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
+      ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
     var cmpSel = bkPlCompareHTML();
     var range = bkPlRangeHTML(reply, period, comparison, custom);
@@ -4938,7 +4940,7 @@ async function bkBS(body) {
       fyFrom = reply.fy_from || bkFyFrom(),
       change = bkBsHasChange(reply);
     var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
-    var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
+    var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
     var wasOf = function (side) {
       return bkBsWas(comparison, side);
     };
@@ -5753,6 +5755,7 @@ function bkDuesGroup(c) {
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
+    /* the group line: how many parties, and what they owe in all */
     fig: function (rows) {
       return (
         txn('{count} party', '{count} parties', rows.length) +

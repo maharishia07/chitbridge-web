@@ -46,12 +46,12 @@ const has = (f, text) => src(f).includes(text);
   t('store request total goes through CBMoney.round', has('app/cap-network-member.js', 'total: CBMoney.round((+item.qty || 0) * amt(item))') && has('app.html', 'total: CBMoney.round((+item.qty || 0) * list)'), 'float total');
 
   // EL-11 M10 / M11: Move-in
-  const MIV = { f: {}, pre: { x: 1 }, dec: { a: 1 }, plan: { rows: 1 }, gen: 5, busy: true, err: 'x', refused: null, st: null };
-  const cv = vm.createContext({ MIV, miRefresh: () => {}, FileReader: function () { this.readAsText = () => {}; this.readAsArrayBuffer = () => {}; } });
+  const MOVE_IN_VIEW = { f: {}, pre: { x: 1 }, dec: { a: 1 }, plan: { rows: 1 }, gen: 5, busy: true, err: 'x', refused: null, st: null };
+  const cv = vm.createContext({ MOVE_IN_VIEW, miRefresh: () => {}, FileReader: function () { this.readAsText = () => {}; this.readAsArrayBuffer = () => {}; } });
   vm.runInContext(liftFns('public/app/cap-move-in.js', ['miDropRead', 'miSet']) + '\nthis.f = { miSet };', cv);
   cv.f.miSet('as_at', '2026-04-01');
-  t('a new move date drops the preview', MIV.plan === null, JSON.stringify(MIV.plan));
-  t('and any read in flight (gen moved, not left busy)', MIV.gen === 6 && MIV.busy === false, MIV.gen + ' ' + MIV.busy);
+  t('a new move date drops the preview', MOVE_IN_VIEW.plan === null, JSON.stringify(MOVE_IN_VIEW.plan));
+  t('and any read in flight (gen moved, not left busy)', MOVE_IN_VIEW.gen === 6 && MOVE_IN_VIEW.busy === false, MOVE_IN_VIEW.gen + ' ' + MOVE_IN_VIEW.busy);
   t('a new file drops the in-flight read too', /form\.csv = null;[\s\S]{0,200}miDropRead\(\)/.test(src('app/cap-move-in.js')), 'miFile');
 
   // EL-11 M8 / M9: Match
