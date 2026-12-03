@@ -33,8 +33,8 @@ of file each thing is; this says what already does the job.
 | 99 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 93 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
+| 89 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 89 | `count` | `money-check.js` | the count /health reads |
-| 88 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 88 | `register` | `regulation.js` | register(pack) → the pack — |
 | 87 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 87 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
@@ -105,13 +105,13 @@ of file each thing is; this says what already does the job.
 | 46 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 44 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
+| 44 | `opts` | `books-grant-filters.js` |  |
 | 44 | `load` | `books-grant-view.js` |  |
 | 44 | `money` | `cart.js` |  |
 | 44 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 44 | `changes` | `books-store.js` |  |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
-| 43 | `opts` | `books-grant-filters.js` |  |
 | 43 | `guard` | `amend.js` | would disturb what has gone out. |
 | 42 | `names` | `shortcuts.js` |  |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
@@ -123,12 +123,12 @@ of file each thing is; this says what already does the job.
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 38 | `ensureCap` | `app.html` |  |
 | 38 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
+| 38 | `shown` | `country-compare.js` | one side's value for the line: |
 | 38 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
-| 37 | `shown` | `country-compare.js` | one side's value for the line: |
 | 36 | `bkDate` | `cap-books.js` |  |
 | 36 | `reason` | `lab-kit.js` | W9: |
 | 36 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
