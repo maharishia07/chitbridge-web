@@ -172,36 +172,36 @@ function regZoneRow(packRow, zone) {
 }
 /** the Register step-2 rows: what the chosen country's pack applies (currency, tax, year start, zone, format, language) */
 function regSpinRows() {
-  var c = REG.country,
-    inst = regInstCountry(),
-    pk = regPackOf(c),
-    name = regCountryName(c),
+  var chosenCountry = REG.country,
+    installationCountry = regInstCountry(),
+    pack = regPackOf(chosenCountry),
+    name = regCountryName(chosenCountry),
     out = [];
-  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(c, inst, name), known: !!c });
-  if (pk) {
-    var list = [taxNameOf(pk), pk.tax && pk.tax.id].filter(Boolean).join(' · ');
-    var off = pk.offer || {},
-      zone = { value: off.timezone || '', from: off.from || tx('you pick it after signing in') }; /* the server's offer (STD2) */
-    out.push({ key: 'currency', what: tx('Money'), value: esc(pk.currency || ''), from: '', known: !!pk.currency });
+  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, installationCountry, name), known: !!chosenCountry });
+  if (pack) {
+    var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · ');
+    var offer = pack.offer || {},
+      zone = { value: offer.timezone || '', from: offer.from || tx('you pick it after signing in') }; /* the server's offer (STD2) */
+    out.push({ key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency });
     out.push({
       key: 'year',
       what: tx('Year starts'),
-      value: esc(pk.fy_start_month ? monthNames('long')[pk.fy_start_month - 1] || String(pk.fy_start_month) : ''),
+      value: esc(pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : ''),
       from: '',
-      known: !!pk.fy_start_month
+      known: !!pack.fy_start_month
     });
-    out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pk.tax && pk.tax.return ? txf('returns: {r}', { r: pk.tax.return }) : '', known: !!list });
-    var looks = pk.locale ? regFormatSample(pk.locale, pk.currency) : { money: '', date: '' };
-    out.push({ key: 'moneylooks', what: tx('Money looks like'), value: looks.money, from: '', known: !!(pk.locale && looks.money) });
-    out.push({ key: 'dates', what: tx('Dates look like'), value: looks.date, from: '', known: !!(pk.locale && looks.date) });
+    out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list });
+    var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' };
+    out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) });
+    out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) });
     out.push({
       key: 'language',
       what: tx('Language'),
-      value: regLangsOrdered(pk.languages).slice(0, 2).map(regLangHTML).join(' · '),
+      value: regLangsOrdered(pack.languages).slice(0, 2).map(regLangHTML).join(' · '),
       from: '',
-      known: !!(pk.languages && pk.languages.length)
+      known: !!(pack.languages && pack.languages.length)
     });
-    out.push(regZoneRow(pk, zone));
+    out.push(regZoneRow(pack, zone));
   }
   /* the device row as the browser reads it (CBGov.rows) — the rest above replace its guesses */
   govRows().forEach(function (item) {

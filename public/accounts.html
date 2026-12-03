@@ -249,6 +249,7 @@ function taxCloseWord() {
   const item = NAV.find((entry) => entry[0] === 'gstclose');
   if (item && (returnWord || word)) item[1] = returnWord || word + ' close & pay';
 }
+/** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
   taxCloseWord(); const duesNavHid = (window.cbDuesNavHid = typeof window.cbDuesTwin === 'function' && window.cbDuesTwin(active)); /* UX-211: cap-books-needs.js */ /* the menu names the shop's own tax: GST · VAT · Consumption tax close & pay ("Tax close & pay" when no pack is known) */
   const byId = Object.fromEntries(NAV.map((item) => [item[0], item])),
@@ -407,6 +408,7 @@ function chromeAddress(viewRow) {
 const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
 /** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
 const SEAT_TABS_ON = false;
+/** paints the seat tabs (held back while SEAT_TABS_ON is false) with the one `active` */
 function seatTabsPaint(active) {
   const acting = window.CBBooksActing && CBBooksActing.current();
   const band = document.getElementById('acting-band');
@@ -629,7 +631,7 @@ function paintTodoList(body, list) {
     ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
     : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
   const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
-  if (switchOn) switchOn.onclick = () => offCard();
+  if (switchOn) switchOn.onclick = () => offCardChecked(); /* ask the country setup FIRST: a shop with setup still to do sees the checklist, never a confirm that then refuses */
   body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
   if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
 }
@@ -718,38 +720,54 @@ function closeFirst(waiting) {
       };
     });
 }
-/** the server's answer for "is the country set up?" (GET /governance/country-setup → done); only a clear false is "not done" — unknown stays quiet, the switch refuses by itself */
-async function countryPending() {
-  if (!isOwner() || (window.CBBooksActing && CBBooksActing.current())) return false;
+/** the country setup's answer, read up front (GET /governance/country-setup); null = not the owner's own books, or unknown — a failed read stays quiet and the switch decides */
+async function countryRead() {
+  if (!isOwner() || (window.CBBooksActing && CBBooksActing.current())) return null;
   try {
-    const answer = await api('countrySetup');
-    return !!answer && answer.done === false;
+    return (await api('countrySetup')) || null;
   } catch (failure) {
     if (typeof cbQuiet === 'function') cbQuiet('accounts: country setup not read, the switch decides', failure);
-    return false;
+    return null;
   }
 }
-/** W-05: a shop whose country setup is still to do sees BOTH steps before any Switch on — step 2 greyed until step 1 is done */
-/** the labels the server says are not answered yet (422 COUNTRY_SETUP_PENDING `missing`: time zone · tax registration · period · basis); '' from an older api that sends none */
-function missingWords(missing) {
-  const labels = (Array.isArray(missing) ? missing : []).map((item) => item && item.label).filter(Boolean);
-  return labels.length ? ': ' + esc(labels.join(', ')) : '';
+/** the questions Country setup still asks, by the words that screen uses: Tax registration, then each question the country's pack asks (BAS period, How GST is reported …) → [{ key, label, done }] */
+function setupItems(answer) {
+  const held = answer || {};
+  const items = [{ key: 'tax', label: tx('Tax registration'), done: !!(held.tax && typeof held.tax.registered === 'boolean') }];
+  (held.asks || []).forEach((ask) => items.push({ key: 'ask_' + ask.key, label: tx(ask.label), done: !!(held.asked || {})[ask.key] }));
+  return items;
 }
-/** the ONE Switch on button (BKS001-B07); greyed while step 1 of the country setup is still to do */
+/** the refusal's own list (422 `missing`: [{ label }]) as checklist rows, every one still to do; [] from an older api that sends none */
+function itemsFromMissing(missing) {
+  return (Array.isArray(missing) ? missing : []).filter((item) => item && item.label).map((item, index) => ({ key: 'm' + index, label: String(item.label).charAt(0).toUpperCase() + String(item.label).slice(1), done: false }));
+}
+/** the ONE Switch on button (BKS001-B07); disabled, and the reason beside it, while step 1 of the country setup is still to do */
 function switchButtonHTML(greyed) {
-  return `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn"${greyed ? ' disabled' : ''}>${tx('Switch on')}</button>`;
+  return `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn"${greyed ? ' disabled aria-describedby="acc-switch-why"' : ''}>${tx('Switch on')}</button>`;
 }
-function stepsHTML(why, missing) {
+/** one question of step 1: a tick or an open circle, the words as Country setup says them, and its state in words (colour is never the only sign) */
+function setupItemHTML(item) {
+  return `<li data-testid="acc-item-${esc(item.key)}" data-done="${item.done ? 1 : 0}"><span class="acc-mark" aria-hidden="true">${item.done ? '✓' : '○'}</span> <span>${esc(item.label)}</span> <span class="acc-state">${item.done ? tx('Done') : tx('To do')}</span></li>`;
+}
+/** "Before your books start": one row per step, each with its state, what is missing in plain words and ONE action; step 2's button is disabled with its reason until step 1 is done */
+function stepsHTML(serverSentence, items) {
+  const rows = items && items.length ? items : [{ key: 'setup', label: tx('Country setup'), done: false }];
+  const todo = rows.filter((item) => !item.done).length;
   return (
-    `<ol class="acc-steps" data-testid="acc-steps">` +
-    `<li data-testid="acc-step-country" data-done="0"><b>${tx('Step 1 · Country setup')}</b>: ${tx('not done')}${missingWords(missing)} <a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Do it now')}</a></li>` +
-    `<li data-testid="acc-step-switch"><b>${tx('Step 2 · Switch on')}</b> ${switchButtonHTML(true)}</li></ol>` +
-    (why ? `<p data-testid="acc-country-why">${esc(why)}</p>` : '')
+    `<h3 class="acc-lead" id="acc-lead" data-testid="acc-lead">${tx('Before your books start')}</h3>` +
+    `<ol class="acc-steps" data-testid="acc-steps" aria-labelledby="acc-lead">` +
+    `<li class="acc-step" data-testid="acc-step-country" data-done="0"><div class="acc-head"><b>${tx('Country setup')}</b><span class="acc-state">${tx('To do')}</span></div>` +
+    `<p>${todo ? esc(tx('Answer these in Country setup.')) : esc(tx('Save Country setup once to confirm.'))}</p>` +
+    `<ul class="acc-items" data-testid="acc-items">${rows.map(setupItemHTML).join('')}</ul>` +
+    `<a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Open Country setup')}</a></li>` +
+    `<li class="acc-step" data-testid="acc-step-switch" data-done="0"><div class="acc-head"><b>${tx('Switch on your books')}</b><span class="acc-state">${tx('Waiting')}</span></div>` +
+    `<p id="acc-switch-why" data-testid="acc-switch-why">${tx('Finish Country setup first.')}</p>${switchButtonHTML(true)}</li></ol>` +
+    (serverSentence ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '')
   );
 }
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the
-   index tile); anyone else is told whom to ask. opts.setupPending: the country setup is still to do (read from the server, or the
-   422 COUNTRY_SETUP_PENDING of the switch itself). */
+   index tile); anyone else is told whom to ask. opts.setupPending: the country setup is still to do, read from the server BEFORE the card
+   is drawn (offCardChecked), so the checklist is up front and the button is never offered to be refused. opts.items: its questions. */
 function offCard(opts) {
   ON = false;
   navPaint('');
@@ -757,9 +775,9 @@ function offCard(opts) {
   const maySwitch = isOwner() && !(window.CBBooksActing && CBBooksActing.current()); /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
   const pending = maySwitch && opts && opts.setupPending;
   card(
-    `<h2 data-testid="acc-off">Accounts is not switched on</h2>` +
+    `<h2 data-testid="acc-off">${tx('Accounts is not switched on')}</h2>` +
       (pending
-        ? stepsHTML(opts.why, opts.missing)
+        ? stepsHTML(opts.why, opts.items)
         : maySwitch
           ? switchButtonHTML(false)
           : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
@@ -783,9 +801,9 @@ function switchOnRun(node) {
     failed: (e) => switchFailed(e, node)
   });
 }
-/** the switch was refused: a country setup still to do is the two-step card (W-05), never a toast; anything else is said in a toast and the button comes back */
+/** the switch was refused (only when the setup changed after the page read it): a country setup still to do is the checklist, never a toast; anything else is said in a toast and the button comes back */
 function switchFailed(e, node) {
-  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message, missing: e.data.missing });
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCardChecked(itemsFromMissing(e.data.missing));
   node.disabled = false;
   node.textContent = 'Switch on';
   toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
@@ -882,9 +900,12 @@ async function ledgerProfile(acting) {
   return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
 }
 /** the off card, after the server was asked whether the country setup is still to do (W-05) */
-async function offCardChecked() {
-  return offCard({ setupPending: await countryPending() });
+async function offCardChecked(refusedItems) {
+  const answer = await countryRead();
+  const pending = answer ? answer.done === false : !!(refusedItems && refusedItems.length); /* an unread answer: believe the switch's own refusal, else stay quiet */
+  return offCard({ setupPending: pending, items: pending && answer ? setupItems(answer) : refusedItems });
 }
+/** opens the page: reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
 async function start() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
   if (!SESS) return signedOut('');
