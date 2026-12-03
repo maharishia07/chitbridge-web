@@ -11,10 +11,10 @@
  *
  * A "screen" here is a web module (public/app/*.js or a page's own script) that reads at least one list route; a call site is a '/api/…' string literal that names one (an upper bound: a literal in a non-GET statement is skipped by its verb, a path built from parts is read from its first literal).
  *   lazy              every list call asks for a page AND the module has a next-page control (data-cbl-more · loadMore · Show more · IntersectionObserver · onQuery · an `after` cursor)
- *   whole range       at least one list call asks for NO page and the server answers every row for it (its `unasked` fact is 'everything'; 'unknown' counts as default page), or the module reads every page (CBList.every)
+ *   whole range       at least one list call asks for NO page and the server answers every row for it (its `unasked` fact is 'everything'; 'unknown' counts as default page), or the module reads every page (CBList.every) while one of its calls asks no page
  *   first page only   every list call asks for a page but the module has no next-page control: rows past the first page are never reachable
  *   default page only a list call asks for no page but the server answers one default page: bounded, and the rest is unreachable
- *   all pages         every list call asks for a page and the module follows `next` to the end through the one helper (CBPageMore.readAllPages): every row, one bounded page a request
+ *   all pages         every list call asks for a page and the module reads every page through a shared helper (CBPageMore.readAllPages follows `next`; CBList.every follows page + total): every row, one bounded page a request
  *
  *   node tools/paged-reads-web.cjs              the counts and the whole-range screens
  *   node tools/paged-reads-web.cjs --json       the full report
@@ -103,8 +103,9 @@ function callsOf(text, patterns, keys, keyUse) {
 /** the class of one screen from its calls and whether its file reads every page / carries a next-page control */
 function classOf(calls, readsEveryPage, hasMoreControl, followsNext) {
   const unpaged = calls.filter((call) => !call.asks_page);
-  if (readsEveryPage || unpaged.some((call) => call.unasked === 'everything')) return 'whole range';
-  if (unpaged.length === 0 && followsNext) return 'all pages';
+  if (unpaged.some((call) => call.unasked === 'everything')) return 'whole range';
+  if (unpaged.length === 0 && (followsNext || readsEveryPage)) return 'all pages'; /* every page, one bounded request each: CBPageMore.readAllPages (next) or CBList.every (page + total) */
+  if (readsEveryPage) return 'whole range';
   if (unpaged.length === 0 && !hasMoreControl) return 'first page only';
   return unpaged.length ? 'default page only' : 'lazy';
 }
@@ -157,7 +158,7 @@ if (require.main === module) {
     console.log('wrote tools/paged-reads-web.ratchet.json: ' + counts.whole_range + ' screens, ' + counts.whole_range_calls + ' calls');
   } else if (flagGiven('--check')) {
     const problems = checkRatchet(counts);
-    console.log('paged reads (web): ' + counts.screens + ' screens read a list · ' + counts.lazy + ' lazy · ' + counts.whole_range + ' whole range · ' + counts.first_page_only + ' first page only · ' + counts.default_page_only + ' default page only · ' + counts.all_pages + ' all pages (follow next)');
+    console.log('paged reads (web): ' + counts.screens + ' screens read a list · ' + counts.lazy + ' lazy · ' + counts.whole_range + ' whole range · ' + counts.first_page_only + ' first page only · ' + counts.default_page_only + ' default page only · ' + counts.all_pages + ' all pages (read every page)');
     problems.forEach((problem) => console.log('FAIL ' + problem));
     process.exit(problems.length ? 1 : 0);
   } else if (flagGiven('--json')) {
