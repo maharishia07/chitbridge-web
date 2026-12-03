@@ -345,13 +345,9 @@ function bkbAsAt(reply, from, to) {
     at = (list) => (list.length ? list[list.length - 1].running_minor : reply.opening_minor);
   return { ok: true, opening_minor: at(lines.filter((item) => day(item) < from)), closing_minor: at(lines.filter((item) => day(item) <= to)) };
 }
-/** the shop's own bank lines for the statement's period → the engine's ledger lines */
-async function bankLedger() {
-  const statementWindow = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
-  /* REQ-1133: the match needs EVERY bank line of the statement's statementWindow: an explicit whole-range read, page after page (500 a page) */
-  const reply = await CBPageMore.readAllPages((after) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({}, { from: statementWindow.from, to: statementWindow.to }, { limit: 500 }, after ? { after } : {}) }));
-  BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
-  return bksLiveLines(reply && reply.lines).map((item, index) => ({
+/** one bank line of the books as the engine's ledger line */
+function bankLedgerLine(item, index) {
+  return {
     id: String(item.ref) + '#' + index,
     date: item.date,
     dr_minor: Number(item.dr_minor) || 0,
@@ -360,7 +356,18 @@ async function bankLedger() {
     narration: item.what || '',
     entry_no: item.ref,
     chit_id: item.source_chit_id || null
-  }));
+  };
+}
+/** REQ-1133: the match needs EVERY bank line of the statement's window: an explicit whole-range read, page after page (500 a page) */
+function readBankLedger(range) {
+  const readPage = (after) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({ from: range.from, to: range.to, limit: 500 }, after ? { after } : {}) });
+  return CBPageMore.readAllPages(readPage);
+}
+/** the shop's own bank lines for the statement's period → the engine's ledger lines */
+async function bankLedger() {
+  const reply = await readBankLedger(bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod));
+  BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
+  return bksLiveLines(reply && reply.lines).map(bankLedgerLine);
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */
 async function bankRail() {
