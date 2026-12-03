@@ -2122,8 +2122,8 @@ async function answer(question, contextKey) {
     try {
       const a = await Promise.race([askLLM(question, contextKey), _timeout(6000)]);
       if (a) return a; // got a model answer — use it
-    } catch (_) {
-      /* swallow — NEVER surface the failure; fall through to the floor */
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('app: swallow - NEVER surface the failure; fall through to the floor', failure);
     }
   }
   return matchLibrary(question, contextKey); // tier 2 — the floor (cannot be "down")
@@ -2506,8 +2506,8 @@ function screenCode() {
     var U = typeof UI !== 'undefined' ? UI : {};
     if (typeof cbScreenCode !== 'function') return null;
     return cbScreenCode(fine) || cbScreenCode(U.nav);
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('app: an optional step failed, the default applies', failure); return null;
   }
 }
 /**
@@ -2611,7 +2611,7 @@ function codeChipDoor(tag, what) {
         incidentHere();
       }
     });
-  } catch (e) {}
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('app: an optional read failed, the default applies', failure); }
 }
 
 /**

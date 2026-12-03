@@ -224,6 +224,7 @@ function go() {
       );
     paintNow(k);
   }
+  /* paint the named section into the page now: reset the unsaved guard, set the address and the side bar, then mount the section */
   function paintNow(section) {
     shown = section;
     if (window.CBUnsaved) CBUnsaved.reset();

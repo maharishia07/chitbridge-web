@@ -57,6 +57,7 @@ function miSkippedColumns() {
     }
   ];
 }
+/** paint the list of rows the move-in skipped (and why) into its box; nothing when there is no result yet */
 function miPaintSkipped() {
   var el = document.getElementById('mi_skipped');
   if (!el || !MOVE_IN_VIEW.out) return;

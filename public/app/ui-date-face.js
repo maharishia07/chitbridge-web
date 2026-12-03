@@ -7,6 +7,9 @@
  * CALLED BY  every page that loads app/ui-field.js (accounts, app, catalogue, crm, employees, finance, network, settings, shop, tasks), AFTER it; a page marks a box with data-cbdate.
  * FLOW       <input type="date" data-cbdate> ──▶ dateFace ──▶ a text box showing CBShopTime.day(iso) + a hidden native picker; typed text is read first (ISO, the shop's numeric order, or "3 Dec 2026").
  * CARD       29-qa-test-tooling-ux-locale-and-design-system/locale
+ * ID         CMP055-I02
+ * OWNER      cb-ux-locale
+ * RISK       plain
  */
 (function (root) {
   var field = root.CBUiField;

@@ -125,8 +125,8 @@ function session() {
   try {
     const parsed = JSON.parse(localStorage.getItem('cb_sess') || 'null');
     return window.CBOnePerson && CBOnePerson.who(parsed) ? parsed : null;
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('crm: an optional step failed, the default applies', failure); return null;
   }
 }
 
@@ -168,7 +168,7 @@ function closeModal() {
   if (/\/(add|log|edit)(\?.*)?$/.test(location.hash)) {
     try {
       history.replaceState(null, '', location.hash.replace(/\/(add|log|edit)(\?.*)?$/, ''));
-    } catch (_) {}
+    } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('crm: an optional read failed, the default applies', failure); }
   }
 }
 $('crm_sheet').addEventListener('cancel', (e) => {

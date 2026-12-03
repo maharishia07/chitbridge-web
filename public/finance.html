@@ -381,8 +381,8 @@ function session() {
   try {
     const parsed = JSON.parse(localStorage.getItem('cb_sess') || 'null');
     return window.CBOnePerson && CBOnePerson.who(parsed) ? parsed : null;
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); return null;
   }
 }
 /* the SMALL APP a screen key hands over to (CB_HOMES, accounts-shell.js) — never the workshop (IX0) */
@@ -543,8 +543,8 @@ async function start() {
   let t;
   try {
     t = await CBOnePerson.traces(MINE);
-  } catch (_) {
-    t = { others: [] };
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); t = { others: [] };
   }
   if (g !== FIN.gen || !MINE) return;
   if (t.others.length) return closeFirst(t);

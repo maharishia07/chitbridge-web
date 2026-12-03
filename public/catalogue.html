@@ -186,7 +186,7 @@ function go() {
     if (location.hash !== '#/' + k) {
       try {
         history.replaceState(null, '', '#/' + k);
-      } catch (_) {}
+      } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('catalogue: an optional read failed, the default applies', failure); }
     }
   }
   function paint(k) {

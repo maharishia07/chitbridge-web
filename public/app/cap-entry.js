@@ -178,7 +178,7 @@ async function enOpen(preset) {
   enPaint();
   try {
     document.documentElement.style.overflow = 'hidden';
-  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry: best effort: failing here changes nothing the user sees', failure); }
+  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
   if (!node.open) {
     if (node.showModal) { node.setAttribute('data-pop', 'POP120'); node.showModal(); }
     else node.setAttribute('open', '');

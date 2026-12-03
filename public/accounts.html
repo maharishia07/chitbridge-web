@@ -215,8 +215,8 @@ function session() {
   try {
     const parsed = JSON.parse(localStorage.getItem('cb_sess') || 'null');
     return window.CBOnePerson && CBOnePerson.who(parsed) ? parsed : null;
-  } catch (_) {
-    return null;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: an optional step failed, the default applies', failure); return null;
   }
 }
 const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is its owner (routes/books.js isOwner); a co-assist is not */
@@ -235,8 +235,8 @@ const NAV_GROUPS = [
 const navFolded = () => {
   try {
     return JSON.parse(localStorage.getItem('cb_acc_navfold') || '{}') || {};
-  } catch (_) {
-    return {};
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: an optional step failed, the default applies', failure); return {};
   }
 };
 /** the period-end item says the shop's own tax (its pack's words, else the scheme): "GST close & pay" in India, "Consumption tax close & pay" in Japan */

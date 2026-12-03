@@ -224,6 +224,7 @@ function go() {
       if (window.cblog) cblog('warn', 'tasks: the address bar kept the chit - ' + e.message);
     }
   }
+  /* open Tasks for this session: sign-in line when there is no token, else set the session and mount the tasks app into the page */
   function start(token, api, v, oid) {
     if (!token) {
       host.innerHTML = '<div class="empty" data-testid="tk-signin"><div class="t">' + (embed ? 'Sign in first' : 'Sign in above') + '</div></div>';
