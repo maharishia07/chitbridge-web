@@ -4381,7 +4381,7 @@ function bkTbBankOptions(reply, asOf) {
 }
 /** one trial-balance row: code · ledger (a link that opens its lines) · Dr · Cr, and with a comparison last year · change · % (a row over the rule is marked) */
 /** W-22: the one currency line over a statement ("All amounts in Australian dollars (AUD)"), the Bank band's own words (bank-band.js currencyLine) */
-function bkAmountsIn(code) { return code ? '<div class="pe-note" data-testid="amounts-in">' + esc(window.CBBankBand ? window.CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) + '</div>' : ''; }
+function bkAmountsIn(code) { return code ? (window.CBBankBand ? window.CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) : ''; } /* plain words, said inside the bars: never a row of its own that pushes the first data row down (W19) */
 function bkTbRowHTML(row, reply, compare, currency, asOf) {
   var changed = compare && window.CBTbChange ? window.CBTbChange.read(row) : row; /* F3: Change and % on the account's own side, the one helper the auditor's books view uses (tb-change.js) */
   return (
@@ -4420,14 +4420,14 @@ function bkTbPicksHTML() {
   return '<button class="btn sm" data-cbsid="CMP042-B26"' + bkMountAttribute('CMP042') + ' data-testid="tb-pick-prior-end" onclick="bkTbPick(\'prior-end\')">' + tx('End of last year') + '</button><button class="btn sm" data-cbsid="CMP042-B27"' + bkMountAttribute('CMP042') + ' data-testid="tb-pick-year-start" onclick="bkTbPick(\'year-start\')">' + tx('Start of this year') + '</button>';
 }
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
-function bkTbBarHTML(asOf, ok, shown) {
+function bkTbBarHTML(asOf, ok, shown, currency) {
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="tb_asof" aria-label="' + esc(tx('As of')) + '" value="' +
     asOf +
     '"><button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' onclick="bkTbShow()">' +
     tx('Show') +
     '</button>' + bkTbPicksHTML() +
-    '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b><span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
+    '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b>' + (currency ? '<span class="sub" data-testid="amounts-in" style="font-size:var(--fs-1)">' + esc(bkAmountsIn(currency)) + '</span>' : '') + '<span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
     (ok ? 'color:var(--ok-2);border-color:var(--ok-2)' : 'color:var(--warn-2);border-color:var(--warn-2)') +
     '">' +
     (ok ? tx('✓ balances') : tx('⚠ does not balance')) +
@@ -4477,7 +4477,7 @@ async function bkTB(body) {
     var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
-      bkTbBarHTML(asOf, ok, bkShownAsAt(reply)) + bkAmountsIn(currency) +
+      bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
       (window.CBBankTbLine && reply.bank ? CBBankTbLine.html(reply.bank, bkTbBankOptions(reply, asOf)) : '') +
       bkTable(
         [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(comparison ? [{ t: tx('Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }] : []),
@@ -4827,14 +4827,14 @@ async function bkPL(body) {
       ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
     var cmpSel = bkPlCompareHTML();
-    var range = bkPlRangeHTML(reply, period, comparison, custom);
+    var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
     var lead = bkPlLeadHTML(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
     body.innerHTML =
       bkStmtCss() +
       bkPeriodBar({ tid: 'pl', aria: 'Period', opts: opts, cur: BK_PL.preset, pick: 'bkPlPick', step: 'bkPlStep', custom: custom, canNext: period.can_next, dates: dates, extra: cmpSel, range: range }) +
       lead +
-      bkAmountsIn(currency) + '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
+      '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
       bkStRow('bk-sec', esc(tx('Income')), []).replace('</tr>', '<td colspan="' + (comparison ? 5 : 2) + '"></td></tr>') +
       bkPlGroups(by.income, currency, comparison, reply.from, reply.to) +
       bkPlSectionTotal(reply, comparison, currency, 'income', tx('Total income')) +

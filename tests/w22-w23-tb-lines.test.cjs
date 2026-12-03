@@ -1,7 +1,7 @@
 /* tests/w22-w23-tb-lines.test.cjs — W-22 + W-23 (walk 2 Dec, still on develop 3 Dec night; PM/area-queue-night-1203.md → laneWalkFix).
  * W-22: the Trial balance and the P&L said no currency ("Amounts in AUD" missing); the Bank band already has the one line (bank-band.js currencyLine).
  * W-23: the api marks a clearing ledger in credit on the TB row (`clearing_unmatched: true`, routes/books.js) and the web never drew it.
- * HAND: AUD → "All amounts in Australian dollars (AUD)" (the band's words) over both statements; no currency → no line. Row 1520 with clearing_unmatched → the chip
+ * HAND: AUD → "All amounts in Australian dollars (AUD)" (the band's words) in the TB bar and the P&L range line; no currency → no line. Row 1520 with clearing_unmatched → the chip
  *       "not yet matched to sales"; row 1400 without it → no chip.
  * GUARD: drop bkAmountsIn from bkTB/bkPL or the chip from bkTbRowHTML and this goes red.
  */
@@ -28,15 +28,16 @@ sb.bkMoney = (minor) => String(minor / 100);
 sb.bkFyFrom = () => '2026-07-01';
 vm.runInContext(fnText(books, 'bkAmountsIn') + fnText(books, 'bkTbRowHTML'), sb);
 
-ok('W-22: the currency line is the Bank band\'s own words; none without a currency', () => {
+ok("W-22: the currency line is the Bank band's own words; none without a currency", () => {
   assert.ok(sb.CBBankBand && typeof sb.CBBankBand.currencyLine === 'function', 'bank-band exports currencyLine');
-  const line = sb.bkAmountsIn('AUD');
-  assert.ok(line.indexOf(sb.CBBankBand.currencyLine('AUD')) > 0 && /\(AUD\)/.test(line), line);
+  assert.strictEqual(sb.bkAmountsIn('AUD'), sb.CBBankBand.currencyLine('AUD'));
+  assert.ok(/\(AUD\)/.test(sb.bkAmountsIn('AUD')));
   assert.strictEqual(sb.bkAmountsIn(null), '');
 });
-ok('W-22: both statements draw it (the TB under its bar, the P&L over its table)', () => {
-  assert.ok(/bkTbBarHTML\(asOf, ok, bkShownAsAt\(reply\)\) \+ bkAmountsIn\(currency\)/.test(books), 'TB');
-  assert.ok(/bkAmountsIn\(currency\) \+ '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">'/.test(books), 'P&L');
+ok('W-22: both statements say it inside their bars (no row of its own: the first data row stays where W19 wants it)', () => {
+  assert.ok(/'<\/b>' \+ \(currency \? '<span class="sub" data-testid="amounts-in"[^']*>' \+ esc\(bkAmountsIn\(currency\)\)/.test(books), 'TB bar');
+  assert.ok(/bkTbBarHTML\(asOf, ok, bkShownAsAt\(reply\), currency\)/.test(books), 'TB passes its currency');
+  assert.ok(/var range = bkPlRangeHTML\(reply, period, comparison, custom\) \+ \(currency \? ' · ' \+ bkAmountsIn\(currency\) : ''\)/.test(books), 'P&L range line');
 });
 ok('W-23: a clearing ledger in credit says "not yet matched to sales"; another row says nothing', () => {
   const reply = { fy_from: '2026-07-01' };
