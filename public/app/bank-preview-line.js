@@ -89,7 +89,7 @@
   }
   /** what the engine carried about a line besides its entry: the tax record, what made the proposal, the books entries it may already be */
   function carriedOf_(projected) {
-    return { tax: projected.tax || null, basis: projected.basis || null, near: projected.near || [], what: projected.what || null };
+    return { tax: projected.tax || null, basis: projected.basis || null, near: projected.near || [], what: projected.what || null, ask: projected.ask || null };
   }
 
   /** the month lock of one line: a locked month holds a line the books do not have yet (never one already in them). W15-85: the person chose "Post in <next month> instead" for this month:

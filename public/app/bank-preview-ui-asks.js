@@ -34,8 +34,20 @@
         '<button data-cbsid="BKS017-B11" type="button" class="bd-btn" data-act="inv" data-v="none"' + dataKey(item) + '>No: book it without the ' + taxWordOf() + ' credit</button>'
       );
     }
+    /**
+     * W-56: a card settlement with no card takings on the books to clear is proposed as SALES, and it ASKS first (the engine's own question, never answered for the owner): No = the proposal as it stands, posted as sales;
+     * Yes = the existing "card takings paid to the bank" answer (Dr bank / Cr card clearing). The words and the answers are the engine's (item.ask); a wrong press is undone by reversing the entry the line made.
+     */
+    function cardSalesAsk(item) {
+      var ask = item.ask, no = ask.answers[0], yes = ask.answers[1];
+      return '<span class="bd-ask" data-testid="bd-card-sales-ask">' + escapeHtml(ask.words) + '</span> ' +
+        '<button data-cbsid="BKS017-B40" type="button" class="bd-btn" data-testid="bd-card-sales-no" data-act="tick"' + dataKey(item) + '>' + escapeHtml(no.words) + '</button> ' +
+        '<button data-cbsid="BKS017-B39" type="button" class="bd-btn" data-testid="bd-card-sales-yes" data-act="kind"' + dataKey(item) + ' data-kind="' + escapeHtml(yes.kind) + '">' + escapeHtml(yes.words) + '</button>' +
+        '<span class="bd-why" data-testid="bd-card-sales-help">' + escapeHtml('The settlement is after card fees. If you pick the wrong one, reverse the entry from the Day book.') + '</span>';
+    }
     /** B5-01: only the words on the bank line proposed this, no rule you taught and no party you know: it is added only when you say it is right */
     function tickBox(item) {
+      if (item.ask && item.ask.answers && item.ask.answers.length === 2) return cardSalesAsk(item);
       var said = item.needs === 'balance_break' ? preview.sentenceOf('balance_break') : preview.looksLike(item);
       return stayNote(item) + (ctx.inPanel && said ? '' : '<span class="bd-ask">' + escapeHtml(said || 'Suggested from the words on the statement.') + '</span> ') + '<button data-cbsid="BKS017-B09" type="button" class="bd-btn" data-act="tick"' + dataKey(item) + '>' + (item.needs === 'balance_break' ? 'Yes, this line is genuine' : 'Yes, this is right') + '</button>';
     }
