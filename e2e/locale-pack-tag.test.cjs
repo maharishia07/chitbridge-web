@@ -73,7 +73,7 @@ ok('a pack that sends no locale is caught');
 
 /* 5 · Country setup writes the chosen country's date from the pack row, not the browser's order */
 const country = read('app/cap-country.js');
-assert.ok(/packRow\.locale \? CBShopTime\.sampleDay\(packRow\.locale\)/.test(country), 'csuMoneyExamples reads the pack locale');
+assert.ok(/formatSample\(currency, packRow && packRow\.locale\)/.test(country), 'csuMoneyExamples reads the pack locale (through the one sample formatter, helpers.js formatSample)');
 assert.ok(/CBShopTime\.usePacks\(CSU\.p\.countries\)/.test(country), 'the pack list feeds CBShopTime');
 ok('Country setup reads the date from the pack row');
 

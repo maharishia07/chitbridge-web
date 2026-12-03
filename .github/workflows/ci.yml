@@ -92,6 +92,8 @@ jobs:
         run: node tests/misfix-1121-web.test.cjs
       - name: PATTERN-A (W-15) the Bank sign-off grid leaves out the months before the books start
         run: node tests/books-start-bank-grid.test.cjs
+      - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
+        run: node tests/books-start-default-period.test.cjs
       - name: FIT390 phone fold rules (AU R8-09, R8-17)
         run: node e2e/fit390-css.test.cjs
       - name: Proofs 2026-11-14 (AI-13 promptAsk · DOC-5/68 seams and MODULES · DOC-7 glossary tap · JAN-7 method models · MNT-16 checklist anchor · PM-8 verdict+incident build · PM-53 edition chip)
@@ -462,6 +464,7 @@ jobs:
           node e2e/bank-rules-1129.test.cjs
           node e2e/bank-ui-answers.test.cjs
           node e2e/bank-add-party-w26.test.cjs
+          node e2e/bank-add-flow-w54-57.test.cjs
           node e2e/web02-fixes.test.cjs
           node e2e/web02b-fixes.test.cjs
           node e2e/bank-chips-add-up.test.cjs
