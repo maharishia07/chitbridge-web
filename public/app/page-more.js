@@ -105,5 +105,24 @@
     return pager;
   }
 
-  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd };
+  /**
+   * readAllPages(fetchPage, rowsKey, maxPages): a caller that needs EVERY row of a window (the bank match, the stock count list) reads the pages one after another through the answer's `next`:
+   * an EXPLICIT whole-range read with its reason at the call site, never one unbounded request (REQ-1133 s13.8). fetchPage(next) → Promise<answer> (next = undefined for the first page).
+   * Resolves to the FIRST answer (its opening, totals and closing are the range's) with the rows of every page joined under rowsKey and next null.
+   */
+  function readAllPages(fetchPage, rowsKey, maxPages) {
+    var key = rowsKey || 'lines', left = maxPages || 200, first = null, rows = [];
+    function finish() { var out = Object.assign({}, first); out[key] = rows; out.next = null; out.more = false; return out; }
+    function step(next) {
+      return Promise.resolve(fetchPage(next)).then(function (reply) {
+        if (!reply) return first ? finish() : reply;
+        if (!first) first = reply;
+        rows = rows.concat(reply[key] || []);
+        return reply.next && --left > 0 ? step(reply.next) : finish();
+      });
+    }
+    return step(undefined);
+  }
+
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages };
 })(typeof window !== 'undefined' ? window : globalThis);
