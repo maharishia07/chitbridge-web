@@ -249,6 +249,22 @@ function taxCloseWord() {
   const item = NAV.find((entry) => entry[0] === 'gstclose');
   if (item && (returnWord || word)) item[1] = returnWord || word + ' close & pay';
 }
+/**
+ * AU4-06: the return's menu entry is for a shop that files one. A shop that SAID it is not registered owes no return (the api's own rule: GET /returns needs 'registration', To do and Home raise none), so the entry is not drawn;
+ * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. Two readers of the one fact, both the api's answers: the owner's held setup (read once) and the return read's own `needs`.
+ */
+function taxNavHid(active) {
+  const heldNo = ACC.unregistered === true, readNo = typeof PE_RET !== 'undefined' && !!PE_RET.r && PE_RET.r.needs === 'registration';
+  return active !== 'gstclose' && (heldNo || readNo);
+}
+/** reads the owner's held registration once and repaints the menu when it says not registered (owner's own books only; countryRead is null for any other seat, which keeps the entry) */
+async function taxNavRead() {
+  if (ACC.unregistered !== undefined) return;
+  const answer = await countryRead();
+  ACC.unregistered = !!(answer && answer.tax && answer.tax.registered === false);
+  const current = document.querySelector('#nav .nav-btn.active');
+  if (ACC.unregistered) navPaint(current ? current.dataset.view : '');
+}
 /** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
   taxCloseWord(); const duesNavHid = (window.cbDuesNavHid = typeof window.cbDuesTwin === 'function' && window.cbDuesTwin(active)); /* UX-211: cap-books-needs.js */ /* the menu names the shop's own tax: GST · VAT · Consumption tax close & pay ("Tax close & pay" when no pack is known) */
@@ -259,7 +275,7 @@ function navPaint(active) {
     const head = text
       ? `<button data-cbsid="BKS001-B02" type="button" class="nav-grp" data-grp="${esc(text)}" data-testid="acc-grp-${esc(text.toLowerCase().replace(/ /g, '-'))}" aria-label="${esc(tx(text))}" aria-expanded="${!shut}"><span class="label">${esc(tx(text))}</span><svg class="nav-gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       : '';
-    return '<div class="nav-sec' + (shut ? ' shut' : '') + '">' + head + navItems(ids.filter((id) => !(id === 'dues' && duesNavHid)).map((id) => byId[id]).filter(Boolean), active) + '</div>';
+    return '<div class="nav-sec' + (shut ? ' shut' : '') + '">' + head + navItems(ids.filter((id) => !(id === 'dues' && duesNavHid) && !(id === 'gstclose' && taxNavHid(active))).map((id) => byId[id]).filter(Boolean), active) + '</div>';
   }).join('');
 }
 /* M-F-08 (WALK M): a view-only login is refused the ledger's money (api: the books money gate) and the owner's two doors; those entries are GREYED with the reason (one readiness state: grey, say why), never drawn as if they opened */
@@ -936,7 +952,7 @@ async function start() {
 /** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
 function showFirstTab() {
   const first = hashPageOf();
-  show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
+  show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */ taxNavRead(); /* AU4-06 */
 }
 
 /* ⭐ THE ONLY READER OF THE `storage` EVENT HERE: a session gone, or now another SHOP's, signs this page out and says why */

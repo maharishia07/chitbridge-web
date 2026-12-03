@@ -405,7 +405,7 @@ function bankStoreUnmatchedWords(open) {
 function bankStoreDifferenceWords() {
   const worked = bankStoreState.view && bankStoreState.view.brs,
     gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
-  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
+  return gap ? txf('{amount} unexplained: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
 }
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
 const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');

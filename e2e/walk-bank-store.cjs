@@ -128,7 +128,7 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   const tiedNow = (await p.getAttribute('[data-testid="bank-finish"]', 'data-tied')) === 'true';
   ok('F1', await p.locator('[data-testid="bank-signoff"]').isDisabled(), 'Sign off is greyed while the record is not set up (nil: ' + tiedNow + ')');
   /* RULEQ-4 (29 Nov, supersedes RW2-02): at a difference Sign off is ALWAYS greyed and says why, in words, beside it */
-  if (!tiedNow) ok('F1', /Bank and books differ by .*explain the lines before signing off/.test((await p.locator('[data-testid="bank-signoff-why"]').textContent()) || '') && (await p.getAttribute('[data-testid="bank-signoff"]', 'data-cbsid')) === 'BKS014-B08', 'a difference greys Sign off with the reason and its register code BKS014-B08');
+  if (!tiedNow) ok('F1', /unexplained: explain the lines before signing off/.test((await p.locator('[data-testid="bank-signoff-why"]').textContent()) || '') && (await p.getAttribute('[data-testid="bank-signoff"]', 'data-cbsid')) === 'BKS014-B08', 'a difference greys Sign off with the reason and its register code BKS014-B08');
   await p.screenshot({ path: path.join(SHOTS, 'walk-bank-store-device.png') });
   await ctx.close();
 
