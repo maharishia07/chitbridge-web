@@ -14,6 +14,7 @@ const t = (name, fn) => { try { fn(); console.log('  ok  ' + name); } catch (e) 
 const fnSource = /function taxNavHid\(active\) \{[\s\S]*?\n\}\n/.exec(page);
 const hid = (acc, pe, active) => {
   const box = { ACC: acc, PE_RET: pe };
+  box.window = box;
   vm.runInNewContext(fnSource[0] + '; result = taxNavHid(' + JSON.stringify(active) + ');', box);
   return box.result;
 };
