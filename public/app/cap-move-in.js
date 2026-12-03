@@ -34,7 +34,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var MIV = { st: null, f: null, pre: null, dec: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
+var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
 var MI_SOURCES = [
   ['xero', 'Xero'],
   ['qbo', 'QuickBooks Online'],
@@ -60,29 +60,29 @@ var MI_REFUSED = {
 };
 
 function miFresh() {
-  MIV.f = { source: 'xero', kind: 'accounts', side: 'customer', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
-  MIV.pre = MIV.plan = MIV.out = MIV.refused = null;
-  MIV.dec = {};
-  MIV.err = '';
+  MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: 'customer', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
+  MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
+  MOVE_IN_VIEW.dec = {};
+  MOVE_IN_VIEW.err = '';
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
 function miShopCountry() {
-  return String((typeof SESSION !== 'undefined' && SESSION && SESSION.country) || MIV.shop || '').toUpperCase();
+  return String((typeof SESSION !== 'undefined' && SESSION && SESSION.country) || MOVE_IN_VIEW.shop || '').toUpperCase();
 }
 /* the books' country, read once when the session does not carry it; unknown, the picker says "Pick the country" and File stays greyed */
 function miKnowShop() {
-  if (miShopCountry() || MIV.asked) return;
-  MIV.asked = true;
+  if (miShopCountry() || MOVE_IN_VIEW.asked) return;
+  MOVE_IN_VIEW.asked = true;
   api('booksHealth').then(
     function (health) {
       var code = health && health.country && health.country.country && health.country.country.code;
       if (!code) return;
-      MIV.shop = String(code).toUpperCase();
-      if (MIV.f && !MIV.f.country) MIV.f.country = MIV.shop;
+      MOVE_IN_VIEW.shop = String(code).toUpperCase();
+      if (MOVE_IN_VIEW.f && !MOVE_IN_VIEW.f.country) MOVE_IN_VIEW.f.country = MOVE_IN_VIEW.shop;
       miRefresh();
     },
     function (failure) {
-      MIV.asked = false;
+      MOVE_IN_VIEW.asked = false;
       if (typeof cblog === 'function') cblog('warn', 'move-in: the shop country was not read — ' + ((failure && failure.message) || 'no answer'));
     }
   );
@@ -108,8 +108,8 @@ function miCountryName(code) {
 }
 /** a connection opens the screen: its company's own country and id are sent, and no country is asked (the practice door, CA1) */
 function miConnect(company) {
-  if (!MIV.f) miFresh();
-  MIV.conn = company && company.country ? { country: String(company.country).toUpperCase(), id: company.id || null } : null;
+  if (!MOVE_IN_VIEW.f) miFresh();
+  MOVE_IN_VIEW.conn = company && company.country ? { country: String(company.country).toUpperCase(), id: company.id || null } : null;
 }
 function miNeedsSide(kind) {
   return kind === 'contacts' || kind === 'open_bills';
@@ -119,24 +119,24 @@ function miNeedsDate(kind) {
 }
 /** the body every move-in call carries: the file, which export, which system, the side, the move date */
 function miBody() {
-  var form = MIV.f,
+  var form = MOVE_IN_VIEW.f,
     body = { kind: form.kind, source: form.source };
   if (form.xlsx) body.xlsx = form.xlsx;
   else body.csv = form.csv || '';
   if (miNeedsSide(form.kind)) body.side = form.kind === 'contacts' ? form.side : form.side === 'supplier' ? 'payable' : 'receivable';
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
-  body.source_country = MIV.conn ? MIV.conn.country : form.country;
-  if (MIV.conn && MIV.conn.id) body.source_company = MIV.conn.id;
+  body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
+  if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
   return body;
 }
 /* the country row: a connection says its company's country; a file asks, set to the shop's own, with the reason in one line */
 function miCountryRow() {
-  if (MIV.conn) return miRow(tx('Books from'), '<span data-testid="mi-country-read">' + esc(miCountryName(MIV.conn.country)) + '</span>');
+  if (MOVE_IN_VIEW.conn) return miRow(tx('Books from'), '<span data-testid="mi-country-read">' + esc(miCountryName(MOVE_IN_VIEW.conn.country)) + '</span>');
   var shop = miShopCountry(),
-    opts = (MIV.f.country ? [] : [['', 'Pick the country']]).concat(miCountries());
+    opts = (MOVE_IN_VIEW.f.country ? [] : [['', 'Pick the country']]).concat(miCountries());
   return miRow(
     tx('Books from'),
-    miSel('mi-country', 'country', opts, MIV.f.country) +
+    miSel('mi-country', 'country', opts, MOVE_IN_VIEW.f.country) +
       '<div data-testid="mi-country-why" style="color:var(--grey);font-size:var(--fs-1);margin-top:4px">' +
       esc(shop ? txf('Only books from {c} — tax rules differ by country.', { c: miCountryName(shop) }) : tx('Tax rules differ by country.')) +
       '</div>',
@@ -144,24 +144,24 @@ function miCountryRow() {
   );
 }
 function miDecisions() {
-  return Object.keys(MIV.dec)
+  return Object.keys(MOVE_IN_VIEW.dec)
     .filter(function (item) {
-      return MIV.dec[item];
+      return MOVE_IN_VIEW.dec[item];
     })
     .map(function (item) {
-      return { incoming: item, field: MIV.dec[item] };
+      return { incoming: item, field: MOVE_IN_VIEW.dec[item] };
     });
 }
 
 /* ── the view (BK.views.movein) ── */
 function miView(body) {
-  if (!MIV.f || MIV.out) miFresh(); /* CON-163: a finished run's result is shown once; opening Move in again starts a new file */
+  if (!MOVE_IN_VIEW.f || MOVE_IN_VIEW.out) miFresh(); /* CON-163: a finished run's result is shown once; opening Move in again starts a new file */
   miKnowShop();
   body.innerHTML =
     '<div data-testid="mi-steps"><div id="mi_rail"></div><div id="mi_sub" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px"></div>' +
     '<div id="mi_body"></div><div id="mi_foot" style="margin-top:12px"></div></div>';
-  if (MIV.st) MIV.st.destroy();
-  MIV.st = CBSteps.create({
+  if (MOVE_IN_VIEW.st) MOVE_IN_VIEW.st.destroy();
+  MOVE_IN_VIEW.st = CBSteps.create({
     steps: [
       { k: 'file', n: tx('File'), t: tx('Export from Xero or QuickBooks, then pick the file') },
       { k: 'columns', n: tx('Columns'), t: tx('Check which column is which') },
@@ -183,7 +183,7 @@ function miView(body) {
     nextTestid: 'mi-next',
     backTestid: 'mi-back'
   });
-  MIV.st.paint();
+  MOVE_IN_VIEW.st.paint();
 }
 function miSel(id, field, opts, selected) {
   return (
@@ -236,7 +236,7 @@ function miFileStepHTML(form) {
     (miNeedsDate(form.kind)
       ? miRow(
           tx('As at'),
-          '<input data-cbsid="BKS024-I01" class="inp" type="date" id="mi-asat" data-testid="mi-asat" value="' +
+          '<input data-cbsid="BKS024-I01" class="inp" type="date" data-cbdate id="mi-asat" data-testid="mi-asat" value="' +
             esc(form.as_at) +
             '" onchange="miSet(\'as_at\', this.value)" style="width:auto">',
           'mi-asat'
@@ -251,7 +251,7 @@ function miFileStepHTML(form) {
     '<div style="color:var(--grey);font-size:var(--fs-1);margin-top:8px">' +
     esc(tx('Order: chart, contacts, items, then balances.')) +
     '</div>' +
-    (MIV.err ? '<div class="err" data-testid="mi-err" style="color:var(--warn-2);margin-top:8px">' + esc(MIV.err) + '</div>' : '') +
+    (MOVE_IN_VIEW.err ? '<div class="err" data-testid="mi-err" style="color:var(--warn-2);margin-top:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') +
     '</div>'
   );
 }
@@ -269,9 +269,9 @@ function miBigNumber(count, caption, testId) {
 }
 /** step 2 — the columns of the file, each with the field the server guessed, to confirm or change */
 function miColumnsStepHTML() {
-  if (!MIV.pre)
-    return '<div data-testid="mi-loading" style="color:var(--grey)">' + esc(MIV.busy ? tx('Reading…') : MIV.err || tx('Read the file first')) + '</div>';
-  var preflight = MIV.pre,
+  if (!MOVE_IN_VIEW.pre)
+    return '<div data-testid="mi-loading" style="color:var(--grey)">' + esc(MOVE_IN_VIEW.busy ? tx('Reading…') : MOVE_IN_VIEW.err || tx('Read the file first')) + '</div>';
+  var preflight = MOVE_IN_VIEW.pre,
     fields = preflight.fields || [];
   var opts = [['', tx('not read')]].concat(
     fields.map(function (x) {
@@ -280,7 +280,7 @@ function miColumnsStepHTML() {
   );
   var rows = (preflight.guess || [])
     .map(function (item) {
-      var chosen = MIV.dec[item.incoming] || '';
+      var chosen = MOVE_IN_VIEW.dec[item.incoming] || '';
       return (
         '<tr data-testid="mi-col-' +
         esc(item.incoming) +
@@ -307,7 +307,7 @@ function miColumnsStepHTML() {
   return (
     '<div data-testid="mi-columns-step">' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:6px" data-testid="mi-rows-total">' +
-    esc(txf('{n} rows in {f}', { n: preflight.rows_total, f: MIV.f.name })) +
+    esc(txf('{n} rows in {f}', { n: preflight.rows_total, f: MOVE_IN_VIEW.f.name })) +
     '</div>' +
     '<table style="border-collapse:collapse;width:100%;max-width:820px;table-layout:fixed"><thead><tr style="text-align:left;color:var(--grey);font-size:var(--fs-1)"><th>' +
     esc(tx('In the file')) +
@@ -321,14 +321,14 @@ function miColumnsStepHTML() {
 }
 /** step 3 — what the import will do, counted: add · merge · skip · held, with the server's notes and the row list slot */
 function miPreviewStepHTML() {
-  if (MIV.refused) return miRefusedHTML();
-  if (!MIV.plan)
-    return '<div data-testid="mi-loading" style="color:var(--grey)">' + esc(MIV.busy ? tx('Checking…') : MIV.err || tx('Preview first')) + '</div>';
-  var plan = MIV.plan,
+  if (MOVE_IN_VIEW.refused) return miRefusedHTML();
+  if (!MOVE_IN_VIEW.plan)
+    return '<div data-testid="mi-loading" style="color:var(--grey)">' + esc(MOVE_IN_VIEW.busy ? tx('Checking…') : MOVE_IN_VIEW.err || tx('Preview first')) + '</div>';
+  var plan = MOVE_IN_VIEW.plan,
     counts = plan.counts || {};
   return (
     '<div data-testid="mi-preview-step">' +
-    (MIV.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MIV.err) + '</div>' : '') /* CON-162: a failed Import says so here, where the press was */ +
+    (MOVE_IN_VIEW.err ? '<div data-testid="mi-error" role="alert" style="color:var(--warn-2);font-weight:600;margin-bottom:8px">' + esc(MOVE_IN_VIEW.err) + '</div>' : '') /* CON-162: a failed Import says so here, where the press was */ +
     '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 10px">' +
     miBigNumber(counts.add, tx('will add'), 'mi-n-add') +
     miBigNumber(counts.merge, tx('will merge'), 'mi-n-merge') +
@@ -347,8 +347,8 @@ function miPreviewStepHTML() {
 }
 /** the body of the step the wizard is on */
 function miRender(stepKey) {
-  var form = MIV.f;
-  if (MIV.out) return miDoneHTML();
+  var form = MOVE_IN_VIEW.f;
+  if (MOVE_IN_VIEW.out) return miDoneHTML();
   if (stepKey === 'file') return miFileStepHTML(form);
   if (stepKey === 'columns') return miColumnsStepHTML();
   if (stepKey === 'preview') return miPreviewStepHTML();
@@ -357,19 +357,19 @@ function miRender(stepKey) {
 /** why Read the file is greyed, or null: no file, no country (a connection states its own) or no move date */
 function miFileGuard(form) {
   if (!form.csv && !form.xlsx) return tx('Pick the file first');
-  if (!MIV.conn && !form.country) return tx('Pick the country these books are from');
+  if (!MOVE_IN_VIEW.conn && !form.country) return tx('Pick the country these books are from');
   if (miNeedsDate(form.kind) && !form.as_at) return tx('Pick the move date');
   return null;
 }
 function miGuard(stepKey) {
-  if (MIV.out) return null;
-  if (stepKey === 'file') return miFileGuard(MIV.f);
+  if (MOVE_IN_VIEW.out) return null;
+  if (stepKey === 'file') return miFileGuard(MOVE_IN_VIEW.f);
   if (stepKey === 'columns') {
-    if (!MIV.pre) return MIV.err || tx('Read the file first');
+    if (!MOVE_IN_VIEW.pre) return MOVE_IN_VIEW.err || tx('Read the file first');
     var picked = miDecisions().map(function (item) {
       return item.field;
     });
-    var miss = (MIV.pre.fields || []).filter(function (x) {
+    var miss = (MOVE_IN_VIEW.pre.fields || []).filter(function (x) {
       return x.required && picked.indexOf(x.key) < 0;
     });
     return miss.length
@@ -383,10 +383,10 @@ function miGuard(stepKey) {
       : null;
   }
   if (stepKey === 'preview') {
-    if (MIV.refused) return miRefusedWhy(MIV.refused);
-    if (!MIV.plan) return MIV.err || tx('Preview first');
-    if (MIV.plan.refusal) return MIV.plan.refusal;
-    var counts = MIV.plan.counts || {};
+    if (MOVE_IN_VIEW.refused) return miRefusedWhy(MOVE_IN_VIEW.refused);
+    if (!MOVE_IN_VIEW.plan) return MOVE_IN_VIEW.err || tx('Preview first');
+    if (MOVE_IN_VIEW.plan.refusal) return MOVE_IN_VIEW.plan.refusal;
+    var counts = MOVE_IN_VIEW.plan.counts || {};
     if (!(Number(counts.add) + Number(counts.merge))) return tx('Nothing to import — every row is skipped');
     return null;
   }
@@ -396,15 +396,15 @@ function miGuard(stepKey) {
 function miFile(input) {
   var file = input && input.files && input.files[0];
   if (!file) return;
-  var form = MIV.f;
+  var form = MOVE_IN_VIEW.f;
   form.name = file.name;
   form.csv = null;
   form.xlsx = null;
-  MIV.pre = MIV.out = null; /* CON-163: a new file never sits under the last run's result */
-  MIV.dec = {};
-  MIV.plan = null;
+  MOVE_IN_VIEW.pre = MOVE_IN_VIEW.out = null; /* CON-163: a new file never sits under the last run's result */
+  MOVE_IN_VIEW.dec = {};
+  MOVE_IN_VIEW.plan = null;
   miDropRead();
-  MIV.err = '';
+  MOVE_IN_VIEW.err = '';
   var reader = new FileReader();
   if (/\.xlsx$/i.test(file.name)) {
     reader.onload = function () {
@@ -424,68 +424,68 @@ function miFile(input) {
   }
 }
 function miRefresh() {
-  if (MIV.st) {
-    MIV.st.paintBody();
-    MIV.st.paintFoot();
+  if (MOVE_IN_VIEW.st) {
+    MOVE_IN_VIEW.st.paintBody();
+    MOVE_IN_VIEW.st.paintFoot();
   }
 }
 /** a read still in flight answers a form that has changed: its answer is dropped, and the form is not left busy */
 function miDropRead() {
-  MIV.gen++;
-  MIV.busy = false;
+  MOVE_IN_VIEW.gen++;
+  MOVE_IN_VIEW.busy = false;
 }
 function miSet(field, value) {
-  MIV.f[field] = String(value || '');
+  MOVE_IN_VIEW.f[field] = String(value || '');
   if (field !== 'as_at') {
-    MIV.pre = null;
-    MIV.dec = {};
+    MOVE_IN_VIEW.pre = null;
+    MOVE_IN_VIEW.dec = {};
   }
   /* any change drops the preview and any read still in flight: Import never sends a date or file nobody previewed (EL-11 M10/M11) */
-  MIV.plan = null;
+  MOVE_IN_VIEW.plan = null;
   miDropRead();
-  MIV.err = '';
-  MIV.refused = null;
+  MOVE_IN_VIEW.err = '';
+  MOVE_IN_VIEW.refused = null;
   miRefresh();
 }
 function miPick(header, value) {
-  MIV.dec[header] = value || '';
-  MIV.plan = null;
-  if (MIV.st) MIV.st.paintFoot();
+  MOVE_IN_VIEW.dec[header] = value || '';
+  MOVE_IN_VIEW.plan = null;
+  if (MOVE_IN_VIEW.st) MOVE_IN_VIEW.st.paintFoot();
 }
 /* entering a step reads what it needs — once per file (a changed file or column empties the answer) */
 function miOnStep(stepKey) {
-  if (stepKey === 'columns' && !MIV.pre)
+  if (stepKey === 'columns' && !MOVE_IN_VIEW.pre)
     miRead('booksMoveInPreflight', miBody(), function (preflight) {
-      MIV.pre = preflight;
-      MIV.dec = {};
+      MOVE_IN_VIEW.pre = preflight;
+      MOVE_IN_VIEW.dec = {};
       (preflight.guess || []).forEach(function (item) {
-        if (item.field) MIV.dec[item.incoming] = item.field;
+        if (item.field) MOVE_IN_VIEW.dec[item.incoming] = item.field;
       });
     });
-  if (stepKey === 'preview' && !MIV.plan)
+  if (stepKey === 'preview' && !MOVE_IN_VIEW.plan)
     miRead('booksMoveInPreview', Object.assign(miBody(), { decisions: miDecisions() }), function (plan) {
-      MIV.plan = plan;
+      MOVE_IN_VIEW.plan = plan;
       miPaintRows();
     });
 }
 function miRead(endpoint, body, then) {
-  var generation = ++MIV.gen;
-  MIV.busy = true;
-  MIV.err = '';
+  var generation = ++MOVE_IN_VIEW.gen;
+  MOVE_IN_VIEW.busy = true;
+  MOVE_IN_VIEW.err = '';
   miRefresh();
   api(endpoint, { body: body }).then(
     function (reply) {
-      if (generation !== MIV.gen) return;
-      MIV.busy = false;
+      if (generation !== MOVE_IN_VIEW.gen) return;
+      MOVE_IN_VIEW.busy = false;
       then(reply || {});
       miRefresh();
       if (endpoint === 'booksMoveInPreview') miPaintRows();
     },
     function (e) {
-      if (generation !== MIV.gen) return;
-      MIV.busy = false;
-      MIV.refused = miRefusal(e);
-      MIV.err = MIV.refused ? '' : bkWhy(e, tx('Could not read the file'));
+      if (generation !== MOVE_IN_VIEW.gen) return;
+      MOVE_IN_VIEW.busy = false;
+      MOVE_IN_VIEW.refused = miRefusal(e);
+      MOVE_IN_VIEW.err = MOVE_IN_VIEW.refused ? '' : bkWhy(e, tx('Could not read the file'));
       miRefresh();
     }
   );
@@ -506,7 +506,7 @@ function miRefusedWhy(refusal) {
 }
 /* the refusal painted: our line, the server's sentence under it, and the way back (Back to File, where the country is picked) */
 function miRefusedHTML() {
-  var refusal = MIV.refused;
+  var refusal = MOVE_IN_VIEW.refused;
   return (
     '<div data-testid="mi-refused" data-code="' +
     esc(refusal.code) +
@@ -617,8 +617,8 @@ function miRowSorts() {
 /* the preview rows: CBList — line · what · will add / merge / skip · why (the server's sentence) */
 function miPaintRows() {
   var el = document.getElementById('mi_rows');
-  if (!el || !MIV.plan) return;
-  var rows = MIV.plan.rows || [];
+  if (!el || !MOVE_IN_VIEW.plan) return;
+  var rows = MOVE_IN_VIEW.plan.rows || [];
   CBList.reset('movein');
   CBList.mount(el, {
     key: 'movein',
@@ -644,7 +644,7 @@ function miPaintRows() {
 /* ⭐ the one write (M64): one press, one call; the outcome is painted where the preview was */
 function miImport() {
   var btn = document.querySelector('[data-testid="mi-import"]');
-  if (!btn || MIV.out) return;
+  if (!btn || MOVE_IN_VIEW.out) return;
   CBAction.run(
     btn,
     function () {
@@ -654,20 +654,20 @@ function miImport() {
       key: 'mi-import',
       busy: tx('Importing…'),
       outcome: function (row) {
-        MIV.out = row || {};
+        MOVE_IN_VIEW.out = row || {};
         toast(tx('Moved in.'));
-        MIV.st.paint();
+        MOVE_IN_VIEW.st.paint();
         miPaintSkipped();
       },
       onFail: function (words) {
-        MIV.err = words;
-        MIV.st.paintBody();
+        MOVE_IN_VIEW.err = words;
+        MOVE_IN_VIEW.st.paintBody();
       }
     }
   );
 }
 function miDoneHTML() {
-  var done = MIV.out;
+  var done = MOVE_IN_VIEW.out;
   var booked = done.entry || null,
     currency = bkCur(),
     words = '';
