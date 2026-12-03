@@ -68,8 +68,8 @@
     var screen = chip ? chip.getAttribute('data-cbsid') : '';
     return /^[A-Z]{3}\d{3}$/.test(screen || '') ? ' data-cbmount="' + screen + '-U1' + String(code).slice(-2) + '"' : '';
   }
-  function plain(h) {
-    return String(h == null ? '' : h)
+  function plain(html) {
+    return String(html == null ? '' : html)
       .replace(/<[^>]*>/g, '')
       .replace(/&nbsp;/g, ' ')
       .replace(/&amp;/g, '&')
@@ -1333,8 +1333,7 @@ ctx.h = needsHTML(list) +
             ctx.k +
             '" data-testid="listctl-search-' +
             ctx.k +
-            '" placeholder="' +
-            esc(ctx.o.searchHint || T(list, 'Search')) +
+            '" placeholder="' + esc(ctx.o.searchHint || T(list, 'Search')) + '" title="' + esc(ctx.o.searchHint || T(list, 'Search')) /* AW-19: a cut hint ends in … (list-ctl-css), whole on hover */ +
             '" value="' +
             esc(ctx.R.q) +
             '" aria-label="' +

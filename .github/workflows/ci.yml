@@ -571,6 +571,7 @@ jobs:
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
           node tests/aw17-need-rules.test.cjs
+          node tests/aw16-aw19-text-cut.test.cjs
           node tests/p2-pl-foot.test.cjs
           node tests/wx-chit-door.test.cjs
           node tests/wx-pay-name.test.cjs
