@@ -59,7 +59,7 @@
     }
   }
   /** the keys of each entry kind POST /events reads beside the common ones (books-contract EVENT_BODY is CLOSED: a key it does not list is refused, so nothing else is sent) */
-  var KIND_KEYS = { expense: ['class', 'paid_from'], other_income: ['class', 'into'], contra: ['from', 'to', 'fee'], tax_payment: [], drawings: ['paid_from'], bank_expense_supplier: ['class', 'paid_from', 'supplier'] };
+  var KIND_KEYS = { expense: ['class', 'paid_from'], other_income: ['class', 'into'], contra: ['from', 'to', 'fee'], tax_payment: [], drawings: ['paid_from'], bank_expense_supplier: ['class', 'paid_from', 'supplier'], walkin_day: [] };
   /** BB-P1-3: a bank line paid to a named supplier is ONE entry, the expense and its payment (engines posting.js bank_expense_supplier): the party and the tax split are both kept; the supplier nets to nil */
   var SUPPLIER_EXPENSE = 'bank_expense_supplier';
   /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself */
@@ -83,8 +83,14 @@
       return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
     }
     if (event.type === 'other_income' && taxRecord.direction === 'output') return { output_tax_minor: taxRecord.tax_minor }; /* the GST collected INSIDE the bank figure, the engine's own split: amount is the NET */
+    if (event.type === 'walkin_day' && taxRecord.direction === 'output') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) }; /* W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
     if (event.type === 'contra' && event.fee != null) return { fee_tax_minor: taxRecord.tax_minor }; /* a card settlement net of its fee: the taxRecord inside the fee, the engine's own figure; fee is the NET of it */
     return {};
+  }
+  /** W-56: the engine's walk-in sales event (card takings paid in, nothing on the card clearing ledger) as the bank_sale kind: the NET is the first rate row's taxable, the money came in on the bank */
+  function saleBodyOf(event) {
+    var row = (event.by_rate || [])[0] || {};
+    return { kind: 'bank_sale', amount: row.taxable, into: 'bank' };
   }
   /**
    * the body POST /events takes, built from the proposal's own event (the one posting.post composed the entry from): `kind` (the server reads kind, not type), the common fields, the
@@ -93,6 +99,7 @@
   function bodyOf(item, partyId, modeOf) {
     var event = item.event || {},
       body = { kind: kindOf(event, item, partyId || namedPartyId(event)), date: event.date, amount: event.amount, narration: event.narration, client_ref: item.ref };
+    if (event.type === 'walkin_day') Object.assign(body, saleBodyOf(event)); /* W-56: the walk-in sales entry the engine proposed for card takings with nothing to clear is the bank_sale kind of POST /events */
     (KIND_KEYS[event.type] || []).forEach(function (key) {
       if (event[key] != null) body[key] = event[key];
     });

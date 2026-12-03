@@ -36,4 +36,18 @@ assert.deepStrictEqual(left([{ code: '1520', open_minor: 55000 }], 0), [{ code: 
 assert.strictEqual(left(undefined, 100), undefined, 'a caller that sends no card_sales stays as before (the engine proposes the clearing)');
 assert.deepStrictEqual(left([{ code: '1520', open_minor: 30000 }], 55000), [{ code: '1520', open_minor: 0 }], 'never below nothing');
 ok('the reduction: 550.00 open, 550.00 used leaves 0; none used leaves 550.00; no card_sales stays absent');
+/* W-56 the DOOR: the engine's own sales proposal for A$550 (nothing on the card clearing) becomes the bank_sale body POST /events takes (api PR: lib/books-manual.js BUILD.bank_sale). Before this the kind was not postable. */
+const POST = require('../public/app/cap-bank-post.js'), BR = require('../public/engine/bank-recon.js');
+const proposal = BR.suggest({ date: '2026-12-02', narration: 'EFTPOS SETTLEMENT 02DEC', debit_minor: 0, credit_minor: 55000 }, { country: 'AU', parties: [], gst_basis: 'accrual', card_sales: [] });
+assert.strictEqual(proposal.event.type, 'walkin_day', 'the engine proposes the walk-in sales entry');
+const body = POST.bodyOf({ event: proposal.event, tax: proposal.tax, ref: 'bank:abc-0', line: { credit_minor: 55000 } }, null, null);
+assert.deepStrictEqual({ kind: body.kind, amount: body.amount, into: body.into, output_tax_minor: body.output_tax_minor, tax_rate: body.tax_rate, client_ref: body.client_ref, date: body.date }, { kind: 'bank_sale', amount: 500, into: 'bank', output_tax_minor: 5000, tax_rate: '10', client_ref: 'bank:abc-0', date: '2026-12-02' }, 'the body: net 500.00, the tax inside 5000 minor, the rate, the bank line ref; no modes / by_rate / currency (the closed body list)');
+assert.ok(!('modes' in body) && !('by_rate' in body) && !('currency' in body), 'only keys POST /events reads');
+assert.ok(POST.POSTABLE.indexOf('walkin_day') >= 0, 'the Add sheet may post the walk-in sales proposal');
+ok('W-56 the door: the engine's own card-sales proposal is the bank_sale body, and the sheet may post it');
+const free = BR.suggest({ date: '2026-12-02', narration: 'EFTPOS SETTLEMENT 02DEC', debit_minor: 0, credit_minor: 55000 }, { country: 'AU', parties: [], card_sales: [], input_credit: false });
+const freeBody = POST.bodyOf({ event: free.event, tax: free.tax || null, ref: 'bank:abc-1', line: { credit_minor: 55000 } }, null, null);
+assert.ok(free.event.by_rate[0].taxable === 550 || free.rule === 'not_a_party', 'engine v1.119.0 sends all sales for an unregistered shop (older vendored engine: still the clearing)');
+if (free.rule === 'card_sales') assert.deepStrictEqual({ kind: freeBody.kind, amount: freeBody.amount, tax: freeBody.output_tax_minor }, { kind: 'bank_sale', amount: 550, tax: undefined }, 'no tax figure for a shop that collects none');
+ok('W-56 the door: a shop that collects no tax sends no tax figure');
 console.log(ran + ' passed');
