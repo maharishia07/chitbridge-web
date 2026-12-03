@@ -84,11 +84,11 @@ function csuCountryName(code, list) {
 function csuCountries() {
   var out = [],
     seen = {};
-  var add = function (c) {
-    c = String(c || '').toUpperCase();
-    if (c && /^[A-Z]{2}$/.test(c) && !seen[c]) {
-      seen[c] = 1;
-      out.push(c);
+  var add = function (code) {
+    code = String(code || '').toUpperCase();
+    if (code && /^[A-Z]{2}$/.test(code) && !seen[code]) {
+      seen[code] = 1;
+      out.push(code);
     }
   };
   var served = CSU.p && Array.isArray(CSU.p.countries) && CSU.p.countries.length ? CSU.p.countries : null;
@@ -116,11 +116,11 @@ function csuCountries() {
 function csuCurrencies(country) {
   var out = [],
     seen = {};
-  var add = function (c) {
-    c = String(c || '').toUpperCase();
-    if (c && /^[A-Z]{3}$/.test(c) && !seen[c]) {
-      seen[c] = 1;
-      out.push(c);
+  var add = function (code) {
+    code = String(code || '').toUpperCase();
+    if (code && /^[A-Z]{3}$/.test(code) && !seen[code]) {
+      seen[code] = 1;
+      out.push(code);
     }
   };
   var pk = csuPackOf(country);
@@ -463,8 +463,8 @@ function csuExampleLine(what, valueHtml, testId) {
 }
 /** the Money row's confirm block (WALK-REG R46, Athi: "just show"): ONE line — the money as a bill writes it (symbol · grouping · decimals) · the date;
     the words for big numbers a choice only where the money's own convention is lakh, inline like every unanswered row */
-function csuMoneyConfirmHTML(e) {
-  var example = csuMoneyExamples(e.currency, e.words, e.country);
+function csuMoneyConfirmHTML(setup) {
+  var example = csuMoneyExamples(setup.currency, setup.words, setup.country);
   /* W-32: money and dates are two rows, from the same formatters (csuMoneyExamples) */
   var looks = '<span translate="no" data-testid="cs-money-number">' + esc(example.number || example.symbol) + '</span>';
   return (
@@ -478,9 +478,9 @@ function csuMoneyConfirmHTML(e) {
             'cs-words',
             'words',
             CSU_WORDS.map(function (choice) {
-              return { v: choice[0], t: tx(choice[1]) + ' — ' + csuBigWords(CSU_SAMPLE, choice[0], e.currency) };
+              return { v: choice[0], t: tx(choice[1]) + ' — ' + csuBigWords(CSU_SAMPLE, choice[0], setup.currency) };
             }),
-            e.words
+            setup.words
           ),
           'words'
         )
@@ -589,8 +589,8 @@ function csuSet(field, typed) {
 }
 /* CL3 → W28(c): the "Where ChitBridge is for <country>" rows left this step — they are Standards › Country readiness (standards.html ?ready=<cc>, the same CBCountryReady unit); the link above opens it */
 /** Change: the row's picker opens in place; choosing closes it again (no "Done" — WALK-REG R10c) */
-function csuOpen(k) {
-  CSU.open[k] = true;
+function csuOpen(rowKey) {
+  CSU.open[rowKey] = true;
   renderCountrySetup();
 }
 /** WALK-REG R10c: a row is ANSWERED once the step was done (the server holds the owner's answer), the shop holds it (supplies), or it was chosen here */
@@ -601,6 +601,22 @@ function csuAnswered(key) {
   /* W-29: a shop whose tax registration was never answered is ASKED (the select), even after the step was saved; the read-only "Not set yet" + pencil is for an answer */
   if (key === 'tax' && CSU.edit && CSU.edit.registered === null) return false;
   return !!(CSU.p && CSU.p.done);
+}
+/** the pencil beside an answered row: opens its picker in place (csuOpen); its words name the row for a screen reader */
+function csuChangeLink(key, what) {
+  return (
+    '<a data-cbsid="ACC002-B10" data-testid="cs-change-' +
+    key +
+    '" onclick="csuOpen(\'' +
+    key +
+    '\')" title="' +
+    esc(tx('Change')) +
+    '" aria-label="' +
+    esc(tx('Change')) +
+    ' ' +
+    esc(what) +
+    '" role="button" style="float:inline-end;color:var(--blue);cursor:pointer;font-size:1.1em;padding:0 6px">✎</a>'
+  );
 }
 /**
  * one row — WALK-REG R10c, ONE RULE for every row: NOT YET ANSWERED (or no value) → the picker inline beside the label (as "Big numbers");
@@ -629,17 +645,7 @@ function csuRow(key, what, valueHtml, from, editHtml, locked, lockHtml) {
       : (valueHtml || esc(tx('not known'))) +
         (locked
           ? ''
-          : '<a data-cbsid="ACC002-B10" data-testid="cs-change-' +
-            key +
-            '" onclick="csuOpen(\'' +
-            key +
-            '\')" title="' +
-            esc(tx('Change')) +
-            '" aria-label="' +
-            esc(tx('Change')) +
-            ' ' +
-            esc(what) +
-            '" role="button" style="float:inline-end;color:var(--blue);cursor:pointer;font-size:1.1em;padding:0 6px">✎</a>')) +
+          : csuChangeLink(key, what))) +
     '</span>' +
     '<span class="gf" hidden data-testid="cs-src-' +
     key +
@@ -795,12 +801,12 @@ function csuAskRows(e) {
   return asks
     .map(function (setupAsk) {
       var current = (e.asked || {})[setupAsk.key] || '',
-        chosen = setupAsk.options.filter(function (o) {
-          return o.value === current;
+        chosen = setupAsk.options.filter(function (choice) {
+          return choice.value === current;
         })[0];
       var options = [{ v: '', t: tx('Pick one'), off: !!current }].concat(
-        setupAsk.options.map(function (o) {
-          return { v: o.value, t: tx(o.label) + (o.coming ? ' (' + tx('coming') + ')' : ''), off: !!o.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
+        setupAsk.options.map(function (choice) {
+          return { v: choice.value, t: tx(choice.label) + (choice.coming ? ' (' + tx('coming') + ')' : ''), off: !!choice.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
         })
       );
       return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, options, current));
@@ -825,8 +831,8 @@ function csuParticulars(e) {
   var asks = (CSU.p && CSU.p.asks) || [];
   if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return null;
   var out = {};
-  asks.forEach(function (ask) {
-    out[ask.key] = (e.asked || {})[ask.key] || null;
+  asks.forEach(function (setupAsk) {
+    out[setupAsk.key] = (e.asked || {})[setupAsk.key] || null;
   });
   return out;
 }
