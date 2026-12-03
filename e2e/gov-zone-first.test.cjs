@@ -5,6 +5,7 @@ const pub=path.join(__dirname,'..','public');
 const ctx={};ctx.globalThis=ctx;ctx.window=ctx;
 const vm=require('vm');vm.createContext(ctx);
 for(const f of ['engine/locale.js','engine/govcontext.js']){ if(fs.existsSync(path.join(pub,f))) vm.runInContext(fs.readFileSync(path.join(pub,f),'utf8'),ctx); }
+vm.runInContext(fs.readFileSync(path.join(pub,'app','shop-time.js'),'utf8'),ctx); require('./lib/with-packs.cjs').withPacks(ctx); /* the regions are read from the packs (engines v1.114.0): countryOf names a zone's country only when the sandbox knows it, as the page does */
 /* ONE rule, in the engine (CBGov.countryOf, engines v1.33.0): the page keeps no workaround of its own */
 const html=fs.readFileSync(path.join(pub,'app.html'),'utf8');
 assert.ok(!html.includes('function govRead('),'app.html must not carry a second country rule');

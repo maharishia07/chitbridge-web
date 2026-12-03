@@ -93,13 +93,12 @@ async function passCountryStep(page, country) {
     if (!(await sel.isVisible().catch(() => false))) await page.getByTestId('cs-change-country').click();
     await sel.waitFor({ state: 'visible', timeout: 5000 });
     if ((await sel.inputValue()) !== want) {
-      if (!(await sel.locator('option[value="' + want + '"]').count())) {
-        throw new Error('passCountryStep: the country picker does not offer ' + want + ' — it offers: ' + (await sel.locator('option').allTextContents()).join(', '));
-      }
+      if (!(await sel.locator('option[value="' + want + '"]').count())) throw new Error('passCountryStep: the country picker does not offer ' + want + ' — it offers: ' + (await sel.locator('option').allTextContents()).join(', '));
       await sel.selectOption(want);                                  // fires change → the screen re-paints with that country's money
       await page.waitForFunction((w) => { const s = document.querySelector('[data-testid="cs-country"]'); return !!s && s.value === w; }, want, { timeout: 5000 });
     }
   }
+  await require('./lib/reg-country.cjs').answerPackAsks(page, country); // W-28: the pack's own questions (BAS period, GST basis, VAT stagger)
   const saved = page.waitForResponse((r) => /\/api\/governance\/country-setup/.test(r.url()) && r.request().method() === 'PUT', { timeout: 30000 }).catch(() => null);
   await page.getByTestId('cs-save').click();
   const res = await saved;

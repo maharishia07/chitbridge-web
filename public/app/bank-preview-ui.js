@@ -146,6 +146,7 @@
       gst: function (key, target) { return cfg.controller().answer('gst_basis', target.getAttribute('data-v')); },
       meant: function (key, target) { return cfg.controller().editParty(key, { status: 'existing', id: target.getAttribute('data-id'), name: target.getAttribute('data-name') }); },
       resolve: function (key) { return cfg.controller().resolveLine(key); },
+      addparty: function (key) { return addPartyFor(cfg, key); },
       useacct: useAccount,
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },
@@ -217,20 +218,27 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var answered = !/^(open|group|more)$/.test(target.getAttribute('data-act'));
+      var answered = !/^(open|group|more|addparty)$/.test(target.getAttribute('data-act'));
       if (answered) paintLines.state.shown = ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);
       cfg.changed(key, answered && !(said && said.ok === false) ? 'answered' : 'asked');
     };
   }
-  /** the new party's name or kind was edited on a line: the controller gets the change, a refusal is said */
-  function editPartyFrom(cfg, field, action, key) {
+  /**
+   * W-26: a new party is added through the CRM's own sheet (cfg.addParty → CBPartyAdd), prefilled with the line's words and kind; the sheet saves into the one party list and answers the new party's id,
+   * which then matches the line (the same edit as "Did you mean"). A page with no party list (the no-login demo) has no sheet: the party the line proposes is used as it stands.
+   */
+  function addPartyFor(cfg, key) {
     var found = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0],
       party = found && found.party;
-    if (!party) return; /* the line is gone or has no new party (a repaint beat the edit): nothing to edit */
-    var said = cfg.controller().editParty(key, { name: action === 'pname' ? field.value : party.name, kind: action === 'pkind' ? field.value : party.kind });
-    if (!said.ok) cfg.say(said.why);
-    cfg.changed();
+    if (!party) return { ok: false, why: 'That line is gone.' };
+    if (!cfg.addParty) return cfg.controller().resolveLine(key);
+    cfg.addParty({ name: preview.asWritten(found) || party.name, kind: party.kind === 'customer' ? 'customer' : 'supplier' }, function (added) {
+      var said = added.id ? cfg.controller().editParty(key, { status: 'existing', id: added.id, name: added.name }) : { ok: false, why: added.name + ' was added, but the list did not say which one. Pick it from the list and try again.' };
+      if (!said.ok) cfg.say(said.why);
+      cfg.changed(key, 'answered');
+    });
+    return { ok: true };
   }
   /** the button the person would press next once the selects hold everything the answer needs: 'useacct' (account and tax kind), 'taxuse' (the tax kind alone), else '' */
   function readyAnswer(chosenFor, action, key) {
@@ -238,9 +246,9 @@
     if (both) return 'useacct';
     return action === 'taxkind1' && chosenFor('taxkind1', key) ? 'taxuse' : '';
   }
-  /** the change handler of the host: an account pick, the account + tax kind answer once both are chosen, or a party edit */
+  /** the change handler of the host: an account pick, or the account + tax kind answer once both are chosen */
   function changeHandler(cfg, chosenFor, pressing) {
-    /* one delegated listener for the selects and inputs: an account pick, a ready answer, or a party edit */
+    /* one delegated listener for the selects and inputs: an account pick, or a ready answer */
     return function onChange(event) {
       var field = event.target,
         action = field.getAttribute && field.getAttribute('data-act'),
@@ -248,7 +256,6 @@
       if (action === 'acctpick') return pickAccount(cfg, field);
       var ready = readyAnswer(chosenFor, action, key);
       if (ready) return pressing(ready, key); /* everything the answer needs is chosen: no third press */
-      if (action === 'pname' || action === 'pkind') editPartyFrom(cfg, field, action, key);
     };
   }
   /**

@@ -29,7 +29,7 @@ check('golden: the day head says 3000.00 (the page holds 1000.00 of it)', () => 
 check('golden: the week head (Mon 9 Nov) says 3500.00 and the month head 3500.00', () => { assert.ok(/Sales 3500\.00/.test(sales('week', '2026-11-09'))); assert.ok(/Sales 3500\.00/.test(sales('month', '2026-11'))); });
 check('an older api (no sales_by_day): no Sales in the head, never the page\'s own sum', () => { box.BK.dv.r = {}; assert.ok(!/Sales/.test(sales('day', '2026-11-10'))); });
 check('MUTATION: the old head (adds the page\'s lines) turns the scan red', () => {
-  const old = src.replace("function bkDvGroupSummary(entries, c, sales) {\n  var dr = 0,\n    cr = 0;", "function bkDvGroupSummary(entries, c, sales) {\n  var dr = 0,\n    cr = 0;\n  sales = 0;\n  entries.forEach(function (e) { (e.lines || []).forEach(function (item) { if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0); }); });");
+  const old = src.replace("function bkDvGroupSummary(entries, c, sales, drcr, count) {\n  var list = bkDaySales(entries, null).tenders;", "function bkDvGroupSummary(entries, c, sales, drcr) {\n  var list = bkDaySales(entries, null).tenders;\n  sales = 0;\n  entries.forEach(function (e) { (e.lines || []).forEach(function (item) { if (/^4/.test(String(item.code))) sales += Number(item.cr_minor || 0); }); });");
   assert.notStrictEqual(old, src); assert.ok(scan(old).length > 0);
 });
 console.log(`\n  ${pass} passed, ${fail} failed`);

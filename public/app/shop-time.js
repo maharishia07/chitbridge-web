@@ -47,14 +47,33 @@
       region = /^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?-([A-Z]{2})(?:-|$)/.exec(parts[0]);
     return 'en' + (region ? '-' + region[1] : '') + (parts[1] ? '-u-' + parts[1] : '');
   }
+  /** W-36 · the packs' own locale tags ({ <country code>: <its locale tag> }), fed from the server's pack list (usePacks): a country the adopted engine has no region row for still writes its dates in its pack's order, never the browser's (en-US) */
+  var PACK_TAGS = {},
+    packsLoading = null;
+  function packTagOf(country) {
+    return PACK_TAGS[String(country || '').toUpperCase()] || '';
+  }
+  /** the shop's country the pack tag is read for ('' until /me has landed) */
+  function shopCountryNow() {
+    return root.CBAvatar && root.CBAvatar.shopCountry ? root.CBAvatar.shopCountry() || '' : '';
+  }
+  /** the pack's own tag when the engine knows no region row for the shop's country; '' otherwise */
+  function packTagWhenNoRegion(engine) {
+    return engine && engine.regionInfo && !engine.regionInfo() ? packTagOf(shopCountryNow()) : '';
+  }
+  /** is the person's UI language English (the default until a language choice exists)? */
+  function uiLanguageIsEnglish(engine) {
+    var lang = (engine && engine.lang && engine.lang()) || 'en';
+    return String(lang).split('-')[0] === 'en';
+  }
   /** the tag a date is written in: the UI language's words (English) + the country's region for the order, Latin digits; an explicit nu/ca/hc choice stays */
   function tag() {
     var engine = localeEngine(),
       base = 'en';
     try {
       base = (engine && engine.tag && engine.tag()) || 'en';
-      var lang = (engine && engine.lang && engine.lang()) || 'en';
-      if (String(lang).split('-')[0] === 'en') base = englishTagOf(base);
+      base = packTagWhenNoRegion(engine) || base; /* the engine knows no region for this country: the pack's tag, from pack data */
+      if (uiLanguageIsEnglish(engine)) base = englishTagOf(base);
       new Intl.DateTimeFormat(base);
     } catch (failure) {
       quiet('the format tag was not readable, English is used', failure);
@@ -63,20 +82,20 @@
     return base;
   }
   function moment(ts) {
-    var l = localeEngine();
-    if (l && l._d) return l._d(ts);
+    var localeLib = localeEngine();
+    if (localeLib && localeLib._d) return localeLib._d(ts);
     if (ts === null || ts === undefined || ts === '') return null;
-    var d = new Date(ts);
-    return isNaN(d.getTime()) ? null : d;
+    var parsed = new Date(ts);
+    return isNaN(parsed.getTime()) ? null : parsed;
   }
   function withZone(opts) {
-    var o = {};
-    for (var k in opts || {}) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k];
-    if (!o.timeZone) {
-      var z = zone();
-      if (z) o.timeZone = z;
+    var zoned = {};
+    for (var key in opts || {}) if (Object.prototype.hasOwnProperty.call(opts, key)) zoned[key] = opts[key];
+    if (!zoned.timeZone) {
+      var shopZone = zone();
+      if (shopZone) zoned.timeZone = shopZone;
     }
-    return o;
+    return zoned;
   }
   /** a moment through one of Date's formatters in the shop's tag and zone; '' when absent or unreadable */
   function through(method, ts, opts) {
@@ -90,8 +109,69 @@
       return '';
     }
   }
+  /** the one short day: 02 Dec 2026 (day 2-digit, month word, year) — what date() writes by default and what a format sample shows (W-31) */
+  var DAY_SHORT = { day: '2-digit', month: 'short', year: 'numeric' };
+  /** W-27 · THE ONE NAME of a time zone a person reads: the common name for the zones people know by city and state (AU), else the zone's city (Asia/Kolkata → Kolkata). The value kept is always the IANA id. */
+  var ZONE_NAMES = {
+    'Australia/Sydney': 'Sydney (NSW, ACT)',
+    'Australia/Melbourne': 'Melbourne (VIC)',
+    'Australia/Brisbane': 'Brisbane (QLD)',
+    'Australia/Adelaide': 'Adelaide (SA)',
+    'Australia/Perth': 'Perth (WA)',
+    'Australia/Darwin': 'Darwin (NT)',
+    'Australia/Hobart': 'Hobart (TAS)'
+  };
   var node = {
     tag: tag,
+    /** W-36 · usePacks(countries) — remembers each pack's locale tag (the server's countries[].locale); a pack with none is left out, never guessed */
+    usePacks: function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (row) {
+        if (row && row.code && row.locale) PACK_TAGS[String(row.code).toUpperCase()] = String(row.locale);
+        if (row && row.code && row.locale && localeEngine() && localeEngine().learnRegion) localeEngine().learnRegion(row.code, { format: row.locale, langs: row.languages, cur: row.currency ? [row.currency] : [] }); /* engines v1.114.0: the engine's REGIONS are taught from the same pack list */
+      });
+    },
+    packTag: packTagOf,
+    /** loadPacks() → the page's one read of the server's pack list (the existing countries call, api('countrySetup')), kept once, teaching usePacks; false when the page has no api or the read fails (no table comes back) */
+    loadPacks: function () {
+      if (packsLoading) return packsLoading;
+      if (typeof root.api !== 'function') return Promise.resolve(false);
+      packsLoading = Promise.resolve()
+        .then(function () {
+          return root.api('countrySetup');
+        })
+        .then(function (answer) {
+          node.usePacks(answer && answer.countries);
+          return true;
+        })
+        .catch(function (failure) {
+          packsLoading = null;
+          quiet('the pack list was not read', failure);
+          return false;
+        });
+      return packsLoading;
+    },
+    /** teachRegions() — engines v1.114.0: REGIONS are the packs'; a page that has not been taught them reads the pack list once (loadPacks), then paints again (the page's bgRenderApp) */
+    teachRegions: function () {
+      var regions = localeEngine() && localeEngine().REGIONS;
+      if (!regions || Object.keys(regions).length) return;
+      node.loadPacks().then(function (taught) {
+        if (taught && typeof root.bgRenderApp === 'function') root.bgRenderApp();
+      });
+    },
+    zoneNames: ZONE_NAMES,
+    zoneName: function (zoneId) {
+      return (
+        ZONE_NAMES[zoneId] ||
+        String(zoneId || '')
+          .split('/')
+          .pop()
+          .replace(/_/g, ' ')
+      );
+    },
+    /** how a country's own locale writes today's day (the register panel's Format row): the same words and options as date(), in the pack's order */
+    sampleDay: function (aLocale, ts) {
+      return node.sample(englishTagOf(String(aLocale || 'en')), ts === undefined ? new Date() : ts, DAY_SHORT);
+    },
     /** the zone this device's clock sits in (M196's reading); '' when it cannot be read */
     deviceZone: function () {
       try {
@@ -104,7 +184,7 @@
     zone: zone,
     zoneOk: zoneOk,
     date: function (ts, opts) {
-      return through('toLocaleDateString', ts, opts || { day: '2-digit', month: 'short', year: 'numeric' });
+      return through('toLocaleDateString', ts, opts || DAY_SHORT);
     },
     datetime: function (ts, opts) {
       return through('toLocaleString', ts, opts || { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -137,8 +217,8 @@
       var options = withZone({ year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
         pieces = {};
       function read() {
-        new Intl.DateTimeFormat('en-CA', options).formatToParts(when).forEach(function (x) {
-          pieces[x.type] = x.value;
+        new Intl.DateTimeFormat('en-CA', options).formatToParts(when).forEach(function (piece) {
+          pieces[piece.type] = piece.value;
         });
       }
       try {
@@ -153,20 +233,20 @@
     /** a SAMPLE of how a given tag writes a moment (the format pickers show each choice in its own tag): never for a real record */
     sample: function (aTag, ts, opts, aZone) {
       try {
-        var o = Object.assign({}, opts || {});
-        if (aZone) o.timeZone = aZone;
-        return new Intl.DateTimeFormat(aTag, o).format(moment(ts) || new Date());
+        var written = Object.assign({}, opts || {});
+        if (aZone) written.timeZone = aZone;
+        return new Intl.DateTimeFormat(aTag, written).format(moment(ts) || new Date());
       } catch (failure) {
         quiet('a sample for ' + aTag + ' could not be written', failure);
         return '';
       }
     },
     /** how two zones read the same instant (true when the clocks differ): Settings shows the zone hint only then */
-    zonesDiffer: function (a, b) {
-      if (!a || !b || a === b) return false;
+    zonesDiffer: function (zoneA, zoneB) {
+      if (!zoneA || !zoneB || zoneA === zoneB) return false;
       try {
-        var t = Date.now();
-        return node.sample('en-GB', t, { dateStyle: 'short', timeStyle: 'short' }, a) !== node.sample('en-GB', t, { dateStyle: 'short', timeStyle: 'short' }, b);
+        var instant = Date.now();
+        return node.sample('en-GB', instant, { dateStyle: 'short', timeStyle: 'short' }, zoneA) !== node.sample('en-GB', instant, { dateStyle: 'short', timeStyle: 'short' }, zoneB);
       } catch (failure) {
         quiet('two zones could not be compared', failure);
         return false;

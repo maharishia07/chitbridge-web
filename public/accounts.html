@@ -89,7 +89,7 @@ function go() {
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
 <script src="/app/ui-field.js"></script>   <!-- CMP055 Field: the money field reads its marks and number reader from it -->
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05 the money field: cap-books.js bkMoneyInput and its readers live here -->
-<script src="/app/bank-tb-line.js"></script><script src="/app/page-more.js"></script><script src="/app/page-more-nav.js"></script><script src="/app/page-more-ui.js"></script><script src="/app/books-suspense-list.js"></script><script src="/app/tb-change.js"></script>
+<script src="/app/bank-tb-line.js"></script><script src="/app/books-suspense-list.js"></script><script src="/app/tb-change.js"></script>
 <script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>
 <script src="/app/cap-attention.js"></script>   <!-- W15-102: the Needs attention strip (Day book · Ledgers · BAS) — the server counts -->
 <script src="/app/cap-opening-saved.js"></script><script src="/app/cap-opening.js"></script><script src="/app/cap-opening-years.js"></script><script src="/app/cap-opening-bills.js"></script>   <!-- Setup › Opening balances (l16): the grid, the live Difference from the server, what is saved, the year strip -->
@@ -100,11 +100,11 @@ function go() {
 <script src="/app/cap-mark-sheet.js"></script><script src="/app/cap-mark.js"></script>   <!-- CMP058 the marker chip · CMP059 the Query sheet (ACC-358): the auditor's marks on the Day book -->
 <script src="/app/cap-evidence.js"></script>   <!-- CMP062 the Evidence chip · CMP063 the Evidence sheet: the source document and its files behind each Day book row -->
 <script src="/app/rail-advice.js"></script>   <!-- CBAdvice.mount: the payment advice OUT (M30) — Send on rail / Share off rail, the server's may painted -->
-<script type="cb-late" data-late-group="engines" src="/engine/chart.js"></script><script type="cb-late" data-late-group="engines" src="/engine/accounts-packs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-voucher.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-bad-debt.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-entry.js"></script>   <!-- engines bank-recon 1.96.0 reads CBPosting and CBBankEntry (chart + accounts-packs first) -->
+<script type="cb-late" data-late-group="engines" src="/engine/chart.js"></script><script type="cb-late" data-late-group="engines" src="/engine/accounts-packs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-voucher.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-bad-debt.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-rcm-base.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting-depreciation.js"></script><script type="cb-late" data-late-group="engines" src="/engine/posting.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-entry.js"></script>   <!-- engines bank-recon 1.96.0 reads CBPosting and CBBankEntry (chart + accounts-packs first) -->
 <script type="cb-late" data-late-group="engines" src="/engine/bank-json.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-brs.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-files.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-recon-match.js"></script><script type="cb-late" data-late-group="engines" src="/engine/bank-recon.js"></script>   <!-- CBBankRecon: the bank statement is read, matched and reconciled HERE, on this device (DECISIONS: Bank reconciliation runs on the shop's device) -->
 <script src="/app/books-held-ok.js"></script><script src="/app/cap-entry-lines.js"></script><script src="/app/cap-entry.js"></script><script src="/app/cap-entry-preview.js"></script>   <!-- ＋ Entry on the Day book: four plain steps, the server's events and preview (docs/design/manual-entry) -->
 <script type="cb-late" data-late-group="period" src="/app/cap-period-year.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-stock.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-accruals.js"></script>   <!-- Month & year end: Closing stock · Assets & depreciation · Accruals & recurring · GST close & pay · Year close -->
-<script type="cb-late" data-late-group="bank" src="/app/bank-words.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-demo-ask.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-details.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-brs.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-currency.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-map.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-rows.js"></script>   <!-- Bank: the statement file is parsed in the browser and NEVER uploaded -->
+<script type="cb-late" data-late-group="bank" src="/app/bank-words.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-demo-ask.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-details.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-opening-offer.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-opening.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-brs.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-currency.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-map.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-rows.js"></script>   <!-- Bank: the statement file is parsed in the browser and NEVER uploaded -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-home.js"></script>   <!-- Bank home (l16 W15-84): the page the menu always opens on, the months grid, the trail and Back -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-statements.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-statements-add.js"></script>   <!-- Bank Statements box (l16): kept statements by account and month, Read into the one reader; api b872 -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-store.js"></script>   <!-- Bank marks on the server (FIN-70): replayed through CBBankRecon.step; until the SQL runs they stay on this device and the page says so -->
@@ -115,6 +115,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lines.js"></script>   <!-- CBBankLines: the one row control of a statement's lines (status icon, chips, Filters, one open row) -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
+<script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-post.js"></script>   <!-- CBBankPost: one confirmed line → POST /events (owner) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
@@ -279,18 +280,20 @@ function navItems(items, active) {
 $('nav').addEventListener('click', (e) => {
   const node = e.target.closest('.nav-grp');
   if (node) {
-    const f = navFolded(),
+    const folded = navFolded(),
       on = document.querySelector('#nav .nav-btn.active');
-    f[node.dataset.grp] = node.getAttribute('aria-expanded') === 'true'; /* open now → shut it; shut now → open it (a default-shut group has no stored choice yet) */
+    folded[node.dataset.grp] = node.getAttribute('aria-expanded') === 'true'; /* open now → shut it; shut now → open it (a default-shut group has no stored choice yet) */
     try {
-      localStorage.setItem('cb_acc_navfold', JSON.stringify(f));
-    } catch (_) {}
+      localStorage.setItem('cb_acc_navfold', JSON.stringify(folded));
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('accounts: the folded-menu choice was not kept', failure);
+    }
     navPaint(on ? on.dataset.view : '');
     return;
   }
-  const b = e.target.closest('.nav-btn');
-  if (b && b.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
-  if (b) show(b.dataset.view);
+  const navButton = e.target.closest('.nav-btn');
+  if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
+  if (navButton) show(navButton.dataset.view);
 });
 $('toggleNav').addEventListener('click', () => {
   const open = $('side').classList.toggle('collapsed') === false;
@@ -376,6 +379,7 @@ document.getElementById('acc_sheet').addEventListener('click', (e) => {
 /** the PAGE the address names: the first segment of the # (`#bank/B-1100/2026-03` is the Bank page; the rest belongs to that page, cap-bank-home.js bankHomeRoute reads it) */
 const hashPageOf = () => (location.hash || '').replace(/^#\/?/, '').split('/')[0];
 let chromeSeen = false;
+let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
 /** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
 function inClientBooks(view) {
   const acting = window.CBBooksActing && CBBooksActing.current();
@@ -553,6 +557,12 @@ const TODO_SCREEN = {
   assets: 'assets',
   bank: 'bank'
 };
+/* the API's screens that live in another small app: the counter is the till page, the catalogue answers its own kinds (supply kind: the 0% slabs and products that wait for their kind, one tap each) */
+const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
+/** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
+function todoTab(screen) {
+  return TODO_SCREEN[screen] || (NAV.some((entry) => entry[0] === screen) ? screen : null);
+}
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
@@ -560,11 +570,11 @@ function todoGo(i) {
   const todoItem = ACC.todo && ACC.todo[i];
   if (!todoItem) return;
   const screen = (todoItem.action || {}).screen;
-  if (screen === 'catalogue') {
-    navTo('catalogue'); /* supply kind: the 0% slabs and products that wait for their kind are answered in the catalogue, one tap each */
+  if (TODO_HOME[screen]) {
+    navTo(TODO_HOME[screen]);
     return;
   }
-  const targetTab = TODO_SCREEN[screen];
+  const targetTab = todoTab(screen);
   if (targetTab) show(targetTab);
   else toast(tx('This starts after an update'));
 }
@@ -599,7 +609,9 @@ async function accTodo(body) {
       ACC.todo = list;
       body.innerHTML = list.length
         ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
-        : '<div class="todo-ok" data-testid="todo-none">✓ ' + esc(tx('Books up to date')) + '</div>';
+        : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
+      const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
+      if (switchOn) switchOn.onclick = () => offCard();
       body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
       if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
     };
@@ -634,8 +646,8 @@ function card(html, bad) {
   $('content').innerHTML = `<div class="card${bad ? ' bad' : ''}" data-testid="acc-card">${html}</div>`;
   $('summary').textContent = '';
 }
-/** signedOut(why) → forgets the session and shows the sign-in with the reason */
-function signedOut(why) {
+/** signedOut(reason) → forgets the session and shows the sign-in with the reason */
+function signedOut(reason) {
   SESS = null;
   MINE = null;
   ON = false;
@@ -644,7 +656,7 @@ function signedOut(why) {
   navPaint('');
   $('nav').innerHTML = '';
   /* ⭐ M14: the one sign-in window, here in the card — mobile number or e-mail, the first-time PIN step; signed in → start() */
-  card(`<h2>${esc(why || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
+  card(`<h2>${esc(reason || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
   CBSignin.mount($('signin-host'), {
     apiBase: CFG.API_BASE,
     surface: 'accounts',
@@ -655,10 +667,10 @@ function signedOut(why) {
   });
 }
 /* another shop still here (an app tab, its unsent drafts) → the Ledger waits; one sentence, one button each (CBOnePerson) */
-function closeFirst(blockers) {
+function closeFirst(waiting) {
   $('nav').innerHTML = '';
   card(
-    blockers.others
+    waiting.others
       .map(
         (item, index) => `<h2 data-testid="close-first">${esc(CBOnePerson.sentence(item))}</h2>
       <button data-cbsid="BKS001-B06" type="button" class="act" data-testid="close-first-go" data-i="${index}">${esc(CBOnePerson.buttonLabel(item))}</button>`
@@ -676,39 +688,81 @@ function closeFirst(blockers) {
             button.disabled = true;
           });
         item.textContent = 'Signing it out…';
-        CBOnePerson.clearOut(blockers.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
+        CBOnePerson.clearOut(waiting.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
       };
     });
 }
+/** the server's answer for "is the country set up?" (GET /governance/country-setup → done); only a clear false is "not done" — unknown stays quiet, the switch refuses by itself */
+async function countryPending() {
+  if (!isOwner() || (window.CBBooksActing && CBBooksActing.current())) return false;
+  try {
+    const answer = await api('countrySetup');
+    return !!answer && answer.done === false;
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('accounts: country setup not read, the switch decides', failure);
+    return false;
+  }
+}
+/** W-05: a shop whose country setup is still to do sees BOTH steps before any Switch on — step 2 greyed until step 1 is done */
+/** the labels the server says are not answered yet (422 COUNTRY_SETUP_PENDING `missing`: time zone · tax registration · period · basis); '' from an older api that sends none */
+function missingWords(missing) {
+  const labels = (Array.isArray(missing) ? missing : []).map((item) => item && item.label).filter(Boolean);
+  return labels.length ? ': ' + esc(labels.join(', ')) : '';
+}
+/** the ONE Switch on button (BKS001-B07); greyed while step 1 of the country setup is still to do */
+function switchButtonHTML(greyed) {
+  return `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn"${greyed ? ' disabled' : ''}>${tx('Switch on')}</button>`;
+}
+function stepsHTML(why, missing) {
+  return (
+    `<ol class="acc-steps" data-testid="acc-steps">` +
+    `<li data-testid="acc-step-country" data-done="0"><b>${tx('Step 1 · Country setup')}</b>: ${tx('not done')}${missingWords(missing)} <a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Do it now')}</a></li>` +
+    `<li data-testid="acc-step-switch"><b>${tx('Step 2 · Switch on')}</b> ${switchButtonHTML(true)}</li></ol>` +
+    (why ? `<p data-testid="acc-country-why">${esc(why)}</p>` : '')
+  );
+}
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the
-   index tile); anyone else is told whom to ask. */
-function offCard() {
+   index tile); anyone else is told whom to ask. opts.setupPending: the country setup is still to do (read from the server, or the
+   422 COUNTRY_SETUP_PENDING of the switch itself). */
+function offCard(opts) {
   ON = false;
   navPaint('');
   $('nav').innerHTML = '';
+  const maySwitch = isOwner() && !(window.CBBooksActing && CBBooksActing.current()); /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
+  const pending = maySwitch && opts && opts.setupPending;
   card(
     `<h2 data-testid="acc-off">Accounts is not switched on</h2>` +
-      (isOwner() && !(window.CBBooksActing && CBBooksActing.current()) /* FW-02: the switch is the firm's own; a client's books are switched on by its owner */
-        ? `<button data-cbsid="BKS001-B07" type="button" class="act" data-testid="acc-switch-on" id="switchOn">Switch on</button>`
-        : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
+      (pending
+        ? stepsHTML(opts.why, opts.missing)
+        : maySwitch
+          ? switchButtonHTML(false)
+          : `<p data-testid="acc-ask-owner">Ask the owner to switch it on</p>`)
   );
   const node = $('switchOn');
-  if (node)
-    node.onclick = () =>
-      CBLedger.run(true, {
-        ask: confirmAsk,
-        working: () => {
-          node.disabled = true;
-          node.textContent = 'Working…';
-        },
-        call: (on) => CBLedger.call({ api: api }, on),
-        done: () => start(),
-        failed: (e) => {
-          node.disabled = false;
-          node.textContent = 'Switch on';
-          toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
-        }
-      });
+  if (node && !pending) node.onclick = () => switchOnRun(node);
+}
+/** the owner pressed Switch on: confirm, call, then start again — asking the server, since the avatar's memory still says off (W-10) */
+function switchOnRun(node) {
+  CBLedger.run(true, {
+    ask: confirmAsk,
+    working: () => {
+      node.disabled = true;
+      node.textContent = 'Working…';
+    },
+    call: (on) => CBLedger.call({ api: api }, on),
+    done: () => {
+      FRESH_LEDGER = true;
+      return start();
+    },
+    failed: (e) => switchFailed(e, node)
+  });
+}
+/** the switch was refused: a country setup still to do is the two-step card (W-05), never a toast; anything else is said in a toast and the button comes back */
+function switchFailed(e, node) {
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCard({ setupPending: true, why: e.data.message, missing: e.data.missing });
+  node.disabled = false;
+  node.textContent = 'Switch on';
+  toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
 }
 function failedCard(failure) {
   card('<div id="retry" data-testid="acc-failed"></div>', true);
@@ -717,14 +771,14 @@ function failedCard(failure) {
 /* ⭐ CS1: the country decides whether books may open here — a country with no pack (or no country, or the setup still to do) is SAID in the
    server's own sentence (engines regulation.status, 422 with a code), never the quiet 404 and never India's rules by default. The one button
    that fixes it is the Country setup step; a co-assist is told whom to ask. Selling and the rail still work. */
-function countryCard(d) {
+function countryCard(refusal) {
   ON = false;
   navPaint('');
   $('nav').innerHTML = '';
-  const pending = d && d.code === 'COUNTRY_SETUP_PENDING';
+  const pending = refusal && refusal.code === 'COUNTRY_SETUP_PENDING';
   card(
     `<h2 data-testid="acc-country">${pending ? 'Country setup first' : 'No books here yet'}</h2>
-    <p data-testid="acc-country-why">${esc((d && d.message) || '')}</p>` +
+    <p data-testid="acc-country-why">${esc((refusal && refusal.message) || '')}</p>` +
       (isOwner()
         ? `<a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${pending ? 'Country setup' : 'See country setup'}</a>`
         : `<p data-testid="acc-ask-owner">Ask the owner</p>`)
@@ -773,7 +827,7 @@ function paintFrame() {
 }
 /** the card for a start that failed: Accounts off (404), a country not set up yet (422 with its code), else the failure itself */
 function startFailedCard(e) {
-  if (e && e.status === 404) return offCard();
+  if (e && e.status === 404) return offCardChecked();
   if (e && e.status === 422 && e.data && /^(NO_COUNTRY_PACK|NO_COUNTRY|COUNTRY_SETUP_PENDING)$/.test(String(e.data.code || ''))) return countryCard(e.data);
   return failedCard(e);
 }
@@ -793,6 +847,18 @@ function sessionOf(stored, person) {
     }
   );
 }
+/** what /me (or the avatar's memory of it) says of the Ledger: { ledger_on } or {} when nothing is said. W-10: right after a Switch on it is {} — the server is asked, the avatar's memory still says off */
+async function ledgerProfile(acting) {
+  const fresh = FRESH_LEDGER;
+  FRESH_LEDGER = false;
+  const known = acting || fresh ? null : knownLedgerOn();
+  startTodoEarly(known);
+  return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
+}
+/** the off card, after the server was asked whether the country setup is still to do (W-05) */
+async function offCardChecked() {
+  return offCard({ setupPending: await countryPending() });
+}
 async function start() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
   if (!SESS) return signedOut('');
@@ -810,16 +876,18 @@ async function start() {
     /* /me says whether the Ledger is on (ledger_on): GET /books/health answers 404 LEDGER_OFF by design, a failed request in the console on a shop with none */
     /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
-    const acting = CBBooksActing.current(), known = acting ? null : knownLedgerOn();
-    startTodoEarly(known);
-    const profile = acting ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCard(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    const profile = await ledgerProfile(CBBooksActing.current());
+    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return offCardChecked(); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {
     return startFailedCard(e);
   }
-  if (!ON) return offCard();
+  if (!ON) return offCardChecked();
+  showFirstTab();
+}
+/** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
+function showFirstTab() {
   const first = hashPageOf();
   show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
 }
