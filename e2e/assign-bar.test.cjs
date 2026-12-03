@@ -87,11 +87,11 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   check(ownerSees.heldFilter(clientRows('shop-1')).match(clientRows('shop-1')[0], 'mine') === true && ownerSees.heldFilter(clientRows('shop-1')).match(clientRows('shop-1')[1], 'mine') === false, "RW-02: the owner's Mine counts the client it holds and not the pool's");
   /* RW-01: a plain task goes as chit_ids; a client's job as plug + role + subject_ids */
   const taskRun = ownerWindow([reply(true, { assigned: 1, skipped: [] })]);
-  taskRun.win.CBAssign.bulk({ said: true, plug: 'task', subjectOf: (row) => row.id, roleOf: () => '', reload() {} }).find((button) => button.id === 'pool').run([{ id: 't1', holders: [] }]);
+  taskRun.win.CBAssign.bulk({ said: true, plug: 'task', subjectOf: (row) => row.id, roleOf: () => '', reload() {} }).find((button) => button.id === 'pool').run([{ id: 't1', holders: [{ name: 'X' }] }]);
   await settle();
   check(taskRun.calls.length === 1 && Array.isArray(taskRun.calls[0].body.chit_ids) && taskRun.calls[0].body.chit_ids[0] === 't1' && !('plug' in taskRun.calls[0].body) && !('role' in taskRun.calls[0].body) && !('subject_ids' in taskRun.calls[0].body), 'RW-01: assigning a plain task sends chit_ids (no plug, no role, no subject_ids): ' + JSON.stringify(taskRun.calls[0] && taskRun.calls[0].body));
   const clientRun = ownerWindow([reply(true, { assigned: 1, skipped: [] })]);
-  clientRun.win.CBAssign.bulk({ said: true, plug: 'client', subjectOf: (row) => row.id, roleOf: () => 'adviser', reload() {} }).find((button) => button.id === 'pool').run([{ id: 'k1', holders: [] }]);
+  clientRun.win.CBAssign.bulk({ said: true, plug: 'client', subjectOf: (row) => row.id, roleOf: () => 'adviser', reload() {} }).find((button) => button.id === 'pool').run([{ id: 'k1', holders: [{ name: 'X' }] }]);
   await settle();
   check(clientRun.calls[0].body.plug === 'client' && clientRun.calls[0].body.role === 'adviser' && clientRun.calls[0].body.subject_ids[0] === 'k1' && !('chit_ids' in clientRun.calls[0].body), 'RW-01 the other way: a client keeps plug + role + subject_ids');
   /* A2 (18 Nov): the bar is shown on the SERVER's verdict only; a token (hat Manager included) and a role are never read */
