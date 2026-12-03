@@ -103,7 +103,8 @@
     signInShop: 'Sign in to open your shop.',
     unfinished: 'Being finished · not ready yet',
     unfinishedHome: 'Back to Home',
-    unfinishedShort: 'Being finished',
+    unfinishedShort: 'Not ready yet', /* W-49 (Athi 3 Dec): ready = 100%, the rest is not ready */
+    unfinishedHow: 'Open it to see what works today.',
     factsFailed: 'Could not read',
     backToClients: 'Back to Clients',
     skip: 'Skip to content',
@@ -826,8 +827,9 @@
   }
   /* READY-HINT (Athi, 25 Nov, replaces the page-wide cover): EVERY page and tab opens. A thing that is not ready is marked AT ITS OWN ELEMENT with one small hint
      ("Being finished"), through THIS one control; the element stays visible and pressable, nothing else on the page is blocked, and a half-built action says so itself. */
-  function readyHintHTML(id, dot) {
-    return '<span class="cbsh-hint' + (dot ? ' dot' : '') + '" data-cbsid="HOM001-B02" data-ready="no" role="img" aria-label="' + esc(T(W.unfinishedShort)) + '" data-testid="shell-hint' + (id ? '-' + esc(id) : '') + '" title="' + esc(T(W.unfinishedShort)) + '">' + esc(T(W.unfinishedShort)) + '</span>';
+  function readyHintHTML(id, dot, entry) {
+    var how = T(W.unfinishedShort) + '. ' + T((entry && entry.works) || W.unfinishedHow); /* the hover line: not ready, and where to look (an entry may say its own `works`) */
+    return '<span class="cbsh-hint' + (dot ? ' dot' : '') + '" data-cbsid="HOM001-B02" data-ready="no" role="img" aria-label="' + esc(T(W.unfinishedShort)) + '" data-testid="shell-hint' + (id ? '-' + esc(id) : '') + '" title="' + esc(how) + '">' + esc(T(W.unfinishedShort)) + '</span>';
   }
   /* a page is never covered: any cover an older load left is removed. Kept as the one name callers and tests know; always false. */
   function gateUnready(doc) {
@@ -836,10 +838,10 @@
     return false;
   }
   /* the hint on an element that already exists (a link, a Setup tab): once, by the one control above; O21: a FIGURE (text only a number) gets the dot, the words stay in title/aria-label */
-  function hintOne(el) {
+  function hintOne(el, entry) {
     el.setAttribute('data-cbsh-hint', '1');
-    el.setAttribute('title', T(W.unfinishedShort));
-    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim())));
+    el.setAttribute('title', T(W.unfinishedShort) + '. ' + T((entry && entry.works) || W.unfinishedHow));
+    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim()), entry));
   }
   /* every in-page link and every sidebar section / Setup tab (settings.html#/counters: this page + #/<key>) whose ADDRESS is not ready carries the hint; none is blocked */
   function hintLinks(doc, manifest, win) {
@@ -847,8 +849,9 @@
     var hinted = 0;
     [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (b) {
       var where = { pathname: win.location.pathname, hash: '#/' + b.getAttribute('data-sec'), search: '' };
-      if (readyAt(entryOfAddress(manifest.entries, where), where)) return;
-      hintOne(b);
+      var entry = entryOfAddress(manifest.entries, where);
+      if (readyAt(entry, where)) return;
+      hintOne(b, entry);
       hinted++;
     });
     [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (a) {
@@ -856,8 +859,9 @@
       try { url = new win.URL(a.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
       if (url.origin !== win.location.origin || url.pathname === win.location.pathname || a.closest('.cbsh-box')) return;
       var where = { pathname: url.pathname, hash: url.hash, search: url.search };
-      if (readyAt(entryOfAddress(manifest.entries, where), where)) return;
-      hintOne(a);
+      var target = entryOfAddress(manifest.entries, where);
+      if (readyAt(target, where)) return;
+      hintOne(a, target);
       hinted++;
     });
     return hinted;
@@ -1207,7 +1211,7 @@
         '</span><h4>' +
         entryName(e) +
         '</h4>' +
-        (e.ready === false ? readyHintHTML(e.id) : '') +
+        (e.ready === false ? readyHintHTML(e.id, false, e) : '') +
         (e.what ? '<p class="what" title="' + esc(T(e.what)) + '">' + esc(T(e.what)) + '</p>' : '') +
         '<span class="facts" data-testid="shell-facts-' +
         esc(e.id) +
