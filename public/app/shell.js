@@ -1196,21 +1196,12 @@
       var bid = shopIdOf();
       return bid ? text.replace('{bridge_id}', encodeURIComponent(bid)) : text.split('?')[0];
     }
+    /* one tile of the home grid: a link to the entry's page with its glyph, name, "not ready" hint and short line (a greyed tile when the shop id is not known yet) */
     function card(e) {
       if (String(e.route || '').indexOf('{bridge_id}') >= 0 && !shopIdOf()) return greyedTileHTML(e, glyph(e.icon), !!person);
       return (
-        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' +
-        esc(routeOf(e)) +
-        '" data-testid="shell-card-' +
-        esc(e.id) +
-        '" data-id="' +
-        esc(e.id) +
-        '">' +
-        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' +
-        glyph(e.icon) +
-        '</span><h4>' +
-        entryName(e) +
-        '</h4>' +
+        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' + esc(routeOf(e)) + '" data-testid="shell-card-' + esc(e.id) + '" data-id="' + esc(e.id) + '">' +
+        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' + glyph(e.icon) + '</span><h4>' + entryName(e) + '</h4>' +
         (e.ready === false ? readyHintHTML(e.id, false, e) : '') +
         (e.what ? '<p class="what" title="' + esc(T(e.what)) + '">' + esc(T(e.what)) + '</p>' : '') +
         '<span class="facts" data-testid="shell-facts-' +

@@ -71,7 +71,8 @@ const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(
 const bkbShop = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.entityId) || 'shop';
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('bank: the shop id was not readable', failure);
     return 'shop';
   }
 };
@@ -87,14 +88,15 @@ function bkbLoad(what, dflt) {
 function bkbSave(what, v) {
   try {
     localStorage.setItem(bkbKey(what), JSON.stringify(v));
-  } catch (_) { /* storage blocked or full: the page works without it */ }
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('bank: storage blocked or full, the page works without it', failure); }
 }
 const bkbRec = () => (BKB.rec = BKB.rec || bkbLoad('marks:' + BKB.acct, {}));
 const bkbRules = () => (BKB.rules = BKB.rules || bkbLoad('rules', []));
 const bkbBy = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.name) || null;
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('bank: the signed-in name was not readable', failure);
     return null;
   }
 };

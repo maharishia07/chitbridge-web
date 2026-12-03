@@ -250,15 +250,15 @@
   /** watch(el): say el in seat words now and after every change under it (idempotent; one observer per element) */
   function watch(el) {
     if (!el || el.__cbSeatWatch || !root.MutationObserver) return;
-    var busy = false, run = function () {
+    var busy = false, sweepNow = function () {
       if (busy) return;
       busy = true;
       try { sweepSeat(el); } finally { busy = false; }
     };
-    var obs = new root.MutationObserver(function () { obs.disconnect(); run(); obs.observe(el, { childList: true, subtree: true }); });
+    var observer = new root.MutationObserver(function () { observer.disconnect(); sweepNow(); observer.observe(el, { childList: true, subtree: true }); });
     el.__cbSeatWatch = true;
-    run();
-    obs.observe(el, { childList: true, subtree: true });
+    sweepNow();
+    observer.observe(el, { childList: true, subtree: true });
   }
   /** FIG-r02/r03 (P-O): the statement's own money in (its credits) and out (its debits), carried from the parsed lines' minor amounts and said by the host's one money reader `fmt`; '' for no lines. */
   function totalsLine(parsed, fmt, say) {
