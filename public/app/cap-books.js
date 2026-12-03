@@ -511,11 +511,40 @@ function bkDuesRepaint() {
   bkDuesRepaintLists();
   bkDuesRepaintOpenParty();
 }
+/**
+ * ⭐ PG-1: EVERY dues read goes through here. GET /dues answers ONE page of parties (limit 200, `next` to follow) with the WHOLE set's totals (total_minor · needs · aged_totals · follow_up_total · payables · groups);
+ * readAskOne(more) is the caller's own api('booksDues', …) with `more` ({ limit, after, asOf }) added to its query. The pages are read through CBPageMore.readAllPages and resolve to the FIRST answer (its totals)
+ * with every page's parties joined: the Dues list, Collections and Payables group, search and tick across the whole set, and BK.dues is the party map every chip looks up. NOTHING is summed here: the joined rows are
+ * only CHECKED against the server's own count (no repeated party, as many as `total`); a page that moved under a payment is read once more from the start, and a second miss is said, never painted half.
+ */
+async function bkDuesPages(readAskOne) {
+  async function readOnce() {
+    var day = null;
+    var reply = await CBPageMore.readAllPages(function (next) {
+      return readAskOne(next ? Object.assign({ limit: BK_DUES_PAGE, after: next }, day ? { asOf: day } : {}) : { limit: BK_DUES_PAGE }).then(function (answer) {
+        if (answer && !day) day = answer.asOf; /* every later page is aged at the first page's day */
+        return answer;
+      });
+    }, 'parties');
+    return reply;
+  }
+  function whole(reply) {
+    if (!reply || reply.total == null) return true; /* an answer without page facts (a stand-in) is the whole list */
+    var seen = {};
+    (reply.parties || []).forEach(function (item) { seen[item.party_id] = 1; });
+    return Object.keys(seen).length === Number(reply.total) && (reply.parties || []).length === Number(reply.total);
+  }
+  var reply = await readOnce();
+  if (!whole(reply)) reply = await readOnce(); /* the list moved between pages: once more from the start */
+  if (!whole(reply)) throw Object.assign(new Error('The list changed while it was being read. Try again.'), { status: 409, code: 'DUES_MOVED' });
+  return reply;
+}
+var BK_DUES_PAGE = 200; /* the api's page maximum for GET /dues (lib/books-dues pageOfParties) */
 /** ⭐ ONE READ for every row's chip: /dues answers all parties at once (stored balances, not a scan) */
 async function booksDuesLoad(force) {
   if (!force && BK.dues && Date.now() - BK.duesAt < 30000) return BK.dues;
   try {
-    bkDuesStore(await api('booksDues')); /* WX-P2P-02: no asOf — the server's today is the shop's day */
+    bkDuesStore(await bkDuesPages(function (more) { return api('booksDues', { query: more }); })); /* WX-P2P-02: no asOf — the server's today is the shop's day */
   } catch (_) {
     BK.dues = BK.dues || {};
   }
@@ -3091,7 +3120,7 @@ async function bkDaybook(body) {
     var rr = await Promise.all([api('booksDaybook', { query: Object.assign({ limit: BK_PAGE, order: 'desc' }, q) }), bkChequesLoad(), bkHealthLoad()]);
     var r = rr[0];
     BK.dv = { r: r, range: q, todo: bkTodoCounts(BK.duesRaw || null, rr[1], rr[2]) };
-    api('booksDues').then(
+    bkDuesPages(function (more) { return api('booksDues', { query: more }); }).then(
       function (dues) {
         bkDuesStore(dues); /* the same read names each entry's party (bkPartyLabel) */
         if (BK.dv && BK.dv.r === r) {
@@ -5847,7 +5876,7 @@ function bkDuesSideFilter(onlySide) {
 async function bkDues(body, onlySide) {
   /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
   try {
-    var reply = await api('booksDues');
+    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: more }); });
     var c = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;

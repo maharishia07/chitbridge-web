@@ -113,7 +113,7 @@ function billChitList(rows) {
 /** accBillsFromBooks(folder, list) → E19: the books' own dues beside the chit rows, so the Bills list shows both sides - a party the books owe (or are owed) that holds no open chit is a row of its own ("In your books"); nothing is added up from chits */
 async function accBillsFromBooks(folder, list) {
   const supplierSide = folder.code === 'B-2100',
-    owed = await api('booksDues', { query: { side: supplierSide ? 'supplier' : 'customer' } }).catch((failure) => {
+    owed = await bkDuesPages((more) => api('booksDues', { query: Object.assign({ side: supplierSide ? 'supplier' : 'customer' }, more) })).catch((failure) => {
       if (typeof cbQuiet === 'function') cbQuiet('accounts: the books dues were not read, the chit rows stand alone', failure);
       return null;
     }),
