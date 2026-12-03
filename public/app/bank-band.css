@@ -60,8 +60,9 @@
 .cbl[data-cbl^="bank"] .cbl-row .cbl-cell{padding-block:3px!important;font-size:14px}
 .cbl[data-cbl^="bank"] .cbl-tw{min-height:24px;margin-block:0}
 .cbl[data-cbl^="bank"] .lk-st{height:20px}
-.bb-row2 .bb-cur{margin-left:auto;white-space:nowrap}
-.bb-row2 .bb-progress{flex-basis:60px}.bb-row2 .bb-gorow{flex:1 1 220px}
+/* W-35: the currency line wraps inside its own box and the progress keeps room for its words, so the two never print over each other at any width */
+.bb-row2 .bb-cur{margin-left:auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.bb-row2 .bb-progress{flex:1 1 190px;min-width:min(100%,190px)}.bb-row2 .bb-gorow{flex:1 1 220px}
 .cbl[data-cbl^="bank"] .bl-amt{white-space:nowrap}
 
 /* a phone: a card per line is two short lines (icon, date and amount; the payee under), not a tall record */
