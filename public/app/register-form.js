@@ -379,36 +379,38 @@ function regCountryPicked(code) {
 }
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
-  const R = REG;
-  if (R.step === 'existing') return regContinue(R); /* W3-03: the person read the sentence; now the host's next step */
-  const v_shop = val('r_shop'),
-    v_name = val('r_name'),
-    v_email = val('r_email'),
-    v_otp = val('r_otp');
-  if (R.step === 'form') {
-    R.shop = (v_shop || '').trim();
-    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
+  const formState = REG;
+  if (formState.step === 'existing') return regContinue(formState); /* W3-03: the person read the sentence; now the host's next step */
+  const typedShop = val('r_shop'),
+    typedName = val('r_name'),
+    typedEmail = val('r_email'),
+    typedCode = val('r_otp');
+  if (formState.step === 'form') {
+    formState.shop = (typedShop || '').trim();
+    formState.name = typedName; /* W3-01: a refusal repaints the form from REG, so what was typed in the User ID and Email boxes is kept as typed, never emptied */
+    formState.email = typedEmail;
+    const refusal = regCountryWhy(REG) || regFormWhy(formState.shop, typedName, typedEmail);
     if (refusal) {
-      R.err = refusal;
+      formState.err = refusal;
       return renderRegister();
     }
-    R.name = v_name.trim().toLowerCase();
-    R.email = v_email.trim();
+    formState.name = typedName.trim().toLowerCase();
+    formState.email = typedEmail.trim();
   }
-  R.err = '';
-  R.busy = true;
+  formState.err = '';
+  formState.busy = true;
   renderRegister();
   try {
-    if (R.step === 'form') {
+    if (formState.step === 'form') {
       /* user_id is the permanent one; display_name is the business name typed above (A-F-01) and is free to change after. */
       /* ⭐ FX-AU1: the guess the governance panel SHOWED travels with the registration — the server names it in the write that creates the
          shop (routes/entities.registerNew), so the column default never decides a Sydney shop is Indian. Verify still sends it (COALESCE). */
       const response = await api('register', {
-        body: { user_id: R.name, display_name: R.shop || R.name, email: R.email, country: R.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
+        body: { user_id: formState.name, display_name: formState.shop || formState.name, email: formState.email, country: formState.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
       });
-      R.email = (response && response.email) || R.email;
-      R.busy = false;
-      R.step = 'otp';
+      formState.email = (response && response.email) || formState.email;
+      formState.busy = false;
+      formState.step = 'otp';
       return renderRegister();
     }
     /**
@@ -417,15 +419,15 @@ async function doRegister() {
      * ⚠️ `agreed_at` IS THE EVIDENCE, not the tick. A boolean says somebody ticked a box; a timestamp says when.
      */
     const reply = await api('ownerVerify', {
-      body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
+      body: { email: formState.email, otp: typedCode, constitution: formState.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
-    R.busy = false;
-    if (regHoldOnExisting(R, reply)) return renderRegister();
+    formState.busy = false;
+    if (regHoldOnExisting(formState, reply)) return renderRegister();
     /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
-    if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
-  } catch (e) {
-    R.busy = false;
-    R.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
+    if (REG_AT.onDone) return REG_AT.onDone(reply, formState.name);
+  } catch (failure) {
+    formState.busy = false;
+    formState.err = tx('Could not register: ') + failWords(failure, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
     renderRegister();
   }
 }
