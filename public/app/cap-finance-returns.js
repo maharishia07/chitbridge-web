@@ -18,7 +18,7 @@
  */
 'use strict';
 
-var FR = { gen: 0, state: 'loading', code: null, pack: null };
+var FR = { gen: 0, state: 'loading', code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
 var FR_SEE = 'Only the owner may see returns.';
 
 /** the Returns page's read: the shop's country and its tax pack (a late answer is dropped, an owner-only refusal is said in words) */
@@ -35,6 +35,7 @@ async function frLoad(quiet) {
       code = e.country ? String(e.country).toUpperCase() : null;
     FR.code = code;
     FR.pack = code ? shopReg(code) : null;
+    FR.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
     if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code; /* CX0: the pack's words reach this page too */
     FR.state = 'ready';
     ftNav();
@@ -148,6 +149,10 @@ function frPaint() {
     return;
   }
   var pack = FR.pack;
+  if (!CBTaxReg.showsTaxWords(FR.reg)) {
+    node.innerHTML = frCard('<h2 data-testid="fr-unregistered">' + esc(tx('No return to lodge')) + '</h2><p>' + esc(txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') })) + '</p>', 'fr-none-registered');
+    return;
+  }
   /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
   if (pack && packRegForm(pack.id).railReturn) {
     frPaintRail(node);
