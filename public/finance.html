@@ -363,7 +363,7 @@ function go() {
 <script type="cb-late" data-late-group="tabs" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow ("Repeat this…" composes on it) -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-repeat.js"></script>   <!-- Repeat supply tab (RI1): the agreements, "Repeat this…", the agreement panel in the chit sheet -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-finance-cheques.js"></script>   <!-- Cheques tab (T3-P1-MONEY): the cheques held (cap-books.js's list and steps), the post-dated reminders, the owner's switch -->
-<script type="cb-late" data-late-group="tabs" src="/app/cap-finance-returns.js"></script>   <!-- Returns tab (T3-P1-MONEY): country-first — India downloads the GSTR files the server builds; AU/AE are told where their return is prepared -->
+<script type="cb-late" data-late-group="tabs" src="/app/tax-registration.js"></script><script type="cb-late" data-late-group="tabs" src="/app/cap-finance-returns.js"></script>   <!-- Returns tab (T3-P1-MONEY): country-first — India downloads the GSTR files the server builds; AU/AE are told where their return is prepared -->
 <script type="cb-late" data-late-group="tabs" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="tabs" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="tabs" src="/engine/chart-draw-rows.js"></script>   <!-- CBDraw (RPT2): the one small chart helper — inline SVG bars and sparklines, no library -->
 <script type="cb-late" data-late-group="tabs" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="tabs" src="/app/cap-mis-pictures.js"></script>   <!-- MC (MISCH): the MIS pictures' adapters — the server's answers to CBDraw shapes, no calculation; Trend reads its period words -->   <!-- Reports › Pictures (MISCH): sales · dues by age · income and expense · cash 30 days, each with its table -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-mis-trend.js"></script>   <!-- Reports › Trend (RPT2): sales by week · month · quarter · year beside last year — rollup.series on the server, drawn here -->
@@ -509,8 +509,8 @@ function closeFirst(r) {
       item.onclick = () => {
         $('screen')
           .querySelectorAll('button')
-          .forEach((x) => {
-            x.disabled = true;
+          .forEach((shown) => {
+            shown.disabled = true;
           });
         item.textContent = 'Signing it out…';
         CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
@@ -537,17 +537,17 @@ async function start() {
       shop: SESS.shop
     }
   );
-  const g = ++FIN.gen;
+  const generation = ++FIN.gen;
   whoPaint();
   finMount(true); /* the whole frame at once; only the rows change when the data arrives */
-  let t;
+  let traces;
   try {
-    t = await CBOnePerson.traces(MINE);
+    traces = await CBOnePerson.traces(MINE);
   } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); t = { others: [] };
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); traces = { others: [] };
   }
-  if (g !== FIN.gen || !MINE) return;
-  if (t.others.length) return closeFirst(t);
+  if (generation !== FIN.gen || !MINE) return;
+  if (traces.others.length) return closeFirst(traces);
   if (window.CBKural) CBKural.set('accounts');
   finLoad();
 }

@@ -752,7 +752,7 @@ async function peReturnLoad() {
   PE_RET.why = '';
   try {
     const reply = await api('perReturn', { query });
-    if (reply && reply.form) return reply;
+    if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
   } catch (e) {
@@ -762,7 +762,7 @@ async function peReturnLoad() {
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
 function peReturnWord(answer) {
-  const word = answer.short || answer.form;
+  const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
     const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
