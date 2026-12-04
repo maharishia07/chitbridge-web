@@ -122,12 +122,12 @@ of file each thing is; this says what already does the job.
 | 40 | `says` | `adopt.js` |  |
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `note` | `device-id.js` | note(where, problem) — |
+| 39 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 38 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 38 | `shown` | `country-compare.js` | one side's value for the line: |
-| 38 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
