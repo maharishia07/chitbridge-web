@@ -7,6 +7,10 @@
 'use strict';
 /* ═══ SEND — the one sheet: who may (the server's dry answer, by code), then the send through the one sender ═══════ */
 var SEND = { row: null, dry: null, done: null };
+/** MK-B: the per-send switch that brings customers with an overdue bill back into the audience (off by default: they are left out) */
+function crmSendOverdueHtml() {
+  return '<label class="row"><input data-cbsid="CRM008-C01" type="checkbox" id="crm_send_overdue" data-testid="crm-send-overdue"> ' + esc(tx('Include customers with an overdue bill')) + '</label>';
+}
 /** open the Send-to-group sheet for a row; pre is an optional starting message */
 function crmSendOpen(group, prefill) {
   SEND = { row: group, dry: null, done: null };
@@ -28,10 +32,7 @@ function crmSendOpen(group, prefill) {
       esc(tx('Message')) +
       '<textarea data-cbsid="CRM008-T01" class="inp" id="crm_send_text" data-testid="crm-send-text" rows="4" maxlength="1000">' +
       esc((prefill && prefill.text) || '') +
-      '</textarea></label>' +
-      '<label class="row"><input data-cbsid="CRM008-C01" type="checkbox" id="crm_send_overdue" data-testid="crm-send-overdue"> ' +
-      esc(tx('Include customers with an overdue bill')) +
-      '</label>' +
+      '</textarea></label>' + crmSendOverdueHtml() +
       '<div id="crm_send_who" class="hint" role="status" data-testid="crm-send-who">' +
       esc(tx('Check who may be sent first; nothing goes out until you press Send.')) +
       '</div>' +
