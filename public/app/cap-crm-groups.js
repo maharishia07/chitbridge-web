@@ -115,7 +115,7 @@ function crmReachWords(reach) {
   var figures = reach || { may: 0, not: 0, refused_by: [] };
   var refusals = (figures.refused_by || [])
     .map(function (x) {
-      return x.n + ' ' + tx(CRM_CODE_WORD[x.code] || x.code.toLowerCase());
+      return x.n + ' ' + tx(CRM_CODE_WORD[x.code] || crmSendCodeWord(x.code) || x.code.toLowerCase());
     })
     .join(' · ');
   return { may: txf('{n} may be sent offers', { n: figures.may }), not: figures.not ? txf('{n} not', { n: figures.not }) + (refusals ? ' — ' + refusals : '') : '' };
