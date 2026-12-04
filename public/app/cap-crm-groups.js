@@ -40,7 +40,7 @@ var CRM_CODE_WORD = {
   SAID_NO: 'said no',
   CONSENT_WITHDRAWN: 'withdrew consent',
   OPTED_OUT: 'asked not to be messaged',
-  CONSENT_UNREADABLE: 'consent could not be read', OVERDUE: 'has an overdue bill'
+  CONSENT_UNREADABLE: 'consent could not be read'
 };
 var CRM_OFFER_WHY = 'Offer Lab cannot pick a group yet.';
 /* ═══ THE READ — one answer: segments + groups, counts, offers, reach, may ═══════════════════════════════════════════ */
@@ -115,7 +115,7 @@ function crmReachWords(reach) {
   var figures = reach || { may: 0, not: 0, refused_by: [] };
   var refusals = (figures.refused_by || [])
     .map(function (x) {
-      return x.n + ' ' + tx(CRM_CODE_WORD[x.code] || x.code.toLowerCase());
+      return x.n + ' ' + tx(CRM_CODE_WORD[x.code] || crmSendCodeWord(x.code) || x.code.toLowerCase());
     })
     .join(' · ');
   return { may: txf('{n} may be sent offers', { n: figures.may }), not: figures.not ? txf('{n} not', { n: figures.not }) + (refusals ? ' — ' + refusals : '') : '' };

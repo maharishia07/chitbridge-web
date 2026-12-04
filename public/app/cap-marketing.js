@@ -91,7 +91,7 @@ var MKT_WHY = {
   SAID_NO: 'Said no',
   CONSENT_WITHDRAWN: 'Withdrew consent',
   OPTED_OUT: 'Asked not to be messaged',
-  CONSENT_UNREADABLE: 'Consent could not be read', OVERDUE: 'Has an overdue bill',
+  CONSENT_UNREADABLE: 'Consent could not be read',
   NO_PHONE: 'No phone number',
   NO_TEMPLATE: 'No approved offers template',
   NO_TOKEN: 'WhatsApp is not connected',
@@ -160,7 +160,7 @@ function mktSentCols() {
     }),
     mktCol('result', 'Result', 2, 120, mktResultTag, { html: true }),
     mktCol('why', 'Why not', 3, 260, function (row) {
-      return row.status === 'sent' ? '—' : tx(MKT_WHY[row.reason_code] || MKT_WHY.NOT_SENT);
+      return row.status === 'sent' ? '—' : tx(MKT_WHY[row.reason_code] || crmSendCodeWord(row.reason_code, true) || MKT_WHY.NOT_SENT);
     }),
     mktCol('when', 'When', 4, 150, function (row) {
       return crmWhen(row.created_at);

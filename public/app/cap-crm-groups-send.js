@@ -7,6 +7,11 @@
 'use strict';
 /* ═══ SEND — the one sheet: who may (the server's dry answer, by code), then the send through the one sender ═══════ */
 var SEND = { row: null, dry: null, done: null, chosen: [] }; /* chosen: the overdue customers' ids the shop ticked for this send (MK-B); the list that ticks them lands on the shared paging helper */
+/** the shop's words for a refusal code only the send rules give (OVERDUE, MK-B), small first or with a capital for a column; '' for any other code */
+function crmSendCodeWord(code, capital) {
+  var word = code === 'OVERDUE' ? 'has an overdue bill' : '';
+  return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
 /** open the Send-to-group sheet for a row; pre is an optional starting message */
 function crmSendOpen(group, prefill) {
   SEND = { row: group, dry: null, done: null, chosen: [] };
