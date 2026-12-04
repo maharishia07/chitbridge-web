@@ -165,6 +165,18 @@
       if (C && C.saveDraft) C.saveDraft(k, v);
     } catch (failure) { quietly('thread:draft-save', failure); } /* best effort: failing here changes nothing the user sees */
   }
+  var THREAD_PAGE = 200; /* the server's own page max for a thread (lib/chits-input LIST_MAX) */
+  /** every message of a thread, oldest first: ask(query) is read page by page (?page=&limit=) until the server's total; a mark's thread (single) is not paged and is read once */
+  threadKit.readAll = async function (single, filters, ask) {
+    var rows = [], page = 1;
+    for (;;) {
+      var reply = await ask(single ? filters : Object.assign({}, filters, { page: page, limit: THREAD_PAGE }));
+      var onPage = (reply && (reply.messages || reply.items || (Array.isArray(reply) ? reply : []))) || [];
+      rows = rows.concat(onPage);
+      if (single || !onPage.length || reply.total == null || rows.length >= reply.total || onPage.length < THREAD_PAGE || page >= 200) return rows;
+      page++;
+    }
+  };
   function draftClear(o) {
     var k = dkey(o);
     delete DRAFTS[k];

@@ -17,9 +17,9 @@ for (const [key, rows] of READS) {
   } catch (e) { fail++; console.log('  FAIL ' + key + '\n      ' + e.message); }
 }
 try {
-  const thread = fs.readFileSync(path.join(dir, 'rail-thread.js'), 'utf8');
-  assert.ok(/async function readThread\(options, asked\)/.test(thread) && /page: page, limit: THREAD_PAGE/.test(thread) && /rows\.length >= total/.test(thread), 'readThread pages to the total');
-  assert.ok(/var list = await readThread\(options, filters\)/.test(thread), 'load() reads through readThread');
-  console.log('  ok  rail-thread readThread');
+  const thread = fs.readFileSync(path.join(dir, 'rail-thread.js'), 'utf8'), kit = fs.readFileSync(path.join(dir, 'rail-thread-words.js'), 'utf8');
+  assert.ok(/threadKit\.readAll = async function \(single, filters, ask\)/.test(kit) && /page: page, limit: THREAD_PAGE/.test(kit) && /rows\.length >= reply\.total/.test(kit), 'readAll pages to the total');
+  assert.ok(/var list = await threadKit\.readAll\(options\.subject, filters,/.test(thread), 'load() reads through threadKit.readAll');
+  console.log('  ok  rail-thread readAll');
 } catch (e) { fail++; console.log('  FAIL rail-thread\n      ' + e.message); }
 console.log(fail ? fail + ' failed' : 'all ok'); process.exit(fail ? 1 : 0);
