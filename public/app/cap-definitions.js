@@ -1164,7 +1164,6 @@ function cbDefPickHTML(x, value) {
  * the pattern — the same trade the category names already make — and re-picking refreshes it.
  */
 var _CBDEF_PRODS, _CBDEF_PRODS_P;
-/** the shop's products as the picker rows, read once and kept */
 function cbDefProdsLive() {
   if (_CBDEF_PRODS !== undefined && _CBDEF_PRODS !== null) return Promise.resolve(_CBDEF_PRODS);
   if (_CBDEF_PRODS_P) return _CBDEF_PRODS_P; /* the same one-read rule as the customers (see cbDefCustsLive) */
@@ -1177,7 +1176,9 @@ function cbDefProdsLive() {
           var data = item.item_data || item;
           return { id: item.item_id || item.id, name: data.name || data.particulars || 'item' };
         })
-        .filter(function (item) { return item.id; });
+        .filter(function (item) {
+          return item.id;
+        });
       return _CBDEF_PRODS;
     })
     .catch(function () {
