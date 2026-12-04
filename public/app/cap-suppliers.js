@@ -85,12 +85,13 @@ function taxCell(x) {
     );
   }
 
+  /** reads the whole supplier list (every page) into S.rows and repaints */
   function load() {
     if (S.busy) return Promise.resolve();
     S.busy = true;
     S.err = null;
     if (S.list) S.list.refresh();
-    return api('supList')
+    return apiEveryPage('supList', 'suppliers')
       .then(function (reply) {
         S.rows = Array.isArray(reply) ? reply : (reply && reply.suppliers) || [];
       })
