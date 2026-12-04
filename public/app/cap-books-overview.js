@@ -67,6 +67,10 @@ var OV_PERIODS = [
 var OV_CODES = { retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', figSales: 'BKS026-B08', figProfit: 'BKS026-B09', head: 'BKS026-P01', picSales: 'BKS026-P02', picProfit: 'BKS026-P03', pick: 'BKS026-S01' };
 var OV_SAME = { week: 'the same weekdays last year', mtd: 'the same dates last year', quarter: 'the same dates last year', ytd: 'the same dates last year' };
 
+/** G1: a shop that said "not registered" has no tax in its figures, so a label drops ", tax in" / ", tax out"; unknown shows the words (CBTaxReg.showsTaxWords) */
+function ovTaxFree(text) {
+  return CBTaxReg.showsTaxWords(OVERVIEW.reg) ? text : text.replace(/, tax (in|out)$/, '');
+}
 function ovView(body) {
   body.innerHTML = '<div data-testid="ov" class="ov"><div id="ov_bar"></div><div id="ov_main"></div></div>';
   ovLoad();
@@ -78,7 +82,9 @@ async function ovLoad() {
   OVERVIEW.trend = null;
   ovPaint();
   try {
+    var registration = CBTaxReg.read(); /* G1: one shared read, asked beside the overview */
     var answer = await api('booksOverview', { query: { period: OVERVIEW.period } });
+    OVERVIEW.reg = await registration;
     if (generation !== OVERVIEW.gen) return;
     OVERVIEW.answer = answer || null;
     OVERVIEW.state = 'ready';
@@ -125,7 +131,7 @@ function ovSalesByPeriod(deps) {
   var slots = trend.answer.slots.slice(-want[1]),
     points = MC.salesPoints(slots, want[0], deps);
   if (!ovHas(points)) return null;
-  var title = want[2];
+  var title = ovTaxFree(want[2]);
   return ovCard('sales', 'BKS026-P02', title, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
 }
 /** the top line: the lead figure (income, tax out; sales for a reader without costs), what it is, and its change on last year, all carried */
@@ -169,8 +175,8 @@ function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
-    ovTile('sales', bkSoldLabel(answer.period), salesFig.minor, esc(tx('tax in')) + (ovChange(salesFig) ? ' · ' + ovChange(salesFig) : '') + (salesFig.partial ? ' · ' + esc(tx('books began part-way')) : ''), '#daybook'),
-    answer.income ? ovTile('income', 'Income, tax out', answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
+    ovTile('sales', bkSoldLabel(answer.period), salesFig.minor, ovNote(CBTaxReg.showsTaxWords(OVERVIEW.reg) ? esc(tx('tax in')) : '', ovChange(salesFig), salesFig.partial ? esc(tx('books began part-way')) : ''), '#daybook'),
+    answer.income ? ovTile('income', ovTaxFree('Income, tax out'),answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
     answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : ''
@@ -222,7 +228,7 @@ function ovSalesCards(a) {
     months = MC.monthPoints(a.bars, deps),
     days = MC.weekdayPoints(a.weekdays, deps);
   return (
-    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', 'Sales by month, tax in', ovHas(months) ? CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx('Sales by month, tax in') }) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
+    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(a.weekdays, deps), 'BKS026-B10')
   );
 }
