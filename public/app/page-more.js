@@ -82,6 +82,23 @@
     };
   }
 
+  /** the selection a list keeps (REQ-1133 section 14): the header box over the loaded rows, select all N matching (the ids from spec.fetchIds, a refusal handed back as a sentence), unselect all, the ids held */
+  function selectionOf(mark, spec, rowsOf, questionOf, onClear) {
+    return {
+      tickPage: function () { var rows = rowsOf(); if (mark.stateOf(rows) === 'all') mark.untick(rows); else mark.tick(rows); return mark.stateOf(rows); },
+      pageTickState: function () { return mark.stateOf(rowsOf()); },
+      selectAllMatching: function () {
+        return Promise.resolve(spec.fetchIds ? spec.fetchIds(questionOf()) : null).then(function (reply) {
+          if (!reply || reply.code || !Array.isArray(reply.ids)) return { ok: false, code: reply && reply.code, message: (reply && reply.message) || '' };
+          mark.addIds(reply.ids);
+          return { ok: true, count: mark.count(), total: reply.total != null ? reply.total : reply.ids.length };
+        });
+      },
+      unselectAll: function () { mark.clear(); onClear(); },
+      selectedIds: mark.ids
+    };
+  }
+
   /** spec: { fetch(page, next) → Promise<{ rows, total } or { rows, more, next }> (the till's shape: more + the cursor to send back, no total needed), keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
   function create(spec) {
     var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false, navigation = null, question = {};
@@ -107,19 +124,6 @@
       ask: function (patch) { question = Object.assign({}, question, patch || {}); state = freshState(null); return askNext(state, spec, question); },
       search: function (text) { return pager.ask({ q: String(text || '').trim() }); },
       sortBy: function (key) { return pager.ask({ sort: question.sort === key ? '-' + key : key }); },
-      /** the header box: every loaded row ticked when none or some are, else every loaded row unticked */
-      tickPage: function () { var rows = state.rows; if (mark.stateOf(rows) === 'all') mark.untick(rows); else mark.tick(rows); return mark.stateOf(rows); },
-      pageTickState: function () { return mark.stateOf(state.rows); },
-      /** select all N matching the question: the server answers the ids (spec.fetchIds(question) → { ids, total } or a refusal { code, message }); over the ceiling nothing is selected and the sentence is handed back */
-      selectAllMatching: function () {
-        return Promise.resolve(spec.fetchIds ? spec.fetchIds(question) : null).then(function (reply) {
-          if (!reply || reply.code || !Array.isArray(reply.ids)) return { ok: false, code: reply && reply.code, message: (reply && reply.message) || '' };
-          mark.addIds(reply.ids);
-          return { ok: true, count: mark.count(), total: reply.total != null ? reply.total : reply.ids.length };
-        });
-      },
-      unselectAll: function () { mark.clear(); only = false; },
-      selectedIds: mark.ids,
       selectedOnly: function (value) { if (value !== undefined) only = !!value; return only; },
       visible: function () { return only ? mark.among(state.rows) : pager.rows(); },
       /** a scroll box: near the end, ask the next page and hand the rows added to draw (append, or repaint through keepScroll) */
@@ -130,7 +134,7 @@
         });
       }
     };
-    return pager;
+    return Object.assign(pager, selectionOf(mark, spec, function () { return state.rows; }, function () { return question; }, function () { only = false; }));
   }
 
   /**

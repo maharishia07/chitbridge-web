@@ -55,23 +55,37 @@ function check(found, baseline) {
   return { added, gone };
 }
 
-function main() {
-  const found = offenders();
-  const baseline = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
-  if (process.argv.includes('--write')) {
-    const lowered = {};
-    for (const file of Object.keys(found)) { const kept = found[file].filter((kind) => !Object.keys(baseline).length || (baseline[file] || []).includes(kind) || process.argv.includes('--init')); if (kept.length) lowered[file] = kept; }
-    fs.writeFileSync(BASELINE, JSON.stringify(lowered, null, 1) + '\n');
-    console.log('wrote ' + path.relative(ROOT, BASELINE) + ': ' + Object.keys(lowered).length + ' screens');
-    return;
+/** the baseline file as it stands (none yet = {}) */
+const readBaseline = () => (fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {});
+
+/** --write: the baseline lowered to today's matches (a control not already on it is only added with --init, the first write) */
+function writeBaseline(found, baseline) {
+  const first = process.argv.includes('--init'), lowered = {};
+  for (const file of Object.keys(found)) {
+    const kept = found[file].filter((kind) => first || (baseline[file] || []).includes(kind));
+    if (kept.length) lowered[file] = kept;
   }
+  fs.writeFileSync(BASELINE, JSON.stringify(lowered, null, 1) + '\n');
+  console.log('wrote ' + path.relative(ROOT, BASELINE) + ': ' + Object.keys(lowered).length + ' screens');
+}
+
+/** the ratchet's verdict printed: every new offender and every stale row is a failing line */
+function report(found, baseline) {
   const verdict = check(found, baseline);
-  const total = Object.values(found).reduce((sum, kinds) => sum + kinds.length, 0);
-  console.log('list controls: ' + Object.keys(found).length + ' screens keep their own select-all, sort or search (' + total + ' controls); baseline ' + Object.keys(baseline).length + ' screens');
-  if (!process.argv.includes('--check')) { for (const file of Object.keys(found)) console.log('  ' + file + ' · ' + found[file].join(', ')); return; }
   for (const line of verdict.added) console.log('FAIL ' + line + ': use CBPageMore (select all matching, sort, search) instead of a control of its own');
   for (const line of verdict.gone) console.log('FAIL ' + line + ': no longer matches, remove it from tools/list-controls-guard.baseline.json (--write)');
   if (verdict.added.length || verdict.gone.length) process.exitCode = 1;
+}
+
+/** the command line: --write lowers the baseline, --check is the ratchet, no flag lists the offenders */
+function main() {
+  const found = offenders(), baseline = readBaseline();
+  if (process.argv.includes('--write')) return writeBaseline(found, baseline);
+  const total = Object.values(found).reduce((sum, kinds) => sum + kinds.length, 0);
+  console.log('list controls: ' + Object.keys(found).length + ' screens keep their own select-all, sort or search (' + total + ' controls); baseline ' + Object.keys(baseline).length + ' screens');
+  if (process.argv.includes('--check')) return report(found, baseline);
+  for (const file of Object.keys(found)) console.log('  ' + file + ' · ' + found[file].join(', '));
+  return null;
 }
 
 if (require.main === module) main();
