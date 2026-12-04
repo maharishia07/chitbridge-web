@@ -169,13 +169,13 @@ function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
-    ovTile('sales', bkSoldLabel(answer.period), salesFig.minor, esc(tx('tax in')) + (ovChange(salesFig) ? ' · ' + ovChange(salesFig) : '') + (salesFig.partial ? ' · ' + esc(tx('books began part-way')) : ''), '#daybook'),
-    answer.income ? ovTile('income', 'Income, tax out', answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
+    ovTile('sales', bkSoldLabel(answer.period), salesFig.minor, esc(MC.basisWords('sold', ovDeps())) + (ovChange(salesFig) ? ' · ' + ovChange(salesFig) : '') + (salesFig.partial ? ' · ' + esc(tx('books began part-way')) : ''), '#daybook'),
+    answer.income ? ovTile('income', MC.withBasis('Income', 'income', ovDeps()), answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
     answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : ''
   ];
-  if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashWords(cash, ovDeps())) + '</span></a>');
+  if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashNote(cash, answer.as_at, ovDeps())) + '</span></a>');
   return '<div class="ov-tiles">' + tiles.join('') + '</div>';
 }
 /** the words deps the adapters (app/mis-charts.js) take: the one text, money and date makers of this page */
@@ -248,7 +248,7 @@ function ovCashCard(a) {
   var deps = ovDeps(),
     out = MC.cashPoints(a.cash, deps);
   var svg = CBDraw.cashLine(out.points, { width: ovWidth(), height: ovHigh(), id: 'ovcash', tid: 'ov-cashline-svg', title: tx('Cash for the next 30 days'), desc: MC.cashWords(a.cash, deps), startWords: out.startWords, endWords: out.endWords, lowestAt: out.lowestAt, lowestWords: out.lowestWords });
-  return ovCard('cashline', 'BKS026-P07', 'Cash, next 30 days', svg, MC.cashWords(a.cash, deps), out.table, 'BKS026-B13');
+  return ovCard('cashline', 'BKS026-P07', 'Cash, next 30 days', svg, MC.cashNote(a.cash, a.as_at, deps), out.table, 'BKS026-B13'); /* G3 NW-16 + INT-03: the day it is read at and the card money on the way that the forecast leaves out */
 }
 /** profit PER ITEM is not drawn: it needs what each item cost (REP-29); the screen says so, never an empty chart */
 function ovItemNote() {

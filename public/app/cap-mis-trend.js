@@ -137,7 +137,7 @@ function trHeadline() {
         ? tx('last year was part of a period')
         : tx('no last year to compare yet');
   var short = slot.coverage.short ? ' (' + trNote(slot, 0, 0) + ')' : ''; /* a short period says so here too: a first year never reads as a whole one */
-  return trKeyWords(slot.key, TR.period).title + short + ' · ' + trMoney(slot.gross_minor) + ' · ' + against;
+  return trKeyWords(slot.key, TR.period).title + short + ' · ' + trMoney(slot.gross_minor) + ' ' + MC.basisWords('sold', trDeps()) + ' · ' + against; /* G3 NW-16: the figure says it is tax in, the one basis word (MC), beside the P&L's tax-out income */
 }
 
 /* ── the top: the two Reports views, the four tabs, the headline ── */
@@ -271,33 +271,54 @@ function trTakingsCols() {
     }
   ];
 }
+/** the Period column: the key as the reader's words */
+function trPeriodCol() {
+  return {
+    key: 'period',
+    label: tx('Period'),
+    prio: 1,
+    w: 150,
+    cell: function (row) {
+      return row.words.title;
+    }
+  };
+}
+/** the Sales column: the books' SOLD figure, its label naming the basis (tax in) from the one MC helper (G3) */
+function trSalesCol() {
+  return {
+    key: 'sales',
+    label: MC.withBasis('Sales', 'sold', trDeps()),
+    nl: true, /* E-F-10: on a phone card the three figures carry no label of their own — the one key line above the list names them */
+    prio: 2,
+    w: 130,
+    num: true,
+    html: true,
+    cell: trMoneyCell(function (row) {
+      return row.gross_minor;
+    }),
+    value: function (row) {
+      return row.gross_minor;
+    }
+  };
+}
+/** the Note column: what the server says about a short or running period */
+function trNoteCol() {
+  return {
+    key: 'note',
+    label: tx('Note'),
+    prio: 3,
+    w: 150,
+    html: true,
+    cell: function (row) {
+      return '<span class="sub" data-testid="tr-note-' + esc(row.key) + '">' + esc(row.note) + '</span>';
+    }
+  };
+}
 /** the table's columns: period · sales · last year · change · takings · bills · note — the same figures the chart draws */
 function trCols() {
   return [
-    {
-      key: 'period',
-      label: tx('Period'),
-      prio: 1,
-      w: 150,
-      cell: function (row) {
-        return row.words.title;
-      }
-    },
-    {
-      key: 'sales',
-      label: tx('Sales'),
-      nl: true, /* E-F-10: on a phone card the three figures carry no label of their own — the one key line above the list names them */
-      prio: 2,
-      w: 130,
-      num: true,
-      html: true,
-      cell: trMoneyCell(function (row) {
-        return row.gross_minor;
-      }),
-      value: function (row) {
-        return row.gross_minor;
-      }
-    },
+    trPeriodCol(),
+    trSalesCol(),
     {
       key: 'lastyear',
       label: tx('Last year'),
@@ -323,16 +344,7 @@ function trCols() {
       }
     },
     ...trTakingsCols(),
-    {
-      key: 'note',
-      label: tx('Note'),
-      prio: 3,
-      w: 150,
-      html: true,
-      cell: function (row) {
-        return '<span class="sub" data-testid="tr-note-' + esc(row.key) + '">' + esc(row.note) + '</span>';
-      }
-    }
+    trNoteCol()
   ];
 }
 function trHead() {
