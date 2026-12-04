@@ -42,7 +42,7 @@ function page() {
   sb.CBSample = require('../public/app/sample-set.js'); /* red1128: the sample set is data read by node in a sandbox */
   sb.window = sb; sb.self = sb; sb.addEventListener = () => {};
   const cx = vm.createContext(sb);
-  for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js']) vm.runInContext(read(f), cx);
+  for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js', 'app/bill-print-rows.js']) vm.runInContext(read(f), cx);
   el('kind').value = 'tax'; el('w').value = '80';
   vm.runInContext(inline(PAGE), cx);
   const SHOPS = {

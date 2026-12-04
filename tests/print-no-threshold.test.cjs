@@ -1,7 +1,7 @@
 'use strict';
 /* PRINT GUARD (AU document gallery gap 1, 4 Dec 2026; spec chitbridge-docs docs/specs/SPEC-DOC-GALLERY.md): the print page never holds its own money threshold,
    and never decides the buyer's identity line without asking the pack (pack.taxInvoice(...).buyer_identity). The threshold lives in the country pack only.
-   Scope: public/bill-print.html's OWN inline code only. Shared scripts it loads (/app/helpers.js has "/ 1000" for ms to seconds) and /engine/ (the packs) are out.
+   Scope: public/bill-print.html's OWN inline code and public/app/bill-print-rows.js (split out of it) only. Shared scripts it loads (/app/helpers.js has "/ 1000" for ms to seconds) and /engine/ (the packs) are out.
    What counts as a threshold: a number compared (> >= < <=) with a total / amount / minor name, either way round, or a bare 82.5 / 8250 / 100000.
    BREAK TEST: a planted `total >= 100000` and the other forms are found; a buyer_identity decision with no taxInvoice call is found (doctored copies).
    Run: node tests/print-no-threshold.test.cjs */
@@ -24,8 +24,8 @@ function problems(code) {
   if (/buyer_identity/.test(code) && !/taxInvoice\s*\(/.test(code)) found.push('buyer_identity without pack.taxInvoice');
   return found;
 }
-const own = stripComments(inline(fs.readFileSync(PUB + 'bill-print.html', 'utf8')));
-ok(problems(own).length === 0, 'bill-print.html inline code is clean (' + (problems(own).join(', ') || 'no threshold, buyer_identity read through taxInvoice') + ')');
+const own = stripComments(inline(fs.readFileSync(PUB + 'bill-print.html', 'utf8')) + ' ' + fs.readFileSync(PUB + 'app/bill-print-rows.js', 'utf8'));
+ok(problems(own).length === 0, 'bill-print.html and bill-print-rows.js are clean (' + (problems(own).join(', ') || 'no threshold, buyer_identity read through taxInvoice') + ')');
 ok(/taxInvoice\s*\(/.test(own) && /buyer_identity/.test(own), 'the page decides the buyer line by pack.taxInvoice(...).buyer_identity (present)');
 /* the shared helper the page loads is not scanned: its "/ 1000" (ms to seconds) is not a threshold either way */
 const helpers = stripComments(fs.readFileSync(PUB + 'app/helpers.js', 'utf8'));
