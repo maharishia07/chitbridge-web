@@ -283,6 +283,7 @@ function crmConnected(p) {
   return !!p.on_chitbridge && p.kind !== 'walk-in';
 }
 var CRM_CONN_TIP = 'On the network: bills, orders and messages reach them in their app';
+/** the Network cell of a party row: a tick when bills reach them in their app, a dash when we only keep their record */
 function crmRailCell(p) {
   return crmConnected(p)
     ? '<span class="conn on" data-testid="crm-conn-on" title="' +
@@ -389,16 +390,10 @@ function crmFuFrom(f) {
 /** every follow-up the server has, page by page (CBList.every asks ?page=&limit= until the server's total) → the first page's envelope with every row under `followups`;
  *  the server's `may` and `shop_day` ride it and are kept here, once, for every screen */
 async function crmFuRead(query) {
-  var head = null;
-  var rows = await CBList.every(function (page) {
-    return api('crmFollowups', { query: Object.assign({}, query, { page: page, limit: CRM_PAGE }) }).then(function (answer) {
-      if (!head) head = answer || {};
-      return answer;
-    });
-  }, 'followups');
-  crmMaySet(head && head.may);
-  if (head && head.shop_day) CRM.shopDay = head.shop_day;
-  return Object.assign({}, head, { followups: rows });
+  var answer = await apiEveryPage('crmFollowups', 'followups', { query: query }); /* core.js: every page, the first page's envelope kept */
+  crmMaySet(answer && answer.may);
+  if (answer && answer.shop_day) CRM.shopDay = answer.shop_day;
+  return answer;
 }
 /** the soonest open follow-up of each party, and the server's own late count, from GET /followups (the list row carries neither) */
 async function crmFuJoin(rows, r) {

@@ -6203,6 +6203,7 @@ const _capPromise = {},
 const CAP_WITH = {
   network: ['network-member', 'network-storefront'],
   connector: ['connector-reissue'],
+  definitions: ['definitions-words'],
   worklist: ['worklist-raida'],
   folders: ['folders-metrics'],
   books: ['line-words', 'opening', 'opening-years', 'opening-bills', 'opening-saved', 'books-lock', 'books-tree', 'books-cheques', 'books-waiting-cells', 'books-waiting-view', 'books-party', 'books-needs', 'books-ltree'] /* the Opening balances page (cap-opening.js) loads before the Ledger screens that open it */,
@@ -11465,7 +11466,7 @@ async function supFindRun(text) {
   UI._sfDone = 0;
   UI._sfTotal = (UI.sups || []).length;
   try {
-    const reply = await api('supAvailability', { query: { q: text } });
+    const reply = await apiEveryPage('supAvailability', 'results', { query: { q: text } });
     if (
       String(UI._sfQ || '')
         .trim()
@@ -14542,12 +14543,13 @@ async function custSetGroup(id, v) {
     toast(tx('Could not save the group') + ': ' + ((e && e.message) || e));
   }
 }
+/** reads the whole customer list (every page) into UI.custs and paints it */
 async function loadCustomers() {
   UI._custLoading = true;
   var node = document.getElementById('cu_rows');
   if (node) node.innerHTML = '<div class="loadwrap"><span class="spin"></span> loading…</div>';
   try {
-    var reply = await api('custList');
+    var reply = await apiEveryPage('custList', 'customers');
     UI.custs = (reply && reply.customers) || (Array.isArray(reply) ? reply : []);
     UI._custLoading = false;
     paintCustList();
@@ -14577,6 +14579,7 @@ function booksDuesAfterList() {
     })
     .catch(function () {});
 }
+/** reads the whole supplier list (every page) into UI.sups; the newest read wins */
 async function loadSuppliers() {
   UI._supLoading = true;
   const node = document.getElementById('sup_rows');
@@ -14586,7 +14589,7 @@ async function loadSuppliers() {
        flight — and the repaint that follows the confirm had started one BEFORE the add landed, so the "reload" returned the old answer. Now this read is always fresh, and only the
        NEWEST read may paint (an older answer arriving late is dropped). */
     const readNumber = (UI._supSeq = (UI._supSeq || 0) + 1);
-    const reply = await api('supList', { fresh: true });
+    const reply = await apiEveryPage('supList', 'suppliers', { fresh: true });
     if (readNumber !== UI._supSeq) return;
     UI.sups = Array.isArray(reply) ? reply : (reply && reply.suppliers) || [];
     UI._supLoading = false;

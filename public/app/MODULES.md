@@ -78,6 +78,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-crm-timeline.js` | — | cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab) |
 | `cap-crm.js` | — | cap-crm.js — CB CRM: the parties list (home), follow-ups, Add party, and the plumbing every CRM screen shares |
 | `cap-definitions.js` | lazy · definitions | DEFINITIONS · the shelf a catalogue takes things off. (lazy capability) |
+| `cap-definitions-words.js` | lazy · definitions (CAP_WITH, loads first) | the words of Definitions: what a facet, a pricing kind, an origin and an offer kind mean (pure code → sentence lookups), split out of cap-definitions.js |
 | `cap-dispute.js` | lazy · disputes | the DISPUTE capability (the USP), lazy-loaded via ensureCap('dispute') |
 | `cap-employees-copy.js` | — |  |
 | `cap-employees-give.js` | — | public/app/cap-employees-give.js — Accounts > Setup > Delegate work: a person-or-firm picker over the People access panel, mounted in place ID |
