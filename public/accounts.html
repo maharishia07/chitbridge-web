@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en" data-tokens="list">
-<!-- OWNS  the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures).
+<!-- OWNER cb-accounting
+     RISK  money
+     OWNS  the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures).
      CALLED BY Home's Accounts card (manifest ids accounts and compare, /accounts.html#compare), the doors in cap-crm.js (#dues) and cap-finance-returns.js (#gstclose), and the other pages' links (grep -ln 'accounts.html' public/*.html public/app/*.js).
      FLOW  load → whoPaint (CBFrame) → the section's read (GET /api/books/…) → paint; a 401 ends the session
      CARD 16-finance/cb-accounts -->
@@ -92,7 +94,7 @@ function go() {
 <script src="/app/bank-tb-line.js"></script><script src="/app/page-more.js"></script><script src="/app/page-more-nav.js"></script><script src="/app/page-more-ui.js"></script><script src="/app/books-suspense-list.js"></script><script src="/app/tb-change.js"></script>
 <script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>
 <script src="/app/cap-attention.js"></script>   <!-- W15-102: the Needs attention strip (Day book · Ledgers · BAS) — the server counts -->
-<script src="/app/cap-opening-saved.js"></script><script src="/app/cap-opening.js"></script><script src="/app/cap-opening-years.js"></script><script src="/app/cap-opening-bills.js"></script>   <!-- Setup › Opening balances (l16): the grid, the live Difference from the server, what is saved, the year strip -->
+<script src="/app/tax-registration.js"></script><script src="/app/cap-opening-saved.js"></script><script src="/app/cap-opening.js"></script><script src="/app/cap-opening-years.js"></script><script src="/app/cap-opening-bills.js"></script>   <!-- Setup › Opening balances (l16): the grid, the live Difference from the server, what is saved, the year strip -->
 <script src="/app/rail-bell-html.js"></script><script src="/app/rail-bell-rows.js"></script><script src="/app/rail-bell.js"></script>   <!-- CBBell.mount (R06): the dot + the list, from the push stream -->
 <script src="/app/attach-ui.js"></script>   <!-- CBAttach.mount (R07): the one picker, 6 MB cap and audience rule in this one file -->
 <script src="/app/rail-thread-words.js"></script><script src="/app/rail-thread-read.js"></script><script src="/app/rail-thread.js"></script>
@@ -115,7 +117,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lines.js"></script>   <!-- CBBankLines: the one row control of a statement's lines (status icon, chips, Filters, one open row) -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
-<script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
+<script type="cb-late" data-late-group="bank" src="/app/party-id.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-post.js"></script>   <!-- CBBankPost: one confirmed line → POST /events (owner) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
@@ -240,22 +242,25 @@ const navFolded = () => {
   }
 };
 /** the period-end item says the shop's own tax (its pack's words, else the scheme): "GST close & pay" in India, "Consumption tax close & pay" in Japan */
+/** the return's own name when one is known: the server's answer (PE_RET.word), else the pack's word */
+function returnWordNow() {
+  return (typeof PE_RET !== 'undefined' && PE_RET.word) || (typeof packWord === 'function' && packWord('returnName')) || '';
+}
 function taxCloseWord() {
   const pack = typeof shopReg === 'function' ? shopReg() : null,
     word = pack && ((pack.words && pack.words.taxName) || (pack.tax && pack.tax.scheme));
   /* the return's own name wins once the server has answered one (BAS, VAT return — cap-period.js peReturnWord): the specific over the general,
      or this repaint would put "GST close & pay" back over an Australian shop's BAS */
-  const returnWord = (typeof PE_RET !== 'undefined' && PE_RET.word) || (typeof packWord === 'function' && packWord('returnName')) || ''; /* the pack's word (BAS) from the first paint, not only once the page has opened */
+  const returnWord = returnWordNow(); /* the pack's word (BAS) from the first paint, not only once the page has opened */
   const item = NAV.find((entry) => entry[0] === 'gstclose');
   if (item && (returnWord || word)) item[1] = returnWord || word + ' close & pay';
 }
 /**
- * AU4-06: the return's menu entry is for a shop that files one. A shop that SAID it is not registered owes no return (the api's own rule: GET /returns needs 'registration', To do and Home raise none), so the entry is not drawn;
- * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. The fact is the return read's own answer (cap-period.js peReturnNotRegistered), known once the return was read; no extra request is made for the menu.
+ * AU4-06: the return's menu entry is for a shop that files one. A shop that SAID it is not registered owes no return, so the entry is not drawn;
+ * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. The answer is the ONE reader's (app/tax-registration.js CBTaxReg), never a second test.
  */
 function taxNavHid(active) {
-  const readNo = typeof peReturnNotRegistered === 'function' && peReturnNotRegistered(); /* cap-period.js owns the return read */
-  return active !== 'gstclose' && readNo;
+  return active !== 'gstclose' && !!window.CBTaxReg && window.CBTaxReg.known() === false;
 }
 /** is a menu group folded: not the open view's group, and the device's own choice, else (F-54: no choice made yet + a short window) only the open view's group is open so the whole menu fits 1366×768 */
 function navGroupShut(text, ids, active, fold) {
@@ -460,19 +465,20 @@ function closeSheetOnMove(next) {
 }
 /** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
 function chrome(view) {
-  const navRow = NAV.find((item) => item[0] === view) || NAV[0];
-  closeSheetOnMove(navRow[0]);
-  if (window.CBScreenId) CBScreenId.here('accounts', navRow[0]); /* SCREEN-ID: the view on show is the screen the chip names */
-  navPaint(navRow[0]);
-  document.body.classList.toggle('lg-on', navRow[0] === 'ledgers');
-  if (navRow[0] !== 'ledgers') document.body.classList.remove('lg-sel');
+  const activeNav = NAV.find((item) => item[0] === view) || NAV[0];
+  closeSheetOnMove(activeNav[0]);
+  if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
+  navPaint(activeNav[0]);
+  if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
+  document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
+  if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
   $('title').hidden = false;
-  $('title').textContent = TITLES[navRow[0]] || navRow[1];
+  $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
   $('summary').textContent = '';
-  chromeAddress(navRow);
-  seatTabsPaint(navRow[0]);
-  if (window.CBKural) CBKural.set(KURAL_OF[navRow[0]] || 'accounts');
+  chromeAddress(activeNav);
+  seatTabsPaint(activeNav[0]);
+  if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');
 }
 BK.onTab = (t) => chrome(t);
 /* the Ledgers view: when a ledger is open the list's own title row is the view's heading and this page's title row steps aside (the frame stays — SHELL-ONE) */
@@ -922,6 +928,8 @@ async function offCardChecked(refusedItems) {
   const pending = answer ? answer.done === false : !!(refusedItems && refusedItems.length); /* an unread answer: believe the switch's own refusal, else stay quiet */
   return offCard({ setupPending: pending, items: pending && answer ? setupItems(answer) : refusedItems });
 }
+/** the page is closed to this login: its seat is closed or its money is (accounts-start.js moneyClosed: UX-221) */
+function pageClosed() { return seatClosed() || moneyClosed(); }
 /** opens the page: reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
 async function start() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
@@ -929,7 +937,7 @@ async function start() {
   MINE = CBOnePerson.who(SESS);
   SESSION = sessionOf(SESS, MINE);
   whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, NAV, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
-  if (seatClosed() || moneyClosed()) return; /* accounts-start.js moneyClosed: UX-221 */
+  if (pageClosed()) return;
   const generation = ++ACC.gen;
   paintFrame();
   /* ⭐ ONE BROWSER, ONE SHOP: nothing is read until this browser holds no other shop's fingerprint */

@@ -124,14 +124,14 @@ function regFirstCountry() {
     direction and the row never flips ([[project-arabic-rtl]]). STD2: no hand-kept RTL list here (CBLocale.dir answers only for the page's own language) */
 function regLangHTML(code) {
   var text = code,
-    own = '';
+    ownName = '';
   try {
     text = new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code;
   } catch (_) { /* browser feature missing: the default applies */ }
   try {
-    own = new Intl.DisplayNames([code], { type: 'language' }).of(code) || '';
+    ownName = new Intl.DisplayNames([code], { type: 'language' }).of(code) || '';
   } catch (_) { /* browser feature missing: the default applies */ }
-  var label = esc(text) + (own && own.toLowerCase() !== text.toLowerCase() ? ' <bdi dir="auto" lang="' + esc(code) + '">' + esc(own) + '</bdi>' : '');
+  var label = esc(text) + (ownName && ownName.toLowerCase() !== text.toLowerCase() ? ' <bdi dir="auto" lang="' + esc(code) + '">' + esc(ownName) + '</bdi>' : '');
   return REG_LANGS_READY.indexOf(code) < 0 ? '<span style="color:var(--grey)" data-testid="reg-lang-coming-' + esc(code) + '">' + label + ' · ' + esc(tx('coming')) + '</span>' : label;
 }
 /** AE-F-21: the screens are English today; a language the pack lists but the app does not offer yet is shown greyed "coming", never promised (the readiness rule) */
@@ -470,6 +470,7 @@ function regVerticalChooser() {
     (service-desk → Service desk); never the server's internal label ("Base constitution — any currency", "… vertical"). Painted only. */
 function regSetupLabel(setup) {
   if (setup.is_default) return tx('Standard (any business)');
+  if (setup.declares_firm && setup.label) return tx(setup.label); /* the api marks a declared firm and words it itself (constitution row label) */
   const words = String(setup.vertical || setup.key || '')
     .replace(/[-_]+/g, ' ')
     .trim();

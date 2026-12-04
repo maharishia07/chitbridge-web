@@ -101,7 +101,7 @@ function crmLeadCols() {
       html: true,
       cell: crmPartyCell,
       value: function (party) {
-        return party.display_name;
+        return partyNameOf(party);
       }
     },
     {
@@ -193,7 +193,7 @@ function crmLeadSorts() {
       key: 'name',
       label: tx('Name'),
       cmp: function (left, right) {
-        return String(left.display_name).localeCompare(String(right.display_name), undefined, { sensitivity: 'base' });
+        return String(partyNameOf(left)).localeCompare(String(partyNameOf(right)), undefined, { sensitivity: 'base' });
       }
     },
     {
@@ -467,6 +467,7 @@ function crmCsvRows(text) {
     cell = '',
     inQuotes = false,
     source = String(text || '').replace(/^﻿/, '');
+  /* close the cell being read, then the row */
   var end = function () {
     row.push(cell);
     if (

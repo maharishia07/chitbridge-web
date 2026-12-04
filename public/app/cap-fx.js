@@ -42,7 +42,7 @@ function fxView(body) {
 /** read the rate list from the server and repaint, ignoring an answer that a newer read has overtaken */
 function fxLoad() {
   var generation = ++FX_VIEW.gen;
-  return api('booksFxRates').then(
+  return CBPageMore.readAllPages(function (next, limit) { return api('booksFxRates', { query: { page: next || 1, limit: limit } }); }, 'rates').then( /* PG-3: every page, following `next` */
     function (reply) {
       if (generation !== FX_VIEW.gen) return;
       FX_VIEW.r = reply || {};
@@ -253,7 +253,7 @@ function fxSuggest() {
   if (!dayKey || currency.length !== 3) return;
   var asked = dayKey + currency;
   FX_VIEW.asked = asked;
-  api('booksFxRates', { query: { from: currency, suggest_for: dayKey } }).then(
+  api('booksFxRates', { query: { from: currency, suggest_for: dayKey, limit: 1 } }).then(
     function (reply) {
       var near = reply && reply.suggestion;
       if (FX_VIEW.asked !== asked || !near) return;
@@ -327,12 +327,13 @@ function fxImport(input) {
 
 /* ── Month lock: the foreign balances of the month to lock next — revalue first, then lock (cap-books bkLockRowsPaint calls this) ── */
 function fxLockMonth() {
-  var L = (typeof BK !== 'undefined' && BK.lk) || {},
-    info = L.info || {};
+  var view = (typeof BK !== 'undefined' && BK.lk) || {},
+    info = view.info || {};
+  var rows = view.rows || {};
   for (var count = 1; count <= 12; count++) {
-    var x = info[L.fy + '|' + count];
-    if (x && x.lock && x.lock.may && (L.rows || {})[L.fy + '|' + count] !== 'soft_locked' && (L.rows || {})[L.fy + '|' + count] !== 'hard_locked')
-      return { fy: L.fy, p: count };
+    var key = view.fy + '|' + count,
+      x = info[key];
+    if (x && x.lock && x.lock.may && ['soft_locked', 'hard_locked'].indexOf(rows[key]) < 0) return { fy: view.fy, p: count };
   }
   return null;
 }
