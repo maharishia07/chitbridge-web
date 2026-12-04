@@ -28,8 +28,8 @@ of file each thing is; this says what already does the job.
 | 111 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 109 | `pack` | `books-store-packs.js` |  |
 | 105 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
-| 103 | `again` | `signin-ui.js` |  |
 | 103 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 102 | `again` | `signin-ui.js` |  |
 | 101 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 93 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 91 | `count` | `money-check.js` | the count /health reads |
@@ -63,7 +63,7 @@ of file each thing is; this says what already does the job.
 | 71 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 70 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 70 | `view` | `books-payables.js` | group: |
-| 68 | `body` | `books-acting.js` | a write's body: |
+| 69 | `body` | `books-acting.js` | a write's body: |
 | 68 | `write` | `junitresults.js` | control characters are not legal XML at all — |
 | 67 | `view` | `country-ready.js` |  |
 | 66 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
@@ -149,6 +149,7 @@ of file each thing is; this says what already does the job.
 | 34 | `group` | `identity.js` | again in a different costume. |
 | 34 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 34 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
+| 33 | `card` | `cap-shop.js` |  |
 | 33 | `next` | `cap-stock.js` | the next level: |
 | 33 | `step` | `cart.js` |  |
 | 33 | `group` | `cart.js` | A heading's control adds ONE of each — |
@@ -159,7 +160,6 @@ of file each thing is; this says what already does the job.
 | 33 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 33 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 33 | `allowed` | `trips.js` | let _idsFrom = null, |
-| 32 | `card` | `cap-shop.js` |  |
 | 32 | `more` | `lab-kit.js` | idKey: |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 31 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
@@ -201,6 +201,7 @@ of file each thing is; this says what already does the job.
 | 26 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 26 | `reply` | `private-flag.js` | Refused in words: |
 | 26 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
+| 25 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 25 | `account` | `cap-settings.js` |  |
 | 25 | `shows` | `edition.js` |  |
 | 25 | `label` | `bill-privacy.js` | label(step, mine) — |
@@ -208,4 +209,3 @@ of file each thing is; this says what already does the job.
 | 25 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
 | 25 | `update` | `folder-rules.js` |  |
 | 25 | `totals` | `orders.js` | ONE READER for what an order comes to, so no screen adds up its own version |
-| 25 | `actions` | `rail-actions.js` | the whole answer for GET /chits/:id |
