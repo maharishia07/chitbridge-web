@@ -354,8 +354,12 @@
     if (!item) return { why: 'This line is not on the statement.' };
     if (answer && answer.none) return { none: true };
     var gstin = String((answer && answer.gstin) || '').trim().toUpperCase();
-    if (!gstin) return { why: "Type the supplier's GST number, or say there is none." };
-    return !item.tax || item.tax.door !== 'bill' || !(opts.post && opts.post.taxHeads) ? { why: 'This line takes no supplier number.' } : { gstin: gstin };
+    return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's GST number, or say there is none." };
+  }
+  /** a typed number is taken only by a purchase line that asks one (door 'bill') in a host that can ask the books */
+  function supplierTaken_(opts, item, gstin) {
+    var asks = !!item.tax && item.tax.door === 'bill' && !!(opts.post && opts.post.taxHeads);
+    return asks ? { gstin: gstin } : { why: 'This line takes no supplier number.' };
   }
   /** the loan answers (M-06): the interest typed from the lender's statement, the loans the host lists, and the loan picked for an instalment line */
   function answerLoanMethods(opts, preview) {

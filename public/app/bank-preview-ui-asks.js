@@ -155,9 +155,9 @@
     }
     /** the question a purchase line asks until the supplier's number (or none) is given; a split that did not add up says so first */
     function supplierBox(item) {
-      var theirs = (item.party && item.party.gstin) || '',
-        words = item.tax && item.tax.heads_off ? "The books' split did not add up to the bank figure. Check the rate and the number, or book it with no credit." : "Whose " + taxWordOf() + " number is on this bill? The credit needs the supplier's number.";
-      return '<span class="' + (item.tax && item.tax.heads_off ? 'bd-why' : 'bd-ask') + '">' + escapeHtml(words) + '</span> ' + supplierInputs(item, theirs);
+      var off = !!(item.tax && item.tax.heads_off),
+        words = [ "Whose " + taxWordOf() + " number is on this bill? The credit needs the supplier's number.", "The books' split did not add up to the bank figure. Check the rate and the number, or book it with no credit." ][+off];
+      return '<span class="' + ['bd-ask', 'bd-why'][+off] + '">' + escapeHtml(words) + '</span> ' + supplierInputs(item, (item.party && item.party.gstin) || '');
     }
     ctx.supplierBox = supplierBox;
   }
