@@ -70,7 +70,7 @@
   /** after the add: the contact the door did not take, the sheet closed, the toast, then the host's own next step (crm.html opens the record; the Bank matches the line) */
   async function done(made, role, first, contact) {
     var id = idOf(made),
-      name = partyNameOf(made) || STATE.q.trim();
+      name = made.display_name || STATE.q.trim(); /* a party just made has no nickname: its registered name */
     await contactRest(first, made, contact.phone, contact.email);
     closeModal();
     toast(catalogueText(doneWords(role)) + ': ' + name);
