@@ -46,7 +46,6 @@
   --accent:var(--blue-2); --accent-text:var(--blue-d); --accent-ink:var(--card); --accent-hover:color-mix(in srgb,var(--blue-2) 82%,var(--ink)); --tab-n:var(--ground);
   --green-d:color-mix(in srgb,var(--ok-2) 80%,var(--ink)); --amber-b:var(--gold-line); --amber:var(--prog);
   --shadow-menu:var(--shadow,0 10px 24px rgba(0,0,0,.4)); --shadow-toast:var(--shadow,0 10px 24px rgba(0,0,0,.4)); --scrim:color-mix(in srgb,var(--ink) 45%,transparent)}
-
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
@@ -347,7 +346,7 @@ function go() {
 <script src="/app/chit-sheet-sample.js"></script><script src="/app/chit-doc-head.js"></script><script src="/app/chit-sheet.js"></script>
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05 the money field: cap-books.js bkMoneyInput and its readers live here -->
-<script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>   <!-- payOpen · bkRemind · bkMoney · bkOwes — the Dues pieces Collections reuses -->
+<script src="/app/page-more.js"></script><script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>   <!-- payOpen · bkRemind · bkMoney · bkOwes — the Dues pieces Collections reuses -->
 <script src="/app/cap-entry-lines.js"></script><script src="/app/cap-entry.js"></script><script src="/app/cap-entry-preview.js"></script>   <!-- the ONE ＋ Entry door (R106): Payables › "Note a rate difference" opens it at kind debit_note; its Save asks first -->
 <script src="/app/rail-bell-html.js"></script><script src="/app/rail-bell-rows.js"></script><script src="/app/rail-bell.js"></script>   <!-- CBBell.mount (R06) -->
 <script src="/app/attach-ui.js"></script>
@@ -457,6 +456,7 @@ if (railMq.addEventListener) railMq.addEventListener('change', railFit);
 railFit();
 /* SHELL-ONE: the frame, mounted once per session change (the shell mounts the bell and the avatar itself); signed out, the avatar's door scrolls to the sign-in card */
 let FRAME = null;
+/** put the page frame (avatar, Home, bell, kural band) on the shell once per sign-in; a second call with the same token changes nothing */
 function whoPaint() {
   const sessionToken = SESS ? SESS.token : null;
   if (FRAME && (FRAME.session ? FRAME.session.token : null) === sessionToken) return;
