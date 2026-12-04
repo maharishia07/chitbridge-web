@@ -1211,7 +1211,6 @@ function cbVisitTick(nav) {
  */
 var _apiInflight = {};
 
-/** api(key, opts): one call of the registry row `key`; a GET already in flight joins instead of asking twice */
 function api(key, opts) {
   var o = opts || {};
   var ep = epOf(key);
@@ -1237,24 +1236,6 @@ function api(key, opts) {
   };
   reply.then(done, done);
   return reply;
-}
-
-/** apiEveryPage(key, rowsKey, opts): a list the screen needs WHOLE (a picker, a party list) read page by page, ?page=&limit= until the server's total (CBList.every, the one follower);
- *  answers the first page's envelope (count, groups_migrated, …) with every row under rowsKey. The server answers ONE default page when nothing is asked, so a whole-list reader must come through here. */
-var API_EVERY_PAGE = 200; /* the server's own page max (lib/bounds LIMIT_MAX) */
-function apiEveryPage(key, rowsKey, opts) {
-  var base = opts || {};
-  var head = null;
-  return CBList.every(function (page) {
-    return api(key, Object.assign({}, base, { query: Object.assign({}, base.query, { page: page, limit: API_EVERY_PAGE }) })).then(function (answer) {
-      if (!head) head = answer || {};
-      return answer;
-    });
-  }, rowsKey).then(function (rows) {
-    var out = Object.assign({}, head);
-    out[rowsKey] = rows;
-    return out;
-  });
 }
 
 /* the Idempotency-Key of a write: the outbox's own, or - for an EP row with idem:true (a proposal write) - a fresh one WITHOUT joining the offline outbox (a money promise is never queued); null for a read */
