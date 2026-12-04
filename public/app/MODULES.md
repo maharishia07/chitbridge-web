@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (133)
+## Capabilities (134)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -77,8 +77,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-crm-record.js` | — | cap-crm-record.js — CB CRM: ONE party's record, its timeline, the Log sheet, the Next block, and the party edit |
 | `cap-crm-timeline.js` | — | cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab) |
 | `cap-crm.js` | — | cap-crm.js — CB CRM: the parties list (home), follow-ups, Add party, and the plumbing every CRM screen shares |
+| `cap-definitions-words.js` | — |  |
 | `cap-definitions.js` | lazy · definitions | DEFINITIONS · the shelf a catalogue takes things off. (lazy capability) |
-| `cap-definitions-words.js` | lazy · definitions (CAP_WITH, loads first) | the words of Definitions: what a facet, a pricing kind, an origin and an offer kind mean (pure code → sentence lookups), split out of cap-definitions.js |
 | `cap-dispute.js` | lazy · disputes | the DISPUTE capability (the USP), lazy-loaded via ensureCap('dispute') |
 | `cap-employees-copy.js` | — |  |
 | `cap-employees-give.js` | — | public/app/cap-employees-give.js — Accounts > Setup > Delegate work: a person-or-firm picker over the People access panel, mounted in place ID |
@@ -226,7 +226,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `chit-unpay.js` | eager |  |
 | `compose-catalogue-fill.js` | eager | COMPOSE, ONCE ITS MODAL IS OPEN: fill the product picker in place |
 | `compose-tax-choice.js` | eager | COMPOSE: the tax choice on a line the person TYPES (no catalogue item names its tax) |
-| `core-answers.js` | eager | small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim |
+| `core-answers.js` | eager | small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim; apiEveryPage (PG finish) was written here |
 | `core-copy.js` | eager | copies and redaction for core.js's api client, split out of core.js (web split 1129), code moved verbatim |
 | `core.js` | eager | shared client module for the Task Panel (module 1 of the app split) |
 | `country-compare.js` | — |  |
@@ -384,4 +384,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*293 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*294 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

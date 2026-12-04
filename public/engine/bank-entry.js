@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.119.0 · bank-entry · sha256 c4c0e0190f5b49b09d4ee011077820b3545e9ff949fbd49fcf7cd94d07ee15fa — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.120.0 · bank-entry · sha256 44acb112dacab5ae4386ba3c97619f1a411bf07d3a9d44a4d1b1347a02dbe888 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales (W-56: a card settlement with no card takings on the books to clear is the sales: the walk-in sales entry, tax through the one splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -404,17 +404,40 @@
   function suggestTaxKind(pack, narration) {
     var rows = pack && pack.bank && pack.bank.suggest;
     if (!Array.isArray(rows)) return null;
-    var padded = ' ' + String(narration == null ? '' : narration).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
-    var has = function (word) { return padded.indexOf(' ' + String(word).toLowerCase() + ' ') >= 0; };
+    var mentions = wordMatcher_(narration);
     var kinds = (pack.tax && pack.tax.supplyKinds) || {};
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      if (!row || !kinds[row.kind] || (row.not || []).some(has)) continue;
-      if ((row.phrases || []).some(has)) return { id: row.id, kind: row.kind, why: row.why, cite: row.cite || null, status: row.status || null };
+      if (!row || !kinds[row.kind] || (row.not || []).some(mentions)) continue;
+      if ((row.phrases || []).some(mentions)) return { id: row.id, kind: row.kind, why: row.why, cite: row.cite || null, status: row.status || null };
     }
     return null;
   }
-  var EXPORTS = { cardSales: cardSales, CARD_SALES_ASK: CARD_SALES_ASK_, suggestTaxKind: suggestTaxKind, withTax: withTax, entryOf: entryOf, newParty: newParty, notAParty: notAParty, eventOfAnswer: eventOf_, NOT_A_PARTY_CATEGORIES: NOT_A_PARTY_.map(function (row) { return row[0]; }), whatIsThis: whatIsThis, resolve: resolve, nameKey: nameKey_ };
+  /** the narration as padded lower-case words, and the whole-word matcher over it (the one reader of a phrase list: suggestTaxKind and chargeClass) */
+  function wordMatcher_(narration) {
+    var padded = ' ' + String(narration == null ? '' : narration).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    return function (word) { return padded.indexOf(' ' + String(word).toLowerCase() + ' ') >= 0; };
+  }
+  /**
+   * ⭐ chargeClass(pack, narration) → { id, role, kind, word, why, cite, status } | null: THE ONE place a bank CHARGE line gets its account and supply kind (bank-fee split, 3 Dec 2026).
+   * The pack's `bank.charge_classes` rows are the data: the LONGEST phrase found in the narration wins, a row's `not` words veto it, a tie between two different kinds answers null (ask the person), a kind the pack does not know answers null.
+   * A SUGGESTION only: nothing is posted here. The caller posts to `role` (merchant fees stay on bank_charges 6090, taxable; account fees go to bank_account_fees 6095, input-taxed, no credit).
+   */
+  function chargeClass(pack, narration) {
+    var rows = pack && pack.bank && pack.bank.charge_classes;
+    if (!Array.isArray(rows)) return null;
+    var mentions = wordMatcher_(narration), kinds = (pack.tax && pack.tax.supplyKinds) || {}, best = null, tied = false;
+    rows.forEach(function (row) {
+      if (!row || !kinds[row.kind] || (row.not || []).some(mentions)) return;
+      (row.phrases || []).filter(mentions).forEach(function (phrase) {
+        if (!best || phrase.length > best.word.length) { best = { row: row, word: phrase }; tied = false; }
+        else if (phrase.length === best.word.length && best.row.kind !== row.kind) tied = true;
+      });
+    });
+    if (!best || tied) return null;
+    return { id: best.row.id, role: best.row.role, kind: best.row.kind, word: best.word, why: best.row.why, cite: best.row.cite || null, status: best.row.status || null };
+  }
+  var EXPORTS = { cardSales: cardSales, CARD_SALES_ASK: CARD_SALES_ASK_, suggestTaxKind: suggestTaxKind, chargeClass: chargeClass, withTax: withTax, entryOf: entryOf, newParty: newParty, notAParty: notAParty, eventOfAnswer: eventOf_, NOT_A_PARTY_CATEGORIES: NOT_A_PARTY_.map(function (row) { return row[0]; }), whatIsThis: whatIsThis, resolve: resolve, nameKey: nameKey_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankEntry. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntry = EXPORTS;
