@@ -26,7 +26,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var FP = { gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
+var FP = { groups: null, gen: 0, rows: [], cur: null, total: null, heldMinor: 0, books: 0, state: 'loading', api: null, held: {}, note: '', sets: null, view: 'due', remount: false };
 var FP_HELD_WORD = 'Held — in dispute with you'; /* the books' word for a held bill (api routes/books.js STATUS_WORDS) — the dispute answer says it; the held list paints the same */
 var FP_OWNER_ONLY = 'Only the owner may see what you owe.';
 /* RC11: the age buckets are the SERVER's — payables.sets { due, <the shop pack's extra sets> } each { title, keys: [{ key, label }] } and every row's payable.buckets / buckets_<name>; the web holds no key, edge or label of its own.
@@ -37,6 +37,14 @@ function fpSet() {
 /** the figures of one supplier row in the painted set */
 function fpFigures(party) {
   return (party.payable && party.payable[FP.view === 'due' ? 'buckets' : 'buckets_' + FP.view]) || {};
+}
+/**
+ * PG-1: a group head. The money is the SERVER's group figure (reply.groups, over the whole set); the browser adds nothing. While a search shows only some of the group's rows the head says the count alone.
+ */
+function fpGroupFig(rows) {
+  var group = FP.groups && FP.groups[rows.length ? rows[0].payable.group : ''];
+  var words = txn('{count} supplier', '{count} suppliers', rows.length);
+  return group && Number(group.count) === rows.length ? words + ' · ' + bkMoney(Number(group.total_minor), FP.cur) : words;
 }
 /** a bill's key in the painted set */
 function fpBillKey(bill) {
@@ -54,6 +62,15 @@ function fpKeepTotals(reply) {
   FP.heldMinor = reply && reply.payables ? Number(reply.payables.held_minor) || 0 : 0; /* drift 8: the held (disputed) bills the total leaves out, the server's one held reader */
   FP.books = reply ? Number(reply.total_minor) || 0 : 0;
 }
+/** PG-1: the group heads' figures are the server's, over the whole set (reply.groups); the browser adds nothing */
+function fpKeepGroups(reply) {
+  FP.groups = (reply && reply.groups) || null;
+}
+/** the ledger's currency: the page's own for the rows, and the session's so Pay opens in it (finance.html sets none) */
+function fpKeepCurrency(reply) {
+  FP.cur = (reply && reply.currency) || bkCur();
+  if (reply && reply.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = reply.currency;
+}
 /** the Payables read: the suppliers' payable rows kept in FP (a late answer is dropped; Ledger-off and not-allowed are said in the page's words) */
 async function fpLoad(quiet) {
   var generation = ++FP.gen;
@@ -62,15 +79,14 @@ async function fpLoad(quiet) {
     if (FP.api) FP.api.refresh();
   }
   try {
-    var reply = await api('booksDues', { query: { asOf: bkToday(), side: 'supplier', finance: '1' } });
+    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ asOf: bkToday(), side: 'supplier', finance: '1' }, more) }); });
     if (generation !== FP.gen) return;
     bkDuesStore(reply);
-    FP.cur = (reply && reply.currency) || bkCur();
-    if (reply && reply.currency && typeof SESSION !== 'undefined' && SESSION)
-      SESSION.currency = reply.currency; /* the ledger's currency reaches Pay (finance.html sets none) */
+    fpKeepCurrency(reply);
     FP.rows = ((reply && reply.parties) || []).filter(fpKeeps);
     FP.held = {}; /* the held bills are read again when a row opens: the hold may have moved */
     fpKeepTotals(reply);
+    fpKeepGroups(reply);
     FP.state = 'ready';
   } catch (e) {
     if (generation !== FP.gen) return;
@@ -359,16 +375,7 @@ function fpMount(frame) {
         return [tx(FP_GROUPS[p.payable.group] || 'Later'), p.payable.group];
       },
       fig: function (rows) {
-        return (
-          txn('{count} supplier', '{count} suppliers', rows.length) +
-          ' · ' +
-          bkMoney(
-            rows.reduce(function (total, item) {
-              return total + Number(item.payable.total_minor || 0);
-            }, 0),
-            FP.cur
-          )
-        );
+        return fpGroupFig(rows);
       },
       headTid: function (k) {
         return 'fp-group-' + k;

@@ -31,6 +31,13 @@ function accBillCols() {
       html: true,
       cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
     },
+    ...accBillNumberCols(dash),
+    ...accBillDateCols(dash)
+  ];
+}
+/** the Bill no and Amount columns of the Bills list (the amount is the server's owed figure when it sent one) */
+function accBillNumberCols(dash) {
+  return [
     {
       key: 'no',
       label: 'Bill no',
@@ -53,7 +60,12 @@ function accBillCols() {
         if (o) return esc(CBLocale.money(o.owed, c.currency || bkCur())) + (o.of != null ? ' <span style="color:var(--muted)" data-testid="bill-of-' + esc(c.chit_id) + '">' + esc(tx('of') + ' ' + CBLocale.money(o.of, c.currency || bkCur())) + '</span>' : '');
         return c.value != null && c.value !== '' ? esc(CBLocale.money(Number(c.value), c.currency || bkCur())) : dash;
       }
-    },
+    }
+  ];
+}
+/** the Date and Step columns of the Bills list (the step chip is the server's word) */
+function accBillDateCols(dash) {
+  return [
     {
       key: 'date',
       label: 'Date',
@@ -113,7 +125,7 @@ function billChitList(rows) {
 /** accBillsFromBooks(folder, list) → E19: the books' own dues beside the chit rows, so the Bills list shows both sides - a party the books owe (or are owed) that holds no open chit is a row of its own ("In your books"); nothing is added up from chits */
 async function accBillsFromBooks(folder, list) {
   const supplierSide = folder.code === 'B-2100',
-    owed = await api('booksDues', { query: { side: supplierSide ? 'supplier' : 'customer' } }).catch((failure) => {
+    owed = await bkDuesPages((more) => api('booksDues', { query: Object.assign({ side: supplierSide ? 'supplier' : 'customer' }, more) })).catch((failure) => {
       if (typeof cbQuiet === 'function') cbQuiet('accounts: the books dues were not read, the chit rows stand alone', failure);
       return null;
     }),
