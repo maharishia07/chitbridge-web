@@ -105,7 +105,7 @@
     var pager = {
       rows: function () { return state.rows.slice(); },
       total: function () { return state.total; },
-      hasMore: function () { return state.more !== null && state.total == null ? state.more : state.total == null ? state.page === 0 : state.rows.length < state.total; },
+      hasMore: function () { return state.more !== null ? state.more : state.total == null ? state.page === 0 : state.rows.length < state.total; }, /* the till's `more` (api peek) is the answer's own word and wins; the held rows are only compared with a total when the answer gave no `more` */
       failed: function () { return state.failed; },
       loading: function () { return !!state.loading; },
       more: function () { return pager.hasMore() ? askNext(state, spec, question) : Promise.resolve([]); },
