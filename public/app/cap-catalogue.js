@@ -377,6 +377,7 @@ var CBCatalogueApp = (function () {
     me: null,
     face: null /* the catalogue face (its tax.default_slab is resolve()'s last rung), read once the first item sheet opens */,
     taxReady: false,
+    registered: null /* the owner's answer to "are you registered for tax" (CBTaxReg: true · false · null unknown); only false hides the tax fields */,
     list: null,
     catList: null,
     sel: null,
@@ -712,6 +713,7 @@ var CBCatalogueApp = (function () {
     S.sel = id;
     S.mode = id ? 'view' : 'new';
     paintSheet();
+    learnRegistration();
     /* the rate row's facts arrive once (slabs · categories · face) and the row repaints in place — the sheet is already on screen */
     if (id && !S.taxReady && shopCharges()) readTax().then(paintTaxRow);
     var node = el('cat_sheet');
@@ -1033,7 +1035,7 @@ var CBCatalogueApp = (function () {
       '</label><textarea data-cbsid="CTG001-T01" class="inp" id="ct_desc" data-testid="cat-field-desc" rows="3">' +
       esc(pDesc(d)) +
       '</textarea>' +
-      gstFieldHTML(d) +
+      '<div id="ct_gst_wrap">' + gstFieldHTML(d) + '</div>' +
       '<div id="ct_catg_wrap">' + catgChipsHTML(d) + '</div>' /* F5 W1b (R85): the item goes INTO a category here */ +
       ctDeclaredFields(d)
     );
@@ -1044,7 +1046,7 @@ var CBCatalogueApp = (function () {
    */
   function gstFieldHTML(draft) {
     var pack = taxPack();
-    if (!pack || !pack.scheme) return '';
+    if (!pack || !pack.scheme || !taxWordsShown()) return '';
     var fallback = defaultRate(),
       kinds = (pack.supplyKinds && Object.keys(pack.supplyKinds)) || [],
       saidKind = draft.tax_kind || draft.supply_kind || '',
@@ -1056,6 +1058,31 @@ var CBCatalogueApp = (function () {
       ctField('gst_kind', esc(T('If zero, why')), kindName(pack, saidKind), 'list="ct_gst_kinds" autocomplete="off" placeholder="' + esc(T('pick one')) + '"') +
       '<datalist id="ct_gst_kinds">' + kinds.map(function (id) { return '<option value="' + esc(kindName(pack, id)) + '"></option>'; }).join('') + '</datalist></div></div>'
     );
+  }
+  /** the tax fields show unless the owner said "not registered" (CBTaxReg is the one reader; a page that does not load it keeps them) */
+  function taxWordsShown() {
+    return typeof CBTaxReg === 'undefined' || CBTaxReg.showsTaxWords(S.registered);
+  }
+  /** NW-11: ask the one web reader (CBTaxReg) whether the shop is registered; a shop that said "not registered" loses the rate and "If zero, why" fields (unknown keeps them) */
+  function learnRegistration() {
+    withTaxReader(function () {
+      CBTaxReg.read().then(applyRegistration);
+    });
+  }
+  /** the late answer: the tax fields come out of the open form when the owner said "not registered" */
+  function applyRegistration(state) {
+    var wrap = el('ct_gst_wrap');
+    if (state === S.registered) return;
+    S.registered = state;
+    if (wrap) wrap.innerHTML = gstFieldHTML(S.sel && S.mode === 'edit' ? pData(itemOf(S.sel) || {}) : {});
+  }
+  /** run `then` once the one web reader (app/tax-registration.js) is on the page, loading it the first time (this page's html does not carry the tag) */
+  function withTaxReader(then) {
+    if (typeof CBTaxReg !== 'undefined') return then();
+    var tag = document.createElement('script');
+    tag.src = '/app/tax-registration.js';
+    tag.onload = then;
+    document.head.appendChild(tag);
   }
   /** a supply kind's name as the pack words it (its id when it has no name) */
   function kindName(pack, id) {
