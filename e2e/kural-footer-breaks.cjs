@@ -38,7 +38,7 @@ const BREAKS = [
   ['Accounts does not mount the footer', ACC, `<script src="/app/kural.js"></script>   <!-- CBKural: the kural footer — ONE band at the foot of every CB page, mounted here the way CBAvatar is -->`, ``, H],
   ['CRM does not mount the footer', CRM, `<script src="/app/kural.js"></script>   <!-- CBKural: the kural footer — one band at the foot, outside the head; never in a message -->`, ``, H],
   ['the index page does not mount the footer', IDX, `<script src="/app/kural.js"></script>       <!-- CBKural: the kural band; the shell gives it its place -->`, ``, H],
-  ['every Accounts view shows the same kural', ACC, `if (window.CBKural) CBKural.set(KURAL_OF[nav[0]] || 'accounts');`, `if (window.CBKural) CBKural.set('accounts');`, H],
+  ['every Accounts view shows the same kural', ACC, `if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');`, `if (window.CBKural) CBKural.set('accounts');`, H],
   ['the CRM follow-ups page shares the parties kural', CRMJS, `segments[0] === 'followups' ? 'crm-party' : 'crm-parties'`, `segments[0] === 'followups' ? 'crm-parties' : 'crm-parties'`, H],
 ];
 const ONLY = process.env.BREAK_ONLY || '';
