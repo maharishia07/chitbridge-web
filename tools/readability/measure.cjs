@@ -17,7 +17,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { parseFields } = require('./header-grammar.cjs');
+const { parseFields } = require('./header-grammar.cjs'), frozen = require('./frozen.cjs');
 
 const acorn = loadAcorn();
 
@@ -758,7 +758,7 @@ function factsFromText(relPath, text) {
   /* MNT-51: a page with no inline script (or none that parsed) has no chunk to read, but its <!-- --> header sits in the page text itself */
   if (!facts.header && /\.html$/.test(relPath)) facts.header = readHeader({ body: [] }, [], relPath, text);
   if (!facts.header) facts.header = { file: relPath, has: false, lines: 0, owns: false, callers: false, flow: false, card: null, loc: 0 };
-  facts.cryptic = facts.declarations.filter(isCryptic);
+  facts.cryptic = frozen.apply(facts, text, parse).declarations.filter(isCryptic);
   return facts;
 }
 
