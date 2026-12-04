@@ -497,3 +497,5 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{font-size:var(--fs-2)}
 @media (max-width:700px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{gap:2px 6px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:28px;max-height:32px}}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-profit]{order:2;white-space:normal}
+#pr_print_sheet{display:none}
+@media print{body.ret-printing>*{display:none !important}body.ret-printing>#pr_print_sheet{display:block !important;padding:12px;background:Canvas;color:CanvasText}.pr-print-table{width:100%;border-collapse:collapse}.pr-print-table th,.pr-print-table td{border-bottom:1px solid #999;padding:4px 6px;text-align:left;overflow-wrap:anywhere}.pr-print-table td.mono,.pr-print-table th:nth-child(n+3){text-align:right}}
