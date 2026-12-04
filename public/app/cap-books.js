@@ -4329,9 +4329,7 @@ function bkLtWatchWidth(root) {
   try {
     new ResizeObserver(function () {
       if (bkLtNarrow() === wasNarrow) return;
-      wasNarrow = !wasNarrow;
-      bkLtTreePaint();
-      if (BK.lt.api) BK.lt.api.refresh();
+      wasNarrow = !wasNarrow; bkLtTreePaint(); if (BK.lt.api) BK.lt.api.refresh();
     }).observe(root);
   } catch (failure) { bkQuiet('resize-observer', failure); }
 }
