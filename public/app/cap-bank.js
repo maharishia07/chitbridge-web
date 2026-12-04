@@ -695,10 +695,11 @@ function bankFigures() {
 }
 /** the opening-balance question, ON THE PAGE: the statement's own opening figure against the books' balance the day before it starts (two carried figures, compared). Unanswered, Add is held. Null when they agree or one is not stated. */
 function bankOpeningFacts() {
-  const stated = BKB.parsed && BKB.parsed.opening_minor,
+  const worked = !!BKB.parsed && BKB.parsed.opening_minor == null && BKB.parsed.opening_worked_minor != null, /* AU4-01: an OFX opening that only works out to (the closing in the file less the lines) */
+    stated = BKB.parsed && (worked ? BKB.parsed.opening_worked_minor : BKB.parsed.opening_minor),
     books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
   if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
-  return Object.assign({ statement: bkbFig(stated, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
+  return Object.assign({ worked: worked, statement: bkbFig(stated, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' && !worked ? bankOpeningOffer(stated, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -711,7 +712,7 @@ function bankOpeningHtml() {
   if (!facts) return '';
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
-    bkbE(txf('This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) +
+    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) +
     '</span><span class="bk-wrong-acts">' + (typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
     '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="BKB.openingOk=true;bankPaint()">' +
     bkbE(tx('It is right, go on')) +

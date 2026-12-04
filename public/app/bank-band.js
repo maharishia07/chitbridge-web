@@ -71,8 +71,17 @@
     if (parsed && typeof parsed.balance_breaks === 'number') return parsed.balance_breaks; /* the reader's own count, when it carries one (an engines ask: the English match below is the fallback) */
     return ((parsed && parsed.warnings) || []).filter(function (words) { return /does not follow from the line before/.test(words); }).length;
   }
+  /** AU4-01: an OFX file states no opening; it works out to the closing in the file less the lines. Said so, and set against the books like a stated one */
+  function workedOpeningFact(fact, parsed, check, books) {
+    var said = sayText('Opening works out to') + ' ' + fact.fmt(parsed.opening_worked_minor);
+    var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_worked_minor));
+    if (differs) return item('opening', 'bad', said + ' ' + sayText('differs from your books') + (books != null ? ' (' + fact.fmt(books) + ')' : ''));
+    if (books == null) return item('opening', 'none', said + ' ' + sayText('(not compared with your books)'));
+    return item('opening', 'ok', said + ' ' + sayText('agrees with your books'));
+  }
   /** 1 · the opening against the books */
   function openingFact(fact, parsed, check, books) {
+    if (parsed.opening_minor == null && parsed.opening_worked_minor != null) return workedOpeningFact(fact, parsed, check, books);
     if (parsed.opening_minor == null) return item('opening', 'none', sayText('The file does not state its opening balance'));
     var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_minor));
     if (differs) return item('opening', 'bad', sayText('Opening') + ' ' + fact.fmt(parsed.opening_minor) + ' ' + sayText('differs from your books') + (books != null ? ' (' + fact.fmt(books) + ')' : ''));
