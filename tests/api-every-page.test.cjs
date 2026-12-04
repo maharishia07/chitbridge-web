@@ -30,6 +30,16 @@ vm.runInContext(everyText + '\nvar CBList = { every: every };\n' + helperText + 
     calls.length = 0; await ctx.run('supAvailability', 'suppliers', { query: { q: 'rice' } });
     assert.ok(calls.every((c) => c.opts.query.q === 'rice'));
   });
+  await t('a list unwrap() collapsed to an array keeps its siblings on the joined array (actor_health, count)', async () => {
+    calls.length = 0;
+    const api = ctx.api;
+    ctx.api = (key, opts) => api(key, opts).then((reply) => { const rows = reply.suppliers; Object.defineProperty(rows, 'actor_health', { value: 'online', enumerable: false }); Object.defineProperty(rows, 'total', { value: reply.total, enumerable: false }); Object.defineProperty(rows, 'limit', { value: reply.limit, enumerable: false }); return rows; });
+    const joined = await ctx.run('connectorConns', 'suppliers');
+    ctx.api = api;
+    assert.ok(Array.isArray(joined) || Array.isArray(Array.from(joined)), 'an array comes back');
+    assert.strictEqual(joined.length, 450);
+    assert.strictEqual(joined.actor_health, 'online', 'the first page sibling survives');
+  });
   await t('no screen reads supList, custList or supAvailability with a bare api(key): one default page would cut the list', () => {
     const files = fs.readdirSync(path.join(PUB, 'app')).filter((f) => f.endsWith('.js')).map((f) => 'app/' + f).concat(fs.readdirSync(PUB).filter((f) => f.endsWith('.html')));
     const bare = [];
