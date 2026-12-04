@@ -1,6 +1,6 @@
 {
- "whole_range": 47,
- "whole_range_calls": 82,
+ "whole_range": 46,
+ "whole_range_calls": 73,
  "whole_range_files": [
   "public/accounts.html",
   "public/app.html",
@@ -35,7 +35,6 @@
   "public/app/cap-move-in.js",
   "public/app/cap-period-accruals.js",
   "public/app/cap-settings.js",
-  "public/app/cap-suppliers.js",
   "public/app/cap-testing.js",
   "public/app/cap-traceability.js",
   "public/app/cap-workforce.js",
