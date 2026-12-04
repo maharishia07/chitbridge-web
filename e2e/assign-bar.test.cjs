@@ -17,7 +17,7 @@ const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const BAR = 'public/app/assign-bar.js';
-const LISTCTL = ['public/app/list-ctl-css.js', 'public/app/list-ctl.js']; /* the stylesheet part loads before the unit, as on every page */
+const LISTCTL = ['public/app/list-ctl-css.js', 'public/app/list-ctl-click.js', 'public/app/list-ctl-wire.js', 'public/app/list-ctl.js']; /* the unit's three parts load before it, in the page's order */
 const HAT = 'public/app/actor-hat.js';
 const PERSON = 'public/app/one-person.js';
 const text = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
