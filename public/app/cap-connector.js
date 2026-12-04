@@ -26,7 +26,6 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-/** reads the gateway's connections (every page) into UI.acConns with its health and last-seen */
 async function acLoadDevices(id) {
   UI.acConnsErr = null;
   var ok = false,
@@ -54,7 +53,11 @@ async function acLoadDevices(id) {
     UI.acHealth = 'offline';
     UI.acConnsErr = friendlyErr(lastErr);
   }
-  UI.acProv = await api('connectorProvision', { params: { actorId: id } }).catch(function () { return null; });
+  try {
+    UI.acProv = await api('connectorProvision', { params: { actorId: id } });
+  } catch (_) {
+    UI.acProv = null;
+  }
   if (UI.acSel === id) paintAcDetail();
   // ERP: the receipt ledger is the ERP-specific value — lazy-load it on cockpit open (on-demand, never pre-loaded).
   if ((UI._connMap || {})[id] === 'erp') {
@@ -63,7 +66,6 @@ async function acLoadDevices(id) {
     acLoadReceipts(id);
   }
 }
-/** reads the gateway's document receipts (every page) into UI.acReceipts */
 async function acLoadReceipts(id) {
   try {
     var reply = await apiEveryPage('connectorReceipts', 'receipts', { params: { actorId: id } });
@@ -79,7 +81,7 @@ async function acLoadReceipts(id) {
 async function acErpTest(id) {
   try {
     var reply = await api('connectorErpTest', { params: { actorId: id } });
-    var oc = (reply && reply.outcome) || 'processed';
+    var outcome = (reply && reply.outcome) || 'processed';
     if (typeof toast === 'function')
       toast(
         'Processed ' +
@@ -87,7 +89,7 @@ async function acErpTest(id) {
           ' ' +
           ((reply && reply.doc_ref) || '') +
           ' — receipt kept' +
-          (oc === 'processed' ? ', chit sent' : '') +
+          (outcome === 'processed' ? ', chit sent' : '') +
           '.'
       );
     UI.acReceipts = undefined;
