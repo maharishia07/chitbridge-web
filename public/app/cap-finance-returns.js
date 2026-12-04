@@ -255,8 +255,8 @@ function frTaxDiffers(items) {
   (items || []).forEach(function (item) {
     var diffs = item && item.differences;
     if (!diffs || !diffs.length) {
-      var t = typeof item === 'string' ? item : item && (item.words || item.says);
-      if (t) plain.push(String(t));
+      var said = typeof item === 'string' ? item : item && (item.words || item.says);
+      if (said) plain.push(String(said));
       return;
     }
     var named = /^Bill (.+?):/.exec(String(item.words || '')),

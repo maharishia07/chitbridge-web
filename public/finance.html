@@ -539,17 +539,17 @@ async function start() {
       shop: SESS.shop
     }
   );
-  const g = ++FIN.gen;
+  const generation = ++FIN.gen;
   whoPaint();
   finMount(true); /* the whole frame at once; only the rows change when the data arrives */
-  let t;
+  let traces;
   try {
-    t = await CBOnePerson.traces(MINE);
+    traces = await CBOnePerson.traces(MINE);
   } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); t = { others: [] };
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); traces = { others: [] };
   }
-  if (g !== FIN.gen || !MINE) return;
-  if (t.others.length) return closeFirst(t);
+  if (generation !== FIN.gen || !MINE) return;
+  if (traces.others.length) return closeFirst(traces);
   if (window.CBKural) CBKural.set('accounts');
   finLoad();
 }
