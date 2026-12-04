@@ -70,7 +70,7 @@
   /** after the add: the contact the door did not take, the sheet closed, the toast, then the host's own next step (crm.html opens the record; the Bank matches the line) */
   async function done(made, role, first, contact) {
     var id = idOf(made),
-      name = crmNameOf(made) || STATE.q.trim();
+      name = partyNameOf(made) || STATE.q.trim();
     await contactRest(first, made, contact.phone, contact.email);
     closeModal();
     toast(catalogueText(doneWords(role)) + ': ' + name);
@@ -126,7 +126,7 @@
     var open = STATE.opts.onOpen
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
-    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(crmNameOf(item)) + '</b> <span class="pno mono">' +
+    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
       esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + '</div>';
   }
   function foundHtml(entry, index) {

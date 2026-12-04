@@ -101,7 +101,7 @@ function crmLeadCols() {
       html: true,
       cell: crmPartyCell,
       value: function (party) {
-        return crmNameOf(party);
+        return partyNameOf(party);
       }
     },
     {
@@ -193,7 +193,7 @@ function crmLeadSorts() {
       key: 'name',
       label: tx('Name'),
       cmp: function (left, right) {
-        return String(crmNameOf(left)).localeCompare(String(crmNameOf(right)), undefined, { sensitivity: 'base' });
+        return String(partyNameOf(left)).localeCompare(String(partyNameOf(right)), undefined, { sensitivity: 'base' });
       }
     },
     {

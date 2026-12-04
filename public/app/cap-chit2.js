@@ -492,13 +492,13 @@ function c2PaneOrd(d) {
   lines.forEach(function (e, index) {
     var l = e.live || e.original || {};
     var id = String(e.line_id || l.line_id || l.item_id || 'ln' + index);
-    var q = Number(l.quantity != null ? l.quantity : l.qty) || 0,
+    var quantity = Number(l.quantity != null ? l.quantity : l.qty) || 0,
       p = c2RecordedPrice(l),
       off =
         l.offer && l.offer.line_off != null
           ? Number(l.offer.line_off)
           : Number(l.discount) || (l.offer && Number(l.offer.off)) || 0; /* decision 3: the row shows its own offers */
-    var unit = isFinite(p) && q > 0 && off > 0 ? CBMoney.round(p - off / q) : null;
+    var unit = isFinite(p) && quantity > 0 && off > 0 ? CBMoney.round(p - off / quantity) : null;
     var nestedD = {
       name: l.particulars || l.name || 'line',
       unit: l.unit || 'unit',
@@ -1484,7 +1484,7 @@ function c2MatSources() {
         C2.matSrcs = [{ id: C2_OWN, name: tx('Our own stock') }].concat(
           sups
             .map(function (item) {
-              return { id: item.supplier_entity_id, name: item.nickname || item.display_name || tx('supplier'), listId: item.supplier_list_id };
+              return { id: item.supplier_entity_id, name: partyNameOf(item) || tx('supplier'), listId: item.supplier_list_id };
             })
             .filter(function (item) {
               return item.id;

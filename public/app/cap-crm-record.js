@@ -163,7 +163,7 @@ function crmEntryFrom(e, i) {
     o.theirs = e.direction === 'in';
     /* WHO and by which door: the party placed it ("athi · online shop"), or you did */
     var pp = CRMR.p,
-      who = pp ? crmNameOf(pp) : '',
+      who = pp ? partyNameOf(pp) : '',
       ch = o.theirs && /order/i.test(e.purpose || '') ? CRM_CHANNEL[CRMR.added] : '';
     o.by = o.theirs ? who + (ch ? ' · ' + tx(ch) : '') : tx('You');
   } else if (k === 'message') {
@@ -464,12 +464,12 @@ function crmDueChip(p) {
     );
   return crmDueCell(p) + (said ? ' <span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '');
 }
-/** the record's head: the party's one name (crmNameOf), its legal name when it differs, and the role chips */
+/** the record's head: the party's one name (partyNameOf), its legal name when it differs, and the role chips */
 function crmHeaderHTML(p) {
-  var legal = p.legal_name && p.legal_name !== crmNameOf(p) ? '<div class="legal" data-testid="crm-legal">' + esc(p.legal_name) + '</div>' : '';
+  var legal = p.legal_name && p.legal_name !== partyNameOf(p) ? '<div class="legal" data-testid="crm-legal">' + esc(p.legal_name) + '</div>' : '';
   return (
     '<div class="rhead"><h1 data-testid="crm-rec-name">' +
-    esc(crmNameOf(p)) +
+    esc(partyNameOf(p)) +
     '</h1>' +
     legal +
     '<div class="rchips">' +
@@ -958,7 +958,7 @@ function crmRecordPaint(p, rec) {
   );
   /* Who & contact (contact preferences moved to the Consent section — T3-P3-CONSENT, one place) */
   var who =
-    crmKV('Legal name', R.legal_name && R.legal_name !== crmNameOf(R) ? esc(R.legal_name) : '') +
+    crmKV('Legal name', R.legal_name && R.legal_name !== partyNameOf(R) ? esc(R.legal_name) : '') +
     crmKV('Phone', (c.phones || []).map(esc).join('<br>')) +
     crmKV(
       'E-mail',
@@ -1467,10 +1467,10 @@ async function crmAlsoRole(p, rec) {
       body: toSup
         ? p.on_chitbridge
           ? { supplier_bridge_id: p.bridge_id }
-          : { name: crmNameOf(p) }
+          : { name: partyNameOf(p) }
         : p.on_chitbridge
           ? { handle: p.user_id }
-          : { name: crmNameOf(p), phone: p.phone }
+          : { name: partyNameOf(p), phone: p.phone }
     });
     CRMR.menu = false;
     toast(tx('Added'));
@@ -1484,7 +1484,7 @@ async function crmAlsoRole(p, rec) {
 function crmRemove(p, rec) {
   confirmAsk(
     tx('Remove from my parties?'),
-    esc(txf('{name} is hidden from your parties. Nothing is deleted.', { name: crmNameOf(p) })),
+    esc(txf('{name} is hidden from your parties. Nothing is deleted.', { name: partyNameOf(p) })),
     tx('Remove'),
     async function () {
       try {

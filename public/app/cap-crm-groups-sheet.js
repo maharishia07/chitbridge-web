@@ -77,7 +77,7 @@ function crmGroupPick(query) {
             '"' +
             (GSHEET.on[item.party_id] ? ' checked' : '') +
             '><span class="nm">' +
-            esc(crmNameOf(item)) +
+            esc(partyNameOf(item)) +
             '</span><span class="sub">' +
             esc(item.party_no || item.phone || '') +
             '</span></label>'

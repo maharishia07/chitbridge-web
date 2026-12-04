@@ -101,7 +101,7 @@ function partyEditOpen(kind, partyId) {
     : '';  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(2), pop: 'POP089', bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    titleText: tx('Party') + ' · ' + (r.display_name || r.nickname || ''),
+    titleText: tx('Party') + ' · ' + partyNameOf(r),
     body:
       '<label>' +
       tx('Legal name') +
@@ -181,11 +181,11 @@ function partyDupCheck(kind, partyId) {
   }
   var all = (UI.custs || [])
     .map(function (item) {
-      return { id: item.customer_identity_id, name: item.display_name, tax: item.tax_ids };
+      return { id: item.customer_identity_id, name: partyNameOf(item), tax: item.tax_ids };
     })
     .concat(
       (UI.sups || []).map(function (item) {
-        return { id: item.supplier_entity_id, name: item.display_name || item.nickname, tax: item.tax_ids };
+        return { id: item.supplier_entity_id, name: partyNameOf(item), tax: item.tax_ids };
       })
     );
   var clash = null,
