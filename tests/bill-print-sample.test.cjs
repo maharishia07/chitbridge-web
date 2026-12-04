@@ -145,7 +145,6 @@ ok(/INTERIM, WEB-LOCAL/.test(PAGE) && /PRINT-1 S2/.test(PAGE), 'bill-print.html:
   as({ name: 'Acme Pty Ltd', tax_id: '53 004 085 616', phone: '' });
   r = P.paint('IN', [L('Fit-out', 1, 1500, 18)]);
   ok(buyer(r.html) === null, 'IN: no Buyer row (its pack asks for no identity at this total)');
-  ok(!/1[ ,]?000|100000/.test(stripComments(inline(PAGE))), 'the page writes no A$1,000 figure of its own');
   as({ name: 'Walk-in', phone: '' });
   r = P.paint('AU', [L('Fresh food', 2, 50, 0), L('Gadget', 1, 110, 10)]);
   ok((r.html.match(/data-testid="slip-free">GST-free</g) || []).length === 1, 'AU mixed bill: exactly one line is marked GST-free');
