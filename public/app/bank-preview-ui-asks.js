@@ -137,7 +137,23 @@
         }).join(' ')
       );
     }
-    Object.assign(ctx, { taxKindBox, liabilityBox });
+    /**
+     * FIN-new-1: a purchase line of a RATED pack (India) says WHICH supplier's number carries the credit: the number typed (the party's own, when the record holds one, is offered ready-filled and the person presses), or none: "no number, no credit", the whole figure is the expense.
+     * The tax itself is split by the BOOKS once the number is given; nothing is worked out here.
+     */
+    function supplierBox(item) {
+      var theirs = (item.party && item.party.gstin) || '', key = escapeHtml(item.key);
+      if (item.needs === 'tax_heads' && item.tax && item.tax.heads_off) return '<span class="bd-why">' + escapeHtml("The books' split did not add up to the bank figure. Check the rate and the number, or book it with no credit.") + '</span> ' + supplierBoxInputs(item, theirs, key);
+      return '<span class="bd-ask">' + escapeHtml("Whose " + taxWordOf() + " number is on this bill? The credit needs the supplier's number.") + '</span> ' + supplierBoxInputs(item, theirs, key);
+    }
+    function supplierBoxInputs(item, theirs, key) {
+      return (
+        '<input data-cbsid="BKS017-I05" class="bd-inp" type="text" autocomplete="off" aria-label="' + escapeHtml("Supplier's " + taxWordOf() + ' number') + '" data-act="supplierfield" data-key="' + key + '" value="' + escapeHtml(theirs) + '"> ' +
+        '<button data-cbsid="BKS017-B39" type="button" class="bd-btn" data-act="supplier"' + dataKey(item) + '>Use this number</button> ' +
+        '<button data-cbsid="BKS017-B40" type="button" class="bd-btn" data-act="nosupplier"' + dataKey(item) + '>No number: book it without the ' + taxWordOf() + ' credit</button>'
+      );
+    }
+    Object.assign(ctx, { taxKindBox, liabilityBox, supplierBox });
   }
   /** the ONE question a held-back line asks next, chosen by what the line needs; each function lands on the one shared `ctx` */
   function addNextAsk(ctx) {
@@ -153,6 +169,7 @@
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
       if (item.needs === 'tax_kind') return ctx.taxKindBox(item);
+      if (item.needs === 'supplier_gstin' || item.needs === 'tax_heads') return ctx.supplierBox(item);
       return askedElsewhereBox(item);
     }
     /** the questions drawn by the account, fee, interest and receipt parts of the screen (through the shared `ctx`) */

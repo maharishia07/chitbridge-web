@@ -64,6 +64,7 @@
   var SUPPLIER_EXPENSE = 'bank_expense_supplier';
   /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself */
   function kindOf(event, item, partyId) {
+    if (billDoorOf(item)) return 'expense'; /* the bill door is the Books Pay-expense form's: a plain expense with the rate and the supplier's number (the api's bank-supplier kind takes no rate) */
     if (event.type === SUPPLIER_EXPENSE) return SUPPLIER_EXPENSE;
     return event.type === 'expense' && partyId && !(item.party && item.party.kind === 'customer') ? SUPPLIER_EXPENSE : event.type;
   }
@@ -80,10 +81,23 @@
     if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
     return {};
   }
+  /** FIN-new-1: a purchase line of a RATED pack (India) the person gave the supplier's number for: it goes down the Books Pay-expense door (rate + supplier_gstin, the whole bank figure), and the BOOKS split the tax (CGST + SGST or IGST) as the preview showed */
+  function billDoorOf(item) {
+    var taxRecord = item && item.tax;
+    return !!taxRecord && taxRecord.door === 'bill' && taxRecord.supplier_answer === 'gstin' && !!taxRecord.supplier_gstin && !!item.event && item.event.type === 'expense';
+  }
+  /**
+   * the ONE function that names the door-B body keys (every country reads it; a line that is not a bill-door line gets {}, so AU, AE and NZ bodies are byte-identical): the whole bank figure as amount_minor, the rate the person picked and the supplier's number.
+   * The tax is NOT sent as a figure: the api's expenseBillOf splits it, the same split the Bank sheet showed from the preview.
+   */
+  function billDoorKeysOf(item) {
+    if (!billDoorOf(item)) return {};
+    return { amount_minor: item.tax.gross_minor, tax_rate: String(item.tax.rate), supplier_gstin: item.tax.supplier_gstin };
+  }
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
-    if (!taxRecord || !(taxRecord.tax_minor > 0)) return {};
+    if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return {}; /* a bill-door line sends no tax figure (billDoorKeysOf) */
     if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) {
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
@@ -113,7 +127,8 @@
     (KIND_KEYS[event.type] || []).forEach(function (key) {
       if (event[key] != null) body[key] = event[key];
     });
-    Object.assign(body, taxKeysOf(event, item));
+    Object.assign(body, taxKeysOf(event, item), billDoorKeysOf(item));
+    if (billDoorOf(item)) delete body.amount; /* the whole figure rides as amount_minor */
     if (body.kind === SUPPLIER_EXPENSE) {
       body.supplier = partyId || namedPartyId(event); /* the party's id, made first when new */
       if (item.notThisBill) body.not_this_bill = true; /* the owner said it is a new expense, not the open bill the api found */
@@ -185,10 +200,24 @@
         return { ok: false, why: (failure && failure.message) || 'Could not add this entry.' };
       }
     }
+    /**
+     * FIN-new-1: ask the BOOKS to split a purchase line's tax (POST /preview, nothing written): the same body the Pay-expense form sends (the whole figure, the rate, the supplier's number) and the bill the books built from it
+     * (taxable · cgst · sgst · igst · cess). → { ok: true, bill } | { ok: false, why }. The sheet lays these heads on the entry and works none out.
+     */
+    post.taxHeads = async function (ask) {
+      var body = { event: 'expense', class: ask.class, date: ask.date, amount_minor: ask.gross_minor, tax_rate: String(ask.rate), supplier_gstin: ask.gstin, client_ref: ask.ref };
+      var reply;
+      try {
+        reply = await deps.api('booksPreview', { body: deps.modeOf ? deps.modeOf(Object.assign(body, { paid_from: 'bank' })) : Object.assign(body, { paid_from: 'bank' }) });
+      } catch (failure) {
+        return { ok: false, why: (failure && failure.message) || 'The books could not split the tax.' };
+      }
+      return reply && reply.bill ? { ok: true, bill: reply.bill } : { ok: false, why: (reply && reply.refusals && reply.refusals[0]) || 'The books did not split the tax for this number.' };
+    };
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
       var type = item.event && item.event.type;
-      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
+      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !billDoorOf(item) && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {

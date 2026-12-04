@@ -123,8 +123,18 @@
     others.forEach(function (other) { cfg.controller().resolveLine(other.key, answers); });
     return { ok: true, said: 'Applied to ' + others.length + ' similar ' + (others.length === 1 ? 'line' : 'lines') + '.' };
   }
+  /** FIN-new-1: the supplier's number typed for a purchase line (or "no number, no credit"): the controller asks the books to split the tax (async), then the sheet repaints; the refusal is said ON the line */
+  function useSupplier(cfg, chosenFor, says, key, none) {
+    var typed = String(chosenFor('supplierfield', key) || '').trim();
+    Promise.resolve(cfg.controller().supplier(key, none ? { none: true } : { gstin: typed })).then(function (said) {
+      if (said && said.ok === false) says[key] = said.why; /* said ON the line, with its one step */
+      else delete says[key];
+      cfg.changed(key, said && said.ok === false ? 'asked' : 'answered');
+    });
+    return { ok: true };
+  }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
-  function answerActions(cfg, chosenFor, taxWordOf, offers) {
+  function answerActions(cfg, chosenFor, taxWordOf, offers, says) {
     /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
     function useAccount(key) {
       var account = chosenFor('acct', key);
@@ -152,6 +162,8 @@
       billno: function (key) { return cfg.controller().useBill(key, false); },
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
+      supplier: function (key) { return useSupplier(cfg, chosenFor, says, key, false); }, /* FIN-new-1: the supplier's number of a purchase line (India) */
+      nosupplier: function (key) { return useSupplier(cfg, chosenFor, says, key, true); },
       interest: function (key) { return useInterest(cfg, chosenFor, key); },
       receipt: function (key) { var ref = chosenFor('receiptfield', key); return ref ? cfg.controller().receipt(key, ref) : { ok: false, line: true, why: 'Choose which receipt the bank sent back.' }; } /* BB-P1-1: the returned cheque's receipt */,
       liability: function (key, target) { return useLiability(cfg, key, target); },
@@ -193,7 +205,7 @@
   }
   /** what each button does, by its data-act (the answers the controller gives, or { ok, why } when it refuses) */
   function actionsOf(cfg, chosenFor, taxWordOf, says, opened, state) {
-    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers), screenActions(cfg, chosenFor, says, opened, state));
+    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, says), screenActions(cfg, chosenFor, says, opened, state));
   }
   /** the owner chose which of their accounts this statement is for */
   function pickAccount(cfg, field) {
