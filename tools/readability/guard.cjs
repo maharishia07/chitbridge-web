@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const measure = require('./measure.cjs');
+const frozen = require('./frozen.cjs');
 const ratchet = require('./ratchet.cjs');
 const changed = require('./changed.cjs');
 const moves = require('./moves.cjs');
@@ -285,6 +286,7 @@ function judgeFile(entry, context) {
     touchVerdict: touch.verdictOf(entry.base ? ratchet.score(entry.base) : null, scored.score),
     carried: view.carried,
     moved: view.carriedMoves,
+    frozen: head.frozen || [],
     numbers: numbersOf(touchedFns, pairs, head, base)
   };
 }
@@ -362,8 +364,13 @@ function gather(options) {
   return { baseSha: base.sha, entries, removed, skipped };
 }
 
+/** engines only: the functions of a released pack version are left out of what is measured (tools/readability/frozen.cjs); every other repo measures all */
+function useFrozenFor(options) {
+  measure.useFrozen(options.repo === 'engines' ? frozen.loadFor(options.root).hashes : null);
+}
 /** the guard's one entry: gather, judge every file, fold the findings */
 function judgeChange(options) {
+  useFrozenFor(options);
   const gathered = gather(options);
   if (gathered.error) return { error: gathered.error };
   const context = {
@@ -445,12 +452,18 @@ function markdown(result) {
   return lines.join('\n');
 }
 
+/** the words after a file's line when released-pack functions were left out of its score (empty otherwise) */
+function frozenNote(file) {
+  if (!file.frozen || !file.frozen.length) return '';
+  return ` · ${file.frozen.length} frozen (released pack) function(s) left out: ${file.frozen.map((fn) => (fn.name || 'anon') + ':' + fn.line).join(' ')}`;
+}
+
 /** the findings as lines a person can act on, worst first */
 function report(result) {
   const order = { fail: 0, warn: 1, info: 2 };
   const lines = [];
   for (const file of result.files)
-    lines.push(`  ${file.file}  ${file.status} · ${file.touched.length} function(s) touched · score ${file.score ? file.score.score : '?'}`);
+    lines.push(`  ${file.file}  ${file.status} · ${file.touched.length} function(s) touched · score ${file.score ? file.score.score : '?'}` + frozenNote(file));
   if (result.moved.length) {
     lines.push(`  moved: ${plural(result.moved.length, 'function')} (exact body match) — carried with their old score, not judged as new code`);
     for (const move of result.moved)

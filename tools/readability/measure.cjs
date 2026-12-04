@@ -18,6 +18,14 @@
 const fs = require('fs');
 const path = require('path');
 const { parseFields } = require('./header-grammar.cjs');
+const frozen = require('./frozen.cjs');
+
+/** the sha256 set of function texts a released pack version froze (engines only; null = nothing exempt) — set once per run by useFrozen */
+let frozenHashes = null;
+/** useFrozen(hashes) → from now on a function whose own source text is in the set is left out of the facts (tools/readability/frozen.cjs) */
+function useFrozen(hashes) {
+  frozenHashes = hashes || null;
+}
 
 const acorn = loadAcorn();
 
@@ -423,6 +431,7 @@ function enterFunction(walk, node, parent) {
   const route = routeOf(node, parent);
   if (route) record.route = route;
   defineBodyKey(record, walk.chunk.code, node);
+  if (frozenHashes) frozen.mark(record, walk.chunk.code.slice(node.start, node.end), frozenHashes);
   walk.functions.push(record);
   node.params.forEach((param) => patternNames(param, []).forEach((id) => walk.declarations.push({ name: id.name, line: walk.lineOf(id), kind: 'param', scope: lines })));
   if (node.id && node.type === 'FunctionDeclaration') walk.declarations.push({ name: node.id.name, line: walk.lineOf(node.id), kind: 'function', scope: scopeLines(walk, false) });
@@ -758,6 +767,7 @@ function factsFromText(relPath, text) {
   /* MNT-51: a page with no inline script (or none that parsed) has no chunk to read, but its <!-- --> header sits in the page text itself */
   if (!facts.header && /\.html$/.test(relPath)) facts.header = readHeader({ body: [] }, [], relPath, text);
   if (!facts.header) facts.header = { file: relPath, has: false, lines: 0, owns: false, callers: false, flow: false, card: null, loc: 0 };
+  if (frozenHashes) frozen.dropFrozen(facts, frozenHashes);
   facts.cryptic = facts.declarations.filter(isCryptic);
   return facts;
 }
@@ -766,4 +776,4 @@ function fileFacts(file) {
   return factsFromText(file.rel, fs.readFileSync(file.abs, 'utf8'));
 }
 
-module.exports = { isWebMasteredInApi, ADOPTED_HEAD, HEAD_BYTES, VENDOR_DIR, SKIP_DIR, isDataPack, SCOPE, CONVENTIONAL, collect, inScope, chunks, parse, factsFromText, fileFacts };
+module.exports = { useFrozen, isWebMasteredInApi, ADOPTED_HEAD, HEAD_BYTES, VENDOR_DIR, SKIP_DIR, isDataPack, SCOPE, CONVENTIONAL, collect, inScope, chunks, parse, factsFromText, fileFacts };
