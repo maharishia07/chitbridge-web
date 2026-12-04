@@ -511,11 +511,12 @@ function bkDuesRepaint() {
   bkDuesRepaintLists();
   bkDuesRepaintOpenParty();
 }
+function bkDuesPages(readAskOne) { return CBPageMore.readAllChecked(readAskOne, 'parties', { size: 200, carry: 'asOf', idKey: 'party_id' }); } /* ⭐ PG-1: EVERY dues read goes through here: ONE page of parties (200, then `next`) with the whole set's totals, joined and checked against `total` (page-more.js), nothing summed */
 /** ⭐ ONE READ for every row's chip: /dues answers all parties at once (stored balances, not a scan) */
 async function booksDuesLoad(force) {
   if (!force && BK.dues && Date.now() - BK.duesAt < 30000) return BK.dues;
   try {
-    bkDuesStore(await api('booksDues')); /* WX-P2P-02: no asOf — the server's today is the shop's day */
+    bkDuesStore(await bkDuesPages(function (more) { return api('booksDues', { query: more }); })); /* WX-P2P-02: no asOf — the server's today is the shop's day */
   } catch (_) {
     BK.dues = BK.dues || {};
   }
@@ -3091,7 +3092,7 @@ async function bkDaybook(body) {
     var rr = await Promise.all([api('booksDaybook', { query: Object.assign({ limit: BK_PAGE, order: 'desc' }, q) }), bkChequesLoad(), bkHealthLoad()]);
     var r = rr[0];
     BK.dv = { r: r, range: q, todo: bkTodoCounts(BK.duesRaw || null, rr[1], rr[2]) };
-    api('booksDues').then(
+    bkDuesPages(function (more) { return api('booksDues', { query: more }); }).then(
       function (dues) {
         bkDuesStore(dues); /* the same read names each entry's party (bkPartyLabel) */
         if (BK.dv && BK.dv.r === r) {
@@ -4321,6 +4322,17 @@ function bkLtShellHTML() {
         '</main></div></div>'
   );
 }
+/** the Ledgers tree repaints (and the open pane refreshes) when the page crosses the narrow / wide line */
+function bkLtWatchWidth(root) {
+  if (typeof ResizeObserver === 'undefined') return;
+  var wasNarrow = bkLtNarrow();
+  try {
+    new ResizeObserver(function () {
+      if (bkLtNarrow() === wasNarrow) return;
+      wasNarrow = !wasNarrow; bkLtTreePaint(); if (BK.lt.api) BK.lt.api.refresh();
+    }).observe(root);
+  } catch (failure) { bkQuiet('resize-observer', failure); }
+}
 /* the Ledgers tab: the tree of control accounts and parties and the pane for the open one */
 async function bkLedgers(body) {
   try {
@@ -4340,19 +4352,7 @@ async function bkLedgers(body) {
     var root = document.getElementById('bk_lt');
     bkLtBind(root);
     bkLtTreePaint();
-    if (typeof ResizeObserver !== 'undefined') {
-      var last = bkLtNarrow();
-      try {
-        new ResizeObserver(function () {
-          var n = bkLtNarrow();
-          if (n !== last) {
-            last = n;
-            bkLtTreePaint();
-            if (BK.lt.api) BK.lt.api.refresh();
-          }
-        }).observe(root);
-      } catch (failure) { bkQuiet('resize-observer', failure); }
-    }
+    bkLtWatchWidth(root);
     var s0 = BK.lt.sel,
       go = !!BK.lt.go;
     BK.lt.sel = null;
@@ -5847,7 +5847,7 @@ function bkDuesSideFilter(onlySide) {
 async function bkDues(body, onlySide) {
   /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
   try {
-    var reply = await api('booksDues');
+    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: more }); });
     var c = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;

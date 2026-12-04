@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en" data-tokens="list">
-<!-- OWNS  the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures).
+<!-- OWNER cb-accounting
+     RISK  money
+     OWNS  the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures).
      CALLED BY Home's Accounts card (manifest ids accounts and compare, /accounts.html#compare), the doors in cap-crm.js (#dues) and cap-finance-returns.js (#gstclose), and the other pages' links (grep -ln 'accounts.html' public/*.html public/app/*.js).
      FLOW  load → whoPaint (CBFrame) → the section's read (GET /api/books/…) → paint; a 401 ends the session
      CARD 16-finance/cb-accounts -->
@@ -121,7 +123,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script type="cb-late" data-late-group="movein" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow (rail · guard with a reason · footer) the Move in screen composes on -->
 <script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
-<script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
+<script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/tax-registration.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
 <script type="cb-late" data-late-group="compare" src="/app/cap-compare.js"></script>   <!-- Parallel run (PR1): their Tally / Xero period beside ours — CBSteps to load a snapshot, CBList lines (differences first), CBAction for the one write -->
 <script type="cb-late" data-late-group="people" src="/app/cap-employees-copy.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees-give.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-fx.js"></script>   <!-- Rates (FX1): exchange rates (CBList), add / import through CBAction; Month lock's foreign balances line -->
 <script src="/app/one-person.js"></script>
@@ -460,19 +462,19 @@ function closeSheetOnMove(next) {
 }
 /** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
 function chrome(view) {
-  const viewRow = NAV.find((item) => item[0] === view) || NAV[0];
-  closeSheetOnMove(viewRow[0]);
-  if (window.CBScreenId) CBScreenId.here('accounts', viewRow[0]); /* SCREEN-ID: the view on show is the screen the chip names */
-  navPaint(viewRow[0]);
-  document.body.classList.toggle('lg-on', viewRow[0] === 'ledgers');
-  if (viewRow[0] !== 'ledgers') document.body.classList.remove('lg-sel');
+  const activeNav = NAV.find((item) => item[0] === view) || NAV[0];
+  closeSheetOnMove(activeNav[0]);
+  if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
+  navPaint(activeNav[0]);
+  document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
+  if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
   $('title').hidden = false;
-  $('title').textContent = TITLES[viewRow[0]] || viewRow[1];
+  $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
   $('summary').textContent = '';
-  chromeAddress(viewRow);
-  seatTabsPaint(viewRow[0]);
-  if (window.CBKural) CBKural.set(KURAL_OF[viewRow[0]] || 'accounts');
+  chromeAddress(activeNav);
+  seatTabsPaint(activeNav[0]);
+  if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');
 }
 BK.onTab = (t) => chrome(t);
 /* the Ledgers view: when a ledger is open the list's own title row is the view's heading and this page's title row steps aside (the frame stays — SHELL-ONE) */
