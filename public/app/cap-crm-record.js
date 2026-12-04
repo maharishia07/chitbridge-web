@@ -308,6 +308,7 @@ function crmTlCols() {
     }
   ];
 }
+/** the expanded part of a timeline entry: its full text (call, visit, WhatsApp, note) and who wrote it and when */
 function crmEntryNext(e) {
   var long = /^(call|visit|whatsapp|note)$/.test(e.kind);
   return (

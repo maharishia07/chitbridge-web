@@ -27,13 +27,13 @@ function partyRowOf(kind, partyId) {
 }
 /** one tax-id row of the edit sheet; the first keeps the ids the Ledger's own tests read (pe_scheme / pe_taxid) */
 function partyTaxRowHTML(kind, partyId, t, i) {
-  var sid = i === 0 ? 'pe_scheme' : 'pe_scheme' + i,
-    vid = i === 0 ? 'pe_taxid' : 'pe_taxid' + i;
+  var schemeId = i === 0 ? 'pe_scheme' : 'pe_scheme' + i,
+    taxIdBoxId = i === 0 ? 'pe_taxid' : 'pe_taxid' + i;
   return (
     '<div class="supacts pe_taxrow" style="display:flex;gap:6px"><select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="' +
-    sid +
+    schemeId +
     '" data-testid="' +
-    sid +
+    schemeId +
     '" style="width:auto" aria-label="' +
     esc(tx('Scheme')) +
     '">' +
@@ -44,9 +44,9 @@ function partyTaxRowHTML(kind, partyId, t, i) {
       .join('') +
     '</select>' +
     '<input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="' +
-    vid +
+    taxIdBoxId +
     '" data-testid="' +
-    vid +
+    taxIdBoxId +
     '" value="' +
     esc(t.value == null ? '' : t.value) +
     '" aria-label="' +

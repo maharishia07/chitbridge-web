@@ -257,13 +257,7 @@ function crmFuCell(p) {
     ); /* one line, as the due form is (the one face wraps it otherwise) */
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
-/** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns) */
-/** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns) */
-/** BW-04: the ONE name a party is painted with — the one the books screens use (the API's `name`: the shop's own name for them, else the registered name) */
-function partyNameOf(p) {
-  return (p && (p.name || p.display_name)) || '';
-}
-/** the party is ONE line: the name and its number */
+/** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns); the name is the one shared reader, partyNameOf (helpers.js) */
 function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
@@ -542,6 +536,7 @@ function crmRolesList(r) {
 function crmRowsOf(reply) {
   return ((reply && reply.parties) || (Array.isArray(reply) ? reply : [])).concat(((reply && reply.walk_ins) || []).map(crmWalkInFrom));
 }
+/** load the party list (and the rest of the Parties screen) from the server; `quiet` repaints without the loading state */
 async function crmLoad(quiet) {
   var g = ++CRM.loadGen;
   if (!quiet || !CRM.loaded) {
