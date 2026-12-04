@@ -66,7 +66,6 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   /* THE GUARD: a listed tax word in an app file needs CBTaxReg beside it, or the file is named here (to move) */
   const WORDS = ['Income, tax out', 'If zero, why', 'GSTR-1 and GSTR-3B'];
   const PENDING = {
-    'cap-catalogue.js': 'NW-11 (cb-catalogue): GST % and If zero, why on an unregistered shop',
     'cap-standards.js': 'exempt: the standards page documents the rule, it is not a shop screen'
   };
   const code = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); /* comments do not paint */
