@@ -163,6 +163,7 @@
  "public/app/cap-crm-timeline.js":["public/crm.html"],
  "public/app/cap-crm.js":["public/crm.html"],
  "public/app/cap-definitions.js":"*",
+ "public/app/cap-definitions-words.js":"*",
  "public/app/cap-dispute.js":["public/tasks.html"],
  "public/app/cap-employees-copy.js":["public/accounts.html","public/employees.html"],
  "public/app/cap-employees-give.js":["public/accounts.html"],
