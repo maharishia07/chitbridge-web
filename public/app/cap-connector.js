@@ -39,7 +39,7 @@ async function acLoadDevices(id) {
      * itself, with the old shape kept as a fallback so an endpoint that stops collapsing still works.
      */
     try {
-      var reply = await api('connectorConns', { params: { actorId: id } });
+      var reply = await apiEveryPage('connectorConns', 'connections', { params: { actorId: id } });
       UI.acConns = Array.isArray(reply) ? reply : (reply && reply.connections) || [];
       UI.acHealth = (reply && reply.actor_health) || 'offline';
       UI.acLastSeen = (reply && reply.actor_last_seen) || null;
@@ -68,7 +68,7 @@ async function acLoadDevices(id) {
 }
 async function acLoadReceipts(id) {
   try {
-    var reply = await api('connectorReceipts', { params: { actorId: id } });
+    var reply = await apiEveryPage('connectorReceipts', 'receipts', { params: { actorId: id } });
     UI.acReceipts = (reply && reply.receipts) || [];
     UI.acReceiptsErr = null;
   } catch (e) {
@@ -81,7 +81,7 @@ async function acLoadReceipts(id) {
 async function acErpTest(id) {
   try {
     var reply = await api('connectorErpTest', { params: { actorId: id } });
-    var oc = (reply && reply.outcome) || 'processed';
+    var outcome = (reply && reply.outcome) || 'processed';
     if (typeof toast === 'function')
       toast(
         'Processed ' +
@@ -89,7 +89,7 @@ async function acErpTest(id) {
           ' ' +
           ((reply && reply.doc_ref) || '') +
           ' — receipt kept' +
-          (oc === 'processed' ? ', chit sent' : '') +
+          (outcome === 'processed' ? ', chit sent' : '') +
           '.'
       );
     UI.acReceipts = undefined;
