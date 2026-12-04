@@ -115,7 +115,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lines.js"></script>   <!-- CBBankLines: the one row control of a statement's lines (status icon, chips, Filters, one open row) -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
-<script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
+<script type="cb-late" data-late-group="bank" src="/app/party-id.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-post.js"></script>   <!-- CBBankPost: one confirmed line → POST /events (owner) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
@@ -460,19 +460,19 @@ function closeSheetOnMove(next) {
 }
 /** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
 function chrome(view) {
-  const nav = NAV.find((item) => item[0] === view) || NAV[0];
-  closeSheetOnMove(nav[0]);
-  if (window.CBScreenId) CBScreenId.here('accounts', nav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
-  navPaint(nav[0]);
-  document.body.classList.toggle('lg-on', nav[0] === 'ledgers');
-  if (nav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
+  const viewRow = NAV.find((item) => item[0] === view) || NAV[0];
+  closeSheetOnMove(viewRow[0]);
+  if (window.CBScreenId) CBScreenId.here('accounts', viewRow[0]); /* SCREEN-ID: the view on show is the screen the chip names */
+  navPaint(viewRow[0]);
+  document.body.classList.toggle('lg-on', viewRow[0] === 'ledgers');
+  if (viewRow[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
   $('title').hidden = false;
-  $('title').textContent = TITLES[nav[0]] || nav[1];
+  $('title').textContent = TITLES[viewRow[0]] || viewRow[1];
   $('summary').textContent = '';
-  chromeAddress(nav);
-  seatTabsPaint(nav[0]);
-  if (window.CBKural) CBKural.set(KURAL_OF[nav[0]] || 'accounts');
+  chromeAddress(viewRow);
+  seatTabsPaint(viewRow[0]);
+  if (window.CBKural) CBKural.set(KURAL_OF[viewRow[0]] || 'accounts');
 }
 BK.onTab = (t) => chrome(t);
 /* the Ledgers view: when a ledger is open the list's own title row is the view's heading and this page's title row steps aside (the frame stays — SHELL-ONE) */

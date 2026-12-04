@@ -135,6 +135,7 @@ function crmShopDay() {
 }
 
 /* ── small things every screen uses ── */
+/* the party's link key (the URL #/party/<key>): its number when it has one, the id otherwise — a different fact from the books' dedupe key (api lib/books-opening.js keyOf: id first) */
 function crmKey(p) {
   return p.party_no || p.party_id;
 }
