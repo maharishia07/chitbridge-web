@@ -1130,7 +1130,7 @@ async function _loadMIS() {
       apiEveryPage('supList', 'suppliers').catch(function () {
         return [];
       }),
-      api('misMsgs').catch(function () {
+      apiEveryPage('misMsgs', 'messages').catch(function () {
         return [];
       }),
       /* ⚠️ Fails SOFT to null, not to a client-computed substitute. If the measurement is unavailable the screen

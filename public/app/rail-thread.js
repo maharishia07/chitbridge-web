@@ -99,6 +99,20 @@
   }
 
   /* ── the list: what the server handed this copy, filtered to the subject (line · dispute) ── */
+  var THREAD_PAGE = 200; /* the server's own page max for a thread (lib/chits-input LIST_MAX) */
+  /** every message of the thread, oldest first, read page by page (?page=&limit=) until the server's total; a mark's thread (subject) is not paged and is read once. This file loads on pages with no api layer helper (network.html), so it follows the pages itself. */
+  async function readThread(options, q) {
+    var rows = [], page = 1;
+    for (;;) {
+      var query = options.subject ? q : Object.assign({}, q, { page: page, limit: THREAD_PAGE });
+      var reply = await viaApi(options, 'messages', { params: { id: options.chit_id }, query: query });
+      var got = (reply && (reply.messages || reply.items || (Array.isArray(reply) ? reply : []))) || [];
+      rows = rows.concat(got);
+      var total = reply && reply.total;
+      if (options.subject || !got.length || total == null || rows.length >= total || got.length < THREAD_PAGE || page >= 200) return rows;
+      page++;
+    }
+  }
   async function load(m) {
     if (!ensureEP() && !m.o.transport) {
       m.err = 'no EP';
@@ -108,8 +122,7 @@
     var options = m.o, ch = options.channel || 'both', q = listQuery(options);
     m.err = null;
     try {
-      var reply = await viaApi(options, 'messages', { params: { id: options.chit_id }, query: q });
-      var list = (reply && (reply.messages || reply.items || (Array.isArray(reply) ? reply : []))) || [];
+      var list = await readThread(options, q);
       /* ⚠️ FILTERED AGAIN CLIENT-SIDE, the subject's rows only: a line's thread never absorbs the chit's (pre-b155 servers ignore
        line_id); a dispute room shows ITS dispute's rows; the general thread shows NO dispute row — those live in the room, for
        the roster, and a row a non-member was never handed cannot appear here because this list is only what came back. */

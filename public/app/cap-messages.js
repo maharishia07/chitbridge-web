@@ -55,7 +55,7 @@ async function loadMessages() {
   RPL.err = null;
   msgPaintQuiet();
   try {
-    var reply = await api('msgInbox', RPL.all ? { query: { all: 1 } } : {});
+    var reply = await apiEveryPage('msgInbox', 'messages', RPL.all ? { query: { all: 1 } } : {});
     RPL.data = (reply && (reply.messages || reply.items || (Array.isArray(reply) ? reply : []))) || [];
   } catch (e) {
     RPL.err = (e && e.message) || 'Could not read your messages.';

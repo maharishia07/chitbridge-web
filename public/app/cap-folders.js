@@ -55,7 +55,7 @@ function _foldersFrom(r) {
 /** fetch the folder list into UI.folders (empty on failure) and repaint in the background */
 async function loadFolders() {
   try {
-    var reply = await api('foldersList');
+    var reply = await apiEveryPage('foldersList', 'folders');
     UI.folders = _foldersFrom(reply);
   } catch (e) {
     UI.folders = [];
@@ -176,7 +176,7 @@ async function loadFolderChits() {
   var id = UI.folderSel;
   if (!id) return;
   try {
-    var reply = await api('folderChits', { params: { id: id }, query: { archived: UI.folderArch ? 1 : 0 } });
+    var reply = await apiEveryPage('folderChits', 'chits', { params: { id: id }, query: { archived: UI.folderArch ? 1 : 0 } });
     UI.folderChits = Array.isArray(reply)
       ? reply
       : (reply && (reply.chits || reply.rows || reply.data)) ||
@@ -349,7 +349,7 @@ function deleteFolder(id) {
 async function moveChit(chitId) {
   if (UI.folders === undefined) {
     try {
-      var reply = await api('foldersList');
+      var reply = await apiEveryPage('foldersList', 'folders');
       UI.folders = _foldersFrom(reply);
     } catch (e) {
       UI.folders = [];
@@ -574,7 +574,7 @@ async function loadFolderRules() {
          reachable through an endpoint that has shipped for months. One call when it exists, N when it does not.
          N is the number of folders on this track, fetched only when the pane is opened. */
       try {
-        r = await api('folderAllRules');
+        r = await apiEveryPage('folderAllRules', 'rules');
       } catch (e) {
         r = await _allRulesPerFolder(track);
       }

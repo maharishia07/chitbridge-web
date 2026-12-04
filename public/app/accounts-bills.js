@@ -140,7 +140,7 @@ async function accBillsFromBooks(folder, list) {
 async function accBills(body) {
   try {
     /* the folder list arrives through cap-folders.js's own splitter (_foldersFrom → UI.sysFolders), as the app reads it */
-    _foldersFrom(await api('foldersList'));
+    _foldersFrom(await apiEveryPage('foldersList', 'folders'));
     const sys = (UI.sysFolders || [])
       .filter((item) => item.code === 'B-2100' || item.code === 'B-1300')
       .sort((first, second) => (first.code === 'B-2100' ? -1 : 1) - (second.code === 'B-2100' ? -1 : 1));
@@ -150,7 +150,7 @@ async function accBills(body) {
     }
     if (!sys.some((item) => item.code === ACC.billTab)) ACC.billTab = sys[0].code;
     const loadSide = async (folder) => {
-      const rows = await api('folderChits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
+      const rows = await apiEveryPage('folderChits', 'chits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
       /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
          A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
       const built = await accBillsFromBooks(folder, billChitList(rows));
