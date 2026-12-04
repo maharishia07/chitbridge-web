@@ -85,6 +85,8 @@ const MINIMUMS = {
     'country-packs': /\b(IN|AU|AE|pack\w*)\b/,
     'property-invariant': /\b(property|invariant|balance\w*|never negative)\b/i
   },
+  /* a public/ script that touches no DOM and calls no ui library draws nothing: no walk, no theme, no contrast to evidence; its one minimum is a unit test that reaches it (layerOf: drawsNothing) */
+  words: { 'unit-test': /./ },
   tool: { 'unit-test': /./ }
 };
 
@@ -157,7 +159,22 @@ function cardOf(absPath) {
   return match ? match[1] : null;
 }
 
-const layerOf = (repo, file) => (LAYER_RULES.find((rule) => rule.repo === repo && rule.test.test(file)) || { layer: 'tool' }).layer;
+/** any way a script reaches the page itself: the document, an element's markup or style, storage, the browser's own objects (a bare `window` is only the wrapper's root and does not count) */
+const DOM_ACCESS = /\bdocument\b|\.(innerHTML|outerHTML|textContent|querySelector(All)?|getElementById|getElementsBy\w+|createElement\w*|addEventListener|removeEventListener|classList|insertAdjacentHTML|appendChild|removeChild|style|dataset|focus|scrollIntoView)\b|\b(localStorage|sessionStorage|navigator|alert|confirm|prompt)\b|\bwindow\.(location|innerWidth|innerHeight|matchMedia|open|scrollTo|history|requestAnimationFrame|addEventListener)\b/;
+/** a call into the shared ui library paints for the script even when it never names the document: "draws nothing" means no direct DOM token AND no call into the library */
+const UI_CALLS = /\b(CBUI|CBToast|CBConfirm|CBModal|CBSheet|CBList|CBPageMore|CBAction|CBScreenId|bgRenderApp|toast)\b|\bui\.[A-Za-z]+\(|\bcbRender\w*\(|\bCB[A-Z]\w*\.(mount|create|render|paint|open|show|draw)\(/;
+/** the code with its comments and string literals cut: a sentence that says "document" is not a DOM call */
+const codeOf = (text) => String(text).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1').replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''");
+/** a script with no DOM access and no call into the ui library: the words layer, not the ui layer (a words table, a page loop: nothing to draw, nothing to theme) */
+const drawsNothing = (text) => {
+  const code = codeOf(text);
+  return !DOM_ACCESS.test(code) && !UI_CALLS.test(code);
+};
+/** the layer of one module: its path decides, and a public/ script that draws nothing (its text is given) is `words` */
+function layerOf(repo, file, text) {
+  const layer = (LAYER_RULES.find((rule) => rule.repo === repo && rule.test.test(file)) || { layer: 'tool' }).layer;
+  return layer === 'ui' && /\.js$/.test(file) && typeof text === 'string' && drawsNothing(text) ? 'words' : layer;
+}
 
 /** which §7 minimums the module's tests evidence (keywords over their text + explicit `MIN <name>` lines) */
 function minimumsOf(layer, tests, roots) {
@@ -220,7 +237,7 @@ const tableName = (id) => String(id).replace(/^table:/, '');
 /** one module's TRACE row */
 function rowOf(graph, repo, entry, roots, links) {
   const tests = testsOf(graph, entry, roots);
-  const layer = layerOf(repo, entry.file);
+  const layer = layerOf(repo, entry.file, readText(path.join(roots[repo], entry.file)));
   const filesOf = (ids) => [...new Set(ids.filter((id) => /^(fn|file|screen|route):/.test(id)).map((id) => repoOf(id) + ':' + fileOf(id)))].sort();
   /* used by = a call edge, a require of the file (inline `require('./x').f()` makes no call edge), or a web file that writes its path */
   const users = neighbours(graph, entry, 'calls', 'in').concat(neighbours(graph, entry, 'requires', 'in'), (links.named[entry.file] || []).map((file) => 'file:' + repo + ':' + file));
@@ -314,4 +331,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { WEB_ROOT, layerOf };
+module.exports = { WEB_ROOT, layerOf, drawsNothing, minimumsOf };
