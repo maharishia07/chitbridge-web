@@ -23,7 +23,7 @@ vm.runInContext(everyText + '\nvar CBList = { every: every };\n' + helperText + 
     const reply = await ctx.run('supList', 'suppliers', { fresh: true });
     assert.deepStrictEqual(calls.map((c) => c.opts.query.page), [1, 2, 3]);
     assert.ok(calls.every((c) => c.opts.query.limit === 200 && c.opts.fresh === true && c.key === 'supList'));
-    assert.deepStrictEqual(reply.suppliers.map((r) => r.id), ALL.map((r) => r.id));
+    assert.deepStrictEqual([...reply.suppliers.map((r) => r.id)], ALL.map((r) => r.id)); /* spread: the vm context has its own Array */
     assert.strictEqual(reply.count, 450, "the first page's envelope is kept");
   });
   await t('a caller query rides every page (the availability question)', async () => {
