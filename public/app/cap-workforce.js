@@ -1607,6 +1607,7 @@ async function saveActor(id) {
     if (err) err.textContent = e.message;
   }
 }
+/** reads the shop's co-assists and their connector types, then paints the rows */
 async function loadCoassists() {
   UI._acLoading = true;
   const node = document.getElementById('ac_rows');
@@ -1645,7 +1646,7 @@ async function loadConnMap() {
     if (typeof ensureCap === 'function') {
       await ensureCap('connector');
     } // registers the connectorList EP + selectConnector for Manage
-    const reply = await api('connectorList');
+    const reply = await apiEveryPage('connectorList', 'connectors');
     const map = {},
       info = {};
     ((reply && reply.connectors) || []).forEach(function (item) {
@@ -1660,4 +1661,3 @@ async function loadConnMap() {
     UI._connMap = UI._connMap || {};
   } // b57 not applied / capability off -> simply don't annotate
 }
-// (removed dead: _connChip + manageConnector + connSec — connectors render via the two-tier registry path, not the human profile)
