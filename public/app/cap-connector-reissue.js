@@ -60,7 +60,7 @@ async function acReissueSendCode() {
 /** the gateway's connected devices for the installer; null when they cannot be read (the old key is already dead: the new one is shown once, never lost with the closed sheet — GF-07 M4 / EL-07 M2) */
 async function acReissueDevices(actorId) {
   try {
-    var reply = await api('connectorConns', { params: { actorId: actorId } });
+    var reply = await apiEveryPage('connectorConns', 'connections', { params: { actorId: actorId } });
     return (Array.isArray(reply) ? reply : (reply && reply.connections) || []) /* ⚠️ collapsed to the array — see acLoadDevices */
       .filter(function (item) {
         return item.enabled !== false;

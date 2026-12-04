@@ -1645,7 +1645,7 @@ async function loadConnMap() {
     if (typeof ensureCap === 'function') {
       await ensureCap('connector');
     } // registers the connectorList EP + selectConnector for Manage
-    const reply = await api('connectorList');
+    const reply = await apiEveryPage('connectorList', 'connectors');
     const map = {},
       info = {};
     ((reply && reply.connectors) || []).forEach(function (item) {
