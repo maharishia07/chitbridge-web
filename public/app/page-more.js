@@ -8,6 +8,8 @@
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
  * LIFTED    from the till's own pattern (till.html showAgain / showMore / hitsScrolled: SHOWN, HAS_MORE, one screen ahead, position put back). The till keeps its copy until the kit master is re-vendored (Athi 2 Dec: not tonight).
  * ⚠️ one pager per list: reset() when the QUESTION changes (a filter, a day, a search), never when the answer merely repaints.
+ * LIST CONTROLS (REQ-1133 section 14, 4 Dec 2026): the QUESTION (q, sort, filter) lives in the pager (ask / sortBy / search): a new question resets the pages and keeps the selection; the selection is a set of row ids (tickPage,
+ *           selectAllMatching = the ids from spec.fetchIds with a ceiling the server enforces, unselectAll, selectedIds, selectedCount). A list screen never keeps its own select-all, sort or search (guard: tools/paged-reads-web.cjs).
  */
 (function (root) {
   'use strict';
@@ -41,10 +43,10 @@
   }
 
   /** ask the next page: appended, resolves to the rows added ([] at the true end, on a failure, or while one is already coming) */
-  function askNext(state, spec) {
+  function askNext(state, spec, question) {
     if (state.loading) return state.loading.then(function () { return []; });
     var asked = state.page + 1;
-    state.loading = Promise.resolve(spec.fetch(asked, state.next)).then(function (reply) {
+    state.loading = Promise.resolve(spec.fetch(asked, state.next, question)).then(function (reply) {
       var added = newRowsOf(state, reply, spec.keyOf);
       state.rows = state.rows.concat(added);
       if (reply && reply.total != null) state.total = Number(reply.total);
@@ -60,6 +62,14 @@
   function ticks(keyOf) {
     var on = {}, picked = {};
     return {
+      /** ids ticked without a row (select all matching: the rows of other pages are not loaded) */
+      addIds: function (ids) { (ids || []).forEach(function (id) { on[String(id)] = 1; }); },
+      clear: function () { on = {}; picked = {}; },
+      ids: function () { return Object.keys(on); },
+      /** none | some | all of these rows ticked: the header box reads false, mixed or true (aria-checked) */
+      stateOf: function (rows) { var n = rows.filter(function (row) { return on[keyOf(row)]; }).length; return !rows.length || !n ? 'none' : n === rows.length ? 'all' : 'some'; },
+      tick: function (rows) { rows.forEach(function (row) { on[keyOf(row)] = 1; picked[keyOf(row)] = row; }); },
+      untick: function (rows) { rows.forEach(function (row) { delete on[keyOf(row)]; delete picked[keyOf(row)]; }); },
       toggle: function (row) { var key = keyOf(row); if (on[key]) { delete on[key]; delete picked[key]; } else { on[key] = 1; picked[key] = row; } return !!on[key]; },
       isOn: function (row) { return !!on[keyOf(row)]; },
       count: function () { return Object.keys(on).length; },
@@ -74,14 +84,14 @@
 
   /** spec: { fetch(page, next) → Promise<{ rows, total } or { rows, more, next }> (the till's shape: more + the cursor to send back, no total needed), keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
   function create(spec) {
-    var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false, navigation = null;
+    var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false, navigation = null, question = {};
     var pager = {
       rows: function () { return state.rows.slice(); },
       total: function () { return state.total; },
       hasMore: function () { return state.more !== null && state.total == null ? state.more : state.total == null ? state.page === 0 : state.rows.length < state.total; },
       failed: function () { return state.failed; },
       loading: function () { return !!state.loading; },
-      more: function () { return pager.hasMore() ? askNext(state, spec) : Promise.resolve([]); },
+      more: function () { return pager.hasMore() ? askNext(state, spec, question) : Promise.resolve([]); },
       /** the End key (or a jump to the last record): every remaining page, one after another, so the key never stops at an invisible fence */
       all: function (limitPages) {
         var left = limitPages || 500;
@@ -92,6 +102,24 @@
       /** the two reading modes (scroll · page by page): page-more-nav.js, one model per list */
       nav: function () { return navigation || (navigation = root.CBPageNav.navOf(pager, spec)); },
       toggle: mark.toggle, isOn: mark.isOn, selectedCount: mark.count,
+      /** the question (q, sort, filter): a new one resets the pages (page 1 is asked again) and keeps the selection; sort is a whitelisted key or -key, q the server's search */
+      question: function () { return Object.assign({}, question); },
+      ask: function (patch) { question = Object.assign({}, question, patch || {}); state = freshState(null); return askNext(state, spec, question); },
+      search: function (text) { return pager.ask({ q: String(text || '').trim() }); },
+      sortBy: function (key) { return pager.ask({ sort: question.sort === key ? '-' + key : key }); },
+      /** the header box: every loaded row ticked when none or some are, else every loaded row unticked */
+      tickPage: function () { var rows = state.rows; if (mark.stateOf(rows) === 'all') mark.untick(rows); else mark.tick(rows); return mark.stateOf(rows); },
+      pageTickState: function () { return mark.stateOf(state.rows); },
+      /** select all N matching the question: the server answers the ids (spec.fetchIds(question) → { ids, total } or a refusal { code, message }); over the ceiling nothing is selected and the sentence is handed back */
+      selectAllMatching: function () {
+        return Promise.resolve(spec.fetchIds ? spec.fetchIds(question) : null).then(function (reply) {
+          if (!reply || reply.code || !Array.isArray(reply.ids)) return { ok: false, code: reply && reply.code, message: (reply && reply.message) || '' };
+          mark.addIds(reply.ids);
+          return { ok: true, count: mark.count(), total: reply.total != null ? reply.total : reply.ids.length };
+        });
+      },
+      unselectAll: function () { mark.clear(); only = false; },
+      selectedIds: mark.ids,
       selectedOnly: function (value) { if (value !== undefined) only = !!value; return only; },
       visible: function () { return only ? mark.among(state.rows) : pager.rows(); },
       /** a scroll box: near the end, ask the next page and hand the rows added to draw (append, or repaint through keepScroll) */
