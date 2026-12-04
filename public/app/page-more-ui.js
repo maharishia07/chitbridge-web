@@ -80,7 +80,7 @@
     host.addEventListener('click', function (event) {
       var node = event.target && event.target.closest ? event.target.closest('[data-pm]') : null;
       var chosen = node && pager ? selectionPress(pager, node.getAttribute('data-pm')) : null;
-      if (chosen) { Promise.resolve(chosen).then(function (note) { redraw({ note: note || '' }); }); return; }
+      if (chosen !== null) { Promise.resolve(chosen).then(function (note) { redraw({ note: note || '' }); }); return; }
       var result = node && node.getAttribute('data-pm') !== 'jump' ? pressed(reading, node) : null;
       if (result) Promise.resolve(result).then(redraw);
     });
