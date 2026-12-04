@@ -137,23 +137,29 @@
         }).join(' ')
       );
     }
-    /**
-     * FIN-new-1: a purchase line of a RATED pack (India) says WHICH supplier's number carries the credit: the number typed (the party's own, when the record holds one, is offered ready-filled and the person presses), or none: "no number, no credit", the whole figure is the expense.
-     * The tax itself is split by the BOOKS once the number is given; nothing is worked out here.
-     */
-    function supplierBox(item) {
-      var theirs = (item.party && item.party.gstin) || '', key = escapeHtml(item.key);
-      if (item.needs === 'tax_heads' && item.tax && item.tax.heads_off) return '<span class="bd-why">' + escapeHtml("The books' split did not add up to the bank figure. Check the rate and the number, or book it with no credit.") + '</span> ' + supplierBoxInputs(item, theirs, key);
-      return '<span class="bd-ask">' + escapeHtml("Whose " + taxWordOf() + " number is on this bill? The credit needs the supplier's number.") + '</span> ' + supplierBoxInputs(item, theirs, key);
-    }
-    function supplierBoxInputs(item, theirs, key) {
+    Object.assign(ctx, { taxKindBox, liabilityBox });
+  }
+  /**
+   * FIN-new-1: a purchase line of a RATED pack (India) says WHICH supplier's number carries the credit: the number typed (the party's own, when the record holds one, is offered ready-filled and the person presses), or none: "no number, no credit", the whole figure is the expense.
+   * The tax itself is split by the BOOKS once the number is given; nothing is worked out here. Lands supplierBox on the one shared `ctx`.
+   */
+  function addSupplierAsk(ctx) {
+    var escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, taxWordOf = ctx.taxWordOf;
+    /** the number box and its two buttons (use the number · no number, no credit) */
+    function supplierInputs(item, theirs) {
       return (
-        '<input data-cbsid="BKS017-I05" class="bd-inp" type="text" autocomplete="off" aria-label="' + escapeHtml("Supplier's " + taxWordOf() + ' number') + '" data-act="supplierfield" data-key="' + key + '" value="' + escapeHtml(theirs) + '"> ' +
+        '<input data-cbsid="BKS017-I05" class="bd-inp" type="text" autocomplete="off" aria-label="' + escapeHtml("Supplier's " + taxWordOf() + ' number') + '" data-act="supplierfield" data-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(theirs) + '"> ' +
         '<button data-cbsid="BKS017-B39" type="button" class="bd-btn" data-act="supplier"' + dataKey(item) + '>Use this number</button> ' +
         '<button data-cbsid="BKS017-B40" type="button" class="bd-btn" data-act="nosupplier"' + dataKey(item) + '>No number: book it without the ' + taxWordOf() + ' credit</button>'
       );
     }
-    Object.assign(ctx, { taxKindBox, liabilityBox, supplierBox });
+    /** the question a purchase line asks until the supplier's number (or none) is given; a split that did not add up says so first */
+    function supplierBox(item) {
+      var theirs = (item.party && item.party.gstin) || '',
+        words = item.tax && item.tax.heads_off ? "The books' split did not add up to the bank figure. Check the rate and the number, or book it with no credit." : "Whose " + taxWordOf() + " number is on this bill? The credit needs the supplier's number.";
+      return '<span class="' + (item.tax && item.tax.heads_off ? 'bd-why' : 'bd-ask') + '">' + escapeHtml(words) + '</span> ' + supplierInputs(item, theirs);
+    }
+    ctx.supplierBox = supplierBox;
   }
   /** the ONE question a held-back line asks next, chosen by what the line needs; each function lands on the one shared `ctx` */
   function addNextAsk(ctx) {
@@ -213,6 +219,7 @@
     addLoanAsks(ctx);
     addReceiptAsks(ctx);
     addAsks(ctx);
+    addSupplierAsk(ctx);
     addNextAsk(ctx);
     addPartyAsks(ctx);
   }

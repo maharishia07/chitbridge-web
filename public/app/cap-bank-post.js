@@ -185,6 +185,22 @@
     return { ok: true, id: made[tag] };
   }
   /**
+   * FIN-new-1: the question "what tax does the books' split give this purchase?" (POST /preview, nothing written): the same body the Pay-expense form sends (the whole figure, the rate, the supplier's number) and the bill the books built from it
+   * (taxable · cgst · sgst · igst · cess). → async (ask) → { ok: true, bill } | { ok: false, why }. The sheet lays these heads on the entry and works none out.
+   */
+  function taxHeadsFor(deps) {
+    return async function (ask) {
+      var body = { event: 'expense', class: ask.class, date: ask.date, amount_minor: ask.gross_minor, tax_rate: String(ask.rate), supplier_gstin: ask.gstin, client_ref: ask.ref, paid_from: 'bank' },
+        reply;
+      try {
+        reply = await deps.api('booksPreview', { body: deps.modeOf ? deps.modeOf(body) : body });
+      } catch (failure) {
+        return { ok: false, why: (failure && failure.message) || 'The books could not split the tax.' };
+      }
+      return reply && reply.bill ? { ok: true, bill: reply.bill } : { ok: false, why: (reply && reply.refusals && reply.refusals[0]) || 'The books did not split the tax for this number.' };
+    };
+  }
+  /**
    * adapter({ api, who?, modeOf? }) → async post(item)
    *   api     the page's api(key, { body }) (core.js)            who  { role } of the signed-in person
    *   modeOf  (body) → body: put the statement's own ledger in paid_from / into (cap-bank.js bkbModeOf), never a fixed "bank"
@@ -200,20 +216,7 @@
         return { ok: false, why: (failure && failure.message) || 'Could not add this entry.' };
       }
     }
-    /**
-     * FIN-new-1: ask the BOOKS to split a purchase line's tax (POST /preview, nothing written): the same body the Pay-expense form sends (the whole figure, the rate, the supplier's number) and the bill the books built from it
-     * (taxable · cgst · sgst · igst · cess). → { ok: true, bill } | { ok: false, why }. The sheet lays these heads on the entry and works none out.
-     */
-    post.taxHeads = async function (ask) {
-      var body = { event: 'expense', class: ask.class, date: ask.date, amount_minor: ask.gross_minor, tax_rate: String(ask.rate), supplier_gstin: ask.gstin, client_ref: ask.ref };
-      var reply;
-      try {
-        reply = await deps.api('booksPreview', { body: deps.modeOf ? deps.modeOf(Object.assign(body, { paid_from: 'bank' })) : Object.assign(body, { paid_from: 'bank' }) });
-      } catch (failure) {
-        return { ok: false, why: (failure && failure.message) || 'The books could not split the tax.' };
-      }
-      return reply && reply.bill ? { ok: true, bill: reply.bill } : { ok: false, why: (reply && reply.refusals && reply.refusals[0]) || 'The books did not split the tax for this number.' };
-    };
+    post.taxHeads = taxHeadsFor(deps); /* FIN-new-1: the books' split of a purchase line's tax, asked of POST /preview */
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
       var type = item.event && item.event.type;
