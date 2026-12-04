@@ -30,7 +30,7 @@ const ids = (rows) => [...rows.map((row) => row.message_id)];
     assert.strictEqual(calls.length, 1); assert.strictEqual(rows.length, 0);
   });
   await t("a mark's thread (single) is asked once, with no page words", async () => {
-    const calls = [], rows = await readAll(true, { thread_type: 'all' }, pager(make(5), calls));
+    const calls = [], rows = await readAll(true, { thread_type: 'all' }, (query) => { calls.push(query); return Promise.resolve({ messages: make(5), total: 5 }); });
     assert.strictEqual(calls.length, 1); assert.deepStrictEqual(Object.keys(calls[0]), ['thread_type']); assert.strictEqual(rows.length, 5);
   });
   await t('a list the api layer collapsed to an array, its total riding on it, is read the same', async () => {
