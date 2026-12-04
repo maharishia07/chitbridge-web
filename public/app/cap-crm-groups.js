@@ -40,8 +40,7 @@ var CRM_CODE_WORD = {
   SAID_NO: 'said no',
   CONSENT_WITHDRAWN: 'withdrew consent',
   OPTED_OUT: 'asked not to be messaged',
-  CONSENT_UNREADABLE: 'consent could not be read',
-  OVERDUE: 'has an overdue bill'
+  CONSENT_UNREADABLE: 'consent could not be read', OVERDUE: 'has an overdue bill'
 };
 var CRM_OFFER_WHY = 'Offer Lab cannot pick a group yet.';
 /* ═══ THE READ — one answer: segments + groups, counts, offers, reach, may ═══════════════════════════════════════════ */
