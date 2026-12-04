@@ -1171,6 +1171,7 @@ function crmNotices() {
 function crmMiniBox(cls, title, rows, tid) {
   return '<section class="mc-box ' + cls + '" data-testid="' + esc(tid) + '"><h5>' + esc(tx(title)) + '</h5>' + rows.join('') + '</section>';
 }
+/** one row of the party's mini card: an icon, then the html beside it (tid = its test id) */
 function crmMiniRow(icon, html, tid) {
   return (
     '<div class="mc-r"' +
