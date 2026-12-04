@@ -119,6 +119,7 @@ jobs:
       - name: Offline guards no runner reached before 18 Nov (RECON-QA-1)
         run: |
           node tests/bas-claim-warning.test.cjs
+          node tests/bas-print-layout.test.cjs
           node tests/bill-print-sample.test.cjs
           node tests/bills-read-books.test.cjs
           node tests/bk-dv-no-source-dash.test.cjs
