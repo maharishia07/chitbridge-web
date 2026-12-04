@@ -119,10 +119,10 @@
       paint(m);
       return;
     }
-    var options = m.o, ch = options.channel || 'both', q = listQuery(options);
+    var options = m.o, ch = options.channel || 'both', filters = listQuery(options);
     m.err = null;
     try {
-      var list = await readThread(options, q);
+      var list = await readThread(options, filters);
       /* ⚠️ FILTERED AGAIN CLIENT-SIDE, the subject's rows only: a line's thread never absorbs the chit's (pre-b155 servers ignore
        line_id); a dispute room shows ITS dispute's rows; the general thread shows NO dispute row — those live in the room, for
        the roster, and a row a non-member was never handed cannot appear here because this list is only what came back. */

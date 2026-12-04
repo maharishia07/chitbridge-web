@@ -19,7 +19,7 @@ for (const [key, rows] of READS) {
 try {
   const thread = fs.readFileSync(path.join(dir, 'rail-thread.js'), 'utf8');
   assert.ok(/async function readThread\(options, asked\)/.test(thread) && /page: page, limit: THREAD_PAGE/.test(thread) && /rows\.length >= total/.test(thread), 'readThread pages to the total');
-  assert.ok(/var list = await readThread\(options, q\)/.test(thread), 'load() reads through readThread');
+  assert.ok(/var list = await readThread\(options, filters\)/.test(thread), 'load() reads through readThread');
   console.log('  ok  rail-thread readThread');
 } catch (e) { fail++; console.log('  FAIL rail-thread\n      ' + e.message); }
 console.log(fail ? fail + ' failed' : 'all ok'); process.exit(fail ? 1 : 0);

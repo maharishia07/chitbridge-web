@@ -189,11 +189,10 @@ async function loadFolderChits() {
 }
 /** the picked folder's pane: Current/Archive tabs, the Chits · Metrics · Rules tabs, then that tab's body */
 function _folderView() {
-  var f = (UI.folders || []).find(function (x) {
+  var folder = (UI.folders || []).find(function (x) {
     return x.folder_id === UI.folderSel;
   }) || { name: 'Folder' };
   var arch = !!UI.folderArch;
-  /** one tab button of the folders head: lit when on, its label, what a press does */
   var tab = function (on, label, onclick) {
     return (
       '<span data-cbsid="SCR004-C03" onclick="' +
@@ -207,7 +206,7 @@ function _folderView() {
   };
   var head =
     '<div style="padding:14px 18px;border-bottom:1px solid var(--line)"><div style="font-size:var(--fs-4);font-weight:800">📁 ' +
-    esc(f.name) +
+    esc(folder.name) +
     '</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:2px">Sender → this folder</div>' +
     '<div style="display:flex;gap:6px;margin-top:11px;align-items:center">' +
