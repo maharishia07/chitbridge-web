@@ -148,7 +148,7 @@ ok(/INTERIM, WEB-LOCAL/.test(PAGE) && /PRINT-1 S2/.test(PAGE), 'bill-print.html:
   as({ name: 'Walk-in', phone: '' });
   r = P.paint('AU', [L('Fresh food', 2, 50, 0), L('Gadget', 1, 110, 10)]);
   ok((r.html.match(/data-testid="slip-free">GST-free</g) || []).length === 1, 'AU mixed bill: exactly one line is marked GST-free');
-  ok(/Fresh food[sS]*?slip-free[sS]*?Gadget/.test(r.html) && !/Gadget[sS]*slip-free/.test(r.html), 'AU mixed bill: the mark is on the GST-free line, not on the taxed one');
+  ok(/Fresh food[\s\S]*?slip-free[\s\S]*?Gadget/.test(r.html) && !/Gadget[\s\S]*slip-free/.test(r.html), 'AU mixed bill: the mark is on the GST-free line, not on the taxed one');
   ok(num(r.total) === 210 && num(r.tax) === 10, 'AU mixed bill: the mark changed no figure (total 210.00, GST 10.00)');
   r = P.paint('IN', [L('Fresh food', 2, 50, 0), L('Gadget', 1, 118, 18)]);
   ok(!/slip-free/.test(r.html), 'IN: a 0% line carries no kind word (the pack names no kinds)');
