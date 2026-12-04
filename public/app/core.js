@@ -1251,9 +1251,16 @@ function apiEveryPage(key, rowsKey, opts) {
       return answer;
     });
   }, rowsKey).then(function (rows) {
-    var out = Object.assign({}, head);
-    out[rowsKey] = rows;
-    return out;
+    if (!Array.isArray(head)) {
+      var out = Object.assign({}, head);
+      out[rowsKey] = rows;
+      return out;
+    }
+    /* unwrap() hands a list under chits, messages, connections, suppliers, items or results back AS the array, its other keys (count, actor_health, total) riding on it unseen: keep that shape */
+    Object.getOwnPropertyNames(head).forEach(function (name) {
+      if (name !== 'length' && !/^\d+$/.test(name)) Object.defineProperty(rows, name, { value: head[name], enumerable: false, configurable: true, writable: true });
+    });
+    return rows;
   });
 }
 
