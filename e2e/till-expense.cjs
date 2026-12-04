@@ -39,7 +39,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(56) + '· ' + d 
   await p.waitForFunction(() => typeof window.screenSet === 'function', null, { timeout: 30000 });
 
   await p.evaluate((api) => {
-    CloudHost.key = 'demo-key'; CloudHost.api = api; HOST = CloudHost;
+    CloudHost.key = 'demo-key'; CloudHost.api = api; HOST = CloudHost; HOST.state = async () => STATE; /* the page's 15-second state poll (setInterval, till.html) would swap window.S for the stored snapshot (S = catRestamp(st.snapshot)) between this walk's steps; this walk drives the form with its own S, so no background refresh */
     ls.set(tillGivenKey(), 'C1');
     WHO = { id: 'w1', name: 'Bala', kind: 'coassist', since: new Date().toISOString() };
     window.S = { shop: { country: 'IN', name: 'Mayur Bhavan', currency: 'INR', pay: [{ id: 'cash', label: 'Cash' }, { id: 'card', label: 'Card' }, { id: 'upi', label: 'UPI' }] },

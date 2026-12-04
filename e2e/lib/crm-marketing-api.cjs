@@ -30,7 +30,7 @@ function segments() {
 function send(key, body) {
   const ms = members(key), may = [], refused = [], by = {};
   ms.forEach((p) => { const v = verdict(p.party_id); if (v.may) may.push(p); else { refused.push({ party_id: p.party_id, name: p.display_name, code: v.code, why: v.why }); by[v.code] = (by[v.code] || 0) + 1; } });
-  const out = { key, send_ref: '4d7f3c1e-5b0a-4e55-9a51-0c2a6f1d9e10', dry: !!body.dry, channel: 'whatsapp', purpose: 'marketing', members: ms.length, may: may.length, refused, refused_by: Object.keys(by).sort().map((code) => ({ code, n: by[code] })), sent: [], sent_n: 0, failed_n: 0, refused_n: refused.length };
+  const out = { key, send_ref: '4d7f3c1e-5b0a-4e55-9a51-0c2a6f1d9e10', dry: !!body.dry, channel: 'whatsapp', purpose: 'marketing', members: ms.length, may: may.length, refused, refused_by: Object.keys(by).sort().map((code) => ({ code, n: by[code] })), sent: [], sent_n: 0, failed_n: 0, refused_n: refused.length, overdue: [] }; /* MK-B: the real answer lists the overdue customers (none in the stand-in) */
   if (body.dry) return out;
   may.forEach((p) => { out.sent.push({ party_id: p.party_id, name: p.display_name, status: 'refused', reason: NO_TOKEN }); out.refused_n++; });
   return out;

@@ -332,10 +332,10 @@ async function peAssetSave(btn) {
 }
 function peSellForm(id) {
   PE.ref['sell' + id] = PE.ref['sell' + id] || bkRef();
-  const a = (PE.assets || []).filter((x) => x.asset_id === id)[0] || {};
+  const asset = (PE.assets || []).filter((x) => x.asset_id === id)[0] || {};
   peEl('pa_form').innerHTML =
     '<div class="pe-card" data-testid="pa-sell-form"><div class="pe-sub">' +
-    esc(a.name || '') +
+    esc(asset.name || '') +
     '</div><div class="pe-form">' +
     peField('pd_date', 'Sold or scrapped on', peInput('pd_date', peYmd(new Date()), '', 'date')) +
     peField('pd_get', 'What it fetched (empty if scrapped)', peAmt('pd_get', '', tx('Leave empty if scrapped'))) +
@@ -740,8 +740,6 @@ function peRetRecall() {
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
-/** AU4-06: the return read said this shop is not registered (needs 'registration'): the one reader the Accounts menu asks, so no other page reaches into PE_RET */
-const peReturnNotRegistered = () => !!(PE_RET.r && PE_RET.r.needs === 'registration');
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad() {
@@ -754,7 +752,7 @@ async function peReturnLoad() {
   PE_RET.why = '';
   try {
     const reply = await api('perReturn', { query });
-    if (reply && reply.form) return reply;
+    if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
   } catch (e) {
@@ -763,13 +761,13 @@ async function peReturnLoad() {
   }
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
-function peReturnWord(r) {
-  const word = r.short || r.form;
+function peReturnWord(answer) {
+  const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
-    const n = NAV.find((x) => x[0] === 'gstclose');
-    if (n && n[1] !== word) {
-      n[1] = word;
+    const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
+    if (menuItem && menuItem[1] !== word) {
+      menuItem[1] = word;
       if (typeof navPaint === 'function') navPaint('gstclose');
     }
   }
@@ -904,7 +902,7 @@ function peReturnPaint(r) {
     '</span>' +
     peReturnRisk(r) +
     '</div>' +
-    peReturnClaimBand(r) +
+    peReturnWaitingBand(r) + peReturnClaimBand(r) +
     peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
@@ -925,10 +923,10 @@ function peReturnPaint(r) {
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
+const peReturnWaitingBand = (r) => (r.credit_waiting && r.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txf('{amount} of tax credit is waiting for a tax invoice on {n} purchases. Attach each invoice and the credit is claimed in the return that is still open.', { amount: peMoney(r.credit_waiting.tax_minor, r.credit_waiting.currency || r.currency), n: String(r.credit_waiting.count) })) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box; no figure is worked out here */
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
-  const claimed = peReturnClaim(answer);
-  if (!claimed) return '';
+  const claimed = peReturnClaim(answer); if (!claimed) return '';
   return (
     '<div class="ev-warnbox" role="status" data-testid="pr-claim">' +
     esc(claimed.text) +
