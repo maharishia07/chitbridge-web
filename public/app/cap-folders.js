@@ -193,6 +193,7 @@ function _folderView() {
     return x.folder_id === UI.folderSel;
   }) || { name: 'Folder' };
   var arch = !!UI.folderArch;
+  /** one tab button of the folders head: lit when on, its label, what a press does */
   var tab = function (on, label, onclick) {
     return (
       '<span data-cbsid="SCR004-C03" onclick="' +

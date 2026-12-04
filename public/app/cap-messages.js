@@ -50,6 +50,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
+/** reads the whole message inbox (every page) into RPL and repaints, saying so when it fails */
 async function loadMessages() {
   RPL.busy = true;
   RPL.err = null;
