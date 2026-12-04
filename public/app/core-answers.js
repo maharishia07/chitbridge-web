@@ -1,5 +1,5 @@
-/* app/core-answers.js — small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim.
- * OWNS      three steps of core.js's answer handling: noteShopZone (the shop's zone from /me) · keepIncluded (the answer's `included` rides on the entity) · errorFacts (what a failed call's error carries)
+/* app/core-answers.js — small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim; apiEveryPage (PG finish) was written here.
+ * OWNS      three steps of core.js's answer handling: apiEveryPage (a list read page by page) · noteShopZone (the shop's zone from /me) · keepIncluded (the answer's `included` rides on the entity) · errorFacts (what a failed call's error carries)
  * CALLED BY core.js (unwrap and apiOnce call them when an answer lands, so load order is free); loaded by every page that loads core.js, after it
  * FLOW      api(key) → fetch → unwrap → noteShopZone / keepIncluded → the caller; a refused answer → errorFacts → the error the one card and toast read
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/api-client
@@ -28,4 +28,28 @@ function errorFacts(er, res, j, requestId) {
   er.data = j;
   er.retryAfter = Math.ceil(Number(j && j.params && j.params.retry_after_seconds) || Number(res.headers && res.headers.get && res.headers.get('Retry-After')) || 0);
   refusalFacts(er, j, requestId);
+}
+/** apiEveryPage(key, rowsKey, opts): a list the screen needs WHOLE (a picker, a party list) read page by page, ?page=&limit= until the server's total (CBList.every, the one follower);
+ *  answers the first page's envelope (count, groups_migrated, …) with every row under rowsKey. The server answers ONE default page when nothing is asked, so a whole-list reader must come through here. */
+var API_EVERY_PAGE = 200; /* the server's own page max (lib/bounds LIMIT_MAX) */
+function apiEveryPage(key, rowsKey, opts) {
+  var base = opts || {};
+  var head = null;
+  return CBList.every(function (page) {
+    return api(key, Object.assign({}, base, { query: Object.assign({}, base.query, { page: page, limit: API_EVERY_PAGE }) })).then(function (answer) {
+      if (!head) head = answer || {};
+      return answer;
+    });
+  }, rowsKey).then(function (rows) {
+    if (!Array.isArray(head)) {
+      var out = Object.assign({}, head);
+      out[rowsKey] = rows;
+      return out;
+    }
+    /* unwrap() hands a list under chits, messages, connections, suppliers, items or results back AS the array, its other keys (count, actor_health, total) riding on it unseen: keep that shape */
+    Object.getOwnPropertyNames(head).forEach(function (name) {
+      if (name !== 'length' && !/^\d+$/.test(name)) Object.defineProperty(rows, name, { value: head[name], enumerable: false, configurable: true, writable: true });
+    });
+    return rows;
+  });
 }
