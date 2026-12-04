@@ -6,7 +6,7 @@ name: batch-merge
 on:
   schedule:
     - cron: '30 22 * * *'    # 04:00 IST — deployed before 07:00 (Athi 14 Oct: reviews 07:00–10:00)
-    - cron: '30 10 * * *'    # 16:00 IST — deployed before 19:00 (Athi tests in the evening)
+    # CIMIN 4 Dec: the 16:00 IST run (cron '30 10 * * *') is cut: no scheduled job runs more often than nightly. Dispatch by hand for an evening batch.
   workflow_dispatch:
 concurrency:
   group: batch-merge

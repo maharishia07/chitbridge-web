@@ -24,6 +24,10 @@ on:
       ops:
         description: random operations per screen (signed in, 5–10 around this)
         default: '6'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true   # CIMIN 4 Dec: a new push cancels the stale run (Actions minutes are blocked; Athi: make the cuts)
+
 jobs:
   tour:
     runs-on: ubuntu-latest
