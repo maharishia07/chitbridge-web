@@ -1487,9 +1487,7 @@ function c2MatSources() {
             .map(function (item) {
               return { id: item.supplier_entity_id, name: item.nickname || item.display_name || tx('supplier'), listId: item.supplier_list_id };
             })
-            .filter(function (item) {
-              return item.id;
-            })
+            .filter(function (item) { return item.id; })
         );
         c2Paint();
       }

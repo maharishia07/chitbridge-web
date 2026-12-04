@@ -1177,9 +1177,7 @@ function cbDefProdsLive() {
           var data = item.item_data || item;
           return { id: item.item_id || item.id, name: data.name || data.particulars || 'item' };
         })
-        .filter(function (item) {
-          return item.id;
-        });
+        .filter(function (item) { return item.id; });
       return _CBDEF_PRODS;
     })
     .catch(function () {
