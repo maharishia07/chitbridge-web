@@ -257,12 +257,17 @@ function crmFuCell(p) {
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
 /** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns) */
+/** BW-04: the ONE name a party is painted with — the one the books screens use (the API's `name`: the shop's own name for them, else the registered name) */
+function crmNameOf(p) {
+  return (p && (p.name || p.display_name)) || '';
+}
+/** the party is ONE line: the name and its number */
 function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
     (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
     '<span class="nm" data-testid="crm-name">' +
-    esc(p.display_name) +
+    esc(crmNameOf(p)) +
     '</span>' +
     (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
     '</span></span>'
@@ -283,7 +288,7 @@ function crmConnected(p) {
   return !!p.on_chitbridge && p.kind !== 'walk-in';
 }
 var CRM_CONN_TIP = 'On the network: bills, orders and messages reach them in their app';
-/** the Network cell of a party row: a tick when bills reach them in their app, a dash when we only keep their record */
+/** the Parties list's 'on ChitBridge' cell: whether the party is on the rail */
 function crmRailCell(p) {
   return crmConnected(p)
     ? '<span class="conn on" data-testid="crm-conn-on" title="' +
@@ -390,10 +395,16 @@ function crmFuFrom(f) {
 /** every follow-up the server has, page by page (CBList.every asks ?page=&limit= until the server's total) → the first page's envelope with every row under `followups`;
  *  the server's `may` and `shop_day` ride it and are kept here, once, for every screen */
 async function crmFuRead(query) {
-  var answer = await apiEveryPage('crmFollowups', 'followups', { query: query }); /* core.js: every page, the first page's envelope kept */
-  crmMaySet(answer && answer.may);
-  if (answer && answer.shop_day) CRM.shopDay = answer.shop_day;
-  return answer;
+  var head = null;
+  var rows = await CBList.every(function (page) {
+    return api('crmFollowups', { query: Object.assign({}, query, { page: page, limit: CRM_PAGE }) }).then(function (answer) {
+      if (!head) head = answer || {};
+      return answer;
+    });
+  }, 'followups');
+  crmMaySet(head && head.may);
+  if (head && head.shop_day) CRM.shopDay = head.shop_day;
+  return Object.assign({}, head, { followups: rows });
 }
 /** the soonest open follow-up of each party, and the server's own late count, from GET /followups (the list row carries neither) */
 async function crmFuJoin(rows, r) {
@@ -825,7 +836,7 @@ function crmPartyCols() {
       html: true,
       cell: crmPartyCell,
       value: function (p) {
-        return p.display_name;
+        return crmNameOf(p);
       }
     },
     {
@@ -1080,7 +1091,7 @@ function crmPartySorts() {
       key: 'name',
       label: tx('Name'),
       cmp: by(function (p) {
-        return p.display_name;
+        return crmNameOf(p);
       })
     },
     {
@@ -1158,6 +1169,7 @@ function crmNotices() {
 function crmMiniBox(cls, title, rows, tid) {
   return '<section class="mc-box ' + cls + '" data-testid="' + esc(tid) + '"><h5>' + esc(tx(title)) + '</h5>' + rows.join('') + '</section>';
 }
+/** one row of the party's mini card: an icon, then the html beside it (tid = its test id) */
 function crmMiniRow(icon, html, tid) {
   return (
     '<div class="mc-r"' +
@@ -2077,7 +2089,7 @@ function crmFuPicker(q) {
           '" data-testid="crm-fu-pick-' +
           esc(crmKey(item)) +
           '"><span><b>' +
-          esc(item.display_name) +
+          esc(crmNameOf(item)) +
           '</b> <span class="pno mono">' +
           esc(item.party_no || '') +
           '</span></span></button>'

@@ -67,6 +67,10 @@ function partyTaxAdd(kind, partyId) {
   box.appendChild(node.firstChild);
 }
 /* open the party edit form (name, contact, tax ids) for a customer or supplier */
+/** the hint beside a credit-days box: a terms change applies to new bills only (BW-03) */
+function newBillsNote() {
+  return ' <span class="hint" data-testid="terms-new-bills-note">' + tx('applies to new bills') + '</span>';
+}
 function partyEditOpen(kind, partyId) {
   var r = partyRowOf(kind, partyId) || {};
   var taxes = r.tax_ids && r.tax_ids.length ? r.tax_ids : [{}];
@@ -126,7 +130,7 @@ function partyEditOpen(kind, partyId) {
       '</button></div>' +
       '<div id="pe_dup" data-testid="pe_dup" style="font-size:var(--fs-1);color:var(--warn-2)"></div>' +
       '<div style="display:flex;gap:8px"><label style="flex:1">' +
-      tx('Credit days') +
+      tx('Credit days') + newBillsNote() +
       inp('pe_days', r.credit_days, '30', 'inputmode="numeric"') +
       '</label>' +
       '<label style="flex:1">' +
@@ -184,11 +188,11 @@ function partyDupCheck(kind, partyId) {
         return { id: item.supplier_entity_id, name: item.display_name || item.nickname, tax: item.tax_ids };
       })
     );
-  var hit = null,
-    hs = null;
+  var clash = null,
+    hitScheme = null;
   mine.forEach(function (item) {
-    if (hit) return;
-    hit =
+    if (clash) return;
+    clash =
       all.filter(function (p) {
         return (
           p.id !== partyId &&
@@ -197,9 +201,9 @@ function partyDupCheck(kind, partyId) {
           })
         );
       })[0] || null;
-    hs = hit ? item.scheme : hs;
+    hitScheme = clash ? item.scheme : hitScheme;
   });
-  box.textContent = hit ? txf('{name} already has this {scheme}', { name: hit.name || '', scheme: hs }) : '';
+  box.textContent = clash ? txf('{name} already has this {scheme}', { name: clash.name || '', scheme: hitScheme }) : '';
 }
 /* save the party edit form: send only what changed, then repaint the party record */
 async function partyEditSave(kind, partyId) {
