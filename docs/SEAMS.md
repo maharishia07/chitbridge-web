@@ -118,7 +118,7 @@ of file each thing is; this says what already does the job.
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 41 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 40 | `modal` | `app.html` |  |
-| 40 | `escJs` | `helpers.js` | A value placed inside a JS string literal of an inline handler, onclick="fn('" + escJs(x) + "')": |
+| 40 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 40 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 40 | `says` | `adopt.js` |  |
 | 39 | `ensureCap` | `app.html` |  |
