@@ -3652,7 +3652,7 @@ async function cbViewMine() {
   var node = document.getElementById('cb_result');
   if (node) node.innerHTML = '<span style="font-size:var(--fs-2);color:var(--grey-4)">' + tx('Loading…') + '</span>';
   try {
-    var reply = await api('catalogueMine');
+    var reply = await apiEveryPage('catalogueMine', 'catalogues');
     if (!reply.count) {
       if (node) node.innerHTML = '<div style="font-size:var(--fs-2);color:var(--grey-2)">Nothing saved yet — set prices and Save above.</div>';
       return;
@@ -17756,7 +17756,7 @@ async function _loadCatalogue(force) {
     } else
       try {
         UI._refCatAt = Date.now();
-        const mine = await api('catalogueMine');
+        const mine = await apiEveryPage('catalogueMine', 'catalogues');
         var _cats = (mine && mine.catalogues) || [];
         var _flat = [];
         _cats.forEach(function (item) {
