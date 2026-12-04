@@ -10,7 +10,8 @@
  * NOT built, and why: profit PER ITEM and top items — no cost price per item (REP-29) and no items-sold read exist on main; the REQ forbids a profit per item before then (the overview says so).
  *   Sales BY WEEKDAY: /overview weekdays[7] (one soldByDay read, widened) → weekdayPoints.
  * deps = { tx (words), money (minor, currency) → text, date (Date → text for a month name), cur (currency) }.
- * OWNS      MC (keyWords · salesPoints · salesTable · duesRows · plRows · cashPoints · monthPoints · monthTable · profitPoints · weekdayPoints · weekdayTable)
+ * ⭐ G3: a figure's BASIS (tax in / tax out), its AS-AT day and the money on the way beside the cash forecast are worded here once (basisWords · withBasis · asAtWords · transitWords · cashNote); a screen never types them.
+ * OWNS      MC (basisWords · withBasis · asAtWords · cashNote · keyWords · salesPoints · salesTable · duesRows · plRows · cashPoints · monthPoints · monthTable · profitPoints · weekdayPoints · weekdayTable)
  * CALLED BY app/cap-books-overview.js (How we are doing: monthPoints · profitPoints · weekdayPoints · duesRows · cashPoints) · app/cap-mis-pictures.js (the Pictures view) · app/cap-mis-trend.js (trKeyWords · trPoints) · e2e/mis-charts.test.cjs
  * FLOW      R2R · reports — server answer in → points/rows + table out → CBDraw → svg
  */
@@ -67,7 +68,7 @@
   /** the same figures as a table (newest first) */
   function salesTable(slots, period, deps) {
     return {
-      head: [deps.tx('Period'), deps.tx('Sales'), deps.tx('Last year')],
+      head: [deps.tx('Period'), withBasis('Sales', 'sold', deps), deps.tx('Last year')],
       rows: (slots || []).slice().reverse().map(function (slot) {
         return [keyWords(slot.key, period, deps).title, moneyOrDash(slot.gross_minor, deps), moneyOrDash((slot.last_year || {}).gross_minor, deps)];
       })
@@ -129,6 +130,44 @@
   function dayWords(day, deps) {
     var at = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
     return at ? deps.date(Date.UTC(+at[1], +at[2] - 1, +at[3]), { day: 'numeric', month: 'short' }) : String(day || '');
+  }
+  /** G3 (one head, one clock, one sign): what a figure's tax basis is, said in ONE place. SOLD is the bill value (tax in; the Home / Trend figure), income is the P&L's (tax out); no screen types the word itself */
+  var BASIS = { sold: 'tax in', income: 'tax out' };
+  function basisWords(kind, deps) {
+    return BASIS[kind] ? deps.tx(BASIS[kind]) : '';
+  }
+  /** a figure's label with its basis beside it: "Sales, tax in" · "Income, tax out"; the WHOLE phrase is the translation key (the shop's languages already hold 'Income, tax out'), the basis word only when no phrase is translated */
+  function withBasis(label, kind, deps) {
+    if (!BASIS[kind]) return deps.tx(label);
+    var whole = label + ', ' + BASIS[kind],
+      said = deps.tx(whole);
+    return said !== whole ? said : deps.tx(label) + ', ' + deps.tx(BASIS[kind]); /* no whole-phrase translation: the label's and the basis word's own */
+  }
+  /** the day a read is at, as the shop reads it: "as at 31 Oct"; nothing when the server sent no day */
+  function asAtWords(asAt, deps) {
+    return asAt ? deps.tx('as at') + ' ' + dayWords(asAt, deps) : '';
+  }
+  /** money on the way (card, UPI settlement groups) is NOT in the cash forecast (Athi 29 Nov, CARDCASH): the server's in_transit rows, each said apart so the forecast never reads as all the money; '' when none */
+  function transitWords(answer, deps) {
+    var groups = ((answer && answer.in_transit) || []).filter(function (group) {
+      return Number(group.balance_minor) > 0;
+    });
+    if (!groups.length) return '';
+    return (
+      groups
+        .map(function (group) {
+          return deps.tx(group.name) + ' ' + deps.tx('to come') + ' ' + moneyOrDash(group.balance_minor, deps);
+        })
+        .join(' · ') +
+      ' · ' +
+      deps.tx('not in the forecast')
+    );
+  }
+  /** the cash card's one note: the server's lowest-day words, the day they are read at, and the money on the way that the forecast leaves out */
+  function cashNote(answer, asAt, deps) {
+    return [cashWords(answer, deps), asAtWords(asAt, deps), transitWords(answer, deps)]
+      .filter(Boolean)
+      .join(' · ');
   }
   /** the cash sentence: the server's own words for a shortfall (verbatim, never parsed); otherwise the lowest day built from lowest.balance_minor through deps.money — money is NEVER read back out of the server's text (its whole-unit "AUD 63,024" has no decimals to tell the unit by: GUARD cashwords) */
   function cashWords(answer, deps) {
@@ -220,7 +259,7 @@
     };
   }
 
-  var misCharts = { keyWords: keyWords, salesPoints: salesPoints, salesTable: salesTable, duesRows: duesRows, plRows: plRows, cashPoints: cashPoints, cashWords: cashWords, monthPoints: monthPoints, monthTable: monthTable, profitPoints: profitPoints, weekdayPoints: weekdayPoints, weekdayTable: weekdayTable };
+  var misCharts = { keyWords: keyWords, salesPoints: salesPoints, salesTable: salesTable, duesRows: duesRows, plRows: plRows, cashPoints: cashPoints, cashWords: cashWords, basisWords: basisWords, withBasis: withBasis, asAtWords: asAtWords, transitWords: transitWords, cashNote: cashNote, monthPoints: monthPoints, monthTable: monthTable, profitPoints: profitPoints, weekdayPoints: weekdayPoints, weekdayTable: weekdayTable };
   if (typeof module !== 'undefined' && module.exports) module.exports = misCharts;
   if (root) root.MC = misCharts;
 })(typeof window !== 'undefined' ? window : globalThis);
