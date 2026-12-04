@@ -260,7 +260,7 @@ function taxCloseWord() {
  * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. The answer is the ONE reader's (app/tax-registration.js CBTaxReg), never a second test.
  */
 function taxNavHid(active) {
-  return active !== 'gstclose' && !CBTaxReg.showsTaxWords(CBTaxReg.known());
+  return active !== 'gstclose' && !!window.CBTaxReg && window.CBTaxReg.known() === false;
 }
 /** is a menu group folded: not the open view's group, and the device's own choice, else (F-54: no choice made yet + a short window) only the open view's group is open so the whole menu fits 1366×768 */
 function navGroupShut(text, ids, active, fold) {
@@ -469,7 +469,7 @@ function chrome(view) {
   closeSheetOnMove(activeNav[0]);
   if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
   navPaint(activeNav[0]);
-  CBTaxReg.read().then(() => CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
+  if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
   document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
   if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
