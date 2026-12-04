@@ -135,6 +135,7 @@ function crmShopDay() {
 }
 
 /* ── small things every screen uses ── */
+/* the party's link key (the URL #/party/<key>): its number when it has one, the id otherwise — a different fact from the books' dedupe key (api lib/books-opening.js keyOf: id first) */
 function crmKey(p) {
   return p.party_no || p.party_id;
 }
@@ -256,18 +257,13 @@ function crmFuCell(p) {
     ); /* one line, as the due form is (the one face wraps it otherwise) */
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
-/** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns) */
-/** BW-04: the ONE name a party is painted with — the one the books screens use (the API's `name`: the shop's own name for them, else the registered name) */
-function crmNameOf(p) {
-  return (p && (p.name || p.display_name)) || '';
-}
-/** the party is ONE line: the name and its number */
+/** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns); the name is the one shared reader, partyNameOf (helpers.js) */
 function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
     (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
     '<span class="nm" data-testid="crm-name">' +
-    esc(crmNameOf(p)) +
+    esc(partyNameOf(p)) +
     '</span>' +
     (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
     '</span></span>'
@@ -484,7 +480,7 @@ function crmIndex() {
         return {
           party_id: item.party_id,
           party_no: item.party_no,
-          name: item.display_name,
+          name: partyNameOf(item),
           balance_minor: item.balance_minor,
           oldest_due: item.oldest_due,
           side: item.roles.length > 1 ? 'both' : item.roles[0]
@@ -540,6 +536,7 @@ function crmRolesList(r) {
 function crmRowsOf(reply) {
   return ((reply && reply.parties) || (Array.isArray(reply) ? reply : [])).concat(((reply && reply.walk_ins) || []).map(crmWalkInFrom));
 }
+/** load the party list (and the rest of the Parties screen) from the server; `quiet` repaints without the loading state */
 async function crmLoad(quiet) {
   var g = ++CRM.loadGen;
   if (!quiet || !CRM.loaded) {
@@ -836,7 +833,7 @@ function crmPartyCols() {
       html: true,
       cell: crmPartyCell,
       value: function (p) {
-        return crmNameOf(p);
+        return partyNameOf(p);
       }
     },
     {
@@ -1091,7 +1088,7 @@ function crmPartySorts() {
       key: 'name',
       label: tx('Name'),
       cmp: by(function (p) {
-        return crmNameOf(p);
+        return partyNameOf(p);
       })
     },
     {
@@ -2001,7 +1998,7 @@ function crmFuAddOpen(partyKey, then, prefill) {
       '<input data-cbsid="CRM001-I02" class="inp" id="crm_fu_pq" data-testid="crm-fu-pq" placeholder="' +
       esc(tx('Name or party no')) +
       '" autocomplete="off" value="' +
-      esc(p ? p.display_name : '') +
+      esc(p ? partyNameOf(p) : '') +
       '"></label>' +
       '<div id="crm_fu_pres" style="display:flex;flex-direction:column;gap:6px"></div>' +
       '<label>' +
@@ -2089,7 +2086,7 @@ function crmFuPicker(q) {
           '" data-testid="crm-fu-pick-' +
           esc(crmKey(item)) +
           '"><span><b>' +
-          esc(crmNameOf(item)) +
+          esc(partyNameOf(item)) +
           '</b> <span class="pno mono">' +
           esc(item.party_no || '') +
           '</span></span></button>'
@@ -2183,7 +2180,7 @@ var CRM_CLICK = {
   } /* from the SHOP's day, not the phone's */,
   fupick: function (control) {
     FUADD.party = CRM.byKey[control.getAttribute('data-k')];
-    document.getElementById('crm_fu_pq').value = FUADD.party.display_name;
+    document.getElementById('crm_fu_pq').value = partyNameOf(FUADD.party);
     document.getElementById('crm_fu_pres').innerHTML = '';
   },
   fusave: function () {
