@@ -6,6 +6,7 @@
  *           the one vocabulary (Held by · Unassigned · Assign to… · Hand over · Back to pool · Mine · Everyone) · the quick views and the filter by person · the one line that says what the server did
  * CALLED BY books-practice.js (CBAssign.mount, chip, bulk, quickViews, heldFilter, slotHTML); any other list whose rows are subjects of a plug (the plug, the row's subject id and the noun come from the caller, nothing here names a trade)
  * FLOW      press a chip, a tick-bar button, or A / I on a row → CBAssign popover → POST /api/chits/assign-bulk (one call per role) → the answer's counts, skip sentences and `previous` → opts.reload() → result line with Undo
+ * NEEDS     list-ctl.js (CBList.every, the person popover's page loop over GET /api/actors), loaded by every page that loads this file; load order is free, it is read when the popover opens
  * CARD      01-rail-core-the-chit/assign
  *
  * Decides nothing and computes nothing: who may assign, who may hold, why a client was skipped and every sentence are the server's (may/why, detail, reason). A refusal is shown as the server wrote it.
