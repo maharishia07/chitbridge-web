@@ -14,7 +14,8 @@ const grab = (name) => {
 };
 const list = [
   { key: 'base', label: 'Base', vertical: null, capabilities: ['core'], is_default: true, ready: true },
-  { key: 'service-desk', label: 'Service Desk vertical', vertical: 'service-desk', capabilities: ['core'], is_default: false, ready: false }
+  { key: 'service-desk', label: 'Service Desk vertical', vertical: 'service-desk', capabilities: ['core'], is_default: false, ready: false },
+  { key: 'practice', label: 'Accounting or audit firm', vertical: 'accounting-firm', capabilities: ['core'], is_default: false, ready: true }
 ];
 const cx = { REG: { verticals: list, constitution: 'base' }, tx: (s) => s, txf: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''),
   esc: (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), escJs: (s) => String(s) };
@@ -28,5 +29,8 @@ ok(/class="cbsh-box off"/.test(desk) && /aria-disabled="true"/.test(desk), 'a re
 ok(desk.includes('Being finished · not ready yet'), 'the grey setup carries the Home tile sentence');
 ok(!/onclick=/.test(desk), 'the grey setup has no click: it cannot be chosen');
 ok(/onclick="REG\.constitution='base'/.test(base) && !/cbsh-box off/.test(base), 'a ready setup stays choosable');
+const firm = tile('practice');
+ok(/onclick="REG.constitution='practice'/.test(firm) && !/cbsh-box off/.test(firm), 'W3-04: the firm setup is a ready tile that posts the constitution practice');
+ok(firm.includes('Accounting firm'), 'W3-04: the firm tile is named in a shopkeeper's words from its vertical (no screen tests the vertical)');
 ok(/const defaultSetup =[\s\S]*x\.is_default && x\.ready !== false[\s\S]*x\.ready !== false/.test(fs.readFileSync(__dirname + '/../public/app/register-country.js', 'utf8')), 'the default pick never lands on a setup that is not ready');
 console.log(n + ' passed');
