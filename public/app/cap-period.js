@@ -740,8 +740,6 @@ function peRetRecall() {
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
-/** AU4-06: the return read said this shop is not registered (needs 'registration'): the one reader the Accounts menu asks, so no other page reaches into PE_RET */
-const peReturnNotRegistered = () => !!(PE_RET.r && PE_RET.r.needs === 'registration');
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad() {

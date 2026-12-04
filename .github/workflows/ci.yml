@@ -434,6 +434,7 @@ jobs:
           node e2e/ui-field-w3.test.cjs
           node e2e/startfix-signup-shopname.test.cjs
           node e2e/g1-tax-registration.test.cjs
+          node e2e/g1-accounts-tax-ledgers.test.cjs
           node e2e/walks-register-email-code.test.cjs
           node e2e/walks-bell-popup-inside.test.cjs
           node e2e/walks-sides-count.test.cjs
