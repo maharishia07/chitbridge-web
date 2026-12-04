@@ -26,9 +26,9 @@ of file each thing is; this says what already does the job.
 | 112 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 112 | `next` | `dayopen.js` | the next thing to do — |
 | 111 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
-| 109 | `pack` | `books-store-packs.js` |  |
+| 110 | `pack` | `books-store-packs.js` |  |
 | 105 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
-| 103 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 104 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 102 | `again` | `signin-ui.js` |  |
 | 101 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 93 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
@@ -85,8 +85,8 @@ of file each thing is; this says what already does the job.
 | 55 | `gate` | `country-setup.js` | gate(h, entity): |
 | 54 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
+| 54 | `open` | `cap-attention.js` | a count pressed: |
 | 54 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
-| 53 | `open` | `cap-attention.js` | a count pressed: |
 | 53 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
 | 52 | `rate` | `convert.js` | A rate, with its evidence. |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
@@ -176,9 +176,9 @@ of file each thing is; this says what already does the job.
 | 29 | `cblog` | `core.js` | const __cblog = []; |
 | 29 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 29 | `currency` | `ui-money.js` | the currency a money field uses: |
+| 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 29 | `payment` | `books-store.js` |  |
 | 29 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
-| 28 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 28 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 27 | `figures` | `bank-demo.js` |  |
 | 27 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
