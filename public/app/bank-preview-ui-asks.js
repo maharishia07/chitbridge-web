@@ -175,11 +175,11 @@
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
       if (item.needs === 'tax_kind') return ctx.taxKindBox(item);
-      if (item.needs === 'supplier_gstin' || item.needs === 'tax_heads') return ctx.supplierBox(item);
       return askedElsewhereBox(item);
     }
     /** the questions drawn by the account, fee, interest and receipt parts of the screen (through the shared `ctx`) */
     function askedElsewhereBox(item) {
+      if (needsAny(item, ['supplier_gstin', 'tax_heads'])) return ctx.supplierBox(item); /* FIN-new-1 */
       if (item.needs === 'fee_tax') return ctx.feeTaxQuestion(item);
       if (item.needs === 'which_account') return ctx.whichAccountBox(item);
       if (needsAny(item, ['interest', 'interest_too_big', 'which_loan'])) return ctx.interestBox(item);
