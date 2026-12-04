@@ -42,6 +42,7 @@ function acReissueGate(id, mode) {
     false
   );
 }
+/** asks the server to e-mail the account its re-issue code and says on the screen how that went */
 async function acReissueSendCode() {
   var node = document.getElementById('rg_msg');
   if (node) node.textContent = 'Sending…';

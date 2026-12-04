@@ -26,6 +26,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
+/** reads the gateway's connections (every page) into UI.acConns with its health and last-seen */
 async function acLoadDevices(id) {
   UI.acConnsErr = null;
   var ok = false,
@@ -66,6 +67,7 @@ async function acLoadDevices(id) {
     acLoadReceipts(id);
   }
 }
+/** reads the gateway's document receipts (every page) into UI.acReceipts */
 async function acLoadReceipts(id) {
   try {
     var reply = await apiEveryPage('connectorReceipts', 'receipts', { params: { actorId: id } });

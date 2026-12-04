@@ -1607,6 +1607,7 @@ async function saveActor(id) {
     if (err) err.textContent = e.message;
   }
 }
+/** reads the shop's co-assists and their connector types, then paints the rows */
 async function loadCoassists() {
   UI._acLoading = true;
   const node = document.getElementById('ac_rows');

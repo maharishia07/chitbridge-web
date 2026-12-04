@@ -125,6 +125,7 @@ async function loadTraceBatches() {
   }
   if (typeof renderApp === 'function') bgRenderApp();
 }
+/** the batch picker: its rows, or the loading line while the batches are first read */
 function _traceBatchPicker() {
   if (UI.traceBatches === undefined) {
     loadTraceBatches();
