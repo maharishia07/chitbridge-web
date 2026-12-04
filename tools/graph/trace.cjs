@@ -86,7 +86,7 @@ const MINIMUMS = {
     'property-invariant': /\b(property|invariant|balance\w*|never negative)\b/i
   },
   /* a public/ script that touches no DOM and calls no ui library draws nothing: no walk, no theme, no contrast to evidence; its one minimum is a unit test that reaches it (layerOf: drawsNothing) */
-  words: { 'unit-test': /./ },
+  'no-dom': { 'unit-test': /./ },
   tool: { 'unit-test': /./ }
 };
 
@@ -164,16 +164,19 @@ const DOM_ACCESS = /\bdocument\b|\.(innerHTML|outerHTML|textContent|querySelecto
 /** a call into the shared ui library paints for the script even when it never names the document: "draws nothing" means no direct DOM token AND no call into the library */
 const UI_CALLS = /\b(CBUI|CBToast|CBConfirm|CBModal|CBSheet|CBList|CBPageMore|CBAction|CBScreenId|bgRenderApp|toast)\b|\bui\.[A-Za-z]+\(|\bcbRender\w*\(|\bCB[A-Z]\w*\.(mount|create|render|paint|open|show|draw)\(/;
 /** the code with its comments and string literals cut: a sentence that says "document" is not a DOM call */
-const codeOf = (text) => String(text).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1').replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''");
-/** a script with no DOM access and no call into the ui library: the words layer, not the ui layer (a words table, a page loop: nothing to draw, nothing to theme) */
+const withoutComments = (text) => String(text).replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+const codeOf = (text) => withoutComments(text).replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "''");
+/** markup in a string or a template: a module that BUILDS html for another to inject has ui output (contrast, theme, copy apply to it) even though it never touches the DOM */
+const MARKUP = /<[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?\/?>|\bclass=/;
+/** a script with no DOM access, no call into the ui library and no markup it builds: the no-dom layer, not the ui layer (a lookup table, a page loop, a calculation: nothing to draw, nothing to theme) */
 const drawsNothing = (text) => {
   const code = codeOf(text);
-  return !DOM_ACCESS.test(code) && !UI_CALLS.test(code);
+  return !DOM_ACCESS.test(code) && !UI_CALLS.test(code) && !MARKUP.test(withoutComments(text));
 };
-/** the layer of one module: its path decides, and a public/ script that draws nothing (its text is given) is `words` */
+/** the layer of one module: its path decides, and a public/ script that draws nothing (its text is given) is `no-dom` */
 function layerOf(repo, file, text) {
   const layer = (LAYER_RULES.find((rule) => rule.repo === repo && rule.test.test(file)) || { layer: 'tool' }).layer;
-  return layer === 'ui' && /\.js$/.test(file) && typeof text === 'string' && drawsNothing(text) ? 'words' : layer;
+  return layer === 'ui' && /\.js$/.test(file) && typeof text === 'string' && drawsNothing(text) ? 'no-dom' : layer;
 }
 
 /** which §7 minimums the module's tests evidence (keywords over their text + explicit `MIN <name>` lines) */
@@ -331,4 +334,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { WEB_ROOT, layerOf, drawsNothing, minimumsOf };
+module.exports = { WEB_ROOT, layerOf, drawsNothing, minimumsOf, codeOf, withoutComments, MARKUP, DOM_ACCESS, UI_CALLS };
