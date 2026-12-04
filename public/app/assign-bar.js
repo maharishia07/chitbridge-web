@@ -137,15 +137,14 @@
   }
   /** the people who may hold this kind of work, as the server flags them (job_assignable), with `open_load` and the ONE `suggested` person (GET /api/actors?for=plug:subject, one client only: a mixed bulk asks for no suggestion and pre-picks nobody, A5); the page filters on the flag and never on a hat */
   function people(forWord, flag) {
-    return call('GET', ACTORS_PATH + (forWord ? '?for=' + encodeURIComponent(forWord) : '')).then(function (reply) {
-      if (!reply.ok) return { error: sentenceOf(reply.body) || friendlyErr({}), list: [] };
-      var mine = assignApi.meId();
-      var rows = reply.body.actors || reply.body.items || [], key = flag || 'job_assignable';
-      var list = rows.filter(function (a) { return a[key] === true; }).map(function (a) { return personOf(a, reply.body, mine); });
+    var head = null; /* the first page's answer: it carries suggested and may_assign for the whole roster; CBList.every reads every page of a firm with 150 clients (PG-3) */
+    return root.CBList.every(function (page) { return call('GET', ACTORS_PATH + '?page=' + page + '&limit=200' + (forWord ? '&for=' + encodeURIComponent(forWord) : '')).then(function (reply) { if (!reply.ok) throw reply; head = head || reply.body; return reply.body; }); }, 'actors').then(function (rows) {
+      var mine = assignApi.meId(), key = flag || 'job_assignable';
+      var list = rows.filter(function (a) { return a[key] === true; }).map(function (a) { return personOf(a, head, mine); });
       /* W7: a view-only person holds nothing (rule A5, the server's flag stays false); they are NAMED, never silently missing. Words only: the server's reason (assign_blocked: 'view_only', api #1378) picks the sentence, it decides nothing. */
       var viewOnly = rows.filter(function (a) { return a[key] !== true && a.assign_blocked === 'view_only'; }).map(function (a) { return a.display_name || a.name || ''; }).filter(Boolean);
       return { list: list, viewOnly: viewOnly };
-    });
+    }, function (reply) { return { error: sentenceOf(reply && reply.body) || friendlyErr({}), list: [] }; });
   }
   function personRow(p, label) {
     return '<button type="button" data-as-pick="' + root.esc(p.id) + '" data-as-name="' + root.esc(p.name) + '" data-cbsid="HOM001-B22" data-cbmount="' + MOUNT + '" data-testid="assign-person-' + root.esc(p.id) + '" style="display:flex;justify-content:space-between;gap:8px;width:100%;min-height:44px;align-items:center;text-align:start;padding:6px 10px;margin:0 0 4px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer"><span>' +
