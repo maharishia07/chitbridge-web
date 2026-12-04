@@ -1624,8 +1624,9 @@ async function loadCoassists() {
       UI.acDet = null;
     }
     if (!UI.acSel && UI.acts.length && UI.vp !== 'mob') {
-      const first = acVisible()[0];
-      if (first) selectActor(first.id, true); else paintAcDetail();
+      const f = acVisible()[0];
+      if (f) selectActor(f.id, true);
+      else paintAcDetail();
     } else paintAcDetail();
     loadConnMap(); // annotate which co-assists are CONNECTORS (graceful; needs the connector capability + b57)
   } catch (e) {
@@ -1660,4 +1661,3 @@ async function loadConnMap() {
     UI._connMap = UI._connMap || {};
   } // b57 not applied / capability off -> simply don't annotate
 }
-// (removed dead: _connChip + manageConnector + connSec — connectors render via the two-tier registry path, not the human profile)

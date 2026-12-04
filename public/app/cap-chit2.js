@@ -882,12 +882,12 @@ function c2DeliverQuantity(lineId, back) {
 }
 async function c2Deliver(line_id, unit, back) {
   if (C2_DELIVERING[line_id]) return;
-  var q = c2DeliverQuantity(line_id, back);
-  if (!Number.isFinite(q) || q === 0) return toast('How many? (a number, and not zero)');
+  var amount = c2DeliverQuantity(line_id, back);
+  if (!Number.isFinite(amount) || amount === 0) return toast('How many? (a number, and not zero)');
   var ref = (document.getElementById('c2dr_' + line_id) || {}).value || null;
   C2_DELIVERING[line_id] = true;
   try {
-    var reply = await postDeliverLines('c2DeliverLines', C2.id, [{ line_id: line_id, quantity: back ? -Math.abs(q) : Math.abs(q), unit: unit || null, reference: ref }]);
+    var reply = await postDeliverLines('c2DeliverLines', C2.id, [{ line_id: line_id, quantity: back ? -Math.abs(amount) : Math.abs(amount), unit: unit || null, reference: ref }]);
     /**
      * ⭐⭐ THE WRITE NOW CARRIES THE NEW STATE, so the screen stops asking for it. This ran `loadChit2()` — a
      * twelve-round-trip re-read measured at ~4.9s, MORE than the ~3.5s write it was confirming. Recording
@@ -1474,7 +1474,6 @@ function c2AssignOpen(line_id) {
  */
 var C2_OWN = '__own__';
 
-/** the material sources a chit can name: our own stock, then every supplier on the shop list (all pages) */
 function c2MatSources() {
   if (C2.matSrcs) return C2.matSrcs;
   C2.matSrcs = [{ id: C2_OWN, name: tx('Our own stock') }];
@@ -1487,7 +1486,9 @@ function c2MatSources() {
             .map(function (item) {
               return { id: item.supplier_entity_id, name: item.nickname || item.display_name || tx('supplier'), listId: item.supplier_list_id };
             })
-            .filter(function (item) { return item.id; })
+            .filter(function (item) {
+              return item.id;
+            })
         );
         c2Paint();
       }
