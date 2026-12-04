@@ -94,7 +94,7 @@ function go() {
 <script src="/app/bank-tb-line.js"></script><script src="/app/page-more.js"></script><script src="/app/page-more-nav.js"></script><script src="/app/page-more-ui.js"></script><script src="/app/books-suspense-list.js"></script><script src="/app/tb-change.js"></script>
 <script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>
 <script src="/app/cap-attention.js"></script>   <!-- W15-102: the Needs attention strip (Day book · Ledgers · BAS) — the server counts -->
-<script src="/app/cap-opening-saved.js"></script><script src="/app/cap-opening.js"></script><script src="/app/cap-opening-years.js"></script><script src="/app/cap-opening-bills.js"></script>   <!-- Setup › Opening balances (l16): the grid, the live Difference from the server, what is saved, the year strip -->
+<script src="/app/tax-registration.js"></script><script src="/app/cap-opening-saved.js"></script><script src="/app/cap-opening.js"></script><script src="/app/cap-opening-years.js"></script><script src="/app/cap-opening-bills.js"></script>   <!-- Setup › Opening balances (l16): the grid, the live Difference from the server, what is saved, the year strip -->
 <script src="/app/rail-bell-html.js"></script><script src="/app/rail-bell-rows.js"></script><script src="/app/rail-bell.js"></script>   <!-- CBBell.mount (R06): the dot + the list, from the push stream -->
 <script src="/app/attach-ui.js"></script>   <!-- CBAttach.mount (R07): the one picker, 6 MB cap and audience rule in this one file -->
 <script src="/app/rail-thread-words.js"></script><script src="/app/rail-thread.js"></script>
@@ -123,7 +123,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script type="cb-late" data-late-group="movein" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow (rail · guard with a reason · footer) the Move in screen composes on -->
 <script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
-<script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/tax-registration.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
+<script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
 <script type="cb-late" data-late-group="compare" src="/app/cap-compare.js"></script>   <!-- Parallel run (PR1): their Tally / Xero period beside ours — CBSteps to load a snapshot, CBList lines (differences first), CBAction for the one write -->
 <script type="cb-late" data-late-group="people" src="/app/cap-employees-copy.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees-give.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-fx.js"></script>   <!-- Rates (FX1): exchange rates (CBList), add / import through CBAction; Month lock's foreign balances line -->
 <script src="/app/one-person.js"></script>
@@ -242,22 +242,25 @@ const navFolded = () => {
   }
 };
 /** the period-end item says the shop's own tax (its pack's words, else the scheme): "GST close & pay" in India, "Consumption tax close & pay" in Japan */
+/** the return's own name when one is known: the server's answer (PE_RET.word), else the pack's word */
+function returnWordNow() {
+  return (typeof PE_RET !== 'undefined' && PE_RET.word) || (typeof packWord === 'function' && packWord('returnName')) || '';
+}
 function taxCloseWord() {
   const pack = typeof shopReg === 'function' ? shopReg() : null,
     word = pack && ((pack.words && pack.words.taxName) || (pack.tax && pack.tax.scheme));
   /* the return's own name wins once the server has answered one (BAS, VAT return — cap-period.js peReturnWord): the specific over the general,
      or this repaint would put "GST close & pay" back over an Australian shop's BAS */
-  const returnWord = (typeof PE_RET !== 'undefined' && PE_RET.word) || (typeof packWord === 'function' && packWord('returnName')) || ''; /* the pack's word (BAS) from the first paint, not only once the page has opened */
+  const returnWord = returnWordNow(); /* the pack's word (BAS) from the first paint, not only once the page has opened */
   const item = NAV.find((entry) => entry[0] === 'gstclose');
   if (item && (returnWord || word)) item[1] = returnWord || word + ' close & pay';
 }
 /**
- * AU4-06: the return's menu entry is for a shop that files one. A shop that SAID it is not registered owes no return (the api's own rule: GET /returns needs 'registration', To do and Home raise none), so the entry is not drawn;
- * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. The fact is the return read's own answer (cap-period.js peReturnNotRegistered), known once the return was read; no extra request is made for the menu.
+ * AU4-06: the return's menu entry is for a shop that files one. A shop that SAID it is not registered owes no return, so the entry is not drawn;
+ * unknown stays drawn (an unanswered setup is not "not registered"), and the open view keeps its button. The answer is the ONE reader's (app/tax-registration.js CBTaxReg), never a second test.
  */
 function taxNavHid(active) {
-  const readNo = typeof peReturnNotRegistered === 'function' && peReturnNotRegistered(); /* cap-period.js owns the return read */
-  return active !== 'gstclose' && readNo;
+  return active !== 'gstclose' && !!window.CBTaxReg && window.CBTaxReg.known() === false;
 }
 /** is a menu group folded: not the open view's group, and the device's own choice, else (F-54: no choice made yet + a short window) only the open view's group is open so the whole menu fits 1366×768 */
 function navGroupShut(text, ids, active, fold) {
@@ -466,6 +469,7 @@ function chrome(view) {
   closeSheetOnMove(activeNav[0]);
   if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
   navPaint(activeNav[0]);
+  if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
   document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
   if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */

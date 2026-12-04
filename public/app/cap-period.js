@@ -740,8 +740,6 @@ function peRetRecall() {
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
-/** AU4-06: the return read said this shop is not registered (needs 'registration'): the one reader the Accounts menu asks, so no other page reaches into PE_RET */
-const peReturnNotRegistered = () => !!(PE_RET.r && PE_RET.r.needs === 'registration');
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad() {
@@ -763,13 +761,13 @@ async function peReturnLoad() {
   }
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
-function peReturnWord(r) {
-  const word = r.short || r.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
+function peReturnWord(answer) {
+  const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
-    const n = NAV.find((x) => x[0] === 'gstclose');
-    if (n && n[1] !== word) {
-      n[1] = word;
+    const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
+    if (menuItem && menuItem[1] !== word) {
+      menuItem[1] = word;
       if (typeof navPaint === 'function') navPaint('gstclose');
     }
   }

@@ -10,14 +10,15 @@
  * ⭐ ONE READ: one GET /api/governance/country-setup a minute for the whole page (the answer is shared by every caller); a failed read is not remembered; reset() after the owner saves the Tax row.
  * Host globals (accounts.html · finance.html · catalogue pages): api (EP.countrySetup from app/accounts-shell.js).
 
- * OWNS      CBTaxReg { read · showsTaxWords · reset }
- * CALLED BY app/cap-books-overview.js (Income, tax out) · further tax-word screens as they move (e2e/g1-tax-word-readers.test.cjs lists who is still to move)
+ * OWNS      CBTaxReg { read · known · showsTaxWords · reset }
+ * CALLED BY accounts.html (the return's menu entry) · app/cap-opening.js (the tax ledgers offered) · app/cap-books-overview.js (Income, tax out) · further tax-word screens as they move (e2e/g1-tax-word-readers.test.cjs lists who is still to move)
  * FLOW      read() → api('countrySetup') → answer.tax.registered (boolean | absent) → true | false | null → showsTaxWords(state)
  */
 'use strict';
 (function (root) {
   var HOLD_MS = 60000;
   var held = null; /* { at, promise } */
+  var lastAnswer = null; /* the newest answered state, for a menu that cannot wait: true · false · null */
   /** the shop's registration: true · false · null (unknown); never throws, never caches a failure */
   function read() {
     var now = Date.now();
@@ -29,7 +30,8 @@
       })
       .then(function (answer) {
         var flag = answer && answer.tax && answer.tax.registered;
-        return typeof flag === 'boolean' ? flag : null;
+        lastAnswer = typeof flag === 'boolean' ? flag : null;
+        return lastAnswer;
       })
       .catch(function () {
         if (held === mine) held = null; /* a failed read is asked again next time */
@@ -42,9 +44,14 @@
   function showsTaxWords(state) {
     return state !== false;
   }
+  /** the newest answer already read, without asking: null until a read has answered (the safe side) */
+  function known() {
+    return lastAnswer;
+  }
   /** forget the answer (the owner saved the Tax row, or another login) */
   function reset() {
     held = null;
+    lastAnswer = null;
   }
-  root.CBTaxReg = { read: read, showsTaxWords: showsTaxWords, reset: reset };
+  root.CBTaxReg = { read: read, known: known, showsTaxWords: showsTaxWords, reset: reset };
 })(typeof window !== 'undefined' ? window : globalThis);
