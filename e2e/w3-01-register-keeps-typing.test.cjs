@@ -53,5 +53,25 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   await sandbox.doRegister();
   html = host.innerHTML;
   check(!/required/.test(sandbox.REG.err) && valueOf(html, 'r_name') === 'reedaudit' && valueOf(html, 'r_email') === 'not-an-email', 'a bad email keeps both boxes and names the email, not "required"');
+  /* THE SHAPE, swept over every app file (W3-01 pattern): a function that reads boxes with val() and then sets an error and repaints is a "refusal repaint".
+     Only the Register form does today; a new one fails here until it is named in KNOWN with its own keep-what-was-typed proof. */
+  const KNOWN = ['register-form.js'];
+  const appDir = path.join(__dirname, '..', 'public', 'app');
+  const ERR = /\.(err|error|msg|why|warn|problem)\s*=\s*(?!null|''|""|false)[^;=]+;/, REPAINT = /(render|paint|draw|redraw|refresh|show|open)\w*\(/i;
+  const flagged = new Set();
+  for (const file of fs.readdirSync(appDir).filter((name) => name.endsWith('.js'))) {
+    const lines = fs.readFileSync(path.join(appDir, file), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (!ERR.test(line)) return;
+      const after = line.slice(line.search(ERR));
+      if (!REPAINT.test(after) && !REPAINT.test(lines[i + 1] || '')) return;
+      if (/\bval\(|getElementById\([^)]*\)\.value|\.value\b/.test(lines.slice(Math.max(0, i - 30), i).join('\n'))) flagged.add(file);
+    });
+  }
+  check([...flagged].every((file) => KNOWN.includes(file)), 'no other app file repaints a form after a refusal without being named here (found: ' + [...flagged].join(', ') + ')');
+  /* inside doRegister the typed User ID and Email are saved BEFORE the refusal repaint */
+  const registerSource = read('app/register-form.js');
+  const doRegisterSource = registerSource.slice(registerSource.indexOf('async function doRegister'));
+  check(doRegisterSource.indexOf('.email = typedEmail') > -1 && doRegisterSource.indexOf('.email = typedEmail') < doRegisterSource.indexOf('.err = refusal'), 'doRegister saves the typed User ID and Email before the refusal repaint');
   process.exit(failures ? 1 : 0);
 })();
