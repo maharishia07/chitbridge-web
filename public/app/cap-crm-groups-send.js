@@ -29,6 +29,9 @@ function crmSendOpen(group, prefill) {
       '<textarea data-cbsid="CRM008-T01" class="inp" id="crm_send_text" data-testid="crm-send-text" rows="4" maxlength="1000">' +
       esc((prefill && prefill.text) || '') +
       '</textarea></label>' +
+      '<label class="row"><input data-cbsid="CRM008-C01" type="checkbox" id="crm_send_overdue" data-testid="crm-send-overdue"> ' +
+      esc(tx('Include customers with an overdue bill')) +
+      '</label>' +
       '<div id="crm_send_who" class="hint" role="status" data-testid="crm-send-who">' +
       esc(tx('Check who may be sent first; nothing goes out until you press Send.')) +
       '</div>' +
@@ -68,7 +71,7 @@ function crmSendWords(error) {
   return crmSendCodeWords(code) || tx("Couldn't send. Try again.");
 }
 function crmSendBody(dryRun) {
-  return { channel: GROUPS.channel, purpose: GROUPS.purpose, text: String((document.getElementById('crm_send_text') || {}).value || '').trim(), dry: !!dryRun };
+  return { channel: GROUPS.channel, purpose: GROUPS.purpose, text: String((document.getElementById('crm_send_text') || {}).value || '').trim(), dry: !!dryRun, include_overdue: !!(document.getElementById('crm_send_overdue') || {}).checked };
 }
 /** the customers a dry run left out: five lines at most, each with the server's reason; empty when nobody was left out */
 function crmSendRefusedHtml(refused) {
@@ -142,7 +145,7 @@ function crmSendDoneLine(reply) {
   return [
     txf('{n} sent', { n: reply.sent_n || 0 }),
     notSent ? txf('{n} not sent', { n: notSent }) : '',
-    notAsked ? txf('{n} not asked — no consent', { n: notAsked }) : ''
+    notAsked ? txf('{n} not asked — no consent or an overdue bill', { n: notAsked }) : ''
   ]
     .filter(Boolean)
     .join(' · ');

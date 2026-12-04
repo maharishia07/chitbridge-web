@@ -28,7 +28,7 @@ const SET = {
   'app/cap-crm-leads.js': 'CRM004-B01 CRM004-I01 CRM004-I02 CRM004-S01 CRM004-B02 CRM004-B03 CRM004-B04 CRM004-I03 CRM004-S02',
   'app/cap-crm-groups.js': 'CRM008-B01',
   'app/cap-crm-groups-sheet.js': 'CRM008-I01 CRM008-I02 CRM008-I03',
-  'app/cap-crm-groups-send.js': 'CRM008-T01 CRM008-B02 CRM008-B03',
+  'app/cap-crm-groups-send.js': 'CRM008-T01 CRM008-C01 CRM008-B02 CRM008-B03',
   'app/cap-crm-groups-window.js': 'CRM008-B04 CRM008-B05 CRM008-I04 CRM008-B06 CRM008-B07 CRM008-B08',
   'app/cap-marketing.js': 'MKT003-B01 MKT003-B02'
 };
