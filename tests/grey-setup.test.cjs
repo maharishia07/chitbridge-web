@@ -31,7 +31,7 @@ ok(!/onclick=/.test(desk), 'the grey setup has no click: it cannot be chosen');
 ok(/onclick="REG\.constitution='base'/.test(base) && !/cbsh-box off/.test(base), 'a ready setup stays choosable');
 const firm = tile('practice');
 ok(/onclick="REG.constitution='practice'/.test(firm) && !/cbsh-box off/.test(firm), 'W3-04: the firm setup is a ready tile that posts the constitution practice');
-ok(firm.includes('I&#39;m an accounting or audit firm'), 'W3-04: the firm tile reads exactly "I'm an accounting or audit firm" (the api row label, painted for declares_firm; no screen tests the vertical)');
+ok(firm.includes('I&#39;m an accounting or audit firm'), 'W3-04: the firm tile reads exactly "I am an accounting or audit firm" (the api row label, painted for declares_firm; no screen tests the vertical)');
 ok(firm.includes('Includes: core'), 'W3-04: the firm tile keeps its Includes tooltip');
 ok(/const defaultSetup =[\s\S]*x\.is_default && x\.ready !== false[\s\S]*x\.ready !== false/.test(fs.readFileSync(__dirname + '/../public/app/register-country.js', 'utf8')), 'the default pick never lands on a setup that is not ready');
 console.log(n + ' passed');
