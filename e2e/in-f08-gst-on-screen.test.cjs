@@ -44,7 +44,7 @@ eq(row('cgst'), '|CGST|₹228.81|₹0.00|₹0.00|₹0.00|', 'CGST: sales 228.81,
 eq(row('sgst'), '|SGST|₹228.81|₹0.00|₹0.00|₹0.00|', 'SGST row');
 eq(row('igst'), '|IGST|₹0.00|₹898.20|₹0.00|₹440.58|', 'IGST: sales 0, credit 898.20, to pay 0, kept 440.58');
 ok('the set-off is said per head: IGST credit set against CGST 228.81 and SGST 228.81', /IGST credit ₹228\.81 set against CGST/.test(html) && /IGST credit ₹228\.81 set against SGST/.test(html));
-ok('the page says it posts nothing and the close opens after the month ends', /Nothing is posted/.test(html) && /GST close opens when the month has ended/.test(html));
+ok('the page says it posts nothing and the close opens after the month ends', /Nothing is posted/.test(html) && /tax close opens when the month has ended/.test(html));
 ok('no set-off from the server: said, no table', /could not be worked out/.test(F.frViewHTML({ sup_details: {}, _cb: {} })) && !/fr-view-table/.test(F.frViewHTML({ _cb: {} })));
 
 (async () => {
