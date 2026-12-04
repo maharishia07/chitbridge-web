@@ -18,7 +18,7 @@ for (const [key, rows] of READS) {
 }
 try {
   const thread = fs.readFileSync(path.join(dir, 'rail-thread.js'), 'utf8'), kit = fs.readFileSync(path.join(dir, 'rail-thread-read.js'), 'utf8');
-  assert.ok(/async function readAll\(single, filters, ask\)/.test(kit) && /page: page, limit: THREAD_PAGE/.test(kit) && /rows\.length >= reply\.total/.test(kit), 'readAll pages to the total');
+  assert.ok(/async function readAll\(single, filters, ask\)/.test(kit) && /page: page, limit: THREAD_PAGE/.test(kit) && /rows\.length < reply\.total/.test(kit), 'readAll pages to the total');
   assert.ok(/var list = await root\.CBThreadRead\.readAll\(options\.subject, filters,/.test(thread), 'load() reads through CBThreadRead.readAll');
   console.log('  ok  rail-thread readAll');
 } catch (e) { fail++; console.log('  FAIL rail-thread\n      ' + e.message); }
