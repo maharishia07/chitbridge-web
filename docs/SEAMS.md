@@ -10,7 +10,7 @@ of file each thing is; this says what already does the job.
 | used by | name | defined in | what it is for |
 |---|---|---|---|
 | 240 | `list` | `amend.js` | list(entity_id, chit_id) — |
-| 239 | `rows` | `crm.js` | still in them: |
+| 240 | `rows` | `crm.js` | still in them: |
 | 218 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 205 | `words` | `variant.browser.js` |  |
 | 170 | `withEntity` | `books-hooks.js` |  |
@@ -32,7 +32,7 @@ of file each thing is; this says what already does the job.
 | 102 | `again` | `signin-ui.js` |  |
 | 101 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 93 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 91 | `count` | `money-check.js` | the count /health reads |
+| 93 | `count` | `money-check.js` | the count /health reads |
 | 90 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 90 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
@@ -88,17 +88,17 @@ of file each thing is; this says what already does the job.
 | 54 | `open` | `cap-attention.js` | a count pressed: |
 | 54 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 53 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
+| 53 | `mine` | `crm.js` | `opt.removedOk`: |
 | 52 | `rate` | `convert.js` | A rate, with its evidence. |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
-| 52 | `mine` | `crm.js` | `opt.removedOk`: |
 | 51 | `sentence` | `one-person.js` |  |
 | 51 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `hold` | `orders.js` |  |
 | 50 | `shell` | `pick.js` |  |
 | 50 | `rules` | `docnumber.js` | the rule set for a country — |
+| 49 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 48 | `order` | `cap-iddocs.js` | var LIST = null; |
-| 48 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 48 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 48 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
@@ -186,6 +186,7 @@ of file each thing is; this says what already does the job.
 | 27 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 27 | `held` | `books-grant-api.js` |  |
 | 27 | `side` | `books-grant-reports.js` |  |
+| 27 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 27 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 27 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 27 | `match` | `itemmatch.js` | actually state. |
@@ -206,6 +207,5 @@ of file each thing is; this says what already does the job.
 | 25 | `account` | `cap-settings.js` |  |
 | 25 | `shows` | `edition.js` |  |
 | 25 | `label` | `bill-privacy.js` | label(step, mine) — |
-| 25 | `terms` | `books-store-parties.js` | the party's credit terms, from whichever list holds them (a customer's for a sale, a supplier's for a purchase |
 | 25 | `round` | `convert.js` | round HALF UP at a fixed dp, not toFixed's binary surprise — |
 | 25 | `update` | `folder-rules.js` |  |

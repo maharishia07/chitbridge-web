@@ -18,7 +18,7 @@
  */
 'use strict';
 
-var FR = { gen: 0, state: 'loading', code: null, pack: null };
+var FR = { gen: 0, state: 'loading', code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
 var FR_SEE = 'Only the owner may see returns.';
 
 /** the Returns page's read: the shop's country and its tax pack (a late answer is dropped, an owner-only refusal is said in words) */
@@ -31,16 +31,17 @@ async function frLoad(quiet) {
   try {
     var reply = await api('me');
     if (generation !== FR.gen) return;
-    var e = (reply && reply.entity) || reply || {},
-      code = e.country ? String(e.country).toUpperCase() : null;
+    var shop = (reply && reply.entity) || reply || {},
+      code = shop.country ? String(shop.country).toUpperCase() : null;
     FR.code = code;
     FR.pack = code ? shopReg(code) : null;
+    FR.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
     if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code; /* CX0: the pack's words reach this page too */
     FR.state = 'ready';
     ftNav();
-  } catch (e2) {
+  } catch (failure) {
     if (generation !== FR.gen) return;
-    if (e2 && e2.status === 403) {
+    if (failure && failure.status === 403) {
       finDenied(FR_SEE, 'Returns');
       return;
     }
@@ -110,6 +111,12 @@ function frPaintRail(node) {
   );
   if (!shut) frShow(); /* IN-F-08: the running month's GST is on the screen as it opens (a view-only login is refused it, so it is not asked) */
 }
+/** a shop that said "not registered" has no return to lodge: its one card says so (the reader is CBTaxReg; unknown keeps the return words); true when painted */
+function frPaintUnregistered(node) {
+  if (CBTaxReg.showsTaxWords(FR.reg)) return false;
+  node.innerHTML = frCard('<h2 data-testid="fr-unregistered">' + esc(tx('No return to lodge')) + '</h2><p>' + esc(txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') })) + '</p>', 'fr-none-registered');
+  return true;
+}
 /** the Returns screen drawn from FR: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
 function frPaint() {
   var node = document.getElementById('screen');
@@ -148,6 +155,7 @@ function frPaint() {
     return;
   }
   var pack = FR.pack;
+  if (frPaintUnregistered(node)) return;
   /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
   if (pack && packRegForm(pack.id).railReturn) {
     frPaintRail(node);
@@ -248,8 +256,8 @@ function frTaxDiffers(items) {
   (items || []).forEach(function (item) {
     var diffs = item && item.differences;
     if (!diffs || !diffs.length) {
-      var t = typeof item === 'string' ? item : item && (item.words || item.says);
-      if (t) plain.push(String(t));
+      var said = typeof item === 'string' ? item : item && (item.words || item.says);
+      if (said) plain.push(String(said));
       return;
     }
     var named = /^Bill (.+?):/.exec(String(item.words || '')),
