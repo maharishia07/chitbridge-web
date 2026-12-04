@@ -74,7 +74,7 @@ function obTaxRoles() {
 }
 /** a shop that said "not registered" is not offered the tax ledgers (NW-13); registered and unknown are offered everything, as before */
 function obOffered(account, registration) {
-  return CBTaxReg.showsTaxWords(registration) || obTaxRoles().indexOf(account.role) < 0;
+  return registration !== false || obTaxRoles().indexOf(account.role) < 0;
 }
 /* ── load ── */
 async function obView(body) {
@@ -83,7 +83,7 @@ async function obView(body) {
   body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + tx('Reading…') + '</div>';
   try {
     var loaded = await Promise.all([api('booksOpeningSaved', { fresh: true }), api('booksAccounts'), api('booksOpeningYears', { fresh: true })]);
-    var registration = await CBTaxReg.read();
+    var registration = window.CBTaxReg ? await window.CBTaxReg.read() : null; /* the page that loads app/tax-registration.js (Accounts); another page keeps every ledger */
     OPENING.saved = loaded[0];
     OPENING.chart = ((loaded[1] && loaded[1].accounts) || []).filter(function (item) {
       return !item.is_group && item.active !== false && item.role !== 'suspense';
