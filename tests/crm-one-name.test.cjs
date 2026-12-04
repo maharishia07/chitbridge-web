@@ -6,7 +6,7 @@ const assert = require('assert'), fs = require('fs');
 const read = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 const crm = read('cap-crm.js'), rec = read('cap-crm-record.js'), win = read('cap-crm-groups-window.js');
 const helpers = read('helpers.js');
-assert(/function partyNameOf\(party\) \{ return \(party && \(party\.name \|\| party\.nickname \|\| party\.display_name\)\) \|\| ''; \}/.test(helpers), 'one name reader (helpers.js): name, then nickname, then display_name');
+assert(/function partyNameOf\(party, opt\) \{ return party \? \(\(opt && opt\.for === 'document' \? \[party\.name, party\.display_name, party\.nickname\] : \[party\.name, party\.nickname, party\.display_name\]\)\.find\(Boolean\) \|\| ''\) : ''; \}/.test(helpers), 'one name reader (helpers.js): screen form and document form');
 assert(/esc\(partyNameOf\(p\)\) \+\s*'<\/span>'/.test(crm), 'the Parties cell paints it');
 assert(/<h1 data-testid="crm-rec-name">' \+\s*esc\(partyNameOf\(p\)\)/.test(rec), 'the record header paints it');
 assert(/esc\(partyNameOf\(item\)\)/.test(win) && /esc\(partyNameOf\(party\)\)/.test(win), 'the Groups window paints it');

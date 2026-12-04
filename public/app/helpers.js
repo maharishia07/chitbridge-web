@@ -52,7 +52,7 @@ function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 /* A value placed inside a JS string literal of an inline handler, onclick="fn('" + escJs(x) + "')": the browser decodes the attribute's HTML entities BEFORE the JS runs, so esc() alone lets a quote end the string (reviews5 GF-03 M8, GF-05 M10, EL-04 M14). Quote, backslash, angle, ampersand and line breaks become \uXXXX (the same characters inside the string, none able to end it), then esc for the attribute. e2e/guard-xss-handlers.cjs fails an esc( in that position. */
-function partyNameOf(party) { return (party && (party.name || party.nickname || party.display_name)) || ''; } /* the ONE name a party is painted with (BW-04): the shop's own name for them (API `name`, else the nickname), else the registered name */
+function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display_name, party.nickname] : [party.name, party.nickname, party.display_name]).find(Boolean) || '') : ''; } /* the ONE name a party is painted with (BW-04): on a screen the shop's own name leads (API `name` = nickname first); { for: 'document' } = the registered name first, as a document that goes out */
 function escJs(v) {
   return esc(String(v == null ? '' : v).replace(/[\\'"<>&\r\n\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
 }
