@@ -138,7 +138,7 @@ ok(/INTERIM, WEB-LOCAL/.test(PAGE) && /PRINT-1 S2/.test(PAGE), 'bill-print.html:
   let r = P.paint('AU', [L('Fit-out', 1, 1500, 10)]);
   ok(buyer(r.html) === 'Buyer Acme Pty Ltd · ABN 53 004 085 616', 'AU A$1,500 + buyer ABN 53 004 085 616: the slip carries the Buyer row (' + buyer(r.html) + ')');
   r = P.paint('AU', [L('Hamper', 1, 99, 10)]);
-  ok(buyer(r.html) === null, 'AU A$99 with the same buyer: no Buyer row, under the pack's line');
+  ok(buyer(r.html) === null, 'AU A$99 with the same buyer: no Buyer row, under the line the pack sets');
   as({ name: 'Walk-in', phone: '' });
   r = P.paint('AU', [L('Fit-out', 1, 1500, 10)]);
   ok(buyer(r.html) === null, 'AU A$1,500 to Walk-in: no Buyer row (a walk-in names nobody)');
