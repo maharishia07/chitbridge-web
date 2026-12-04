@@ -44,9 +44,9 @@ function checkout(status, text) {
 }
 /** the score breakdown of src/reg-xx.js with the loader pointed at `dir` (or off) */
 function breakdown(dir, text, loaderOn) {
-  measure.useFrozen(loaderOn ? frozen.loadFor(dir).hashes : null);
+  frozen.setHashes(loaderOn ? frozen.loadFor(dir).hashes : null);
   const facts = measure.factsFromText('src/reg-xx.js', text);
-  measure.useFrozen(null);
+  frozen.setHashes(null);
   return { parts: ratchet.breakdown(facts), score: ratchet.score(facts).score, facts };
 }
 

@@ -159,7 +159,7 @@ function writeRatchet() {
   const repo = String(flag('repo', 'web')),
     root = rootFor(repo);
   const scores = {};
-  if (repo === 'engines') measure.useFrozen(frozen.loadFor(root).hashes);
+  if (repo === 'engines') frozen.setHashes(frozen.loadFor(root).hashes);
   for (const file of measure.collect(repo, root).files) scores[file.rel] = ratchet.score(measure.fileFacts(file));
   const merged = ratchet.tighten(ratchet.read(root), scores);
   ratchet.write(root, merged.rows);
@@ -179,7 +179,7 @@ function runBaseline() {
       console.error('skip ' + repo + ' (no dir ' + roots[repo] + ')');
       continue;
     }
-    measure.useFrozen(repo === 'engines' ? frozen.loadFor(roots[repo]).hashes : null);
+    frozen.setHashes(repo === 'engines' ? frozen.loadFor(roots[repo]).hashes : null);
     out[repo] = baseline.metrics(repo, roots[repo], top);
   }
   writeJson(flag('json'), JSON.parse(JSON.stringify(out, (key, value) => (key === '_headers' || key === '_fns' ? undefined : value))));

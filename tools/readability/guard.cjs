@@ -366,7 +366,7 @@ function gather(options) {
 
 /** engines only: the functions of a released pack version are left out of what is measured (tools/readability/frozen.cjs); every other repo measures all */
 function useFrozenFor(options) {
-  measure.useFrozen(options.repo === 'engines' ? frozen.loadFor(options.root).hashes : null);
+  frozen.setHashes(options.repo === 'engines' ? frozen.loadFor(options.root).hashes : null);
 }
 /** the guard's one entry: gather, judge every file, fold the findings */
 function judgeChange(options) {
