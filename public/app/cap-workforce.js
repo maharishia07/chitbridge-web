@@ -1624,9 +1624,8 @@ async function loadCoassists() {
       UI.acDet = null;
     }
     if (!UI.acSel && UI.acts.length && UI.vp !== 'mob') {
-      const f = acVisible()[0];
-      if (f) selectActor(f.id, true);
-      else paintAcDetail();
+      const first = acVisible()[0];
+      if (first) selectActor(first.id, true); else paintAcDetail();
     } else paintAcDetail();
     loadConnMap(); // annotate which co-assists are CONNECTORS (graceful; needs the connector capability + b57)
   } catch (e) {

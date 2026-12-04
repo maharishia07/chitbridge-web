@@ -54,11 +54,7 @@ async function acLoadDevices(id) {
     UI.acHealth = 'offline';
     UI.acConnsErr = friendlyErr(lastErr);
   }
-  try {
-    UI.acProv = await api('connectorProvision', { params: { actorId: id } });
-  } catch (_) {
-    UI.acProv = null;
-  }
+  UI.acProv = await api('connectorProvision', { params: { actorId: id } }).catch(function () { return null; });
   if (UI.acSel === id) paintAcDetail();
   // ERP: the receipt ledger is the ERP-specific value — lazy-load it on cockpit open (on-demand, never pre-loaded).
   if ((UI._connMap || {})[id] === 'erp') {
