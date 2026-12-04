@@ -1,11 +1,15 @@
 /* app/tax-registration.js — THE ONE WEB READER OF "IS THIS SHOP REGISTERED FOR ITS TAX" (G1, Task-17 re-score 4 Dec 2026).
  * CARD 28-platform-and-operations/country-setup
+ * OWNER     cb-settings
+ * ID        CMP100
+ * RISK      plain
  *
  * ⭐ ONE READER: the server holds the owner's answer once (api lib/country-setup registrationOfShop, lib/tax-facts); this file is its one web copy of the ANSWER, never a second rule.
  *   A screen that would paint a tax word (Income, tax out · GST fields · a return ask) asks CBTaxReg.showsTaxWords() and paints the tax-free wording when it says false.
  * ⭐ UNKNOWN IS THE SAFE SIDE: registered true → tax words; false (ONLY the owner's explicit "not registered") → none; null (never said, or the read failed or the seat may not read it) → tax words, as before.
  * ⭐ ONE READ: one GET /api/governance/country-setup a minute for the whole page (the answer is shared by every caller); a failed read is not remembered; reset() after the owner saves the Tax row.
  * Host globals (accounts.html · finance.html · catalogue pages): api (EP.countrySetup from app/accounts-shell.js).
+
  * OWNS      CBTaxReg { read · showsTaxWords · reset }
  * CALLED BY app/cap-books-overview.js (Income, tax out) · further tax-word screens as they move (e2e/g1-tax-word-readers.test.cjs lists who is still to move)
  * FLOW      read() → api('countrySetup') → answer.tax.registered (boolean | absent) → true | false | null → showsTaxWords(state)
