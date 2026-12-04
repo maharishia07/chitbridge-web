@@ -58,7 +58,7 @@ ok('no set-off from the server: said, no table', /could not be worked out/.test(
   answer = Object.assign(new Error('A return needs the shop GSTIN (15 characters).'), { status: 422, code: 'GSTR_REFUSED', hint: "Check the shop's GSTIN in Country setup, then try again." });
   await F.frShow();
   ok('a coded refusal: data-cb-error-code=GSTR_REFUSED on the one card', /data-cb-error-code="GSTR_REFUSED"/.test(box.innerHTML) && /fr-view-failed/.test(box.innerHTML));
-  ok('...with the api's own sentence and its next step, not our words over them', /A return needs the shop GSTIN/.test(box.innerHTML) && /Country setup/.test(box.innerHTML) && !/Could not read this month/.test(box.innerHTML));
+  ok('...with the api own sentence and its next step, not our words over them', /A return needs the shop GSTIN/.test(box.innerHTML) && /Country setup/.test(box.innerHTML) && !/Could not read this month/.test(box.innerHTML));
   ok('...and a way to try again', /err-retry/.test(box.innerHTML) && /frShow()/.test(box.innerHTML));
   answer = reply;
   await F.frShow();
