@@ -1164,6 +1164,7 @@ function cbDefPickHTML(x, value) {
  * the pattern — the same trade the category names already make — and re-picking refreshes it.
  */
 var _CBDEF_PRODS, _CBDEF_PRODS_P;
+/** the shop's products as the picker rows, read once and kept */
 function cbDefProdsLive() {
   if (_CBDEF_PRODS !== undefined && _CBDEF_PRODS !== null) return Promise.resolve(_CBDEF_PRODS);
   if (_CBDEF_PRODS_P) return _CBDEF_PRODS_P; /* the same one-read rule as the customers (see cbDefCustsLive) */
@@ -1255,7 +1256,7 @@ function cbDefCustsLive() {
   if (_CBDEF_CUSTS_P) return _CBDEF_CUSTS_P;
   _CBDEF_CUSTS = null;
   _CBDEF_CUSTS_P = Promise.all([
-    api('custList'),
+    apiEveryPage('custList', 'customers'),
     api('custGroupNames').catch(function () {
       return { names: [] };
     })

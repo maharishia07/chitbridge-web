@@ -27,12 +27,12 @@ const WEB_ROOT = path.join(__dirname, '..');
 const RATCHET_FILE = path.join(__dirname, 'paged-reads-web.ratchet.json');
 
 const LITERAL = /(['"`])(\/api\/[^'"`\s]*)/g;
-const PAGE_ASKED = /[?&](?:limit|page|after|before|offset|per_page)=|\b(?:limit|page|after|before|offset|per_page)\s*:|\bpageArgs\b/;
+const PAGE_ASKED = /\bapiEveryPage\b|[{,]\s*limit\s*[,}]|[?&](?:limit|page|after|before|offset|per_page)=|\b(?:limit|page|after|before|offset|per_page)\s*:|\bpageArgs\b/;
 const NOT_A_READ = /['"](?:POST|PUT|PATCH|DELETE)['"]\s*,\s*$|(?:\bpost|\bput|\bpatch|\bdelete|tillPost|tillPut)\s*\(\s*$|method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]|\bm\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]\s*,\s*p\s*:\s*$/i;
 const MORE_CONTROL = /data-cbl-more|cbl-more|loadMore|load more|Load more|Show more|show more|IntersectionObserver|\bonQuery\b|next_after|nextCursor|\bafter\s*:/;
 /* a registry row { m: 'GET', p: '/api/…' } under a key, or a plain table entry key: '/api/…' (books-grant-api READS) */
 const REGISTRY_ROW = /\b(\w+)\s*:\s*(?:\{\s*m\s*:\s*'GET'\s*,\s*p\s*:\s*)?'(\/api\/[^'\s]*)'/g;
-const READS_EVERY_PAGE = /CBList\.every\s*\(|\btestEvery\s*\(/;
+const READS_EVERY_PAGE = /CBList\.every\s*\(|\bapiEveryPage\s*\(|\btestEvery\s*\(/; /* apiEveryPage (core.js) is CBList.every over one api key: the whole-list reader of a picker or a party list */
 /* the ONE web helper that follows the answer's `next` page after page (public/app/page-more.js, REQ-1133 s13.8) */
 const FOLLOWS_NEXT = /CBPageMore\.readAllPages\s*\(/;
 
@@ -74,7 +74,7 @@ function keyUseOf(keys) {
 
 /** one call site: its line, the route it reads, what the server answers when nothing is asked, and whether the next 420 characters ask for a page */
 function callAt(text, index, route) {
-  const window = text.slice(index, index + 420);
+  const window = text.slice(Math.max(0, index - 14), index + 420); /* 14 back: the helper that wraps the key (apiEveryPage) */
   return { line: text.slice(0, index).split('\n').length, route: route.key, unasked: route.unasked, asks_page: PAGE_ASKED.test(window) };
 }
 

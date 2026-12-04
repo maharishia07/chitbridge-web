@@ -1474,10 +1474,11 @@ function c2AssignOpen(line_id) {
  */
 var C2_OWN = '__own__';
 
+/** the material sources a chit can name: our own stock, then every supplier on the shop list (all pages) */
 function c2MatSources() {
   if (C2.matSrcs) return C2.matSrcs;
   C2.matSrcs = [{ id: C2_OWN, name: tx('Our own stock') }];
-  api('supList')
+  apiEveryPage('supList', 'suppliers')
     .then(function (reply) {
       var sups = (reply && (reply.suppliers || reply)) || [];
       if (Array.isArray(sups)) {
