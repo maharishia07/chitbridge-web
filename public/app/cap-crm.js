@@ -288,6 +288,7 @@ function crmConnected(p) {
   return !!p.on_chitbridge && p.kind !== 'walk-in';
 }
 var CRM_CONN_TIP = 'On the network: bills, orders and messages reach them in their app';
+/** the Parties list's 'on ChitBridge' cell: whether the party is on the rail */
 function crmRailCell(p) {
   return crmConnected(p)
     ? '<span class="conn on" data-testid="crm-conn-on" title="' +

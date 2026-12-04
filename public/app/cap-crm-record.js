@@ -464,6 +464,7 @@ function crmDueChip(p) {
     );
   return crmDueCell(p) + (said ? ' <span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '');
 }
+/** the record's head: the party's one name (crmNameOf), its legal name when it differs, and the role chips */
 function crmHeaderHTML(p) {
   var legal = p.legal_name && p.legal_name !== crmNameOf(p) ? '<div class="legal" data-testid="crm-legal">' + esc(p.legal_name) + '</div>' : '';
   return (

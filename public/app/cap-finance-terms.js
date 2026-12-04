@@ -90,6 +90,7 @@ function ftNum(v) {
 function ftField(id, label, input, note) {
   return '<div class="kv"><label for="' + id + '" style="flex:1 1 150px;font-weight:700">' + esc(label) + (note ? ' <span class="hint" data-testid="terms-new-bills-note" style="font-weight:400">' + esc(note) + '</span>' : '') + '</label><span style="flex:1 1 150px">' + input + '</span></div>';
 }
+/** one terms box: the party's own value, else the inherited one as the greyed placeholder */
 function ftInput(id, v, ph, off) {
   return (
     '<input data-cbsid="FIN004-I01" class="inp" id="' +
