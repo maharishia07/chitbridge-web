@@ -1109,6 +1109,7 @@ async function loadMIS(force) {
   });
   return UI._misReq;
 }
+/** reads the Admin MIS board: every panel in one batch, a failed one fails soft to its empty value */
 async function _loadMIS() {
   try {
     /* ⚠️ BOTH SIDES, NOT JUST inbox. "Whose clock" is unanswerable from received copies alone — everything would
@@ -1126,7 +1127,7 @@ async function _loadMIS() {
       api('actors').catch(function () {
         return [];
       }),
-      api('supList').catch(function () {
+      apiEveryPage('supList', 'suppliers').catch(function () {
         return [];
       }),
       api('misMsgs').catch(function () {
