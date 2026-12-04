@@ -53,9 +53,7 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
 
   /* the Returns tab (NW-15 / CW-06), both ways: India not registered says "no return to lodge", registered and unknown keep the GSTR rail */
   const fsrc = read('cap-finance-returns.js');
-  const frPaintSrc = /function frPaint\(\) \{[\s\S]*?
-\}
-/.exec(fsrc)[0];
+  const frPaintSrc = /function frPaintUnregistered\(node\) \{[\s\S]*?\n\}\n/.exec(fsrc)[0] + /function frPaint\(\) \{[\s\S]*?\n\}\n/.exec(fsrc)[0];
   const paintFor = (reg) => {
     const node = { innerHTML: '', className: '' };
     const ctx = { FR: { state: 'ready', code: 'IN', pack: { id: 'IN', name: 'India' }, reg }, CBTaxReg: T, document: { getElementById: () => node }, esc: (t) => String(t), tx: (t) => t, txf: (t, v) => t.replace('{tax}', v.tax), packWord: () => 'GST', packRegForm: () => ({ railReturn: true }), frPaintRail: (n) => { n.innerHTML = 'RAIL GSTR-1 and GSTR-3B'; }, frCard: (h) => h };
