@@ -237,10 +237,10 @@ function refusalHTML(said) {
 }
 /* ── the slip ──────────────────────────────────────────────────────────────────────────────────────────────── */
 function when(date) {
-  var p = function (n) {
-    return (n < 10 ? '0' : '') + n;
+  var pad = function (part) {
+    return (part < 10 ? '0' : '') + part;
   };
-  return p(date.getDate()) + '/' + p(date.getMonth() + 1) + '/' + date.getFullYear() + '  ' + p(date.getHours()) + ':' + p(date.getMinutes());
+  return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear() + '  ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
 }
 function paintRefusal(words) {
   document.getElementById('slip').innerHTML = PREVIEW && !signature ? '' : refusalHTML(words);
@@ -277,7 +277,7 @@ function render() {
     esc(BILL.customer.name) +
     '</span></div>' +
     '<div class="rule"></div>' +
-    (kind === 'tax' && buyerLineOf(sample) ? '<div class="small" data-testid="slip-buyer">Buyer ' + esc(buyerLineOf(sample)) + '</div><div class="rule"></div>' : '');
+    buyerRowHTML(kind, sample);
 
   var items = sample.rows
     .map(function (item) {
@@ -296,7 +296,7 @@ function render() {
         fmtMoney(item.price, BILL.currency) +
         (item.off ? '   (-' + item.off + '%)' : '') +
         (kind === 'tax' && item.rate ? '   ' + esc(taxWords().word) + ' ' + item.rate + '%' : '') +
-        (kind === 'tax' && !item.rate && freeWordOf(sample, item.index) ? '   <span data-testid="slip-free">' + esc(freeWordOf(sample, item.index)) + '</span>' : '') +
+        freeMarkHTML(kind, item, sample) +
         '</span><span class="v"></span></div>' +
         '</div>'
       );
@@ -321,16 +321,16 @@ function footerHTML() {
   return words ? '<div class="c small" data-testid="slip-footer">' + esc(words) + '</div>' : '';
 }
 /** the paper: the slip's width and the one @page rule (a roll is its width × whatever the bill needs; A4 is A4) */
-function setW(w) {
-  document.body.setAttribute('data-w', w);
-  var page = w === 'a4' ? '@page { size: A4; margin: 12mm; }' : '@page { size: ' + (w === '58' ? '48mm' : '72mm') + ' auto; margin: 0; }';
+function setW(paperWidth) {
+  document.body.setAttribute('data-w', paperWidth);
+  var page = paperWidth === 'a4' ? '@page { size: A4; margin: 12mm; }' : '@page { size: ' + (paperWidth === '58' ? '48mm' : '72mm') + ' auto; margin: 0; }';
   var node =
     document.getElementById('pagesize') ||
     (function () {
-      var e = document.createElement('style');
-      e.id = 'pagesize';
-      document.head.appendChild(e);
-      return e;
+      var styleNode = document.createElement('style');
+      styleNode.id = 'pagesize';
+      document.head.appendChild(styleNode);
+      return styleNode;
     })();
   node.textContent = page;
   show();
@@ -433,44 +433,60 @@ function sampleTenders(total, currency) {
     return part.amount > 0;
   });
 }
+/** the shop's regulation pack (CBRegulation, in tax.js), or null before a preview has told the page its country */
+function shopPackOf() {
+  return window.CBRegulation && signature && signature.country ? CBRegulation.packFor(signature.country) : null;
+}
 /** the pack's own table of supply kinds (AU: taxable · gst_free · input_taxed), or null when the pack names none (India) — the same table the till's packKinds() reads */
 function packKinds() {
-  try {
-    var pack = window.CBRegulation && signature && signature.country ? CBRegulation.packFor(signature.country) : null;
-    return pack && pack.tax && pack.tax.supplyKinds && typeof pack.tax.supplyKinds === 'object' ? pack.tax.supplyKinds : null;
-  } catch (e) {
-    return null;
-  }
+  var pack = shopPackOf(),
+    table = pack && pack.tax ? pack.tax.supplyKinds : null;
+  return table && typeof table === 'object' ? table : null;
 }
 /** a 0% sample line's kind: the line's own (data), else GST-free when the pack names that kind; undefined = none, so a pack with no kinds hands the engine nothing new */
-function kindOfFreeLine(line) {
-  var table = packKinds(),
+function kindOfFreeLine(line, taxed) {
+  var table = taxed && !line.rate ? packKinds() : null,
     kind = line.supply_kind || 'gst_free';
   return table && Object.prototype.hasOwnProperty.call(table, kind) ? kind : undefined;
 }
 /** GAP 2 (AU document gallery, taxable_extent): the word a 0% line of a tax invoice prints — the pack's short word for the kind the ENGINE put on that line (invoice._cb.kinds[line]), never a rate worked out here */
 function freeWordOf(sample, index) {
-  var kinds = (sample.invoice && sample.invoice._cb && sample.invoice._cb.kinds) || [],
-    table = packKinds(),
+  var kinds = sample.invoice._cb.kinds || [],
+    table = packKinds() || {},
     hit = kinds.filter(function (entry) {
       return entry.line === index;
     })[0],
-    row = hit && table && table[hit.kind];
-  return row ? row.short || row.name || hit.kind : '';
+    row = hit ? table[hit.kind] : null;
+  return row ? row.short || row.name : '';
 }
-/** GAP 1 (AU document gallery, buyer_identity): the buyer's line — name and the pack's tax-id word, as the engine's invoice.build words.buyer_line joins them — printed only when THE PACK'S OWN tax-invoice rule (taxInvoice, the call the till's invoiceRule makes) asks for the buyer's identity at this total; the amount is never written here. '' otherwise. */
+/** the Buyer row of a tax invoice (with its closing rule), or '' */
+function buyerRowHTML(kind, sample) {
+  var line = kind === 'tax' ? buyerLineOf(sample) : '';
+  return line ? '<div class="small" data-testid="slip-buyer">Buyer ' + esc(line) + '</div><div class="rule"></div>' : '';
+}
+/** the mark after a 0% line's quantity row on a tax invoice, or '' */
+function freeMarkHTML(kind, item, sample) {
+  var word = kind === 'tax' && !item.rate ? freeWordOf(sample, item.index) : '';
+  return word ? '   <span data-testid="slip-free">' + esc(word) + '</span>' : '';
+}
+/** does THE PACK'S OWN tax-invoice rule (taxInvoice — the call the till's invoiceRule makes) ask for the buyer's identity at this total? The amount is never written here. */
+function packAsksBuyer(sample, hasTaxId) {
+  var pack = shopPackOf();
+  if (!pack || typeof pack.taxInvoice !== 'function') return false;
+  var totalMinor = Math.round(sample.money.total * Math.pow(10, CBMoney.decimals(BILL.currency)));
+  return !!pack.taxInvoice(totalMinor, { buyer_registered: hasTaxId }).buyer_identity;
+}
+/** the sample buyer as the page holds it: the name unless it is the walk-in (who names nobody), the tax id upper-cased and trimmed; '' for each that is absent */
+function buyerFacts() {
+  var buyer = BILL.customer || {},
+    name = String(buyer.name || '').trim();
+  return { name: name === 'Walk-in' ? '' : name, taxId: String(buyer.tax_id || '').trim().toUpperCase() };
+}
+/** GAP 1 (AU document gallery, buyer_identity): the buyer's line — name and the pack's tax-id word, joined as the engine's invoice.build words.buyer_line joins them — when the pack asks for it and the buyer is named; '' otherwise */
 function buyerLineOf(sample) {
-  try {
-    var pack = window.CBRegulation && signature && signature.country ? CBRegulation.packFor(signature.country) : null,
-      c = BILL.customer || {},
-      id = String(c.tax_id || '').trim().toUpperCase(),
-      name = String(c.name || '').trim(),
-      rule = pack && typeof pack.taxInvoice === 'function' ? pack.taxInvoice(Math.round(sample.money.total * Math.pow(10, CBMoney.decimals(BILL.currency))), { buyer_registered: !!id }) : null;
-    if (!rule || !rule.buyer_identity || (!id && (!name || name === 'Walk-in'))) return '';
-    return [name && name !== 'Walk-in' ? name : '', id ? (taxWords().id_word || signature.tax.id_word || 'ID') + ' ' + id : ''].filter(Boolean).join(' · ');
-  } catch (e) {
-    return '';
-  }
+  var buyer = buyerFacts(),
+    idPart = buyer.taxId ? signature.tax.id_word + ' ' + buyer.taxId : '';
+  return (buyer.name || idPart) && packAsksBuyer(sample, !!buyer.taxId) ? [buyer.name, idPart].filter(Boolean).join(' · ') : '';
 }
 /** one invoice from the sample's lines, by the engine, in the sample shop's own state (India: both parties in it, so CGST + SGST) or country (AU · AE: the one head) */
 function sampleInvoice(taxed) {
@@ -482,7 +498,7 @@ function sampleInvoice(taxed) {
     seller: Object.assign({ LglNm: SHOP.name, RegType: 'regular' }, party),
     buyer: Object.assign({ LglNm: BILL.customer.name, RegType: 'unregistered' }, party, split ? { Pos: state } : {}),
     lines: BILL.lines.map(function (line) {
-      return { name: line.name, unit: line.unit, hsn: line.hsn, qty: line.qty, unit_price: line.price, list_price: line.price, discount: line.discount || 0, gst_rate: taxed ? line.rate || 0 : 0, cess_rate: 0, supply_kind: taxed && !line.rate ? kindOfFreeLine(line) : undefined };
+      return { name: line.name, unit: line.unit, hsn: line.hsn, qty: line.qty, unit_price: line.price, list_price: line.price, discount: line.discount || 0, gst_rate: taxed ? line.rate || 0 : 0, cess_rate: 0, supply_kind: kindOfFreeLine(line, taxed) };
     }),
     priceIncludesTax: taxed,
     zeroRated: !taxed,
