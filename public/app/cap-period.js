@@ -904,6 +904,7 @@ function peReturnPaint(r) {
     '</span>' +
     peReturnRisk(r) +
     '</div>' +
+    peReturnWaitingBand(r) +
     peReturnClaimBand(r) +
     peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
@@ -924,6 +925,13 @@ function peReturnPaint(r) {
 /** W15-91: the credit claimed with no tax invoice — the server carried it (the Day book's own flag over this period); the words are CBEvidence's, "See them" opens the Day book on the same days, Evidence = No tax invoice. The return's figures and the lodging are not touched. */
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
+}
+/** CREDIT WAITS (AU): GST credit waiting for a tax invoice, NOW (cumulative, the server's figure; omitted for a pack that has no such rule). The band is the shared warn box; no figure is worked out here. */
+function peReturnWaitingBand(r) {
+  const w = r.credit_waiting;
+  if (!w || !(w.tax_minor > 0)) return '';
+  const words = txf('{amount} of GST credit is waiting for a tax invoice on {n} purchases. Attach each invoice and the credit is claimed in the return that is still open.', { amount: peMoney(w.tax_minor, w.currency || r.currency), n: String(w.count) });
+  return '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(words) + '</div>';
 }
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
