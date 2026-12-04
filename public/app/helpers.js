@@ -364,10 +364,10 @@ function sigLabel(s) {
 /* R6: relative time ("2m ago") — was cap-workforce._ago; a generic leaf now (reusable in folders/inbox/etc). */
 function timeAgo(ts) {
   if (!ts) return '';
-  var s = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
-  if (s < 0) s = 0;
-  if (s < 60) return s + 's ago';
-  var m = Math.floor(s / 60);
+  var seconds = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+  if (seconds < 0) seconds = 0;
+  if (seconds < 60) return seconds + 's ago';
+  var m = Math.floor(seconds / 60);
   if (m < 60) return m + 'm ago';
   var h = Math.floor(m / 60);
   if (h < 24) return h + 'h ago';
@@ -576,11 +576,11 @@ function fmtMoney(amount, code, empty) {
     shown = given ? code : moneyCode();
   if (!shown) return bareAmount(amount); /* N1: no money stated anywhere -> the amount alone, no symbol, no lakh grouping */
   if (typeof CBLocale !== 'undefined' && CBLocale.money) return CBLocale.money(amount, shown);
-  var amountNumber = Number(amount) || 0;
+  var n = Number(amount) || 0;
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(amountNumber);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(n);
   } catch (e) {
-    return shown + ' ' + amountNumber.toFixed(2);
+    return shown + ' ' + n.toFixed(2);
   } /* a code Intl does not know: the code and the figure, never a guessed symbol */
 }
 /** fmtMoneyWhole(amount, code, empty) → fmtMoney, but a whole figure drops its .00 (₹40, not ₹40.00); 12.5 keeps its paise. For a price LIST, never a bill or a ledger. */
