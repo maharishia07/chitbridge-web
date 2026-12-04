@@ -1,6 +1,9 @@
 /**
  * cap-definitions-words.js — the words of the Definitions capability: what a facet, a pricing kind, an origin and an offer kind MEAN, in the words a person would use.
  *
+ * ID        LIB009
+ * OWNER     cb-catalogue
+ * RISK      plain
  * OWNS      cbDefFacetLabel · cbDefFacetNote · cbDefPricingLabel · cbDefPricingNote · cbDefOriginLabel · cbDefOriginNote · cbDefOfferLabel: pure lookups from a code to its sentence (no state, no api)
  * CALLED BY cap-definitions.js (the forms and the shelf), which loads after it: app.html CAP_WITH.definitions loads this file first, then ensureCap('definitions') loads cap-definitions.js
  * FLOW      a facet / pricing / origin / offer code ──▶ its label or note ──▶ the form or shelf that draws it
