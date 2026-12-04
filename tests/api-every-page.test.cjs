@@ -9,7 +9,7 @@ const read = (rel) => fs.readFileSync(path.join(PUB, rel), 'utf8');
 let fail = 0;
 const t = async (name, fn) => { try { await fn(); console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const textOf = (source, pattern, what) => { const m = source.match(pattern); assert.ok(m, 'cannot find ' + what); return m[0]; };
-const core = read('app/core.js'), list = read('app/list-ctl.js');
+const core = read('app/core-answers.js'), list = read('app/list-ctl.js');
 const everyText = textOf(list, /function every\(fetchPage, key\) \{[\s\S]*?\n  \}\n/, 'CBList.every');
 const helperText = textOf(core, /var API_EVERY_PAGE = [\s\S]*?\n\}\n/, 'apiEveryPage');
 const ALL = []; for (let n = 1; n <= 450; n++) ALL.push({ id: 'S' + n });
