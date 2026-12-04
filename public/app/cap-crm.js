@@ -257,12 +257,17 @@ function crmFuCell(p) {
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
 /** the party is ONE line: the name and its number — nothing stacked under it (role · connection · dues have their own columns) */
+/** BW-04: the ONE name a party is painted with — the one the books screens use (the API's `name`: the shop's own name for them, else the registered name) */
+function crmNameOf(p) {
+  return (p && (p.name || p.display_name)) || '';
+}
+/** the party is ONE line: the name and its number */
 function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
     (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
     '<span class="nm" data-testid="crm-name">' +
-    esc(p.display_name) +
+    esc(crmNameOf(p)) +
     '</span>' +
     (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
     '</span></span>'
@@ -830,7 +835,7 @@ function crmPartyCols() {
       html: true,
       cell: crmPartyCell,
       value: function (p) {
-        return p.display_name;
+        return crmNameOf(p);
       }
     },
     {
@@ -1085,7 +1090,7 @@ function crmPartySorts() {
       key: 'name',
       label: tx('Name'),
       cmp: by(function (p) {
-        return p.display_name;
+        return crmNameOf(p);
       })
     },
     {
@@ -2082,7 +2087,7 @@ function crmFuPicker(q) {
           '" data-testid="crm-fu-pick-' +
           esc(crmKey(item)) +
           '"><span><b>' +
-          esc(item.display_name) +
+          esc(crmNameOf(item)) +
           '</b> <span class="pno mono">' +
           esc(item.party_no || '') +
           '</span></span></button>'

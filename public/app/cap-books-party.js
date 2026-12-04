@@ -127,6 +127,7 @@ function partyEditOpen(kind, partyId) {
       '<div id="pe_dup" data-testid="pe_dup" style="font-size:var(--fs-1);color:var(--warn-2)"></div>' +
       '<div style="display:flex;gap:8px"><label style="flex:1">' +
       tx('Credit days') +
+      ' <span class="hint" data-testid="terms-new-bills-note">' + tx('applies to new bills') + '</span>' +
       inp('pe_days', r.credit_days, '30', 'inputmode="numeric"') +
       '</label>' +
       '<label style="flex:1">' +

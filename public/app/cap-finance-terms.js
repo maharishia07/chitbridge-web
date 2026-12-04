@@ -87,8 +87,8 @@ function ftNum(v) {
   return v == null ? '' : String(v);
 }
 /* the label is a for= label on the control `id` (axe label, WCAG 4.1.2); bold kept as the old <b> had it */
-function ftField(id, label, input) {
-  return '<div class="kv"><label for="' + id + '" style="flex:1 1 150px;font-weight:700">' + esc(label) + '</label><span style="flex:1 1 150px">' + input + '</span></div>';
+function ftField(id, label, input, note) {
+  return '<div class="kv"><label for="' + id + '" style="flex:1 1 150px;font-weight:700">' + esc(label) + (note ? ' <span class="hint" data-testid="terms-new-bills-note" style="font-weight:400">' + esc(note) + '</span>' : '') + '</label><span style="flex:1 1 150px">' + input + '</span></div>';
 }
 function ftInput(id, v, ph, off) {
   return (
@@ -126,7 +126,7 @@ function ftForm(prefix, ownTerms, inherited, greyed, side) {
   FT.inherited[prefix] = inherited;
   var heading = FT_QUESTIONS[side || 'customer'];
   return (
-    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed))) +
+    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), tx('applies to new bills'))) +
     ftGroup(heading[1], ftLimitRow(prefix, ownTerms, inherited, greyed)) +
     ftGroup(heading[2], ftLateRows(prefix, ownTerms.interest || {}, inherited.interest || {}, greyed)) +
     ftGroup(heading[3], ftEarlyRows(prefix, ownTerms.early || {}, inherited.early || {}, greyed)) +
