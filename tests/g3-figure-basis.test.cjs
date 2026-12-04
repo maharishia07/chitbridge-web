@@ -50,6 +50,7 @@ assert.strictEqual(trCols().filter((c) => c.key === 'sales')[0].label, 'Sales, t
 ok('Trend: "A$5,597.00 tax in" in the headline and a "Sales, tax in" column (the P&L income stays tax out)');
 
 /* the overview: sales tile note and income tile label come from the same helper; the cash card says its day and the money on the way */
+ctx.CBTaxReg = { showsTaxWords: (state) => state !== false, read: async () => null }; /* G1: the overview asks the one registration reader; unknown shows the tax words */
 vm.runInContext(read('public/app/cap-books-overview.js') + '\nthis.o = { OVERVIEW, ovTiles, ovCashCard };', ctx);
 const { OVERVIEW, ovTiles, ovCashCard } = ctx.o;
 const answer = { currency: 'AUD', as_at: '2026-12-04', period: { word: 'ytd', from: '2026-07-01', to: '2026-12-04' }, sales: { minor: 559700 }, income: { minor: 508819 }, cash: { words: 'x', lowest: cash.lowest, in_transit: cash.in_transit, series: [] } };
