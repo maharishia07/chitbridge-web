@@ -22,6 +22,7 @@ function page(typed, answers) {
     _download: (name, body) => downloads.push({ name, body }), _buildInstaller: (spec) => JSON.stringify(spec),
     api: async (key, request) => { calls.push({ key, request }); const answer = answers[key]; if (answer instanceof Error) throw answer; return answer; }
   };
+  context.apiEveryPage = (key, rowsKey, request) => context.api(key, request); /* core-answers.js: the page loop over api(); one page here */
   vm.createContext(context);
   vm.runInContext(source, context, { filename: FILE });
   return { context, message, downloads, toasts, calls, sheets };

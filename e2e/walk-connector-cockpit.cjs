@@ -23,7 +23,7 @@ W.run('connector-cockpit', async (w) => {
   let connsAnswer = () => J(CONNS), lang = null;
   await ctx.route('**/api/**', (r) => r.fulfill(J({})));   /* the catch-all FIRST - the last registered handler is tried first */
   await ctx.route(/\/api\/entities\/me(\?|$)/, (r) => r.fulfill(J({ entity: { display_name: 'Fixture Shop', currency_code: 'INR', country: 'IN', locale_prefs: lang ? { lang, langs: lang } : {} } })));
-  await ctx.route('**/api/connectors/**/connections', (r) => r.fulfill(connsAnswer()));
+  await ctx.route('**/api/connectors/**/connections*', (r) => r.fulfill(connsAnswer())); /* the page loop asks ?page=&limit=, so the glob takes a query */
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} window._firmLandingDone = true; /* RW3-25: an owner on /app.html is sent Home; this walk drives the app shell */ }, W.session('Fixture Owner', 'Fixture Shop'));
 
   const open = async () => {
