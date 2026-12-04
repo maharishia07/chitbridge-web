@@ -433,6 +433,8 @@ jobs:
           node e2e/ui-field-dense.test.cjs
           node e2e/ui-field-w3.test.cjs
           node e2e/startfix-signup-shopname.test.cjs
+          node e2e/g1-tax-registration.test.cjs
+          node e2e/g1-catalogue-tax-fields.test.cjs
           node e2e/walks-register-email-code.test.cjs
           node e2e/walks-bell-popup-inside.test.cjs
           node e2e/walks-sides-count.test.cjs
@@ -459,6 +461,7 @@ jobs:
           node e2e/bank-preview.test.cjs
           node e2e/locale-pack-tag.test.cjs
           node e2e/accounts-todo-not-started.test.cjs
+          node e2e/accounts-switch-on-wired.test.cjs
           node e2e/bank-add-batch.test.cjs
           node e2e/bank-party-post.test.cjs
           node e2e/bank-rules-1129.test.cjs

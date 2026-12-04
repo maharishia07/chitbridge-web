@@ -16,7 +16,7 @@ function bkChequeRepaint(id) {
 }
 /** ONE read of /health: what is waiting (each row's `reason` is the server's sentence) */
 async function bkHealthLoad() {
-  var reply = await api('booksHealth');
+  var reply = await apiEveryPage('booksHealth', 'waiting'); /* PG-2: the Waiting list is a server page (50); every page is read, the count is the server's */
   BK.waiting = ((reply && reply.waiting) || []).filter(function (item) {
     return !(BK.gone && BK.gone[item.chit_id] && bkWaitTodo(item) === 'accept');
   }); /* FX-F10W: an accepted bill stays gone (bkWaitGone) */
@@ -192,14 +192,14 @@ async function bkChequesView(body) {
         }
       ],
       /* its next level is the party's bills (the statement route, read once on the first open) */
-      next: function (c) {
+      next: function (cheque) {
         return (
           '<div data-testid="chq-next-' +
-          esc(c.payment_id) +
+          esc(cheque.payment_id) +
           '"><div style="color:var(--grey);font-size:var(--fs-1);text-transform:uppercase;padding:2px 0">' +
           esc(tx('Bills')) +
           '</div>' +
-          (c.party_id ? bkPartyBillsHTML(c.party_id, 'cheques', c.currency || BK.duesCur) : '') +
+          (cheque.party_id ? bkPartyBillsHTML(cheque.party_id, 'cheques', cheque.currency || BK.duesCur) : '') +
           '</div>'
         );
       },

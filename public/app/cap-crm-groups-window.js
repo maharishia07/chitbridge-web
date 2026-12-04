@@ -178,7 +178,7 @@ function crmSharePick(query) {
           '" data-testid="crm-sc-pick-' +
           esc(crmKey(item)) +
           '"><span><b>' +
-          esc(item.display_name) +
+          esc(crmNameOf(item)) +
           '</b> <span class="sub">' +
           esc(item.party_no || item.phone || '') +
           '</span></span></button>'
@@ -266,7 +266,7 @@ function crmSharePaint() {
     '"><span><span class="k">' +
     esc(tx('Share with')) +
     '</span><b>' +
-    esc(party.display_name) +
+    esc(crmNameOf(party)) +
     '</b></span>' +
     '<span class="tag' +
     (verdict.may ? ' on' : ' amber') +
