@@ -16,7 +16,8 @@ const words = (over) => Tb.html([Object.assign({}, base, over)], options);
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ok  ' + name); };
 ok('1 a legacy row says what it did not record and never "nothing unexplained"', () => {
   const html = words({ statement_end: null, signed_to: '2026-11-28', open_lines: null, evidence_words: 'the last day of the statement was not recorded · lines still open were not counted' });
-  assert.ok(/the last day of the statement was not recorded/.test(html) && /lines still open were not counted/.test(html) && /difference nil when signed/.test(html), html);
+  assert.ok(/the last day of the statement was not recorded/.test(html) && /lines still open were not counted/.test(html) && /signed off, what was left out is not known/.test(html) && /amount left out not recorded/.test(html), html);
+  assert.ok(!/difference nil|with exclusions/.test(html), 'V2-02: an unrecorded fact is not a proven exclusion, and never nil: ' + html);
   assert.ok(!/nothing unexplained/.test(html), html);
 });
 ok('2 the day said is signed_to, not a later period_to', () => {

@@ -31,15 +31,24 @@
       b = dayText(to);
     return a.slice(-4) === b.slice(-4) ? a.slice(0, -5) + ' ' + sayText('to') + ' ' + b : a + ' ' + sayText('to') + ' ' + b;
   }
-  /** 'AUD' → "Australian dollars": the reader's own currency name (CBLocale.currencyName / Intl), the last word in lower case and plural */
+  /** the language the SCREEN is drawn in (CBLocale.lang, the same one the string catalogue follows) — never the shop's number-format locale, which can be Arabic on an English screen (CW3-01 re-check) */
+  function screenLanguage() {
+    return (root.CBLocale && typeof root.CBLocale.lang === 'function' && String(root.CBLocale.lang() || '')) || 'en';
+  }
+  /** is the screen's language English? (the plural "s" below is English grammar: another language's name is said as its own locale gives it) */
+  function englishReader() {
+    return /^en(-|$)/i.test(screenLanguage());
+  }
+  /** ⭐ THE ONE READER OF A CURRENCY'S WORDS ('AUD' → "Australian dollars", 'AED' → "United Arab Emirates dirhams"): Intl's currency name in the SCREEN's language.
+   *  English: the last word in lower case and plural. Any other language: the name as that language spells it, never an English "s" glued on (CW3-01: "درهم إماراتيs"). Every "amounts in …" line says it through here. */
   function currencyWords(code) {
     var name = code;
     try {
-      name = (root.CBLocale && root.CBLocale.currencyName && root.CBLocale.currencyName(code)) || new Intl.DisplayNames(['en-AU'], { type: 'currency' }).of(code) || code;
+      name = new Intl.DisplayNames([screenLanguage()], { type: 'currency' }).of(code) || code;
     } catch (unavailable) {
       name = code;
     }
-    if (name === code) return code;
+    if (name === code || !englishReader()) return name;
     return String(name).replace(/(\S+)$/, function (last) {
       var low = last.toLowerCase();
       return NO_PLURAL[low] || /s$/.test(low) ? low : low + 's';
@@ -113,14 +122,10 @@
    *   f.accountNumber what the account HOLDS, masked ('****1234') or '' · f.previous { to, closing_minor, by } the last statement loaded before this one, or null
    */
   function rightAccount(fact) {
-    var parsed = fact.parsed || {};
-    return [
-      openingFact(fact, parsed, fact.check, fact.booksOpening_minor),
-      runningFact(parsed),
-      currencyFact(fact, parsed),
-      numberFact(fact, fact.check),
-      previousFact(fact, fact.check)
-    ];
+    var parsed = fact.parsed || {},
+      rest = [runningFact(parsed), currencyFact(fact, parsed), numberFact(fact, fact.check), previousFact(fact, fact.check)];
+    /* W-50: when the page asks "is it the right account?" about the opening in ITS one question card (f.skipOpening), the facts here do not say the opening again */
+    return fact.skipOpening ? rest : [openingFact(fact, parsed, fact.check, fact.booksOpening_minor)].concat(rest);
   }
   /** the ONE count of the facts: how many agree, differ, or could not be compared (the toggle and the open list both read this) */
   function factCounts(items) {
@@ -178,8 +183,17 @@
   function goRowHtml(fact, prefix, tied, curHtml) {
     var go = tied ? sayText('Nothing left to add') : many(fact.toGo || 0, 'line to go', 'lines to go');
     return (
-      '<div class="bb-gorow">' + (fact.differenceWords ? '<span class="bb-dir" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</span>' : '') + '<span class="bb-go" data-cbsid="CMP065-D03" data-testid="' + root.esc(prefix) + '-togo" aria-live="polite">' + root.esc(go) + (fact.unexplained ? ' · ' + root.esc(sayText('Unexplained')) + ' ' + root.esc(fact.unexplained) : '') + '</span>' + progressHtml(fact, prefix) + '</div>' + curHtml + '</div>'
+      '<div class="bb-gorow">' + (fact.differenceWords && !fact.compact ? '<span class="bb-dir" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</span>' : '') + '<span class="bb-go" data-cbsid="CMP065-D03" data-testid="' + root.esc(prefix) + '-togo" aria-live="polite">' + root.esc(go) + (fact.unexplained ? ' · ' + root.esc(sayText('Unexplained')) + ' ' + root.esc(fact.unexplained) : '') + '</span>' + (fact.compact ? '' : progressHtml(fact, prefix)) + '</div>' + (fact.compact ? '' : curHtml) + '</div>'
     );
+  }
+  /** W-50: what the compact band keeps out of the way (the bar of lines in the books · the currency said once · who shows more): the page's More menu carries it, said once */
+  function detailsHtml(fact, prefix) {
+    prefix = prefix || fact.tid || 'bank-band';
+    var parts = [];
+    if (fact.currency) parts.push('<div class="bk-note" data-testid="' + root.esc(prefix) + '-currency">' + root.esc(currencyLine(fact.currency)) + '</div>');
+    if (fact.total) parts.push('<div class="bk-note" data-testid="' + root.esc(prefix) + '-progress">' + root.esc((fact.inBooks || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText('in your books')) + '</div>');
+    if (fact.differenceWords) parts.push('<div class="bk-note" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</div>');
+    return parts.join('');
   }
   /** the head of the band: the account, its period and lines, the way back, the toggle, the currency (when no tiles) and the actions */
   function headHtml(fact, prefix, hasTiles, curHtml) {
@@ -245,15 +259,15 @@
   /** watch(el): say el in seat words now and after every change under it (idempotent; one observer per element) */
   function watch(el) {
     if (!el || el.__cbSeatWatch || !root.MutationObserver) return;
-    var busy = false, run = function () {
+    var busy = false, sweepNow = function () {
       if (busy) return;
       busy = true;
       try { sweepSeat(el); } finally { busy = false; }
     };
-    var obs = new root.MutationObserver(function () { obs.disconnect(); run(); obs.observe(el, { childList: true, subtree: true }); });
+    var observer = new root.MutationObserver(function () { observer.disconnect(); sweepNow(); observer.observe(el, { childList: true, subtree: true }); });
     el.__cbSeatWatch = true;
-    run();
-    obs.observe(el, { childList: true, subtree: true });
+    sweepNow();
+    observer.observe(el, { childList: true, subtree: true });
   }
   /** FIG-r02/r03 (P-O): the statement's own money in (its credits) and out (its debits), carried from the parsed lines' minor amounts and said by the host's one money reader `fmt`; '' for no lines. */
   function totalsLine(parsed, fmt, say) {
@@ -272,6 +286,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

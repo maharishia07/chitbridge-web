@@ -74,7 +74,7 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer({ events: [], picks: {} }));
       if (p === '/api/books/ledger/1500') return J(r, 200, books.ledger('1500', 'Bank', S.lines, { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10700000 }));
-      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
+      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
       if (/^\/api\/books\/bank\/(log|marks|statements)$/.test(p)) {
         if (m !== 'GET') S.posts.push({ p, body });
         if (!S.ready) return J(r, 503, NOT_YET);
@@ -128,7 +128,7 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   const tiedNow = (await p.getAttribute('[data-testid="bank-finish"]', 'data-tied')) === 'true';
   ok('F1', await p.locator('[data-testid="bank-signoff"]').isDisabled(), 'Sign off is greyed while the record is not set up (nil: ' + tiedNow + ')');
   /* RULEQ-4 (29 Nov, supersedes RW2-02): at a difference Sign off is ALWAYS greyed and says why, in words, beside it */
-  if (!tiedNow) ok('F1', /Bank and books differ by .*explain the lines before signing off/.test((await p.locator('[data-testid="bank-signoff-why"]').textContent()) || '') && (await p.getAttribute('[data-testid="bank-signoff"]', 'data-cbsid')) === 'BKS014-B08', 'a difference greys Sign off with the reason and its register code BKS014-B08');
+  if (!tiedNow) ok('F1', /unexplained: explain the lines before signing off/.test((await p.locator('[data-testid="bank-signoff-why"]').textContent()) || '') && (await p.getAttribute('[data-testid="bank-signoff"]', 'data-cbsid')) === 'BKS014-B08', 'a difference greys Sign off with the reason and its register code BKS014-B08');
   await p.screenshot({ path: path.join(SHOTS, 'walk-bank-store-device.png') });
   await ctx.close();
 

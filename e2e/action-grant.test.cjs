@@ -20,7 +20,7 @@ const check = (ok, msg) => { console.log((ok ? '  ok ' : '  FAIL ') + msg); if (
 require('vm').runInThisContext(fs.readFileSync(path.join(root, 'public', 'app', 'helpers.js'), 'utf8')); /* the page's own esc(), which cb-may.js uses (one escaper, not a copy) */
 const CBMay = require('../public/app/cb-may.js');
 const KEYS = [
-  'GET /assets', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run', 'GET /depreciation/schedule',
+  'GET /assets', 'POST /assets', 'POST /assets/:id/dispose', 'POST /assets/:id/method', 'GET /assets/:id/missed-years', 'POST /assets/:id/missed-years', 'POST /depreciation/run', 'GET /depreciation/schedule',
   'GET /recurring', 'POST /recurring', 'PATCH /recurring/:id', 'DELETE /recurring/:id', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'POST /accruals', 'POST /accruals/:ref/reverse',
   'GET /api/books-grants', 'POST /api/books-grants', 'PATCH /api/books-grants/:id', 'POST /api/books-grants/:id/revoke', 'GET /api/books-grants/log',
   'POST /gst/close', 'POST /gst/pay', 'POST /periods/:fy/:p/:act'
@@ -58,8 +58,8 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
   const S4 = Object.fromEntries(KEYS.map((k) => [k, k.startsWith('GET') ? answer(false, OWNER_WORDS, true) : answer(false, OWNER_WORDS, false)]));
   const a = await kinds(owner), b = await kinds(S2), c = await kinds(S3), d = await kinds(S4);
   check(a.live === WRITES.length && a.grey === 0 && a.hidden === 0, 'S1 owner: all ' + WRITES.length + ' actions live');
-  check(b.live === 0 && b.grey === 13 && b.hidden === 3, 'S2 staff accountant: 0 live, 13 greyed with the sentence, the 3 owner-only grant acts not drawn (' + JSON.stringify(b) + ')');
-  check(c.live === 0 && c.grey === 13 && c.hidden === 3, 'S3 adviser: 0 live, 13 greyed, 3 not drawn (' + JSON.stringify(c) + ')');
+  check(b.live === 0 && b.grey === 15 && b.hidden === 3, 'S2 staff accountant: 0 live, 15 greyed with the sentence, the 3 owner-only grant acts not drawn (' + JSON.stringify(b) + ')');
+  check(c.live === 0 && c.grey === 15 && c.hidden === 3, 'S3 adviser: 0 live, 15 greyed, 3 not drawn (' + JSON.stringify(c) + ')');
   check(d.live === 0 && d.grey === 0 && d.hidden === WRITES.length, 'S4 auditor: 0 live, nothing drawn (read-only seat, W15-71)');
   CBMay.reset();
   await CBMay.load('assets', () => Promise.resolve({ may: S2 }));

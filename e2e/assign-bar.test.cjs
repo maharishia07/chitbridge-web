@@ -18,6 +18,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const BAR = 'public/app/assign-bar.js';
 const HAT = 'public/app/actor-hat.js';
+const PERSON = 'public/app/one-person.js';
 const text = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 let failures = 0;
 const check = (ok, what) => {
@@ -50,6 +51,7 @@ function fakeWindow(session, answers) {
     }
   };
   vm.runInNewContext(text(BAR), { window: win, globalThis: win }, { filename: BAR });
+  vm.runInNewContext(text(PERSON), { window: win, globalThis: win }, { filename: PERSON }); /* the page loads one-person.js too (app.html, crm, employees, tasks): CBOnePerson.who is the ONE reading of a stored session */
   return { win, calls, slot, quiet };
 }
 const reply = (ok, body) => ({ ok, status: ok ? 200 : 403, json: () => Promise.resolve(body) });
@@ -64,6 +66,34 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   const owner = ownerWindow();
   const manager = fakeWindow({ role: 'actor', token: tokenWith({ hat: 'Manager' }) }, []);
   const assistant = fakeWindow({ role: 'actor', token: tokenWith({ hat: 'act' }) }, []);
+  /* W3-16 (3 Dec): the stored session keeps no id (sign-in writes token, role, name, entity, bridgeId, duty), so Mine could never match a seat. "Who am I" is CBOnePerson.who, the signed claims of the token. */
+  const signed = (identityId) => 'h.' + Buffer.from(JSON.stringify({ identity_id: identityId, identity_type: 'actor', parent_entity_id: 'shop-1', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64') + '.s';
+  const seatA = fakeWindow({ role: 'actor', token: signed('actor-A'), name: 'A', entity: 'Firm', bridgeId: 'CBF', duty: 'duty' }, []).win.CBAssign;
+  const seatB = fakeWindow({ role: 'actor', token: signed('actor-B'), name: 'B', entity: 'Firm', bridgeId: 'CBF', duty: 'duty' }, []).win.CBAssign;
+  const pickedByA = [{ id: 'c1', holders: [{ actor_id: 'actor-A', name: 'A' }] }, { id: 'c2', holders: [] }, { id: 'c3', holders: [{ actor_id: 'actor-B', name: 'B' }] }];
+  check(seatA.meId() === 'actor-A' && seatB.meId() === 'actor-B', "W3-16: a seat's session with NO id stored still knows who it is (from the token's claims)");
+  check(pickedByA.filter((row) => seatA.heldFilter(pickedByA).match(row, 'mine')).map((row) => row.id).join() === 'c1', "W3-16: A's Mine counts the client A picked up (and not the pool's or B's)");
+  check(pickedByA.filter((row) => seatB.heldFilter(pickedByA).match(row, 'mine')).map((row) => row.id).join() === 'c3', "W3-16 both ways: B's Mine does not show A's pick-up");
+  check(fakeWindow({ role: 'actor', token: signed('actor-A'), user_id: 'login-handle' }, []).win.CBAssign.meId() === 'actor-A', 'W3-16: a login handle (user_id) is never taken for the id a holder column carries');
+  check(fakeWindow({ role: 'actor', token: signed('actor-A'), actor_id: 'kept-id' }, []).win.CBAssign.meId() === 'kept-id', 'an id the session does keep is still read first');
+  check(fakeWindow({ role: 'actor' }, []).win.CBAssign.meId() === '', 'nobody signed in: no id');
+  /* RW-02 (Athi, 3 Dec): the firm OWNER holds clients like any staff, so it has an id: its own identity */
+  const ownerSees = fakeWindow({ role: 'entity', token: signed('shop-1') }, []).win.CBAssign;
+  check(ownerSees.meId() === 'shop-1', 'RW-02: the owner (role entity) knows its own id from the token');
+  const clientRows = (holder) => [{ id: 'c1', holders: holder ? [{ actor_id: holder, name: 'Owner' }] : [] }, { id: 'c2', holders: [] }];
+  const presetOf = (win, rows) => win.queue({ key: 'k', rows, said: true, everyone: true, plug: 'client', noun: 'client', subjectOf: (row) => row.id, roleOf: () => 'adviser' }).preset.filt;
+  check(JSON.stringify(presetOf(ownerSees, clientRows(null))) === '{}', 'RW-02: an owner holding NOTHING opens on Everyone (Mine would be an empty view), not Mine');
+  check(presetOf(ownerSees, clientRows('shop-1')).held === 'mine', "RW-02: an owner that holds a client opens on Mine, and Mine counts it");
+  check(ownerSees.heldFilter(clientRows('shop-1')).match(clientRows('shop-1')[0], 'mine') === true && ownerSees.heldFilter(clientRows('shop-1')).match(clientRows('shop-1')[1], 'mine') === false, "RW-02: the owner's Mine counts the client it holds and not the pool's");
+  /* RW-01: a plain task goes as chit_ids; a client's job as plug + role + subject_ids */
+  const taskRun = ownerWindow([reply(true, { assigned: 1, skipped: [] })]);
+  taskRun.win.CBAssign.bulk({ said: true, plug: 'task', subjectOf: (row) => row.id, roleOf: () => '', reload() {} }).find((button) => button.id === 'pool').run([{ id: 't1', holders: [{ name: 'X' }] }]);
+  await settle();
+  check(taskRun.calls.length === 1 && Array.isArray(taskRun.calls[0].body.chit_ids) && taskRun.calls[0].body.chit_ids[0] === 't1' && !('plug' in taskRun.calls[0].body) && !('role' in taskRun.calls[0].body) && !('subject_ids' in taskRun.calls[0].body), 'RW-01: assigning a plain task sends chit_ids (no plug, no role, no subject_ids): ' + JSON.stringify(taskRun.calls[0] && taskRun.calls[0].body));
+  const clientRun = ownerWindow([reply(true, { assigned: 1, skipped: [] })]);
+  clientRun.win.CBAssign.bulk({ said: true, plug: 'client', subjectOf: (row) => row.id, roleOf: () => 'adviser', reload() {} }).find((button) => button.id === 'pool').run([{ id: 'k1', holders: [{ name: 'X' }] }]);
+  await settle();
+  check(clientRun.calls[0].body.plug === 'client' && clientRun.calls[0].body.role === 'adviser' && clientRun.calls[0].body.subject_ids[0] === 'k1' && !('chit_ids' in clientRun.calls[0].body), 'RW-01 the other way: a client keeps plug + role + subject_ids');
   /* A2 (18 Nov): the bar is shown on the SERVER's verdict only; a token (hat Manager included) and a role are never read */
   check(owner.win.CBAssign.showsBar() === false && manager.win.CBAssign.showsBar() === false && assistant.win.CBAssign.showsBar() === false, 'with no server verdict nobody is shown the bar: the token and the role say nothing');
   check(manager.win.CBAssign.showsBar(true) === true && owner.win.CBAssign.showsBar(false) === false && assistant.win.CBAssign.showsBar(true) === true, "the server's verdict alone decides (a manager the server approves sees it, an owner it refuses does not)");
@@ -108,6 +138,13 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   poolOf(opts, partial).run([heldRow]);
   await settle();
   check(partial.slot.innerHTML.includes('2 · ' + skipSentence) && partial.slot.innerHTML.includes('T(1 T(client) back in the pool.)'), 'skips are grouped by the server sentence with a count, and the done count goes through tx');
+  /* Athi 3 Dec: over the cap a hand-assign goes through and the server's own sentence is shown as a WARNING, never as an error */
+  const overloadSentence = 'Priya already has 12 of a maximum 12 tasks. This makes 13: you are overloading them.';
+  const overloaded = ownerWindow([reply(true, { assigned: 1, skipped: [], access_note: overloadSentence })]);
+  poolOf(opts, overloaded).run([heldRow]);
+  await settle();
+  check(overloaded.slot.innerHTML.includes(overloadSentence) && overloaded.slot.style.includes('--warn') && !overloaded.slot.style.includes('--bad'), "the server's overload sentence is shown in the warning tone, not the bad one: " + overloaded.slot.style.slice(0, 120));
+  check(!partial.slot.style.includes('--warn') && !/overloading/.test(partial.slot.innerHTML), 'a run with no note keeps its tone and says nothing about overloading');
   check(partial.calls[0].body.target_actor_id === null && partial.calls[0].body.subject_ids[0] === 'a', 'back to pool sends target null and the row subject ids');
 
   const noHolder = ownerWindow();

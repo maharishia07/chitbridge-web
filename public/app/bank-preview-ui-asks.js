@@ -36,6 +36,7 @@
     }
     /** B5-01: only the words on the bank line proposed this, no rule you taught and no party you know: it is added only when you say it is right */
     function tickBox(item) {
+      if (item.ask && item.ask.answers && item.ask.answers.length === 2) return cardSalesAsk(ctx, item);
       var said = item.needs === 'balance_break' ? preview.sentenceOf('balance_break') : preview.looksLike(item);
       return stayNote(item) + (ctx.inPanel && said ? '' : '<span class="bd-ask">' + escapeHtml(said || 'Suggested from the words on the statement.') + '</span> ') + '<button data-cbsid="BKS017-B09" type="button" class="bd-btn" data-act="tick"' + dataKey(item) + '>' + (item.needs === 'balance_break' ? 'Yes, this line is genuine' : 'Yes, this is right') + '</button>';
     }
@@ -46,6 +47,18 @@
       return '<span class="bd-ask" data-testid="bd-stays-on-account">' + escapeHtml(amountText(item.onAccount) + ' stays on the ' + who + ' account.') + '</span> ';
     }
     Object.assign(ctx, { nearBox, invoiceQuestion, tickBox });
+  }
+  /**
+   * W-56: a card settlement with no card takings on the books to clear is proposed as SALES, and it ASKS first (the engine's own question, never answered for the owner): No = the proposal as it stands, posted as sales;
+   * Yes = the existing "card takings paid to the bank" answer (Dr bank / Cr card clearing). The words and the answers are the engine's (item.ask); a wrong press is undone by reversing the entry the line made.
+   */
+  function cardSalesAsk(ctx, item) {
+  var escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey;
+    var ask = item.ask, no = ask.answers[0], yes = ask.answers[1];
+    return '<span class="bd-ask" data-testid="bd-card-sales-ask">' + escapeHtml(ask.words) + '</span> ' +
+      '<button data-cbsid="BKS017-B09" type="button" class="bd-btn" data-testid="bd-card-sales-no" data-act="tick"' + dataKey(item) + '>' + escapeHtml(no.words) + '</button> ' +
+      '<button data-cbsid="BKS017-B19" type="button" class="bd-btn" data-testid="bd-card-sales-yes" data-act="kind"' + dataKey(item) + ' data-kind="' + escapeHtml(yes.kind) + '">' + escapeHtml(yes.words) + '</button>' +
+      '<span class="bd-why" data-testid="bd-card-sales-help">' + escapeHtml('The settlement is after card fees. If you pick the wrong one, reverse the entry from the Day book.') + '</span>';
   }
   /** the card fee's tax question and the GST basis question; each function lands on the one shared `ctx` */
   function addFeeAndBasis(ctx) {
@@ -106,9 +119,11 @@
     function taxKindBox(item) {
       var kinds = chartOf().taxKinds;
       if (!kinds.length) return '<span class="bd-why">' + escapeHtml('No ' + taxWordOf() + ' kinds are set for this country, so nothing is claimed on this line.') + '</span>';
+      var hint = ctx.suggestionOf ? ctx.suggestionOf(item) : null, hinted = hint && kinds.some(function (one) { return one.id === hint.kind; }) ? hint : null; /* W-18: the pack's suggestion, shown selected with its reason */
       return (
         '<span class="bd-ask">' + escapeHtml('Does this carry ' + taxWordOf() + '? Say what kind it is.') + '</span> ' +
-        '<select data-cbsid="BKS017-S08" class="bd-inp" aria-label="' + escapeHtml(taxWordOf() + ' kind') + '" data-act="taxkind1" data-key="' + escapeHtml(item.key) + '">' + optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select> ' +
+        (hinted ? '<span class="bd-why" data-testid="bd-tax-suggest">' + escapeHtml('Suggested: ' + hinted.why + ' Check it, then press Use this.') + '</span> ' : '') +
+        '<select data-cbsid="BKS017-S08" class="bd-inp" aria-label="' + escapeHtml(taxWordOf() + ' kind') + '" data-act="taxkind1" data-key="' + escapeHtml(item.key) + '">' + optionsOf(kinds, function (one) { return one.id; }, function (one) { return one.name; }, hinted && hinted.kind) + '</select> ' +
         '<button data-cbsid="BKS017-B15" type="button" class="bd-btn" data-act="taxuse"' + dataKey(item) + '>Use this</button>'
       );
     }
@@ -132,6 +147,7 @@
     /** the one question a held-back line asks next: the ones this file draws here, else the ones the other parts of the screen draw */
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
+      if (item.needs === 'gst_basis' && item.tillAsked) return cardSalesAsk(ctx, item); /* W-58: the till question is drawn here, FIRST; the basis box follows only after No */
       if (item.needs === 'gst_basis') return '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>';
       if (item.needs === 'tax_invoice') return invoiceQuestion(item);
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);

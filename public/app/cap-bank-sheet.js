@@ -182,7 +182,7 @@ function bkshController() {
     account: bkshRefAccount(),
     ledger: bkshLedger,
     post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf }),
-    lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
+    afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
     amountText: bkshAmountText,
@@ -192,7 +192,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty({ country, ...bkshInputCredit(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems(), card_sales: bkshCardSales() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty({ country, ...bkshInputCredit(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -210,7 +210,7 @@ function bkshCounts() {
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }
 function bkshStrip() {
-  const fig = typeof bankFigures === 'function' ? bankFigures(true) : null; /* P2-10: currency on every figure of the month page */
+  const fig = typeof bankFigures === 'function' ? bankFigures() : null; /* P2-10: currency on every figure of the month page */
   if (!fig || BKSH.ctl.only()) return '';
   const count = bkshCounts();
   return txf('{total} to add · {ready} ready · {needs} need an answer', { total: txn('{count} line', '{count} lines', count.toAdd), ready: count.ready, needs: count.needs }) + ' · ' + bkshFigures(fig) + (BKB.to ? ' · ' + txf('as at {date}', { date: bkDate(BKB.to) }) : '');
@@ -230,10 +230,14 @@ function bkshSay(words, good) {
   node.textContent = words || '';
   node.className = good ? 'pe-ok' : 'pe-bad';
 }
+/** what the pairs and moved months of the controller say now: the page repaints only when this changes (W3-10: a controller made without a baseline made the FIRST answer of any kind a full repaint, which folded the open row) */
+function bkshPairSig() {
+  return JSON.stringify((BKSH.ctl.pairsMade && BKSH.ctl.pairsMade()) || {}) + JSON.stringify((BKSH.ctl.movedMonths && BKSH.ctl.movedMonths()) || {});
+}
 /** paint the sheet again from the controller: the strip, the lines, and the Add button with its count */
 /** a "Same payment" answer is the page's truth too: when the pairs changed, the page counts its lines again (no read: the engine's match with the pairs added) */
 function bkshPageFollows() {
-  const sig = JSON.stringify((BKSH.ctl.pairsMade && BKSH.ctl.pairsMade()) || {}) + JSON.stringify((BKSH.ctl.movedMonths && BKSH.ctl.movedMonths()) || {});
+  const sig = bkshPairSig();
   if (sig === BKSH.pairSig) return;
   BKSH.pairSig = sig;
   if (typeof bankExplain === 'function' && typeof bankPaint === 'function') {
@@ -277,7 +281,7 @@ function bkshAddedWords(done) {
 async function bkshAdd(btn) {
   const question = bkshAsk();
   if (!question) return void bkshSay(CBBankWords.say('noFigures'), false);
-  if (BKSH.posting || (await CBAction.ask(question)) !== true) return;
+  if (BKSH.posting) return; /* W-54: ONE confirm: the line's "Yes, this is right" and this press are the owner's word; the extra "Add n entries?" popup is gone (its totals are the sheet's strip) */
   BKSH.posting = true;
   bkshPaint();
   try {
@@ -420,6 +424,7 @@ async function bkshPrime() {
     BKSH.key = bkshKey();
     BKSH.said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
   } else BKSH.ctl.answer('ledger_read', Date.now());
+  BKSH.pairSig = bkshPairSig(); /* the baseline the page follows from */
   BKSH.refs = null;
   bkshTodo();
 }
@@ -451,7 +456,7 @@ function bkshPageUi(host, changed) {
 /** BB-P1-1: the books' cleared customer receipts a returned-cheque line can reverse, read from the bank ledger from 90 days before the statement; a failure is quiet and leaves none (the line then asks, nothing is guessed) */
 async function bkshReceipts() {
   const days = bkbReadOnly() ? null : CBBankPost.receiptWindow(BKB.from, (BKB.keptPeriod && BKB.keptPeriod.to) || BKB.to);
-  const read = (account) => api('booksLedger', { params: { account }, query: days }).catch((failure) => bkQuiet('bank-receipts', failure));
+  const read = (account) => CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: account }, query: Object.assign({}, days, { limit }, after ? { after } : {}) })).catch((failure) => bkQuiet('bank-receipts', failure)); /* REQ-1133: every line of the 90 days, an explicit whole-range read (a returned cheque can reverse any of them) */
   const [bank, debtors] = days ? await Promise.all([read(BKB.acct), read('debtors')]) : [null, null]; /* the bank line carries no party: the debtors ledger's line of the same entry does */
   return CBBankPost.receiptsOf(bank && bank.lines, debtors && debtors.lines);
 }
@@ -485,6 +490,7 @@ async function bankSheetOpen(row) {
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */
   else BKSH.said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+  BKSH.pairSig = bkshPairSig();
   bkshSay(bkshFirstWords(BKSH.said || { ok: true }, BKSH.taxRegistered), false);
   bkshPaint();
 }

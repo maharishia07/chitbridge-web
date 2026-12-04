@@ -20,7 +20,7 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
 const blPl = /var BK_PL = \{[^}]*\};/.exec(cap)[0];
-const FN = ['bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPL'].map(grab).join('');
+const FN = ['bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkDbPeriod', 'bkPlSeed', 'bkPlWindow', 'bkPlRangeHTML', 'bkPlQuery', 'bkPlGrossHTML', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkPlGroups', 'bkPL'].map(grab).join('');
 const line = (code, name, amount) => ({ code, name, amount_minor: amount });
 const REPLY = (over) => Object.assign({
   currency: 'AUD', from: '2025-07-01', to: '2026-06-30', period: {}, presets: [], compare: null,
@@ -33,7 +33,7 @@ async function open(seat, search, over, shared, extra) {
   const ctx = shared || {
     BK: {}, URLSearchParams, JSON, Date, Number, Math, isNaN, Object, Array, Promise,
     location: { search }, document: { getElementById: () => null },
-    esc: String, tx: (s) => s, bkStmtCss: () => '', bkMountAttribute: () => '', bkRefused: (e) => 'REFUSED ' + e, bkOverNote: () => '',
+    esc: String, tx: (s) => s, bkStmtCss: () => '', bkAmountsIn: () => '', bkMountAttribute: () => '', bkRefused: (e) => 'REFUSED ' + e, bkOverNote: () => '',
     bkMoney: (v, c) => c + ':' + v, bkFig: (v, c) => c + ':' + v, bkPct: (v) => 'pct' + v, bkChange: (v) => 'chg' + v, bkSpan: (a, b) => '[' + a + ' - ' + b + ']', bkFyFrom: () => '2025-07-01', bkToday: () => '2026-11-28',
     bkStRow: (cls, label, cells) => '[row ' + label + ' ' + cells.map((c) => c.v).join('/') + ']', bkDrillLink: (code, name) => name,
     bkPeriodBar: (o) => '[bar ' + o.cur + ' ' + o.range + ']'

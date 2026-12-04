@@ -68,7 +68,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
       if (p === '/api/books/events') return J(r, 200, books.eventsAnswer(EVENTS));
       if (p === '/api/books/ledger/1500') return J(r, 200, books.ledger('1500', 'Business bank account', LEDGER, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: globalThis.__opening == null ? OPENING : globalThis.__opening, closing_minor: CLOSING }));
       if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Debtors', [], { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 })); /* the Add sheet reads the debtors ledger beside the bank's (BB-P1-1 receipts): the builder's shape, never {} */
-      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [], open_items: [] }, may: { ask: { ok: true } } });
+      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [], open_items: [], card_sales: [] }, may: { ask: { ok: true } } });
       return J(r, 200, {});
     });
     await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, who || OWNER);
@@ -96,11 +96,11 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     /* M3 · ONE truth in the band */
     const band = (await p.textContent('[data-testid="bank-finish"]')).replace(/\s+/g, ' ');
     ok(/18,280\.75/.test(band) && !/18,280\.75 Dr/.test(band) && /19,963\.00/.test(band), tag + ': the band gives the statement and the books figures, no "Dr" on the statement (' + band.slice(0, 120) + ')');
-    /* CHANGED ON PURPOSE (W15-18, W15-27): the band is the shared one (bank-band.js): the Difference tile holds the figure only, the count is its own line under the tiles ("10 lines to go"), "Unexplained" shows only when it is not 0.00 */
-    ok(/Difference\s*A?\$?1,682\.25/.test(band) && /Your books show 1,682\.25 more/.test(band) && /10 lines to go/.test(band) && !/Unexplained/.test(band), tag + ': Difference 1,682.25, "10 lines to go" on its own line, no Unexplained while it is 0.00');
+    /* CHANGED ON PURPOSE (W15-18, W15-27): the band is the shared one (bank-band.js): W-20: summary figures name the currency; the Difference tile holds the figure only, the count is its own line under the tiles ("10 lines to go"), "Unexplained" shows only when it is not 0.00 */
+    ok(/Difference\s*A?\$?1,682\.25/.test(band) && /Your books show A?\$?1,682\.25 more/.test(band) && /10 lines to go/.test(band) && !/Unexplained/.test(band), tag + ': Difference 1,682.25, "10 lines to go" on its own line, no Unexplained while it is 0.00');
     ok(/2 of 12 in your books/.test(band) && await p.locator('[data-testid="bank-finish-tiles"] .lk-fig').count() === 3, tag + ': three tiles and the progress "2 of 12 in your books"');
     ok(/All amounts in Australian dollars \(AUD\)/.test(band) && /Right account\?/.test(band) && /Business bank account/.test(band) && /2 Oct to 31 Oct 2026 · 12 lines/.test(band), tag + ': the band names the account, the period and the lines, says the currency once and asks "Right account?" (W15-20, W15-21)');
-    ok(/Opening 18,500\.00 agrees with your books/.test(band) || tag === 'phone', tag + ': the opening agrees with the books (read from the engine check, not worked again)');
+    ok(/Opening A\$18,500\.00 agrees with your books/.test(band) || tag === 'phone', tag + ': the opening agrees with the books (read from the engine check, not worked again)');
     ok(!/Difference\s*A?\$?0\.00/.test(band), tag + ': the band does not say a difference of 0.00 while 10 lines are missing');
     /* W15-24 · the account's bank details: bank, BSB, last four; a bad BSB is refused in words; the band then says the number is held */
     if (vp.width > 700) {
@@ -205,7 +205,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     const w = await open({ width: 1366, height: 768 });
     await load(w.p);
     const said = await w.p.textContent('[data-testid="bank-opening-check"]').catch(() => '');
-    ok(said.includes('opens at 18,500.00') && said.includes('show 10,000.00'), 'wrong account: the page says what the statement opens at and what the books show (' + said.slice(0, 110) + ')');
+    ok(said.includes('opens at A$18,500.00') && said.includes('show A$10,000.00'), 'wrong account: the page says what the statement opens at and what the books show (' + said.slice(0, 110) + ')');
     ok(await w.p.locator('[data-testid="bank-sheet-open"]').isDisabled(), 'wrong account: Add is held until the question is answered');
     await w.p.screenshot({ path: path.join(ASHOTS, 'bank-laptop-wrong-account.png') });
     await w.p.click('[data-testid="bank-opening-go"]');

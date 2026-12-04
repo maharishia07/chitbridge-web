@@ -91,6 +91,6 @@ ok('P2-8: no pill is ever empty; a word only on the exception rows; the head car
   assert.ok(!/No receipt/.test(label(html('n0'))), 'a state repeated six times is not worded on each row');
   assert.ok(/No file/.test(label(html('f1'))), 'the exception row carries its word');
   const sum = read('public/app/cap-books.js');
-  assert.ok(sum.includes("tid: 'ev-summary'") && sum.includes('function bkEvSummary(notices, entries)') && sum.includes('bkEvSummary(notices, (reply && reply.entries) || []);') && sum.includes('BK.dvEv ? shown.filter'), 'the head chip is the filter');
+  assert.ok(sum.includes("tid: 'ev-summary'") && sum.includes('function bkEvSummary(notices)') && sum.includes('bkEvSummary(notices);') && sum.includes('BK.dvEv ? shown.filter'), 'the head chip is the filter');
 });
 console.log(n + ' passed');

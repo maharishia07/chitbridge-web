@@ -26,6 +26,9 @@ if (typeof EP !== 'undefined') {
     perAssets: { m: 'GET', p: '/api/books/assets' },
     perAssetAdd: { m: 'POST', p: '/api/books/assets' },
     perAssetSell: { m: 'POST', p: '/api/books/assets/:id/dispose' },
+    perAssetMethod: { m: 'POST', p: '/api/books/assets/:id/method' },
+    perMissedPreview: { m: 'GET', p: '/api/books/assets/:id/missed-years' },
+    perMissedPost: { m: 'POST', p: '/api/books/assets/:id/missed-years' },
     perDepRun: { m: 'POST', p: '/api/books/depreciation/run' },
     perDepSchedule: { m: 'GET', p: '/api/books/depreciation/schedule' },
     perRecList: { m: 'GET', p: '/api/books/recurring' },
@@ -73,7 +76,6 @@ function peDaysAgo(n) {
 function peList(r, k) {
   return Array.isArray(r) ? r : (r && r[k]) || [];
 }
-
 /* ── words: the server's sentence, its one fix button, and the calm line for "not migrated yet" ── */
 function peFix(msg, code) {
   if (code === 'PERIOD_RETURN_OPEN') return { label: txf('Open {name}', { name: peReturnName() }), tab: 'gstclose' }; /* ACC-204: the year close waits for every BAS period — branch on the code, never the prose */
@@ -89,15 +91,15 @@ function peWhy(e, fallback) {
 function peBad(id, e, fallback) {
   const el = peEl(id);
   if (!el) return;
-  const w = typeof e === 'string' ? { text: e, calm: false, fix: null } : peWhy(e, fallback);
+  const words = typeof e === 'string' ? { text: e, calm: false, fix: null } : peWhy(e, fallback);
   el.innerHTML =
     '<div class="pe-' +
-    (w.calm ? 'calm' : 'bad') +
+    (words.calm ? 'calm' : 'bad') +
     '" data-testid="pe-refused" role="alert"><span>' +
-    (w.calm ? '⏳ ' : '⚠ ') +
-    esc(w.text) +
+    (words.calm ? '⏳ ' : '⚠ ') +
+    esc(words.text) +
     '</span>' +
-    (w.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + w.fix.tab + '\')">' + esc(w.fix.label) + '</button>' : '') +
+    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + words.fix.tab + '\')">' + esc(words.fix.label) + '</button>' : '') +
     '</div>';
 }
 function peOk(id, html) {
@@ -123,17 +125,19 @@ const peInput = (id, val, ph, type, extra) =>
   '"' +
   (extra || '') +
   '>';
-const peAmt = (id, val, ph) => bkMoneyInput({ id: id, text: val || '', ph: ph == null ? undefined : ph }); /* the one money input (cap-books bkMoneyInput) */
-const peSel = (id, opts, cur, extra) =>
+const peAmt = (id, text, hint) => bkMoneyInput({ id: id, text: text || '', ph: hint == null ? undefined : hint }); /* the one money input (cap-books bkMoneyInput) */
+const peSelTitle = (opts, chosen) => (opts.filter((item) => String(item[0]) === String(chosen))[0] || [])[1]; /* AW-16 (walk 3 Dec, BAS period cut at 75%): the chosen option whole on hover */
+const peSel = (id, opts, chosen, extra) =>
   '<select data-cbsid="BKS016-S01" class="inp" id="' +
   id +
   '" data-testid="' +
   id +
   '"' +
+  (peSelTitle(opts, chosen) ? ' title="' + esc(tx(peSelTitle(opts, chosen))) + '"' : '') +
   (extra || '') +
   '>' +
   opts
-    .map((item) => '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(cur) ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>')
+    .map((item) => '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(chosen) ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>')
     .join('') +
   '</select>';
 /** the ways to pay the books take (cash, bank, card) plus UPI only where the shop's pack carries it (payHasUpi: the country pack, never a hard-coded list; F-33) */
@@ -147,7 +151,6 @@ function peText(minor) {
 const peMoney = (minor, c) =>
   bkMoney(minor, c); /* c: the answer's currency (BAS1: an AU return is in AUD, an AE one in AED) — the India pages pass none, as before */
 const peHeads = ['cgst', 'sgst', 'igst', 'cess'];
-
 /* ═══ 2 · ASSETS & DEPRECIATION ═════════════════════════════════════════════════════════════════════════════════════════
    GET /assets → the register; POST /assets (by hand); POST /assets/:id/dispose; POST /depreciation/run { fy } → one entry, and the basis it used.
    The classes are the pack's — the same six keys in IN · AU · AE (the server refuses another and names them). */
@@ -193,6 +196,7 @@ function peTerms(a) {
   const parts = [];
   const how = PE_BASIS[a.method] || (a.method ? String(a.method).replace(/_/g, ' ') : '');
   if (how) parts.push(tx(how));
+  else if (a.needs_method) parts.push(tx('Choose a method'));
   if (a.rate_pct != null) parts.push(txf('{r}% a year', { r: a.rate_pct }));
   if (a.life_years != null) parts.push(txf('life {n} years', { n: a.life_years }));
   return parts.join(' · ');
@@ -255,7 +259,8 @@ async function peAssetsList() {
       { key: 'acc', label: tx('Depreciation so far'), cmp: (a, b) => a.accumulated_minor - b.accumulated_minor },
       { key: 'class', label: tx('Kind'), cmp: (a, b) => String(a.asset_class).localeCompare(String(b.asset_class)) }
     ],
-    actions: [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) }],
+    actions: [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) },
+      { id: 'missed', icon: '⏪', label: 'Post missed years', tid: 'pa-missed', when: (a) => !a.disposed_on && !a.needs_method && CBMay.of('POST /assets/:id/missed-years').ok, run: (a) => peMissedForm(a.asset_id) }],
     empty: { title: tx('No assets yet') }
   });
 }
@@ -397,7 +402,7 @@ function peDepLabel() {
 function peDepScheduleRow(asset, currency) {
   return (
     '<div class="pe-row"><span>' + esc(asset.name) + '</span><span class="mono">' + esc(asset.rate_pct == null ? '' : asset.rate_pct + '%') + '</span><span class="mono">' +
-    esc(peMoney(asset.ytd_minor, currency)) + '</span><span class="mono">' + esc(peMoney(asset.due_minor, currency)) + '</span></div>'
+    esc(asset.needs_method ? tx('choose a method') : peMoney(asset.ytd_minor, currency)) + '</span><span class="mono">' + esc(asset.needs_method ? '' : peMoney(asset.due_minor, currency)) + '</span></div>'
   );
 }
 /** the schedule to a day, posting nothing: per asset its rate, the charge so far, what is already posted, what is due */
@@ -735,18 +740,20 @@ function peRetRecall() {
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
+/** AU4-06: the return read said this shop is not registered (needs 'registration'): the one reader the Accounts menu asks, so no other page reaches into PE_RET */
+const peReturnNotRegistered = () => !!(PE_RET.r && PE_RET.r.needs === 'registration');
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad() {
-  const q = {};
+  const query = {};
   ['period', 'on', 'frequency', 'simpler', 'stagger', 'emirate'].forEach((item) => {
-    if (PE_RET.q[item] != null && PE_RET.q[item] !== '') q[item] = String(PE_RET.q[item]);
+    if (PE_RET.q[item] != null && PE_RET.q[item] !== '') query[item] = String(PE_RET.q[item]);
   });
   /* TOUR-FIX1: the server ANSWERS a shop whose return is not read from the ledgers — 200 { form: null, code: RETURN_FROM_RAIL, why } — and the
      page says `why` above its GST close (the 422 is still read for a server from before) */
   PE_RET.why = '';
   try {
-    const reply = await api('perReturn', { query: q });
+    const reply = await api('perReturn', { query });
     if (reply && reply.form) return reply;
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;

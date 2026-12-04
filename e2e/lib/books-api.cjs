@@ -41,7 +41,7 @@ const periodRow = (fy, period, status) => ({ entity_id: 'ent-M', status: status 
 const periods = (rows, o) => Object.assign({ under_review: { fy: '2026-27', from: '2026-04-01', to: '2027-03-31' }, years: [], periods: rows || [], return_name: 'GSTR-3B', months_to_lock: 0 }, o || {});
 /** GET /api/books/may?screen= — what a seat may do (CBMay, public/app/cb-may.js): { may: { "VERB /path": { ok, why, show } } }. The owner may everything; any other seat is refused every key in words (the owner-only screens read and write alike)
  *  (`hidden` keys are not drawn at all). One builder for every harness whose page loads CBMay, so none answers {} (which CBMay reads as "could not check" and greys every control). */
-const MAY_KEYS = ['GET /assets', 'GET /depreciation/schedule', 'GET /recurring', 'POST /accruals', 'POST /accruals/:ref/reverse', 'POST /assets', 'POST /assets/:id/dispose', 'POST /depreciation/run',
+const MAY_KEYS = ['GET /assets', 'GET /depreciation/schedule', 'GET /recurring', 'POST /accruals', 'POST /accruals/:ref/reverse', 'POST /assets', 'POST /assets/:id/dispose', 'POST /assets/:id/method', 'GET /assets/:id/missed-years', 'POST /assets/:id/missed-years', 'POST /depreciation/run',
   'POST /gst/close', 'POST /gst/pay', 'POST /recurring', 'POST /recurring/:id/post', 'POST /recurring/:id/skip', 'GET /api/books-grants/log', 'PATCH /api/books-grants/:id', 'POST /api/books-grants', 'POST /api/books-grants/:id/revoke'];
 const may = (o) => { const owner = !o || o.owner !== false, hidden = (o && o.hidden) || ['POST /gst/close'], out = {};
   MAY_KEYS.forEach((k) => { out[k] = owner ? { ok: true, why: '', show: true } : { ok: false, why: 'Only the owner can do this', show: hidden.indexOf(k) < 0 }; });
@@ -65,9 +65,9 @@ const ledger = (code, name, lines, o) => Object.assign({ months: ledgerMonths(li
 const ledgerMonths = (lines, opening) => { const by = {}; let run = opening || 0; (lines || []).forEach((l) => { run += (l.dr_minor || 0) - (l.cr_minor || 0); const m = String(l.date || l.doc_date || '').slice(0, 7); const row = by[m] || (by[m] = { month: m, debit_minor: 0, credit_minor: 0, closing_minor: 0 }); row.debit_minor += l.dr_minor || 0; row.credit_minor += l.cr_minor || 0; row.closing_minor = run; }); return Object.keys(by).sort().map((m) => by[m]); };
 /** one asset register row (lib/books-assets) */
 const assetRow = (o) => Object.assign({ entity: 'ent-M', asset_id: 'a1', name: 'Asset', asset_class: 'furniture', cost_minor: 0, currency: 'INR', put_to_use: DAY, source_entry_id: 'e1', source_chit_id: null,
-  accumulated_minor: 0, last_dep_fy: null, disposed_on: null, disposal_entry_id: null, proceeds_minor: null, created_by: 'u1', method: 'it_act_wdv', life_years: 3, rate_pct: 40, wdv_minor: 0 }, o || {});
+  accumulated_minor: 0, last_dep_fy: null, disposed_on: null, disposal_entry_id: null, proceeds_minor: null, created_by: 'u1', method: 'it_act_wdv', needs_method: false, life_years: 3, rate_pct: 40, wdv_minor: 0 }, o || {});
 /** the asset as POST /api/books/assets and /dispose answer it: the contract lists method/life_years/rate_pct on the GET list only */
-const assetPosted = (o) => { const r = assetRow(o); delete r.method; delete r.life_years; delete r.rate_pct; return r; };
+const assetPosted = (o) => { const r = assetRow(o); delete r.method; delete r.needs_method; delete r.life_years; delete r.rate_pct; return r; };
 /** one repeating-entry template (lib/books-recurring) */
 const recRow = (o) => Object.assign({ entity: 'ent-M', recurring_id: 'r1', name: 'Template', event: { kind: 'expense', class: 'rent', amount_minor: 100, paid_from: 'bank' }, frequency: 'monthly', next_on: DAY,
   anchor_day: 1, end_on: null, auto: false, active: true, last_done_on: null, created_by: 'u1', due: false }, o || {});

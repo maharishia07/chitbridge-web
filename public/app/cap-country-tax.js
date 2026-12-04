@@ -31,24 +31,61 @@ function csuGstinWhy(number, country) {
         { id: idWord }
       );
 }
+/** W-07: the tax number as the PACK writes it (ABN: 53 004 085 616 — the pack check's own `formatted`); a number it cannot read stays as typed */
+function csuTaxIdShown(country, number) {
+  var typed = String(number || '').trim(),
+    taxId = typed ? csuTaxIdPack(country) : null,
+    verdict = taxId && typeof taxId.check === 'function' ? taxId.check(typed) : null;
+  return verdict && verdict.ok && verdict.formatted ? verdict.formatted : typed;
+}
+/** the country pack's tax-number reader (ABN · TRN · GSTIN), or null */
+function csuTaxIdPack(country) {
+  var pack = csuPack(country);
+  return (pack && (pack.abn || pack.trn || pack.gstin)) || null;
+}
+/** W-07: a day as the shop's locale writes it (never the stored ISO 2026-07-01) */
+function csuDayShown(iso) {
+  try {
+    return typeof CBLocale !== 'undefined' && iso ? CBLocale.date(iso) : iso;
+  } catch (_) {
+    return iso;
+  }
+}
+/** W-34: the sentence naming each character that is not a digit in a typed number, or '' when all are digits */
+function csuNonDigits(text) {
+  var wrongChars = [];
+  text.split('').forEach(function (ch) {
+    if (!/\d/.test(ch) && wrongChars.indexOf(ch) < 0) wrongChars.push(ch);
+  });
+  if (!wrongChars.length) return '';
+  var quoted = wrongChars.map(function (ch) { return "'" + ch + "'"; }).join(', ');
+  return tx('Only digits.') + ' ' + quoted + ' ' + (wrongChars.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
+}
+/** W-34: how many digits the pack takes (a range when it has one) against how many were typed */
+function csuDigitsNeeded(lo, hi, typedCount) {
+  if (lo < hi) return txf('{lo} or {n} digits needed, {m} typed.', { lo: lo, n: hi, m: typedCount });
+  return txf('{n} digits needed, {m} typed.', { n: hi, m: typedCount });
+}
 /** W-34: the pack's number shape ({ length, numeric }, served by the api in countries[].tax.id_shape) → what is wrong with what is typed, in words; '' when the shape is right.
     The SAME sentences the api refuses with (lib/tax-id-shape.explain); the pack's checksum is asked after this. */
 function csuTaxShapeWhy(country, typed) {
-  var pack = csuPackOf(country),
-    shape = pack && pack.tax && pack.tax.id_shape,
-    text = String(typed == null ? '' : typed).replace(/[\s-]/g, '');
+  var shape = csuIdShape(country),
+    text = csuUntyped(typed);
   if (!shape || !text) return '';
-  if (shape.numeric) {
-    var wrongChars = [];
-    text.split('').forEach(function (ch) {
-      if (!/\d/.test(ch) && wrongChars.indexOf(ch) < 0) wrongChars.push(ch);
-    });
-    if (wrongChars.length) {
-      var quoted = wrongChars.map(function (ch) { return "'" + ch + "'"; }).join(', ');
-      return tx('Only digits.') + ' ' + quoted + ' ' + (wrongChars.length > 1 ? tx("aren't allowed.") : tx("isn't allowed."));
-    }
-  }
-  return text.length === shape.length ? '' : txf('{n} digits needed, {m} typed.', { n: shape.length, m: text.length });
+  var letters = shape.numeric ? csuNonDigits(text) : '';
+  if (letters) return letters;
+  var shortest = shape.min || shape.length; /* a pack that takes a range (NZ IRD: 8 or 9) says both, as the api does */
+  if (text.length >= shortest && text.length <= shape.length) return '';
+  return csuDigitsNeeded(shortest, shape.length, text.length);
+}
+/** W-34: the pack's number shape for a country (served as countries[].tax.id_shape), or null */
+function csuIdShape(country) {
+  var pack = csuPackOf(country);
+  return (pack && pack.tax && pack.tax.id_shape) || null;
+}
+/** a typed number without its spaces and dashes */
+function csuUntyped(typed) {
+  return String(typed == null ? '' : typed).replace(/[\s-]/g, '');
 }
 /** W-34: the number box checks as the person types: the reason appears under it and Save waits; no repaint (focus stays) */
 function csuTaxLive(input) {
@@ -60,6 +97,17 @@ function csuTaxLive(input) {
   if (save) save.disabled = !!why;
   CSU.liveWhy = why;
 }
+/** load the profile-map engine once, then check the typed number again */
+function csuLoadProfileMap() {
+  if (CSU.pmLoading) return;
+  CSU.pmLoading = true;
+  var script = document.createElement('script');
+  script.src = '/engine/profilemap.js';
+  script.onload = function () {
+    if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
+  };
+  document.head.appendChild(script);
+}
 /** why a typed tax number is refused, in words (empty when nothing is typed or it passes): the country's number shape first, then the pack's own check; the profile-map engine loads once, on demand */
 function csuTaxIdWhy(country, number) {
   var typed = String(number == null ? '' : number).trim();
@@ -68,22 +116,12 @@ function csuTaxIdWhy(country, number) {
   if (shapeWhy) return shapeWhy;
   if (packRegForm(country).idCheck === 'profilemap') {
     if (!window.CBProfileMap) {
-      /* load the engine once, then check again */
-      if (!CSU.pmLoading) {
-        CSU.pmLoading = true;
-        var script = document.createElement('script');
-        script.src = '/engine/profilemap.js';
-        script.onload = function () {
-          if (CSU.edit && packRegForm(CSU.edit.country).idCheck === 'profilemap') csuSet('number', CSU.edit.number);
-        };
-        document.head.appendChild(script);
-      }
+      csuLoadProfileMap();
       return '';
     }
     return csuGstinWhy(typed, country);
   }
-  var pack = csuPack(country),
-    taxId = pack && (pack.abn || pack.trn || pack.gstin);
+  var taxId = csuTaxIdPack(country);
   if (taxId && typeof taxId.check === 'function') {
     var verdict = taxId.check(typed);
     if (!verdict.ok) return tx(verdict.why || 'That tax number does not check out.');
@@ -125,9 +163,13 @@ function csuTaxRow(e, sources) {
 function csuTaxSummary(e, india) {
   if (e.registered === null) return esc(tx('Not set yet'));
   return e.registered
-    ? (india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) + ' · ' : esc(tx('Registered')) + ' · ') +
-      esc(e.number || '') +
-      (e.registeredOn ? ' · ' + esc(txf('since {d}', { d: e.registeredOn })) : '')
+    ? [
+        india ? esc(e.scheme === 'composition' ? tx('Composition') : tx('Regular')) + csuSchemeInfo(e.scheme) : esc(tx('Registered')),
+        esc(csuTaxIdShown(e.country, e.number)), /* no number yet: no empty part, so no stray dot after "Registered" */
+        e.registeredOn ? esc(txf('since {d}', { d: csuDayShown(e.registeredOn) })) : ''
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : esc(tx('Not registered'));
 }
 /** the registered pick (no default): not registered, or registered for this country's scheme */
@@ -186,11 +228,23 @@ function csuTaxSinceInput(e) {
   return (
     '<label style="display:flex;align-items:center;gap:6px;font-size:.9em">' +
     esc(tx('Registered since')) +
-    '<input data-cbsid="ACC002-I07" class="inp" type="date" id="cs-tax-registered-on" data-testid="cs-tax-registered-on" max="' +
+    '<input data-cbsid="ACC002-I07" class="inp" type="date" data-cbdate id="cs-tax-registered-on" data-testid="cs-tax-registered-on" max="' +
     esc(csuTodayISO()) +
     '" value="' +
     esc(e.registeredOn) +
-    '" onchange="csuSet(\'registeredOn\', this.value)"></label>'
+    '" onchange="csuSet(\'registeredOn\', this.value)"></label>' +
+    csuTaxSinceSkip(e)
+  );
+}
+/** W-44: the way past the date for a shop registered before it began using the books: no day is sent (the server keeps its own); only on the first-day flow */
+function csuTaxSinceSkip(e) {
+  if (!e.number || e.registeredOn || !csuFirstSetup()) return '';
+  return (
+    '<label style="display:flex;align-items:center;gap:6px;font-size:.9em"><input type="checkbox" data-cbsid="ACC002-I32" data-testid="cs-tax-since-skip"' +
+    (e.dateSkipped ? ' checked' : '') +
+    ' onchange="csuSet(\'dateSkipped\', this.checked)">' +
+    esc(tx('Registered before the books')) +
+    '</label>'
   );
 }
 /** the tax number's error line; empty unless registered and one is held */

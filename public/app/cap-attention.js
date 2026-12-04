@@ -2,7 +2,7 @@
  * cap-attention.js — THE "NEEDS ATTENTION" STRIP (W15-102): one line, always at the top of the Day book, the Ledgers and the BAS page —
  * "⚠ n no tax invoice · ○ n no file · ○ n no source · ? n open queries" — each count a button that opens the entries behind it, newest first, a page at a time.
  * OWNER     cb-finance
- * OWNS      CBAttention.mount(host, { from, to }) · the list under the strip (CBList.nextTable + the pager pair)
+ * OWNS      CBAttention.mount(host, { from, to }) · CBAttention.evidenceCounts(id) (the ONE evidence count on the page, AW-14) · the list under the strip (CBList.nextTable + the pager pair)
  * CALLED BY cap-books.js (bkDaybook, bkLedgers) · cap-period.js (the BAS page) — the same strip, the same counts
  * FLOW      GET /api/books/attention?from&to (the SERVER counts, over the range, by the Day book's own rules — api lib/books-evidence attentionIn) → four counts → a press → the same route with kind= and a page
  * ⭐ NOTHING IS COUNTED IN THE BROWSER (growth5y: a year of entries is never fetched to be counted). At 0 the strip says "✓ all evidence in place".
@@ -80,7 +80,8 @@
       );
     }).filter(Boolean).join(' · ');
     var body = total === 0 ? '<span class="attn-ok" data-b="attn-ok" data-testid="attn-ok">' + esc(translate('ok')) + '</span>' : chips;
-    host.innerHTML = '<div class="attn-strip" role="status" data-testid="attn-strip"><b class="attn-t">' + esc(translate('title')) + '</b> ' + body + '</div>' + (slot.list ? listHTML(host, slot) : '');
+    var title = total === 0 ? '' : '<b class="attn-t">' + esc(translate('title')) + '</b> '; /* W-13b: nothing needs attention: the strip says only "✓ all evidence in place", never under a "Needs attention" title */
+    host.innerHTML = '<div class="attn-strip" role="status" data-testid="attn-strip">' + title + body + '</div>' + (slot.list ? listHTML(host, slot) : '');
   }
   function listHTML(host, slot) {
     var list = slot.list,
@@ -184,10 +185,18 @@
     var s = key(id);
     load(id, s.kind, Math.max(1, s.page + step));
   }
-  /** the server's count of what wants the owner over the range (no tax invoice, or an open query) — the ⚑ Needs you toggle of the Day book says it; 0 until the strip has read */
+  /** the server's count of what wants the owner over the range (no tax invoice, or an open query) — the ⚑ Needs you toggle of the Day book says it; null until the strip has read */
   function needs(id) {
     var c = key(id).counts;
-    return c && c.needs > 0 ? Number(c.needs) : 0;
+    if (!c) return null; /* FW2-13: not read yet (or failed) is UNKNOWN, never 0: the list never says "All clear" while the strip is reading */
+    return c.needs > 0 ? Number(c.needs) : 0;
   }
-  root.CBAttention = { mount: mount, open: open, page: page, needs: needs, styles: attentionCss, words: ATTENTION_WORDS };
+  /** AW-14: THE evidence counts of a mounted strip, keyed as the chip's states (flag · none · nodoc): the server's attentionIn over the range, the one count every
+   *  other place on the page shows (the Day book head chip reads THIS, never counts its loaded rows); null until the strip has read, or when it failed */
+  function evidenceCounts(id) {
+    var c = key(id).counts;
+    if (!c) return null;
+    return { flag: Number(c.no_tax_invoice) || 0, none: Number(c.no_file) || 0, nodoc: Number(c.no_source) || 0 };
+  }
+  root.CBAttention = { mount: mount, open: open, page: page, needs: needs, evidenceCounts: evidenceCounts, styles: attentionCss, words: ATTENTION_WORDS };
 })(typeof window !== 'undefined' ? window : this);

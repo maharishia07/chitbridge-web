@@ -17,7 +17,8 @@ const cx = vm.createContext({
   bkMoney: (minor, c) => (c === 'jpy' ? '¥' + Number(minor).toLocaleString('en-US') : '$' + (Number(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })),
   esc: (s) => String(s), tx: (s) => s,
   dayBookKind: () => 'Sale', bkDvTenders: () => ['Cash'], bkDvTotal: () => 123456, bkDvGist: () => [],
-  bkDvParty: (e) => e.party
+  bkDvParty: (e) => e.party,
+  bkPostedByText: () => '' /* V2-03: the made-by column is the one formatter's (CBBooksActing.madeByWords), its own tests cover it */
 });
 vm.runInContext(liftFns('public/app/cap-books.js', ['bkCsvCell', 'bkDvCsv', 'bkDvCsvRow', 'bkLgCsv', 'bkOverNote']) + '\nthis.f = { bkCsvCell, bkDvCsv, bkLgCsv, bkOverNote };', cx);
 const f = cx.f;

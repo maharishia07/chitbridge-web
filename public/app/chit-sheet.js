@@ -129,7 +129,7 @@
     );
   }
   var readOnlySet = root.CBDocHead && root.CBDocHead.readOnlyKit ? root.CBDocHead.readOnlyKit(isSelf) : { isReadOnly: function () { return false; }, selfTest: function () { return isSelf; } }, isReadOnly = readOnlySet.isReadOnly, selfTest = readOnlySet.selfTest;
-  function stepWords(m) { return m.readOnly ? '' : T(STEP[m.status] || statusWord(m.status)); }
+  function stepWords(m) { return m.readOnly || m.expenseDoc ? '' : T(STEP[m.status] || statusWord(m.status)); /* FW2-22: an expense is in the books at send, nothing to accept */ }
   function model(r) {
     var h = (r && r.header) || r || {},
       det = (r && r.detail) || {}, selfOf = selfTest(r);
@@ -423,17 +423,17 @@
   }
   /** FW-29: an expense has no lines — what it was · how it was paid · who is owed · the GST it carries, as business_json.expense holds them */
   function expenseHTML(sheet) {
-    var x = sheet.expense,
+    var spent = sheet.expense,
       row = function (label, value, tid) {
         return '<div class="cs-row" data-testid="' + tid + '"><span>' + esc(T(label)) + '</span><span>' + esc(value) + '</span></div>';
       },
-      heads = x.input_tax && typeof x.input_tax === 'object' ? Object.keys(x.input_tax).filter(function (k) { return Number(x.input_tax[k]) > 0; }) : [];
+      heads = spent.input_tax && typeof spent.input_tax === 'object' ? Object.keys(spent.input_tax).filter(function (k) { return Number(spent.input_tax[k]) > 0; }) : [];
     return (
       '<div class="cs-sec">' + esc(T('Expense')) + '</div>' +
-      (x.what ? row('What', String(x.what), 'cs-exp-what') : '') +
-      (x.supplier ? row('Owed to', sheet.who, 'cs-exp-who') : '') +
-      (x.mode ? row('Paid', T(HOW[String(x.mode).toLowerCase().replace(/\s+/g, '')] || x.mode), 'cs-exp-mode') : '') +
-      heads.map(function (k) { return row('Includes ' + String(k).toUpperCase(), fmtMoney(x.input_tax[k], sheet.cur, '—'), 'cs-exp-tax-' + k); }).join('') +
+      (spent.what ? row('What', String(spent.what), 'cs-exp-what') : '') +
+      (spent.supplier ? row('Owed to', sheet.who, 'cs-exp-who') : '') +
+      (spent.mode ? row('Paid', T(HOW[String(spent.mode).toLowerCase().replace(/\s+/g, '')] || spent.mode), 'cs-exp-mode') : '') +
+      heads.map(function (k) { return row('Includes ' + String(k).toUpperCase(), fmtMoney(spent.input_tax[k], sheet.cur, '—'), 'cs-exp-tax-' + k); }).join('') +
       '<div class="cs-mute" data-testid="cs-exp-booked">' + esc(T('Already in your books')) + '</div>'
     );
   }
@@ -949,19 +949,19 @@
   /** the action row: only what this step allows; a refused action is greyed WITH the server's sentence (a sample's are all greyed, and say so) */
   function actsHTML(view) {
     var no = refusedAccept(view),
-      noR = refusedReject(view),
+      noReject = refusedReject(view),
       noCredit = refusedReturn(view),
       items = actsOf(view).filter(function (item) {
         return !(CS.mode === 'page' && item === 'page');
       });
     /* UX-116 R60: a greyed action says why in a line on the page, not only in a tooltip a phone never shows */
-    var line = CS.sample ? '' : (items.indexOf('accept') >= 0 && no) || (items.indexOf('reject') >= 0 && noR) || (items.indexOf('return') >= 0 && noCredit) || '';
+    var line = CS.sample ? '' : (items.indexOf('accept') >= 0 && no) || (items.indexOf('reject') >= 0 && noReject) || (items.indexOf('return') >= 0 && noCredit) || '';
     if (serverSaid(view) && serverSaid(view).why === line) line = ''; /* the body already says it */
     return (
       (line ? '<p class="cs-why" data-testid="cs-why">' + esc(line) + '</p>' : '') +
       items
         .map(function (item) {
-          var why = CS.sample ? T(SAMPLE_SAY) : item === 'accept' ? no : item === 'reject' ? noR : item === 'return' ? noCredit : null,
+          var why = CS.sample ? T(SAMPLE_SAY) : item === 'accept' ? no : item === 'reject' ? noReject : item === 'return' ? noCredit : null,
             refused = !!why; /* the server's refusal (actions.accept / .reject): shown, greyed, with its sentence */
           return (
             '<button data-cbsid="SCR050-B04" type="button" class="cs-act" data-testid="cs-act-' +

@@ -37,7 +37,7 @@
     '.cbl .cbl-tools[hidden]{display:none}',
       '.cbl .cbl-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 20px 6px;background:var(--cl-page)}',
       '.cbl .cbl-search{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--cl-line);background:var(--cl-card);border-radius:9px;padding:0 10px;height:34px}',
-      '.cbl .cbl-search input{border:0;outline:0;background:none;flex:1;min-width:0;font-size:calc(14px * var(--k,1));padding:0;margin:0;height:auto;box-shadow:none}',
+      '.cbl .cbl-search input{text-overflow:ellipsis;border:0;outline:0;background:none;flex:1;min-width:0;font-size:calc(14px * var(--k,1));padding:0;margin:0;height:auto;box-shadow:none}',
       '.cbl .cbl-search:focus-within{border-color:var(--cl-blue)}'
   ];
   /** the list unit's stylesheet, part 2 of 8 (the column header, the rows and the cells): one string per rule group, tokens only with a fallback for each */

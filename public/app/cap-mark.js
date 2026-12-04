@@ -446,15 +446,16 @@
   }
 
   /* ── the checked-n-of-m bar and the open-queries list ── */
+  /** the filter press's words: "All queries · 3" (the open count) while the list shows every entry; pressed, "All entries" with no count (FW2-17: it read "All entries · 3" over 24 entries) */
+  function filterWords(on, open) { return on ? markText(markKit.MARK_WORDS.allEntries) : markText(markKit.MARK_WORDS.allQueries) + ' · ' + open; }
   function barHTML(c, o) {
     var s = c.sum;
     if (!s) return '';
-    var pct = s.total ? Math.round((100 * s.checked) / s.total) : 0;
-    var n = (s.open || []).length;
+    var pct = s.total ? Math.round((100 * s.checked) / s.total) : 0, n = (s.open || []).length;
     return '<div class="mk-bar" data-testid="mk-bar" role="group" aria-label="' + esc(markText(markKit.MARK_WORDS.openQueries)) + '">' +
       '<span class="mk-count" data-testid="mk-count">' + esc(fill(markKit.MARK_WORDS.checkedOf, { n: s.checked, m: s.total })) + '</span>' +
       (s.total ? '<span class="mk-meter" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '') +
-      '<button type="button" class="mk mk-ask" data-cbsid="CMP058-B03" data-mk-filter="1" aria-pressed="' + (o.on ? 'true' : 'false') + '" data-testid="mk-filter"><span class="mk-s" aria-hidden="true">?</span><span class="mk-w">' + esc(markText(o.on ? markKit.MARK_WORDS.allEntries : markKit.MARK_WORDS.allQueries)) + ' · ' + n + '</span></button></div>';
+      '<button type="button" class="mk mk-ask" data-cbsid="CMP058-B03" data-mk-filter="1" aria-pressed="' + (o.on ? 'true' : 'false') + '" data-testid="mk-filter"><span class="mk-s" aria-hidden="true">?</span><span class="mk-w">' + esc(filterWords(o.on, n)) + '</span></button></div>';
   }
   /** the one bulk press (UX-210), a sibling of the bar: shown by CSS only while more than 3 unchecked rows are on the screen */
   function checkAllHTML() {

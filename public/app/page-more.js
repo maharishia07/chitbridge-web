@@ -1,0 +1,129 @@
+/* page-more.js — ONE "more rows as you scroll" pager for every server-paged screen that draws its own rows (REQ-1133b)
+ * ID        CMP037-PM
+ * OWNER     cb-speed
+ * RISK      plain
+ * OWNS      window.CBPageMore: create(spec) (+ pager.nav(): the scroll / page-by-page modes, page-more-nav.js) → a pager that holds the rows read so far, the server's total, the page to ask next, the ticked rows (kept across pages) and the "Selected only" view; keepScroll(box, repaint) puts the scroll position back after a repaint; nearEnd(box) says the reader is within one screen of the last drawn row.
+ * CALLED BY app/books-suspense-list.js (the first screen on it); the next screens to page follow by calling create(): ledger lines, bank log, party bills.
+ * FLOW      spec.fetch(page) → { rows, total } (the api's page; the TOTAL is the server's, never summed here) ──▶ more() appends the next page ──▶ the screen repaints through keepScroll ──▶ a scroll near the end asks for the next page
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
+ * LIFTED    from the till's own pattern (till.html showAgain / showMore / hitsScrolled: SHOWN, HAS_MORE, one screen ahead, position put back). The till keeps its copy until the kit master is re-vendored (Athi 2 Dec: not tonight).
+ * ⚠️ one pager per list: reset() when the QUESTION changes (a filter, a day, a search), never when the answer merely repaints.
+ */
+(function (root) {
+  'use strict';
+  var AHEAD = 1; /* screens of rows to hold below the reader before the next page is asked */
+
+  /** the reader is within AHEAD screens of the end of what is drawn (box = the scrolling element) */
+  function nearEnd(box) {
+    if (!box) return false;
+    return box.scrollHeight - box.scrollTop - box.clientHeight <= box.clientHeight * AHEAD;
+  }
+
+  /** run a repaint and put the scroll position back: replacing rows resets scrollTop, which would throw the reader to the top */
+  function keepScroll(box, repaint) {
+    var top = box ? box.scrollTop : 0;
+    var result = repaint();
+    if (box) box.scrollTop = top;
+    return result;
+  }
+
+  /** a fresh read state: the rows so far, the server total, the last page read, the page coming (or null) */
+  function freshState(first) {
+    return { rows: first ? first.rows.slice() : [], total: first ? Number(first.total) || first.rows.length : null, more: first && typeof first.more === 'boolean' ? first.more : null, next: first && first.next != null ? first.next : null, page: first ? 1 : 0, loading: null, failed: false };
+  }
+
+  /** the rows of a reply that are not held yet (a page that repeats rows adds each once) */
+  function newRowsOf(state, reply, keyOf) {
+    var seen = {}, added = [];
+    state.rows.forEach(function (row) { seen[keyOf(row)] = 1; });
+    ((reply && reply.rows) || []).forEach(function (row) { if (!seen[keyOf(row)]) { seen[keyOf(row)] = 1; added.push(row); } });
+    return added;
+  }
+
+  /** ask the next page: appended, resolves to the rows added ([] at the true end, on a failure, or while one is already coming) */
+  function askNext(state, spec) {
+    if (state.loading) return state.loading.then(function () { return []; });
+    var asked = state.page + 1;
+    state.loading = Promise.resolve(spec.fetch(asked, state.next)).then(function (reply) {
+      var added = newRowsOf(state, reply, spec.keyOf);
+      state.rows = state.rows.concat(added);
+      if (reply && reply.total != null) state.total = Number(reply.total);
+      if (reply && typeof reply.more === 'boolean') { state.more = reply.more; state.next = reply.next != null ? reply.next : null; } /* the till's shape (api lib/page-limit peek): more + next, no count asked */
+      if (!added.length) { state.total = state.rows.length; state.more = false; } /* a page that adds nothing is the end: never ask again */
+      state.page = asked; state.failed = false; state.loading = null;
+      return added;
+    }, function () { state.failed = true; state.loading = null; return []; });
+    return state.loading;
+  }
+
+  /** the ticks: a ticked row stays ticked on pages not loaded now (the row itself is kept), and "Selected only" shows exactly them */
+  function ticks(keyOf) {
+    var on = {}, picked = {};
+    return {
+      toggle: function (row) { var key = keyOf(row); if (on[key]) { delete on[key]; delete picked[key]; } else { on[key] = 1; picked[key] = row; } return !!on[key]; },
+      isOn: function (row) { return !!on[keyOf(row)]; },
+      count: function () { return Object.keys(on).length; },
+      /** the ticked rows among the loaded ones (api order), then any ticked row whose page is not loaded */
+      among: function (rows) {
+        var loaded = {}, out = rows.filter(function (row) { loaded[keyOf(row)] = 1; return on[keyOf(row)]; });
+        Object.keys(picked).forEach(function (key) { if (!loaded[key]) out.push(picked[key]); });
+        return out;
+      }
+    };
+  }
+
+  /** spec: { fetch(page, next) → Promise<{ rows, total } or { rows, more, next }> (the till's shape: more + the cursor to send back, no total needed), keyOf(row) → string, first: { rows, total } (page 1 when the screen already read it) } */
+  function create(spec) {
+    var state = freshState(spec.first || null), mark = ticks(spec.keyOf), only = false, navigation = null;
+    var pager = {
+      rows: function () { return state.rows.slice(); },
+      total: function () { return state.total; },
+      hasMore: function () { return state.more !== null && state.total == null ? state.more : state.total == null ? state.page === 0 : state.rows.length < state.total; },
+      failed: function () { return state.failed; },
+      loading: function () { return !!state.loading; },
+      more: function () { return pager.hasMore() ? askNext(state, spec) : Promise.resolve([]); },
+      /** the End key (or a jump to the last record): every remaining page, one after another, so the key never stops at an invisible fence */
+      all: function (limitPages) {
+        var left = limitPages || 500;
+        return (function step(added) { return pager.hasMore() && left-- > 0 && !state.failed ? pager.more().then(function (got) { return got.length ? step(added.concat(got)) : added; }) : added; })([]);
+      },
+      /** back to page 1 when the QUESTION changes (a filter, a search, a day): no stale rows, ticks kept */
+      reset: function (first) { state = freshState(first || null); },
+      /** the two reading modes (scroll · page by page): page-more-nav.js, one model per list */
+      nav: function () { return navigation || (navigation = root.CBPageNav.navOf(pager, spec)); },
+      toggle: mark.toggle, isOn: mark.isOn, selectedCount: mark.count,
+      selectedOnly: function (value) { if (value !== undefined) only = !!value; return only; },
+      visible: function () { return only ? mark.among(state.rows) : pager.rows(); },
+      /** a scroll box: near the end, ask the next page and hand the rows added to draw (append, or repaint through keepScroll) */
+      watch: function (box, draw) {
+        if (!box || !box.addEventListener) return;
+        box.addEventListener('scroll', function () {
+          if (nearEnd(box) && pager.hasMore() && !state.loading) pager.more().then(function (added) { if (added.length) draw(added); });
+        });
+      }
+    };
+    return pager;
+  }
+
+  /**
+   * readAllPages(fetchPage, rowsKey, maxPages): a caller that needs EVERY row of a window (the bank match, the stock count list) reads the pages one after another through the answer's `next`:
+   * an EXPLICIT whole-range read with its reason at the call site, never one unbounded request (REQ-1133 s13.8). fetchPage(next, limit) → Promise<answer> (next = undefined for the first page; limit = the ONE page size this helper owns, PAGE_LIMIT: a caller never hard-codes its own, the api refuses one above its contract's max, 200).
+   * Resolves to the FIRST answer (its opening, totals and closing are the range's) with the rows of every page joined under rowsKey and next null.
+   */
+  var PAGE_LIMIT = 100; /* rows a page of a whole-range read asks: the api's default page, inside its contract max (bounds.LIMIT_MAX) */
+  function readAllPages(fetchPage, rowsKey, maxPages) {
+    var key = rowsKey || 'lines', left = maxPages || 200, first = null, rows = [];
+    function finish() { var out = Object.assign({}, first); out[key] = rows; out.next = null; out.more = false; return out; }
+    function step(next) {
+      return Promise.resolve(fetchPage(next, PAGE_LIMIT)).then(function (reply) {
+        if (!reply) return first ? finish() : reply;
+        if (!first) first = reply;
+        rows = rows.concat(reply[key] || []);
+        return reply.next && --left > 0 ? step(reply.next) : finish();
+      });
+    }
+    return step(undefined);
+  }
+
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, PAGE_LIMIT: PAGE_LIMIT };
+})(typeof window !== 'undefined' ? window : globalThis);

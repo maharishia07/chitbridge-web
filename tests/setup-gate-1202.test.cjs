@@ -63,12 +63,13 @@ function register(pk) {
   const sb = {
     console, setTimeout, window: {}, location: {}, navigator: { language: 'en-AU' },
     tx: (s) => s, txf: (s) => s, esc: (s) => String(s == null ? '' : s), monthNames: () => [], CBUnsaved: { form() {} },
-    ui: { field: () => '', select: (o) => '<select data-testid="' + o.testid + '">' + o.options.map((x) => '<option value="' + x.value + '">' + x.label + '</option>').join('') + '</select>' },
+    ui: { field: () => '', select: (o) => '<select data-testid="' + o.testid + '" data-value="' + (o.value || '') + '">' + o.options.map((x) => '<option value="' + x.value + '">' + x.label + '</option>').join('') + '</select>' },
     document: { getElementById: () => null, querySelector: () => null, addEventListener() {} },
   };
   sb.window = sb; const cx = vm.createContext(sb);
   for (const f of ['engine/locale.js', 'app/shop-time.js']) vm.runInContext(read(f), cx);
   vm.runInContext(read('app/register-form.js'), cx);
+  const hp = read('app/helpers.js'); vm.runInContext(hp.slice(hp.indexOf('var FORMAT_SAMPLE_AMOUNT'), hp.indexOf('/* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD')), cx);
   vm.runInContext("REG = { step: 'otp', spin: { installation: { country: 'AU' }, countries: [" + JSON.stringify(pk) + "] }, country: 'AU' }; renderRegister = function () {};", cx);
   return (code) => vm.runInContext(code, cx);
 }
@@ -78,12 +79,17 @@ let zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezon
 ok(zoneRow.known === true && /data-testid="reg-zone"/.test(zoneRow.value) && /Perth \(WA\)/.test(zoneRow.value) && /Eucla/.test(zoneRow.value), 'W-03: AU (eleven zones, none offered) asks the city, not "not known"');
 run("regZoneChanged('Australia/Perth')");
 ok(run('REG.zone') === 'Australia/Perth', 'W-03: the picked city is kept');
+/* AW-05 (walk 3 Dec, sit-au): the server OFFERED Sydney and the row was fixed text, no way to pick Perth; a several-zone country always offers the pick, the offer preselected */
+run = register(Object.assign({}, AU, { offer: { timezone: 'Australia/Sydney', from: 'This ChitBridge runs in Australia' } }));
+zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezone'; })[0]");
+ok(/data-testid="reg-zone"/.test(zoneRow.value) && /Perth \(WA\)/.test(zoneRow.value), 'AW-05: AU with Sydney offered still offers Perth (a pick, not fixed text)');
+ok(/data-value="Australia\/Sydney"/.test(zoneRow.value), 'AW-05: the offered Sydney is the one shown picked (untouched, the server keeps its offer)');
 const IN = { code: 'IN', currency: 'INR', fy_start_month: 4, tax: { scheme: 'GST' }, locale: 'en-IN', languages: ['en'], zones: ['Asia/Kolkata'], offer: { timezone: 'Asia/Kolkata' } };
 run = register(IN);
 zoneRow = run("regSpinRows().filter(function (x) { return x.key === 'timezone'; })[0]");
 ok(zoneRow.known === true && zoneRow.value === 'Kolkata', 'W-27: IN shows "Kolkata", never the IANA id');
-const fmt = run("regSpinRows().filter(function (x) { return x.key === 'format'; })[0].value");
-ok(/Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/.test(fmt), 'W-31: the Format row writes a month word (' + fmt.replace(/<[^>]+>/g, '') + ')');
+const fmt = run("regSpinRows().filter(function (x) { return x.key === 'dates'; })[0].value");
+ok(/Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/.test(fmt), 'W-31: the Dates row writes a month word (' + fmt.replace(/<[^>]+>/g, '') + ')');
 
 /* W-34: the tax number is checked as it is typed, from the pack's shape */
 const AUROW = { code: 'AU', name: 'Australia', currency: 'AUD', zones: ['Australia/Sydney'], tax: { scheme: 'GST', id: 'ABN', id_shape: { length: 11, numeric: true } } };
@@ -93,6 +99,11 @@ ok(sbw.csuTaxShapeWhy('AU', '53004085616ep') === "Only digits. 'e', 'p' aren't a
 ok(sbw.csuTaxShapeWhy('AU', '5300408') === '11 digits needed, 7 typed.', 'W-34: how many digits needed and typed');
 ok(sbw.csuTaxShapeWhy('AU', '53 004 085 616') === '' && sbw.csuTaxShapeWhy('AU', '') === '', 'W-34: a right shape (spaces ignored) or nothing typed says nothing');
 ok(sbw.csuTaxShapeWhy('IN', 'abc') === '', 'W-34: a pack with no shape (GSTIN) invents none');
+/* NZ: an IRD number is 8 or 9 digits (found on sit-au 3 Dec: an 8-digit IRD was refused as "9 digits needed") */
+const NZROW = { code: 'NZ', name: 'New Zealand', currency: 'NZD', zones: ['Pacific/Auckland'], tax: { scheme: 'GST', id: 'IRD number', id_shape: { length: 9, min: 8, numeric: true } } };
+const tnz = setup({ done: false, tax: { registered: true, number: '', scheme: 'regular' }, countries: [NZROW] });
+ok(tnz.sb.csuTaxShapeWhy('NZ', '49091850') === '' && tnz.sb.csuTaxShapeWhy('NZ', '136410132') === '' && tnz.sb.csuTaxShapeWhy('NZ', '49-091-850') === '', 'W-34 NZ: 8 or 9 digits pass');
+ok(tnz.sb.csuTaxShapeWhy('NZ', '4909') === '8 or 9 digits needed, 4 typed.' && tnz.sb.csuTaxShapeWhy('NZ', '1364101321') === '8 or 9 digits needed, 10 typed.', 'W-34 NZ: the range is said, not just 9');
 t.sb.CSU.edit.number = '';
 t.sb.renderCountrySetup();
 ok(/inputmode="numeric"/.test(t.host.innerHTML) && /oninput="csuTaxLive\(this\)"/.test(t.host.innerHTML), 'W-34: the number box has the digits keyboard and the live check');

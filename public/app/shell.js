@@ -103,7 +103,8 @@
     signInShop: 'Sign in to open your shop.',
     unfinished: 'Being finished · not ready yet',
     unfinishedHome: 'Back to Home',
-    unfinishedShort: 'Being finished',
+    unfinishedShort: 'Not ready yet', /* W-49 (Athi 3 Dec): ready = 100%, the rest is not ready */
+    unfinishedHow: 'Open it to see what works today.',
     factsFailed: 'Could not read',
     backToClients: 'Back to Clients',
     skip: 'Skip to content',
@@ -624,13 +625,15 @@
     var first = group.querySelector('button');
     if (first) first.focus();
   }
-  /* ── the money glyph: the shop's own currency symbol once the header names its currency; ¤ before that or with none ── */
+  /* ── the money glyph: the shop's own currency sign once the header names its currency; ¤ before that or with none.
+     CW3-03: the sign a BILL prints (CBLocale.moneySign, the currency's own convention, the same path as every amount on the page: AED, A$, ₹), never the reader's-language symbol
+     (an Arabic reader's header said د.إ. while the body said AED). symbol() stays the fallback for a locale build without moneySign. ── */
   function moneySymbol(header) {
     var currency = header && header.business && header.business.currency,
       locale = root.CBLocale;
-    if (!currency || !locale || typeof locale.symbol !== 'function') return MONEY_GLYPH;
+    if (!currency || !locale || (typeof locale.moneySign !== 'function' && typeof locale.symbol !== 'function')) return MONEY_GLYPH;
     try {
-      return locale.symbol(currency) || MONEY_GLYPH;
+      return (typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency)) || MONEY_GLYPH;
     } catch (err) {
       if (root.console) root.console.warn('shell moneySymbol: the locale could not name ' + currency, err);
       return MONEY_GLYPH;
@@ -826,8 +829,9 @@
   }
   /* READY-HINT (Athi, 25 Nov, replaces the page-wide cover): EVERY page and tab opens. A thing that is not ready is marked AT ITS OWN ELEMENT with one small hint
      ("Being finished"), through THIS one control; the element stays visible and pressable, nothing else on the page is blocked, and a half-built action says so itself. */
-  function readyHintHTML(id, dot) {
-    return '<span class="cbsh-hint' + (dot ? ' dot' : '') + '" data-cbsid="HOM001-B02" data-ready="no" role="img" aria-label="' + esc(T(W.unfinishedShort)) + '" data-testid="shell-hint' + (id ? '-' + esc(id) : '') + '" title="' + esc(T(W.unfinishedShort)) + '">' + esc(T(W.unfinishedShort)) + '</span>';
+  function readyHintHTML(id, dot, entry) {
+    var how = T(W.unfinishedShort) + '. ' + T((entry && entry.works) || W.unfinishedHow); /* the hover line: not ready, and where to look (an entry may say its own `works`) */
+    return '<span class="cbsh-hint' + (dot ? ' dot' : '') + '" data-cbsid="HOM001-B02" data-ready="no" role="img" aria-label="' + esc(T(W.unfinishedShort)) + '" data-testid="shell-hint' + (id ? '-' + esc(id) : '') + '" title="' + esc(how) + '">' + esc(T(W.unfinishedShort)) + '</span>';
   }
   /* a page is never covered: any cover an older load left is removed. Kept as the one name callers and tests know; always false. */
   function gateUnready(doc) {
@@ -836,10 +840,10 @@
     return false;
   }
   /* the hint on an element that already exists (a link, a Setup tab): once, by the one control above; O21: a FIGURE (text only a number) gets the dot, the words stay in title/aria-label */
-  function hintOne(el) {
+  function hintOne(el, entry) {
     el.setAttribute('data-cbsh-hint', '1');
-    el.setAttribute('title', T(W.unfinishedShort));
-    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim())));
+    el.setAttribute('title', T(W.unfinishedShort) + '. ' + T((entry && entry.works) || W.unfinishedHow));
+    el.insertAdjacentHTML('beforeend', readyHintHTML('', /^[0-9 .,:%+\u2013\u2014$\u20b9\u20ac-]+$/.test(String(el.textContent || '').trim()), entry));
   }
   /* every in-page link and every sidebar section / Setup tab (settings.html#/counters: this page + #/<key>) whose ADDRESS is not ready carries the hint; none is blocked */
   function hintLinks(doc, manifest, win) {
@@ -847,8 +851,9 @@
     var hinted = 0;
     [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (b) {
       var where = { pathname: win.location.pathname, hash: '#/' + b.getAttribute('data-sec'), search: '' };
-      if (readyAt(entryOfAddress(manifest.entries, where), where)) return;
-      hintOne(b);
+      var entry = entryOfAddress(manifest.entries, where);
+      if (readyAt(entry, where)) return;
+      hintOne(b, entry);
       hinted++;
     });
     [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (a) {
@@ -856,8 +861,9 @@
       try { url = new win.URL(a.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
       if (url.origin !== win.location.origin || url.pathname === win.location.pathname || a.closest('.cbsh-box')) return;
       var where = { pathname: url.pathname, hash: url.hash, search: url.search };
-      if (readyAt(entryOfAddress(manifest.entries, where), where)) return;
-      hintOne(a);
+      var target = entryOfAddress(manifest.entries, where);
+      if (readyAt(target, where)) return;
+      hintOne(a, target);
       hinted++;
     });
     return hinted;
@@ -1192,22 +1198,13 @@
       var bid = shopIdOf();
       return bid ? text.replace('{bridge_id}', encodeURIComponent(bid)) : text.split('?')[0];
     }
+    /* one tile of the home grid: a link to the entry's page with its glyph, name, "not ready" hint and short line (a greyed tile when the shop id is not known yet) */
     function card(e) {
       if (String(e.route || '').indexOf('{bridge_id}') >= 0 && !shopIdOf()) return greyedTileHTML(e, glyph(e.icon), !!person);
       return (
-        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' +
-        esc(routeOf(e)) +
-        '" data-testid="shell-card-' +
-        esc(e.id) +
-        '" data-id="' +
-        esc(e.id) +
-        '">' +
-        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' +
-        glyph(e.icon) +
-        '</span><h4>' +
-        entryName(e) +
-        '</h4>' +
-        (e.ready === false ? readyHintHTML(e.id) : '') +
+        '<a class="cbsh-box" data-cbsid="HOM001-B01" href="' + esc(routeOf(e)) + '" data-testid="shell-card-' + esc(e.id) + '" data-id="' + esc(e.id) + '">' +
+        '<span class="arw" aria-hidden="true">›</span><span class="g" aria-hidden="true">' + glyph(e.icon) + '</span><h4>' + entryName(e) + '</h4>' +
+        (e.ready === false ? readyHintHTML(e.id, false, e) : '') +
         (e.what ? '<p class="what" title="' + esc(T(e.what)) + '">' + esc(T(e.what)) + '</p>' : '') +
         '<span class="facts" data-testid="shell-facts-' +
         esc(e.id) +

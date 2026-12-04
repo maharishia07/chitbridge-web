@@ -27,17 +27,33 @@ function regZoneChanged(value) {
   renderRegister();
 }
 /** the pack's zones as a pick by city (the one name formatter, CBShopTime.zoneName); '' when the library's Select is not on the page */
-function regZoneSelect(zones) {
+function regZoneSelect(zones, offered) {
   if (!window.ui || typeof ui.select !== 'function') return '';
   var options = [{ value: '', label: 'Pick your city', words: true }].concat(
     zones.map(function (zone) {
       return { value: zone, label: CBShopTime.zoneName(zone) };
     })
   );
-  return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || '', options: options, onChange: regZoneChanged });
+  return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
+  renderRegister();
+}
+/** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
+/** W3-03: the verify answer of an e-mail that ALREADY had a sign-in (api already_registered, only after the right code) → the sentence the person reads before going on, or '' */
+function regExistingWords(reply) {
+  const shop = reply && reply.entity && reply.entity.display_name ? String(reply.entity.display_name) : '';
+  return !reply || reply.already_registered !== true ? '' : txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
+}
+/** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
+function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
+function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }
+function regBack() {
+  REG.step = 'form';
+  REG.agreed = false;
+  REG.busy = false;
+  REG.err = '';
   renderRegister();
 }
 /* SCREEN: Register (#/register) · module target: auth.js
@@ -125,70 +141,67 @@ function regLangsOrdered(list) {
   var all = (list || []).slice();
   return all.filter(function (c) { return REG_LANGS_READY.indexOf(c) >= 0; }).concat(all.filter(function (c) { return REG_LANGS_READY.indexOf(c) < 0; }));
 }
-/** how numbers and dates print in the pack's format — the browser's own Intl: one fixed number, today's date (R4: never a hard-coded day) */
-function regFormatSample(locale) {
-  try {
-    var n = new Intl.NumberFormat(locale).format(1234567890.5),
-      d = CBShopTime.sampleDay(locale); /* W-31: the same day words as Country setup (02 Dec 2026), in the pack's order */
-    return '<bdi dir="auto">' + esc(n) + '</bdi> · <bdi dir="auto">' + esc(d) + '</bdi>';
-  } catch (_) {
-    return esc(locale);
-  }
+/** how money and dates print in the pack's format: two plain rows' values from the ONE sample formatter (helpers.js formatSample, shared with Country setup — W-46) */
+function regFormatSample(locale, currency) {
+  var sample = formatSample(currency, locale);
+  return { money: '<bdi dir="auto">' + esc(sample.money) + '</bdi>', date: '<bdi dir="auto">' + esc(sample.date) + '</bdi>' };
 }
 /** the rows when the server sent its countries: the country (with its source), then what that country's pack applies */
 /** the tax's display name the api sends (countries[].tax.name: Consumption tax, not JCT), else its scheme */
 function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
 }
-/** the Time zone row: the offered zone by its city name; a several-zone country with none offered asks the city here (W-03), never "not known" */
+/** where the picked country came from, in the panel's words: not picked yet · the installation's · the browser's · chosen */
+function regCountrySource(c, inst, name) {
+  var g = govCtx();
+  if (!c) return tx('you set this after signing in');
+  if (c === inst) return txf('This ChitBridge runs in {c}', { c: name });
+  return c === regBrowserCountry() ? (g && g.country && g.country.from) || tx('your browser') : tx('you chose it');
+}
+/** the Time zone row: a several-zone country always offers the pick by city (W-03; AW-05 walk 3 Dec: Sydney was shown fixed, no Perth), the offered zone preselected; one zone is said */
 function regZoneRow(packRow, zone) {
   var zoneList = Array.isArray(packRow.zones) ? packRow.zones : [],
-    asksCity = !zone.value && zoneList.length > 1 ? regZoneSelect(zoneList) : '';
+    asksCity = zoneList.length > 1 ? regZoneSelect(zoneList, zone.value) : '';
   return {
     key: 'timezone',
     what: tx('Time zone'),
-    value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : ''),
-    from: asksCity ? '' : zone.from,
-    known: !!(asksCity || zone.value)
+    value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : zoneList.length > 1 ? tx('set in Country setup, next') : ''), /* a several-zone country is never "not known": the city is asked here, or said to be asked next */
+    from: asksCity || (!zone.value && zoneList.length > 1) ? '' : zone.from,
+    known: !!(asksCity || zone.value || zoneList.length > 1)
   };
 }
+/** the Register step-2 rows: what the chosen country's pack applies (currency, tax, year start, zone, format, language) */
 function regSpinRows() {
-  var c = REG.country,
-    inst = regInstCountry(),
-    pk = regPackOf(c),
-    name = regCountryName(c),
+  var chosenCountry = REG.country,
+    installationCountry = regInstCountry(),
+    pack = regPackOf(chosenCountry),
+    name = regCountryName(chosenCountry),
     out = [];
-  var g = govCtx(),
-    from = !c
-      ? tx('you set this after signing in')
-      : c === inst
-        ? txf('This ChitBridge runs in {c}', { c: name })
-        : c === regBrowserCountry()
-          ? (g && g.country && g.country.from) || tx('your browser')
-          : tx('you chose it');
-  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: from, known: !!c });
-  if (pk) {
-    var list = [taxNameOf(pk), pk.tax && pk.tax.id].filter(Boolean).join(' · ');
-    var off = pk.offer || {},
-      zone = { value: off.timezone || '', from: off.from || tx('you pick it after signing in') }; /* the server's offer (STD2) */
-    out.push({ key: 'currency', what: tx('Money'), value: esc(pk.currency || ''), from: '', known: !!pk.currency });
+  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, installationCountry, name), known: !!chosenCountry });
+  if (pack) {
+    var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · ');
+    var offer = pack.offer || {},
+      zone = { value: offer.timezone || '', from: offer.from || tx('you pick it after signing in') }; /* the server's offer (STD2) */
+    out.push({ key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency });
     out.push({
       key: 'year',
       what: tx('Year starts'),
-      value: esc(pk.fy_start_month ? monthNames('long')[pk.fy_start_month - 1] || String(pk.fy_start_month) : ''),
+      value: esc(pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : ''),
       from: '',
-      known: !!pk.fy_start_month
+      known: !!pack.fy_start_month
     });
-    out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pk.tax && pk.tax.return ? txf('returns: {r}', { r: pk.tax.return }) : '', known: !!list });
-    out.push({ key: 'format', what: tx('Format'), value: pk.locale ? regFormatSample(pk.locale) : '', from: '', known: !!pk.locale });
+    out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list });
+    var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' };
+    out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) });
+    out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) });
     out.push({
       key: 'language',
       what: tx('Language'),
-      value: regLangsOrdered(pk.languages).slice(0, 2).map(regLangHTML).join(' · '),
+      value: regLangsOrdered(pack.languages).slice(0, 2).map(regLangHTML).join(' · '),
       from: '',
-      known: !!(pk.languages && pk.languages.length)
+      known: !!(pack.languages && pack.languages.length)
     });
-    out.push(regZoneRow(pk, zone));
+    out.push(regZoneRow(pack, zone));
   }
   /* the device row as the browser reads it (CBGov.rows) — the rest above replace its guesses */
   govRows().forEach(function (item) {
@@ -204,6 +217,7 @@ function regCountryChoice() {
   if (inst && br && br !== inst) h += '<div data-testid="reg-gov-browser">' + esc(txf('Your browser says {c}', { c: regCountryName(br) })) + '</div>';
   return h;
 }
+/** the "what your country sets" panel: the pack's rows (or the governance rows before the server answers), with the heading and its ⓘ */
 function govPanel() {
   var spin = !!(REG.spin && Array.isArray(REG.spin.countries) && REG.spin.countries.length);
   var rows = spin
@@ -264,22 +278,25 @@ function regPayload() {
   }
   return p;
 }
+/** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
+function regCodeStep(R, who) {
+  const meetsExisting = R.step === 'existing';
+  let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
+     ${regVerticalChooser()}
+     ${govPanel()}
+     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
+     ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}`;
+  return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+}
+/** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const R = REG;
   const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
   let form = '';
   if (R.step === 'form') {
-    /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME. Athi, 2026-08-19: *"generally what we say
-       is the id created is userid, and the name is any name"* — and *"once registered, through IAM screen they can
-       change the display name. The display name can be anything and any format. No restriction."*
-
-       So this field is the one thing that is permanent, and the only place it is ever chosen. The two banned
-       characters are the grammar of the namespace, which is why the hint names them rather than just refusing:
-           acmetraders            an ENTITY      — what you register here
-           ravi@acmetraders       an EMPLOYEE    — @ binds a person to their business
-           acmetraders.clothing   a NETWORK node — . binds a store to its network
-       Only the entity ever registers. Employees are created by the business, network stores are minted by their
-       parent, and customers register at a storefront automatically. */
+    /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
+       The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
+       acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
     form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
@@ -291,12 +308,7 @@ function renderRegister() {
        ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
     `;
   } else {
-    form = `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" onclick="regReset()">${esc(tx('change'))}</a></div>
-       ${regVerticalChooser()}
-       ${govPanel()}
-       ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
-       ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
-       <button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+    form = regCodeStep(R, who);
   }
   /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
   if (REG_AT.host) {
@@ -365,8 +377,10 @@ function regCountryPicked(code) {
   REG.err = '';
   renderRegister();
 }
+/** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
+  if (R.step === 'existing') return regContinue(R); /* W3-03: the person read the sentence; now the host's next step */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
@@ -406,6 +420,7 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
+    if (regHoldOnExisting(R, reply)) return renderRegister();
     /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
     if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
   } catch (e) {
@@ -427,7 +442,7 @@ function regVerticalChooser() {
     '">ⓘ</span></div>' +
     list
       .map(function (item) {
-        const sel = (REG.constitution || '') === item.key;
+        const isPicked = (REG.constitution || '') === item.key;
         /* GREY-VERT (Athi, 21 Nov): a setup the api says is not ready is the same grey tile as the Home card (cbsh-box off, "Being finished · not ready yet") and cannot be chosen; ONE element, two states, so the one code SCR053-C03 is written once */
         const greyedOut = item.ready === false;
         return (
@@ -435,8 +450,8 @@ function regVerticalChooser() {
           (greyedOut
             ? ' class="cbsh-box off" aria-disabled="true" data-ready="no" style="border:1px dashed var(--line);background:var(--card);color:var(--grey);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:default"><div style="font-weight:700;font-size:var(--fs-2)">○ ' +
               esc(regSetupLabel(item)) + '</div><span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '" style="display:block;font-size:var(--fs-1);margin-top:4px">' + esc(tx('Being finished · not ready yet')) + '</span>'
-            : ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" style="border:1px solid ' + (sel ? 'var(--blue)' : 'var(--line)') + ';background:' + (sel ? 'var(--blue-tint)' : 'var(--card)') +
-              ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (sel ? '● ' : '○ ') + esc(regSetupLabel(item)) +
+            : ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
+              ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) +
               ' <span data-testid="reg-vertical-why" style="font-weight:400;color:var(--grey);cursor:help" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '">ⓘ</span></div>') +
           '</div>'
         );
@@ -475,7 +490,7 @@ var CBRegistration = {
   mount: function (host, onDone) {
     REG_AT.host = host || null;
     REG_AT.onDone = onDone || null;
-    renderRegister();
+    regReset(); /* W-47: opening the form (the sidebar's New shop, a new visit) starts fresh — a pending code is never carried over */
   }
 };
 try {

@@ -396,26 +396,26 @@
     Object.keys(holes).forEach(function (key) { text = text.split('{' + key + '}').join(holes[key]); });
     return text;
   }
-  /** who an adviser posted an entry for, as the api stamps it (posted_by { name, firm } | null): the adviser sees "by Pat Lee for <client>", the owner "Posted by Pat Lee, <firm>"; '' for an entry nobody posted for the client */
-  function postedByWords(entry, short) {
-    var actingTag = entry && entry.posted_by;
-    if (!actingTag || !actingTag.name) return '';
-    if (context && context.role === 'adviser') return short ? fill('by {name}', { name: actingTag.name }) : fill('by {name} for {client}', { name: actingTag.name, client: context.store.name });
-    return actingTag.firm && actingTag.firm !== actingTag.name ? fill('Posted by {name}, {firm}', { name: actingTag.name, firm: actingTag.firm }) : fill('Posted by {name}', { name: actingTag.name });
-  }
+  /** the "who made it" of an entry for a list column: the same words as madeByWords (one formatter; kept under this name for the practice door's Day book column) */
+  function postedByWords(entry) { return madeByWords(entry); }
   /**
    * R8-04: the words naming the statement line an entry names (the api's bank_line { via, file_name, line_no, date, how }): "From bank line 6" (posted from it), "On bank statement <file>, line 7 · matched by
    * the same amount and date · 30 Oct" (accepted against it). Nothing is invented for a part the api left null. ONE wording for the shop's Day book and the practice door's entry panel (dayWords = the screen's own date words).
    */
   function bankLineWords(line, dayWords) {
-    var lineNo = line.place != null ? line.place : line.line_no; /* develop's place (the line's position on the statement) wins over line_no, as bkBankLineHTML read it */
+    var lineNo = bankLineRow(line);
     if (line.via !== 'accepted') return lineNo != null ? fill('From bank line {n}', { n: lineNo }) : words('From a bank line');
     var head = line.file_name ? fill('On bank statement {file}', { file: line.file_name }) : words('On a bank statement'),
       parts = [head + (lineNo != null ? fill(', line {n}', { n: lineNo }) : '')],
-      how = matchWords(line.how);
-    if (how) parts.push(fill('matched by {how}', { how: how }));
+      matchedBy = matchWords(line.how);
+    if (matchedBy) parts.push(fill('matched by {how}', { how: matchedBy }));
     if (line.date) parts.push(dayWords ? dayWords(line.date) : line.date);
     return parts.join(' · ');
+  }
+  /** W-57: the statement row a bank link names, or null. A POSTED link's line_no is the entry's place among identical lines (the ref's -n), not its row (two different lines both read "line 1"), so it counts only as `place`, the row the api sends; an ACCEPTED link's line_no is the real row (:L<n>). */
+  function bankLineRow(line) {
+    if (line.place != null) return line.place;
+    return line.via === 'accepted' ? line.line_no : null;
   }
   /** how a line was matched, in the Bank page's own words (its table, when that page's script is loaded); '' when none is known */
   function matchWords(how) {
@@ -423,30 +423,52 @@
     return how && table && table[how] ? words(table[how]) : '';
   }
   /**
-   * R8-06 / R8-11: WHO MADE AN ENTRY, said ONE way for every screen that shows an entry (the shop's Day book, the acting Day book, the practice door's entry panel): an adviser's posted_by words, else
-   * "Made by <the entry's writer>" (the api's made_by), else '' (a bill the counter rang already names who rang it: source.by). A writer that is the shop's OWN name is not a person: the shop's own
-   * screen says nothing (RW1-14, the row stays two lines), a firm seat reads "Made by <shop> (owner)" so the auditor sees the seat's role, never a bare company name as if it were a preparer.
+   * V2-03 (DECISIONS 3 Dec, Money & tax item 4): WHO MADE AN ENTRY, said ONE way on every screen that shows an entry (Day books, the practice door's entry panel, its "Made by" filter). Read ONLY
+   * from the api's posted_by { name, role, firm } (api #1682): never made_by (an owner's is the COMPANY's name), never the till's source.by (a sign-in handle). role owner | staff | adviser | system;
+   * a null name is "name not recorded" (owner option A); posted_by null = a row from before V2-03: "not recorded", never guessed; no posted_by key = the reader sends no stamp: nothing is said.
    */
-  /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat's handle in `entity`, which never equals the name the api writes into made_by / by_name) */
+  /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat handle, never the name the api writes) */
   function signedInShop() {
     var token = typeof SESSION !== 'undefined' && SESSION ? SESSION.token : '',
       claims = token && typeof jwtPayload === 'function' ? jwtPayload(token) : null;
     return claims && claims.identity_type === 'entity' && claims.display_name ? String(claims.display_name).trim() : '';
   }
+  /** is this name the shop's own (the session's, the client's while acting, the signed-in token's)? Kept for the bank sign-off (cap-bank-store, bank_rec_log: V2-03 follow-up); entry made-by words never ask it */
   function isShopName(name, shopName) {
     var seen = String(name || '').trim();
     return !!seen && [shopName, context && context.store && context.store.name, signedInShop()].some(function (own) {
       return !!own && seen === String(own).trim();
-    }); /* the session's shop name, the client's name while acting, or the shop the token signed in as */
+    });
   }
-  function madeByWords(entry, shopName) {
-    if (shopName && typeof shopName === 'object') shopName = shopName.entity || (shopName.role === 'entity' ? shopName.name : ''); /* the session itself may be passed, so a screen reads SESSION once */
-    var posted = postedByWords(entry);
-    if (posted) return posted;
-    var by = entry && entry.made_by ? String(entry.made_by).trim() : '';
-    if (!by || (entry.source && entry.source.by)) return '';
-    if (!isShopName(by, shopName)) return fill('Made by {name}', { name: by });
-    return context ? fill('Made by {name}', { name: by + ' ' + words('(owner)') }) : '';
+  var ROLE_WORDS = { owner: 'owner', staff: 'staff', adviser: 'adviser' };
+  /** the stamp an entry carries → { said: false } when the reader sent none, else { known, system, name, role, firm } (pure) */
+  function makerOf(entry) {
+    if (!entry || typeof entry !== 'object' || !Object.prototype.hasOwnProperty.call(entry, 'posted_by')) return { said: false };
+    var stamp = entry.posted_by;
+    if (!stamp || !ROLE_WORDS[stamp.role] && stamp.role !== 'system') return { said: true, known: false };
+    return { said: true, known: true, system: stamp.role === 'system', name: stamp.name ? String(stamp.name).trim() : '', role: stamp.role, firm: stamp.firm ? String(stamp.firm).trim() : '' };
+  }
+  /** a stamped person → "Pat Lee (adviser, Bayside Bookkeeping)", or with no name "<lead>owner (name not recorded)" (lead: 'the ' inside a sentence, '' for a filter option) (pure) */
+  function personWords(maker, lead) {
+    var role = words(ROLE_WORDS[maker.role]), seat = maker.role === 'adviser' && maker.firm && maker.firm !== maker.name ? role + ', ' + maker.firm : role;
+    if (maker.name) return fill('{name} ({role})', { name: maker.name, role: seat });
+    var unnamed = fill('{role} (name not recorded)', { role: seat });
+    return lead ? words(lead) + unnamed : unnamed.charAt(0).toUpperCase() + unnamed.slice(1);
+  }
+  /** the person part, for a "Made by" filter option (ui-copy 4 Dec): "Pat Lee (adviser, Bayside Bookkeeping)" · "Owner (name not recorded)" · "Automatic" · "Not recorded"; '' when the reader sent no stamp */
+  function madeByWho(entry) {
+    var maker = makerOf(entry);
+    if (!maker.said) return '';
+    if (!maker.known) return words('Not recorded');
+    return maker.system ? words('Automatic') : personWords(maker, '');
+  }
+  /** the sentence: "Made by Pat Lee (adviser, Bayside Bookkeeping)" · "Made by the owner (name not recorded)" · "Made automatically" · "Maker not recorded"; inside a client's books " for <client>" follows */
+  function madeByWords(entry) {
+    var maker = makerOf(entry);
+    if (!maker.said) return '';
+    if (!maker.known) return words('Maker not recorded');
+    var client = context && context.role !== 'owner' && context.store && context.store.name ? fill(' for {client}', { client: context.store.name }) : '';
+    return (maker.system ? words('Made automatically') : fill('Made by {name}', { name: personWords(maker, 'the ') })) + client;
   }
   /**
    * SEAT RULE (DISCIPLINES 3b, Fable walk AU R4 P2-6/P2-7): a control the server would refuse this seat is GREYED with this sentence, never drawn live.
@@ -473,5 +495,5 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { roleOpens: roleOpens, isShopName: isShopName, madeByWords: madeByWords, madeByWho: madeByWho, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

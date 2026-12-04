@@ -31,16 +31,10 @@
 /* stmtAcct = the account the statement on screen was read FOR; stmtCur = the currency the person said the file is in (B5-05: never the account's by default) */
 const BKB = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */
 const bkbE = (v) => esc(v);
-/** a figure on this page: plain, with no symbol. The currency is said ONCE (the header line, and the confirm's "Currency" line); the page is one account, so one currency. Money stays a value type in code; this is display only.
- *  A figure whose own currency differs from the page's keeps its code. The grouping and decimals are bkMoney's (the one formatter) with its symbol taken off. */
+/** W-20 (CUR-1): a figure on a bank screen ALWAYS names its currency (A$20,535.00): the ONE formatter, bkMoney. There is no bare mode (a bare amount reads as no money; guard: e2e/money-input-guard.cjs). A figure of another currency passes its code as c. */
 function bkbFig(minor, c) {
-  const page = String(bkCur() || '').toUpperCase(),
-    code = String(c || page).toUpperCase(),
-    text = bkMoney(minor, code || undefined);
-  if (!page || code !== page) return text;
-  /* the figure alone: its sign and its digits with their own grouping marks; a symbol or code before or after is dropped. A shape not read this way stays as bkMoney wrote it. */
-  const read = /^(-?)\s*[^\d-]*?\s*(\d[\d.,\s'  ]*)[^\d]*$/.exec(text);
-  return read ? read[1] + read[2].trim() : text;
+  const code = String(c || bkCur() || '').toUpperCase();
+  return bkMoney(minor, code || undefined);
 }
 const bkbEl = (id) => document.getElementById(id);
 const bkbWords = {
@@ -71,7 +65,8 @@ const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(
 const bkbShop = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.entityId) || 'shop';
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('bank: the shop id was not readable', failure);
     return 'shop';
   }
 };
@@ -87,14 +82,15 @@ function bkbLoad(what, dflt) {
 function bkbSave(what, v) {
   try {
     localStorage.setItem(bkbKey(what), JSON.stringify(v));
-  } catch (_) { /* storage blocked or full: the page works without it */ }
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('bank: storage blocked or full, the page works without it', failure); }
 }
 const bkbRec = () => (BKB.rec = BKB.rec || bkbLoad('marks:' + BKB.acct, {}));
 const bkbRules = () => (BKB.rules = BKB.rules || bkbLoad('rules', []));
 const bkbBy = () => {
   try {
     return (typeof SESSION !== 'undefined' && SESSION && SESSION.name) || null;
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('bank: the signed-in name was not readable', failure);
     return null;
   }
 };
@@ -210,6 +206,19 @@ function bkbPresets() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return (pack && pack.bank && pack.bank.presets) || {};
 }
+/** the two fields that load a statement: which bank (the country pack's presets) and the file; none for a seat that only reads */
+function bankLoadFields(known) {
+  if (bkbReadOnly()) return '';
+  const presets = Object.keys(known);
+  return (
+    peField('bk_preset', 'Which bank', peSel('bk_preset', [['', 'Find out from the file']].concat(presets.map((item) => [item, known[item].bank])), BKB.preset, ' onchange="BKB.preset=this.value"')) +
+    peField(
+      'bk_file',
+      CBBankWords.say('fileLabel'),
+      '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
+    )
+  );
+}
 /** the Bank page: the bank ledgers are read, then the form (account, which bank, statement file) and the Statements box are drawn; a sentence when there is no bank ledger */
 async function bankView(body) {
   let accts = [];
@@ -227,8 +236,7 @@ async function bankView(body) {
     return;
   }
   if (!banks.some((item) => item.code === BKB.acct)) BKB.acct = banks[0].code;
-  const known = bkbPresets(),
-    presets = Object.keys(known);
+  const known = bkbPresets();
   body.innerHTML =
     '<div class="pe-bank"><div class="pe-card" data-testid="bank-form"><div class="bk-line" id="bk_line" data-testid="bank-line"></div><div class="pe-form">' +
     peField(
@@ -241,22 +249,7 @@ async function bankView(body) {
         ' onchange="bankAcctPick(this.value)"'
       )
     ) +
-    (bkbReadOnly() ? '' : [
-    peField(
-      'bk_preset',
-      'Which bank',
-      peSel(
-        'bk_preset',
-        [['', 'Find out from the file']].concat(presets.map((item) => [item, known[item].bank])),
-        BKB.preset,
-        ' onchange="BKB.preset=this.value"'
-      )
-    ) +
-    peField(
-      'bk_file',
-      CBBankWords.say('fileLabel'),
-      '<input data-cbsid="BKS014-I01" class="inp" type="file" id="bk_file" data-testid="bank-file" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankPick(this)">'
-    )].join('')) +
+    bankLoadFields(known) +
     '</div>' + (bkbReadOnly() ? '' : '<div class="pe-note" data-testid="bank-private">🔒 ' + bkbE(tx('The file is read on this device and is never uploaded. This device keeps the latest one.')) + '</div>') +
     '<div id="bk_out" class="pe-slot"></div></div>' +
     '<div class="pe-card bks" id="bk_stmts" data-testid="bank-stmts"></div>' /* the Statements box (cap-bank-statements.js) */ +
@@ -339,9 +332,9 @@ function bkbLedgerWindow(from, to, kept) {
   const first = String(from || '').slice(0, 10), last = String(to || '').slice(0, 10);
   const monthStart = (day) => day.slice(0, 7) + '-01';
   const monthEnd = (day) => day.slice(0, 7) + '-' + String(new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7), 0)).getUTCDate()).padStart(2, '0');
-  const periodFrom = kept && kept.from ? String(kept.from).slice(0, 10) : first && monthStart(first);
-  const periodTo = kept && kept.to ? String(kept.to).slice(0, 10) : last && monthEnd(last);
-  return { from: first && periodFrom && periodFrom < first ? periodFrom : first, to: last && periodTo && periodTo > last ? periodTo : last };
+  const edge = (keptDay, ownDay, monthEdge) => (keptDay ? String(keptDay).slice(0, 10) : ownDay && monthEdge(ownDay)), /* the kept file's own day, else the calendar-month edge of the statement's own */
+    widen = (ownDay, periodDay, lies) => (ownDay && periodDay && lies(periodDay, ownDay) ? periodDay : ownDay); /* the period's edge when it lies further out, else the statement's own day */
+  return { from: widen(first, edge(kept && kept.from, first, monthStart), (day, own) => day < own), to: widen(last, edge(kept && kept.to, last, monthEnd), (day, own) => day > own) };
 }
 /** R7-01/02: the books' figures AS AT the statement's own days, read from the ledger's OWN running balance in the one reply (nothing is added here): { ok, opening_minor (the day before the statement starts), closing_minor (its last day) } or { ok:false, why }.
  *  Valid only for an unpaged, oldest-first reply whose lines all carry running_minor: anything else is refused in words, never guessed or read as the window's own figure. Cut on the line's DATE only. */
@@ -355,7 +348,7 @@ function bkbAsAt(reply, from, to) {
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
   const window = bkbLedgerWindow(BKB.from, BKB.to, BKB.keptPeriod);
-  const reply = await api('booksLedger', { params: { account: BKB.acct }, query: { from: window.from, to: window.to } });
+  const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BKB.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   BKB.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BKB.from || '').slice(0, 10), String(BKB.to || '').slice(0, 10)) });
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
@@ -374,8 +367,8 @@ async function bankRail() {
   try {
     const r = (await api('booksBankRail', { query: { from: BKB.from, to: BKB.to } })) || {};
     return { chits: r.rail_chits || [], parties: r.parties || [], books: r.books || { parties: [], open_items: [] }, may: r.may || {}, me: r.me || null, currency: r.currency || null };
-  } catch (e) {
-    return { chits: [], parties: [], may: {}, failed: true };
+  } catch (failure) {
+    return bkQuiet('bank-rail', failure, { chits: [], parties: [], may: {}, failed: true }); /* said on the page (failed), logged here; the lines still match the books */
   }
 }
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */
@@ -602,7 +595,7 @@ function bankMoreSignAgain() {
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
-function bankMoreHtml(worked, withStore) {
+function bankMoreHtml(worked, withStore, details) {
   const download =
     worked && worked.ok
       ? '<button data-cbsid="BKS014-B02" type="button" role="menuitem" class="bk-mi" data-testid="bank-brs-download" onclick="bankMoreToggle(false);bankBrsDownload()">' + bkbE(tx('Download the reconciliation')) + '</button>'
@@ -610,6 +603,7 @@ function bankMoreHtml(worked, withStore) {
   return (
     '<span class="bk-menu"><button data-cbsid="BKS014-B19" type="button" class="act" id="bk_more" data-testid="bank-more" aria-haspopup="menu" aria-expanded="false" onclick="bankMoreToggle()">' +
     bkbE(tx('More')) + ' ▾</button><div class="bk-pop" id="bk_pop" role="menu" data-testid="bank-more-menu" hidden>' +
+    (details || '') + /* W-50: the currency said once · lines in the books · who shows more */
     (withStore && typeof bankStoreLine === 'function'
       ? '<div class="bk-note" id="bk_store_line" data-testid="bank-store-line" data-mode="' + bankStoreState.mode + '">' + bkbE(bankStoreLine()) + '</div>'
       : '') +
@@ -676,9 +670,9 @@ function bankPaint() {
 
 /** the words of the band, ONE truth: the statement's figure and the books' figure (both carried: the engine's BRS reads them), the gap between them and what it is made of, and what nobody explained.
  *  Nothing is worked out twice: the gap is the two carried figures set side by side (as the Add sheet does), the unexplained is the BRS's own difference. */
-function bankFigures(withCurrency) {
+function bankFigures() {
   const worked = BKB.brs,
-    figureWords = withCurrency ? (minor) => bkMoney(minor, String(bkCur() || '').toUpperCase() || undefined) : bkbFig; /* P2-10: the month page's strip names the currency; the tables below keep the figure alone under their headed currency */
+    figureWords = (minor) => bkbFig(minor, undefined); /* W-20: every summary figure names its currency (the one formatter, bkMoney); only the tables under a headed currency keep the figure alone */
   if (!worked || !worked.ok) return null;
   const plain = (minor) => (minor < 0 ? figureWords(-minor) + ' ' + tx('overdrawn') : figureWords(minor)),
     difference = worked.gap_minor, /* the engine's own gap (bank-brs v1.111.1): statement figure less books figure, before any listed item */
@@ -704,7 +698,7 @@ function bankOpeningFacts() {
   const stated = BKB.parsed && BKB.parsed.opening_minor,
     books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
   if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
-  return Object.assign({ statement: bkbFig(stated), books: bkbFig(books) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
+  return Object.assign({ statement: bkbFig(stated, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' ? bankOpeningOffer(stated, books) : {});
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -762,10 +756,15 @@ const bkbWrongAccountButton = (testid, label) =>
 function bankFinish() {
   return bankBandCore() + (typeof bkshLockNotice === 'function' ? bkshLockNotice() : ''); /* W15-85: a locked month is said under the band, before any work */
 }
+/** W-50: the band's small print (currency · lines in the books · who shows more) for the More menu — the same facts the band's own painter words (CBBankBand.detailsHtml) */
+function bankBandDetails(figures) {
+  if (!figures || !BKB.parsed) return '';
+  return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
+}
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();
-  const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs') + '</div>';
+  const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
   if (!figures && !bkbMayAct())
     return '<div class="bk-band" data-testid="bank-finish-ask"><span>' + (BKB.tab === 'brs' ? '' : bkbE(tx("This file does not say the bank's closing balance."))) + '</span>' + acts + '</div>'; /* l16 R5 R3-3: the sign-off view says it once, in the box under the record (bankBrsPaint); the band says it on the other tabs. l16 fable3 R3-3: a read-only seat is told, never asked to type */
   if (!figures)
@@ -778,14 +777,14 @@ function bankBandCore() {
   const parsed = BKB.parsed,
     code = bkCur();
   return CBBankBand.html({
-    tid: 'bank-finish',
+    tid: 'bank-finish', compact: true, skipOpening: !!bankOpeningFacts(),
     account: bkbAcctName() || BKB.stmtAcct,
     from: parsed.from, to: parsed.to, count: parsed.lines.length, currency: code,
     change: typeof BKST !== 'undefined' && BKST.mode === 'server' ? '' /* the trail's Back (cap-bank-home.js) is the way to the files and the other statements */ : '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>',
     rightAct: bkbReadOnly() ? '' : bkbWrongAccountButton('bank-wrong-account', 'Wrong account? Change') + '<button data-cbsid="BKS014-B27" type="button" class="act" data-testid="bank-details-open" onclick="bankDetailsOpen()">' + bkbE(tx('Bank details')) + '</button>',
     actions: acts,
     right: CBBankBand.rightAccount({
-      parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
+      skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
       booksOpening_minor: BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
@@ -821,7 +820,7 @@ function bankAdd(row) {
 if (typeof BK !== 'undefined')
   BK.onEntrySaved = () => {
     if (BK.tab === 'bank' && BKB.parsed) {
-      bankRun().catch(() => {});
+      bankRun().catch((failure) => console.warn('the bank view could not repaint after a saved entry', failure));
     }
   };
 /** BR1 · the Accounts Home to-do row for the bank: the count of lines that need a person, from the last statement read ON THIS DEVICE (the statement never
@@ -848,7 +847,7 @@ function bkbBrsRows(statement) {
         '"><span>' +
         bkbE(tx(line.label === 'Difference' ? 'Unexplained' : bkbBrsWord(line.label))) + /* C-F-04: the engine's remainder after the timing items is the UNEXPLAINED figure; "Difference" is not used for two figures */
         '</span><span class="mono">' +
-        bkbE(bkbFig(Math.abs(line.minor)) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
+        bkbE(bkbFig(Math.abs(line.minor), undefined) + (line.minor < 0 && line.sign === '' ? ' ' + tx('overdrawn') : '')) +
         '</span></div>'
     )
     .join('');

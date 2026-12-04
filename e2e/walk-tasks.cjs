@@ -117,7 +117,7 @@ W.run('tasks', async (w) => {
     if (p === '/api/actors' && m === 'GET') return J(r, 200, { actors: PEOPLE.map((x) => ({ actor_id: x.id, display_name: x.name, job_assignable: x.state === 'on', assignable: x.state === 'on', open_load: 0 })) });
     if (p === '/api/chits/assign-bulk' && m === 'POST') {
       const t = PEOPLE.find((y) => y.id === body.target_actor_id) || null, prev = [];
-      for (const id of body.subject_ids || []) {
+      for (const id of body.subject_ids || body.chit_ids || []) { /* RW-01: a plain task goes as chit_ids; a line as plug + subject_ids */
         if (body.plug === 'line') { const l = findLine(id); if (l) { prev.push({ subject_id: id, actor_id: l.assignment ? l.assignment.assignee_actor_id : null }); l.assignment = t ? { assignee_actor_id: t.id, assignee_name: t.name, assignee_type: 'human', history: [] } : null; } }
         else { const x = find(id); if (x) { prev.push({ subject_id: id, actor_id: x.assignee ? x.assignee.id : null }); x.assignee = t ? { id: t.id, name: t.name } : null; } }
       }
@@ -197,7 +197,7 @@ W.run('tasks', async (w) => {
     return { ok: /Accepted\./.test(out) && /Accepted/.test(tag) && wrote(/PUT \/api\/chits\/c1\/status \{"status":"accepted"\}/) === 1, saw: '"' + out + '" · tag ' + tag + ' · status calls: ' + wrote(/\/status/) };
   });
   /* the assign-bulk body: exactly these keys, the role one empty (the Held-by chip sends "role":"" when no role is picked); nothing else is accepted */
-  const bulkOk = (call, plug, id, who) => { let b = {}; try { b = JSON.parse(call.slice(call.indexOf('{'))); } catch (e) { return false; } return Object.keys(b).sort().join(',') === 'plug,role,subject_ids,target_actor_id' && b.plug === plug && b.role === '' && JSON.stringify(b.subject_ids) === JSON.stringify([id]) && b.target_actor_id === who; };
+  const bulkOk = (call, plug, id, who) => { let b = {}; try { b = JSON.parse(call.slice(call.indexOf('{'))); } catch (e) { return false; } if (plug === 'task') return Object.keys(b).sort().join(',') === 'chit_ids,target_actor_id' && JSON.stringify(b.chit_ids) === JSON.stringify([id]) && b.target_actor_id === who; /* RW-01: a plain task is its own subject: chit_ids, no plug, no role */ return Object.keys(b).sort().join(',') === 'plug,role,subject_ids,target_actor_id' && b.plug === plug && b.role === '' && JSON.stringify(b.subject_ids) === JSON.stringify([id]) && b.target_actor_id === who; };
   await w.step('T6', 'Line Tomato -> its Held-by chip (+ Assign to…) -> the popover lists the people -> Ravi -> POST assign-bulk { plug line, subject l1, Ravi }; the sheet closes first; reopened, the line says Ravi Nair and its chip too', async () => {
     await page.waitForSelector('[data-testid="tk-line-l1"] [data-testid="assign-chip"]', { timeout: 5000 });
     await page.click('[data-testid="tk-line-l1"] [data-testid="assign-chip"]'); await page.waitForSelector('[data-testid="assign-person-p2"]', { timeout: 5000 });
@@ -222,10 +222,10 @@ W.run('tasks', async (w) => {
     const st = await txt('[data-testid="tk-line-state-l2"]'), line = await txt('[data-testid="tk-line-l2"]'), call = S.calls.find((c) => /deliver-lines/.test(c)) || '';
     return { ok: offered === '2' && /"quantity":2/.test(call) && /"line_id":"l2"/.test(call) && /Delivered/.test(st) && /left 0/.test(line), saw: 'offered ' + offered + ' · ' + st + ' · ' + line.slice(0, 80) + ' · ' + call.slice(0, 90) };
   });
-  await w.step('T9', 'SO-1 -> the order Held-by chip -> Asha -> POST assign-bulk { plug task, subject c1, Asha }; the sheet closes first; reopened, the order chip says Asha Kumar', async () => {
+  await w.step('T9', 'SO-1 -> the order Held-by chip -> Asha -> POST assign-bulk { chit_ids [c1], Asha }; the sheet closes first; reopened, the order chip says Asha Kumar', async () => {
     await page.click('#tk_sheet [data-testid="assign-chip"]'); await page.waitForSelector('[data-testid="assign-person-p1"]', { timeout: 5000 });
     await page.click('[data-testid="assign-person-p1"]'); await page.waitForTimeout(900);
-    const call = S.calls.find((c) => /assign-bulk/.test(c) && /"plug":"task"/.test(c)) || '';
+    const call = S.calls.find((c) => /assign-bulk/.test(c) && /"chit_ids"/.test(c)) || '';
     await openRow('c1');
     const chip = await txt('#tk_sheet [data-testid="assign-chip"]');
     return { ok: /Asha Kumar/.test(chip) && bulkOk(call, 'task', 'c1', 'p1'), saw: 'chip ' + chip + ' · ' + call };

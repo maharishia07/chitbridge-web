@@ -37,8 +37,8 @@ function obBillsHtml(row, i, total) {
         '<div class="ob-bill" data-testid="ob-bill-' + i + '-' + j + '">' +
         '<select class="inp" data-cbsid="CMP041-S01"' + obMount('CMP041') + ' data-testid="ob_bp_' + i + '_' + j + '" aria-label="' + esc(tx('Party')) + '" onchange="obBillIn(' + i + ',' + j + ",'party_id',this.value)\">" + obPartyOptions(row, bill.party_id) + '</select>' +
         '<input class="inp" data-cbsid="CMP040-I01"' + obMount('CMP040') + ' data-testid="ob_bn_' + i + '_' + j + '" aria-label="' + esc(tx('Bill no')) + '" placeholder="' + esc(tx('Bill no')) + '" value="' + esc(bill.ref) + '" onchange="obBillIn(' + i + ',' + j + ",'ref',this.value)\">" +
-        '<input class="inp" type="date" data-cbsid="CMP040-I02"' + obMount('CMP040') + ' data-testid="ob_bt_' + i + '_' + j + '" aria-label="' + esc(tx('Bill date')) + '" value="' + esc(bill.date || '') + '" onchange="obBillIn(' + i + ',' + j + ",'date',this.value)\">" +
-        '<input class="inp" type="date" data-cbsid="CMP040-I02"' + obMount('CMP040') + ' data-testid="ob_bd_' + i + '_' + j + '" aria-label="' + esc(tx('Due')) + '" value="' + esc(bill.due) + '" onchange="obBillIn(' + i + ',' + j + ",'due',this.value)\">" +
+        '<input class="inp" type="date" data-cbdate data-cbsid="CMP040-I02"' + obMount('CMP040') + ' data-testid="ob_bt_' + i + '_' + j + '" aria-label="' + esc(tx('Bill date')) + '" value="' + esc(bill.date || '') + '" onchange="obBillIn(' + i + ',' + j + ",'date',this.value)\">" +
+        '<input class="inp" type="date" data-cbdate data-cbsid="CMP040-I02"' + obMount('CMP040') + ' data-testid="ob_bd_' + i + '_' + j + '" aria-label="' + esc(tx('Due')) + '" value="' + esc(bill.due) + '" onchange="obBillIn(' + i + ',' + j + ",'due',this.value)\">" +
         obField('ob_ba_' + i + '_' + j, bill.minor, 'obBillIn(' + i + ',' + j + ",'minor')", tx('Amount')) +
         '<button type="button" class="supact ob-del" data-cbsid="CMP014-B01"' + obMount('CMP014') + ' data-testid="ob_bx_' + i + '_' + j + '" aria-label="' + esc(tx('Remove')) + '" onclick="obBillDel(' + i + ',' + j + ')">×</button></div>'
       );

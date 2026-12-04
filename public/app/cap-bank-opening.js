@@ -1,21 +1,25 @@
 /* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new (bankWarnings moved verbatim, filesize).
- * OWNS      bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today) · bankWarnings (the warnings above a parsed statement, the later-note among them)
+ * OWNS      bankOpeningRecord (W-53: Record the opening balance, one confirm, the existing POST /opening) · bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today) · bankWarnings (the warnings above a parsed statement, the later-note among them)
  * CALLED BY public/accounts.html (script tag, before cap-bank.js); cap-bank.js calls them at run time (bankOpeningFacts · bankOpeningHtml · bankPaint); its functions are global
  * FLOW      bankOpeningFacts → bankOpeningOffer → CBBankOpening.offerOf → the button in bankOpeningHtml → bankOpeningUse → OPENING.seed + bkTab('opening') (cap-opening.js obNew → obSeedApply: the owner balances and saves there)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
  * RISK      money
- * ⭐ NOTHING IS POSTED FROM HERE. The press only opens the existing Opening balances page with the bank ledger's Dr and the books' start day filled; its live Difference (the server's) and its Save are the only way a figure reaches the books.
+ * ⭐ NOTHING IS POSTED WITHOUT THE OWNER'S CONFIRM (W-53). Review first only opens the existing Opening balances page with the bank ledger's Dr and the books' start day filled; its live Difference (the server's) and its Save are the only way a figure reaches the books.
  */
 'use strict';
+/** the day the books start: the bank sheet's own read, else the Bank page's last read of it, else null */
+function booksStartOf() {
+  return BKB.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;
+}
 /** { offer: { minor, date, figure, start } } when the statement's opening may be the books' opening bank balance (the rule: bank-opening-offer.js), else { offer: null }. The books' start: api GET /bank/statement-files books_start (#1629, kept by cap-bank-statements.js), else GET /periods books_start (cap-books.js) */
 function bankOpeningOffer(stated, books) {
   const saved = bankOpeningSaved();
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
-  const start = BKB.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null,
-    found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
-  return { offer: found && { minor: found.minor, date: found.date, figure: bkbFig(found.minor), start: bkDate(found.date) } };
+  const start = booksStartOf(),
+    found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, lines: BKB.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
+  return { offer: found && { minor: found.minor, date: found.date, before: found.before || 0, figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
 function bankOpeningUse() {
@@ -23,6 +27,53 @@ function bankOpeningUse() {
   if (!offer || typeof OPENING === 'undefined') return;
   OPENING.seed = { code: BKB.acct, dr_minor: offer.minor, date: offer.date };
   bkTab('opening');
+}
+/** W-53: the first answer pressed: ONE confirm, then the EXISTING POST /opening (the Opening balances page's own body: the bank ledger's Dr, the owner's capital ledger as the page's Balance button sets it, require_balanced) records the figure on the books' start; the check then reads the books again. Never posts without the confirm. */
+function bankOpeningRecord() {
+  const facts = bankOpeningFacts(), offer = facts && facts.offer;
+  if (!offer || typeof confirmAsk !== 'function') return;
+  confirmAsk(tx('Record the opening balance?'), bkbE(txf('{figure} goes in as your opening bank balance on {start}, against your opening equity. You can change it later on the Opening balances page.', offer)), tx('Record'), bankOpeningRecordGo);
+}
+/** the confirmed press: read the ledgers the Opening page pins (its owner's-capital row), post once per press (the ref), say it, read the books again */
+async function bankOpeningRecordGo() {
+  const facts = bankOpeningFacts(), offer = facts && facts.offer;
+  if (!offer) return;
+  try {
+    const saved = await api('booksOpeningSaved', { fresh: true }),
+      capital = ((saved && saved.pinned) || []).filter((item) => item.role === 'capital')[0];
+    if (!capital) return toast(tx('Open the Opening balances page: this shop has no owner equity ledger to balance against.'));
+    const reply = await api('booksOpening', { body: bankOpeningBody(offer, capital.code) });
+    bankOpeningRecorded(reply);
+  } catch (failure) {
+    toast(tx('Could not record the opening balance: ') + ((failure && failure.message) || ''));
+    bkQuiet('bank-opening-record', failure);
+  }
+}
+/** the existing Opening balances body: the bank ledger's Dr against the owner's capital ledger, balanced, one ref per press */
+function bankOpeningBody(offer, capitalCode) {
+  BKB.openingRef = BKB.openingRef || 'bank-opening:' + (typeof bkRef === 'function' ? bkRef() : String(Date.now()));
+  return { rows: [{ code: String(BKB.acct), dr_minor: offer.minor }, { code: String(capitalCode), cr_minor: offer.minor }], date: offer.date, client_ref: BKB.openingRef, require_balanced: true };
+}
+/** the opening is saved: the check is answered, the saved opening re-read, the Add sheet reads the statement again (without the lines the opening holds), the books are read again */
+function bankOpeningRecorded(reply) {
+  BKB.openingRef = null;
+  BKB.openingOk = true;
+  BKB.openingSavedKey = null;
+  if (typeof BKSH !== 'undefined') BKSH.ctl = null;
+  toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
+  if (typeof bankRun === 'function') bankRun();
+}
+/**
+ * W-53: lines dated BEFORE the day the shop's opening balance stands on are already in that opening (its figure is the statement's running balance at that day): they are left off the Add list and the statement's opening becomes that running balance,
+ * so "opening + lines = closing" still adds up and no line is posted twice. The day is the saved opening of THIS bank ledger (bankOpeningSaved); no saved opening, or none dated after a line, changes nothing.
+ */
+function bankOpeningAfterParse(parsed) {
+  const saved = bankOpeningSaved(), day = saved && saved.day;
+  if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
+  const early = parsed.lines.filter((item) => String(item.date).slice(0, 10) < day);
+  if (!early.length) return parsed;
+  const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
+  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
 }
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
@@ -37,7 +88,7 @@ function bankOpeningSaved() {
     api('booksOpeningSaved', { fresh: true }).then(function (reply) {
       const own = ((reply && reply.lines) || []).filter((line) => String(line.code) === String(BKB.acct) && !line.party_id),
         net = own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
-      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net)), date: bkDate(reply.date) } : null;
+      BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       bankPaint();
     }).catch(function (failure) { BKB.openingSaved = null; bkQuiet('bank-opening-saved', failure); });
   }
@@ -45,7 +96,7 @@ function bankOpeningSaved() {
 }
 /** the third answer's html: the offer button, or (an opening already saved for this account) the sentence with View, never a dead button; '' when neither */
 function bankOpeningAnswer(facts) {
-  if (facts.offer) return '<button data-cbsid="BKS014-B67" type="button" class="act" data-testid="bank-opening-use" onclick="bankOpeningUse()">' + bkbE(txf('Use {figure} as your opening bank balance (books start {start})', facts.offer)) + '</button>';
+  if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> <button data-cbsid="BKS014-B67" type="button" class="act" data-testid="bank-opening-use" onclick="bankOpeningUse()">' + bkbE(tx('Review first')) + '</button>' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
   if (!facts.saved) return '';
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }

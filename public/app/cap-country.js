@@ -72,8 +72,8 @@ function csuCountryName(code, list) {
     if (R && R[code] && R[code].name) return R[code].name;
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
   try {
-    var n = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }).of(code);
-    if (n && n !== code && !/unknown/i.test(n)) return n;
+    var regionName = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }).of(code);
+    if (regionName && regionName !== code && !/unknown/i.test(regionName)) return regionName;
   } catch (_) { /* browser feature missing: the default applies */ }
   return code;
 }
@@ -84,11 +84,11 @@ function csuCountryName(code, list) {
 function csuCountries() {
   var out = [],
     seen = {};
-  var add = function (c) {
-    c = String(c || '').toUpperCase();
-    if (c && /^[A-Z]{2}$/.test(c) && !seen[c]) {
-      seen[c] = 1;
-      out.push(c);
+  var add = function (code) {
+    code = String(code || '').toUpperCase();
+    if (code && /^[A-Z]{2}$/.test(code) && !seen[code]) {
+      seen[code] = 1;
+      out.push(code);
     }
   };
   var served = CSU.p && Array.isArray(CSU.p.countries) && CSU.p.countries.length ? CSU.p.countries : null;
@@ -116,11 +116,11 @@ function csuCountries() {
 function csuCurrencies(country) {
   var out = [],
     seen = {};
-  var add = function (c) {
-    c = String(c || '').toUpperCase();
-    if (c && /^[A-Z]{3}$/.test(c) && !seen[c]) {
-      seen[c] = 1;
-      out.push(c);
+  var add = function (code) {
+    code = String(code || '').toUpperCase();
+    if (code && /^[A-Z]{3}$/.test(code) && !seen[code]) {
+      seen[code] = 1;
+      out.push(code);
     }
   };
   var pk = csuPackOf(country);
@@ -285,6 +285,7 @@ function csuPrefill() {
     number: '',
     scheme: 'regular',
     registeredOn: '',
+    dateSkipped: false /* W-44: the owner said the registration was before the books */,
     timezone: '',
     words: (CSU.flags && CSU.flags.number_words) || 'pack',
     supplies: csuStoredSupplies() || 'goods'
@@ -363,7 +364,7 @@ function csuRead() {
  * each a LIVE EXAMPLE from the SAME engine the bills use (CBLocale.money/symbol/date — the currency's own grouping, MONEY_LOCALE; CBMoney.decimals).
  * This file computes nothing: it paints what the engine paints. The grouping is the currency's (not a choice: ₹1,23,45,67,890 is how rupees are
  * written, A$1,234,567,890 how dollars are; INT7c W29: a long sample, so the grouping shows from the 3rd comma on); the WORDS are the shop's (policy_flags.number_words — an Indian shop may say lakh/crore or million). */
-var CSU_SAMPLE = 1234567890.89,
+var CSU_SAMPLE = FORMAT_SAMPLE_AMOUNT, /* the one sample amount (helpers.js formatSample) */
   CSU_WORDS = [
     ['pack', 'as the money is written'],
     ['lakh', 'lakh · crore'],
@@ -426,9 +427,10 @@ function csuMoneyExamples(currency, wordsChoice, country) {
     decimals = 2;
   /* the sign as the BILL writes it (A$ · ₹ · AED): CBLocale.moneySign, the one reader of it (CTRY-51) */
   try {
-    money = locale.money(CSU_SAMPLE, currency);
-    var packRow = csuPackOf(country);
-    date = packRow && packRow.locale ? CBShopTime.sampleDay(packRow.locale) : csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), not the browser's */
+    var packRow = csuPackOf(country),
+      sample = formatSample(currency, packRow && packRow.locale); /* W-46: the one sample formatter (helpers.js), shared with Register step 2 */
+    money = sample.money;
+    date = sample.date || csuDate(Date.now()); /* W-36: the chosen country's own order (the pack's locale), else the browser's */
     symbol = locale.moneySign(currency);
   } catch (failure) {
     csuLogExample('locale example', failure);
@@ -461,16 +463,14 @@ function csuExampleLine(what, valueHtml, testId) {
 }
 /** the Money row's confirm block (WALK-REG R46, Athi: "just show"): ONE line — the money as a bill writes it (symbol · grouping · decimals) · the date;
     the words for big numbers a choice only where the money's own convention is lakh, inline like every unanswered row */
-function csuMoneyConfirmHTML(e) {
-  var example = csuMoneyExamples(e.currency, e.words, e.country);
-  var looks =
-    '<span translate="no" data-testid="cs-money-number">' +
-    esc(example.number || example.symbol) +
-    '</span>' +
-    (example.date ? ' · <span translate="no" data-testid="cs-money-date">' + esc(example.date) + '</span>' : '');
+function csuMoneyConfirmHTML(setup) {
+  var example = csuMoneyExamples(setup.currency, setup.words, setup.country);
+  /* W-32: money and dates are two rows, from the same formatters (csuMoneyExamples) */
+  var looks = '<span translate="no" data-testid="cs-money-number">' + esc(example.number || example.symbol) + '</span>';
   return (
     '<div class="govbox" data-testid="cs-money-confirm" style="margin-top:4px">' +
-    csuExampleLine(tx('Looks like'), looks, 'looks') +
+    csuExampleLine(tx('Money format'), looks, 'looks') +
+    (example.date ? csuExampleLine(tx('Date format'), '<span translate="no" data-testid="cs-money-date">' + esc(example.date) + '</span>', 'dates') : '') +
     (example.lakhPack
       ? csuExampleLine(
           tx('Big numbers'),
@@ -478,9 +478,9 @@ function csuMoneyConfirmHTML(e) {
             'cs-words',
             'words',
             CSU_WORDS.map(function (choice) {
-              return { v: choice[0], t: tx(choice[1]) + ' — ' + csuBigWords(CSU_SAMPLE, choice[0], e.currency) };
+              return { v: choice[0], t: tx(choice[1]) + ' — ' + csuBigWords(CSU_SAMPLE, choice[0], setup.currency) };
             }),
-            e.words
+            setup.words
           ),
           'words'
         )
@@ -523,34 +523,17 @@ function csuApplyCountry(country) {
 /** each other field: how a typed value is cleaned before it is held */
 var CSU_CLEAN = {
   currency: function (typed) {
-    return String(typed || '')
-      .toUpperCase()
-      .slice(0, 3);
+    return String(typed || '').toUpperCase().slice(0, 3);
   },
-  fy: function (typed) {
-    return Number(typed) || 0;
-  },
-  registered: function (typed) {
-    return typed === true || typed === 'yes' ? true : typed === false || typed === 'no' ? false : null;
-  },
-  number: function (typed) {
-    return String(typed || '');
-  },
-  scheme: function (typed) {
-    return String(typed || 'regular');
-  },
-  registeredOn: function (typed) {
-    return String(typed || '').slice(0, 10);
-  },
-  timezone: function (typed) {
-    return String(typed || '');
-  },
-  words: function (typed) {
-    return String(typed || 'pack');
-  },
-  supplies: function (typed) {
-    return String(typed || 'goods');
-  }
+  fy: function (typed) { return Number(typed) || 0; },
+  registered: function (typed) { return typed === true || typed === 'yes' ? true : typed === false || typed === 'no' ? false : null; },
+  number: function (typed) { return String(typed || ''); },
+  scheme: function (typed) { return String(typed || 'regular'); },
+  registeredOn: function (typed) { return String(typed || '').slice(0, 10); },
+  dateSkipped: function (typed) { return typed === true || typed === 'yes'; },
+  timezone: function (typed) { return String(typed || ''); },
+  words: function (typed) { return String(typed || 'pack'); },
+  supplies: function (typed) { return String(typed || 'goods'); }
 };
 /** the key under which the server records where a field's value came from */
 var CSU_SOURCE_KEY = {
@@ -561,16 +544,23 @@ var CSU_SOURCE_KEY = {
   number: 'tax',
   scheme: 'tax',
   registeredOn: 'tax',
+  dateSkipped: 'tax',
   timezone: 'timezone',
   words: 'words',
   supplies: 'supplies'
 };
 /** the row a field belongs to — the tax row holds four fields (registered · number · scheme · registered since) */
-var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax' };
+var CSU_ROW_OF = { registered: 'tax', number: 'tax', scheme: 'tax', registeredOn: 'tax', dateSkipped: 'tax' };
+/** W-44: a registered shop's first-day tax row is complete only with its number AND its registered-since day, or the owner's "registered before I started" (no day); a shop already set up is not asked again */
+function csuTaxComplete(e) {
+  if (!e.registered) return true;
+  if (!e.number) return false;
+  return !csuFirstSetup() || !!e.registeredOn || !!e.dateSkipped;
+}
 /** a row after a change: a tax number the checker refuses keeps the tax row open; otherwise the row counts as answered and closes (the tax row only once it has its number) */
 function csuSettleRow(row) {
   if (CSU.taxErr) { CSU.open.tax = true; CSU.answered.tax = false; }
-  else if (row !== 'tax' || !CSU.edit.registered || CSU.edit.number) { CSU.answered[row] = true; CSU.open[row] = false; }
+  else if (row !== 'tax' || csuTaxComplete(CSU.edit)) { CSU.answered[row] = true; CSU.open[row] = false; }
 }
 /** one field changed on screen: hold the cleaned value, say "you chose" as its source (W12), mark the step touched (W24), close its row once answered
     (WALK-REG R10c — the tax row stays open while it still needs the number), and repaint */
@@ -599,8 +589,8 @@ function csuSet(field, typed) {
 }
 /* CL3 → W28(c): the "Where ChitBridge is for <country>" rows left this step — they are Standards › Country readiness (standards.html ?ready=<cc>, the same CBCountryReady unit); the link above opens it */
 /** Change: the row's picker opens in place; choosing closes it again (no "Done" — WALK-REG R10c) */
-function csuOpen(k) {
-  CSU.open[k] = true;
+function csuOpen(rowKey) {
+  CSU.open[rowKey] = true;
   renderCountrySetup();
 }
 /** WALK-REG R10c: a row is ANSWERED once the step was done (the server holds the owner's answer), the shop holds it (supplies), or it was chosen here */
@@ -611,6 +601,22 @@ function csuAnswered(key) {
   /* W-29: a shop whose tax registration was never answered is ASKED (the select), even after the step was saved; the read-only "Not set yet" + pencil is for an answer */
   if (key === 'tax' && CSU.edit && CSU.edit.registered === null) return false;
   return !!(CSU.p && CSU.p.done);
+}
+/** the pencil beside an answered row: opens its picker in place (csuOpen); its words name the row for a screen reader */
+function csuChangeLink(key, what) {
+  return (
+    '<a data-cbsid="ACC002-B10" data-testid="cs-change-' +
+    key +
+    '" onclick="csuOpen(\'' +
+    key +
+    '\')" title="' +
+    esc(tx('Change')) +
+    '" aria-label="' +
+    esc(tx('Change')) +
+    ' ' +
+    esc(what) +
+    '" role="button" style="float:inline-end;color:var(--blue);cursor:pointer;font-size:1.1em;padding:0 6px">✎</a>'
+  );
 }
 /**
  * one row — WALK-REG R10c, ONE RULE for every row: NOT YET ANSWERED (or no value) → the picker inline beside the label (as "Big numbers");
@@ -639,17 +645,7 @@ function csuRow(key, what, valueHtml, from, editHtml, locked, lockHtml) {
       : (valueHtml || esc(tx('not known'))) +
         (locked
           ? ''
-          : '<a data-cbsid="ACC002-B10" data-testid="cs-change-' +
-            key +
-            '" onclick="csuOpen(\'' +
-            key +
-            '\')" title="' +
-            esc(tx('Change')) +
-            '" aria-label="' +
-            esc(tx('Change')) +
-            ' ' +
-            esc(what) +
-            '" role="button" style="float:inline-end;color:var(--blue);cursor:pointer;font-size:1.1em;padding:0 6px">✎</a>')) +
+          : csuChangeLink(key, what))) +
     '</span>' +
     '<span class="gf" hidden data-testid="cs-src-' +
     key +
@@ -805,12 +801,12 @@ function csuAskRows(e) {
   return asks
     .map(function (setupAsk) {
       var current = (e.asked || {})[setupAsk.key] || '',
-        chosen = setupAsk.options.filter(function (o) {
-          return o.value === current;
+        chosen = setupAsk.options.filter(function (choice) {
+          return choice.value === current;
         })[0];
       var options = [{ v: '', t: tx('Pick one'), off: !!current }].concat(
-        setupAsk.options.map(function (o) {
-          return { v: o.value, t: tx(o.label) + (o.coming ? ' (' + tx('coming') + ')' : ''), off: !!o.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
+        setupAsk.options.map(function (choice) {
+          return { v: choice.value, t: tx(choice.label) + (choice.coming ? ' (' + tx('coming') + ')' : ''), off: !!choice.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
         })
       );
       return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, options, current));
@@ -835,8 +831,8 @@ function csuParticulars(e) {
   var asks = (CSU.p && CSU.p.asks) || [];
   if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return null;
   var out = {};
-  asks.forEach(function (ask) {
-    out[ask.key] = (e.asked || {})[ask.key] || null;
+  asks.forEach(function (setupAsk) {
+    out[setupAsk.key] = (e.asked || {})[setupAsk.key] || null;
   });
   return out;
 }
@@ -994,6 +990,7 @@ function csuSave() {
       key: 'cs-save',
       busy: tx('Saving…'),
       confirm: deregisters ? csuDeregisterConfirm() : undefined,
+      /* what the save says once it is done: the saved note, or the refusal in the shop's words */
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
@@ -1045,6 +1042,7 @@ function csuDone() {
 }
 /** CB Settings › Country (settings.html): the same rows, painted in the page's pane. Re-mounting re-reads nothing the server already answered. */
 var CBCountry = {
+  /** mount(host, onDone): paint Country setup into the settings pane and call onDone when it is saved */
   mount: function (host, onDone) {
     CSU.host = host;
     CSU.onDone = onDone || null;

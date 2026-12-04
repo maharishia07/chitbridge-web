@@ -536,12 +536,6 @@
    "why": "a standard line (an error, a switched-off notice, a read-only sentence) said identically on screens that never show together; no figure or status depends on it"
   },
   {
-   "fp": "PA public/app/register-form.js :: money by hand: var n = new Intl.NumberFormat(locale).format(1234567890.5),",
-   "verdict": "FINE",
-   "where": "-",
-   "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
-  },
-  {
    "fp": "PA public/app/register-form.js :: sentence in two files: Being finished · not ready yet",
    "verdict": "FINE",
    "where": "-",

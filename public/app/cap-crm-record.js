@@ -1479,6 +1479,7 @@ async function crmAlsoRole(p, rec) {
     toast((e && e.message) || tx("Couldn't add that. Try again."));
   }
 }
+/** crmRemove(p, rec) asks once, then hides the party from both lists (nothing is deleted); a refusal says its friendlier sentence and keeps its error code (cbRefusalSaid) */
 function crmRemove(p, rec) {
   confirmAsk(
     tx('Remove from my parties?'),
@@ -1491,7 +1492,7 @@ function crmRemove(p, rec) {
         await crmLoad(true);
         crmGo('#/parties');
       } catch (e) {
-        toast(e && e.status === 409 ? tx('There are dues open on this party.') : tx("Couldn't remove that. Try again."));
+        toast(cbRefusalSaid(e, e && e.status === 409 ? tx('There are dues open on this party.') : tx("Couldn't remove that. Try again.")));
       }
     },
     true

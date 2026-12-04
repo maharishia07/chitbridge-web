@@ -56,11 +56,24 @@ function bankStoreReplay(marks) {
   });
   return state;
 }
+/** REQ-1133b: AN EXPLICIT WHOLE-RANGE ASK, with its reason: the replay needs every mark and the api answers the exceptions only on a complete first page, so this asks the ceiling and follows next. FIRST SCREEN TO MOVE ONTO THE PAGE BAR (coordinator, 3 Dec). The log is read a PAGE at a time. The first page asks the server's own ceiling (marks_limit 5000, the newest marks) so the exceptions stay known (the api answers them only on a complete first page); a shop with more marks follows marks_next to the older pages, prepended, until none is left. Never one unbounded read. */
+async function bankStoreReadLog(view) {
+  const base = { account: view.acct, from: view.from, to: view.to };
+  const log = (await api('booksBankLog', { query: Object.assign({ marks_limit: BANK_STORE_MARKS }, base), fresh: true })) || {};
+  let older = log.next || log.marks_next, marks = log.marks || [], guard = 0;
+  while (older && guard++ < 50) {
+    const more = (await api('booksBankLog', { query: Object.assign({ marks_limit: BANK_STORE_MARKS, marks_before: older }, base), fresh: true })) || {};
+    marks = (more.marks || []).concat(marks);
+    older = more.next || more.marks_next;
+  }
+  return Object.assign({}, log, { marks: marks, marks_next: null });
+}
+const BANK_STORE_MARKS = 5000; /* the api's own marks ceiling (lib/bank-rec-log MAX_LOG) */
 /** the marks of the picked account: the shared record when it answers, else this device's own copy (and the line says which) */
 async function bankStoreLoad(view) {
   bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
   try {
-    const log = (await api('booksBankLog', { query: { account: bankStoreState.view.acct, from: bankStoreState.view.from, to: bankStoreState.view.to }, fresh: true })) || {};
+    const log = (await bankStoreReadLog(bankStoreState.view)) || {};
     bankStoreState.mode = 'server';
     bankStoreState.statements = log.statements || [];
     bankStoreState.posted = log.posted || []; /* api #1350: the bank-line entries posted, who and when (the statement check reads them) */
@@ -207,6 +220,7 @@ function bankStoreSignOff(btn) {
   if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
   if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
+  if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
   const body = bankStoreBody();
   return CBAction.run(btn, () => api('booksBankStatements', { body }), {
     key: 'bank-signoff:' + bankStoreState.view.acct,
@@ -391,7 +405,7 @@ function bankStoreUnmatchedWords(open) {
 function bankStoreDifferenceWords() {
   const worked = bankStoreState.view && bankStoreState.view.brs,
     gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
-  return gap ? txf('Bank and books differ by {amount}: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
+  return gap ? txf('{amount} unexplained: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
 }
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
 const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');
@@ -413,7 +427,7 @@ function bankStoreSignControl(signed, notReady) {
     ' onclick="bankStoreSignOff(this)">' +
     bksE(tx(signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
     '</button>' +
-    (bankStoreDifferenceWords() && !notReady ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
+    (bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()) ? /* W-50: the opening question above says the mismatch; not again here */ '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
   );
 }
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */
