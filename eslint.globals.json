@@ -277,6 +277,7 @@
  "public/app/list-legacy.js":["public/accounts.html","public/app.html"],
  "public/app/lock-words.js":["public/accounts.html","public/network.html"],
  "public/app/mis-charts.js":["public/accounts.html","public/finance.html"],
+ "public/app/tax-registration.js":["public/accounts.html"],
  "public/app/modal-dialog.js":["public/app.html"],
  "public/app/modal-host.js":["public/employees.html","public/tasks.html"],
  "public/app/network-app.js":["public/network.html"],
