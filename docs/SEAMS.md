@@ -9,7 +9,7 @@ of file each thing is; this says what already does the job.
 
 | used by | name | defined in | what it is for |
 |---|---|---|---|
-| 237 | `list` | `amend.js` | list(entity_id, chit_id) — |
+| 238 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 237 | `rows` | `crm.js` | still in them: |
 | 217 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 204 | `words` | `variant.browser.js` |  |
@@ -134,6 +134,7 @@ of file each thing is; this says what already does the job.
 | 36 | `reason` | `lab-kit.js` | W9: |
 | 35 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
+| 35 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 34 | `form` | `accounts-shell-unsaved.js` |  |
 | 34 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 34 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
@@ -145,7 +146,6 @@ of file each thing is; this says what already does the job.
 | 34 | `governance` | `home-facts.js` |  |
 | 34 | `group` | `identity.js` | again in a different costume. |
 | 34 | `customer` | `mintuserid.js` | silently becomes a second identity. |
-| 34 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 34 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 33 | `next` | `cap-stock.js` | the next level: |
 | 33 | `step` | `cart.js` |  |
@@ -178,10 +178,10 @@ of file each thing is; this says what already does the job.
 | 29 | `payment` | `books-store.js` |  |
 | 29 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 28 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
+| 28 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 27 | `figures` | `bank-demo.js` |  |
 | 27 | `side` | `books-grant-reports.js` |  |
 | 27 | `textOf` | `bank-statement-file.js` | the file's text: |
-| 27 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 27 | `match` | `itemmatch.js` | actually state. |
 | 27 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
 | 26 | `done` | `attach-ui.js` |  |
