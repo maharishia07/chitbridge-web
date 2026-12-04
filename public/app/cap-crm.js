@@ -484,7 +484,7 @@ function crmIndex() {
         return {
           party_id: item.party_id,
           party_no: item.party_no,
-          name: item.display_name,
+          name: crmNameOf(item),
           balance_minor: item.balance_minor,
           oldest_due: item.oldest_due,
           side: item.roles.length > 1 ? 'both' : item.roles[0]
@@ -2000,7 +2000,7 @@ function crmFuAddOpen(partyKey, then, prefill) {
       '<input data-cbsid="CRM001-I02" class="inp" id="crm_fu_pq" data-testid="crm-fu-pq" placeholder="' +
       esc(tx('Name or party no')) +
       '" autocomplete="off" value="' +
-      esc(p ? p.display_name : '') +
+      esc(p ? crmNameOf(p) : '') +
       '"></label>' +
       '<div id="crm_fu_pres" style="display:flex;flex-direction:column;gap:6px"></div>' +
       '<label>' +
@@ -2182,7 +2182,7 @@ var CRM_CLICK = {
   } /* from the SHOP's day, not the phone's */,
   fupick: function (control) {
     FUADD.party = CRM.byKey[control.getAttribute('data-k')];
-    document.getElementById('crm_fu_pq').value = FUADD.party.display_name;
+    document.getElementById('crm_fu_pq').value = crmNameOf(FUADD.party);
     document.getElementById('crm_fu_pres').innerHTML = '';
   },
   fusave: function () {

@@ -163,7 +163,7 @@ function crmEntryFrom(e, i) {
     o.theirs = e.direction === 'in';
     /* WHO and by which door: the party placed it ("athi · online shop"), or you did */
     var pp = CRMR.p,
-      who = pp ? pp.nickname || pp.display_name || '' : '',
+      who = pp ? crmNameOf(pp) : '',
       ch = o.theirs && /order/i.test(e.purpose || '') ? CRM_CHANNEL[CRMR.added] : '';
     o.by = o.theirs ? who + (ch ? ' · ' + tx(ch) : '') : tx('You');
   } else if (k === 'message') {
@@ -958,7 +958,7 @@ function crmRecordPaint(p, rec) {
   );
   /* Who & contact (contact preferences moved to the Consent section — T3-P3-CONSENT, one place) */
   var who =
-    crmKV('Legal name', R.legal_name && R.legal_name !== R.display_name ? esc(R.legal_name) : '') +
+    crmKV('Legal name', R.legal_name && R.legal_name !== crmNameOf(R) ? esc(R.legal_name) : '') +
     crmKV('Phone', (c.phones || []).map(esc).join('<br>')) +
     crmKV(
       'E-mail',
@@ -1467,10 +1467,10 @@ async function crmAlsoRole(p, rec) {
       body: toSup
         ? p.on_chitbridge
           ? { supplier_bridge_id: p.bridge_id }
-          : { name: p.display_name }
+          : { name: crmNameOf(p) }
         : p.on_chitbridge
           ? { handle: p.user_id }
-          : { name: p.display_name, phone: p.phone }
+          : { name: crmNameOf(p), phone: p.phone }
     });
     CRMR.menu = false;
     toast(tx('Added'));
@@ -1484,7 +1484,7 @@ async function crmAlsoRole(p, rec) {
 function crmRemove(p, rec) {
   confirmAsk(
     tx('Remove from my parties?'),
-    esc(txf('{name} is hidden from your parties. Nothing is deleted.', { name: p.display_name })),
+    esc(txf('{name} is hidden from your parties. Nothing is deleted.', { name: crmNameOf(p) })),
     tx('Remove'),
     async function () {
       try {

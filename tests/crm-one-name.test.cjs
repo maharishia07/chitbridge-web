@@ -12,3 +12,10 @@ assert(/esc\(crmNameOf\(item\)\)/.test(win) && /esc\(crmNameOf\(party\)\)/.test(
 assert(!/esc\(p\.display_name\)/.test(crm.replace(/function crmNameOf[\s\S]*?\n\}/, '')), 'no cell paints display_name by itself');
 assert(/applies to new bills/.test(read('cap-finance-terms.js')) && /applies to new bills/.test(read('cap-books-party.js')), 'the credit-days fields say it applies to new bills');
 console.log('  ok  BW-04/BW-03: 6 checks');
+/* the guard: no CRM screen picks a name by itself — a `display_name ||` / `nickname ||` / `.display_name)` paint outside crmNameOf is a second method (BW-04 follow-up) */
+const strays = [];
+for (const f of ['cap-crm.js', 'cap-crm-record.js', 'cap-crm-groups-window.js', 'cap-crm-groups-sheet.js', 'cap-crm-leads.js', 'cap-crm-add.js']) {
+  read(f).split('\n').forEach((line, i) => { if (!/On the network/.test(line) && (/\b(display_name|nickname)\s*\|\|/.test(line) || /esc\([^()]*\.display_name\)/.test(line))) strays.push(f + ':' + (i + 1) + ' ' + line.trim().slice(0, 80)); });
+}
+assert.deepStrictEqual(strays.filter((x) => !/crmNameOf|return \(p && \(p\.name/.test(x)), [], 'a second name reader: ' + strays.join(' | '));
+console.log('  ok  BW-04 follow-up: no second name reader in the CRM screens');
