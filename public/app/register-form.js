@@ -470,6 +470,7 @@ function regVerticalChooser() {
     (service-desk → Service desk); never the server's internal label ("Base constitution — any currency", "… vertical"). Painted only. */
 function regSetupLabel(setup) {
   if (setup.is_default) return tx('Standard (any business)');
+  if (setup.declares_firm && setup.label) return tx(setup.label); /* the api marks a declared firm and words it itself (constitution row label) */
   const words = String(setup.vertical || setup.key || '')
     .replace(/[-_]+/g, ' ')
     .trim();
