@@ -57,8 +57,7 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   const paintFor = (reg) => {
     const node = { innerHTML: '', className: '' };
     const ctx = { FR: { state: 'ready', code: 'IN', pack: { id: 'IN', name: 'India' }, reg }, CBTaxReg: T, document: { getElementById: () => node }, esc: (t) => String(t), tx: (t) => t, txf: (t, v) => t.replace('{tax}', v.tax), packWord: () => 'GST', packRegForm: () => ({ railReturn: true }), frPaintRail: (n) => { n.innerHTML = 'RAIL GSTR-1 and GSTR-3B'; }, frCard: (h) => h };
-    vm.createContext(ctx); vm.runInContext(frPaintSrc + '
-frPaint();', ctx);
+    vm.createContext(ctx); vm.runInContext(frPaintSrc + '\nfrPaint();', ctx);
     return node.innerHTML;
   };
   check(/not registered for GST, so there is no return to lodge/.test(paintFor(false)) && !/GSTR/.test(paintFor(false)), 'Returns tab, IN not registered: the no-return words, no GSTR files');
