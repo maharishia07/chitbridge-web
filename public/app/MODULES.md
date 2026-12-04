@@ -273,6 +273,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-bell-rows.js` | — |  |
 | `rail-bell.js` | — | public/app/rail-bell.js — CBBell: the bell, mountable in any header |
 | `rail-thread-words.js` | eager |  |
+| `rail-thread-read.js` | eager |  |
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, Athi 30 Nov 2026) |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
