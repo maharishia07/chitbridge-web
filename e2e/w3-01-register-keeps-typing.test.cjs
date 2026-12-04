@@ -1,0 +1,57 @@
+'use strict';
+// @type: unit
+/**
+ * w3-01-register-keeps-typing.test.cjs - W3-01 (walk 3 Dec 2026): a refused Register must keep what was typed.
+ *
+ * OWNS      the proof that after a form refusal (short User ID, bad email) the User ID and Email boxes are repainted with the typed values, not emptied.
+ * CALLED BY ci.yml (QA gate, beside startfix-signup-shopname); by hand: node e2e/w3-01-register-keeps-typing.test.cjs
+ * FLOW      same vm harness as startfix-signup-shopname: paint the form, press Register with typed values, read the HTML painted after the refusal
+ * CARD      28-platform-and-operations/register-form
+ */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+let failures = 0;
+const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + message); if (!ok) failures++; };
+const painted = [];
+const host = { set innerHTML(html) { painted.push(html); }, get innerHTML() { return painted[painted.length - 1] || ''; } };
+const typed = {};
+const calls = [];
+const sandbox = {
+  console,
+  tx: (text) => text,
+  failWords: (e, fallback) => fallback || 'something went wrong',
+  txf: (text, values) => String(text).replace(/\{(\w+)\}/g, (whole, name) => (values && name in values ? values[name] : whole)),
+  esc: (text) => String(text).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])),
+  val: (id) => typed[id] || '',
+  api: (name, options) => { calls.push({ name, body: options && options.body }); return Promise.reject(new Error('stop here')); },
+  CBAction: { run: () => Promise.resolve() },
+  CBGov: { read: () => ({}), rows: () => [], payload: () => ({}) },
+  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null },
+  setTimeout, clearTimeout
+};
+vm.createContext(sandbox);
+sandbox.window = sandbox;
+vm.runInContext(read('app/ui.js'), sandbox);
+vm.runInContext(read('app/ui-field.js'), sandbox);
+vm.runInContext(read('app/register-form.js'), sandbox);
+vm.runInContext(read('app/register-country.js'), sandbox);
+const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* id="' + id + '"[^>]*>')) || [''])[0]; const m = /value="([^"]*)"/.exec(tag); return m ? m[1] : ''; };
+(async () => {
+  sandbox.CBRegistration.mount(host, () => {});
+  sandbox.REG = { step: 'form', shop: 'W3 Reed Audit Partners', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' };
+  sandbox.renderRegister(); calls.length = 0;
+  /* the walk's own data: User ID "ab" (too short), a valid email */
+  typed.r_shop = 'W3 Reed Audit Partners'; typed.r_name = 'ab'; typed.r_email = 'reed@example.com';
+  await sandbox.doRegister();
+  let html = host.innerHTML;
+  check(calls.length === 0 && /at least 8 characters/.test(sandbox.REG.err), 'a 2-letter User ID is refused in words, no call is made');
+  check(valueOf(html, 'r_name') === 'ab', 'the User ID box still holds "ab" after the refusal');
+  check(valueOf(html, 'r_email') === 'reed@example.com', 'the Email box still holds the typed address after the refusal');
+  check(valueOf(html, 'r_shop') === 'W3 Reed Audit Partners', 'the Business name is kept');
+  /* second try: a bad email keeps both boxes too, and does not turn into "required" */
+  typed.r_name = 'reedaudit'; typed.r_email = 'not-an-email';
+  await sandbox.doRegister();
+  html = host.innerHTML;
+  check(!/required/.test(sandbox.REG.err) && valueOf(html, 'r_name') === 'reedaudit' && valueOf(html, 'r_email') === 'not-an-email', 'a bad email keeps both boxes and names the email, not "required"');
+  process.exit(failures ? 1 : 0);
+})();

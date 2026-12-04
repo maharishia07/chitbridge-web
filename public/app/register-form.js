@@ -387,6 +387,8 @@ async function doRegister() {
     v_otp = val('r_otp');
   if (R.step === 'form') {
     R.shop = (v_shop || '').trim();
+    R.name = v_name; /* W3-01: a refusal repaints the form from REG, so what was typed in the User ID and Email boxes is kept as typed, never emptied */
+    R.email = v_email;
     const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
     if (refusal) {
       R.err = refusal;
