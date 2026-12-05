@@ -1,5 +1,5 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.130.0 + bank-entry v1.130.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.130.0 · bank-entry-rated · sha256 b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.136.0 + bank-entry-takings v1.136.0 + bank-entry v1.136.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.136.0 · bank-entry-rated · sha256 b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
  * OWNER cb-finance
@@ -121,10 +121,72 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryRated = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.130.0 · bank-entry · sha256 b5533ffb0d1b19f618c9b1082ce7f799c58e33412c7175ca8089d3812ab807df — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.136.0 · bank-entry-takings · sha256 8de77b922df4c57c190b3c180501dbacd5338a2c55218849a90477f54d82540b — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/**
+ * src/bank-entry-takings.js — A BANK FIGURE TAKEN AS SALES: card takings paid in (W-56) and a named customer's sale paid by bank (B2)
+ * OWNER cb-finance
+ * RISK money and tax
+ * OWNS takingsOf (the ONE rule: a bank figure as a sale at the pack's one taxable rate, tax-inclusive) · cardSales (the walk-in sales entry for a card settlement with no takings to clear) · customerSale (the sale_bill entry for money in from a named, existing customer with no open invoice) · salesReturn (the return entry for a refund paid out to a customer)
+ * CALLED BY bank-entry.js (cardSales, customerSale, handing in its own tax splitter) · bank-recon.js reaches them through bank-entry.
+ * FLOW ctx { pack, currency, minor (the line, tax included), decimals, date, basis, collects, party? } → takingsOf → { by_rate: [row], tax } → the existing posting event (walkin_day, sale_bill) the caller composes through posting.post.
+ * ONE calculation: no rate is written here and no tax is divided here. The rate is the pack's `taxable` supply kind and the sum is the tax engine's splitLineTax, handed in by bank-entry (split) so the one splitter stays one.
+ * CARD 16-finance/bank-reconciliation-and-bank-rail.
+ */
+(function (root) {
+  'use strict';
+  /**
+   * takingsOf(ctx, split) → { by_rate: [row], tax } | null: a bank figure taken as a sale at the pack's ONE taxable rate, tax-inclusive through `split(gross, rate, currency)` (bank-entry's splitOf_); null when the pack has no single taxable head or no rate.
+   * A shop that collects no tax (ctx.collects === false) is all sales: tax null.
+   */
+  function takingsOf(ctx, split) {
+    var pack = ctx && ctx.pack;
+    if (!pack || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return null;
+    var kind = pack.supplyKindOf({ supply_kind: 'taxable' });
+    if (!kind || !(kind.rate > 0)) return null;
+    var scale = Math.pow(10, ctx.decimals);
+    if (ctx.collects === false) return { by_rate: [{ taxable: ctx.minor / scale }], tax: null };
+    var parts = split(ctx.minor / scale, kind.rate, ctx.currency);
+    if (!parts) return null;
+    var taxMinor = Math.round(parts.tax * scale),
+      row = { rate: kind.rate, taxable: (ctx.minor - taxMinor) / scale };
+    row[pack.taxHeads[0]] = parts.tax;
+    return { by_rate: [row], tax: { kind: kind.id, rate: kind.rate, tax_minor: taxMinor, credit: false, direction: 'output', basis: ctx.basis || null, invoice: null, invoice_answer: null } };
+  }
+  /**
+   * cardSales(ctx, split) → { event, tax } | null: W-56 (walk 3 Dec). A card / EFTPOS settlement paid into the bank when the books hold NO card takings to clear is the takings themselves: a walk-in sales entry (Dr bank the whole figure, Cr sales, Cr output tax), never Dr bank / Cr clearing.
+   * null when the pack cannot say it: the caller keeps the clearing proposal.
+   */
+  function cardSales(ctx, split) {
+    var takings = takingsOf(ctx, split);
+    if (!takings) return null;
+    return { event: { type: 'walkin_day', date: ctx.date, currency: ctx.currency, modes: { bank: ctx.minor / Math.pow(10, ctx.decimals) }, by_rate: takings.by_rate }, tax: takings.tax };
+  }
+  /**
+   * customerSale(ctx, split) → { event, tax } | null: B2. Money in from a NAMED, EXISTING customer with no open invoice is a new sale paid by bank: the existing sale_bill event (Dr bank the whole figure, Cr sales, Cr output tax; the customer is on the entry and nets to nil). null when the pack cannot say it or no party is named.
+   */
+  function customerSale(ctx, split) {
+    var takings = takingsOf(ctx, split);
+    if (!takings || !ctx.party) return null;
+    return { event: { type: 'sale_bill', party: ctx.party, date: ctx.date, currency: ctx.currency, by_rate: takings.by_rate, paid: { bank: ctx.minor / Math.pow(10, ctx.decimals) } }, tax: takings.tax };
+  }
+  /**
+   * salesReturn(ctx, split) → { event, tax } | null: FIN-new-2 (Athi 4 Dec 2026: a refund paid to a customer from a bank line is a SALES RETURN). Money OUT to a customer is the existing `return` event with the bank as the refund (Dr sales returns · Dr output tax · Cr bank), so sales and the output tax both fall; the figure is the tax-inclusive bank amount through takingsOf. null when the pack cannot say it on one rate (several tax heads: India names the sale it returns, the books door does that) or no party is named.
+   */
+  function salesReturn(ctx, split) {
+    var takings = takingsOf(ctx, split);
+    if (!takings || !ctx.party) return null;
+    return { event: { type: 'return', party: ctx.party, date: ctx.date, currency: ctx.currency, by_rate: takings.by_rate, refund: { bank: ctx.minor / Math.pow(10, ctx.decimals) } }, tax: takings.tax };
+  }
+  var EXPORTS = { takingsOf: takingsOf, cardSales: cardSales, customerSale: customerSale, salesReturn: salesReturn };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankEntryTakings. */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.136.0 · bank-entry · sha256 ace5fcdce78da925954f79b1115409c9a870768d899dc0a562f64af743e999d5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
- * OWNS cardSales (W-56: a card settlement with no card takings on the books to clear is the sales: the walk-in sales entry, tax through the one splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
+ * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
  * CALLED BY bank-recon.js (base → withTax, finish_ → entryOf) · bank-project.js reads the entry these make and nothing else.
  * FLOW bank statement → books, step "suggest" (docs/16-finance/BANK-TO-BOOKS-REQUIREMENT.md, Critic 14 Nov, item 3). CARD 16-finance/bank-reconciliation-and-bank-rail.
  * ONE calculation: no rate is written here and no tax is divided here. The rate and the credit rule are the pack's supply kind (pack.supplyKindOf), the sum is tax.splitLineTax,
@@ -168,11 +230,8 @@
     return taxEngine.splitLineTax({ net: grossMajor, rate: rate, priceIncludesTax: true, currency: currency, supply: 'domestic', split: false });
   }
   /**
-   * withTax(event, ctx) → { event, tax }: the event as posting.post should compose it, and what was decided about its tax (null when nothing was).
-   *   ctx { rule, pack, currency, minor (the amount on the statement, tax included), decimals, basis ('cash' | 'accrual' | undefined) }
-   * An `expense` is split as an INPUT tax; an `other_income` (money in coded to an income class) as an OUTPUT tax (B5-04). The event handed in is not touched.
-   * tax = { kind, rate, tax_minor, credit, direction: 'input' | 'output', basis, invoice: { required, cite } | null, invoice_answer: 'held' | 'none' | null }.
-   * B5-03: ctx.invoice = 'held' (the person holds the tax invoice: the credit stands) | 'none' (no invoice: the whole figure is the expense, no credit) | undefined (asked: bank-recon says needs 'tax_invoice').
+   * withTax(event, ctx) → { event, tax }: the event as posting.post should compose it, and what was decided about its tax (null when nothing was). ctx { rule, pack, currency, minor (the amount on the statement, tax included), decimals, basis ('cash' | 'accrual' | undefined) } An `expense` is split as an INPUT tax; an `other_income` (money in coded to an income class) as an OUTPUT tax (B5-04). The event handed in is not touched.
+   * tax = { kind, rate, tax_minor, credit, direction: 'input' | 'output', basis, invoice: { required, cite } | null, invoice_answer: 'held' | 'none' | null }. B5-03: ctx.invoice = 'held' (the person holds the tax invoice: the credit stands) | 'none' (no invoice: the whole figure is the expense, no credit) | undefined (asked: bank-recon says needs 'tax_invoice').
    */
   function withTax(event, ctx) {
     return withoutCredit_(taxOf_(amountsOf_(event, ctx), ctx), ctx);
@@ -318,8 +377,8 @@
       .filter(function (item) {
         return item.score >= NEAR_AT_;
       })
-      .sort(function (a, b) {
-        return b.score - a.score;
+      .sort(function (left, right) {
+        return right.score - left.score;
       })
       .slice(0, 3);
   }
@@ -338,11 +397,8 @@
     return words.length ? words.join(' ') : null;
   }
   /**
-   * newParty(line, { out, parties, ownWords }) → the party a line proposes, or null when the narration names nobody:
-   *   { status: 'existing', id, name, kind } when the normalised name IS a party's (never proposed new, never in parties_to_create), else
-   *   { status: 'new', name, kind: 'supplier' | 'customer', basis: 'direction', did_you_mean: [{ id, name, kind, score }] }
-   * The kind is DERIVED from the side (money out = supplier, in = customer) and says so (basis), so a screen shows it editable. Near parties are listed FIRST
-   * (did_you_mean, cut at 0.6 on character pairs: a near miss like Smith / Smyth scores 0.5 and is NOT offered, a known limit) so the person picks one rather than makes a duplicate; nothing is created here: a new party is the person's confirm. A new ACCOUNT is out for v1.
+   * newParty(line, { out, parties, ownWords }) → the party a line proposes, or null when the narration names nobody: { status: 'existing', id, name, kind } when the normalised name IS a party's (never proposed new, never in parties_to_create), else { status: 'new', name, kind: 'supplier' | 'customer', basis: 'direction', did_you_mean: [{ id, name, kind, score }] }
+   * The kind is DERIVED from the side (money out = supplier, in = customer) and says so (basis), so a screen shows it editable. Near parties are listed FIRST (did_you_mean, cut at 0.6 on character pairs: a near miss like Smith / Smyth scores 0.5 and is NOT offered, a known limit) so the person picks one rather than makes a duplicate; nothing is created here: a new party is the person's confirm. A new ACCOUNT is out for v1.
    */
   function newParty(line, ctx) {
     var name = cleanName_(line && line.narration, ctx.ownWords || []);
@@ -360,9 +416,7 @@
     ['card_settlement', 'card_settlement', 'in']
   ];
   /**
-   * notAParty(text, { rules, out, has }) → { kind, word, ask } or null: the narration names the shop's OWN account, the tax office or the card terminal's payout, so it is no supplier or customer.
-   * The WORDS are the pack's (pack.bank.keywords: own_transfer · tax_office · card_settlement, read through bank-recon's rules and its one whole-word test `has`); a pack with none gives null, so the engine stays neutral.
-   * kind is an id of whatIsThis(): the line is proposed as that answer (a transfer asks which own account), never as a new party.
+   * notAParty(text, { rules, out, has }) → { kind, word, ask } or null: the narration names the shop's OWN account, the tax office or the card terminal's payout, so it is no supplier or customer. The WORDS are the pack's (pack.bank.keywords: own_transfer · tax_office · card_settlement, read through bank-recon's rules and its one whole-word test `has`); a pack with none gives null, so the engine stays neutral. kind is an id of whatIsThis(): the line is proposed as that answer (a transfer asks which own account), never as a new party.
    */
   function notAParty(text, ctx) {
     for (var at = 0; at < NOT_A_PARTY_.length; at++) {
@@ -411,8 +465,7 @@
     { id: 'equipment', words: 'I bought equipment', why: 'an asset is added through the assets door (POST /assets), not a posting event; BKS-ACC-1' }
   ];
   /**
-   * the shop's OWN bank-group ledgers the pack does not know (a savings account it added): opts.own_accounts [{ code, name }] → [{ role: null, code, name }], the line's own account left out by the caller.
-   * A transfer to one of them is a `contra` the engine composes through the pack that carries them (packWith_), never a new account.
+   * the shop's OWN bank-group ledgers the pack does not know (a savings account it added): opts.own_accounts [{ code, name }] → [{ role: null, code, name }], the line's own account left out by the caller. A transfer to one of them is a `contra` the engine composes through the pack that carries them (packWith_), never a new account.
    */
   function ownAccounts_(opts, pack) {
     var known = {};
@@ -429,11 +482,8 @@
     return Object.assign({}, pack, { ledgers: (pack.ledgers || []).concat(more.map(function (item) { return { role: undefined, code: item.code, name: item.name, group: bankGroup }; })) });
   }
   /**
-   * whatIsThis(opts) → { ok, items, later, not_offered }: THE CLOSED LIST for a line that names no payee ("What is this?"). Nothing here is new: every answer is an EXISTING posting event, from the accounts the pack already has.
-   *   opts { country | pack, own_accounts? }; item = { id, words, side: 'out' | 'in' | 'both', event: the posting event type, ask: 'account' | null, accounts: [{ role, code, name }] (what the account answer is picked from), fixed: the one account it is, or null }
-   *   answers to resolve(): { kind: <an id here>, account: <a role or code from that item's accounts> }; an `account` with no kind is an expense (money out) or other income (money in), as before.
-   * The tax payment is offered ONLY when the pack has ONE tax head (the whole figure is that head's); PAYG and super have no head, so they are not offered. A loan repayment is the whole figure as principal (the interest split is not asked).
-   * The same list is used by resolve(), so a screen and the engine cannot disagree on what may be said.
+   * whatIsThis(opts) → { ok, items, later, not_offered }: THE CLOSED LIST for a line that names no payee ("What is this?"). Nothing here is new: every answer is an EXISTING posting event, from the accounts the pack already has. opts { country | pack, own_accounts? }; item = { id, words, side: 'out' | 'in' | 'both', event: the posting event type, ask: 'account' | null, accounts: [{ role, code, name }] (what the account answer is picked from), fixed: the one account it is, or null } answers to resolve(): { kind: <an id here>, account: <a role or code from that item's accounts> }; an `account` with no kind is an expense (money out) or other income (money in), as before.
+   * The tax payment is offered ONLY when the pack has ONE tax head (the whole figure is that head's); PAYG and super have no head, so they are not offered. A loan repayment is the whole figure as principal (the interest split is not asked). The same list is used by resolve(), so a screen and the engine cannot disagree on what may be said.
    */
   function whatIsThis(opts) {
     var pack = packOf_(opts || {});
@@ -462,7 +512,8 @@
         { id: 'park', words: 'I do not know what it is yet (park it in Suspense)', side: 'both', event: 'contra', ask: 'account', accounts: accountsIn_(pack, ['suspense']), fixed: null },
         { id: 'loan_taken', words: 'A loan received', side: 'in', event: 'loan_taken', ask: 'account', accounts: loans, fixed: null },
         { id: 'loan_repaid', words: 'A loan repayment', side: 'out', event: 'loan_repaid', ask: 'account', accounts: loans, fixed: null },
-        { id: 'drawings', words: 'I took money out for myself', side: 'out', event: 'manual', ask: null, accounts: drawings, fixed: 'drawings' }
+        { id: 'drawings', words: 'I took money out for myself', side: 'out', event: 'manual', ask: null, accounts: drawings, fixed: 'drawings' },
+        { id: 'sales_return', words: 'Money paid back to a customer (a sales return)', side: 'out', event: 'return', ask: null, accounts: [], fixed: null }
       ],
       notOffered = [];
     var offered = items.filter(function (item) {
@@ -486,6 +537,7 @@
       return { event: { type: 'tax_payment', mode: 'bank', heads: heads } };
     }
     if (item.id === 'drawings' && chosen) return { event: { type: 'manual', owner: true, drawings: true, voucher_type: 'Payment', lines: [] } }; /* amounts are the statement's: drawnOf_ */
+    if (item.event === 'return') return { why: 'a refund to a customer is composed from the customer and the line: ask resolve() with the customer' };
     if (!chosen) return { why: 'say which account it is, from the list for "' + item.words + '"' };
     if (item.event === 'expense') return { event: { type: 'expense', class: chosen.role, paid_from: 'bank', tax_kind: answers.tax_kind } };
     if (item.event === 'other_income') return { event: { type: 'other_income', class: chosen.role, into: 'bank', tax_kind: answers.tax_kind } }; /* B5-04: money in names its tax kind too */
@@ -524,17 +576,14 @@
     return Object.assign({ taught: null, learned: false, learned_why: why }, made);
   }
   /**
-   * resolve(line, answers, opts) → the proposal for a line the engine could not explain, once the owner has answered:
-   *   answers { party?: id, party_name?, kind?: an id of whatIsThis(), account?: a class or account of the chart that item lists (never a new account), tax_kind?: the supply kind the owner codes it (with an account on money out) }
-   *   opts    the same as suggest(): { country | pack, parties, learned, gst_basis, ... }
-   * NO second calculation: the answers become ONE taught rule (bank-recon.learn) and the line goes through bank-recon.suggest, so the entry is composed by posting.post and its tax split by
-   * withTax exactly as every other proposal. The result is that proposal plus `taught` (the rule to keep on the device so the next line like it is explained), or { ok: false, why } when the
-   * answers name no party and no account. A narration with no word to teach by ("Account fee") with an account answered is composed the same way but teaches nothing: learned: false, learned_why.
+   * resolve(line, answers, opts) → the proposal for a line the engine could not explain, once the owner has answered: answers { party?: id, party_name?, kind?: an id of whatIsThis(), account?: a class or account of the chart that item lists (never a new account), tax_kind?: the supply kind the owner codes it (with an account on money out) } opts    the same as suggest(): { country | pack, parties, learned, gst_basis, ... }
+   * NO second calculation: the answers become ONE taught rule (bank-recon.learn) and the line goes through bank-recon.suggest, so the entry is composed by posting.post and its tax split by withTax exactly as every other proposal. The result is that proposal plus `taught` (the rule to keep on the device so the next line like it is explained), or { ok: false, why } when the answers name no party and no account. A narration with no word to teach by ("Account fee") with an account answered is composed the same way but teaches nothing: learned: false, learned_why.
    */
   function resolve(line, answers, opts) {
     var recon = dep_('./bank-recon', 'CBBankRecon'),
-      given = answers || {},
-      out = (+line.debit_minor || 0) > 0;
+      given = answers || {};
+    if (given.kind === 'sales_return' && recon && recon.salesReturn) return recon.salesReturn(line, given, opts);
+    var out = (+line.debit_minor || 0) > 0;
     var basePack = packOf_(opts),
       pack = basePack && packWith_(basePack, opts),
       made = basePack ? eventOf_(given, out, basePack, opts) : { event: null },
@@ -558,34 +607,24 @@
       { id: 'yes', words: 'Yes, they are already recorded', kind: 'card_settlement' }
     ]
   };
-  /**
-   * cardSales(ctx) → { event, tax } | null: W-56 (walk 3 Dec). A card / EFTPOS settlement paid into the bank when the books hold NO card takings to clear (nothing on the card clearing ledger) is the takings
-   * themselves: the sales were never recorded, so Dr bank / Cr clearing would leave them out of income and out of the return. The proposal is a walk-in sales entry: Dr bank (the whole figure) · Cr sales · Cr output tax,
-   * the tax worked back from the tax-inclusive figure by the ONE splitter (splitOf_) at the pack's own 'taxable' supply kind, never a rate written here.
-   *   ctx { pack, currency, minor (the line, tax included), decimals, date, basis, collects (false = a shop that collects no tax: the whole figure is sales, no tax row) }
-   * null when the pack cannot say it (more or fewer than one tax head, no 'taxable' kind, no rate): the caller then keeps the clearing proposal. Posting.post composes the entry; nothing is posted here.
-   */
+  /** a bank figure taken as sales (card takings, a customer's sale): their own engine, loaded beside this one; the tax splitter stays this engine's (splitOf_), handed in, never copied */
+  function takings_() {
+    return dep_('./bank-entry-takings', 'CBBankEntryTakings');
+  }
+  /** cardSales(ctx) → { event, tax } | null (W-56): a card settlement with no takings on the books to clear is the sales; see bank-entry-takings */
   function cardSales(ctx) {
-    var pack = ctx && ctx.pack;
-    if (!pack || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return null;
-    var kind = pack.supplyKindOf({ supply_kind: 'taxable' });
-    if (!kind || !(kind.rate > 0)) return null;
-    var scale = Math.pow(10, ctx.decimals);
-    if (ctx.collects === false) return { event: { type: 'walkin_day', date: ctx.date, currency: ctx.currency, modes: { bank: ctx.minor / scale }, by_rate: [{ taxable: ctx.minor / scale }] }, tax: null }; /* an unregistered shop collects no tax: all sales (the door's bank_sale with no tax figure) */
-    var split = splitOf_(ctx.minor / scale, kind.rate, ctx.currency);
-    if (!split) return null;
-    var taxMinor = Math.round(split.tax * scale),
-      row = { rate: kind.rate, taxable: (ctx.minor - taxMinor) / scale };
-    row[pack.taxHeads[0]] = split.tax;
-    return {
-      event: { type: 'walkin_day', date: ctx.date, currency: ctx.currency, modes: { bank: ctx.minor / scale }, by_rate: [row] },
-      tax: { kind: kind.id, rate: kind.rate, tax_minor: taxMinor, credit: false, direction: 'output', basis: ctx.basis || null, invoice: null, invoice_answer: null }
-    };
+    return takings_().cardSales(ctx, splitOf_);
+  }
+  /** customerSale(ctx) → { event, tax } | null (B2): money in from a named, existing customer with no open invoice is a sale paid by bank; see bank-entry-takings */
+  function customerSale(ctx) {
+    return takings_().customerSale(ctx, splitOf_);
+  }
+  /** salesReturn(ctx) → { event, tax } | null (FIN-new-2, Athi 4 Dec: a refund paid to a customer from a bank line is a SALES RETURN): the existing return event with the bank as the refund; its rule is bank-entry-takings (the one takingsOf), the tax splitter handed in */
+  function salesReturn(ctx) {
+    return takings_().salesReturn(ctx, splitOf_);
   }
   /**
-   * suggestTaxKind(pack, narration) → { id, kind, why, cite, status } | null: the pack's own SUGGESTION of the tax kind for a bank line, from the words of its narration (W-18; the pack's `bank.suggest` rows).
-   * A SUGGESTION only: the screen preselects it with the reason, the owner presses Use this; nothing is posted and no kind is defaulted (kindNameOf_ above still names only a taught rule's kind).
-   * A row matches when the narration holds one of its WHOLE phrases and none of its `not` words; the kind must be one the pack knows (tax.supplyKinds). A pack with no rows, or a line no row names → null (AE, NZ, IN: always null).
+   * suggestTaxKind(pack, narration) → { id, kind, why, cite, status } | null: the pack's own SUGGESTION of the tax kind for a bank line, from the words of its narration (W-18; the pack's `bank.suggest` rows). A SUGGESTION only: the screen preselects it with the reason, the owner presses Use this; nothing is posted and no kind is defaulted (kindNameOf_ above still names only a taught rule's kind). A row matches when the narration holds one of its WHOLE phrases and none of its `not` words; the kind must be one the pack knows (tax.supplyKinds). A pack with no rows, or a line no row names → null (AE, NZ, IN: always null).
    */
   function suggestTaxKind(pack, narration) {
     var rows = pack && pack.bank && pack.bank.suggest;
@@ -605,9 +644,7 @@
     return function (word) { return padded.indexOf(' ' + String(word).toLowerCase() + ' ') >= 0; };
   }
   /**
-   * ⭐ chargeClass(pack, narration) → { id, role, kind, word, why, cite, status } | null: THE ONE place a bank CHARGE line gets its account and supply kind (bank-fee split, 3 Dec 2026).
-   * The pack's `bank.charge_classes` rows are the data: the LONGEST phrase found in the narration wins, a row's `not` words veto it, a tie between two different kinds answers null (ask the person), a kind the pack does not know answers null.
-   * A SUGGESTION only: nothing is posted here. The caller posts to `role` (merchant fees stay on bank_charges 6090, taxable; account fees go to bank_account_fees 6095, input-taxed, no credit).
+   * ⭐ chargeClass(pack, narration) → { id, role, kind, word, why, cite, status } | null: THE ONE place a bank CHARGE line gets its account and supply kind (bank-fee split, 3 Dec 2026). The pack's `bank.charge_classes` rows are the data: the LONGEST phrase found in the narration wins, a row's `not` words veto it, a tie between two different kinds answers null (ask the person), a kind the pack does not know answers null. A SUGGESTION only: nothing is posted here. The caller posts to `role` (merchant fees stay on bank_charges 6090, taxable; account fees go to bank_account_fees 6095, input-taxed, no credit).
    */
   function chargeClass(pack, narration) {
     var rows = pack && pack.bank && pack.bank.charge_classes;
@@ -623,7 +660,7 @@
     if (!best || tied) return null;
     return { id: best.row.id, role: best.row.role, kind: best.row.kind, word: best.word, why: best.row.why, cite: best.row.cite || null, status: best.row.status || null };
   }
-  var EXPORTS = { cardSales: cardSales, CARD_SALES_ASK: CARD_SALES_ASK_, suggestTaxKind: suggestTaxKind, chargeClass: chargeClass, withTax: withTax, taxKinds: taxKinds, billNeed: billNeed, entryOf: entryOf, newParty: newParty, notAParty: notAParty, eventOfAnswer: eventOf_, NOT_A_PARTY_CATEGORIES: NOT_A_PARTY_.map(function (row) { return row[0]; }), whatIsThis: whatIsThis, resolve: resolve, nameKey: nameKey_ };
+  var EXPORTS = { cardSales: cardSales, customerSale: customerSale, salesReturn: salesReturn, CARD_SALES_ASK: CARD_SALES_ASK_, suggestTaxKind: suggestTaxKind, chargeClass: chargeClass, withTax: withTax, taxKinds: taxKinds, billNeed: billNeed, entryOf: entryOf, newParty: newParty, notAParty: notAParty, eventOfAnswer: eventOf_, NOT_A_PARTY_CATEGORIES: NOT_A_PARTY_.map(function (row) { return row[0]; }), whatIsThis: whatIsThis, resolve: resolve, nameKey: nameKey_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankEntry. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntry = EXPORTS;
