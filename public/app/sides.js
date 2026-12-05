@@ -117,8 +117,10 @@
     return typeof root.tx === 'function' ? root.tx(word) : word;
   }
   /* WALK S S-F-02 / COUNT-SOURCE: the count is rows with something real behind them. "Empty" ("Nobody yet") and "later" ("not yet", no data source) are placeholders, not links — a brand-new shop reads 0, not 5 and 3. */
+  var STATUS_GROUP = 'cite';
   function rowsOf(groups) {
     return (groups || []).reduce(function (total, item) {
+      if (item.key === STATUS_GROUP) return total; /* W-31: the filings and trade-proof rows say how ready the shop is, not who is linked: they are shown, never counted (the count must equal the Network list) */
       return (
         total +
         (item.rows || []).filter(function (entry) {
@@ -269,20 +271,20 @@
     function paint() {
       node.innerHTML = panel('L');
       R.innerHTML = panel('R');
-      var nl = S.data && !S.err ? rowsOf(S.data.lean) : '–',
-        nr = S.data && !S.err ? rowsOf(S.data.use) : '–';
+      var leanCount = S.data && !S.err ? rowsOf(S.data.lean) : '–',
+        useCount = S.data && !S.err ? rowsOf(S.data.use) : '–';
       /* an icon and its count; the words are the button's title and its spoken name (walk 2026-10-17) */
-      bL.innerHTML = '→<span class="w">' + esc(throughCatalogue(W.lean)) + '</span><b>' + nl + '</b>';
+      bL.innerHTML = '→<span class="w">' + esc(throughCatalogue(W.lean)) + '</span><b>' + leanCount + '</b>';
       bR.innerHTML =
         '←<span class="w">' +
         esc(throughCatalogue(W.use)) +
         '</span><b>' +
-        nr +
+        useCount +
         '</b>'; /* UX-2: the mark says its words beside the count (a phone keeps the icon: title + aria-label) */
       bL.title = W.lean;
       bR.title = W.use;
-      bL.setAttribute('aria-label', W.lean + ' ' + nl);
-      bR.setAttribute('aria-label', W.use + ' ' + nr);
+      bL.setAttribute('aria-label', W.lean + ' ' + leanCount);
+      bR.setAttribute('aria-label', W.use + ' ' + useCount);
       node.classList.toggle('drawer', S.open === 'L');
       R.classList.toggle('drawer', S.open === 'R');
       bL.setAttribute('aria-expanded', S.open === 'L' ? 'true' : 'false');

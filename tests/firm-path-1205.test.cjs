@@ -85,7 +85,17 @@ function personRow() {
   pass('a press on the name of a person is a press on the row');
 }
 
+/* 6. W-31: the Leans-on-us count is who is linked, never a readiness row (the trade-proof row said 'wait' and was counted: a shop with one firm read 2) */
+function sidesCount() {
+  const win = { document: undefined };
+  new Function('window', read('public', 'app', 'sides.js').replace(/\}\)\(typeof window[^\n]*$/, '})(window);'))(win);
+  const use = [{ key: 'trade', rows: [{ id: 'nobody', s: 'empty' }] }, { key: 'act', rows: [{ id: 'firm:0' }] }, { key: 'cite', rows: [{ id: 'filings', s: 'later' }, { id: 'proof', s: 'wait' }] }, { key: 'inherit', rows: [{ id: 'inherit', s: 'later' }] }];
+  assert.strictEqual(win.CBSides.countOf(use), 1, 'one connected firm reads 1');
+  assert.strictEqual(win.CBSides.countOf([{ key: 'act', rows: [{ id: 'firm:0' }, { id: 'actor:0' }] }, { key: 'cite', rows: [{ id: 'proof', s: 'wait' }] }]), 2, 'a firm and a staff seat read 2');
+  pass('the sides count skips the readiness rows: one firm reads 1');
+}
+
 (async () => {
-  personRow(); await strip(); loaded(); people(); giveAccess();
+  personRow(); sidesCount(); await strip(); loaded(); people(); giveAccess();
   console.log(ok + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });
