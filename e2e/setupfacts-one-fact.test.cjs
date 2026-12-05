@@ -49,4 +49,23 @@ ok('W-11: the line asks where it says');
 const shopJs = src('app/cap-shop.js');
 assert.ok(/if \(held\) return fillEmptyIdentityRows\(held, shop\)/.test(shopJs) && /gstin: shop\.gstn, address: shop\.address/.test(shopJs), 'Your identity takes the column when its rows are empty');
 ok('W-04: Your identity shows the number Your business saved');
+
+/* W-02: "Suggested: <country>" comes only from a real signal (the installation's country, else the browser's zone or language when the server serves it) and is hidden when there is none */
+const reg = src('app/register-form.js'), regCountry = src('app/register-country.js');
+const firstCountry = (spin, inst, browser) => new Function('REG', 'regInstCountry', 'regBrowserCountry', 'regPackOf', fn(reg, 'regFirstCountry') + '; return regFirstCountry();')({ spin }, () => inst, () => browser, (code) => ((spin && spin.countries) || []).filter((row) => row.code === code)[0] || null);
+assert.strictEqual(firstCountry({ countries: [{ code: 'AU' }] }, '', ''), '', 'no signal: no suggestion');
+assert.strictEqual(firstCountry({ countries: [{ code: 'AU' }] }, '', 'IN'), '', 'a browser country the server does not serve is not suggested');
+assert.strictEqual(firstCountry({ countries: [{ code: 'AU' }, { code: 'IN' }] }, '', 'IN'), 'IN', 'a real browser signal the server serves is suggested');
+assert.strictEqual(firstCountry({ countries: [{ code: 'AU' }, { code: 'IN' }] }, 'AU', 'IN'), 'AU', 'the installation states its country first');
+assert.ok(/suggested && !form\.country/.test(regCountry) && /regSuggestedWords\(suggested\)/.test(regCountry), 'shown only before a pick and only with a suggestion');
+assert.ok(/regCountrySource\(code, regInstCountry\(\), name\)/.test(regCountry), 'the suggestion names its signal');
+const gov = src('engine/govcontext.js');
+assert.ok(/return \{ value: '', from: '' \};/.test(gov) && !/value: 'IN'/.test(gov), 'the browser read never invents a country (no default India)');
+ok('W-02: the suggestion has a real signal, names it, and is hidden when there is none');
+
+/* W-01: the time zone is pre-filled whenever it can be known: the device zone rides to the server, the server's offer (the zone it will store) preselects the city pick; only then "Pick your city" */
+assert.ok(/query: \{ tz: deviceZone \}/.test(regCountry), 'the device zone is sent so each country row carries the zone the server will store');
+assert.ok(/zone = \{ value: offer\.timezone \|\| ''/.test(reg), 'the row takes the server offer');
+assert.ok(/regZoneSelect\(zoneList, zone\.value\)/.test(reg) && /value: REG\.zone \|\| offered \|\| ''/.test(reg), 'the offered zone shows picked in the city select');
+ok('W-01: the offered zone preselects the city; "Pick your city" only when nothing is known');
 console.log(ran + ' passed');

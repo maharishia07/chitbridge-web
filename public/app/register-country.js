@@ -80,6 +80,11 @@ async function regLoadChoices(form) {
   form.loading = false;
   renderRegister();
 }
+/** W-02: the suggestion names its signal ("Suggested: India (your time zone)"), the installation's own country or what the browser reports; the caller shows none when there is no signal */
+function regSuggestedWords(code) {
+  var name = regCountryName(code);
+  return txf('Suggested: {c}', { c: name }) + ' · ' + regCountrySource(code, regInstCountry(), name);
+}
 /** step 1 of the form: the country, first. The select holds the server's list only; "Pick one" stays until a country is chosen (nothing is preselected) */
 function regCountryField(form) {
   if (!form.spin && !form.loading && !form.choicesErr) regLoadChoices(form); /* the first paint starts the one fetch */
@@ -97,6 +102,6 @@ function regCountryField(form) {
       .join('') +
     '</select>' +
     (form.country ? '<div data-testid="reg-pack-line" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:4px">' + esc(regPackLine(form)) + '</div><div data-testid="reg-country-lock" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px">' + esc(tx('The country cannot be changed later.')) + '</div>' : '') +
-    (suggested && !form.country ? '<div data-testid="reg-country-suggest" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px">' + esc(txf('Suggested: {c}', { c: regCountryName(suggested) })) + '</div>' : '')
+    (suggested && !form.country ? '<div data-testid="reg-country-suggest" style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px">' + esc(regSuggestedWords(suggested)) + '</div>' : '')
   );
 }
