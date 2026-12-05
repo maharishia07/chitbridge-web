@@ -5,8 +5,8 @@ const { chromium } = require('@playwright/test'), fs = require('fs'), path = req
 const L = require('./lib/live-harbour.cjs');
 const OUT = process.env.OUT || 'e2e/shots', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8')), STEP = process.env.STEP || 'nov';
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-let clicks = 0, t0 = Date.now();
-const say = (m) => console.log('[' + Math.round((Date.now() - t0) / 1000) + 's c' + clicks + '] ' + m);
+let clicks = 0, t0 = performance.now();
+const say = (m) => console.log('[' + Math.round((performance.now() - t0) / 1000) + 's c' + clicks + '] ' + m);
 async function load(p, name) {
   await p.setInputFiles('[data-testid="bank-file"]', { name, mimeType: 'text/csv', buffer: fs.readFileSync(path.join(process.env.CSVDIR, name)) });
   await p.waitForSelector('[data-testid="bank-currency-go"], [data-testid="bank-list"]', { timeout: 20000 });
@@ -40,7 +40,7 @@ const dump = async (p, sel, n) => say(sel + ' :: ' + flat(await p.locator(sel).f
     const n = await rows.count();
     say('rows ' + n);
     await p.screenshot({ path: path.join(OUT, 'dec-1.png') });
-    const tStart = Date.now(), c0 = clicks;
+    const tStart = performance.now(), c0 = clicks;
     const rowOf = (t) => p.locator('[data-testid^="bank-row-"]', { hasText: t }).first();
     const isOpen = async (t) => (await rowOf(t).locator('xpath=following-sibling::*[1]').locator('xpath=self::*[contains(@class,"cbl-next")]|.//*[contains(@class,"cbl-next")]').count()) > 0;
     const open = async (t) => { if (!(await isOpen(t))) { await rowOf(t).click(); clicks++; await p.waitForTimeout(700); } return p.locator('.cbl-next'); };
@@ -51,7 +51,7 @@ const dump = async (p, sel, n) => say(sel + ' :: ' + flat(await p.locator(sel).f
     let pn = await open('DRAWING'); await p.getByRole('button', { name: 'I took money out for myself' }).click(); clicks++; await p.waitForTimeout(900);
     pn = await open('CARD SETTLEMENT'); await p.getByRole('button', { name: 'No, record them as sales' }).click(); clicks++; await p.waitForTimeout(900);
     for (let i = 0; i < 5; i++) say('ROW ' + i + ' :: ' + flat(await rows.nth(i).innerText()).slice(0, 220));
-    say('4 lines answered in ' + Math.round((Date.now() - tStart) / 1000) + 's, ' + (clicks - c0) + ' clicks (' + ((clicks - c0) / 4) + ' per line)');
+    say('4 lines answered in ' + Math.round((performance.now() - tStart) / 1000) + 's, ' + (clicks - c0) + ' clicks (' + ((clicks - c0) / 4) + ' per line)');
     await p.screenshot({ path: path.join(OUT, 'dec-answered.png') });
     const prim = p.locator('[data-testid="bank-sheet-open"]');
     say('HEADER :: ' + flat(await p.locator('[data-testid="bank-list"]').innerText()).slice(0, 700));
