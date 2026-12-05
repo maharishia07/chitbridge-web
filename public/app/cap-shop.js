@@ -424,41 +424,38 @@ function vaultCopyRow(sectionIndex, rowIndex, node) {
   );
 }
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
-function vaultRowHTML(r, i, j, type) {
-  var tag = r.tag || '',
-    hint = vaultRowHint(tag),
-    enums = VAULT_ENUM[tag];
-  var val;
+function vaultRowHTML(row, i, j, type) {
+  var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
   if (enums) {
     /* ⚠️ Blank stays FIRST and selectable — these are defaults, not answers. An unrecognised stored value is kept
        as its own option and MARKED, never silently dropped: free text saved before this was a list must survive. */
     var known = false;
     var opts = enums
       .map(function (item) {
-        var o = item[1]
-          .map(function (x) {
-            if (x[0] === r.value) known = true;
-            return '<option value="' + esc(x[0]) + '"' + (x[0] === r.value ? ' selected' : '') + '>' + esc(x[1]) + '</option>';
+        var group = item[1]
+          .map(function (pair) {
+            if (pair[0] === row.value) known = true;
+            return '<option value="' + esc(pair[0]) + '"' + (pair[0] === row.value ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
           })
           .join('');
-        return item[0] ? '<optgroup label="' + esc(item[0]) + '">' + o + '</optgroup>' : o;
+        return item[0] ? '<optgroup label="' + esc(item[0]) + '">' + group + '</optgroup>' : group;
       })
       .join('');
-    var keep = r.value && !known ? '<option value="' + esc(r.value) + '" selected>' + esc(r.value) + ' — not a standard code</option>' : '';
-    val =
+    var keep = row.value && !known ? '<option value="' + esc(row.value) + '" selected>' + esc(row.value) + ' — not a standard code</option>' : '';
+    valueHtml =
       '<select data-cbsid="ACC002-S03" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" onchange="vaultSetRow(' +
       i +
       ',' +
       j +
       ",'value',this.value)\">" +
       '<option value=""' +
-      (r.value ? '' : ' selected') +
+      (row.value ? '' : ' selected') +
       '>— none —</option>' +
       keep +
       opts +
       '</select>';
   } else {
-    val = /* W-79: a long identity value WRAPS (a one-line box cut a 120-character name at 30): a text area that grows with its text, Enter adds no line */
+    valueHtml = /* W-79: a long identity value WRAPS (a one-line box cut a 120-character name at 30): a text area that grows with its text, Enter adds no line */
       '<textarea data-cbsid="ACC002-I02" class="inp" rows="1" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0;resize:none;overflow:hidden;field-sizing:content" placeholder="' +
       esc(hint) +
       '" onkeydown="if(event.keyCode===13)return false" oninput="vaultSetRow(' +
@@ -466,7 +463,7 @@ function vaultRowHTML(r, i, j, type) {
       ',' +
       j +
       ",'value',this.value)\">" +
-      esc(r.value || '') +
+      esc(row.value || '') +
       '</textarea>';
   }
   return (
@@ -479,25 +476,25 @@ function vaultRowHTML(r, i, j, type) {
     '" style="flex:1 1 130px;min-width:110px;margin:0" placeholder="' +
     esc(vaultNamePlaceholder(type)) +
     '" value="' +
-    esc(r.name || '') +
+    esc(row.name || '') +
     '" oninput="vaultSetRow(' +
     i +
     ',' +
     j +
     ",'name',this.value)\">" +
-    val +
+    valueHtml +
     /* the trust rung the profile map gave this row (declared → copied → checked → verified) and where it came from —
        a row a connector copied says so; a row you typed says nothing (declared is the floor, not a badge) */
-    ((r.rung && r.rung !== 'declared') || (r.source && r.source !== 'profile')
+    ((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile')
       ? '<span data-testid="vault-rung" title="' +
-        esc((r.source ? 'from ' + r.source : '') + (r.as_of ? ' · as of ' + String(r.as_of).slice(0, 10) : '')) +
+        esc((row.source ? 'from ' + row.source : '') + (row.as_of ? ' · as of ' + String(row.as_of).slice(0, 10) : '')) +
         '" style="font-size:var(--fs-1);font-weight:800;padding:1px 6px;border-radius:9px;white-space:nowrap;color:' +
-        (r.rung === 'verified' ? 'var(--ok-2)' : r.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
+        (row.rung === 'verified' ? 'var(--ok-2)' : row.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
         ';background:' +
-        (r.rung === 'verified' ? 'var(--ok-tint)' : r.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
+        (row.rung === 'verified' ? 'var(--ok-tint)' : row.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
         '">' +
-        esc(String(r.rung || 'copied').toUpperCase()) +
-        (r.source && r.source !== 'profile' ? ' · ' + esc(r.source) : '') +
+        esc(String(row.rung || 'copied').toUpperCase()) +
+        (row.source && row.source !== 'profile' ? ' · ' + esc(row.source) : '') +
         '</span>'
       : '') +
     vaultRowButtons(i, j) +

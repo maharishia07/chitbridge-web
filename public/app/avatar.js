@@ -224,12 +224,9 @@
     return row[2];
   }
   function fontApply() {
-    var node = doc.documentElement,
-      fk = pref('font'),
-      t = THEMES[themeKey()] || {},
-      stack = null;
-    if (fk !== 'default') stack = fontStack(fk);
-    else if (t.font === 'mono') stack = MONO; /* Terminal's own face, unless the person chose one */
+    var node = doc.documentElement, fontKey = pref('font'), theme = THEMES[themeKey()] || {}, stack = null;
+    if (fontKey !== 'default') stack = fontStack(fontKey);
+    else if (theme.font === 'mono') stack = MONO; /* Terminal's own face, unless the person chose one */
     /* two names, because the pages use two: the app's --font-ui and the list standard's --f-ui */
     ['--font-ui', '--f-ui'].forEach(function (item) { if (stack) node.style.setProperty(item, stack); else node.style.removeProperty(item); });
     devanagariFit();
@@ -237,8 +234,7 @@
   /** W-81: Devanagari drawn by the system face looks larger and heavier than the Latin beside it; the product faces get a same-named face for that script only, scaled down (size-adjust) and never bold */
   function devanagariFit() {
     if (doc.getElementById('cb-deva')) return;
-    var tag = doc.createElement('style');
-    tag.id = 'cb-deva';
+    var tag = doc.createElement('style'); tag.id = 'cb-deva';
     tag.textContent = ["'IBM Plex Sans'", 'Inter'].map(function (face) { return '@font-face{font-family:' + face + ";src:local('Noto Sans Devanagari'),local('Nirmala UI'),local('Mangal');unicode-range:U+0900-097F,U+A8E0-A8FF;size-adjust:88%;font-weight:100 500}"; }).join('');
     doc.head.appendChild(tag);
   }
