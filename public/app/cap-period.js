@@ -870,7 +870,7 @@ function peReturnAeFields(returnAnswer) {
 }
 /** the pickers of the shop's own return, as the opening of its card; the choices are the server's */
 function peReturnPickers(returnAnswer) {
-  const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : peReturnBasFields(returnAnswer);
+  const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : returnAnswer.period_choices ? peReturnCadenceFields(returnAnswer) : peReturnBasFields(returnAnswer); /* W-51: a pack that names its period choices (NZ) is asked those, never the BAS pair */
   return '<div class="pe-card" data-testid="pr-card"><div class="pe-form">' + peReturnPeriodField(returnAnswer) + picks + '</div>';
 }
 /** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
