@@ -25,5 +25,5 @@ check('rhythm: adjacent menu items and action rows keep the 8 px step', /\.nav,[
 check('rhythm: the one shell pulls the floor into every page (@import in shell.js CSS)', shell.includes('@import url(/app/rhythm.css);'));
 check('W-41: the Print setup save bar is the shared sticky action bar', /class="pr-savebar cb-actionbar"/.test(read('cap-print.js')) && /\.cb-actionbar\{position:sticky;bottom:0/.test(rhythm));
 check('rhythm: a checkbox or radio label row is the 44 px target', rhythm.includes('label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex'));
-check('rhythm: links that act as controls and file pickers have the floor too', rhythm.includes('a[data-testid]:not(.ix *') && rhythm.includes('input[type=file]{min-height:max(44px,var(--act-h,44px))!important'));
+check('rhythm: links that act as controls and file pickers have the floor too', rhythm.includes('a[data-testid]:not(.ix *') && rhythm.includes('#bk_body .supacts:has(#tb_asof,#pl_pick,#bs_pick) a)') && rhythm.includes('input[type=file]{min-height:max(44px,var(--act-h,44px))!important'));
 process.exit(bad ? 1 : 0);

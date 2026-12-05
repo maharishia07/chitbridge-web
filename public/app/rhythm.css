@@ -11,7 +11,7 @@
   :is(button,[role=button],[role=tab],[role=menuitem],summary,select,.btn,.act,.supact-pri,a.btn,a.act,.nav-btn,.grp-row,label.tick,
   input[type=button],input[type=submit],input[type=text],input[type=search],input[type=email],input[type=tel],input[type=number],input[type=date],input:not([type]),textarea):not(.ix *,.bb *,#toast *,[class*="bp-"],[class*="bp-"] *,[data-testid^="practice-row-"] *,#bk_body .supacts:has(#tb_asof,#pl_pick,#bs_pick) :is(button,select,input)){min-height:max(44px,var(--act-h,44px))!important}
   /* links that act as controls (back, view tabs, counts, change-pencils) and file pickers: the same floor, and an icon-only link is at least 44 wide */
-  a[data-testid]:not(.ix *,.bb *,[class*="bp-"],[class*="bp-"] *){display:inline-flex;align-items:center;justify-content:center;min-height:max(44px,var(--act-h,44px))!important;min-width:44px}
+  a[data-testid]:not(.ix *,.bb *,[class*="bp-"],[class*="bp-"] *,#bk_body .supacts:has(#tb_asof,#pl_pick,#bs_pick) a){display:inline-flex;align-items:center;justify-content:center;min-height:max(44px,var(--act-h,44px))!important;min-width:44px}
   input[type=file]{min-height:max(44px,var(--act-h,44px))!important;padding-block:10px}
   /* a checkbox or radio: the box stays small, the whole LABEL ROW that wraps it is the 44 px target */
   label:has(input[type=checkbox]):not([data-testid^="practice-row-"] *),label:has(input[type=radio]):not([data-testid^="practice-row-"] *){display:inline-flex;align-items:center;gap:var(--sp-2);min-height:max(44px,var(--act-h,44px))!important}
