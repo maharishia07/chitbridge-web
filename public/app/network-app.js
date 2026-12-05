@@ -49,7 +49,8 @@
       .then(function (reply) {
         return reply
           .json()
-          .catch(function () {
+          .catch(function (failure) {
+            root.cbQuiet('network: the answer was not JSON', failure);
             return {};
           })
           .then(function (j) {

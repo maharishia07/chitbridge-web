@@ -168,14 +168,14 @@ function cmpRead(id) {
   );
 }
 /* the big numbers say how many lines differ, are not mapped, are only ours, are the same — over every part (the server's counts) */
-function cmpBig(n, w, tid) {
+function cmpBig(count, label, tid) {
   return (
     '<div style="min-width:96px"><div class="mono" data-testid="' +
     tid +
     '" style="font-size:var(--fs-5,28px);font-weight:800;line-height:1.3">' +
-    esc(String(n || 0)) +
+    esc(String(count || 0)) +
     '</div><div style="color:var(--grey);font-size:var(--fs-1)">' +
-    esc(w) +
+    esc(label) +
     '</div></div>'
   );
 }
@@ -435,12 +435,6 @@ function cmpOpenLedger(code, from, to) {
   BK.lt.last = { code: code };
   show('ledgers');
 }
-/** the file's refusal (403 COST_BLIND, a 404 …): the api's own problem answer is read and kept as the last refusal, so the toast says its sentence and carries its code */
-function cmpCsvRefusal(res) {
-  return res.clone().json().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('compare: the refusal body was not JSON, its status words are used', failure); return {}; }).then(function (body) {
-    throw cbRefusalError(res, body, tx('Could not download it')); /* the one wrapper (accounts-shell.js) */
-  });
-}
 /* the auditor's file: the server's .csv, fetched with the session as Packs fetch theirs */
 function cmpCsv(btn) {
   if (!CMP.id) return;
@@ -449,7 +443,7 @@ function cmpCsv(btn) {
     function () {
       var base = (typeof CFG !== 'undefined' && CFG.API_BASE) || '';
       return fetch(base + EP.booksCompareCsv.p.replace(':id', encodeURIComponent(CMP.id)), { cache: 'no-store', headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {} })
-        .then((res) => (res.ok ? res.blob() : cmpCsvRefusal(res)))
+        .then((res) => (res.ok ? res.blob() : cbRefusalRead(res, tx('Could not download it')).then((refusal) => { throw refusal; }))) /* the api's problem answer is kept as the last refusal: the toast says its sentence and carries its code (COST_BLIND) */
         .then(function (blob) {
           var node = document.createElement('a');
           node.href = URL.createObjectURL(blob);
@@ -463,7 +457,7 @@ function cmpCsv(btn) {
           return true;
         });
     },
-    { key: 'cmp-csv', busy: tx('Preparing…'), outcome: () => { toast(tx('Downloaded.')); }, onFail: (w) => { toast(w); } }
+    { key: 'cmp-csv', busy: tx('Preparing…'), outcome: () => { toast(tx('Downloaded.')); }, onFail: (words) => { toast(words); } }
   );
 }
 
@@ -534,6 +528,7 @@ function cmpLoadCancel() {
   if (CMP.r) cmpPaintCompare();
   else if (CMP.id) cmpRead(CMP.id);
 }
+/** one picker of the load step: a select named `id` that sets `k`, its options from `list`, `cur` chosen */
 function cmpLoadSel(id, k, list, cur) {
   return (
     '<select data-cbsid="BKS007-S02" class="inp" id="' +

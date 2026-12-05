@@ -105,6 +105,10 @@ function cbRefusalError(res, body, fallback) {
   window.CB_LAST_REFUSAL = er; /* what cb-words.js cbStampRefusal and toast read */
   return er;
 }
+/** cbRefusalRead(res, fallback) → Promise<Error>: reads a refused answer's body (JSON or not) and builds cbRefusalError from it; the one place a download or a retry path reads a refusal */
+function cbRefusalRead(res, fallback) {
+  return res.clone().json().catch(function (failure) { cbQuiet('refusal: the body was not JSON, its status words are used', failure); return {}; }).then(function (body) { return cbRefusalError(res, body, fallback); });
+}
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
   var headsRefused = null, headsWhy = null,

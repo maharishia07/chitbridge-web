@@ -25,7 +25,7 @@ const core = read('core.js'), helpers = read('helpers.js');
 ['refusalFacts', 'answerWords'].forEach((f) => vm.runInContext(grab(core, f), cx));
 vm.runInContext(grab(helpers, 'errLine'), cx);
 vm.runInContext(grab(read('cb-words.js'), 'bodyWords'), cx);
-vm.runInContext(grab(read('accounts-shell.js'), 'cbRefusalError'), cx); /* the one wrapper a raw fetch() page throws (accounts-shell.js, 5 Dec) */
+vm.runInContext(grab(read('accounts-shell.js'), 'cbRefusalError') + grab(read('accounts-shell.js'), 'cbRefusalRead'), cx); /* the one wrapper a raw fetch() page throws (accounts-shell.js, 5 Dec) */
 vm.runInContext(grab(helpers, 'scrErr'), cx);
 vm.runInContext(read('cap-compare.js'), cx);
 const body = { code: 'COST_BLIND', status: 403, detail: SAY, message: SAY };
