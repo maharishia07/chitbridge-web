@@ -76,7 +76,8 @@
   var NOT_YET = { loan_taken: 'A loan received' };
   /** the event types this adapter posts: through POST /events, and through POST /payments for a party */
   var CHEQUE_RETURN = 'cheque_dishonoured'; /* BB-P1-1: POST /entries/:id/reverse on the receipt it names (postChequeReturn) */
-  var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN]); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
+  var SALE_BILL = 'sale_bill'; /* B2: a credit from an existing customer with no open invoice, sent through the send door as a counter bill */
+  var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN, SALE_BILL]); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
   function outputTaxKeysOf(event, taxRecord) {
     if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
@@ -191,6 +192,7 @@
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
       var type = typeOf(item.event);
+      if (type === SALE_BILL) return false; /* the send door, one at a time */
       return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
@@ -221,6 +223,7 @@
     if (!party.ok) return party;
     if (item.event.type === 'loan_repaid') return postLoanEmi(deps, item);
     if (item.event.type === CHEQUE_RETURN) return postChequeReturn(deps, item);
+    if (item.event.type === SALE_BILL) return postSaleBill(deps, item, party.id || namedPartyId(item.event));
     if (!PAYMENT_DIRECTION[item.event.type]) return postEntry(deps, item, party.id);
     var partyId = party.id || namedPartyId(item.event);
     if (partyId) return postPayment(deps, item, partyId);
@@ -325,6 +328,25 @@
     if (apart != null && apart <= window) return { ok: true, duplicate: true, entry_no: (failure.data && failure.data.entry_no) || null, posting_date: day };
     return { ok: false, why: 'This receipt was already reversed' + (day ? ' on ' + day : '') + '. That entry will not match this line: check it in the Day book.' };
   }
+  /**
+   * B2: the body POST /chits/send takes for a customer sale raised from a bank line: a counter bill (purpose order) for the customer's id, ONE line 'Sale' at the figure the bank shows (tax included; the SERVER stamps the invoice, numbers it from the shop's series when bill_no is blank and posts the sale and the bank receipt),
+   * business_json.bank_line = the line's ref so the books count the entry as posted from it, client_ref = the same ref so a second press answers the first. No invoice and no number are built here.
+   */
+  function saleBillBody(item, partyId, modeOf) {
+    var line = item.line || {}, event = item.event || {}, figure = lineFigure(line) / 100, rate = item.tax && item.tax.rate ? Number(item.tax.rate) : 0;
+    var name = (item.party && item.party.name) || 'Customer', how = statementMode(modeOf, { mode: 'bank' });
+    var row = { particulars: 'Sale', quantity: 1, unit: 'piece', price: figure, total: figure };
+    if (rate > 0) row.gst_rate = rate;
+    return { recipients: [{ self: true, name: 'self' }], purpose: 'order', subject: 'Sale ' + name, manual_subject: 'Sale ' + name, client_ref: item.ref,
+      business_json: { customer: { party_id: partyId, name: name }, till: { id: 'BANK', name: 'Bank statement', host: 'browser' }, bank_line: item.ref, billed_at: (event.date || line.date) + 'T01:30:00.000Z', payment: { mode: how, paid: figure, change: 0, parts: [{ how: how, amount: figure }] } },
+      line_items: [row] };
+  }
+  /** B2: one customer sale from a bank line: the customer is an existing party (the engine proposes it for no other), the send door does the rest; the reply says the chit was taken (a repeat says duplicate) */
+  async function postSaleBill(deps, item, partyId) {
+    if (!partyId) return { ok: false, why: 'Pick the customer first, then add this line.' };
+    var reply = await deps.api('createChit', { body: saleBillBody(item, partyId, deps.modeOf) });
+    return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: null, posting_date: null };
+  }
   /** a dishonoured cheque: the mirror of the receipt the proposal names (POST /entries/:id/reverse, the door that also reopens the bills it settled), dated the day the bank returned it; a held, refused or already-done answer is said in words and never counted as added */
   async function postChequeReturn(deps, item) {
     var event = item.event || {}, line = item.line || {};
@@ -374,6 +396,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
