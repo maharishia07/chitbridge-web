@@ -111,6 +111,15 @@
         '<button data-cbsid="BKS017-B38" type="button" class="bd-btn" data-act="receipt"' + dataKey(item) + '>Use this receipt</button>';
     }
     ctx.receiptBox = receiptBox;
+    /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
+    function invoiceBox(item) {
+      var bills = item.openBills || [], picked = item.against && item.against[0] && item.against[0].against_ref;
+      if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
+      return '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
+        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
+        '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button>';
+    }
+    ctx.invoiceBox = invoiceBox;
   }
   /** the tax kind question and the question of a payment to the tax office; each function lands on the one shared `ctx` */
   function addAsks(ctx) {

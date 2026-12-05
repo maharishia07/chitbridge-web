@@ -75,7 +75,7 @@
   }
   /** the proposal for one line the books lack: what suggest() says, or, once the owner has answered the line, what CBBankEntry.resolve() composes from the answer (the same path, one taught rule) */
   function proposalFor(opts, preview, line, ref) {
-    return Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview));
+    return Line.billsUsed(preview, opts, Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview)));
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */
@@ -104,7 +104,7 @@
   }
   /** match against the books, a proposal for each line the books lack (null for a line already there), then the engine's preview of it all */
   function projectNow(opts, preview) {
-    preview.cardUsed = 0;
+    preview.cardUsed = 0; preview.billUsed = {};
     var books = opts.ledger(),
       lines = preview.parsed.lines,
       account = opts.account,
@@ -299,7 +299,7 @@
       return one.key === key;
     })[0];
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
-    delete preview.resolveRefusal[key];
+    delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
@@ -432,9 +432,8 @@
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
-      useBill: function (key, yes) {
-        return useBill(opts, preview, key, yes);
-      },
+      pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; } /* Which invoice did they pay? */,
+      useBill: function (key, yes) { return useBill(opts, preview, key, yes); },
       answer: function (name, value) {
         answerOne_(opts, preview, name, value);
       },
