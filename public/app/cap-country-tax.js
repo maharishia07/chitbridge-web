@@ -213,6 +213,7 @@ function csuTaxInputMode(country) {
 function csuTaxNumberInput(e) {
   if (!e.registered) return '';
   return (
+    '<label for="cs-tax-number" data-testid="cs-tax-number-label" style="font-size:.9em">' + esc(taxIdWord(e.country)) + '</label>' + /* the pack's own word (ABN · GST/IRD number · GSTIN · TRN), never a country in code */
     '<input data-cbsid="ACC002-I06" class="inp" id="cs-tax-number" data-testid="cs-tax-number"' +
     csuTaxInputMode(e.country) +
     ' oninput="csuTaxLive(this)" placeholder="' +

@@ -68,4 +68,18 @@ assert.ok(/query: \{ tz: deviceZone \}/.test(regCountry), 'the device zone is se
 assert.ok(/zone = \{ value: offer\.timezone \|\| ''/.test(reg), 'the row takes the server offer');
 assert.ok(/regZoneSelect\(zoneList, zone\.value\)/.test(reg) && /value: REG\.zone \|\| offered \|\| ''/.test(reg), 'the offered zone shows picked in the city select');
 ok('W-01: the offered zone preselects the city; "Pick your city" only when nothing is known');
+
+/* A2 (the designer's pick, mock 03): the questions first, the facts folded to one line, the tax number inside "Registered" with the pack's own label, one Save */
+const rows = fn(country, 'csuRowsHTML');
+assert.ok(rows.indexOf('csuTaxRow(') < rows.indexOf('csuFactsFold(') && rows.indexOf('csuAskRows(') < rows.indexOf('csuFactsFold('), 'the tax questions come before the folded facts');
+const fold = fn(country, 'csuFactsFold');
+assert.ok(/csuCountryMoneyRows\(/.test(fold) && /csuYearRow\(/.test(fold) && /csuTimezoneRow\(/.test(fold) && /<details/.test(fold) && /cs-facts-line/.test(fold), 'the four facts sit behind one summary line, rows kept for their testids');
+assert.ok(/!e\.country \|\| !e\.currency \|\| !e\.fy/.test(fold), 'the fold is open while a fact is still unknown');
+const taxSrc = src('app/cap-country-tax.js');
+assert.ok(/for="cs-tax-number"[^]*taxIdWord\(e\.country\)/.test(fn(taxSrc, 'csuTaxNumberInput')), 'the number box carries the pack's own word as its label');
+assert.strictEqual((country.match(/id="cs-save"/g) || []).length, 1, 'one Save');
+const line = new Function('csuZoneNames', 'csuMonthNames', 'csuCountryName', 'tx', 'txf', fn(country, 'csuFactsLine') + '; return csuFactsLine;')(() => ({ 'Australia/Sydney': 'Sydney' }), () => ['January', 'February', 'March', 'April', 'May', 'June', 'July'], (code) => ({ AU: 'Australia' })[code], (x) => x, (x, v) => x.replace('{m}', v.m));
+assert.strictEqual(line({ country: 'AU', currency: 'AUD', fy: 7, timezone: 'Australia/Sydney' }), 'Australia · AUD · year from July · Sydney');
+assert.strictEqual(line({ country: '', currency: '', fy: 0, timezone: '' }), '', 'nothing known: nothing invented');
+ok('A2: tax first, facts folded to one line, the number inside Registered with the pack label, one Save');
 console.log(ran + ' passed');

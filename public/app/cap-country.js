@@ -769,30 +769,43 @@ function csuCountryMoneyRows(e, sources, fixed) {
     )
   );
 }
-/** all the step's rows: country · money (+ how it looks) · year · time zone · tax · supplies */
+/** all the step's rows: tax (with its number) · the pack's questions · supplies, then the folded facts (country · money · year · time zone) */
 function csuRowsHTML(e, sources, fixed) {
-  return (
-    csuCountryMoneyRows(e, sources, fixed) +
-    (e.currency ? csuMoneyConfirmHTML(e) : '') +
-    csuRow(
+  /* A2 (designer's pick, 5 Dec): the questions that matter come first (registered · the tax number inside it · basis · period · what you sell); the facts nobody changes fold to one line */
+  return csuTaxRow(e, sources) + csuAskRows(e) + csuSuppliesRow(e) /* W27(a): the supplies live beside the registration, a tax attribute, not a bill line */ + csuFactsFold(e, sources, fixed);
+}
+/** the Year starts row */
+function csuYearRow(e, sources) {
+  return csuRow(
+    'fy',
+    tx('Year starts'),
+    esc(csuMonthNames('long')[(e.fy || 1) - 1] || ''),
+    sources.fy_start_month,
+    csuSel(
+      'cs-fy',
       'fy',
-      tx('Year starts'),
-      esc(csuMonthNames('long')[(e.fy || 1) - 1] || ''),
-      sources.fy_start_month,
-      csuSel(
-        'cs-fy',
-        'fy',
-        csuMonthNames('long').map(function (name, index) {
-          return { v: index + 1, t: name };
-        }),
-        e.fy
-      )
-    ) +
-    csuTimezoneRow(e, sources) +
-    csuTaxRow(e, sources) +
-    /* W27(a): the supplies live beside the registration — a tax attribute, not a bill line */
-    csuSuppliesRow(e) +
-    csuAskRows(e)
+      csuMonthNames('long').map(function (name, index) {
+        return { v: index + 1, t: name };
+      }),
+      e.fy
+    )
+  );
+}
+/** the one line the folded facts say: country · money · year start · zone (what is known; nothing is invented) */
+function csuFactsLine(e) {
+  var zone = e.timezone ? csuZoneNames()[e.timezone] || e.timezone : '';
+  var year = e.fy ? txf('year from {m}', { m: csuMonthNames('long')[e.fy - 1] || '' }) : '';
+  return [e.country ? csuCountryName(e.country) : '', e.currency, year, zone].filter(Boolean).join(' · ');
+}
+/** the facts nobody changes (country · money · formats · year · zone) as ONE line behind "Change"; open while any is still unknown, and every row stays on the page for its own testid */
+function csuFactsFold(e, sources, fixed) {
+  var rows = csuCountryMoneyRows(e, sources, fixed) + (e.currency ? csuMoneyConfirmHTML(e) : '') + csuYearRow(e, sources) + csuTimezoneRow(e, sources);
+  var open = CSU.factsOpen || !e.country || !e.currency || !e.fy;
+  return (
+    '<details class="csu-facts" data-testid="cs-facts"' + (open ? ' open' : '') + ' ontoggle="CSU.factsOpen = this.open">' +
+    '<summary data-testid="cs-facts-line">' + esc(csuFactsLine(e)) + ' · <span style="color:var(--blue)">' + esc(tx('Change')) + '</span></summary>' +
+    rows +
+    '</details>'
   );
 }
 /** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
