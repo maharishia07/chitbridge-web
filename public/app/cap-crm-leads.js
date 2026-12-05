@@ -337,7 +337,7 @@ function crmLeadSave(btn) {
 
 /* ═══ THE RECORD — "Move to…" (the server says which moves, and may/why) ════════════════════════════════════════ */
 function crmStageBtn(party) {
-  if (!crmEdit() || !party.lead || party.lead.stage === 'customer') return '';
+  if (!crmEdit() || !crmIsLead(party)) return '';
   var verdict = party.lead.may || { ok: true }, refused = verdict.ok === false,
     refusedWhy = verdict.code === 'read_only' || verdict.code === 'comment_only' ? crmViewWhy() : tx(CRM_LEADS_WAIT); /* DRIFT 21: the seat's own refusal in its words, not the 'after an update' line */
   return (
@@ -770,6 +770,7 @@ function crmImportColumns(preview) {
       w: 110,
       html: true,
       hfilter: 'will',
+      /** the import preview's "Will" tag: what the file does with this row (add, merge, skip) → html */
       cell: function (row) {
         return (
           '<span class="tag' +

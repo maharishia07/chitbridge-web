@@ -118,7 +118,7 @@ function crmReachWords(reach) {
       return x.n + ' ' + tx(CRM_CODE_WORD[x.code] || crmSendCodeWord(x.code) || x.code.toLowerCase());
     })
     .join(' · ');
-  return { may: txf('{n} may be sent offers', { n: figures.may }), not: figures.not ? txf('{n} not', { n: figures.not }) + (refusals ? ' — ' + refusals : '') : '' };
+  return { may: txf('{n} may be sent offers', { n: figures.may }), not: figures.not ? txf('{n} left out', { n: figures.not }) + (refusals ? ': ' + refusals : '') : '' };
 }
 function crmGroupsParamsHref(row) {
   return row.kind === 'segment' ? '#/parties?seg=' + encodeURIComponent(row.key) : '#/parties?group=' + encodeURIComponent(row.name);
@@ -142,7 +142,7 @@ function crmGroupsNameCols() {
       sort: 'name',
       html: true,
       cell: function (group) {
-        return '<b>' + esc(group.name) + '</b>' + (group.kind === 'segment' || crmGroupedByKind() ? '' : ' <span class="tag">' + esc(tx(CRM_KIND_WORD[group.kind])) + '</span>'); /* E-F-10: a segment is the default kind and carries no tag; only a group says so (one tag, never four) */
+        return '<b class="crm-grp-nm" title="' + esc(group.name) + '">' + esc(group.name) + '</b>' + (group.kind === 'segment' || crmGroupedByKind() ? '' : ' <span class="tag">' + esc(tx(CRM_KIND_WORD[group.kind])) + '</span>'); /* E-F-10: a segment is the default kind and carries no tag; only a group says so (one tag, never four) */
       },
       value: function (group) {
         return group.name;
@@ -389,7 +389,7 @@ function crmGroupSorts() {
       key: 'name',
       label: tx('Name'),
       cmp: function (left, right) {
-        return String(left.name).localeCompare(String(right.name), undefined, { sensitivity: 'base' });
+        return String(left.name).localeCompare(String(right.name), undefined, { numeric: true, sensitivity: 'base' }); /* W-80: Group 2 before Group 10 */
       }
     },
     {
@@ -468,7 +468,7 @@ function crmGroupsListFind() {
       tid: 'crm-groups',
       as: 'select',
       fig: function (rows) {
-        return crmPlural(rows.length, 'row', 'rows');
+        return rows.length && rows[0].kind === 'segment' ? crmPlural(rows.length, 'segment', 'segments') : crmPlural(rows.length, 'group', 'groups'); /* W-80: the section says what it counts; 4 segments + 32 groups = the 36 shown */
       },
       by: function (group, mode) {
         return mode === 'kind' ? [tx(group.kind === 'segment' ? 'Segments' : 'Groups'), group.kind] : null;

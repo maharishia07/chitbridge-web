@@ -324,7 +324,7 @@ async function route(S, r) {
   /* ── 7 · Reverse this entry ── */
   {
     const S = standIn(); S.delay = 300; const { ctx, p } = await open(S);
-    await t(p, 'db-expand-all').click();   /* a row's details open the way every Day book row's do */
+    await (await require('./lib/view-tools.cjs').openTool(p, 'db-expand-all')).click();   /* a row's details open the way every Day book row's do; the tool sits under the list's View menu on the accounts page (5 Dec declutter) */
     await p.waitForSelector('[data-testid="db-reverse"]');
     const n = await p.locator('[data-testid="db-reverse"]').count();
     ok(n === 2, 'a Day book row offers Reverse this entry — but not a reversal itself (' + n + ' of 3 rows)');
