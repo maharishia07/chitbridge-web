@@ -76,11 +76,11 @@ const walk = async (w) => {
 
   const txt = (sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).first().count().then((n) => n > 0);
-  const go = async (sec, ready) => { await page.goto(base + '/settings.html?cc=' + S.cc + '&t=' + Date.now() + '#/' + sec); await page.waitForSelector(ready, { timeout: 20000 }); await page.waitForTimeout(350); }; // clock-ok: cache-buster suffix on the URL, not a business date
+  const go = async (sec, ready) => { await page.goto(base + '/settings.html?cc=' + S.cc + '&t=' + Date.now() + '#/' + sec); await page.waitForSelector(ready, { timeout: 20000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */ await page.waitForTimeout(350); }; // clock-ok: cache-buster suffix on the URL, not a business date
   const puts = () => S.calls.filter((c) => c.m === 'PUT' && c.p === '/api/governance/profile/vault');
 
   /* ── W28 · W10 · W12 · W27(a): Country, on the AU shop ── */
-  await page.goto(base + '/settings.html'); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 20000 }); await page.waitForTimeout(300);
+  await page.goto(base + '/settings.html'); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 20000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */ await page.waitForTimeout(300);
   await w.step('A1', 'Settings opens on COUNTRY (the first section); the sidebar lists Country before Your shop', async () => {
     const first = await page.$$eval('[data-testid^="skel-nav-"]', (b) => b.map((x) => x.getAttribute('data-sec')));
     return { ok: /#\/country$/.test(page.url()) && first[0] === 'country' && first[1] === 'shop' && first.indexOf('print') > 0, saw: page.url().replace(base, '') + ' · ' + first.join(' › ') };

@@ -148,6 +148,11 @@
     }
     Object.assign(ctx, { taxKindBox, liabilityBox });
   }
+  /** W-11: a line held for the GST basis: answering one line alone has no box above, so the line asks the question itself; in the list the box IS above */
+  function basisWait(ctx) {
+    if (ctx.cfg.only && ctx.cfg.only()) return ctx.basisQuestion();
+    return '<span class="bd-why">Waiting for your ' + ctx.taxWordOf() + ' basis, asked above.</span>';
+  }
   /**
    * FIN-new-1: a purchase line of a RATED pack (India) says WHICH supplier's number carries the credit: the number typed (the party's own, when the record holds one, is offered ready-filled and the person presses), or none: "no number, no credit", the whole figure is the expense.
    * The tax itself is split by the BOOKS once the number is given; nothing is worked out here. Lands supplierBox on the one shared `ctx`.
@@ -179,7 +184,7 @@
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
       if (item.needs === 'gst_basis' && item.tillAsked) return cardSalesAsk(ctx, item); /* W-58: the till question is drawn here, FIRST; the basis box follows only after No */
-      if (item.needs === 'gst_basis') return '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>';
+      if (item.needs === 'gst_basis') return basisWait(ctx); /* W-11 */
       if (item.needs === 'tax_invoice') return invoiceQuestion(item);
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);

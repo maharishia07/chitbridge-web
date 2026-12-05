@@ -807,11 +807,8 @@ var CBShop = (function () {
       esc0(tx('Your identity')) +
       '</h2>' +
       '<div id="vaulthost" data-testid="shop-identity"></div>';
-    var b = document.getElementById('shop-save');
-    if (b)
-      b.onclick = function () {
-        shopSave(b);
-      };
+    var saveButton = document.getElementById('shop-save');
+    if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
     if (!node._autosave) {
       node._autosave = true;
       node.addEventListener('change', onChange);
@@ -911,16 +908,18 @@ var CBShop = (function () {
       }
     }
   }
+  /** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */
+  function fillEmptyIdentityRows(section, shop) {
+    var fill = { gstin: shop.gstn, address: shop.address };
+    var empty = (section.rows || []).filter(function (row) { return row && fill[row.tag] && !row.value; });
+    empty.forEach(function (row) { row.value = fill[row.tag]; });
+    if (empty.length) _vaultPaint();
+  }
   /** W14b: one place for the address — an EMPTY Business identity opens with the shop's own details already in its rows (nothing is saved until Save) */
   function prefillIdentity() {
-    var secs = _vaultSecs();
-    if (
-      secs.some(function (x) {
-        return x.type === 'identity';
-      })
-    )
-      return;
-    var shop = H.me || {};
+    var secs = _vaultSecs(), shop = H.me || {};
+    var held = secs.filter(function (section) { return section.type === 'identity'; })[0];
+    if (held) return fillEmptyIdentityRows(held, shop); /* W-04: an identity section that exists but has an empty number or address shows the shop's own column (Your business) */
     if (!shop.address && !shop.gstn && !shop.display_name) return;
     secs.push({
       type: 'identity',
@@ -929,6 +928,7 @@ var CBShop = (function () {
     });
     _vaultPaint();
   }
+  /** read the shop (/me) once, then paint the card */
   function read() {
     if (H.loading) return;
     H.loading = true;
@@ -937,9 +937,9 @@ var CBShop = (function () {
         function (reply) {
           H.me = (reply && (reply.entity || reply)) || {};
         },
-        function (e) {
+        function (failure) {
           H.me = {};
-          if (e && e.status === 401 && typeof CBFrame !== 'undefined') CBFrame.ended();
+          if (failure && failure.status === 401 && typeof CBFrame !== 'undefined') CBFrame.ended();
         }
       )
       .then(function () {
@@ -950,8 +950,8 @@ var CBShop = (function () {
   }
   /** the shop's country from /me, kept on THIS card (STD2: never written to the global SESSION.country) — the words above pass it to helpers.js shopReg(cc) */
   function shopCountry(me) {
-    var c = me && (me.country || me.country_code);
-    H.cc = c ? String(c).toUpperCase() : '';
+    var code = me && (me.country || me.country_code);
+    H.cc = code ? String(code).toUpperCase() : '';
   }
   function mount(host, o) {
     H.host = host;
