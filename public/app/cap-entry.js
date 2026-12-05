@@ -185,35 +185,35 @@ async function enOpen(preset) {
   }
   if (enSeatDenied()) return;
   try {
-    var reads = await Promise.all([
+    var rr = await Promise.all([
       api('booksEvents'),
       api('booksAccounts').catch(function () {
         return { accounts: [] };
       }),
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(function () {}) : null
     ]);
-    enReadDenial(reads[0]);
-    EN.picks = (reads[0] && reads[0].picks) || {};
-    EN.accounts = (reads[1] && reads[1].accounts) || [];
+    enReadDenial(rr[0]);
+    EN.picks = (rr[0] && rr[0].picks) || {};
+    EN.accounts = (rr[1] && rr[1].accounts) || [];
     /* the events that POST /events can preview and save; the ones with a route of their own (asset, loan …) are not offered on this sheet */
-    EN.events = ((reads[0] && reads[0].events) || [])
-      .filter(function (entry) {
-        return entry.preview !== false && !entry.route;
+    EN.events = ((rr[0] && rr[0].events) || [])
+      .filter(function (e) {
+        return e.preview !== false && !e.route;
       })
       .map(enNorm);
     if (
       preset &&
       preset.kind &&
-      EN.events.some(function (entry) {
-        return entry.id === preset.kind;
+      EN.events.some(function (e) {
+        return e.id === preset.kind;
       })
     ) {
       enPresetStart(preset.kind);
       return;
     }
-  } catch (failure) {
-    if (failure && (failure.status === 403 || /not allowed|forbidden|403/i.test(String(failure.message)))) EN.denied = true;
-    else EN.err = bkWhy(failure, tx('Could not be read'));
+  } catch (e) {
+    if (e && (e.status === 403 || /not allowed|forbidden|403/i.test(String(e.message)))) EN.denied = true;
+    else EN.err = bkWhy(e, tx('Could not be read'));
   }
   enPaint();
 }
@@ -791,7 +791,7 @@ function enItemFilled(item) {
 /** the item lines as a form: one row per line (item · qty · rate difference · tax %), Remove on each, Add a line below */
 function enItemLinesHTML() {
   var cell = function (index, key, kind) {
-    return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(typeof CBBooksStart !== 'undefined' ? CBBooksStart.itemWord(EN.ev, key, EN_ITEM) : EN_ITEM[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
+    return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(EN_ITEM[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
   };
   return (
     '<div class="en-sec">' +

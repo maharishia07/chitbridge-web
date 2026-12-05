@@ -56,12 +56,7 @@ ok('remember/take: a chosen day is read once; an empty box sends nothing');
 const door = start.docDoor('sale_invoice', 'receivables');
 assert.ok(/New sales invoice/.test(door) && /data-cbsid="SCR022-B90"/.test(door) && /data-kind="sale_invoice"/.test(door) && /data-tab="receivables"/.test(door), 'the door names the entry and the list to read again');
 assert.ok(/New bill/.test(start.docDoor('supplier_bill', 'payables')));
-const noteWords = { unit_price: 'Rate difference', qty: 'Qty' };
-assert.strictEqual(start.itemWord({ kind: 'sale_invoice' }, 'unit_price', noteWords), 'Price');
-assert.strictEqual(start.itemWord({ kind: 'supplier_bill' }, 'unit_price', noteWords), 'Price');
-assert.strictEqual(start.itemWord({ kind: 'debit_note' }, 'unit_price', noteWords), 'Rate difference', 'a debit note keeps its words');
-assert.strictEqual(start.itemWord({ kind: 'sale_invoice' }, 'qty', noteWords), 'Qty');
-ok('the New sales invoice / New bill doors and the Price word on an invoice line (a debit note keeps Rate difference)');
+ok('the New sales invoice / New bill doors name the entry and the list to read again');
 
 /* the switch sends start_date only when a day was chosen (CBLedger, app/accounts-shell.js) */
 const shell = read('public/app/accounts-shell.js');
