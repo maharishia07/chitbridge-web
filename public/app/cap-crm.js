@@ -205,17 +205,17 @@ function crmRealEmail(v) {
 }
 
 /* ── the chips: a status is an icon AND a word; the server's verdict (on_chitbridge · why_not · kind) decides, the page only words it ── */
-function crmRailChip(p) {
-  if (p.kind === 'walk-in')
+function crmRailChip(party) {
+  if (party.kind === 'walk-in')
     return '<span class="tag walk" title="' + esc(tx('Phone only — points at the counter')) + '">' + crmIcon('walk') + esc(tx('Walk-in')) + '</span>';
-  if (p.on_chitbridge)
+  if (party.on_chitbridge)
     return (
       '<span class="tag on" title="' + esc(tx('Bills and messages reach them in their app')) + '">' + crmIcon('link') + esc(tx('On the network')) + '</span>'
     );
   /* WX-L2C (2026-10-13, real stack): a MINTED party (the server's kind 'local' — every lead, every party added by name) carries a bridge_id too;
      it is Local, never a shopper account. The server's kind decides first; the bridge_id heuristic only for a party the server did not call local. */
-  var shop = p.why_not === 'shopper' || (p.kind !== 'local' && !!p.bridge_id && p.why_not !== 'inactive' && p.why_not !== 'other_population');
-  var w = p.why_not === 'inactive' ? tx('Account inactive') : p.why_not === 'other_population' ? tx('Test space') : shop ? tx('Shopper account') : tx('Local');
+  var shop = party.why_not === 'shopper' || (party.kind !== 'local' && !!party.bridge_id && party.why_not !== 'inactive' && party.why_not !== 'other_population');
+  var w = party.why_not === 'inactive' ? tx('Account inactive') : party.why_not === 'other_population' ? tx('Test space') : shop ? tx('Shopper account') : tx('Local');
   return (
     '<span class="tag local" title="' +
     esc(shop ? tx('A shopper account on the network — they order from your shop. Bills are yours only') : tx('Not on the network — bills are yours only')) +
@@ -590,6 +590,7 @@ async function crmLoad(quiet) {
   try {
     var reply = await crmPartiesAll(api, { heads: '1' }); /* CRM-261: every page of the list, 500 at a time; the first asks for the server's head */
     CRM.heads = (reply && reply.heads) || null; /* the books' totals over the whole list, or null (hidden / not read) */
+    CRM.headsRefused = (reply && reply.headsRefused) || null; /* the api's 422 code when the totals were refused, else null */
     if (g !== CRM.loadGen) return;
     CRM.rows = crmNormalize(crmRowsOf(reply));
     crmKeepHeadlines(reply);
@@ -599,8 +600,7 @@ async function crmLoad(quiet) {
     if (g !== CRM.loadGen) return;
     crmIndex();
     CRM.state = 'ready';
-    CRM.loaded = true;
-    CRM.err = null;
+    CRM.loaded = true; CRM.err = null;
   } catch (e) {
     if (g !== CRM.loadGen) return;
     if (CRM.loaded) {

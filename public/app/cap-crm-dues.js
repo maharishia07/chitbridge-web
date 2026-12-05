@@ -102,11 +102,17 @@ function crmDueListCell(party) {
 /** the people-lists' group head: "5 parties · ₹12,450 you'll get · ₹4,816 you'll give". The money part is the SERVER's head over the whole list (`heads`, the books' own sum), shown only on the head that IS the whole
  *  list; a smaller group (by role, connection, segment) says its count and no money, because no figure is made here (DESIGN-CRM-PARTY-MONEY section 4). `partial` says the list was cut at the server's cap. */
 function crmGroupFig(rows) {
-  var heads = CRM.heads,
-    whole = !!heads && rows.length === CRM.rows.length;
   var out = [crmPlural(rows.length, 'party', 'parties')];
-  if (CRM.ledger && whole && heads.owes_us_minor) out.push(bkMoney(heads.owes_us_minor, CRM.currency) + ' ' + tx("you'll get"));
-  if (CRM.ledger && whole && heads.we_owe_minor) out.push(bkMoney(heads.we_owe_minor, CRM.currency) + ' ' + tx("you'll give"));
-  if (CRM.ledger && whole && heads.partial) out.push(tx('partial'));
-  return out.join(' · ');
+  return (rows.length === CRM.rows.length ? out.concat(crmHeadsParts(CRM.heads)) : out).join(' · ');
+}
+/** the money parts of the whole list's head: what you'll get and give, partial, or why the totals are missing (the api refused them: country setup unfinished) */
+function crmHeadsParts(heads) {
+  var out = [];
+  if (CRM.ledger && heads) {
+    if (heads.owes_us_minor) out.push(bkMoney(heads.owes_us_minor, CRM.currency) + ' ' + tx("you'll get"));
+    if (heads.we_owe_minor) out.push(bkMoney(heads.we_owe_minor, CRM.currency) + ' ' + tx("you'll give"));
+    if (heads.partial) out.push(tx('partial'));
+  }
+  if (CRM.headsRefused) out.push(tx('totals show once setup is finished'));
+  return out;
 }
