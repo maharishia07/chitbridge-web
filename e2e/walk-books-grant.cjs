@@ -272,7 +272,7 @@ W.run('books-grant', async (w) => {
     const consent = await txt(T('bg-consent')), yes = await page.isChecked(T('bg-yes'));
     return { ok: /will not see your costs/.test(consent) && !yes, saw: consent.slice(-60) + ' · yes ' + yes };
   });
-  await w.step('M3b', 'the member · W-20: the yes, the button and the answer stay in view; a refusal stays IN the open sheet, in the server's words, nothing posted', async () => {
+  await w.step('M3b', 'the member · W-20: the yes, the button and the answer stay in view; a refusal stays IN the open sheet, in the server words, nothing posted', async () => {
     const inView = async (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }, sel);
     const yesIn = await inView(T('bg-yes')), goIn = await inView(T('bg-go'));
     S.refuseGive = true; await page.check(T('bg-yes')); await page.click(T('bg-go')); await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(600);
