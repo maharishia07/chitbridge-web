@@ -166,9 +166,7 @@ async function loadChit2() {
        worse than an error, because nobody investigates an empty screen. */
     var both = await Promise.all([
       api('chit', { params: { id: C2.id } }),
-      apiEveryPage('messages', 'messages', { params: { id: C2.id } }).catch(function () {
-        return [];
-      })
+      apiEveryPage('messages', 'messages', { params: { id: C2.id } }).catch(function () { return []; })
     ]);
     if (asked !== C2.id) return; /* another chit was opened while this read was out: its own read paints */
     C2.data = both[0];
