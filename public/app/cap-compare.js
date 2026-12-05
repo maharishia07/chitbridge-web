@@ -438,7 +438,7 @@ function cmpOpenLedger(code, from, to) {
 /** the file's refusal (403 COST_BLIND, a 404 …): the api's own problem answer is read and kept as the last refusal, so the toast says its sentence and carries its code */
 function cmpCsvRefusal(res) {
   return res.clone().json().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('compare: the refusal body was not JSON, its status words are used', failure); return {}; }).then(function (body) {
-    throw cbRefusalError(res, body, tx('Could not download it')); /* the one wrapper (cb-words.js) */
+    throw cbRefusalError(res, body, tx('Could not download it')); /* the one wrapper (accounts-shell.js) */
   });
 }
 /* the auditor's file: the server's .csv, fetched with the session as Packs fetch theirs */

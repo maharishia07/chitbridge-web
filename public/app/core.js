@@ -1324,6 +1324,18 @@ function errWords(value) {
 function offlineWords(ep) {
   return ep.m === 'GET' ? "You're offline — showing last-loaded data where available." : "You're offline — this needs a connection. Your typed work is saved.";
 }
+/** refusalFacts(err, body, requestId, kind?) → err; B7 (ERR-13): the api's problem body carries `code`, `hint` and `request_id`; they ride on the error (err.code, err.hint, err.requestId, err.kind = 'network' | 'timeout')
+   so ONE card (helpers.js scrErr) and ONE toast (accounts-shell.js toast) show the register sentence AND its next step. The last one is also kept for the toast, which only receives words. */
+function refusalFacts(err, body, requestId, kind) {
+  var b = body || {};
+  err.code = String(b.code || '');
+  err.hint = String(b.hint || '');
+  err.requestId = b.request_id || requestId || '';
+  err.kind = kind || '';
+  err.at = Date.now(); /* ERR-14: cbStampRefusal (cb-words.js) stamps only what the screen paints soon after this */
+  if (typeof window !== 'undefined') window.CB_LAST_REFUSAL = err;
+  return err;
+}
 /* answerWords(body, status) → the words of an error answer's body, through errWords; '' when it has none (the caller then says its own sentence).
    A 429 that names its wait says the ONE rate-limit sentence, read by shell.js rateWords (window.cbRateWords) (Fable review R2/R3, 18 Nov). */
 function answerWords(body, status) {

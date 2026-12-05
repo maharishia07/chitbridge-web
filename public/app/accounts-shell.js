@@ -92,6 +92,19 @@ var CB_PARTY_EP = {
   /* ⭐ T3-P1-MONEY: written by BOTH CB CRM (the follow-up sheet) and CB Finance › Cheques (Remind me = a follow-up due on the cheque's date) — one name, one place */
   crmFollowAdd: { m: 'POST', p: '/api/crm/followups', ok: 'y' } // { party_id, what, due_at, source: manual|dues|interaction, assignee_user_id? } → 201 { followup }
 };
+/** cbRefusalError(res, body, fallback) → the Error a page that calls fetch() itself throws for a refused answer (laneRefusalShown, 5 Dec): the server's own words (bodyWords, or core.js answerWords where the page has it),
+   its status and body, and the register code, hint and request id, so the ONE card (scrErr below) and the ONE toast carry data-cb-error-code. Where core.js is loaded it is refusalFacts that sets them (one path); the pages
+   without core.js (network, employees: no api()) set the same fields here. e2e/guard-raw-fetch.cjs holds every other screen to this. */
+function cbRefusalError(res, body, fallback) {
+  var b = body || {}, rate = typeof answerWords === 'function' ? answerWords(b, res.status) : '';
+  var er = new Error(rate || bodyWords(b, fallback || 'API ' + res.status)), rid = res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '';
+  er.status = res.status;
+  er.data = b;
+  if (typeof refusalFacts === 'function') return refusalFacts(er, b, rid);
+  er.code = String(b.code || ''); er.hint = String(b.hint || ''); er.requestId = b.request_id || rid || ''; er.kind = ''; er.at = Date.now();
+  window.CB_LAST_REFUSAL = er; /* what cb-words.js cbStampRefusal and toast read */
+  return er;
+}
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
   var headsRefused = null, headsWhy = null,

@@ -79,7 +79,7 @@
   /** one call to the api; a network failure is NOT thrown: it answers { ok: false, status: 0 } so every caller says "no connection" in words instead of hanging silent */
   function call(method, path, body) {
     return root.fetch(base() + path, { method: method, headers: { Authorization: 'Bearer ' + session().token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
-      return r.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('assign:json', failure); return {}; }).then(function (j) { if (!r.ok) root.cbRefusalError(r, j); /* the refusal's code rides to the screen (cb-words.js) */ return { ok: r.ok, status: r.status, body: j || {} }; });
+      return r.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('assign:json', failure); return {}; }).then(function (j) { if (!r.ok) root.cbRefusalError(r, j); /* the refusal's code rides to the screen (accounts-shell.js) */ return { ok: r.ok, status: r.status, body: j || {} }; });
     }, function (failure) {
       if (root.cbQuiet) root.cbQuiet('assign:network', failure);
       return { ok: false, status: 0, body: {} };
