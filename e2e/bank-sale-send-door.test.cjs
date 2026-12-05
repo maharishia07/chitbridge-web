@@ -43,7 +43,7 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   const twice = await POST.adapter({ api: noApi, who: { role: 'owner' }, sendChit: async () => ({ duplicate: true }) })(item());
   assert.strictEqual(twice.ok, true); assert.strictEqual(twice.duplicate, true);
   const none = await POST.adapter({ api: noApi, who: { role: 'owner' } })(item());
-  assert.strictEqual(none.ok, false); assert.ok(/update/.test(none.why));
+  assert.strictEqual(none.ok, false); assert.ok(/Reload it/.test(none.why));
   ok('a repeat press answers duplicate; with no sendChit the line says so in words');
 
   /* 5 · the construct: CBChitSend.send makes the one createChit with that body */

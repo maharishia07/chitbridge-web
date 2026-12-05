@@ -376,7 +376,7 @@
   /** B2: one customer sale from a bank line: the customer is an existing party (the engine proposes it for no other), the send door does the rest; the reply says the chit was taken (a repeat says duplicate) */
   async function postSaleBill(deps, item, partyId) {
     if (!partyId) return { ok: false, why: 'Pick the customer first, then add this line.' };
-    if (!deps.sendChit) return { ok: false, why: 'This starts after an update.' };
+    if (!deps.sendChit) return { ok: false, why: 'The page could not send this sale. Reload it and try again.' };
     var said = '', reply = await deps.sendChit(Object.assign(saleBillBody(item, partyId, deps.modeOf), { onError: function (words) { said = words; } })); /* the app's ONE send (CBChitSend.send): freeze, the one createChit, the same body */
     if (!reply) return { ok: false, why: said || 'Could not add this entry.' }; /* sendChit says its error through onError and answers nothing: never read a missing reply as added */
     return { ok: true, duplicate: !!reply.duplicate, entry_no: null, posting_date: null };
