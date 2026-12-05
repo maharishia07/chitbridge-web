@@ -69,9 +69,8 @@ function errLine(testid, words) {
  * carries the code (ERR-14); data-cb-screen (e.screen) names the screen where the action failed. e.fix = {action | link | none, label} rides on the error (core-answers.js, cbRefusalError)
  * and errFix draws it as ONE button or link (CMP068-B01), nothing when absent. `subject` names what failed; `retry` is a call expression.
  */
-function scrErr(e, subject, retry) {
-  e = e || {};
-  var name = subject || e.capability || '', ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
+function scrErr(raw, subject, retry) {
+  var e = raw || {}, name = subject || e.capability || '', ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
   return (
     '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-error-code="' + esc(e.code || '') + '"' + (e.screen ? ' data-cb-screen="' + esc(e.screen) + '"' : '') + '><div class="big">⚠</div>' +
     '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div><div>' + esc(e.message) + '</div>' + errLine('err-hint', e.hint) + errFix(e) +
