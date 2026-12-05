@@ -2062,20 +2062,20 @@ ctx.limit = inst.limit;
       if (it.group != null) {
         ctx.count = 0; /* the stripe starts again under each group head */
         var shut = !!ctx.R.gcol[it.gkey],
-          gt = ctx.o.group && ctx.o.group.tid;
+          groupTestid = ctx.o.group && ctx.o.group.tid;
         ctx.body +=
           '<div class="cbl-group" role="row" tabindex="0" aria-expanded="' +
           !shut +
           '" data-g="' +
           esc(it.gkey) +
           '"' +
-          (gt || ctx.o.group.headTid ? ' data-testid="' + esc(ctx.o.group.headTid ? ctx.o.group.headTid(it.gkey) : gt + '-ghead-' + esc(it.gkey)) + '"' : '') +
+          (groupTestid || ctx.o.group.headTid ? ' data-testid="' + esc(ctx.o.group.headTid ? ctx.o.group.headTid(it.gkey) : groupTestid + '-ghead-' + esc(it.gkey)) + '"' : '') +
           ' style="cursor:pointer"><span class="cbl-tw" aria-hidden="true">' +
           (shut ? '▸' : '▾') +
           '</span><b role="gridcell">' +
           esc(it.group) +
           '</b> <span class="fig" role="gridcell"' +
-          (gt ? ' data-testid="' + esc(gt) + '-gsum-' + esc(it.gkey) + '"' : '') +
+          (groupTestid ? ' data-testid="' + esc(groupTestid) + '-gsum-' + esc(it.gkey) + '"' : '') +
           '>' +
           esc(it.fig) +
           '</span></div>';
