@@ -15,7 +15,7 @@ function scan() {
   for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !SHARED.has(f))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
     if (!text.split('\n').some((line) => !isComment(line) && /\bfetch\(/.test(line))) continue;
-    out[name] = /\b(cbRefusalError|refusalFacts)\(/.test(text);
+    out[name] = /\b(cbRefusalError|cbRefusalRead|refusalFacts)\(/.test(text);
   }
   return out;
 }
