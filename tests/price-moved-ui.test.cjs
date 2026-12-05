@@ -103,7 +103,8 @@ check('every line withdrawn: nothing is sent and the person is told', sent === n
 /* app.html: the wire and the one failure path */
 const html = fs.readFileSync(path.join(ROOT, 'public', 'app.html'), 'utf8').split('\r\n').join('\n');
 const sendChit = html.slice(html.indexOf('async function sendChit(v)'), html.indexOf('THE 6 MB CAP'));
-check('app.html sendChit sends price_ack beside promote_draft_id', /promote_draft_id: v\.promote_draft_id,\s*price_ack: v\.price_ack,/.test(sendChit), '');
+const mintFile = fs.readFileSync(path.join(ROOT, 'public', 'app', 'chit-send.js'), 'utf8');
+check('the one mint (app/chit-send.js, called by app.html sendChit) sends price_ack beside promote_draft_id', /promote_draft_id: chit\.promote_draft_id,\s*price_ack: chit\.price_ack,/.test(mintFile) && /CBChitSend\.mint\(v\)/.test(sendChit), '');
 check('app.html sendChit: every failure goes through CBPriceMoved.failed with sendChit as the resend', /return CBPriceMoved\.failed\(e, v, fail, sendChit\)/.test(sendChit), '');
 check('app.html loads the module', /<script src="\/app\/chit-price-moved\.js"><\/script>/.test(html), '');
 
