@@ -55,7 +55,8 @@
      Profile opens Settings › Your business, the owner has Settings on every page, and Support is NOT drawn until a support page exists (it used to
      loop to Home) — a page that has one passes onSupport or supportHref and the item appears. A page's own handler or href still wins; the workshop passes its own. */
   var PROFILE_HREF = '/settings.html#/shop',
-    SETTINGS_HREF = '/settings.html';
+    SETTINGS_HREF = '/settings.html',
+    PEOPLE_HREF = '/employees.html';
   /* ── the facts (moved from app.html: FS_BASE · TEXT_SIZES · FONTS) ── */
   var FS_BASE = { '--fs-1': 11, '--fs-2': 12.5, '--fs-3': 14, '--fs-4': 16, '--fs-5': 20, '--fs-6': 28, '--fs-7': 36, '--fs-8': 46 };
   var TEXT_SIZES = [
@@ -641,7 +642,7 @@
     '.cbav-fonts{display:grid;gap:2px}' +
     /* the menu NEVER cuts content: on a window wide enough it sets Appearance and Reading font side by side, so it is short; on a window still shorter than the menu it scrolls ITSELF (max-height above), never clipped */
     '.cbav-cols{display:block}.cbav-c>h4:first-child{margin-top:10px}' +
-    '@media (min-width:600px){.cbav-pop{width:min(600px,calc(100vw - 32px))}.cbav-cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.cbav-c>h4:first-child{margin-top:8px}.cbav-items.last{margin-top:4px}.cbav-items{grid-template-columns:1fr 1fr;padding:4px 0}.cbav-items.last{padding:4px 0 0}.cbav-fonts button,.cbav-langs button{padding:3px 8px}.cbav-sizes button{height:36px}.cbav-weights button{height:32px}}' +
+    '@media (min-width:600px){.cbav-pop{width:min(600px,calc(100vw - 32px))}.cbav-cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.cbav-c>h4:first-child{margin-top:8px}.cbav-items.last{margin-top:4px}.cbav-items{grid-template-columns:repeat(3,1fr);padding:4px 0}/* W-19: People made five items; three columns keep the menu two rows tall */.cbav-items.last{padding:4px 0 0}.cbav-fonts button,.cbav-langs button{padding:3px 8px}.cbav-sizes button{height:36px}.cbav-weights button{height:32px}}' +
     '.cbav-fonts button,.cbav-langs button{display:flex;align-items:baseline;border:0;background:none;border-radius:7px;padding:5px 8px;text-align:start}' +
     '.cbav-fonts button[aria-pressed="true"],.cbav-langs button[aria-pressed="true"]{background:var(--av-blue-t);color:var(--av-blue-i);font-weight:600}' +
     '.cbav-langs{display:flex;flex-wrap:wrap;gap:2px}' +
@@ -753,27 +754,24 @@
   function avatarChip(code, place) {
     return root.CBScreenId && root.CBScreenId.popupChip ? root.CBScreenId.popupChip(code, place) : '';
   }
+  /** the menu's first items: Profile · Settings · People (the owner, beside Settings), each only where the page gave it */
+  function upItemsHtml(options, items) {
+    var showSettings = items.indexOf('settings') >= 0 && !!(options.person || {}).owner;
+    var has_ = function (k) { return items.indexOf(k) >= 0; };
+    var list = [];
+    if (has_('profile')) list.push(options.onProfile ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile">Profile</button>' : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile" href="' + esc(options.profileHref || PROFILE_HREF) + '">Profile<span aria-hidden="true">↗</span></a>');
+    /* UX-96: the OWNER has Settings on every page — the workshop's own handler, else the Settings page (never a door into app.html, H34) */
+    if (showSettings) list.push(options.onSettings ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings">Settings</button>' : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(options.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>');
+    /* W-19 (walk 5 Dec): the owner reaches the people of the business from the menu on every page: a firm's staff had no door but a typed address */
+    if (showSettings)
+      list.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(options.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
+    return list;
+  }
   function menuHtml(o) {
     var P = o.person || {},
       items = o.items || ['profile', 'settings', 'support', 'signout'];
-    var showSettings = items.indexOf('settings') >= 0 && !!P.owner;
-    var has_ = function (k) {
-      return items.indexOf(k) >= 0;
-    };
-    var up = [];
-    if (has_('profile'))
-      up.push(
-        o.onProfile
-          ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile">Profile</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile" href="' + esc(o.profileHref || PROFILE_HREF) + '">Profile<span aria-hidden="true">↗</span></a>'
-      );
-    /* UX-96: the OWNER has Settings on every page — the workshop's own handler, else the Settings page (never a door into app.html, H34) */
-    if (showSettings)
-      up.push(
-        o.onSettings
-          ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings">Settings</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(o.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>'
-      );
+    var has_ = function (k) { return items.indexOf(k) >= 0; };
+    var up = upItemsHtml(o, items);
     /* UX-96: Support only where there is somewhere to go (no support page yet → no item, no loop to Home) */
     if (has_('support') && (o.onSupport || o.supportHref))
       up.push(
@@ -785,8 +783,8 @@
     if (has_('signout')) up.push('<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-signout" data-av="signout">Sign out</button>');
 
     var fsNow = pref('fs'),
-      w = pref('weight'),
-      f = pref('font');
+      weightNow = pref('weight'),
+      fontNow = pref('font');
     var langs = '';
     if (o.languages && o.languages.list) {
       langs =
@@ -848,10 +846,10 @@
       '</div>' +
       '<div class="cbav-weights" role="group" aria-label="Text weight">' +
       '<button type="button" data-cbsid="CMP025-B01"' + avatarMount('CMP025') + ' data-testid="weight-normal" data-av-weight="normal" aria-pressed="' +
-      (w === 'normal') +
+      (weightNow === 'normal') +
       '" title="Normal" aria-label="Normal text" style="font-weight:400">A</button>' +
       '<button type="button" data-cbsid="CMP025-B01"' + avatarMount('CMP025') + ' data-testid="weight-bold" data-av-weight="bold" aria-pressed="' +
-      (w === 'bold') +
+      (weightNow === 'bold') +
       '" title="Bold" aria-label="Bold text" style="font-weight:800">A</button></div>' +
       switchRow('Less motion', 'motion', pref('motion') === 'reduce', 'auto', 'reduce') +
       switchRow('Shortcuts', 'keys', pref('keys') !== 'off', 'off', 'on') +
@@ -863,7 +861,7 @@
           '" data-av-font="' +
           x[0] +
           '" aria-pressed="' +
-          (f === x[0]) +
+          (fontNow === x[0]) +
           '" style="font-family:' +
           esc(x[2]) +
           '">' +
