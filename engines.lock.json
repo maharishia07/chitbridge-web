@@ -50,6 +50,7 @@
     "reg-nz": "1.116.0",
     "regulation": "1.112.0",
     "country": "1.110.0",
+    "bank-entry-rated": "1.130.0",
     "bank-entry": "1.130.0",
     "bank-statement-check": "1.111.4",
     "bank-project": "1.119.0",
@@ -168,9 +169,6 @@
     "bank-project": [
       "public/engine/bank-project.js"
     ],
-    "bank-entry": [
-      "public/engine/bank-entry.js"
-    ],
     "bank-statement-check": [
       "public/engine/bank-statement-check.js"
     ],
@@ -225,6 +223,10 @@
       "tax-export",
       "tax"
     ],
+    "public/engine/bank-entry.js": [
+      "bank-entry-rated",
+      "bank-entry"
+    ],
     "public/engine/posting.js": [
       "posting-pay-run",
       "posting"
@@ -263,7 +265,6 @@
     "rail": "ca9c8686b54971f0709e28b3d62dc6d36b7e9aa0c429518e02f34140d3d63aa4",
     "workflow": "f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b",
     "bank-project": "4d341d51f4e0848bab8563282e687220a0e3dc6d63c3643020e6660d14337ed5",
-    "bank-entry": "b5533ffb0d1b19f618c9b1082ce7f799c58e33412c7175ca8089d3812ab807df",
     "bank-statement-check": "ba51442d4984827b100d0a8c421ac945bccdccb8dfdc1b1acdd88c9e58855ca1",
     "chart": "773addbd1d30077c569572b410c9aefb708ce0e2d1e2e83dc383ae4abffe20b4",
     "accounts-packs": "08ee7a753735b46bd480582cf2035e88f4f676f0442ddf585c279616a9c3775a",
@@ -298,6 +299,8 @@
     "tax-slab": "387e3756a90d9ec79fcfeb0477afc1699c6a2be7c08fc4aa47d37fa598906fd9",
     "tax-export": "7883098c12bfcb9587df4130d4a92b676f36ab3f72943d0fdb030ed5f56b68ee",
     "tax": "98542ba9d5e13213a3061ee409ef1b42f090af5b2cd53521a26e3b7592463daa",
+    "bank-entry-rated": "b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3",
+    "bank-entry": "b5533ffb0d1b19f618c9b1082ce7f799c58e33412c7175ca8089d3812ab807df",
     "posting-pay-run": "5a62c9980d9ddb8326326da9ceb5ad4097bef10cf11b4b87c42327a384200a8f",
     "posting": "3a5268784bb878a39e4abfd356298d518bdb853a2e18f596eb0f61da4457a666"
   }
