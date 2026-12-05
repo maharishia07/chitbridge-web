@@ -57,7 +57,9 @@ ok('one invoice is settled once across the lines of a statement (running open)')
 assert.ok(src('app/bank-preview.js').includes('credit_minor > 0) delete preview.billPick[key]'), 'a new answer for who it is clears the invoice picked for the old answer');
 assert.ok(src('app/bank-preview-post.js').includes("!(item.event && item.event.type === 'payment_received')"), 'the posted receipt carries its capped allocation, never the raw pick');
 const asks = src('app/bank-preview-ui-asks.js'), ui = src('app/bank-preview-ui.js');
-assert.ok(asks.includes('BKS017-S13') && asks.includes('BKS017-B42') && asks.includes('Which invoice did they pay?') && asks.includes('Use this invoice'), 'the picker words and codes');
+const words = src('app/bank-words.js');
+assert.ok(asks.includes('BKS017-S13') && asks.includes('BKS017-B42') && asks.includes("say('whichInvoice')") && asks.includes('Use this invoice'), 'the picker codes and its words from the one catalogue');
+assert.ok(words.includes('Which invoice did they pay?') && words.includes('Choose an invoice first.'), 'the question and the refusal are written once (bank-words.js)');
 assert.ok(ui.includes('invoicepick: function') && ui.includes('ctx.invoiceBox(item)'), 'the picker is wired to the row panel and the press');
 ok('a party change clears the pick; a posted receipt carries the capped allocation; the picker is coded and wired');
 console.log(ran + ' passed');
