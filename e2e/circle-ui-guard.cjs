@@ -19,4 +19,6 @@ check('W-61 not-ready cards sit behind one Coming soon line (home2 paintSoon + .
 check('W-61 Start here carries one primary Next', /df-next/.test(home) && /\.df-next\{/.test(index));
 check('spacing: the shell has the one gap scale --sh-sp-1..6 and index.html the --sp scale', /--sh-sp-6:var\(--sp-6,32px\)/.test(shell) && /--sp-6:32px/.test(index));
 check('spacing: the not-ready chip margin is a step of the scale', /\.cbsh-hint\{display:inline-block;margin-left:var\(--sh-sp-2\)/.test(shell));
+const sides = read('sides.js');
+check('Home footer counts connections only: the shop rules group is not counted (OWN_GROUPS.rules)', /var OWN_GROUPS = \{ rules: 1 \}/.test(sides) && /!OWN_GROUPS\[item\.key\]/.test(sides));
 process.exit(bad ? 1 : 0);

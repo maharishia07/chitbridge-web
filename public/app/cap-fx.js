@@ -306,7 +306,7 @@ function fxAddSave(btn) {
       busy: tx('Saving…'),
       outcome: function (r) {
         var x = (r && r.rate) || {};
-        toast(txf('{c} rate for {d} saved.', { c: row.from || body.currency, d: bkDate(row.date || body.date) }));
+        toast(txf('{c} rate for {d} saved.', { c: x.from || body.currency, d: bkDate(x.date || body.date) }));
         fxAddCancel();
         fxLoad();
       },
@@ -406,7 +406,7 @@ function fxLockPaint(host, lock) {
     esc(word) +
     '</div>' +
     rows
-      .map(function (row) {
+      .map(function (x) {
         return CBList.nextRow(
           [esc(x.party || x.code || '') + ' · ' + esc(bkMoney(Math.abs(x.balance_txn_minor), x.txn_currency)), esc(bkDrCr(x.diff_minor, functionalCurrency))],
           [120]
