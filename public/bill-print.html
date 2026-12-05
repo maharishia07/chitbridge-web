@@ -94,7 +94,8 @@
 
 <div class="slip" id="slip"></div>
 
-<script src="/app/sample-set.js"></script>   <!-- CBSample: the sample shop's address line by country (batch 1128: never Chennai on another country's slip) -->
+<script src="/app/sample-set.js"></script>
+<script src="/app/bill-print-rows.js"></script>   <!-- the Buyer row and the GST-free mark: read from the pack and the engine -->   <!-- CBSample: the sample shop's address line by country (batch 1128: never Chennai on another country's slip) -->
 <script src="/app/helpers.js"></script>   <!-- T2-WEBPRIMS: esc · fmtMoney · monthNames — the ONE copy; loads before every script that calls them -->
 <script src="/engine/locale.js"></script><script src="/app/shop-time.js"></script>   <!-- CBLocale: the rupee written the rupee's way, as on the till's slip -->
 <script src="/engine/money.js"></script>   <!-- CBMoney: assertSameCurrency (CUR-1) and decimals — the sample builder refuses a mixed bill with its words -->
@@ -237,10 +238,10 @@ function refusalHTML(said) {
 }
 /* ── the slip ──────────────────────────────────────────────────────────────────────────────────────────────── */
 function when(date) {
-  var p = function (n) {
-    return (n < 10 ? '0' : '') + n;
+  var pad = function (part) {
+    return (part < 10 ? '0' : '') + part;
   };
-  return p(date.getDate()) + '/' + p(date.getMonth() + 1) + '/' + date.getFullYear() + '  ' + p(date.getHours()) + ':' + p(date.getMinutes());
+  return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear() + '  ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
 }
 function paintRefusal(words) {
   document.getElementById('slip').innerHTML = PREVIEW && !signature ? '' : refusalHTML(words);
@@ -276,7 +277,8 @@ function render() {
     '</span><span class="v">' +
     esc(BILL.customer.name) +
     '</span></div>' +
-    '<div class="rule"></div>';
+    '<div class="rule"></div>' +
+    buyerRowHTML(kind, sample, BILL);
 
   var items = sample.rows
     .map(function (item) {
@@ -295,6 +297,7 @@ function render() {
         fmtMoney(item.price, BILL.currency) +
         (item.off ? '   (-' + item.off + '%)' : '') +
         (kind === 'tax' && item.rate ? '   ' + esc(taxWords().word) + ' ' + item.rate + '%' : '') +
+        freeMarkHTML(kind, item, sample) +
         '</span><span class="v"></span></div>' +
         '</div>'
       );
@@ -319,16 +322,16 @@ function footerHTML() {
   return words ? '<div class="c small" data-testid="slip-footer">' + esc(words) + '</div>' : '';
 }
 /** the paper: the slip's width and the one @page rule (a roll is its width × whatever the bill needs; A4 is A4) */
-function setW(w) {
-  document.body.setAttribute('data-w', w);
-  var page = w === 'a4' ? '@page { size: A4; margin: 12mm; }' : '@page { size: ' + (w === '58' ? '48mm' : '72mm') + ' auto; margin: 0; }';
+function setW(paperWidth) {
+  document.body.setAttribute('data-w', paperWidth);
+  var page = paperWidth === 'a4' ? '@page { size: A4; margin: 12mm; }' : '@page { size: ' + (paperWidth === '58' ? '48mm' : '72mm') + ' auto; margin: 0; }';
   var node =
     document.getElementById('pagesize') ||
     (function () {
-      var e = document.createElement('style');
-      e.id = 'pagesize';
-      document.head.appendChild(e);
-      return e;
+      var styleNode = document.createElement('style');
+      styleNode.id = 'pagesize';
+      document.head.appendChild(styleNode);
+      return styleNode;
     })();
   node.textContent = page;
   show();
@@ -441,7 +444,7 @@ function sampleInvoice(taxed) {
     seller: Object.assign({ LglNm: SHOP.name, RegType: 'regular' }, party),
     buyer: Object.assign({ LglNm: BILL.customer.name, RegType: 'unregistered' }, party, split ? { Pos: state } : {}),
     lines: BILL.lines.map(function (line) {
-      return { name: line.name, unit: line.unit, hsn: line.hsn, qty: line.qty, unit_price: line.price, list_price: line.price, discount: line.discount || 0, gst_rate: taxed ? line.rate || 0 : 0, cess_rate: 0 };
+      return { name: line.name, unit: line.unit, hsn: line.hsn, qty: line.qty, unit_price: line.price, list_price: line.price, discount: line.discount || 0, gst_rate: taxed ? line.rate || 0 : 0, cess_rate: 0, supply_kind: kindOfFreeLine(line, taxed) };
     }),
     priceIncludesTax: taxed,
     zeroRated: !taxed,
@@ -452,13 +455,15 @@ function sampleInvoice(taxed) {
 function sampleBill(kind) {
   var mixed = currencyRefusal(BILL.currency);
   if (mixed) return { refusal: mixed };
-  var money = CBTax.moneyOf(sampleInvoice(kind === 'tax'), BILL.currency);
+  var invoice = sampleInvoice(kind === 'tax'),
+    money = CBTax.moneyOf(invoice, BILL.currency);
   if (!money.lines.length || money.tax === null || (money.bridge && money.bridge.ok === false))
     return { refusal: (money.bridge && money.bridge.words) || 'The tax engine could not work this sample out. Check the shop country in Country setup.' };
   return {
     money: money,
+    invoice: invoice,
     rows: BILL.lines.map(function (line, index) {
-      return Object.assign({}, line, { fig: money.lines[index] });
+      return Object.assign({}, line, { fig: money.lines[index], index: index });
     }),
     paid: sampleTenders(money.total, BILL.currency)
   };
