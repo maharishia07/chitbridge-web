@@ -35,8 +35,9 @@
         var key = ctx.escapeHtml(item.key),
           said = preview.looksLike(item) || (item.state === 'proposed' || item.state === 'needs_you' ? ctx.sentenceOf(item) : ''),
           boxes = panelBoxesHtml(ctx, item, result);
-        var note = ctx.lineNote(item, result);
+        var note = ctx.lineNote(item, result), flowed = item.needs === 'which_liability' ? '' : ctx.flowHtml(item, result);
         ctx.inPanel = false;
+        if (flowed) return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel"><div class="bd-sub">' + flowed + '</div></div>'; /* W-116: the flow carries its own question */
         return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel">' + (said ? '<p class="bd-looks-line"><b>' + ctx.escapeHtml(said) + '</b></p>' : '') + '<div class="bd-sub">' + boxes + note + '</div></div>';
       },
       chartOf: ctx.chartOf,
@@ -47,7 +48,7 @@
         var only = cfg.only ? cfg.only() : '',
           items = only ? model.items.filter(function (item) { return item.key === only; }) : model.items;
         return (
-          (only ? '' : ctx.checkBox(model) + ctx.skipBox(model)) +
+          (only ? '' : ctx.checkBox(model) + ctx.skipBox(model) + ctx.objectiveHtml(items, model.results)) +
           (items.some(function (item) { return item.needs === 'gst_basis' && !item.tillAsked; }) ? '<p class="bd-find bd-confirm" data-testid="bd-gst-basis">' + ctx.basisQuestion() + '</p>' : '') +
           '<table class="bd-table"><thead><tr><th>Date</th><th>What the bank says</th><th>Out</th><th>In</th><th>In your books?</th></tr></thead><tbody>' +
           ctx.rowsHtml(items, model.results) + '</tbody></table>'
@@ -196,6 +197,9 @@
     return {
       open: function (key) { state.shown = state.shown === key ? '' : key; return { ok: true }; } /* one row is open at a time */,
       group: function (key, target) { var name = target.getAttribute('data-g'); state.groups[name] = !state.groups[name]; return { ok: true }; },
+      flowpick: function (key, target) { var step = state.flowState(key); step.kind = target.getAttribute('data-kind'); step.more = false; return { ok: true }; } /* W-116: this card needs its account first: step 2 */,
+      flowback: function (key) { state.flowState(key).kind = ''; return { ok: true }; },
+      flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; return { ok: true }; },
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
         var id = target.getAttribute('data-kind'),
@@ -252,8 +256,8 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var answered = !/^(open|group|more|addparty)$/.test(target.getAttribute('data-act'));
-      if (answered) paintLines.state.shown = ''; /* an answer was given: the next line that needs one opens */
+      var act = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore)$/.test(act);
+      if (answered) paintLines.state.shown = paintLines.state.flowKeeps(act, key, said) ? key : ''; /* an answer was given: the next line that needs one opens (a line the flow drew stays open on its step 3) */
       sayReply(cfg, paintLines, key, said);
       cfg.changed(key, answered && !(said && said.ok === false) ? 'answered' : 'asked');
     };

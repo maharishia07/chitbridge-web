@@ -12,6 +12,7 @@
 (function (root) {
   'use strict';
   var preview = root.CBBankPreview;
+  var Flow = root.CBBankAnswerFlow || (typeof require === 'function' ? require('./bank-answer-flow.js') : null); /* loaded first: app/bank-answer-flow.js — the open line as a flow (W-116) */
   var Asks = root.CBBankPreviewUIAsks || (typeof require === 'function' ? require('./bank-preview-ui-asks.js') : null); /* loaded first: app/bank-preview-ui-asks.js — the questions a held-back line asks */
 
   /** the choice that says a line is neither an income nor an expense (a tax payment, a loan, drawings, a transfer between own accounts): it has no account here, the owner adds it with + Entry */
@@ -182,18 +183,24 @@
     function addOwnBox(key) {
       return '<input data-cbsid="BKS017-I03" class="bd-inp" type="text" maxlength="60" data-testid="bd-addown-name" aria-label="Name of a new savings account" placeholder="+ add a savings account: name" data-act="addownname" data-key="' + key + '"> <button data-cbsid="BKS017-B20" type="button" class="bd-btn" data-testid="bd-addown" data-act="addown" data-key="' + key + '">Add it</button> ';
     }
+    /** a choice that asks WHICH of several accounts: its list sits right under it (the one rule, shared by the buttons and the flow's cards) */
+    function choiceNeedsPick(choice) { return choice.ask === 'account' && choice.accounts.length > 1; }
+    /** the attributes a choice's press carries: its kind, its one account (when it has only one), and that it must first be told which (when it has several) */
+    function kindAttrs(choice) {
+      var single = choice.ask === 'account' && !choiceNeedsPick(choice);
+      return ' data-kind="' + escapeHtml(choice.id) + '"' + (choiceNeedsPick(choice) ? ' data-pick="1"' : '') + (single ? ' data-acct="' + escapeHtml(choice.accounts[0].role || choice.accounts[0].code) + '"' : '');
+    }
     /** one choice of "What is this?": its button, and (a choice that needs an account) its list right UNDER the button, then the new-account box for a transfer */
     function choiceHtml(choice, key) {
-      var pick = choice.ask === 'account' && choice.accounts.length > 1,
-        account = choice.ask === 'account' && !pick ? ' data-acct="' + escapeHtml(choice.accounts[0].role || choice.accounts[0].code) + '"' : '',
-        button = '<button data-cbsid="BKS017-B19" type="button" class="bd-btn" data-act="kind" data-key="' + key + '" data-kind="' + escapeHtml(choice.id) + '"' + (pick ? ' data-pick="1"' : '') + account + '>' + escapeHtml(choice.words) + '</button>';
+      var pick = choiceNeedsPick(choice),
+        button = '<button data-cbsid="BKS017-B19" type="button" class="bd-btn" data-act="kind" data-key="' + key + '"' + kindAttrs(choice) + '>' + escapeHtml(choice.words) + '</button>';
       var note = choice.note ? '<span class="bd-why" data-testid="bd-choice-note">' + escapeHtml(choice.note) + '</span>' : ''; /* the engine's own caution for this answer (drawings: a company may need a director loan or a dividend instead) */
       if (!pick) return '<span class="bd-choice">' + button + note + '</span>';
       var chosen = optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<'),
         list = '<select data-cbsid="BKS017-S10" class="bd-inp" aria-label="' + escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + escapeHtml(choice.id) + '" data-key="' + key + '">' + chosen + '</select>';
       return '<span class="bd-choice">' + button + list + (choice.id === 'transfer' && cfg.addOwn ? addOwnBox(key) : '') + '</span>';
     }
-    Object.assign(ctx, { choiceHtml });
+    Object.assign(ctx, { choiceHtml, choiceNeedsPick, kindAttrs, addOwnBox });
   }
   /** the "What is this?" question of a line nothing explained; each function lands on the one shared `ctx` */
   function addKinds(ctx) {
@@ -205,14 +212,18 @@
       return engine.whatIsThis({ country: cfg.country, own_accounts: cfg.ownAccounts ? cfg.ownAccounts() : [] }).items || [];
     }
     /** the choices as html, the one the pack's words already name leading and marked, so it is one press (l16-bank-rules) */
-    function kindChoices(item, listed, key) {
+    function kindList(item, listed) {
       var out = item.line.debit_minor > 0,
         said = item.what && item.what.kind;
       return listed
         .filter(function (choice) {
           return choice.id !== 'expense' && choice.id !== 'other_income' && (choice.side === 'both' || choice.side === (out ? 'out' : 'in'));
         })
-        .sort(function (left, right) { return (right.id === said) - (left.id === said); })
+        .sort(function (left, right) { return (right.id === said) - (left.id === said); });
+    }
+    function kindChoices(item, listed, key) {
+      var said = item.what && item.what.kind;
+      return kindList(item, listed)
         .map(function (choice) { return (choice.id === said && !ctx.inPanel ? '<span class="bd-ask bd-looks" data-testid="bd-looks-' + escapeHtml(choice.id) + '">' + escapeHtml(preview.looksLike(item) || 'Looks like:') + '</span>' : '') + choiceHtml(choice, key); });
     }
     /** ONE short question, then the choices as buttons (the engine's own closed list, for this side of the line) */
@@ -224,7 +235,7 @@
       if (choices.length && !ctx.opened[item.key]) choices.push('<span class="bd-choice"><button data-cbsid="BKS017-B33" type="button" class="bd-btn" data-act="more" data-key="' + key + '">Someone or something else</button></span>');
       return choices.length ? '<span class="bd-party"><span class="bd-ask">What is this?</span><span class="bd-choices">' + choices.join('') + '</span></span>' : '';
     }
-    Object.assign(ctx, { kindBox });
+    Object.assign(ctx, { kindBox, listedKinds, kindList });
   }
   /** which state a row is painted in and which row is open; each function lands on the one shared `ctx` */
   function addRowState(ctx) {
@@ -271,6 +282,8 @@
       var hint = hintHtml(item, open, result);
       if (hint) return hint;
       if (!open && !result) return '';
+      var flowed = open && item.needs !== 'which_liability' ? ctx.flowHtml(item, result) : ''; /* W-116: the open line asks one question at a time; the old boxes and notes are the flow's steps now */
+      if (flowed) return '<div class="bd-sub">' + flowed + '</div>';
       return '<div class="bd-sub">' + (open ? openBoxes(item) : '') + lineNote(item, result) + '</div>';
     }
     /** the bank's words, with the party's name first once the party is known */
@@ -368,6 +381,7 @@
     addParties(ctx);
     addChoices(ctx);
     addKinds(ctx);
+    Flow.build(ctx);
     addRowState(ctx);
     addRowPieces(ctx);
     addRows(ctx);

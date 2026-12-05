@@ -244,3 +244,8 @@ button.bd-row:hover{background:var(--panel,#f3efe6)}
 #bd_lines .bl-amt{font-variant-numeric:tabular-nums}
 .bl-out{color:var(--out,#8e3517)}.bl-in{color:var(--in,#0d4a2b)}
 .bd-openrow .bd-looks-line{margin:0 0 4px}
+
+/* W-116 the open line as a flow (bank-answer-flow.js) */
+.bd-flow{display:flex;flex-direction:column;gap:8px}.bd-flow-steps{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}.bd-flow-step.bd-on{font-weight:700}.bd-flow-q{margin:0;font-size:16px;font-weight:600}.bd-flow-sub{margin:0;font-size:13px}.bd-flow-effect{margin:0;padding:8px 10px;border-left:3px solid currentColor}
+.bd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.bd-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:10px 12px;text-align:left;font:inherit;border:1px solid #ddd6c6;border-radius:10px;background:#fff;cursor:pointer}.bd-card small{font-size:12px}.bd-card.bd-guess{border-width:2px}.bd-card em{font-style:normal;font-size:11px}
+.bd-flow-else,.bd-flow-field,.bd-flow-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bd-flow-else{flex-direction:column;align-items:flex-start}.bd-objective{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}.bd-objective progress{flex:1;min-width:120px}
