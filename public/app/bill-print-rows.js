@@ -1,8 +1,11 @@
-/**
- * bill-print-rows.js — the two rows the printed bill reads from the PACK and the ENGINE (AU document gallery, gaps 1 and 2; split out of bill-print.html to keep it under 500 lines).
- * OWNS      the Buyer row of a tax invoice (asked of pack.taxInvoice, never a threshold written here) and the GST-free mark on a 0% line (the pack's word for the kind the engine put on the line).
- * CALLED BY public/bill-print.html (render, sampleInvoice); the bill is handed in; globals it reads at call time: signature, esc, CBMoney, CBRegulation.
- * CARD      15-tax-and-country-packs (document gallery); tests/print-no-threshold.test.cjs scans this file too.
+/* app/bill-print-rows.js — the two rows the printed bill reads from the PACK and the ENGINE (AU document gallery, gaps 1 and 2; split out of bill-print.html to keep it under 500 lines)
+ * OWNS      the Buyer row of a tax invoice (asked of pack.taxInvoice, never a threshold written here) and the GST-free mark on a 0% line (the pack's word for the kind the engine put on the line)
+ * CALLED BY public/bill-print.html (render, sampleInvoice); the bill is handed in; globals it reads at call time: signature, esc, CBMoney, CBRegulation; tests/print-no-threshold.test.cjs scans this file too
+ * FLOW      bill-print.html render ──▶ buyerRowHTML (→ buyerLineOf → packAsksBuyer → pack.taxInvoice) · per line freeMarkHTML (→ freeWordOf → the engine's invoice._cb.kinds) · sampleInvoice ──▶ kindOfFreeLine
+ * CARD      15-tax-and-country-packs/tax-compute-rate-invoice-tax
+ * ID        SET009
+ * OWNER     cb-accounting
+ * RISK      money
  */
 /** the shop's regulation pack (CBRegulation, in tax.js), or null before a preview has told the page its country */
 function shopPackOf() {

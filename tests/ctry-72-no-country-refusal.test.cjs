@@ -57,6 +57,7 @@ const run = (cx, src) => vm.runInContext(src, cx);
   const { cx, el } = sandbox();
   for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js']) run(cx, read(f));
   el('kind').value = 'tax'; el('w').value = '80';
+  run(cx, read('app/bill-print-rows.js')); /* the page's second script (the Buyer row, the GST-free mark): sampleInvoice calls kindOfFreeLine from it */
   run(cx, inline(html));
   const slip = () => el('slip').innerHTML;
   ok(slip() === '', 'a preview not yet told anything paints no slip (no flash of a guessed tax)');
