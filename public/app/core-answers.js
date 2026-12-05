@@ -28,6 +28,7 @@ function errorFacts(er, res, j, requestId) {
   er.data = j;
   er.retryAfter = Math.ceil(Number(j && j.params && j.params.retry_after_seconds) || Number(res.headers && res.headers.get && res.headers.get('Retry-After')) || 0);
   refusalFacts(er, j, requestId);
+  er.fix = (j && j.fix) || null; /* ERROR ROUND: the register's {action | link | none, label}, drawn by scrErr (helpers.js); absent when the api sends none */
 }
 /** apiEveryPage(key, rowsKey, opts): a list the screen needs WHOLE (a picker, a party list) read page by page, ?page=&limit= until the server's total (CBList.every, the one follower);
  *  answers the first page's envelope (count, groups_migrated, …) with every row under rowsKey. The server answers ONE default page when nothing is asked, so a whole-list reader must come through here. */

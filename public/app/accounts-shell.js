@@ -99,7 +99,7 @@ function cbRefusalError(res, body, fallback) {
   var b = body || {}, rate = typeof answerWords === 'function' ? answerWords(b, res.status) : '';
   var er = new Error(rate || bodyWords(b, fallback || 'API ' + res.status)), rid = res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '';
   er.status = res.status;
-  er.data = b;
+  er.data = b; er.fix = b.fix || null; /* the register's fix {action | link | none, label}: scrErr draws it when present */
   if (typeof refusalFacts === 'function') return refusalFacts(er, b, rid);
   er.code = String(b.code || ''); er.hint = String(b.hint || ''); er.requestId = b.request_id || rid || ''; er.kind = ''; er.at = Date.now();
   window.CB_LAST_REFUSAL = er; /* what cb-words.js cbStampRefusal and toast read */
