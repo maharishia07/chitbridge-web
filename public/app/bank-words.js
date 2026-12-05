@@ -4,12 +4,12 @@
  * CALLED BY cap-bank.js · cap-bank-statements-add.js · cap-bank-statements.js · cap-bank-home.js · cap-bank-map.js · cap-bank-rows.js · cap-bank-sheet.js · cap-bank-post.js · bank-preview.js · bank-preview-line.js · bank-preview-ui-parts.js · bank-demo.js (accounts.html, bank-demo.html)
  * FLOW      CBBankWords.say('fileLabel') → the sentence through tx() (the English is the key, so a language file keeps working)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
- * GUARD     tests/patterns-guard.test.cjs (PA: a sentence typed whole in two files fails); one more shared sentence = one more line in W
+ * GUARD     tests/patterns-guard.test.cjs (PA: a sentence typed whole in two files fails); one more shared sentence = one more line in WORDS
  *   CBBankWords.say · .W
  */
 (function (root) {
   'use strict';
-  var W = {
+  var WORDS = {
     fileLabel: 'Statement file (CSV, JSON, OFX, QIF)',
     unreadable: 'That file could not be read.',
     unreadableAsStatement: 'That file could not be read as a bank statement.',
@@ -23,10 +23,11 @@
     adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
     afterUpdate: 'This starts after an update'
   };
+  /** the sentence of that name, through tx() when the page has it (the English is the key) */
   function say(name) {
-    var sentence = W[name];
+    var sentence = WORDS[name];
     return typeof root.tx === 'function' ? root.tx(sentence) : sentence;
   }
-  root.CBBankWords = { say: say, W: W };
+  root.CBBankWords = { say: say, W: WORDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
 })(typeof window !== 'undefined' ? window : globalThis);
