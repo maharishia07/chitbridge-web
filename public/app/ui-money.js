@@ -49,11 +49,11 @@ var CBUiMoney = (function () {
     }
   }
 
-  /** W4-17 + W-91: the sign DRAWN beside a field is the ONE sign a bill and every line prints (CBLocale.moneySign: A$ · S$ · AED), never the reader's own form of it (an Arabic reader's "د.إ." beside "AED" everywhere else); the reader's symbol() only when moneySign says nothing. Parsing strips both. */
+  /** W4-17 + W-91: the sign DRAWN beside a field is the sign a bill prints (CBLocale.moneySign): for a bare dollar (A$) and for a reader's own-script sign (an Arabic reader's "د.إ." beside "AED" everywhere else); every other currency keeps symbol(). Parsing strips both. */
   function drawnSign(code) {
     var bare = symbol(code);
     try {
-      return (CBLocale.moneySign && CBLocale.moneySign(code)) || bare;
+      return ((bare === '$' || /[֐-ࣿ]/.test(bare)) && CBLocale.moneySign && CBLocale.moneySign(code)) || bare;
     } catch (_) {
       return bare;
     }

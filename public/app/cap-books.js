@@ -4851,9 +4851,7 @@ async function bkPL(body) {
 /** ONEP-2: the as-at day the balance sheet opens at when the address carries one (to=), read once; the owner's default (today) stays when it carries none */
 function bkBsSeed() {
   var day = bkCarriedDay('bsSeeded');
-  if (!day) return;
-  BK_BS.kind = 'custom';
-  BK_BS.asOf = day;
+  if (day) { BK_BS.kind = 'custom'; BK_BS.asOf = day; }
 }
 /** the day a heading may say: the server's shown_as_at (AUDBS: the day the figures are read at, no longer capped to today), else the day asked */
 function bkBsShownDay(reply) { return bkShownAsAt(reply); }
@@ -4866,19 +4864,12 @@ function bkBsLineName(x, reply) {
   return x.name + ' ' + bkSpan(reply.fy_from, to);
 }
 function bkBsPick(v) {
-  BK_BS.kind = v;
-  BK_BS.step = 0;
+  BK_BS.kind = v; BK_BS.step = 0;
   if (v === 'custom') BK_BS.asOf = BK_BS.asOf || bkToday();
   bkTab('bs');
 }
-function bkBsStep(n) {
-  BK_BS.step = Math.min(0, (BK_BS.step || 0) + n);
-  bkTab('bs');
-}
-function bkBsDate() {
-  BK_BS.asOf = (document.getElementById('bs_asof') || {}).value || BK_BS.asOf;
-  bkTab('bs');
-}
+function bkBsStep(n) { BK_BS.step = Math.min(0, (BK_BS.step || 0) + n); bkTab('bs'); }
+function bkBsDate() { BK_BS.asOf = (document.getElementById('bs_asof') || {}).value || BK_BS.asOf; bkTab('bs'); }
 /** a side of the balance sheet: the pack's own chart heads, each with its ledgers and a subtotal, then the side's carried total */
 function bkBsSide(title, items, heads, currency, total, totalWas, tid, asOf, fyFrom, change, reply) {
   /* leader-compare #2: `change` (the server read last year) adds Change and % after the year-ago column; a head or total, which carries none, stays blank */
@@ -4928,15 +4919,9 @@ function bkBsLeadHTML(reply, cmp, currency) {
     (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
 }
 /** the Compare dates button of a phone (W-87): only a sheet with no change column has the month-ago and year-ago columns to bring in */
-function bkBsCompareButton(change) {
-  return change ? '' : '<button type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>';
-}
+function bkBsCompareButton(change) { return change ? '' : '<button type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
-function bkBsCompare(btn) {
-  var table = document.querySelector('[data-testid=bs-table]');
-  if (!table) return;
-  btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on'));
-}
+function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
   bkBsSeed();
@@ -4953,9 +4938,7 @@ async function bkBS(body) {
       change = bkBsHasChange(reply);
     var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
     var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
-    var wasOf = function (side) {
-      return bkBsWas(comparison, side);
-    };
+    var wasOf = function (side) { return bkBsWas(comparison, side); };
     var lead = bkBsLeadHTML(reply, comparison, currency);
     body.innerHTML =
       bkStmtCss() +

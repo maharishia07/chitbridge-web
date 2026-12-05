@@ -55,9 +55,7 @@
   /* ── its own escaping ── the ONE esc's twin, kept on purpose: CBList is a self-contained unit (e2e/list-unit.cjs proves it reads nothing from its page);
      e2e/prim-homes.cjs allows exactly this copy, and it escapes what app/helpers.js esc does (& < > " ') */
   function esc(text) {
-    return String(text == null ? '' : text).replace(/[&<>"']/g, function (mark) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[mark];
-    });
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (mark) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[mark]; });
   }
   var PHONE_MAX = 700; /* px: the standard's phone width (ui.js SIZE_CSS); the 44 px tap rule and the View popover both start here */
   /* ── UX-137 IDENTITY ── every control below carries data-cbsid, the code of its component element in the one register (CMP045-CMP039 are this
@@ -84,12 +82,8 @@
   /* ── its own memory: browser storage under its own prefix, an in-memory fallback when storage throws ── */
   var memoryFallback = {};
   function lsGet(key) {
-    try {
-      var stored = root.localStorage.getItem(key);
-      return stored == null ? null : JSON.parse(stored);
-    } catch (_) {
-      return memoryFallback[key] === undefined ? null : memoryFallback[key];
-    }
+    try { var stored = root.localStorage.getItem(key); return stored == null ? null : JSON.parse(stored); }
+    catch (_) { return memoryFallback[key] === undefined ? null : memoryFallback[key]; }
   }
   function lsSet(key, value) {
     memoryFallback[key] = value;
@@ -1149,9 +1143,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   }
   /** the circle's small apps keep every list's tools under one View menu instead of five loose ones (5 Dec declutter, the ONE list of pages); a list's own foldHead still wins */
   var FOLD_PAGES = /\/(finance|crm|settings)(\.html)?$/;
-  function pageFoldsLists() {
-    return !!(root.location && FOLD_PAGES.test(root.location.pathname));
-  }
+  function pageFoldsLists() { return !!(root.location && FOLD_PAGES.test(root.location.pathname)); }
   function isNarrowList(list) {
     list.narrow = foldsHead(list);
     return list.narrow;
