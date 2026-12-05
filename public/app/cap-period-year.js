@@ -1,7 +1,7 @@
-/* app/cap-period-year.js — the YEAR-CLOSE CHECKS capability: the checks of a year still open (every month locked, what else stands in the way, each with the tab that fixes it), the actions under them, the evidence of a closed year and Reopen. Split out of cap-period.js, code moved verbatim; every sentence and figure is the server's.
- * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee (ACC-290 B, the BAS "0% sales name no tax kind" band)
- * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peYearStatus calls it at run time; its functions are global
- * FLOW      peYearStatus (cap-period.js) → peYearChecksHtml (→ peYearFix, peYearWhy, peYearWarnLines) → peYearActionsHtml (→ peYearReopenHtml) · closed: peYearClosedEvidence
+/* app/cap-period-year.js — the YEAR-CLOSE CHECKS capability: the checks of a year still open (every month locked, what else stands in the way, each with the tab that fixes it), the actions under them, the evidence of a closed year and Reopen; and the PRINTED RETURN (Print beside Copy figures, SPEC-DOC-GALLERY 8.1 gap 5) with the basis line. Split out of cap-period.js, code moved verbatim; every sentence and figure is the server's.
+ * OWNS      peYearFix · peYearWhy · peYearWarnLines · peYearChecksHtml · peYearActionsHtml · peYearClosedEvidence · peYearReopenHtml · peMoreSum · peReturnNeedBand · peReturnNeedSee (ACC-290 B, the BAS "0% sales name no tax kind" band) · peReturnBasisHtml (the "Basis: cash / accrual" line, ONE helper for the screen and the print) · peReturnPrintRow · peReturnPrintTop · peReturnPrintHtml · peReturnPrint (the return on paper: no sum, no new box, every figure the answer already holds in PE_RET.r)
+ * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peYearStatus calls it at run time, peReturnPaint calls peReturnBasisHtml and the Print button calls peReturnPrint; its functions are global
+ * FLOW      peYearStatus (cap-period.js) → peYearChecksHtml (→ peYearFix, peYearWhy, peYearWarnLines) → peYearActionsHtml (→ peYearReopenHtml) · closed: peYearClosedEvidence · Print button (pr-print) → peReturnPrint → peReturnPrintHtml(PE_RET.r) → body class ret-printing + #pr_print_sheet (accounts-page.css) → window.print
  * CARD      14-accounting/README
  * ID        BKS020
  * OWNER     cb-accounting
@@ -50,14 +50,14 @@ function peYearChecksHtml(year, months, refs) {
     '</div>';
   html += refs
     .map((x, index) => {
-      const f = peYearFix(x);
+      const remedy = peYearFix(x);
       return (
         '<div class="pe-check bad" data-testid="py-check-' +
         index +
         '"><span>✗</span><span>' +
         esc(peYearWhy(x.why)) +
         '</span>' +
-        (f ? '<button data-cbsid="BKS016-B08" type="button" class="pe-fix" data-testid="py-fix-' + index + '" onclick="show(\'' + f.tab + '\')">' + esc(f.label) + '</button>' : '') +
+        (remedy ? '<button data-cbsid="BKS016-B08" type="button" class="pe-remedy" data-testid="py-remedy-' + index + '" onclick="show(\'' + remedy.tab + '\')">' + esc(remedy.label) + '</button>' : '') +
         '</div>'
       );
     })
@@ -126,4 +126,58 @@ function peMoreSum(b, currency, taxColumns) {
     tax = b.accounts_more_tax_minor,
     said = (taxColumns ? [amount, tax] : [amount != null ? amount : tax]).filter((minor) => minor != null).map((minor) => peMoney(minor, currency));
   return said.length ? ' <span data-testid="pr-more-sum-' + esc(b.code) + '">' + esc(said.join(' · ')) + '</span>' : '';
+}
+/** the basis the server worked the return on (answer.tax_basis: 'cash' or 'accrual'), one note line; nothing when the answer names none (an older answer) */
+function peReturnBasisHtml(answer) {
+  if (!answer || (answer.tax_basis !== 'cash' && answer.tax_basis !== 'accrual')) return '';
+  return '<div class="pe-note" data-testid="pr-tax-basis">' + esc(tx('Basis')) + ': ' + esc(tx(answer.tax_basis === 'cash' ? 'cash' : 'accrual')) + '</div>';
+}
+/** one printed box row: code · label (with the engine's note) · amount · tax when the return has that column */
+function peReturnPrintRow(box, hasTax, currency) {
+  const money = (minor) => '<td class="mono" style="text-align:right">' + (minor == null ? '—' : esc(peMoney(minor, currency))) + '</td>';
+  return (
+    '<tr data-testid="pr-print-box-' + esc(box.code) + '"><td class="mono"><b>' + esc(box.code) + '</b></td><td>' + esc(box.label) +
+    (box.note ? ' <span class="sub">' + esc(box.note) + '</span>' : '') + '</td>' + money(box.amount_minor) + (hasTax ? money(box.tax_minor) : '') + '</tr>'
+  );
+}
+/** the top of the printed return: the form's name, the authority, the period and its due date, then the basis */
+function peReturnPrintTop(answer) {
+  const period = answer.period || {};
+  const due = period.due ? ' · ' + esc(tx('due')) + ' ' + esc(period.due) : '';
+  return (
+    '<h2 class="pr-print-title">' + esc(answer.name || answer.form) + '</h2>' +
+    '<div class="pe-note">' + esc(answer.authority || '') + ' · ' + esc(period.label || period.period || '') + due + '</div>' +
+    peReturnBasisHtml(answer)
+  );
+}
+/** PRINT: the return as the server answered it, on paper — the top, every box (code · label · amount · tax when the return has that column), the total, the engine's notes and its stage words. Reads `answer` as it stands: no sum, no new box */
+function peReturnPrintHtml(answer) {
+  const hasTax = (answer.columns || []).indexOf('tax') >= 0 || answer.form === 'VAT201';
+  const rows = (answer.boxes || []).map((box) => peReturnPrintRow(box, hasTax, answer.currency)).join('');
+  const head = '<th>' + esc(tx('Box')) + '</th><th>' + esc(tx('Label')) + '</th><th>' + esc(tx('Amount')) + '</th>' + (hasTax ? '<th>' + esc(peTaxWord()) + '</th>' : '');
+  return (
+    peReturnPrintTop(answer) +
+    '<table class="pr-print-table" data-testid="pr-print-boxes"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="pe-total" data-testid="pr-print-total"><span>' + esc(answer.net_minor < 0 ? tx('Refund due') : tx('To pay')) + '</span><span class="mono">' + esc(peMoney(Math.abs(answer.net_minor || 0), answer.currency)) + '</span></div>' +
+    (answer.notes || []).map((item) => '<div class="pe-note">' + esc(item) + '</div>').join('') +
+    '<div class="pe-note" data-testid="pr-print-prepared"><b>' + esc(peReturnStage(answer).word) + '</b> · ChitBridge</div>'
+  );
+}
+/** Print: the browser's own print sheet with the return alone (the print stylesheet hides the rest, as the bank statement's does); PDF is its "Save as PDF" */
+function peReturnPrint() {
+  const answer = PE_RET.r;
+  if (!answer || !answer.boxes) return;
+  const sheet = document.createElement('div');
+  sheet.id = 'pr_print_sheet';
+  sheet.setAttribute('data-testid', 'pr-print-sheet');
+  sheet.innerHTML = peReturnPrintHtml(answer);
+  document.body.appendChild(sheet);
+  document.body.classList.add('ret-printing');
+  const done = () => {
+    document.body.classList.remove('ret-printing');
+    if (sheet.parentNode) sheet.parentNode.removeChild(sheet);
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  window.print();
 }

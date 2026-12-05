@@ -5,12 +5,12 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
-const src = read('public/app/cap-period-print.js'), screen = read('public/app/cap-period.js');
+const src = read('public/app/cap-period-year.js'), screen = read('public/app/cap-period.js');
 const grab = (name) => { const m = new RegExp('(?:async )?function ' + name + '\([^)]*\) \{[\s\S]*?\n\}\n').exec(src); assert.ok(m, name + ' not found'); return m[0]; };
 const ctx = { Object, String, Array, PE_RET: { r: null }, tx: (s) => s, esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   peMoney: (m, c) => c + ' ' + (m / 100).toFixed(2), peTaxWord: () => 'GST', peReturnStage: (r) => ({ word: r.prepared, lodge: true }) };
 vm.createContext(ctx);
-['peReturnBasisHtml', 'peReturnPrintRow', 'peReturnPrintHtml'].forEach((name) => vm.runInContext(grab(name), ctx));
+['peReturnBasisHtml', 'peReturnPrintRow', 'peReturnPrintTop', 'peReturnPrintHtml'].forEach((name) => vm.runInContext(grab(name), ctx));
 const r = { currency: 'AUD', form: 'BAS', name: 'Business activity statement', authority: 'ATO', prepared: 'Prepared, not lodged', tax_basis: 'cash', period: { label: '2026-27 Q1', due: '2026-10-28' },
   columns: [], net_minor: 15000, notes: ['Cash basis, read from the books'],
   boxes: [{ code: 'G1', label: 'Total sales', amount_minor: 1045000 }, { code: '1A', label: 'GST on sales', amount_minor: 95000 }, { code: '1B', label: 'GST on purchases', amount_minor: 80000 }, { code: '9', label: 'Payable', amount_minor: 15000 }] };
@@ -26,7 +26,5 @@ assert.ok(ctx.peReturnPrintHtml(Object.assign({}, r, { columns: ['tax'], boxes: 
 assert.ok(/peBtn\('pr-print', 'Print', 'peReturnPrint\(\)'/.test(screen), 'the Print button beside Copy figures');
 assert.ok(/peReturnBasisHtml\(r\)/.test(screen), 'the screen shows the basis through the same helper');
 assert.ok(!/Basis: |'Basis'/.test(screen), 'the screen does not write its own basis words');
-assert.ok(/ret-printing/.test(read('public/app/cap-period-print.css')), 'print stylesheet');
-const page = read('public/accounts.html');
-assert.ok(page.includes('/app/cap-period-print.js') && page.includes('/app/cap-period-print.css'), 'the page loads the print script and stylesheet');
+assert.ok(/ret-printing/.test(read('public/app/accounts-page.css')), 'print stylesheet');
 console.log('  ok   bas print layout');
