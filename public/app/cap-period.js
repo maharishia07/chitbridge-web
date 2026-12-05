@@ -714,6 +714,7 @@ async function peGstPay(btn) {
    The FTA stagger and the Emirate are never guessed: until the owner picks the stagger the server says so (`needs`) and no box is drawn; the picks are remembered on this device. */
 var PE_RET = { r: null, q: {}, api: null, block: '', why: '' };
 const peRetKey = () => 'cb_ret_' + ((typeof SESSION !== 'undefined' && SESSION && (SESSION.entityId || SESSION.bridgeId)) || 'shop');
+/** keeps this device's BAS picks (How often, Labels) for the owner only; a client's return never keeps them */
 function peRetRemember() {
   if (!peOwner()) return; /* ONEP-1: no device picks are kept for a client's return */
   try {
@@ -850,7 +851,7 @@ function peReturnAeFields(returnAnswer) {
   const staggerOpts = [['', '—']].concat(
     Object.keys(stg).map((item) => [
       item, /* the pack's stagger key, as the shop's setup holds it */
-      stg[item].monthly ? tx('Monthly') : txf('Stagger {n} · tax year ends {m}', { n: item, m: stg[item].tax_year_end })
+      stg[item].monthly ? tx('Monthly') : txf('Stagger {n} · ends {m}', { n: item, m: stg[item].tax_year_end })
     ])
   );
   return (
@@ -870,7 +871,7 @@ function peReturnAeFields(returnAnswer) {
 }
 /** the pickers of the shop's own return, as the opening of its card; the choices are the server's */
 function peReturnPickers(returnAnswer) {
-  const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : peReturnBasFields(returnAnswer);
+  const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : returnAnswer.period_choices ? peReturnCadenceFields(returnAnswer) : peReturnBasFields(returnAnswer); /* W-51: a pack that names its period choices (NZ) is asked those, never the BAS pair */
   return '<div class="pe-card" data-testid="pr-card"><div class="pe-form">' + peReturnPeriodField(returnAnswer) + picks + '</div>';
 }
 /** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
