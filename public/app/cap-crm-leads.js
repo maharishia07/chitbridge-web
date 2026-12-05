@@ -90,7 +90,8 @@ async function crmLeadsEnsure() {
 }
 
 /* ═══ THE LEADS TAB ═════════════════════════════════════════════════════════════════════════════════════════════ */
-function crmLeadCols() {
+/** the first columns: Lead · Stage · Phone */
+function crmLeadColsWho() {
   return [
     {
       key: 'party',
@@ -130,7 +131,12 @@ function crmLeadCols() {
       cell: function (party) {
         return party.phone || party.otp_contact || '—';
       }
-    },
+    }
+  ];
+}
+/** the last columns: Next follow-up · Last activity */
+function crmLeadColsWhen() {
+  return [
     {
       key: 'next',
       label: 'Next follow-up',
@@ -155,6 +161,10 @@ function crmLeadCols() {
       }
     }
   ];
+}
+/** the Leads list's columns: Lead · Stage · Phone · Next follow-up · Last activity */
+function crmLeadCols() {
+  return crmLeadColsWho().concat(crmLeadColsWhen());
 }
 /** the "+ Add lead" button: greyed with the server's sentence when view-only, disabled until the lead stages are migrated */
 function crmLeadAddBtn() {
@@ -205,36 +215,9 @@ function crmLeadSorts() {
     }
   ];
 }
-/** paint the Leads tab: the bar, then a CBList mount of the lead rows (loaded once, repainted on a stage move) */
-function crmLeads(frame) {
-  crmLeadsBar();
-  var node = document.getElementById('screen');
-  node.className = 'screen flush';
-  node.innerHTML = '<div id="crm_leads" data-testid="crm-leads"></div>';
-  if (LEADS.api && LEADS.api.destroy) {
-    try {
-      LEADS.api.destroy();
-    } catch (failure) {
-      // the old list is replaced right below, so a failed tear-down only leaves stale listeners; say so and carry on
-      if (typeof cblog === 'function') cblog('warn', 'crm leads: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
-    }
-  }
-  LEADS.api = CBList.mount(document.getElementById('crm_leads'), {
-    key: 'crm-leads',
-    t: tx,
-    rows: function () {
-      return LEADS.rows;
-    },
-    id: function (party) {
-      return party.party_id;
-    },
-    rowTid: function (party) {
-      return 'crm-lead-' + crmKey(party);
-    },
-    columns: crmLeadCols,
-    defaultCols: ['party', 'stage', 'phone', 'next'],
-    cardMax: 3,
-    fill: false,
+/** the Leads list's head (with the wait notice), state, error with Try again, and empty message, and search */
+function crmLeadsListStates() {
+  return {
     head: function () {
       return { title: tx('Leads'), notices: LEADS.state === 'ready' && !LEADS.ready ? [{ text: tx(CRM_LEADS_WAIT), cls: 'warn', tid: 'crm-leads-wait' }] : [] };
     },
@@ -254,13 +237,45 @@ function crmLeads(frame) {
     search: function (party) {
       return [party.display_name, party.party_no, party.phone, party.otp_contact].join(' ');
     },
-    searchHint: tx('Name or phone'),
+    searchHint: tx('Name or phone')
+  };
+}
+/** paint the Leads tab: the bar, then a CBList mount of the lead rows (loaded once, repainted on a stage move) */
+function crmLeads(frame) {
+  crmLeadsBar();
+  var node = document.getElementById('screen');
+  node.className = 'screen flush';
+  node.innerHTML = '<div id="crm_leads" data-testid="crm-leads"></div>';
+  if (LEADS.api && LEADS.api.destroy) {
+    try {
+      LEADS.api.destroy();
+    } catch (failure) {
+      // the old list is replaced right below, so a failed tear-down only leaves stale listeners; say so and carry on
+      if (typeof cblog === 'function') cblog('warn', 'crm leads: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
+    }
+  }
+  LEADS.api = CBList.mount(document.getElementById('crm_leads'), Object.assign(crmLeadsListStates(), {
+    key: 'crm-leads',
+    t: tx,
+    rows: function () {
+      return LEADS.rows;
+    },
+    id: function (party) {
+      return party.party_id;
+    },
+    rowTid: function (party) {
+      return 'crm-lead-' + crmKey(party);
+    },
+    columns: crmLeadCols,
+    defaultCols: ['party', 'stage', 'phone', 'next'],
+    cardMax: 3,
+    fill: false,
     filters: crmLeadFilters(),
     sorts: crmLeadSorts(),
     onOpen: function (party) {
       crmGo('#/party/' + encodeURIComponent(crmKey(party)));
     }
-  });
+  }));
   if (frame) return;
   crmLeadsLoad(LEADS.loaded);
 }
@@ -745,6 +760,42 @@ async function crmImportPlan() {
   crmImportList(el, 'crm-import-preview', LIMP.plan.rows || [], true);
   LIMP.flow.paintFoot();
 }
+/** the columns after the verdict: Why · Row · Phone */
+function crmImportColumnsTail() {
+  var cols = [];
+  cols.push({
+    key: 'why',
+    label: 'Why',
+    prio: 1,
+    w: 200,
+    cell: function (row) {
+      return row.why || '';
+    }
+  });
+  cols.push({
+    key: 'row',
+    label: 'Row',
+    prio: 3,
+    w: 64,
+    sort: 'row',
+    cell: function (row) {
+      return String(row.row);
+    },
+    value: function (row) {
+      return row.row;
+    }
+  });
+  cols.push({
+    key: 'phone',
+    label: 'Phone',
+    prio: 4,
+    w: 140,
+    cell: function (row) {
+      return row.phone || '—';
+    }
+  });
+  return cols;
+}
 /** the import list's columns: name · (will, in the preview only) · why · row · phone — a narrow card keeps the name, the verdict and its reason */
 function crmImportColumns(preview) {
   /* in the sheet the list is a narrow card: the name, the verdict and its reason stay; the row number and the phone are named in the chooser */
@@ -786,38 +837,7 @@ function crmImportColumns(preview) {
         return row.outcome;
       }
     });
-  cols.push({
-    key: 'why',
-    label: 'Why',
-    prio: 1,
-    w: 200,
-    cell: function (row) {
-      return row.why || '';
-    }
-  });
-  cols.push({
-    key: 'row',
-    label: 'Row',
-    prio: 3,
-    w: 64,
-    sort: 'row',
-    cell: function (row) {
-      return String(row.row);
-    },
-    value: function (row) {
-      return row.row;
-    }
-  });
-  cols.push({
-    key: 'phone',
-    label: 'Phone',
-    prio: 4,
-    w: 140,
-    cell: function (row) {
-      return row.phone || '—';
-    }
-  });
-  return cols;
+  return cols.concat(crmImportColumnsTail());
 }
 /** replace the old import list: tear it down first (a failed tear-down only leaves stale listeners, said and carried on) */
 function crmImportClose() {
@@ -825,6 +845,35 @@ function crmImportClose() {
   try { LIMP.prev.destroy(); } catch (failure) {
       if (typeof cblog === 'function') cblog('warn', 'crm import: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
   }
+}
+/** the preview's Will filter (add · merge · skip); the skipped list has none */
+function crmImportFilters(preview) {
+  if (!preview) return [];
+  return [
+    {
+      key: 'will',
+      label: tx('Will'),
+      all: tx('All rows'),
+      options: ['add', 'merge', 'skip'].map(function (item) {
+        return { v: item, label: tx(LIMP_WILL[item]) };
+      }),
+      match: function (row, value) {
+        return row.outcome === value;
+      }
+    }
+  ];
+}
+/** the import lists' order: by row number */
+function crmImportSorts() {
+  return [
+    {
+      key: 'row',
+      label: tx('Row'),
+      cmp: function (left, right) {
+        return left.row - right.row;
+      }
+    }
+  ];
 }
 /** the preview (will add · will merge · will skip + why) and the skipped list after the import: ONE list unit, CBList — its ⬇ is the CSV download */
 function crmImportList(el, key, rows, preview) {
@@ -864,30 +913,8 @@ function crmImportList(el, key, rows, preview) {
       return [row.name, row.phone, row.why].join(' ');
     },
     searchHint: tx('Name or phone'),
-    filters: preview
-      ? [
-          {
-            key: 'will',
-            label: tx('Will'),
-            all: tx('All rows'),
-            options: ['add', 'merge', 'skip'].map(function (item) {
-              return { v: item, label: tx(LIMP_WILL[item]) };
-            }),
-            match: function (row, value) {
-              return row.outcome === value;
-            }
-          }
-        ]
-      : [],
-    sorts: [
-      {
-        key: 'row',
-        label: tx('Row'),
-        cmp: function (left, right) {
-          return left.row - right.row;
-        }
-      }
-    ]
+    filters: crmImportFilters(preview),
+    sorts: crmImportSorts()
   });
 }
 /** send the mapped rows to the server in one CBAction and show the outcome */
