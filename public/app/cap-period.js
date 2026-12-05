@@ -851,7 +851,7 @@ function peReturnAeFields(returnAnswer) {
   const staggerOpts = [['', '—']].concat(
     Object.keys(stg).map((item) => [
       item, /* the pack's stagger key, as the shop's setup holds it */
-      stg[item].monthly ? tx('Monthly') : txf('Stagger {n} · tax year ends {m}', { n: item, m: stg[item].tax_year_end })
+      stg[item].monthly ? tx('Monthly') : txf('Stagger {n} · ends {m}', { n: item, m: stg[item].tax_year_end })
     ])
   );
   return (
