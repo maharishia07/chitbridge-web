@@ -107,7 +107,7 @@
   function pickBill(preview, key, ref) {
     var item = preview.items.filter(function (one) { return one.key === key; })[0],
       row = item && (item.openBills || []).filter(function (bill) { return bill.ref === ref; })[0];
-    if (!row) return { ok: false, line: true, why: 'Pick an invoice first.' };
+    if (!row) return { ok: false, line: true, why: BankWords.say('pickInvoice') };
     preview.billPick[key] = { against_ref: row.ref, bill_no: row.bill_no || null, amount_minor: row.open_minor };
     return { ok: true };
   }

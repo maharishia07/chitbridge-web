@@ -15,6 +15,8 @@
     unreadableAsStatement: 'That file could not be read as a bank statement.',
     whichCurrency: 'Which currency is this statement in? Nothing is assumed.',
     whichAccount: 'Which account is this for?',
+    whichInvoice: 'Which invoice did they pay?',
+    pickInvoice: 'Choose an invoice first.',
     whichColumn: 'We could not tell which column is which in that file.',
     noFigures: 'The engine sent no figures for this press, so nothing was added.',
     statementGone: 'That statement is no longer here.',
