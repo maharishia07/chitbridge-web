@@ -154,7 +154,7 @@
       }
     );
   }
-  /** the words of the two answers, the ONE set: this view and the practice Home strip (books-practice-mine.js) both read it */
+  /** the words of the two answers, the ONE set: this view and the practice Home strip (the Home "Waiting for you" strip) both read it */
   var ANSWER_TEXT = {
     netApprove: { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
     netDecline: { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true }

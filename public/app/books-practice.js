@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
   var practiceKit = (root.CBPracticeKit = root.CBPracticeKit || {});
-  practiceKit.translate = translate; practiceKit.waitingHTML = practiceKit.waitingHTML || function () { return ''; }; practiceKit.paintWaiting = practiceKit.paintWaiting || function () {}; /* W-22: books-practice-mine.js fills these */
+  practiceKit.translate = translate; practiceKit.waitingHTML = practiceKit.waitingHTML || function () { return ''; }; practiceKit.paintWaiting = practiceKit.paintWaiting || function () {}; /* W-22: the Home strip file fills these */
   var escapeHtml = (practiceKit.escapeHtml = function (s) { return esc(s); }); /* the one esc (helpers.js) */
   practiceKit.money = minorText;
   practiceKit.dayWords = dayWords;
