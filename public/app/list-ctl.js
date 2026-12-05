@@ -1145,7 +1145,12 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   }
   /** a phone folds the head (one View chip, one notices chip); a page may ask for the same fold at any width (foldHead: true: the Ledgers head, which must stay within 20% of a laptop) */
   function foldsHead(list) {
-    return isPhone() || !!list.o.foldHead;
+    return isPhone() || (list.o.foldHead !== undefined ? !!list.o.foldHead : pageFoldsLists());
+  }
+  /** a small app asks every list on its page to keep one View menu instead of five loose tools (5 Dec declutter: <body data-fold-lists>); a list's own foldHead still wins */
+  function pageFoldsLists() {
+    var body = root.document && root.document.body;
+    return !!(body && body.hasAttribute('data-fold-lists'));
   }
   function isNarrowList(list) {
     list.narrow = foldsHead(list);
