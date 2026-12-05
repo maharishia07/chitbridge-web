@@ -22,7 +22,7 @@
     refused: 'The books refused this entry',
     bank_leg_mismatch: "Entry does not match the bank line's amount",
     tax_kind: 'Tax needed',
-    supplier_gstin: "Supplier's GST number needed",
+    supplier_gstin: "Supplier's tax number needed",
     tax_heads: 'Waiting for the books to split the tax',
     closed_month: 'Month closed',
     not_here: 'Not added from a bank line yet: record it in Books, then load the statement again',
