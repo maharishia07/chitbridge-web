@@ -31,7 +31,7 @@
     "convert": "1.96.0",
     "bank-json": "1.98.0",
     "bank-brs": "1.111.1",
-    "bank-recon": "1.130.0",
+    "bank-recon": "1.136.0",
     "bank-recon-match": "1.111.1",
     "rail": "1.106.0",
     "workflow": "1.33.0",
@@ -51,7 +51,8 @@
     "regulation": "1.112.0",
     "country": "1.110.0",
     "bank-entry-rated": "1.130.0",
-    "bank-entry": "1.130.0",
+    "bank-entry": "1.136.0",
+    "bank-entry-takings": "1.136.0",
     "bank-statement-check": "1.111.4",
     "bank-project": "1.119.0",
     "chart": "1.102.0",
@@ -225,6 +226,7 @@
     ],
     "public/engine/bank-entry.js": [
       "bank-entry-rated",
+      "bank-entry-takings",
       "bank-entry"
     ],
     "public/engine/posting.js": [
@@ -260,7 +262,7 @@
     "convert": "55ecf63631a76502f85b36bb33f14432176ff014a64654b8548d2fd1503947eb",
     "bank-json": "c4bb2ef42cacb232af2eb1ec654c4b5d04db2af2932b0dafb5edd0287795bb98",
     "bank-brs": "eeb0c287cfdd054264f4138455ad164a860b66982dd7f1d03a18cf02c600a1b3",
-    "bank-recon": "579fc9d18b6b310e9e968137c748eb5f0bb8a7c31e9e55089afbfa93ba294269",
+    "bank-recon": "2e1f9b250e3909ecd88f81e4ca1e9c1d1e0759cc35ba1b4e5fdcff0b61efb15d",
     "bank-recon-match": "5ecb4c4caf7cc64988592d726078cd5e9fb6b50f133c3c31b5fe14486c4eae3c",
     "rail": "ca9c8686b54971f0709e28b3d62dc6d36b7e9aa0c429518e02f34140d3d63aa4",
     "workflow": "f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b",
@@ -300,7 +302,8 @@
     "tax-export": "7883098c12bfcb9587df4130d4a92b676f36ab3f72943d0fdb030ed5f56b68ee",
     "tax": "98542ba9d5e13213a3061ee409ef1b42f090af5b2cd53521a26e3b7592463daa",
     "bank-entry-rated": "b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3",
-    "bank-entry": "b5533ffb0d1b19f618c9b1082ce7f799c58e33412c7175ca8089d3812ab807df",
+    "bank-entry-takings": "8de77b922df4c57c190b3c180501dbacd5338a2c55218849a90477f54d82540b",
+    "bank-entry": "ace5fcdce78da925954f79b1115409c9a870768d899dc0a562f64af743e999d5",
     "posting-pay-run": "5a62c9980d9ddb8326326da9ceb5ad4097bef10cf11b4b87c42327a384200a8f",
     "posting": "3a5268784bb878a39e4abfd356298d518bdb853a2e18f596eb0f61da4457a666"
   }
