@@ -22,7 +22,7 @@ function fn(name) {
 }
 let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) { bad++; console.log('FAIL', what); } };
-const sandbox = {};
+const sandbox = { AUTO_MAX: 260 };
 vm.createContext(sandbox);
 vm.runInContext(fn('nextRow') + fn('figCol') + fn('minW') + fn('figureClasses') + fn('cellClasses') + fn('wrapCut'), sandbox);
 const run = (code) => vm.runInContext(code, sandbox);
@@ -47,7 +47,7 @@ ok(!cells[1].set.has('cbl-wrap') && !cells[2].set.has('cbl-wrap'), 'a cut figure
 ok(!cells[3].set.has('cbl-wrap'), 'a figure that fits is left alone');
 // the opened entry's journal (nextRow): figure spans keep one line and grow to their figure (AU ledger 1366: A$10,000,000.00 split as "...0 / 0" in a fixed 110 px span)
 const journal = run('nextRow')(['1500 Business bank account', '', 'A$10,000,000.00'], [110, 110]);
-ok(/min-width:110px;white-space:nowrap/.test(journal) && !/<span style="width:/.test(journal), 'a journal figure span is nowrap with a min-width, never a fixed width');
+ok(/width:110px;min-width:min-content;overflow-wrap:normal/.test(journal) && !/white-space:nowrap;text-align/.test(journal), 'a journal figure span keeps its width but grows to its longest word and never breaks inside it (a long text still wraps at spaces)');
 // the stylesheet: the fig rule keeps a figure one unbreakable word, after the cbl-wrap rule so it wins
 const iw = css.indexOf('.cbl-cell.cbl-wrap{'), iff = css.indexOf('.cbl-cell.fig.cbl-wrap{');
 ok(iw > 0 && iff > iw, 'the fig rule follows the cbl-wrap rule');

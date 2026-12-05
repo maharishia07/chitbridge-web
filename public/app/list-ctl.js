@@ -446,7 +446,7 @@
   /** a figure column (money, count, pinned amount): never broken or cut (W-70) */
   function figCol(column) { return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end'); }
   function minW(list, column) {
-    return Math.max(64, (list && list.figInk && list.figInk[column.key]) || 0 /* a figure column never goes below the ink of its widest figure over the WHOLE set (W-70/W-71: 9,999,999,999.99 on a later page) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
+    return Math.max(64, Math.min(AUTO_MAX, (list && list.figInk && list.figInk[column.key]) || 0) /* a figure column never goes below the ink of its widest figure over the WHOLE set, at most AUTO_MAX (W-70/W-71: 9,999,999,999.99 on a later page; a long text in a num column cannot widen the table) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
   }
   /* L16-M7 (Athi, walk 15 Nov): a column is sized from what it holds, between its minimum and a maximum, and ONE column (the name / description) takes the rest of the row.
      A width the person dragged always wins; a column that has not been measured yet (no rows) keeps its declared width. */
@@ -550,7 +550,7 @@
       chars = measureChars(inst, cols, sample);
     auto.stretch = stretchKeyOf(cols, chars);
     var shortPx = inkWidths(inst, cols.filter(function (c) { return c.key !== auto.stretch && c.pin !== 'end'; }), sample);
-    inst.figInk = inkWidths(inst, cols.filter(figCol), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
+    inst.figInk = inkWidths(inst, cols.filter(function (column) { return figCol(column) && column.pin !== 'end'; }), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
     cols.forEach(function (c) {
       if (typeof inst.s.widths[c.key] === 'number') return;
       var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, px(c.w, 0));
@@ -2895,7 +2895,7 @@ ctx.pin = cols.filter(function (item) {
         .map(function (item, index) {
           return index === 0
             ? '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + item + '</span>'
-            : '<span style="flex:none;min-width:' + ((widths && widths[index - 1]) || 110) + 'px;white-space:nowrap;text-align:end">' + item + '</span>'; /* W-70: a figure is one word, the column grows to it */
+            : '<span style="flex:none;width:' + ((widths && widths[index - 1]) || 110) + 'px;min-width:min-content;overflow-wrap:normal;word-break:keep-all;text-align:end">' + item + '</span>'; /* W-70: a figure is never split inside; the column grows to its longest word, a text still wraps at its spaces */
         })
         .join('') +
       '</div>'
