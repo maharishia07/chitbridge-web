@@ -740,8 +740,6 @@ function peRetRecall() {
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
-/** AU4-06: the return read said this shop is not registered (needs 'registration'): the one reader the Accounts menu asks, so no other page reaches into PE_RET */
-const peReturnNotRegistered = () => !!(PE_RET.r && PE_RET.r.needs === 'registration');
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad() {
@@ -754,7 +752,7 @@ async function peReturnLoad() {
   PE_RET.why = '';
   try {
     const reply = await api('perReturn', { query });
-    if (reply && reply.form) return reply;
+    if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
   } catch (e) {
@@ -763,13 +761,13 @@ async function peReturnLoad() {
   }
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
-function peReturnWord(r) {
-  const word = r.short || r.form;
+function peReturnWord(answer) {
+  const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
-    const n = NAV.find((x) => x[0] === 'gstclose');
-    if (n && n[1] !== word) {
-      n[1] = word;
+    const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
+    if (menuItem && menuItem[1] !== word) {
+      menuItem[1] = word;
       if (typeof navPaint === 'function') navPaint('gstclose');
     }
   }
@@ -888,14 +886,15 @@ function peReturnPaint(r) {
       '<div class="supacts"><button data-cbsid="BKS016-B05" type="button" class="supact-pri" data-testid="pr-close" disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(r.why || '')) + '">' + esc(tx('Close')) + '</button></div></div>';
     return;
   }
-  let h = peReturnPickers(r);
+  let html = peReturnPickers(r);
   if (r.needs) {
-    host.innerHTML = h + '<div class="pe-note" data-testid="pr-needs">' + esc(r.why || '') + '</div></div>';
+    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(r.why || '') + '</div></div>';
     return;
   }
-  h +=
+  html +=
     '<div class="supacts">' +
     peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)', undefined, '-') +
+    peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
     esc(r.net_minor < 0 ? tx('Refund due') : tx('To pay')) +
@@ -908,16 +907,16 @@ function peReturnPaint(r) {
     peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
-    '</div>' +
+    '</div>' + peReturnBasisHtml(r) +
     '</div><div id="pr_list" data-testid="pr-list"></div>';
   if ((r.notes || []).length)
-    h +=
+    html +=
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
       r.notes.map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
       '</details>';
-  host.innerHTML = '<div id="bk_attn_bas"></div>' + h + peReturnCloseSection(r);
+  host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(r);
   if (typeof CBAttention !== 'undefined' && r.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: r.period.start, to: r.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(r);
 }

@@ -87,13 +87,13 @@ function bkLgLeadCols(ctrl) {
 }
 /** hand the pack's bytes to the browser as a download (the file name is the server's Content-Disposition, else ledger-pack-<id>.zip) */
 function bkPackDownload(res, blob, id) {
-  var cd = '';
+  var disposition = '';
   try {
-    cd = res.headers.get('Content-Disposition') || '';
+    disposition = res.headers.get('Content-Disposition') || '';
   } catch (failure) {
     bkQuiet('pack-disposition', failure);
   }
-  var m = /filename="?([^";]+)"?/.exec(cd);
+  var m = /filename="?([^";]+)"?/.exec(disposition);
   var node = document.createElement('a');
   node.href = URL.createObjectURL(blob);
   node.download = (m && m[1]) || 'ledger-pack-' + id + '.zip';
@@ -1007,7 +1007,7 @@ function payOpen(kind, partyId, pre) {
   PAY = {
     kind: kind,
     partyId: partyId,
-    name: r.nickname || r.display_name || d.name || nm || '',
+    name: partyNameOf(r) || d.name || nm || '',
     ref: bkRef(),
     seq: 0,
     ack: [],

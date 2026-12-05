@@ -188,6 +188,7 @@ function bkshController() {
     amountText: bkshAmountText,
     checkInput: bkshCheckInput,
     postable: CBBankPost.POSTABLE,
+    typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,

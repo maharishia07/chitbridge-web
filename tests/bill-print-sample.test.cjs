@@ -42,7 +42,7 @@ function page() {
   sb.CBSample = require('../public/app/sample-set.js'); /* red1128: the sample set is data read by node in a sandbox */
   sb.window = sb; sb.self = sb; sb.addEventListener = () => {};
   const cx = vm.createContext(sb);
-  for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js']) vm.runInContext(read(f), cx);
+  for (const f of ['engine/money.js', 'app/helpers.js', 'engine/locale.js', 'engine/tax.js', 'engine/docnumber.js', 'engine/profilemap.js', 'app/bill-print-rows.js']) vm.runInContext(read(f), cx);
   el('kind').value = 'tax'; el('w').value = '80';
   vm.runInContext(inline(PAGE), cx);
   const SHOPS = {
@@ -124,6 +124,34 @@ ok(/INTERIM, WEB-LOCAL/.test(PAGE) && /PRINT-1 S2/.test(PAGE), 'bill-print.html:
   ok(num(r.total) === 210 && num(r.taxable) === 200 && num(r.tax) === 10, 'AU GST-free + 10 %: total 210.00, taxable 200.00, GST 10.00 (' + [r.total, r.taxable, r.tax] + ')');
   ok(r.heads.length === 1 && /^GST 10% [^\d]*10\.00$/.test(r.heads[0]), 'AU: one GST head, 10 %, 10.00 (' + r.heads.join(' | ') + ')');
   ok(!/GST 0%/.test(r.html), 'AU: the GST-free line prints no GST % and no GST amount');
+}
+
+/* ── 5b · AU document gallery gaps (4 Dec 2026, SPEC-DOC-GALLERY): the buyer on a tax invoice from the pack's line, and a mark on a GST-free line ──────────
+   HAND VALUES: A$1,500.00 (1 x 1500.00 incl GST) to a buyer named Acme Pty Ltd, ABN 53 004 085 616 -> a Buyer row 'Acme Pty Ltd · ABN 53 004 085 616' (the pack's line is A$1,000, never written on the page);
+   A$99.00 to the same buyer -> no Buyer row (under the pack's line); A$1,500.00 to Walk-in -> none (a walk-in names nobody); India -> none (its pack asks for no identity at this total).
+   Mixed bill 2 x 50.00 GST-free + 110.00 incl 10 %: exactly ONE line carries the word GST-free (the first), the taxed line carries GST 10% and no free word; India's 0% lines carry none (its pack names no kinds). */
+{
+  const P = page();
+  const buyer = (html) => { const m = html.match(/data-testid="slip-buyer">([^<]*)</); return m ? m[1] : null; };
+  const as = (customer) => vm.runInContext('BILL.customer = ' + JSON.stringify(customer) + ';', P.cx);
+  as({ name: 'Acme Pty Ltd', tax_id: '53 004 085 616', phone: '' });
+  let r = P.paint('AU', [L('Fit-out', 1, 1500, 10)]);
+  ok(buyer(r.html) === 'Buyer Acme Pty Ltd · ABN 53 004 085 616', 'AU A$1,500 + buyer ABN 53 004 085 616: the slip carries the Buyer row (' + buyer(r.html) + ')');
+  r = P.paint('AU', [L('Hamper', 1, 99, 10)]);
+  ok(buyer(r.html) === null, 'AU A$99 with the same buyer: no Buyer row, under the line the pack sets');
+  as({ name: 'Walk-in', phone: '' });
+  r = P.paint('AU', [L('Fit-out', 1, 1500, 10)]);
+  ok(buyer(r.html) === null, 'AU A$1,500 to Walk-in: no Buyer row (a walk-in names nobody)');
+  as({ name: 'Acme Pty Ltd', tax_id: '53 004 085 616', phone: '' });
+  r = P.paint('IN', [L('Fit-out', 1, 1500, 18)]);
+  ok(buyer(r.html) === null, 'IN: no Buyer row (its pack asks for no identity at this total)');
+  as({ name: 'Walk-in', phone: '' });
+  r = P.paint('AU', [L('Fresh food', 2, 50, 0), L('Gadget', 1, 110, 10)]);
+  ok((r.html.match(/data-testid="slip-free">GST-free</g) || []).length === 1, 'AU mixed bill: exactly one line is marked GST-free');
+  ok(/Fresh food[\s\S]*?slip-free[\s\S]*?Gadget/.test(r.html) && !/Gadget[\s\S]*slip-free/.test(r.html), 'AU mixed bill: the mark is on the GST-free line, not on the taxed one');
+  ok(num(r.total) === 210 && num(r.tax) === 10, 'AU mixed bill: the mark changed no figure (total 210.00, GST 10.00)');
+  r = P.paint('IN', [L('Fresh food', 2, 50, 0), L('Gadget', 1, 118, 18)]);
+  ok(!/slip-free/.test(r.html), 'IN: a 0% line carries no kind word (the pack names no kinds)');
 }
 
 /* ── 6 · a currency with no decimals ────────────────────────────────────────────────────────────── */

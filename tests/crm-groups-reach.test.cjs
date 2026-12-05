@@ -14,6 +14,7 @@ const cx = vm.createContext({
 });
 cx.window = cx;
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-crm-groups.js', 'utf8'), cx);
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-crm-groups-send.js', 'utf8'), cx); /* the page loads it right after: the OVERDUE word (MK-B) lives there */
 const run = (code) => vm.runInContext(code, cx);
 const json = (value) => JSON.stringify(value);
 
@@ -23,6 +24,7 @@ ok(cx.crmGroupsRows(null).length === 0, 'no answer is no rows');
 
 const reach = cx.crmReachWords({ may: 2, not: 3, refused_by: [{ n: 2, code: 'SAID_NO' }, { n: 1, code: 'ODD_CODE' }] });
 ok(reach.may === '2 may be sent offers' && reach.not === '3 not — 2 said no · 1 odd_code', 'the reach sentence counts who may be sent offers and why the rest are left out, in the shop’s words');
+ok(cx.crmReachWords({ may: 0, not: 2, refused_by: [{ n: 2, code: 'OVERDUE' }] }).not === '2 not — 2 has an overdue bill' && cx.crmSendCodeWord('OVERDUE', true) === 'Has an overdue bill' && cx.crmSendCodeWord('SAID_NO') === '', 'MK-B: an overdue customer is named in the reach sentence, small first or with a capital; any other code is not this helper word');
 ok(cx.crmReachWords({ may: 1, not: 0 }).not === '' && cx.crmReachWords(undefined).may === '0 may be sent offers', 'nobody refused says nothing more; no reach counts zero');
 
 cx.__edit = true; cx.__owner = false;

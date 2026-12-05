@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8'), fin = fs.readFileSync(__dirname + '/../public/app/cap-finance.js', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 /* INT5b: the third argument is `pre` (main's bank-rec prefill object) or the row's name (a string) */
-ok(/function payOpen\(kind, partyId, pre\)/.test(books) && /nm = typeof pre === 'string' \? pre : ''/.test(books) && /name: r\.nickname \|\| r\.display_name \|\| d\.name \|\| nm \|\| ''/.test(books), 'payOpen takes the row\'s name, after the party lists');
+ok(/function payOpen\(kind, partyId, pre\)/.test(books) && /nm = typeof pre === 'string' \? pre : ''/.test(books) && /name: partyNameOf\(r\) \|\| d\.name \|\| nm \|\| ''/.test(books), 'payOpen takes the row\'s name, after the party lists');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 [['Receivables (Dues)', books, 'dues-pay-'], ['Finance', fin, 'fin-receive-']].forEach(([where, src, re]) => {
   /* iter1: the pass re-wraps and re-quotes the onclick string, so look at the 900 characters after the test id, without whitespace */
