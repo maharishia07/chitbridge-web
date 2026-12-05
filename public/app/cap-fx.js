@@ -50,10 +50,10 @@ function fxLoad() {
       FX_VIEW.err = '';
       fxPaint();
     },
-    function (e) {
+    function (failure) {
       if (generation !== FX_VIEW.gen) return;
       FX_VIEW.r = null;
-      FX_VIEW.err = bkWhy(e, tx('Could not be read'));
+      FX_VIEW.err = bkWhy(failure, tx('Could not be read'));
       fxPaint();
     }
   );
@@ -97,6 +97,98 @@ function fxPaint() {
   }
   fxList();
 }
+/* the rates table: day · currency · rate · source · reference */
+function fxColumns(currency) {
+  return [
+    {
+      key: 'date',
+      label: tx('Day'),
+      prio: 1,
+      sort: 'date',
+      w: 120,
+      cell: function (row) {
+        return bkDate(row.date);
+      }
+    },
+    {
+      key: 'from',
+      label: tx('Currency'),
+      prio: 1,
+      sort: 'from',
+      w: 100,
+      cell: function (row) {
+        return row.from;
+      }
+    },
+    {
+      key: 'rate',
+      label: tx('Rate'),
+      prio: 1,
+      num: true,
+      w: 170,
+      cell: function (row) {
+        return '1 ' + row.from + ' = ' + row.rate + ' ' + (row.to || currency);
+      }
+    },
+    {
+      key: 'source',
+      label: tx('Source'),
+      prio: 2,
+      w: 110,
+      hfilter: 'source',
+      cell: function (row) {
+        return tx(FX_SOURCE[row.source] || row.source);
+      }
+    },
+    {
+      key: 'ref',
+      label: tx('Reference'),
+      prio: 3,
+      w: 220,
+      cell: function (row) {
+        return row.source_ref || '';
+      }
+    }
+  ];
+}
+
+/* the one filter: by source */
+function fxFilters() {
+  return [
+    {
+      key: 'source',
+      label: tx('Source'),
+      all: tx('Every source'),
+      options: Object.keys(FX_SOURCE).map(function (item) {
+        return { v: item, label: tx(FX_SOURCE[item]) };
+      }),
+      match: function (row, value) {
+        return row.source === value;
+      }
+    }
+  ];
+}
+
+/* newest first (the server order) or by currency */
+function fxSorts() {
+  return [
+    {
+      key: 'date',
+      label: tx('Newest first'),
+      cmp: function () {
+        return 0;
+      }
+    },
+    {
+      key: 'from',
+      label: tx('Currency'),
+      cmp: function (left, right) {
+        return String(left.from).localeCompare(String(right.from)) || String(right.date).localeCompare(String(left.date));
+      }
+    }
+  ];
+}
+
 /* the rates: CBList — day · currency · rate · source · reference; newest first (the server's order) */
 function fxList() {
   var el = document.getElementById('fx_rows');
@@ -111,95 +203,18 @@ function fxList() {
     rows: function () {
       return rows;
     },
-    id: function (x) {
-      return x.rate_id;
+    id: function (row) {
+      return row.rate_id;
     },
-    rowTid: function (x) {
-      return 'fx-row-' + x.from + '-' + x.date;
+    rowTid: function (row) {
+      return 'fx-row-' + row.from + '-' + row.date;
     },
-    columns: [
-      {
-        key: 'date',
-        label: tx('Day'),
-        prio: 1,
-        sort: 'date',
-        w: 120,
-        cell: function (x) {
-          return bkDate(x.date);
-        }
-      },
-      {
-        key: 'from',
-        label: tx('Currency'),
-        prio: 1,
-        sort: 'from',
-        w: 100,
-        cell: function (x) {
-          return x.from;
-        }
-      },
-      {
-        key: 'rate',
-        label: tx('Rate'),
-        prio: 1,
-        num: true,
-        w: 170,
-        cell: function (x) {
-          return '1 ' + x.from + ' = ' + x.rate + ' ' + (x.to || currency);
-        }
-      },
-      {
-        key: 'source',
-        label: tx('Source'),
-        prio: 2,
-        w: 110,
-        hfilter: 'source',
-        cell: function (x) {
-          return tx(FX_SOURCE[x.source] || x.source);
-        }
-      },
-      {
-        key: 'ref',
-        label: tx('Reference'),
-        prio: 3,
-        w: 220,
-        cell: function (x) {
-          return x.source_ref || '';
-        }
-      }
-    ],
+    columns: fxColumns(currency),
     defaultCols: ['date', 'from', 'rate', 'source', 'ref'],
-    filters: [
-      {
-        key: 'source',
-        label: tx('Source'),
-        all: tx('Every source'),
-        options: Object.keys(FX_SOURCE).map(function (item) {
-          return { v: item, label: tx(FX_SOURCE[item]) };
-        }),
-        match: function (x, v) {
-          return x.source === v;
-        }
-      }
-    ],
-    sorts: [
-      {
-        key: 'date',
-        label: tx('Newest first'),
-        cmp: function () {
-          return 0;
-        }
-      },
-      {
-        key: 'from',
-        label: tx('Currency'),
-        cmp: function (a, b) {
-          return String(a.from).localeCompare(String(b.from)) || String(b.date).localeCompare(String(a.date));
-        }
-      }
-    ],
-    search: function (x) {
-      return [x.date, x.from, x.rate, x.source, x.source_ref].join(' ');
+    filters: fxFilters(),
+    sorts: fxSorts(),
+    search: function (row) {
+      return [row.date, row.from, row.rate, row.source, row.source_ref].join(' ');
     },
     empty: { title: tx("No rates yet. Add the day's rate.") }
   });
@@ -207,7 +222,7 @@ function fxList() {
 
 /* W-48 (5 Dec): the form's example comes from THIS shop's own rate list (its newest rate), never a fixed rupee example on an Australian shop; no rate yet = no number */
 function fxExample() {
-  var rows = (FX_VIEW.r && FX_VIEW.r.rates) || [], newest = rows.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
+  var rows = (FX_VIEW.r && FX_VIEW.r.rates) || [], newest = rows.slice().sort(function (older, newer) { return String(newer.date).localeCompare(String(older.date)); })[0];
   return newest ? { from: String(newest.from || ''), rate: String(newest.rate || '') } : { from: '', rate: '' };
 }
 
@@ -291,7 +306,7 @@ function fxAddSave(btn) {
       busy: tx('Saving…'),
       outcome: function (r) {
         var x = (r && r.rate) || {};
-        toast(txf('{c} rate for {d} saved.', { c: x.from || body.currency, d: bkDate(x.date || body.date) }));
+        toast(txf('{c} rate for {d} saved.', { c: row.from || body.currency, d: bkDate(row.date || body.date) }));
         fxAddCancel();
         fxLoad();
       },
@@ -391,7 +406,7 @@ function fxLockPaint(host, lock) {
     esc(word) +
     '</div>' +
     rows
-      .map(function (x) {
+      .map(function (row) {
         return CBList.nextRow(
           [esc(x.party || x.code || '') + ' · ' + esc(bkMoney(Math.abs(x.balance_txn_minor), x.txn_currency)), esc(bkDrCr(x.diff_minor, functionalCurrency))],
           [120]

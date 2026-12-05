@@ -849,21 +849,21 @@
   function hintLinks(doc, manifest, win) {
     if (!doc.querySelectorAll || !manifest) return 0;
     var hinted = 0;
-    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (b) {
-      var where = { pathname: win.location.pathname, hash: '#/' + b.getAttribute('data-sec'), search: '' };
+    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (menuButton) {
+      var where = { pathname: win.location.pathname, hash: '#/' + menuButton.getAttribute('data-sec'), search: '' };
       var entry = entryOfAddress(manifest.entries, where);
       if (readyAt(entry, where)) return;
-      hintOne(b, entry);
+      hintOne(menuButton, entry);
       hinted++;
     });
-    [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (a) {
+    [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (link) {
       var url;
-      try { url = new win.URL(a.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
-      if (url.origin !== win.location.origin || url.pathname === win.location.pathname || a.closest('.cbsh-box')) return;
+      try { url = new win.URL(link.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
+      if (url.origin !== win.location.origin || url.pathname === win.location.pathname || link.closest('.cbsh-box')) return;
       var where = { pathname: url.pathname, hash: url.hash, search: url.search };
       var target = entryOfAddress(manifest.entries, where);
       if (readyAt(target, where)) return;
-      hintOne(a, target);
+      hintOne(link, target);
       hinted++;
     });
     return hinted;
@@ -987,9 +987,7 @@
     /* CB Sides: only on Home, only signed in, only if the page loaded sides.js (the same rule as the avatar, bell and kural) */
     var sides = mode === 'home' && !!person && !!(root.CBSides && root.CBSides.mount);
     if (sides) el.classList.add('has-sides');
-
     el.innerHTML = frameHTML({ mode: mode, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
-
     var $ = function (s) {
       return el.querySelector(s);
     };
@@ -1034,6 +1032,7 @@
     function edition() {
       return root.CBEdition && S.manifest ? root.CBEdition.info(S.manifest) : null;
     }
+    /* repaint the edition strip from the manifest and the saved edition */
     function paintEdition() {
       var ed = edition(),
         spot = $('.cbsh-ed');
@@ -1211,6 +1210,7 @@
         '"></span></a>'
       );
     }
+    /* one chip of the edition strip: its label, its state, and the press that switches to it */
     function chip(e) {
       /* H14/P2-5: a workshop row whose function WORKS today (manifest `works`, the roadmap's rule) says so - never the word workshop */
       var st = e.state === 'workshop' ? (e.works ? 'works' : 'workshop') : 'coming';
