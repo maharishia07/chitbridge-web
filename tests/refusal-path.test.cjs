@@ -83,7 +83,9 @@ assert(!run('scrErr({ message: "x", code: "C3" })').includes('data-cb-screen'), 
 assert(small.includes('data-cb-fix="retry"') && small.includes('Close the month') && small.includes('data-cbsid="CMP068-B01"'), 'the card draws the register fix as one registered button');
 cx.linked = { message: 'x', code: 'C1', fix: { link: '/accounts.html#setup', label: 'Finish setup' } };
 assert(run('scrErr(linked)').includes('href="/accounts.html#setup"'), 'a link fix is one link');
-assert(!run('scrErr({ message: "x", code: "C2", fix: { link: "javascript:alert(1)", label: "Bad" } })').includes('err-fix') && !run('scrErr({ message: "x" })').includes('err-fix') && !run('scrErr({ message: "x", fix: { label: "None" } })').includes('err-fix'), 'no fix, a none fix or an unsafe link draws nothing');
+assert(!run('scrErr({ message: "x", code: "C2", fix: { link: "javascript:alert(1)", label: "Bad" } })').includes('err-fix') && !run('scrErr({ message: "x" })').includes('err-fix') && !run('scrErr({ message: "x" })').includes('err-fix-text'), 'no fix or an unsafe link draws nothing');
+assert(run('scrErr({ message: "x", code: "C3", fix: { none: true, label: "Tell support the code" } })').includes('data-testid=\\"err-fix-text\\">Tell support the code</div>'.replace(/\\/g, '')) && !/<button[^>]*err-fix/.test(run('scrErr({ message: "x", code: "C3", fix: { none: true, label: "Tell support the code" } })')), 'a none fix is one plain line, no button');
+assert(!run('scrErr({ message: "x", code: "C4", fix: { action: "retry", label: "Try" } })').includes('err-fix-text'), 'a fix with an action is the button only, never also the line');
 console.log('  ok  the ERROR ROUND card shows code, request id, screen and the one fix');
 assert(small.includes('Fermez le mois.') && small.includes('data-cb-lang="fr"') && !small.includes('Lock the books first.'), 'the sentence reads its tx key err.<CODE>.why in the shop language, with data-cb-lang');
 cx.plain = { message: 'No key here.', code: 'NO_KEY_CODE' };
