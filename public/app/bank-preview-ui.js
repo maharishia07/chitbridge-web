@@ -256,8 +256,8 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var act = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore)$/.test(act);
-      if (answered) paintLines.state.shown = paintLines.state.flowKeeps(act, key, said) ? key : ''; /* an answer was given: the next line that needs one opens (a line the flow drew stays open on its step 3) */
+      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore)$/.test(action);
+      if (answered) paintLines.state.shown = paintLines.state.flowKeeps(action, key, said) ? key : ''; /* an answer was given: the next line that needs one opens (a line the flow drew stays open on its step 3) */
       sayReply(cfg, paintLines, key, said);
       cfg.changed(key, answered && !(said && said.ok === false) ? 'answered' : 'asked');
     };

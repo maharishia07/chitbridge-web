@@ -17,37 +17,17 @@
     whichAccount: 'Which account is this for?',
     whichInvoice: 'Which invoice did they pay?',
     pickInvoice: 'Choose an invoice first.',
-    addBelow: 'It is ready. Press the Add button below to put it in your books.',
     whichColumn: 'We could not tell which column is which in that file.',
     noFigures: 'The engine sent no figures for this press, so nothing was added.',
     statementGone: 'That statement is no longer here.',
     adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
     afterUpdate: 'This starts after an update'
   };
-  /** W-116: what each answer of "What was it?" MEANS, one line under its words, keyed by the engine's own answer id (bank-entry.whatIsThis); a guard test fails when the engine lists an id this table lacks */
-  var MEANS = {
-    transfer: 'Not income or a cost: money moved between your own accounts',
-    card_settlement: 'Card or EFTPOS sales paid into the bank',
-    cash: 'Cash you took out, or paid in',
-    tax_payment: 'Money paid to the tax office',
-    park: 'Held in Suspense until you know; the month cannot be signed off with it',
-    loan_taken: 'Money you borrowed and must pay back',
-    loan_repaid: 'A payment on a loan you owe',
-    drawings: 'Money you took out for yourself',
-    owner_capital: 'Money you put into the business',
-    equipment: 'Something you bought to keep and use',
-    expense: 'A cost of running the business',
-    other_income: 'Money in that is not a sale'
-  };
-  /** the meaning line of an engine answer id ('' when it has none) */
-  function meaning(id) {
-    return MEANS[id] ? (typeof root.tx === 'function' ? root.tx(MEANS[id]) : MEANS[id]) : '';
-  }
   /** the sentence of that name, through tx() when the page has it (the English is the key) */
   function say(name) {
     var sentence = WORDS[name];
     return typeof root.tx === 'function' ? root.tx(sentence) : sentence;
   }
-  root.CBBankWords = { say: say, W: WORDS, MEANS: MEANS, meaning: meaning };
+  root.CBBankWords = { say: say, W: WORDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWords;
 })(typeof window !== 'undefined' ? window : globalThis);

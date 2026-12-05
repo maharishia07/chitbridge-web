@@ -28,8 +28,6 @@ const ITEMS = [
   { id: 'expense', words: 'A cost of the business', side: 'out', ask: 'account', accounts: [] }
 ];
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: ITEMS }) };
-require(pub('app/bank-words.js'));
-globalThis.CBBankWords = require(pub('app/bank-words.js'));
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 
@@ -122,12 +120,12 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
 
 /* 6 · the guard: every answer the engine can list has its meaning line */
 {
-  const words = require(pub('app/bank-words.js'));
+  const words = require(pub('app/bank-preview-ui-asks.js'));
   const engine = fs.readFileSync(pub('engine/bank-entry.js'), 'utf8');
   const ids = Array.from(engine.matchAll(/\{ id: '([a-z_]+)', words: /g)).map((m) => m[1]).filter((id) => id !== 'yes' && id !== 'no');
   assert.ok(ids.length >= 10, 'found the engine answers: ' + ids.length);
   const missing = ids.filter((id) => !words.MEANS[id]);
-  assert.deepStrictEqual(missing, [], 'every engine answer has a meaning in bank-words.js MEANS');
+  assert.deepStrictEqual(missing, [], 'every engine answer has a meaning in the flow's MEANS (bank-preview-ui-asks.js)');
   ok('every answer the engine lists has a meaning line (' + ids.length + ')');
 }
 console.log(ran + ' passed');

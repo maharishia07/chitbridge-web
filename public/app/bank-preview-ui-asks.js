@@ -7,7 +7,8 @@
  * ID        BKS017
  * OWNER     cb-finance
  * RISK      money
- * CONTROLS  the BKS017 codes written in this file are the ones listed in bank-preview-ui.js's header: the elements did not change, only the file they are drawn in
+ * CONTROLS  the BKS017 codes written in this file are the ones listed in bank-preview-ui.js's header: the elements did not change, only the file they are drawn in; W-116 adds BKS017-B44 an answer card · B45 "Something else…" · B46 Next · B47 Back · B48 add an account · B49 Change answer · S14 the account list of step 2
+ * W-116   the open line as a FLOW (addFlow): the objective once, step 1 the guess-first cards, step 2 one box, step 3 the books effect; the same data-act presses as the boxes it replaces
  * Split out of bank-preview-ui-parts.js (bank web 1130, filesize): behaviour unchanged, the same functions.
  */
 (function (root) {
@@ -226,6 +227,107 @@
     }
     Object.assign(ctx, { whichAccountBox, whichBillBox });
   }
+  /* ---- W-116 (5 Dec 2026, Athi: "make it as a flow"): the open Bank line asks ONE question at a time -------------------------------------------------------------------------------
+   * Presentation and flow only: every answer is the same data-act press the boxes made before (kind · useacct · addown · addparty · meant · change), every choice and its words come from
+   * CBBankEntry.whatIsThis (through ctx.kindList), the one entry sentence is entryNote, the meaning line of a choice is CBBankWords.meaning. The whole-statement Add stays the ONE write: no step adds a line. */
+  var CARDS_SHOWN = 4; /* the guess and the next most likely answers; the rest wait under "Something else…" */
+  var STEP_NAMES = ['What was it', 'Details', 'Add'];
+  /** what each answer of "What was it?" MEANS, one line under its words, keyed by the engine's own answer id (bank-entry.whatIsThis); e2e/bank-answer-flow.test.cjs fails when the engine lists an id this table lacks */
+  var MEANS = {
+    transfer: 'Not income or a cost: money moved between your own accounts',
+    card_settlement: 'Card or EFTPOS sales paid into the bank',
+    cash: 'Cash you took out, or paid in',
+    tax_payment: 'Money paid to the tax office',
+    park: 'Held in Suspense until you know; the month cannot be signed off with it',
+    loan_taken: 'Money you borrowed and must pay back',
+    loan_repaid: 'A payment on a loan you owe',
+    drawings: 'Money you took out for yourself',
+    owner_capital: 'Money you put into the business',
+    equipment: 'Something you bought to keep and use',
+    expense: 'A cost of running the business',
+    other_income: 'Money in that is not a sale'
+  };
+  var ADD_BELOW = 'It is ready. Press the Add button below to put it in your books.';
+  /** a sentence through tx() when the page has it (the English is the key) */
+  function inWords(words) {
+    return words && typeof root.tx === 'function' ? root.tx(words) : words || '';
+  }
+  /** the three steps, the one the line is at marked */
+  function flowSteps(ctx, at) {
+    return '<div class="bd-flow-steps">' + STEP_NAMES.map(function (name, index) {
+      return '<span class="bd-flow-step' + (index + 1 === at ? ' bd-on' : index + 1 < at ? ' bd-did' : '') + '">' + (index + 1) + ' · ' + ctx.escapeHtml(name) + '</span>';
+    }).join('') + '</div>';
+  }
+  /** the one question of step 1: how much, which way, which words of the bank */
+  function flowQuestion(ctx, item) {
+    var line = item.line, out = line.debit_minor > 0;
+    return ctx.amountText(out ? line.debit_minor : line.credit_minor) + (out ? ' went out to ' : ' came in from ') + (line.narration || 'the bank') + '. What was it?';
+  }
+  /** an answer as a card: its words, what it means, and the engine's own caution when it has one; the guess carries its badge */
+  function flowCard(ctx, choice, key, guess) {
+    var escapeHtml = ctx.escapeHtml, meaning = inWords(MEANS[choice.id]);
+    return '<button data-cbsid="BKS017-B44" type="button" class="bd-card' + (guess ? ' bd-guess' : '') + '" data-testid="bd-card-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
+      '<b>' + escapeHtml(choice.words) + '</b>' + (guess ? ' <em>our guess</em>' : '') + (meaning ? '<small>' + escapeHtml(meaning) + '</small>' : '') + (choice.note ? '<small>' + escapeHtml(choice.note) + '</small>' : '') + '</button>';
+  }
+  /** step 1: the question, the cards (the guess first, four at most) and "Something else…" (the rest, then the party and account boxes) */
+  function flowStepOne(ctx, item, list, state) {
+    var key = ctx.escapeHtml(item.key), said = item.what && item.what.kind, shown = [], rest = [];
+    list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); });
+    var cards = shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
+    var folded = state.more ? '<div class="bd-cards">' + rest.map(function (choice) { return flowCard(ctx, choice, key, false); }).join('') + '</div>' + ctx.partyBox(item) + ctx.accountBox(item) + ctx.invoiceBox(item) : '';
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + '<p class="bd-flow-q">' + ctx.escapeHtml(flowQuestion(ctx, item)) + '</p><p class="bd-flow-sub">' + (said ? 'Pick one. Our best guess is first.' : 'Pick one.') + '</p>' +
+      (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-cards">' + cards + '</div><div class="bd-flow-else">' +
+      '<button data-cbsid="BKS017-B45" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + state.more + '">Something else…</button>' + folded + '</div></div>';
+  }
+  /** step 2: ONE box, the account this answer names (only an answer with several accounts to choose from comes here); a transfer may add an own account */
+  function flowStepTwo(ctx, item, choice, state) {
+    var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
+    var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
+    var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +
+      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' +
+      '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="kind" data-key="' + key + '" data-kind="' + id + '" data-pick="1">Next</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-act="flowback" data-key="' + key + '">Back</button></div></div>';
+  }
+  /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
+  function flowStepThree(ctx, item) {
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">Ready to add</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
+      '<p class="bd-flow-sub">' + ctx.escapeHtml(inWords(ADD_BELOW)) + '</p>' + ctx.sayBox(item) +
+      '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
+  }
+  /** the flow of the open lines: where each line is (screen state only, never an answer), the step to draw, the objective, and which presses keep the line open */
+  function addFlow(ctx) {
+    var flow = (ctx.flow = {});
+    function stateOf(key) { return flow[key] || (flow[key] = { kind: '', more: false, seen: false, done: false }); }
+    function choicesOf(item, result) {
+      var listed = result ? null : ctx.listedKinds(item), list = listed ? ctx.kindList(item, listed) : null;
+      return list && list.length ? list : null;
+    }
+    /** the step the open line is at, or '' when the old boxes draw it (a line with a specific ask, a posted line) */
+    function flowHtml(item, result) {
+      var state = stateOf(item.key), list = choicesOf(item, result);
+      if (!list) return state.seen && state.done && !result && item.entry ? flowStepThree(ctx, item) : '';
+      state.seen = true;
+      state.done = false;
+      var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
+      if (!picked) state.kind = '';
+      return picked ? flowStepTwo(ctx, item, picked, state) : flowStepOne(ctx, item, list, state);
+    }
+    /** the objective, said once above the lines: what the person is doing and how far they are */
+    function objectiveHtml(items, results) {
+      var waiting = items.filter(function (item) { return ctx.needsAnswer(item, results); }).length;
+      if (!waiting) return '';
+      return '<div class="bd-objective" data-testid="bd-objective"><b>Tell us what each line was — ' + waiting + ' left</b><progress max="' + items.length + '" value="' + (items.length - waiting) + '"></progress><span>' + (items.length - waiting) + ' of ' + items.length + ' done</span></div>';
+    }
+    /** a press that answers a line the flow drew keeps that line open (step 3, or the refusal's words) instead of jumping to the next one */
+    function flowKeeps(action, key, said) {
+      var state = flow[key];
+      if (!state || !state.seen || !/^(kind|useacct|change)$/.test(action)) return false;
+      if (action === 'change' || (said && said.ok === false)) Object.assign(state, action === 'change' ? { done: false, kind: '' } : {});
+      else Object.assign(state, { done: true, kind: '', more: false });
+      return true;
+    }
+    Object.assign(ctx, { flowHtml: flowHtml, objectiveHtml: objectiveHtml, flowKeeps: flowKeeps, flowState: stateOf });
+  }
   /** put every question painter on the one shared `ctx` (the order matters: each builder reads what the ones before it put there) */
   function build(ctx) {
     addQuestions(ctx);
@@ -236,8 +338,9 @@
     addSupplierAsk(ctx);
     addNextAsk(ctx);
     addPartyAsks(ctx);
+    addFlow(ctx);
   }
 
-  root.CBBankPreviewUIAsks = { build: build };
+  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIAsks;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

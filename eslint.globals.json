@@ -72,7 +72,6 @@
  "public/app/bank-preview-post.js":["public/accounts.html","public/bank-demo.html"],
  "public/app/bank-preview-reach.js":["public/accounts.html","public/bank-demo.html"],
  "public/app/bank-preview-ui-asks.js":["public/accounts.html","public/bank-demo.html"],
- "public/app/bank-answer-flow.js":["public/accounts.html","public/bank-demo.html"],
  "public/app/bank-preview-ui-parts.js":["public/accounts.html","public/bank-demo.html"],
  "public/app/bank-preview-ui.js":["public/accounts.html","public/bank-demo.html"],
  "public/app/bank-preview.js":["public/accounts.html","public/bank-demo.html"],

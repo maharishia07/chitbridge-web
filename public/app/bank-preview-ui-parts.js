@@ -12,7 +12,6 @@
 (function (root) {
   'use strict';
   var preview = root.CBBankPreview;
-  var Flow = root.CBBankAnswerFlow || (typeof require === 'function' ? require('./bank-answer-flow.js') : null); /* loaded first: app/bank-answer-flow.js — the open line as a flow (W-116) */
   var Asks = root.CBBankPreviewUIAsks || (typeof require === 'function' ? require('./bank-preview-ui-asks.js') : null); /* loaded first: app/bank-preview-ui-asks.js — the questions a held-back line asks */
 
   /** the choice that says a line is neither an income nor an expense (a tax payment, a loan, drawings, a transfer between own accounts): it has no account here, the owner adds it with + Entry */
@@ -381,7 +380,6 @@
     addParties(ctx);
     addChoices(ctx);
     addKinds(ctx);
-    Flow.build(ctx);
     addRowState(ctx);
     addRowPieces(ctx);
     addRows(ctx);
