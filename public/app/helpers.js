@@ -65,26 +65,19 @@ function errLine(testid, words) {
 }
 /**
  * ONE SHAPE FOR "IT DID NOT LOAD" (four spellings of it were measured in the app): the failure card the ERROR ROUND reads from the api register row.
- * It shows the register sentence (e.message), the next step (e.hint), the ONE fix when the register sends one (e.fix = {action | link | none, label}: a button or a link, nothing
- * when absent), Try again when the page gives a retry call, and the code with the request id, small, for support. data-cb-error-code carries the code (ERR-14); data-cb-screen
- * (e.screen) names the screen where the action failed, so the card renders there and not as a toast. `subject` names what failed; `retry` is a call expression.
+ * It shows the register sentence (e.message), the next step (e.hint), Try again when the page gives a retry call, and the code with the request id, small, for support. data-cb-error-code
+ * carries the code (ERR-14); data-cb-screen (e.screen) names the screen where the action failed. e.fix = {action | link | none, label} rides on the error already (core-answers.js, cbRefusalError);
+ * the ONE fix button/link is drawn here once its control has a register row (ui-identity ratchet: CMP068-B01). `subject` names what failed; `retry` is a call expression.
  */
 function scrErr(e, subject, retry) {
   e = e || {};
   var name = subject || e.capability || '', ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
   return (
     '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-error-code="' + esc(e.code || '') + '"' + (e.screen ? ' data-cb-screen="' + esc(e.screen) + '"' : '') + '><div class="big">⚠</div>' +
-    '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div><div>' + esc(e.message) + '</div>' + errLine('err-hint', e.hint) + errFix(e) +
+    '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div><div>' + esc(e.message) + '</div>' + errLine('err-hint', e.hint) +
     (retry ? '<button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="' + esc(retry) + '" style="margin-top:4px">' + tx('Try again') + '</button>' : '') +
     errLine('err-request-id', ref) + '</div>'
   );
-}
-/** errFix(e) → the card's ONE fix: a button (the page hears the 'cb-fix' event with {action, code}) or a same-site link; '' when the register sends none, no label, or an unsafe link */
-function errFix(e) {
-  var fix = (e && e.fix) || {}, word = function (v) { return String(v || '').replace(/[^\w.:-]/g, ''); };
-  if (!fix.label) return '';
-  if (fix.action) return '<button class="btn" data-testid="err-fix" data-cb-fix="' + word(fix.action) + '" data-cb-code="' + word(e.code) + '" onclick="document.dispatchEvent(new CustomEvent(&quot;cb-fix&quot;,{detail:{action:this.dataset.cbFix,code:this.dataset.cbCode}}))" style="margin-top:4px">' + esc(fix.label) + '</button>';
-  return /^[/#]/.test(fix.link || '') ? '<a class="btn" data-testid="err-fix" href="' + esc(fix.link) + '" style="margin-top:4px">' + esc(fix.label) + '</a>' : '';
 }
 /** apiRead(key, opts, emptyOf?, limitMs?) → Promise<{ state: 'ok' | 'empty' | 'failed', data, error }>; B7 (ERR-5): the ONE read that tells EMPTY (a 200 with nothing in it) from FAILED (a refusal, a dead network, or no answer inside limitMs, default 10 s);
    it never throws. A failed read is painted with scrErr(result.error); an empty one with the screen's own empty sentence. A 401 still goes to sign-in inside api() — it is also 'failed' here, with no card needed. */

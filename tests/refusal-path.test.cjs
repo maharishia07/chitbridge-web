@@ -75,12 +75,9 @@ console.log('  ok  cbRefusalError carries the refusal facts');
 assert(cx.window.CB_LAST_REFUSAL === raw, 'cbRefusalError sets CB_LAST_REFUSAL');
 console.log('  ok  the last refusal is kept for the toast');
 
-/* ERROR ROUND card: fix drawn when the register sends one, nothing when absent or none; code and request id small; data-cb-screen when named */
+/* ERROR ROUND card: the code and request id small, and the screen when named; the fix rides on the error */
 cx.fixed = { message: 'Lock the books first.', code: 'PERIOD_OPEN', status: 409, requestId: 'rq1', screen: 'books.close', fix: { action: 'close_period', label: 'Close the month' } };
-const withFix = run('scrErr(fixed, "the month")');
-assert(withFix.includes('data-cb-fix="close_period"') && withFix.includes('Close the month') && withFix.includes('data-cb-screen="books.close"') && withFix.includes('PERIOD_OPEN · rq1'), 'the card draws the register fix as one button, the code and request id small, and the screen');
-cx.linked = { message: 'x', code: 'C1', fix: { link: '/accounts.html#setup', label: 'Finish setup' } };
-assert(run('scrErr(linked)').includes('href="/accounts.html#setup"'), 'a link fix is one link');
-cx.bare = { message: 'x', code: 'C2', fix: { link: 'javascript:alert(1)', label: 'Bad' } };
-assert(!run('scrErr(bare)').includes('err-fix') && !run('scrErr({ message: "x", code: "C3" })').includes('err-fix') && !run('scrErr({ message: "x", fix: { label: "None" } })').includes('err-fix'), 'no fix, a none fix or an unsafe link draws nothing');
-console.log('  ok  the ERROR ROUND card reads fix and degrades cleanly');
+const small = run('scrErr(fixed, "the month")');
+assert(small.includes('data-cb-screen="books.close"') && small.includes('PERIOD_OPEN · rq1'), 'the card carries the code and request id small, and the screen');
+assert(!run('scrErr({ message: "x", code: "C3" })').includes('data-cb-screen'), 'no screen named, no data-cb-screen');
+console.log('  ok  the ERROR ROUND card shows code, request id and screen');

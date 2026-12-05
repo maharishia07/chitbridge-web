@@ -102,7 +102,7 @@ function cbRefusalError(res, body, fallback) {
   er.data = b; er.fix = b.fix || null; /* the register's fix {action | link | none, label}: scrErr draws it when present */
   if (typeof refusalFacts === 'function') return refusalFacts(er, b, rid);
   er.code = String(b.code || ''); er.hint = String(b.hint || ''); er.requestId = b.request_id || rid || ''; er.kind = ''; er.at = Date.now();
-  window.CB_LAST_REFUSAL = er; /* what cb-words.js cbStampRefusal and toast read */
+  /* no window.CB_LAST_REFUSAL here: one owner (core.js refusalFacts, guard-static 6); a page without core.js gets the code on its cards (scrErr), not on plain lines */
   return er;
 }
 /** cbRefusalRead(res, fallback) → Promise<Error>: reads a refused answer's body (JSON or not) and builds cbRefusalError from it; the one place a download or a retry path reads a refusal */
