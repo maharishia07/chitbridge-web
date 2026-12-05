@@ -13,7 +13,7 @@
   'use strict';
   /** the two endpoints this needs, for a page whose own table lacks them (the Accounts page): the same rows app.html declares */
   function endpoints() {
-    var table = root.EP;
+    var table = typeof EP !== 'undefined' ? EP : null; /* the page's own table (a top-level const on Accounts: not a property of window) */
     if (!table) return;
     if (!table.createChit) table.createChit = { m: 'POST', p: '/api/chits/send', ok: '✓' };
     if (!table.defFreeze) table.defFreeze = { m: 'POST', p: '/api/definitions/freeze', ok: 'y' };
