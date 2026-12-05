@@ -29,7 +29,7 @@ const WIDE = { width: 1366, height: 860 }, PHONE = { width: 390, height: 800 };
 
 /* ── the three shops and what each must see ── */
 const SHOPS = [
-  { cc: 'AU', name: 'Aussie Store', currency: 'AUD', taxId: '51824753556', expect: { taxWord: 'ABN', filings: 'BAS · Name your ABN', impact: 'Your ABN',
+  { cc: 'AU', name: 'Aussie Store', currency: 'AUD', taxId: '12345679016', expect: { taxWord: 'ABN', filings: 'BAS · Name your ABN', impact: 'Your ABN',
     checks: ['Address proven', 'Phone verified', 'ABN', 'ACN on file', 'GST registration'], symbol: 'A$', regLabel: 'GST registration', regNow: 'GST registered', kinds: ['regular', 'unregistered'],
     labels: { regular: 'GST registered', unregistered: 'Not registered' }, keep: /5 years/ } },
   { cc: 'AE', name: 'Gulf Store', currency: 'AED', taxId: '100123456700003', expect: { taxWord: 'TRN', filings: 'VAT return · Name your TRN', impact: 'Your TRN',

@@ -50,7 +50,7 @@ const walk = async (w) => {
   const txt = (sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const wrote = (re) => S.calls.filter((c) => re.test(c)).length;
   const shop = async () => { await page.goto(base + '/settings.html#/shop'); await page.waitForSelector('[data-testid="shop-card"]', { timeout: 20000 }); await page.waitForSelector('[data-testid="vault-only-identity"]', { timeout: 10000 }); await page.waitForTimeout(300); };
-  const country = async () => { await page.goto(base + '/settings.html#/country'); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 20000 }); await page.waitForTimeout(300); };
+  const country = async () => { await page.goto(base + '/settings.html#/country'); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 20000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */ await page.waitForTimeout(300); };
 
   await shop();
   await w.step('T1', 'CB Settings -> Your shop: the GSTIN and address the bill prints, and the business identity with its state and PIN', async () => {
@@ -79,7 +79,7 @@ const walk = async (w) => {
     return { ok: none && /Nothing to save/.test(toast) && /"version":"v7"/.test(put) && /"t:state":\{[^}]*Kerala/.test(put) && !/Tamil Nadu/.test(put) && !/legal_name/.test(put), saw: 'no PUT ' + none + ' · "' + toast + '" · ' + put.slice(40, 200) };
   });
   await w.step('T5', 'Settings -> Country: the rows (country · money · year · tax), each with where it came from; the sidebar marks Country', async () => {
-    await page.click('text=Country >> nth=0').catch(() => {}); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 });
+    await page.click('text=Country >> nth=0').catch(() => {}); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
     const c = await txt('[data-testid="cs-val-country"]'), t = await txt('[data-testid="cs-title"]');
     return { ok: /India/.test(c) && /Country setup/.test(t) && /#\/country$/.test(page.url()), saw: t + ' · ' + c + ' · ' + page.url().replace(base, '') };
   });

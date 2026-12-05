@@ -108,11 +108,12 @@ async function peRecBody(node) {
     '</div><div id="pr_form" class="pe-slot"></div><div id="pr_out" class="pe-slot"></div><div id="bkl_rec" data-testid="recurring-list"></div>';
   await peRecList();
 }
+/** the recurring entries as a list: every page read, then each row with its next date and its due mark */
 async function peRecList() {
   const host = peEl('bkl_rec');
   if (!host) return;
   try {
-    PE.rec = peList(await api('perRecList'), 'recurring');
+    PE.rec = peList(await CBPageMore.readAllPages(function (next, limit) { return api('perRecList', { query: { page: next || 1, limit: limit } }); }, 'recurring'), 'recurring'); /* PG-3: a page at a time, following `next` while `more` */
   } catch (e) {
     const w = peWhy(e, tx('Could not be read'));
     host.innerHTML = '<div class="' + (w.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (w.calm ? '⏳ ' : '') + esc(w.text) + '</div>';

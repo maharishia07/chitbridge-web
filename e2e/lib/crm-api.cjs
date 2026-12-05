@@ -23,6 +23,8 @@ const rolesOf = (r) => (Array.isArray(r) ? { customer: r.indexOf('customer') >= 
 const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
 let LISTSEQ = 0;
 
+/** the API's `is_lead` for a stand-in row (lib/crm isLead: a lead stage not yet customer, never a supplier); a row that states it keeps its word */
+const leadFlag = (row) => (row.is_lead !== undefined ? !!row.is_lead : !!(row.lead && row.lead.stage && row.lead.stage !== 'customer' && !(row.roles && row.roles.supplier)));
 /** one design row → the API's party row (what assemble() returns per party) */
 function party(p, rec) {
   const roles = rolesOf(p.roles), r = rec || {}, cu = r.customer || {}, su = r.supplier || {};
@@ -38,10 +40,11 @@ function party(p, rec) {
   o.terms = {};
   if (roles.customer) o.terms.customer = { credit_days: cu.credit_days == null ? null : cu.credit_days, credit_limit_minor: cu.credit_limit_minor == null ? null : cu.credit_limit_minor };
   if (roles.supplier) o.terms.supplier = { credit_days: su.credit_days == null ? null : su.credit_days, credit_limit_minor: su.credit_limit_minor == null ? null : su.credit_limit_minor };
-  o.dues = p.balance_minor == null ? null : { balance_minor: p.balance_minor, net_minor: p.balance_minor, owes_us_minor: p.balance_minor > 0 ? p.balance_minor : 0, we_owe_minor: p.balance_minor < 0 ? 0 - p.balance_minor : 0, net_label: p.balance_minor >= 0 ? 'they owe you' : 'you owe them', customer_oldest_due: day(p.oldest_due), customer_no_terms: !!p.no_terms, overdue: p.dues_overdue != null ? !!p.dues_overdue : (p.balance_minor !== 0 && !!p.oldest_due && day(p.oldest_due) < day(TD.nowIso())), side: roles.customer && roles.supplier ? 'both' : (roles.customer ? 'customer' : 'supplier'), open_side: p.balance_minor !== 0 };
+  o.dues = p.balance_minor == null ? null : { balance_minor: p.balance_minor, net_minor: p.balance_minor, owes_us_minor: p.balance_minor > 0 ? p.balance_minor : 0, we_owe_minor: p.balance_minor < 0 ? 0 - p.balance_minor : 0, net_label: p.balance_minor >= 0 ? 'they owe you' : 'you owe them', customer_oldest_due: day(p.oldest_due), customer_no_terms: !!p.no_terms, overdue: p.dues_overdue != null ? !!p.dues_overdue : (p.balance_minor !== 0 && !!p.oldest_due && day(p.oldest_due) < day(TD.nowIso())), overdue_days: null, side: roles.customer && roles.supplier ? 'both' : (roles.customer ? 'customer' : 'supplier'), open_side: p.balance_minor !== 0 };
   const theirs = r.gstn_profile || null, mine = gst ? gst.value : null;
   o.gstin = { value: mine || theirs, source: mine ? 'shop' : (theirs ? 'profile' : null), theirs, differs: !!(mine && theirs && mine !== theirs) };
   o.name = p.nickname || p.display_name;
+  o.is_lead = leadFlag(p);
   return o;
 }
 
@@ -72,7 +75,7 @@ function list(rows, opt) {
  *  are one number. INT6d-GREEN: every stand-in wraps through here; three of them hand-built the envelope and drifted from the contract. */
 function listPage(rows, extra) {
   /* CRM-32: every list row carries the server's "not billed yet" figure (n 0 = none), whoever built the row */
-  const parties = rows.map((a) => (a.unbilled ? a : Object.assign({}, a, { unbilled: { n: 0, minor: 0, currency: null } })));
+  const parties = rows.map((a) => Object.assign({}, a, { is_lead: leadFlag(a) }, a.unbilled ? {} : { unbilled: { n: 0, minor: 0, currency: null } }));
   return Object.assign({ parties, walk_ins: [], count: parties.length, total: parties.length, page: 1, limit: 500, next: null, truncated: false, may: mayOf(null),   /* W2-CRM: the owner's may unless the handler hands the request's in */
     alerts: { dues_overdue: parties.filter((a) => a.dues && a.dues.overdue).length } }, extra || {});
 }

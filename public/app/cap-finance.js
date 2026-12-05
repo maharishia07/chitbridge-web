@@ -17,7 +17,7 @@
  * CARD 16-finance/cb-finance */
 'use strict';
 
-var FIN = { gen: 0, rows: [], cur: null, state: 'loading', err: null, api: null, queue: null, back: null, unbilled: null, fu: null };
+var FIN = { groups: null, gen: 0, rows: [], cur: null, state: 'loading', err: null, api: null, queue: null, back: null, unbilled: null, fu: null };
 /* WALK2 W36 (FIN-2): the open orders no bill names yet — GET /api/work/facts?unbilled=1 (lib/work-rows unbilledOf, open-orders' ONE billed test).
    An order is a promise and never posts, so the ledger's "Nobody owes you" was true and still misled: the promise is said BESIDE the dues, never in them. */
 var FIN_EP = { workFacts: { m: 'GET', p: '/api/work/facts', ok: 'y' } }; /* the Home box's read (manifest rail.facts), with ?unbilled=1 */
@@ -37,6 +37,14 @@ function finCollectRows(parties) {
     if (finOwes(row)) out.push(row);
   });
   return out;
+}
+/**
+ * PG-1: a group head. The money is the SERVER's group figure (reply.groups, over the whole set); the browser adds nothing. While a search shows only some of the group's rows the head says the count alone.
+ */
+function finGroupFig(rows) {
+  var group = FIN.groups && FIN.groups[rows.length && rows[0].over_limit ? 'over' : 'coll'];
+  var words = txn('{count} owes you', '{count} owe you', rows.length);
+  return group && Number(group.count) === rows.length ? words + ' · ' + bkOwes(Number(group.total_minor), FIN.cur) : words;
 }
 /** FIN-15: the server's disputed figure said beside the amount ("In dispute ₹170"), '' when none */
 function finDisputeHTML(party) {
@@ -60,8 +68,9 @@ async function finDuesRead() {
       return null;
     }
   );
-  var dues = await api('booksDues', { query: { finance: '1' } });
+  var dues = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ finance: '1' }, more) }); });
   FIN.unbilled = await unbilledAsk;
+  FIN.groups = (dues && dues.groups) || null; /* PG-1: the head figures of the two groups, the whole set's */
   FIN.fu = (dues && dues.follow_up_total) || null; /* FIN-72: the server's follow-up total; absent = the old look */
   return dues;
 }
@@ -417,16 +426,7 @@ function finMount(frame) {
         return p.over_limit ? [tx('Over limit'), 'over'] : [tx('To collect'), 'coll'];
       },
       fig: function (rows) {
-        return (
-          txn('{count} owes you', '{count} owe you', rows.length) +
-          ' · ' +
-          bkOwes(
-            rows.reduce(function (total, item) {
-              return total + Number(item.balance_minor || 0);
-            }, 0),
-            FIN.cur
-          )
-        );
+        return finGroupFig(rows);
       },
       headTid: function (k) {
         return 'fin-group-' + k;

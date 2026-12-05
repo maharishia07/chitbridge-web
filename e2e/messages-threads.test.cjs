@@ -16,6 +16,7 @@ let apiCalls = [], apiAnswer = null;
 const sb = { document: { getElementById: () => null }, console, Date, String, Math,
   CBLocale: { date: (d) => 'DATE:' + d.toISOString().slice(0, 10) },
   api: async (name, opts) => { apiCalls.push({ name, opts }); if (apiAnswer instanceof Error) throw apiAnswer; return apiAnswer; }, toast: () => {} };
+sb.apiEveryPage = (name, rowsKey, opts) => sb.api(name, opts); /* core-answers.js: the page loop over api(); one page here */
 vm.createContext(sb); vm.runInContext(SRC, sb, { filename: 'cap-messages.js' });
 const run = (code) => vm.runInContext(code, sb);
 const D = [

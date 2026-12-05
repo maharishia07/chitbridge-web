@@ -190,7 +190,7 @@ function pcLoad() {
     pcRead(generation, 'cash', 'booksCashflow', { days: '30' }, function (answer) { PICS.cash = answer; pcCash(answer); }),
     pcRead(generation, 'pl', 'booksPL', { preset: 'ytd' }, function (answer) { PICS.pl = answer; pcPl(answer); })
   ];
-  tasks.push(pcRead(generation, 'owed', 'booksDues', {}, function (answer) { PICS.dues = answer; pcDues('customer', answer); pcDues('supplier', answer); }));
+  tasks.push(pcRead(generation, 'owed', 'booksDues', { limit: '1' } /* PG-1: the picture reads aged_totals, the WHOLE set's, so one row is all it asks for */, function (answer) { PICS.dues = answer; pcDues('customer', answer); pcDues('supplier', answer); }));
   return Promise.all(tasks);
 }
 

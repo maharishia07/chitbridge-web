@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (133)
+## Capabilities (134)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -77,6 +77,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-crm-record.js` | — | cap-crm-record.js — CB CRM: ONE party's record, its timeline, the Log sheet, the Next block, and the party edit |
 | `cap-crm-timeline.js` | — | cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab) |
 | `cap-crm.js` | — | cap-crm.js — CB CRM: the parties list (home), follow-ups, Add party, and the plumbing every CRM screen shares |
+| `cap-definitions-words.js` | — |  |
 | `cap-definitions.js` | lazy · definitions | DEFINITIONS · the shelf a catalogue takes things off. (lazy capability) |
 | `cap-dispute.js` | lazy · disputes | the DISPUTE capability (the USP), lazy-loaded via ensureCap('dispute') |
 | `cap-employees-copy.js` | — |  |
@@ -153,7 +154,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (160)
+## Shared (165)
 
 | file | loading | what it is |
 |---|---|---|
@@ -187,9 +188,11 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
 | `bank-words.js` | — |  |
 | `barcode.js` | eager | CBBarcode — Code 128 as inline SVG, no dependency, no network |
+| `bill-print-rows.js` | — | the two rows the printed bill reads from the PACK and the ENGINE (AU document gallery, gaps 1 and 2; split out of bill-print.html to keep it under 500 |
 | `books-acting.js` | — |  |
 | `books-actions-view.js` | — |  |
 | `books-clients-door.js` | eager |  |
+| `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, Athi 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup with a |
 | `books-grant-api.js` | eager |  |
 | `books-grant-asks.js` | — |  |
 | `books-grant-cells.js` | — |  |
@@ -209,6 +212,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-practice-cells.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
 | `books-practice.js` | — |  |
+| `books-start.js` | — | THE DAY THE BOOKS START (W-05, Athi YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the aged list on the Suspense ledger (2900): what was parked from a bank line, what is cleared, what is still open and for ho |
 | `cart.js` | eager |  |
 | `catalogue-lines.js` | eager |  |
@@ -225,7 +229,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `chit-unpay.js` | eager |  |
 | `compose-catalogue-fill.js` | eager | COMPOSE, ONCE ITS MODAL IS OPEN: fill the product picker in place |
 | `compose-tax-choice.js` | eager | COMPOSE: the tax choice on a line the person TYPES (no catalogue item names its tax) |
-| `core-answers.js` | eager | small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim |
+| `core-answers.js` | eager | small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim; apiEveryPage (PG finish) was written here |
 | `core-copy.js` | eager | copies and redaction for core.js's api client, split out of core.js (web split 1129), code moved verbatim |
 | `core.js` | eager | shared client module for the Task Panel (module 1 of the app split) |
 | `country-compare.js` | — |  |
@@ -259,8 +263,9 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `page-frame.js` | — |  |
 | `page-more-nav.js` | — | page-more-nav.js — the two reading modes of the shared pager: SCROLL and PAGE BY PAGE, over the same pages (REQ-1133b, Athi 2 Dec) |
 | `page-more-ui.js` | — | page-more-ui.js — the bar of the shared pager: the indicator, the mode toggle and the page-by-page controls, drawn from the pager's navigation model ( |
-| `page-more.js` | — | page-more.js — ONE "more rows as you scroll" pager for every server-paged screen that draws its own rows (REQ-1133b) |
+| `page-more.js` | eager | page-more.js — ONE "more rows as you scroll" pager for every server-paged screen that draws its own rows (REQ-1133b) |
 | `page.js` | eager | CBPage: WHICH DETAIL PAGE OPENS A CHIT (N03, 2026-10-07 · decisions M-D6 / M-D7) |
+| `party-id.js` | — | party-id.js — THE ONE READING OF A PARTY'S ID FROM A DOOR'S ANSWER (BW-04 follow-up; one fact, one helper) |
 | `period-pick.js` | — |  |
 | `pick.js` | eager | CBPick: open the catalogue over any screen and hand the selection back. · CARD 06-catalogue-pim/catalogue-picker |
 | `preview-key.js` | eager |  |
@@ -302,6 +307,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `strings-ta.js` | — |  |
 | `strings-ui-standard.js` | — |  |
 | `table-resize.js` | — | drag a column edge; the width is yours and it is remembered |
+| `tax-registration.js` | — | THE ONE WEB READER OF "IS THIS SHOP REGISTERED FOR ITS TAX" (G1, Task-17 re-score 4 Dec 2026) |
 | `tax-slab-ui.js` | eager | THE SLAB PICKERS AND THE RATE CHIP, ONE COPY (F5 W1a, 2026-10-24; critic 3: "the slab UI already exists. Move it, do not build it") |
 | `tb-change.js` | — | tb-change.js — F3 (Fable RC walk 17 Nov): the trial balance's Change and % on the account's OWN side, drawn by ONE function for all three seats |
 | `test-menu-tree.js` | — | the product as a menu. ONE shape, two surfaces |
@@ -335,22 +341,22 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 132 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 68 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `accounts.html` | 134 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `app.html` | 69 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 30 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
-| `bill-print.html` | 3 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
+| `bill-print.html` | 4 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 3 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 36 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
 | `chart-sample.html` | 20 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 17 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
-| `crm.html` | 80 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
+| `crm.html` | 82 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
 | `employees.html` | 34 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
-| `finance.html` | 74 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
+| `finance.html` | 76 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 5 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
 | `know-your-business.html` | 20 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
@@ -373,7 +379,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `store.html` | 7 | the network Store page: a network's shops and their catalogues as one storefront (?net=). |
 | `storefront-design.html` | 2 | the paper drawing of the Storefront order: four steps (items, delivery, review, who you are), mock only, no request leaves the page. |
 | `supplier-design.html` | 2 | the paper drawing of the Suppliers order: three steps (items, details, review), mock only, no request leaves the page. |
-| `tasks.html` | 61 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |
+| `tasks.html` | 62 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |
 | `testing.html` | 11 | the test board: cases, runs and findings in one list, filters and folds; column widths through app/table-resize.js. |
 | `till.html` | 10 | the counter: sign-in · day open · the bill (CBTax · CBOffers · the rewards words) · the slip · the offline queue — ONE master, vendored to the web. |
 | `ui-standard.html` | 20 | the UI standard page (screen UIS001): every component of the standard action set, its popups, icons, tokens and the language switch, drawn by the real ui.js. |
@@ -382,4 +388,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*293 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*299 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

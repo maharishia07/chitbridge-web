@@ -17,6 +17,7 @@ const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const BAR = 'public/app/assign-bar.js';
+const LISTCTL = ['public/app/list-ctl-css.js', 'public/app/list-ctl-click.js', 'public/app/list-ctl-wire.js', 'public/app/list-ctl.js']; /* the unit's three parts load before it, in the page's order */
 const HAT = 'public/app/actor-hat.js';
 const PERSON = 'public/app/one-person.js';
 const text = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -52,6 +53,7 @@ function fakeWindow(session, answers) {
   };
   vm.runInNewContext(text(BAR), { window: win, globalThis: win }, { filename: BAR });
   vm.runInNewContext(text(PERSON), { window: win, globalThis: win }, { filename: PERSON }); /* the page loads one-person.js too (app.html, crm, employees, tasks): CBOnePerson.who is the ONE reading of a stored session */
+  LISTCTL.forEach((file) => vm.runInNewContext(text(file), { window: win, globalThis: win }, { filename: file })); /* and list-ctl.js: the person popover reads every page of GET /api/actors through CBList.every (PG-3), a library every page that loads assign-bar.js also loads */
   return { win, calls, slot, quiet };
 }
 const reply = (ok, body) => ({ ok, status: ok ? 200 : 403, json: () => Promise.resolve(body) });

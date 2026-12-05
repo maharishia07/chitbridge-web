@@ -60,7 +60,7 @@
   }
   /** the id of the party an add door answered with, whichever shape that door uses; null when it sent none */
   function idOf(made) {
-    return made.supplier_entity_id || made.customer_identity_id || made.customer_entity_id || made.identity_id || made.id || null;
+    return (root.CBPartyId || require('./party-id.js')).of(made); /* the one reading (party-id.js) */
   }
   /** the body of one add call: a party found on the network by its handle, or a local one by name (and phone, for a customer) */
   function bodyOf(kind, role, byHandle, name, phone) {
@@ -70,7 +70,7 @@
   /** after the add: the contact the door did not take, the sheet closed, the toast, then the host's own next step (crm.html opens the record; the Bank matches the line) */
   async function done(made, role, first, contact) {
     var id = idOf(made),
-      name = made.display_name || STATE.q.trim();
+      name = partyNameOf(made) || STATE.q.trim();
     await contactRest(first, made, contact.phone, contact.email);
     closeModal();
     toast(catalogueText(doneWords(role)) + ': ' + name);
@@ -126,7 +126,7 @@
     var open = STATE.opts.onOpen
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
-    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(item.display_name) + '</b> <span class="pno mono">' +
+    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
       esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + '</div>';
   }
   function foundHtml(entry, index) {

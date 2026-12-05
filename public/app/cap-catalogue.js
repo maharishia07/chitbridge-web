@@ -711,7 +711,7 @@ var CBCatalogueApp = (function () {
   function openItem(id) {
     S.sel = id;
     S.mode = id ? 'view' : 'new';
-    paintSheet();
+    paintSheet(); ctLearnRegistration(function () { var wrap = el('ct_gst_wrap'); if (wrap) wrap.innerHTML = gstFieldHTML(S.sel && S.mode === 'edit' ? pData(itemOf(S.sel) || {}) : {}); }); /* NW-11: a shop that said not registered loses the rate fields (app/cap-catalogue-import.js, the one reader CBTaxReg) */
     /* the rate row's facts arrive once (slabs · categories · face) and the row repaints in place — the sheet is already on screen */
     if (id && !S.taxReady && shopCharges()) readTax().then(paintTaxRow);
     var node = el('cat_sheet');
@@ -1033,7 +1033,7 @@ var CBCatalogueApp = (function () {
       '</label><textarea data-cbsid="CTG001-T01" class="inp" id="ct_desc" data-testid="cat-field-desc" rows="3">' +
       esc(pDesc(d)) +
       '</textarea>' +
-      gstFieldHTML(d) +
+      '<div id="ct_gst_wrap">' + gstFieldHTML(d) + '</div>' +
       '<div id="ct_catg_wrap">' + catgChipsHTML(d) + '</div>' /* F5 W1b (R85): the item goes INTO a category here */ +
       ctDeclaredFields(d)
     );
@@ -1044,7 +1044,7 @@ var CBCatalogueApp = (function () {
    */
   function gstFieldHTML(draft) {
     var pack = taxPack();
-    if (!pack || !pack.scheme) return '';
+    if (!pack || !pack.scheme || !ctTaxWordsShown()) return '';
     var fallback = defaultRate(),
       kinds = (pack.supplyKinds && Object.keys(pack.supplyKinds)) || [],
       saidKind = draft.tax_kind || draft.supply_kind || '',

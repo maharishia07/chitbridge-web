@@ -81,7 +81,7 @@ function go() {
 <script src="/app/page.js"></script>   <!-- CBPage: the "made with X@v — page not installed" note on the chit page (N03) -->
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05 the money field: cap-books.js bkMoneyInput and its readers live here -->
-<script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>   <!-- partyDueChipHTML · partyEditOpen · statementHTML — the party pieces the record reuses -->
+<script src="/app/page-more.js"></script><script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>   <!-- partyDueChipHTML · partyEditOpen · statementHTML — the party pieces the record reuses -->
 <script src="/app/rail-bell-html.js"></script><script src="/app/rail-bell-rows.js"></script><script src="/app/rail-bell.js"></script>   <!-- CBBell.mount (R06): the dot + the list, from the push stream -->
 <script src="/app/attach-ui.js"></script>   <!-- CBAttach.mount (R07) -->
 <script src="/app/rail-thread-words.js"></script><script src="/app/rail-thread.js"></script>   <!-- CBThread: Remind (M28) sends its message through the one composer -->
@@ -89,7 +89,7 @@ function go() {
 <script src="/app/one-person.js"></script>
 <script src="/engine/signin.js"></script>   <!-- CBSignin: the sign-in RULES (engines signin) -->
 <script src="/app/signin-more-ways.js"></script><script src="/app/signin-session.js"></script><script src="/app/signin-ui.js"></script>   <!-- CBSignin.mount: THE ONE SIGN-IN WINDOW (M14) — the signed-out card mounts it -->
-<script src="/app/cap-crm.js"></script><script src="/app/cap-crm-dues.js"></script><script src="/app/cap-crm-add.js"></script>
+<script src="/app/cap-crm.js"></script><script src="/app/cap-crm-dues.js"></script><script src="/app/party-id.js"></script><script src="/app/cap-crm-add.js"></script>
 <script src="/app/cap-crm-record-log.js"></script><script src="/app/cap-crm-record.js"></script><script src="/app/cap-crm-timeline.js"></script>
 <script src="/app/cap-crm-privacy.js"></script><script src="/app/cap-crm-privacy-register.js"></script>   <!-- T3-P3-CONSENT: the record's Consent block (the server's may/why per channel × purpose) and #/privacy, the request register -->
 <script src="/app/cap-crm-calls.js"></script>   <!-- L2: the Calls tab and the one-tap outcome -->
@@ -156,6 +156,7 @@ function modal(html) {
     }
   }
 }
+/** close the sheet, empty it, and go back to the screen under it when it was opened by its address */
 function closeModal() {
   const node = $('crm_sheet');
   try {
@@ -199,6 +200,7 @@ if (railMq.addEventListener) railMq.addEventListener('change', railFit);
 railFit();
 /* SHELL-ONE: the frame, mounted once per session change (the shell mounts the bell and the avatar itself); signed out, the avatar's door scrolls to the sign-in card */
 let FRAME = null;
+/** put the page frame (avatar, Home, bell) on the shell once per sign-in; the same token twice changes nothing */
 function whoPaint() {
   const sessionToken = SESS ? SESS.token : null,
     role = typeof crmRole === 'function' ? crmRole() : 'owner';
@@ -220,7 +222,7 @@ function whoPaint() {
   FRAME.level = level;
   if (window.CBScreenId && !CBScreenId.current()) CBScreenId.here(FACE ? FACE.app : 'crm');
 }
-function signedOut(why) {
+function signedOut(reason) {
   SESS = null;
   MINE = null;
   CRM.gen++;
@@ -230,7 +232,7 @@ function signedOut(why) {
   /* ⭐ M14: the one sign-in window, here in the card — mobile number or e-mail, the first-time PIN step; signed in → start() */
   /* the card's own heading only when there is a reason to give (a session that ended, another tab): the window has its title, and "You are signed out"
      stayed over the PIN step of a first sign-in (WX-L2C, 2026-10-13) */
-  crmCard(`${why ? '<h2>' + esc(why) + '</h2>' : ''}<div id="signin-host" data-testid="signin-host"></div>`);
+  crmCard(`${reason ? '<h2>' + esc(reason) + '</h2>' : ''}<div id="signin-host" data-testid="signin-host"></div>`);
   CBSignin.mount($('signin-host'), {
     apiBase: CFG.API_BASE,
     surface: 'crm',

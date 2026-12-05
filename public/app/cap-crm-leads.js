@@ -101,7 +101,7 @@ function crmLeadCols() {
       html: true,
       cell: crmPartyCell,
       value: function (party) {
-        return party.display_name;
+        return partyNameOf(party);
       }
     },
     {
@@ -193,7 +193,7 @@ function crmLeadSorts() {
       key: 'name',
       label: tx('Name'),
       cmp: function (left, right) {
-        return String(left.display_name).localeCompare(String(right.display_name), undefined, { sensitivity: 'base' });
+        return String(partyNameOf(left)).localeCompare(String(partyNameOf(right)), undefined, { sensitivity: 'base' });
       }
     },
     {
@@ -337,7 +337,7 @@ function crmLeadSave(btn) {
 
 /* ═══ THE RECORD — "Move to…" (the server says which moves, and may/why) ════════════════════════════════════════ */
 function crmStageBtn(party) {
-  if (!crmEdit() || !party.lead || party.lead.stage === 'customer') return '';
+  if (!crmEdit() || !crmIsLead(party)) return '';
   var verdict = party.lead.may || { ok: true }, refused = verdict.ok === false,
     refusedWhy = verdict.code === 'read_only' || verdict.code === 'comment_only' ? crmViewWhy() : tx(CRM_LEADS_WAIT); /* DRIFT 21: the seat's own refusal in its words, not the 'after an update' line */
   return (
@@ -467,6 +467,7 @@ function crmCsvRows(text) {
     cell = '',
     inQuotes = false,
     source = String(text || '').replace(/^﻿/, '');
+  /* close the cell being read, then the row */
   var end = function () {
     row.push(cell);
     if (
@@ -769,6 +770,7 @@ function crmImportColumns(preview) {
       w: 110,
       html: true,
       hfilter: 'will',
+      /** the import preview's "Will" tag: what the file does with this row (add, merge, skip) → html */
       cell: function (row) {
         return (
           '<span class="tag' +
@@ -817,21 +819,21 @@ function crmImportColumns(preview) {
   });
   return cols;
 }
+/** replace the old import list: tear it down first (a failed tear-down only leaves stale listeners, said and carried on) */
+function crmImportClose() {
+  if (!(LIMP.prev && LIMP.prev.destroy)) return;
+  try { LIMP.prev.destroy(); } catch (failure) {
+      if (typeof cblog === 'function') cblog('warn', 'crm import: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
+  }
+}
 /** the preview (will add · will merge · will skip + why) and the skipped list after the import: ONE list unit, CBList — its ⬇ is the CSV download */
 function crmImportList(el, key, rows, preview) {
-  if (LIMP.prev && LIMP.prev.destroy) {
-    try {
-      LIMP.prev.destroy();
-    } catch (failure) {
-      // the old import list is replaced right below, so a failed tear-down only leaves stale listeners; say so and carry on
-      if (typeof cblog === 'function') cblog('warn', 'crm import: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
-    }
-  }
+  crmImportClose();
   var cols = crmImportColumns(preview);
   var plan = LIMP.plan,
     testIdPrefix = preview ? 'crm-imp-prev-' : 'crm-imp-skip-';
   LIMP.prev = CBList.mount(el, {
-    key: key,
+    key: key, foldHead: false /* the skipped rows' Download CSV is that outcome's action: it stays in plain sight */,
     t: tx,
     rows: function () {
       return rows;

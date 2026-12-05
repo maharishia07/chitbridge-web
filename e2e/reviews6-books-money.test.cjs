@@ -56,6 +56,7 @@ vm.runInContext(liftFns('public/app/cap-admin.js', ['misTaxMonth', 'misTaxSetMon
   const cx5 = vm.createContext({ C2: { id: 'A' }, c2Paint() {}, UI: { actors: [1] }, mapApiMsg: null });
   const waiting = {};
   cx5.api = (name, o) => (name === 'chit' ? new Promise((res) => { waiting[o.params.id] = () => res({ id: o.params.id, lines: [] }); }) : Promise.resolve([]));
+  cx5.apiEveryPage = (name, rowsKey, o) => cx5.api(name, o); /* core-answers.js: the page loop over api(); one page here */
   vm.runInContext(liftFns('public/app/cap-chit2.js', ['loadChit2']) + '\nthis.f = { loadChit2 };', cx5);
   const first = cx5.f.loadChit2(); cx5.C2.id = 'B'; const second = cx5.f.loadChit2();
   waiting.B(); await second; waiting.A(); await first;

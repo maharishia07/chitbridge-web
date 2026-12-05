@@ -61,6 +61,21 @@ function obToday() {
   return typeof bkToday === 'function' ? bkToday() : new Date().toISOString().slice(0, 10);
 }
 
+/** the ledger roles the shop's pack gives its taxes (pack.taxLedgers: every head's output · input · rcm · advance) */
+function obTaxRoles() {
+  var pack = typeof shopReg === 'function' ? shopReg() : null;
+  var roles = [];
+  Object.keys((pack && pack.taxLedgers) || {}).forEach(function (head) {
+    Object.keys(pack.taxLedgers[head] || {}).forEach(function (kind) {
+      roles.push(pack.taxLedgers[head][kind]);
+    });
+  });
+  return roles;
+}
+/** a shop that said "not registered" is not offered the tax ledgers (NW-13); registered and unknown are offered everything, as before */
+function obOffered(account, registration) {
+  return registration !== false || obTaxRoles().indexOf(account.role) < 0;
+}
 /* ── load ── */
 async function obView(body) {
   obCss();
@@ -68,6 +83,7 @@ async function obView(body) {
   body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + tx('Reading…') + '</div>';
   try {
     var loaded = await Promise.all([api('booksOpeningSaved', { fresh: true }), api('booksAccounts'), api('booksOpeningYears', { fresh: true })]);
+    var registration = window.CBTaxReg ? await window.CBTaxReg.read() : null; /* the page that loads app/tax-registration.js (Accounts); another page keeps every ledger */
     OPENING.saved = loaded[0];
     OPENING.chart = ((loaded[1] && loaded[1].accounts) || []).filter(function (item) {
       return !item.is_group && item.active !== false && item.role !== 'suspense';
@@ -202,7 +218,7 @@ function obRender() {
     return row.code;
   });
   var more = OPENING.chart.filter(function (item) {
-    return picked.indexOf(String(item.code)) < 0;
+    return picked.indexOf(String(item.code)) < 0 && obOffered(item, OPENING.registration);
   });
   OPENING.body.innerHTML =
     '<div class="ob" data-testid="ob-root">' +

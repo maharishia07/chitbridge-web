@@ -10,7 +10,7 @@
  * AE VAT201 are books-period.taxReturn → engines gst-returns.returnFor, painted in CB Accounts — this tab builds no second return and shows no figure.
  * ⭐ NEW PATHS (rule 4): FR (this tab's state) · frMonths (the last twelve calendar months as a picker; the workshop's band has one typed month and
  * bkMonths is the fiscal year's names, not a picker) · frPaint.
- * ⚠️ Never error.message on a screen: a failure says what happened and offers Try again.
+ * ⚠️ A failure with a code (the api's 422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card (helpers scrErr): the api's sentence, its next step and data-cb-error-code, with Try again; a failure with no code says "Could not read this month." (DW-01b).
  * OWNS      the Returns tab of CB Finance: the country's return, the server's files and words painted (frLoad · frMount · frMonths · frCard · frPaint · frGet)
  * CALLED BY public/finance.html (script tag) · public/app/cap-finance.js (frLoad · frMount). Not loaded by app.html
  * FLOW      finance.html opens Returns → api('me') (the shop's country) → frPaint: India downloads the GSTR files (gstrDownload), AU / AE are told where the return is prepared → Try again on a failure
@@ -18,7 +18,7 @@
  */
 'use strict';
 
-var FR = { gen: 0, state: 'loading', code: null, pack: null };
+var FR = { gen: 0, state: 'loading', code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
 var FR_SEE = 'Only the owner may see returns.';
 
 /** the Returns page's read: the shop's country and its tax pack (a late answer is dropped, an owner-only refusal is said in words) */
@@ -31,16 +31,17 @@ async function frLoad(quiet) {
   try {
     var reply = await api('me');
     if (generation !== FR.gen) return;
-    var e = (reply && reply.entity) || reply || {},
-      code = e.country ? String(e.country).toUpperCase() : null;
+    var shop = (reply && reply.entity) || reply || {},
+      code = shop.country ? String(shop.country).toUpperCase() : null;
     FR.code = code;
     FR.pack = code ? shopReg(code) : null;
+    FR.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
     if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code; /* CX0: the pack's words reach this page too */
     FR.state = 'ready';
     ftNav();
-  } catch (e2) {
+  } catch (failure) {
     if (generation !== FR.gen) return;
-    if (e2 && e2.status === 403) {
+    if (failure && failure.status === 403) {
       finDenied(FR_SEE, 'Returns');
       return;
     }
@@ -110,6 +111,12 @@ function frPaintRail(node) {
   );
   if (!shut) frShow(); /* IN-F-08: the running month's GST is on the screen as it opens (a view-only login is refused it, so it is not asked) */
 }
+/** a shop that said "not registered" has no return to lodge: its one card says so (the reader is CBTaxReg; unknown keeps the return words); true when painted */
+function frPaintUnregistered(node) {
+  if (CBTaxReg.showsTaxWords(FR.reg)) return false;
+  node.innerHTML = frCard('<h2 data-testid="fr-unregistered">' + esc(tx('No return to lodge')) + '</h2><p>' + esc(txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') })) + '</p>', 'fr-none-registered');
+  return true;
+}
 /** the Returns screen drawn from FR: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
 function frPaint() {
   var node = document.getElementById('screen');
@@ -148,6 +155,7 @@ function frPaint() {
     return;
   }
   var pack = FR.pack;
+  if (frPaintUnregistered(node)) return;
   /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
   if (pack && packRegForm(pack.id).railReturn) {
     frPaintRail(node);
@@ -192,9 +200,10 @@ function frHeadRows(heads) {
  * _cb.setoff, the engine's own CBPosting.gstSetOff in s.49 order); nothing is summed here. It posts nothing: the GST close stays closed until the month has ended.
  */
 function frViewHTML(reply) {
-  var outputTax = ((reply || {}).sup_details || {}).osup_det || {},
-    credit = ((reply || {}).itc_elg || {}).itc_net || {},
-    setOff = ((reply || {})._cb || {}).setoff;
+  var body = reply || {},
+    outputTax = (body.sup_details || {}).osup_det || {},
+    credit = (body.itc_elg || {}).itc_net || {},
+    setOff = (body._cb || {}).setoff;
   if (!setOff) return '<p class="hint" data-testid="fr-view-none">' + esc(tx('The set-off could not be worked out for this month.')) + '</p>';
   var heads = [
     { name: 'CGST', out: outputTax.camt, inp: credit.camt, pay: setOff.payable.cgst, keep: setOff.carried.cgst },
@@ -229,7 +238,7 @@ async function frShow() {
     box.innerHTML = frViewHTML(reply);
   } catch (e) {
     if (seen !== FR.viewGen) return;
-    box.innerHTML = '<p class="hint" data-testid="fr-view-failed">' + esc(tx('Could not read this month.')) + '</p>';
+    box.innerHTML = '<div data-testid="fr-view-failed">' + scrErr(e && e.code ? e : { message: tx('Could not read this month.') }, tx('this month'), 'frShow()') + '</div>'; /* DW-01b: a refusal (422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card with the api's sentence, next step and code (data-cb-error-code), never our own words over it */
   }
 }
 /** BE-F-03: the plain reason a figure differs, from what the server's check names (place_of_supply · supply → place; cgst · sgst · igst · cess → split; every other figure → value) */
@@ -247,8 +256,8 @@ function frTaxDiffers(items) {
   (items || []).forEach(function (item) {
     var diffs = item && item.differences;
     if (!diffs || !diffs.length) {
-      var t = typeof item === 'string' ? item : item && (item.words || item.says);
-      if (t) plain.push(String(t));
+      var said = typeof item === 'string' ? item : item && (item.words || item.says);
+      if (said) plain.push(String(said));
       return;
     }
     var named = /^Bill (.+?):/.exec(String(item.words || '')),

@@ -46,7 +46,6 @@
   --accent:var(--blue-2); --accent-text:var(--blue-d); --accent-ink:var(--card); --accent-hover:color-mix(in srgb,var(--blue-2) 82%,var(--ink)); --tab-n:var(--ground);
   --green-d:color-mix(in srgb,var(--ok-2) 80%,var(--ink)); --amber-b:var(--gold-line); --amber:var(--prog);
   --shadow-menu:var(--shadow,0 10px 24px rgba(0,0,0,.4)); --shadow-toast:var(--shadow,0 10px 24px rgba(0,0,0,.4)); --scrim:color-mix(in srgb,var(--ink) 45%,transparent)}
-
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
@@ -347,7 +346,7 @@ function go() {
 <script src="/app/chit-sheet-sample.js"></script><script src="/app/chit-doc-head.js"></script><script src="/app/chit-sheet.js"></script>
 <script src="/app/cap-folders-metrics.js"></script><script src="/app/cap-folders.js"></script>
 <script src="/app/ui-money.js"></script>   <!-- CMP055-I05 the money field: cap-books.js bkMoneyInput and its readers live here -->
-<script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>   <!-- payOpen · bkRemind · bkMoney · bkOwes — the Dues pieces Collections reuses -->
+<script src="/app/page-more.js"></script><script src="/app/cap-line-words.js"></script><script src="/app/cap-books.js"></script><script src="/app/cap-books-lock.js"></script><script src="/app/cap-books-tree.js"></script><script src="/app/cap-books-cheques.js"></script><script src="/app/cap-books-waiting-cells.js"></script><script src="/app/cap-books-waiting-view.js"></script><script src="/app/cap-books-needs.js"></script><script src="/app/cap-books-ltree.js"></script><script src="/app/cap-books-party.js"></script>   <!-- payOpen · bkRemind · bkMoney · bkOwes — the Dues pieces Collections reuses -->
 <script src="/app/cap-entry-lines.js"></script><script src="/app/cap-entry.js"></script><script src="/app/cap-entry-preview.js"></script>   <!-- the ONE ＋ Entry door (R106): Payables › "Note a rate difference" opens it at kind debit_note; its Save asks first -->
 <script src="/app/rail-bell-html.js"></script><script src="/app/rail-bell-rows.js"></script><script src="/app/rail-bell.js"></script>   <!-- CBBell.mount (R06) -->
 <script src="/app/attach-ui.js"></script>
@@ -364,7 +363,7 @@ function go() {
 <script type="cb-late" data-late-group="tabs" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow ("Repeat this…" composes on it) -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-repeat.js"></script>   <!-- Repeat supply tab (RI1): the agreements, "Repeat this…", the agreement panel in the chit sheet -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-finance-cheques.js"></script>   <!-- Cheques tab (T3-P1-MONEY): the cheques held (cap-books.js's list and steps), the post-dated reminders, the owner's switch -->
-<script type="cb-late" data-late-group="tabs" src="/app/cap-finance-returns.js"></script>   <!-- Returns tab (T3-P1-MONEY): country-first — India downloads the GSTR files the server builds; AU/AE are told where their return is prepared -->
+<script type="cb-late" data-late-group="tabs" src="/app/tax-registration.js"></script><script type="cb-late" data-late-group="tabs" src="/app/cap-finance-returns.js"></script>   <!-- Returns tab (T3-P1-MONEY): country-first — India downloads the GSTR files the server builds; AU/AE are told where their return is prepared -->
 <script type="cb-late" data-late-group="tabs" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="tabs" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="tabs" src="/engine/chart-draw-rows.js"></script>   <!-- CBDraw (RPT2): the one small chart helper — inline SVG bars and sparklines, no library -->
 <script type="cb-late" data-late-group="tabs" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="tabs" src="/app/cap-mis-pictures.js"></script>   <!-- MC (MISCH): the MIS pictures' adapters — the server's answers to CBDraw shapes, no calculation; Trend reads its period words -->   <!-- Reports › Pictures (MISCH): sales · dues by age · income and expense · cash 30 days, each with its table -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-mis-trend.js"></script>   <!-- Reports › Trend (RPT2): sales by week · month · quarter · year beside last year — rollup.series on the server, drawn here -->
@@ -457,6 +456,7 @@ if (railMq.addEventListener) railMq.addEventListener('change', railFit);
 railFit();
 /* SHELL-ONE: the frame, mounted once per session change (the shell mounts the bell and the avatar itself); signed out, the avatar's door scrolls to the sign-in card */
 let FRAME = null;
+/** put the page frame (avatar, Home, bell, kural band) on the shell once per sign-in; a second call with the same token changes nothing */
 function whoPaint() {
   const sessionToken = SESS ? SESS.token : null;
   if (FRAME && (FRAME.session ? FRAME.session.token : null) === sessionToken) return;
@@ -477,13 +477,13 @@ function finCard(html, bad) {
   $('screen').className = 'screen';
   $('screen').innerHTML = `<div class="card${bad ? ' bad' : ''}" data-testid="fin-card">${html}</div>`;
 }
-function signedOut(why) {
+function signedOut(reason) {
   SESS = null;
   MINE = null;
   FIN.gen++;
   whoPaint();
   $('crumb').innerHTML = ''; /* the frame stays: its avatar is the Sign in door to the card below */
-  finCard(`<h2>${esc(why || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
+  finCard(`<h2>${esc(reason || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
   CBSignin.mount($('signin-host'), {
     apiBase: CFG.API_BASE,
     surface: 'finance',
@@ -509,8 +509,8 @@ function closeFirst(r) {
       item.onclick = () => {
         $('screen')
           .querySelectorAll('button')
-          .forEach((x) => {
-            x.disabled = true;
+          .forEach((shown) => {
+            shown.disabled = true;
           });
         item.textContent = 'Signing it out…';
         CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
@@ -537,17 +537,17 @@ async function start() {
       shop: SESS.shop
     }
   );
-  const g = ++FIN.gen;
+  const generation = ++FIN.gen;
   whoPaint();
   finMount(true); /* the whole frame at once; only the rows change when the data arrives */
-  let t;
+  let traces;
   try {
-    t = await CBOnePerson.traces(MINE);
+    traces = await CBOnePerson.traces(MINE);
   } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); t = { others: [] };
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); traces = { others: [] };
   }
-  if (g !== FIN.gen || !MINE) return;
-  if (t.others.length) return closeFirst(t);
+  if (generation !== FIN.gen || !MINE) return;
+  if (traces.others.length) return closeFirst(traces);
   if (window.CBKural) CBKural.set('accounts');
   finLoad();
 }

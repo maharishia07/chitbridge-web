@@ -1849,7 +1849,7 @@ var STANDARDS = [
     g: 'Records & data',
     n: 'ABN — A New Tax System (Australian Business Number) Act 1999',
     w: 'The 11-digit business number and its checksum',
-    ex: '51 824 753 556',
+    ex: '12 345 679 016',
     exWhy: 'Eleven digits whose weighted sum must divide by 89 — a typo is caught before it is printed on an invoice.',
     s: 'live',
     note: "One check (the AU pack's abn.check) for the shop's own ABN at country setup and a party's in CRM. Proof: chitbridge-api tests/country-setup.test.cjs and tests/country-crm-shop.test.cjs.",
@@ -2620,7 +2620,6 @@ var STANDARDS = [
     added: '2026-11-08'
   }
 ];
-
 /* ⭐ THE VOCABULARIES the new fields draw from, and the date the register was last checked. A status word is said here once; the Settings
    card, the Legend and the page all say In force / Partly / Planned. Adding a country is one line in STD_COUNTRIES. */
 var STD_AREAS = [
@@ -3175,6 +3174,7 @@ function stdCompareSources(text) {
       return { doc: doc, where: where, copy: STD_COMPARE_DOCS[doc] || '' };
     });
 }
+/** the package-comparison rows (json.rows) whose country, package, capability, status and verification are all known, as register rows */
 function stdCompareRows(json) {
   var rows = json && Array.isArray(json.rows) ? json.rows : [],
     countries = (json && json.countries) || {};

@@ -27,13 +27,13 @@ function partyRowOf(kind, partyId) {
 }
 /** one tax-id row of the edit sheet; the first keeps the ids the Ledger's own tests read (pe_scheme / pe_taxid) */
 function partyTaxRowHTML(kind, partyId, t, i) {
-  var sid = i === 0 ? 'pe_scheme' : 'pe_scheme' + i,
-    vid = i === 0 ? 'pe_taxid' : 'pe_taxid' + i;
+  var schemeId = i === 0 ? 'pe_scheme' : 'pe_scheme' + i,
+    taxIdBoxId = i === 0 ? 'pe_taxid' : 'pe_taxid' + i;
   return (
     '<div class="supacts pe_taxrow" style="display:flex;gap:6px"><select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="' +
-    sid +
+    schemeId +
     '" data-testid="' +
-    sid +
+    schemeId +
     '" style="width:auto" aria-label="' +
     esc(tx('Scheme')) +
     '">' +
@@ -44,9 +44,9 @@ function partyTaxRowHTML(kind, partyId, t, i) {
       .join('') +
     '</select>' +
     '<input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="' +
-    vid +
+    taxIdBoxId +
     '" data-testid="' +
-    vid +
+    taxIdBoxId +
     '" value="' +
     esc(t.value == null ? '' : t.value) +
     '" aria-label="' +
@@ -67,6 +67,10 @@ function partyTaxAdd(kind, partyId) {
   box.appendChild(node.firstChild);
 }
 /* open the party edit form (name, contact, tax ids) for a customer or supplier */
+/** the hint beside a credit-days box: a terms change applies to new bills only (BW-03) */
+function newBillsNote() {
+  return ' <span class="hint" data-testid="terms-new-bills-note">' + tx('applies to new bills') + '</span>';
+}
 function partyEditOpen(kind, partyId) {
   var r = partyRowOf(kind, partyId) || {};
   var taxes = r.tax_ids && r.tax_ids.length ? r.tax_ids : [{}];
@@ -97,7 +101,7 @@ function partyEditOpen(kind, partyId) {
     : '';  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(2), pop: 'POP089', bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    titleText: tx('Party') + ' · ' + (r.display_name || r.nickname || ''),
+    titleText: tx('Party') + ' · ' + partyNameOf(r),
     body:
       '<label>' +
       tx('Legal name') +
@@ -126,7 +130,7 @@ function partyEditOpen(kind, partyId) {
       '</button></div>' +
       '<div id="pe_dup" data-testid="pe_dup" style="font-size:var(--fs-1);color:var(--warn-2)"></div>' +
       '<div style="display:flex;gap:8px"><label style="flex:1">' +
-      tx('Credit days') +
+      tx('Credit days') + newBillsNote() +
       inp('pe_days', r.credit_days, '30', 'inputmode="numeric"') +
       '</label>' +
       '<label style="flex:1">' +
@@ -177,18 +181,18 @@ function partyDupCheck(kind, partyId) {
   }
   var all = (UI.custs || [])
     .map(function (item) {
-      return { id: item.customer_identity_id, name: item.display_name, tax: item.tax_ids };
+      return { id: item.customer_identity_id, name: partyNameOf(item), tax: item.tax_ids };
     })
     .concat(
       (UI.sups || []).map(function (item) {
-        return { id: item.supplier_entity_id, name: item.display_name || item.nickname, tax: item.tax_ids };
+        return { id: item.supplier_entity_id, name: partyNameOf(item), tax: item.tax_ids };
       })
     );
-  var hit = null,
-    hs = null;
+  var clash = null,
+    hitScheme = null;
   mine.forEach(function (item) {
-    if (hit) return;
-    hit =
+    if (clash) return;
+    clash =
       all.filter(function (p) {
         return (
           p.id !== partyId &&
@@ -197,9 +201,9 @@ function partyDupCheck(kind, partyId) {
           })
         );
       })[0] || null;
-    hs = hit ? item.scheme : hs;
+    hitScheme = clash ? item.scheme : hitScheme;
   });
-  box.textContent = hit ? txf('{name} already has this {scheme}', { name: hit.name || '', scheme: hs }) : '';
+  box.textContent = clash ? txf('{name} already has this {scheme}', { name: clash.name || '', scheme: hitScheme }) : '';
 }
 /* save the party edit form: send only what changed, then repaint the party record */
 async function partyEditSave(kind, partyId) {

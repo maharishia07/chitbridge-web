@@ -7,7 +7,8 @@
  * ID        BKS017
  * OWNER     cb-finance
  * RISK      money
- * CONTROLS  the BKS017 codes written in this file are the ones listed in bank-preview-ui.js's header: the elements did not change, only the file they are drawn in
+ * CONTROLS  the BKS017 codes written in this file are the ones listed in bank-preview-ui.js's header: the elements did not change, only the file they are drawn in; W-116 adds BKS017-B44 an answer card · B45 "Something else…" · B46 Next · B47 Back · B48 add an account · B49 Change answer · S14 the account list of step 2
+ * W-116   the open line as a FLOW (addFlow): the objective once, step 1 the guess-first cards, step 2 one box, step 3 the books effect; the same data-act presses as the boxes it replaces
  * Split out of bank-preview-ui-parts.js (bank web 1130, filesize): behaviour unchanged, the same functions.
  */
 (function (root) {
@@ -111,6 +112,15 @@
         '<button data-cbsid="BKS017-B38" type="button" class="bd-btn" data-act="receipt"' + dataKey(item) + '>Use this receipt</button>';
     }
     ctx.receiptBox = receiptBox;
+    /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
+    function invoiceBox(item) {
+      var bills = item.openBills || [], picked = item.against && item.against[0] && item.against[0].against_ref;
+      if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
+      return '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
+        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
+        '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button>';
+    }
+    ctx.invoiceBox = invoiceBox;
   }
   /** the tax kind question and the question of a payment to the tax office; each function lands on the one shared `ctx` */
   function addAsks(ctx) {
@@ -139,6 +149,33 @@
     }
     Object.assign(ctx, { taxKindBox, liabilityBox });
   }
+  /** W-11: a line held for the GST basis: answering one line alone has no box above, so the line asks the question itself; in the list the box IS above */
+  function basisWait(ctx) {
+    if (ctx.cfg.only && ctx.cfg.only()) return ctx.basisQuestion();
+    return '<span class="bd-why">Waiting for your ' + ctx.taxWordOf() + ' basis, asked above.</span>';
+  }
+  /**
+   * FIN-new-1: a purchase line of a RATED pack (India) says WHICH supplier's number carries the credit: the number typed (the party's own, when the record holds one, is offered ready-filled and the person presses), or none: "no number, no credit", the whole figure is the expense.
+   * The tax itself is split by the BOOKS once the number is given; nothing is worked out here. Lands supplierBox on the one shared `ctx`.
+   */
+  function addSupplierAsk(ctx) {
+    var escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, taxWordOf = ctx.taxWordOf;
+    /** the number box and its two buttons (use the number · no number, no credit) */
+    function supplierInputs(item, theirs) {
+      return (
+        '<input data-cbsid="BKS017-I05" class="bd-inp" type="text" autocomplete="off" aria-label="' + escapeHtml("Supplier's " + taxWordOf() + ' number') + '" data-act="supplierfield" data-key="' + escapeHtml(item.key) + '" value="' + escapeHtml(theirs) + '"> ' +
+        '<button data-cbsid="BKS017-B39" type="button" class="bd-btn" data-act="supplier"' + dataKey(item) + '>Use this number</button> ' +
+        '<button data-cbsid="BKS017-B40" type="button" class="bd-btn" data-act="nosupplier"' + dataKey(item) + '>No number: book it without the ' + taxWordOf() + ' credit</button>'
+      );
+    }
+    /** the question a purchase line asks until the supplier's number (or none) is given; a split that did not add up says so first */
+    function supplierBox(item) {
+      var off = !!(item.tax && item.tax.heads_off),
+        words = [ "Whose " + taxWordOf() + " number is on this bill? The credit needs the supplier's number.", "The books' split did not add up to the bank figure. Check the rate and the number, or book it with no credit." ][+off];
+      return '<span class="' + ['bd-ask', 'bd-why'][+off] + '">' + escapeHtml(words) + '</span> ' + supplierInputs(item, (item.party && item.party.gstin) || '');
+    }
+    ctx.supplierBox = supplierBox;
+  }
   /** the ONE question a held-back line asks next, chosen by what the line needs; each function lands on the one shared `ctx` */
   function addNextAsk(ctx) {
     var taxWordOf = ctx.taxWordOf, nearBox = ctx.nearBox, invoiceQuestion = ctx.invoiceQuestion, tickBox = ctx.tickBox;
@@ -148,7 +185,7 @@
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
       if (item.needs === 'gst_basis' && item.tillAsked) return cardSalesAsk(ctx, item); /* W-58: the till question is drawn here, FIRST; the basis box follows only after No */
-      if (item.needs === 'gst_basis') return '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>';
+      if (item.needs === 'gst_basis') return basisWait(ctx); /* W-11 */
       if (item.needs === 'tax_invoice') return invoiceQuestion(item);
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
@@ -157,6 +194,7 @@
     }
     /** the questions drawn by the account, fee, interest and receipt parts of the screen (through the shared `ctx`) */
     function askedElsewhereBox(item) {
+      if (needsAny(item, ['supplier_gstin', 'tax_heads'])) return ctx.supplierBox(item); /* FIN-new-1 */
       if (item.needs === 'fee_tax') return ctx.feeTaxQuestion(item);
       if (item.needs === 'which_account') return ctx.whichAccountBox(item);
       if (needsAny(item, ['interest', 'interest_too_big', 'which_loan'])) return ctx.interestBox(item);
@@ -189,6 +227,107 @@
     }
     Object.assign(ctx, { whichAccountBox, whichBillBox });
   }
+  /* ---- W-116 (5 Dec 2026, Athi: "make it as a flow"): the open Bank line asks ONE question at a time -------------------------------------------------------------------------------
+   * Presentation and flow only: every answer is the same data-act press the boxes made before (kind · useacct · addown · addparty · meant · change), every choice and its words come from
+   * CBBankEntry.whatIsThis (through ctx.kindList), the one entry sentence is entryNote, the meaning line of a choice is CBBankWords.meaning. The whole-statement Add stays the ONE write: no step adds a line. */
+  var CARDS_SHOWN = 4; /* the guess and the next most likely answers; the rest wait under "Something else…" */
+  var STEP_NAMES = ['What was it', 'Details', 'Add'];
+  /** what each answer of "What was it?" MEANS, one line under its words, keyed by the engine's own answer id (bank-entry.whatIsThis); e2e/bank-answer-flow.test.cjs fails when the engine lists an id this table lacks */
+  var MEANS = {
+    transfer: 'Not income or a cost: money moved between your own accounts',
+    card_settlement: 'Card or EFTPOS sales paid into the bank',
+    cash: 'Cash you took out, or paid in',
+    tax_payment: 'Money paid to the tax office',
+    park: 'Held in Suspense until you know; the month cannot be signed off with it',
+    loan_taken: 'Money you borrowed and must pay back',
+    loan_repaid: 'A payment on a loan you owe',
+    drawings: 'Money you took out for yourself',
+    owner_capital: 'Money you put into the business',
+    equipment: 'Something you bought to keep and use',
+    expense: 'A cost of running the business',
+    other_income: 'Money in that is not a sale'
+  };
+  var ADD_BELOW = 'It is ready. Press the Add button below to put it in your books.';
+  /** a sentence through tx() when the page has it (the English is the key) */
+  function inWords(words) {
+    return words && typeof root.tx === 'function' ? root.tx(words) : words || '';
+  }
+  /** the three steps, the one the line is at marked */
+  function flowSteps(ctx, at) {
+    return '<div class="bd-flow-steps">' + STEP_NAMES.map(function (name, index) {
+      return '<span class="bd-flow-step' + (index + 1 === at ? ' bd-on' : index + 1 < at ? ' bd-did' : '') + '">' + (index + 1) + ' · ' + ctx.escapeHtml(name) + '</span>';
+    }).join('') + '</div>';
+  }
+  /** the one question of step 1: how much, which way, which words of the bank */
+  function flowQuestion(ctx, item) {
+    var line = item.line, out = line.debit_minor > 0;
+    return ctx.amountText(out ? line.debit_minor : line.credit_minor) + (out ? ' went out to ' : ' came in from ') + (line.narration || 'the bank') + '. What was it?';
+  }
+  /** an answer as a card: its words, what it means, and the engine's own caution when it has one; the guess carries its badge */
+  function flowCard(ctx, choice, key, guess) {
+    var escapeHtml = ctx.escapeHtml, meaning = inWords(MEANS[choice.id]);
+    return '<button data-cbsid="BKS017-B44" type="button" class="bd-pick' + (guess ? ' bd-guess' : '') + '" data-testid="bd-pick-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
+      '<b>' + escapeHtml(choice.words) + '</b>' + (guess ? ' <em>our guess</em>' : '') + (meaning ? '<small>' + escapeHtml(meaning) + '</small>' : '') + (choice.note ? '<small>' + escapeHtml(choice.note) + '</small>' : '') + '</button>';
+  }
+  /** step 1: the question, the cards (the guess first, four at most) and "Something else…" (the rest, then the party and account boxes) */
+  function flowStepOne(ctx, item, list, state) {
+    var key = ctx.escapeHtml(item.key), said = item.what && item.what.kind, shown = [], rest = [];
+    list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); });
+    var cards = shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
+    var folded = state.more ? '<div class="bd-picks">' + rest.map(function (choice) { return flowCard(ctx, choice, key, false); }).join('') + '</div>' + ctx.partyBox(item) + ctx.accountBox(item) + ctx.invoiceBox(item) : '';
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + '<p class="bd-flow-q">' + ctx.escapeHtml(flowQuestion(ctx, item)) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our best guess is first.' : 'Pick one.')) + '</p>' +
+      (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
+      '<button data-cbsid="BKS017-B45" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + state.more + '">Something else…</button>' + folded + '</div></div>';
+  }
+  /** step 2: ONE box, the account this answer names (only an answer with several accounts to choose from comes here); a transfer may add an own account */
+  function flowStepTwo(ctx, item, choice, state) {
+    var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
+    var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
+    var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +
+      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' +
+      '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="kind" data-key="' + key + '" data-kind="' + id + '" data-pick="1">Next</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-act="flowback" data-key="' + key + '">Back</button></div></div>';
+  }
+  /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
+  function flowStepThree(ctx, item) {
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">Ready to add</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
+      '<p class="bd-flow-sub">' + ctx.escapeHtml(inWords(ADD_BELOW)) + '</p>' + ctx.sayBox(item) +
+      '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
+  }
+  /** the flow of the open lines: where each line is (screen state only, never an answer), the step to draw, the objective, and which presses keep the line open */
+  function addFlow(ctx) {
+    var flow = (ctx.flow = {});
+    function stateOf(key) { return flow[key] || (flow[key] = { kind: '', more: false, seen: false, done: false }); }
+    function choicesOf(item, result) {
+      var listed = result ? null : ctx.listedKinds(item), list = listed ? ctx.kindList(item, listed) : null;
+      return list && list.length ? list : null;
+    }
+    /** the step the open line is at, or '' when the old boxes draw it (a line with a specific ask, a posted line) */
+    function flowHtml(item, result) {
+      var state = stateOf(item.key), list = choicesOf(item, result);
+      if (!list) return state.seen && state.done && !result && item.entry ? flowStepThree(ctx, item) : '';
+      state.seen = true;
+      state.done = false;
+      var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
+      if (!picked) state.kind = '';
+      return picked ? flowStepTwo(ctx, item, picked, state) : flowStepOne(ctx, item, list, state);
+    }
+    /** the objective, said once above the lines: what the person is doing and how far they are */
+    function objectiveHtml(items, results) {
+      var waiting = items.filter(function (item) { return ctx.needsAnswer(item, results); }).length;
+      if (!waiting) return '';
+      return '<div class="bd-objective" data-testid="bd-objective"><b>Tell us what each line was — ' + waiting + ' left</b><progress max="' + items.length + '" value="' + (items.length - waiting) + '"></progress><span>' + (items.length - waiting) + ' of ' + items.length + ' done</span></div>';
+    }
+    /** a press that answers a line the flow drew keeps that line open (step 3, or the refusal's words) instead of jumping to the next one */
+    function flowKeeps(action, key, said) {
+      var state = flow[key];
+      if (!state || !state.seen || !/^(kind|useacct|change)$/.test(action)) return false;
+      if (action === 'change' || (said && said.ok === false)) Object.assign(state, action === 'change' ? { done: false, kind: '' } : {});
+      else Object.assign(state, { done: true, kind: '', more: false });
+      return true;
+    }
+    Object.assign(ctx, { flowHtml: flowHtml, objectiveHtml: objectiveHtml, flowKeeps: flowKeeps, flowState: stateOf });
+  }
   /** put every question painter on the one shared `ctx` (the order matters: each builder reads what the ones before it put there) */
   function build(ctx) {
     addQuestions(ctx);
@@ -196,10 +335,12 @@
     addLoanAsks(ctx);
     addReceiptAsks(ctx);
     addAsks(ctx);
+    addSupplierAsk(ctx);
     addNextAsk(ctx);
     addPartyAsks(ctx);
+    addFlow(ctx);
   }
 
-  root.CBBankPreviewUIAsks = { build: build };
+  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIAsks;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

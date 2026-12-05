@@ -40,7 +40,7 @@ ok('P2-3: one vocabulary — the menu row says Profit and loss', () => {
   assert.ok(!/\['pl', '📈', 'P&L'\]/.test(cap));
 });
 ok('P2-3: a firm seat keeps the client view tab row (Day book · Ledgers · Trial balance · Profit and loss · Balance sheet)', () => {
-  assert.ok(html.includes("const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs']") && html.includes('seatTabsPaint(nav[0]);') && html.includes('seatTabsPaint(BK.tab);'));
+  assert.ok(html.includes("const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs']") && html.includes('seatTabsPaint(activeNav[0]);') && html.includes('seatTabsPaint(BK.tab);'));
   assert.ok(html.includes('data-testid="acc-seat-tab-${id}"') && html.includes("acting.role === 'owner'"), 'owner gets none');
 });
 console.log(n + ' passed');

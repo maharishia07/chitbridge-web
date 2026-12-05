@@ -109,6 +109,7 @@ W.run('short-delivery', async (w) => {
     if (p === '/api/events/ticket') return J(r, 200, { ok: true });
     if (p === '/api/entities/header') return J(r, 200, { display_name: 'Fixture Shop', country_code: 'IN' });
     if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Fixture Shop', currency_code: 'INR', country_code: 'IN' } });
+    if (p === '/api/governance/country-setup' && m === 'GET') return J(r, 200, { country: { code: 'IN' }, tax: { registered: null } }); /* G1: the Accounts page reads the shop's registration once (CBTaxReg); never said = the tax words stay */
     if (p === '/api/facts/rail') return J(r, 200, crmApi.railFacts({ suppliers: 1, customers: 0, in: 0, out: 0, stuck: 0 }));
     if (m === 'GET') { S.unanswered.push(m + ' ' + p); return J(r, 200, {}); }
     S.unanswered.push(m + ' ' + p); return J(r, 200, { ok: true });

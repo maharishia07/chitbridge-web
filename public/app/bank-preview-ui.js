@@ -18,7 +18,7 @@
   var NOT_INCOME_OR_EXPENSE = parts.NOT_INCOME_OR_EXPENSE;
   /** the painter for one mount: it reads its currency and country once, so no tax name or money unit is written here */
   function painter(cfg) {
-    var ctx = { cfg: cfg, says: {}, offers: {}, opened: {}, groups: {}, shown: '', escapeHtml: root.esc /* helpers.js's ONE esc: every page that mounts this painter loads helpers.js first */ };
+    var ctx = { cfg: cfg, says: {}, offers: {}, picks: {}, opened: {}, groups: {}, shown: '', escapeHtml: root.esc /* helpers.js's ONE esc: every page that mounts this painter loads helpers.js first */ };
     ctx.amountText = cfg.amountText || function (value) { return preview.moneyText(value, cfg.currency); }; /* a host may draw money its own way (the in-app Bank sheet: the page's symbol form, as the band) */
     ctx.tag = function (kind, words) { return '<span class="bd-tag bd-' + kind + '">' + ctx.escapeHtml(words) + '</span>'; };
     ctx.dataKey = function (item) { return ' data-key="' + ctx.escapeHtml(item.key) + '"'; };
@@ -35,8 +35,9 @@
         var key = ctx.escapeHtml(item.key),
           said = preview.looksLike(item) || (item.state === 'proposed' || item.state === 'needs_you' ? ctx.sentenceOf(item) : ''),
           boxes = panelBoxesHtml(ctx, item, result);
-        var note = ctx.lineNote(item, result);
+        var note = ctx.lineNote(item, result), flowed = item.needs === 'which_liability' ? '' : ctx.flowHtml(item, result);
         ctx.inPanel = false;
+        if (flowed) return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel"><div class="bd-sub">' + flowed + '</div></div>'; /* W-116: the flow carries its own question */
         return '<div class="bd-openrow" data-line="' + key + '" data-testid="bd-panel">' + (said ? '<p class="bd-looks-line"><b>' + ctx.escapeHtml(said) + '</b></p>' : '') + '<div class="bd-sub">' + boxes + note + '</div></div>';
       },
       chartOf: ctx.chartOf,
@@ -47,7 +48,7 @@
         var only = cfg.only ? cfg.only() : '',
           items = only ? model.items.filter(function (item) { return item.key === only; }) : model.items;
         return (
-          (only ? '' : ctx.checkBox(model) + ctx.skipBox(model)) +
+          (only ? '' : ctx.checkBox(model) + ctx.skipBox(model) + ctx.objectiveHtml(items, model.results)) +
           (items.some(function (item) { return item.needs === 'gst_basis' && !item.tillAsked; }) ? '<p class="bd-find bd-confirm" data-testid="bd-gst-basis">' + ctx.basisQuestion() + '</p>' : '') +
           '<table class="bd-table"><thead><tr><th>Date</th><th>What the bank says</th><th>Out</th><th>In</th><th>In your books?</th></tr></thead><tbody>' +
           ctx.rowsHtml(items, model.results) + '</tbody></table>'
@@ -111,10 +112,18 @@
     var unit = root.CBMoney, minor = unit && unit.toMinor ? unit.toMinor(+typed.replace(/,/g, ''), currency) : null;
     return minor === null ? { why: sentence } : { value: minor };
   }
-  /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes once a kind is opened, and why the line could not be resolved */
+  /** W-13: the button that takes the person's answer back (only on a line they answered and that is not added yet); '' otherwise */
+  function changeAnswerButton(ctx, item, result) {
+    var ctl = ctx.cfg.controller && ctx.cfg.controller();
+    if (result || !ctl || !ctl.answered || !ctl.answered(item.key)) return '';
+    return '<button data-cbsid="BKS017-B41" type="button" class="bd-btn" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button> ';
+  }
+  /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
   function panelBoxesHtml(ctx, item, result) {
     var kind = result ? '' : ctx.kindBox(item);
-    return result || item.needs === 'which_liability' ? '' : kind + (kind && !ctx.opened[item.key] ? '' : ctx.partyBox(item) + ctx.accountBox(item)) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
+    var again = changeAnswerButton(ctx, item, result);
+    if (again) return again;
+    return result || item.needs === 'which_liability' ? '' : kind + ctx.partyBox(item) + ctx.accountBox(item) + ctx.invoiceBox(item) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
   }
   /** the explicit press "use this for N similar": the answer just given goes to the same-words lines of the same direction that still wait, and the count is said */
   function useSimilar(cfg, offers, key) {
@@ -123,36 +132,55 @@
     others.forEach(function (other) { cfg.controller().resolveLine(other.key, answers); });
     return { ok: true, said: 'Applied to ' + others.length + ' similar ' + (others.length === 1 ? 'line' : 'lines') + '.' };
   }
+  /** FIN-new-1: the supplier's number typed for a purchase line (or "no number, no credit"): the controller asks the books to split the tax (async), then the sheet repaints; the refusal is said ON the line */
+  function useSupplier(cfg, chosenFor, says, key, none) {
+    var typed = String(chosenFor('supplierfield', key) || '').trim();
+    Promise.resolve(cfg.controller().supplier(key, none ? { none: true } : { gstin: typed })).then(function (said) {
+      if (said && said.ok === false) says[key] = said.why; /* said ON the line, with its one step */
+      else delete says[key];
+      cfg.changed(key, said && said.ok === false ? 'asked' : 'answered');
+    });
+    return { ok: true };
+  }
+  /** W-67: a refusal of the account / tax-kind answer is said ON THE LINE with its one step (it was said at the top of the sheet, behind the Add popup, so the answer looked dropped) */
+  function onLine(said) {
+    return said && said.ok === false ? Object.assign({}, said, { line: true }) : said;
+  }
+  /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
+  function useAccountAnswer(cfg, chosenFor, offers, picks, key) {
+    var account = chosenFor('acct', key);
+    if (account === NOT_INCOME_OR_EXPENSE) return { ok: false, line: true, why: 'A tax payment, a loan, drawings or a transfer between your own accounts is not an expense or income, so it is added as its own entry.' };
+    var answers = { account: account, tax_kind: chosenFor('taxkind', key) };
+    picks[key] = { account: account, tax_kind: answers.tax_kind }; /* W-13: what was chosen stays chosen when the press is refused, never wiped */
+    if (!account || !answers.tax_kind) return { ok: false, line: true, why: account ? 'Choose the tax kind too.' : 'Choose the account too.' };
+    var said = cfg.controller().resolveLine(key, answers);
+    if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
+    return onLine(said);
+  }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
-  function answerActions(cfg, chosenFor, taxWordOf, offers) {
-    /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
-    function useAccount(key) {
-      var account = chosenFor('acct', key);
-      if (account === NOT_INCOME_OR_EXPENSE) return { ok: false, line: true, why: 'A tax payment, a loan, drawings or a transfer between your own accounts is not an expense or income, so it is added as its own entry.' };
-      var answers = { account: account, tax_kind: chosenFor('taxkind', key) },
-        said = cfg.controller().resolveLine(key, answers);
-      if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
-      return said;
-    }
+  function answerActions(cfg, chosenFor, taxWordOf, offers, picks) {
+
     /** FIN-116: the tax kind for a line the bank's words proposed: its own class (the proposal's, never a literal) with the chosen kind, through resolve() */
     function useTax(key) {
       var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0],
         kind = chosenFor('taxkind1', key);
-      if (!kind) return { ok: false, why: 'Choose what kind of ' + taxWordOf() + ' this is first.' };
-      if (!item || !item.event || !item.event.class) return { ok: false, why: 'This line has no account to carry the tax on.' };
-      return cfg.controller().resolveLine(key, { account: item.event.class, tax_kind: kind });
+      if (!kind) return { ok: false, line: true, why: 'Choose what kind of ' + taxWordOf() + ' this is first.' };
+      if (!item || !item.event || !item.event.class) return { ok: false, line: true, why: 'This line has no account to carry the tax on.' };
+      return onLine(cfg.controller().resolveLine(key, { account: item.event.class, tax_kind: kind }));
     }
     return {
       gst: function (key, target) { return cfg.controller().answer('gst_basis', target.getAttribute('data-v')); },
       meant: function (key, target) { return cfg.controller().editParty(key, { status: 'existing', id: target.getAttribute('data-id'), name: target.getAttribute('data-name') }); },
       resolve: function (key) { return cfg.controller().resolveLine(key); },
       addparty: function (key) { return addPartyFor(cfg, key); },
-      useacct: useAccount,
+      useacct: function (key) { return useAccountAnswer(cfg, chosenFor, offers, picks, key); },
+      change: function (key) { return cfg.controller().changeAnswer(key); }, /* W-13: an answered line can be answered again */
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
       interest: function (key) { return useInterest(cfg, chosenFor, key); },
+      invoicepick: function (key) { var ref = chosenFor('invoicefield', key); return ref ? cfg.controller().pickBill(key, ref) : { ok: false, line: true, why: root.CBBankWords.say('pickInvoice') }; } /* the receipt settles the invoice picked */,
       receipt: function (key) { var ref = chosenFor('receiptfield', key); return ref ? cfg.controller().receipt(key, ref) : { ok: false, line: true, why: 'Choose which receipt the bank sent back.' }; } /* BB-P1-1: the returned cheque's receipt */,
       liability: function (key, target) { return useLiability(cfg, key, target); },
       tick: function (key) { return cfg.controller().tick(key); },
@@ -169,6 +197,9 @@
     return {
       open: function (key) { state.shown = state.shown === key ? '' : key; return { ok: true }; } /* one row is open at a time */,
       group: function (key, target) { var name = target.getAttribute('data-g'); state.groups[name] = !state.groups[name]; return { ok: true }; },
+      flowpick: function (key, target) { var step = state.flowState(key); step.kind = target.getAttribute('data-kind'); step.more = false; return { ok: true }; } /* W-116: this card needs its account first: step 2 */,
+      flowback: function (key) { state.flowState(key).kind = ''; return { ok: true }; },
+      flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; return { ok: true }; },
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
         var id = target.getAttribute('data-kind'),
@@ -191,9 +222,16 @@
       }
     };
   }
+  /** FIN-new-1: the two buttons under a purchase line that asks the supplier's number (India): use the typed number · no number, no credit */
+  function supplierActions(cfg, chosenFor, says) {
+    return {
+      supplier: function (key) { return useSupplier(cfg, chosenFor, says, key, false); },
+      nosupplier: function (key) { return useSupplier(cfg, chosenFor, says, key, true); }
+    };
+  }
   /** what each button does, by its data-act (the answers the controller gives, or { ok, why } when it refuses) */
   function actionsOf(cfg, chosenFor, taxWordOf, says, opened, state) {
-    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers), screenActions(cfg, chosenFor, says, opened, state));
+    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, state.picks), supplierActions(cfg, chosenFor, says), screenActions(cfg, chosenFor, says, opened, state));
   }
   /** the owner chose which of their accounts this statement is for */
   function pickAccount(cfg, field) {
@@ -218,10 +256,11 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var answered = !/^(open|group|more|addparty)$/.test(target.getAttribute('data-act'));
-      if (answered) paintLines.state.shown = ''; /* an answer was given: the next line that needs one opens */
+      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore)$/.test(action);
+      var kept = answered && paintLines.state.flowKeeps(action, key, said); /* a line the flow drew stays open on its step 3 (the host does not jump to the next line) */
+      if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);
-      cfg.changed(key, answered && !(said && said.ok === false) ? 'answered' : 'asked');
+      cfg.changed(key, answered && !kept && !(said && said.ok === false) ? 'answered' : 'asked');
     };
   }
   /**

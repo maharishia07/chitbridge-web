@@ -29,6 +29,7 @@ ok('the Bank line has no party form of its own: a button, and no pname / pkind f
 
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 globalThis.tx = (text) => text;
+require('vm').runInThisContext(/function partyNameOf[^\n]*/.exec(fs.readFileSync(pub('app/helpers.js'), 'utf8'))[0]); /* the one shared name reader, from helpers.js itself */
 globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => 'ORIGIN ENERGY' };
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));

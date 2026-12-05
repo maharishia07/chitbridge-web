@@ -6,6 +6,7 @@
  *           the one vocabulary (Held by · Unassigned · Assign to… · Hand over · Back to pool · Mine · Everyone) · the quick views and the filter by person · the one line that says what the server did
  * CALLED BY books-practice.js (CBAssign.mount, chip, bulk, quickViews, heldFilter, slotHTML); any other list whose rows are subjects of a plug (the plug, the row's subject id and the noun come from the caller, nothing here names a trade)
  * FLOW      press a chip, a tick-bar button, or A / I on a row → CBAssign popover → POST /api/chits/assign-bulk (one call per role) → the answer's counts, skip sentences and `previous` → opts.reload() → result line with Undo
+ * NEEDS     list-ctl.js (CBList.every, the person popover's page loop over GET /api/actors), loaded by every page that loads this file; load order is free, it is read when the popover opens
  * CARD      01-rail-core-the-chit/assign
  *
  * Decides nothing and computes nothing: who may assign, who may hold, why a client was skipped and every sentence are the server's (may/why, detail, reason). A refusal is shown as the server wrote it.
@@ -78,7 +79,7 @@
   /** one call to the api; a network failure is NOT thrown: it answers { ok: false, status: 0 } so every caller says "no connection" in words instead of hanging silent */
   function call(method, path, body) {
     return root.fetch(base() + path, { method: method, headers: { Authorization: 'Bearer ' + session().token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
-      return r.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('assign:json', failure); return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j || {} }; });
+      return r.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('assign:json', failure); return {}; }).then(function (j) { if (!r.ok && root.cbRefusalError) root.cbRefusalError(r, j); /* the refusal's code rides to the screen (accounts-shell.js) */ return { ok: r.ok, status: r.status, body: j || {} }; });
     }, function (failure) {
       if (root.cbQuiet) root.cbQuiet('assign:network', failure);
       return { ok: false, status: 0, body: {} };
@@ -137,19 +138,18 @@
   }
   /** the people who may hold this kind of work, as the server flags them (job_assignable), with `open_load` and the ONE `suggested` person (GET /api/actors?for=plug:subject, one client only: a mixed bulk asks for no suggestion and pre-picks nobody, A5); the page filters on the flag and never on a hat */
   function people(forWord, flag) {
-    return call('GET', ACTORS_PATH + (forWord ? '?for=' + encodeURIComponent(forWord) : '')).then(function (reply) {
-      if (!reply.ok) return { error: sentenceOf(reply.body) || friendlyErr({}), list: [] };
-      var mine = assignApi.meId();
-      var rows = reply.body.actors || reply.body.items || [], key = flag || 'job_assignable';
-      var list = rows.filter(function (a) { return a[key] === true; }).map(function (a) { return personOf(a, reply.body, mine); });
+    var head = null; /* the first page's answer: it carries suggested and may_assign for the whole roster; CBList.every reads every page of a firm with 150 clients (PG-3) */
+    return root.CBList.every(function (page) { return call('GET', ACTORS_PATH + '?page=' + page + '&limit=200' + (forWord ? '&for=' + encodeURIComponent(forWord) : '')).then(function (reply) { if (!reply.ok) throw reply; head = head || reply.body; return reply.body; }); }, 'actors').then(function (rows) {
+      var mine = assignApi.meId(), key = flag || 'job_assignable';
+      var list = rows.filter(function (a) { return a[key] === true; }).map(function (a) { return personOf(a, head, mine); });
       /* W7: a view-only person holds nothing (rule A5, the server's flag stays false); they are NAMED, never silently missing. Words only: the server's reason (assign_blocked: 'view_only', api #1378) picks the sentence, it decides nothing. */
       var viewOnly = rows.filter(function (a) { return a[key] !== true && a.assign_blocked === 'view_only'; }).map(function (a) { return a.display_name || a.name || ''; }).filter(Boolean);
       return { list: list, viewOnly: viewOnly };
-    });
+    }, function (reply) { return { error: sentenceOf(reply && reply.body) || friendlyErr({}), list: [] }; });
   }
-  function personRow(p, label) {
-    return '<button type="button" data-as-pick="' + root.esc(p.id) + '" data-as-name="' + root.esc(p.name) + '" data-cbsid="HOM001-B22" data-cbmount="' + MOUNT + '" data-testid="assign-person-' + root.esc(p.id) + '" style="display:flex;justify-content:space-between;gap:8px;width:100%;min-height:44px;align-items:center;text-align:start;padding:6px 10px;margin:0 0 4px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer"><span>' +
-      root.esc(label || p.name) + '</span>' + (p.holds != null ? '<span style="color:var(--grey,#5B5B5B)">' + root.esc((p.suggested ? tr('Suggested') + ' · ' : '') + sayText('holds {n}', { n: p.holds })) + '</span>' : (p.suggested ? '<span style="color:var(--grey,#5B5B5B)">' + root.esc(tr('Suggested')) + '</span>' : '')) + '</button>';
+  function personRow(p, label) { /* ONE press target: the whole row is the button, its words never take the click (W-26) */
+    return '<button type="button" data-as-pick="' + root.esc(p.id) + '" data-as-name="' + root.esc(p.name) + '" data-cbsid="HOM001-B22" data-cbmount="' + MOUNT + '" data-testid="assign-person-' + root.esc(p.id) + '" style="display:flex;justify-content:space-between;gap:8px;width:100%;min-height:44px;align-items:center;text-align:start;padding:6px 10px;margin:0 0 4px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer"><span style="pointer-events:none">' +
+      root.esc(label || p.name) + '</span>' + (p.holds != null ? '<span style="pointer-events:none;color:var(--grey,#5B5B5B)">' + root.esc((p.suggested ? tr('Suggested') + ' · ' : '') + sayText('holds {n}', { n: p.holds })) + '</span>' : (p.suggested ? '<span style="pointer-events:none;color:var(--grey,#5B5B5B)">' + root.esc(tr('Suggested')) + '</span>' : '')) + '</button>';
   }
   /** the popover body: search · Me · the people (with their load) · Back to pool · the optional note */
   function popoverBody(roster, spec) {

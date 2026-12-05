@@ -12,7 +12,7 @@ const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
 const J = C.json;
 
-const ME = { display_name: 'Austore One', gstn: '51824753556', address: '12 Pitt Street, Sydney', phone: '02 9000 0000', business_status: 'active', currency_code: 'AUD', country_code: 'AU', country: 'AU', supplies: 'both' };
+const ME = { display_name: 'Austore One', gstn: '12345679016', address: '12 Pitt Street, Sydney', phone: '02 9000 0000', business_status: 'active', currency_code: 'AUD', country_code: 'AU', country: 'AU', supplies: 'both' };
 const LOGO_URL = 'https://example.test/logo.png';
 const SAVED_WORDS = 'Print setup saved.';
 

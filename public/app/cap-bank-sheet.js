@@ -12,7 +12,7 @@
 const bkshBook = () => BKB;
 /** the shop's own login (the page's isOwner: a co-assist is not the owner); false where the page has none */
 const bkshIsOwner = () => typeof isOwner === 'function' && isOwner() && !(typeof bkReadOnlySeat === 'function' && bkReadOnlySeat()); /* W15-71: an auditor's seat never reads as the owner */
-const BKSH = { ctl: null, ui: null, row: null, key: '', taxRegistered: null, posting: false, said: null, refs: null };
+const BKSH = { ctl: null, ui: null, row: null, key: '', taxRegistered: null, gstBasis: null, posting: false, said: null, refs: null };
 /** the statement the answers belong to: the account and the file's hash; the controller (and every answer on it) is kept for this key, so closing the sheet never loses them */
 const bkshKey = () => String(bkshBook().stmtAcct || bkshBook().acct) + ':' + ((bkshBook().file && bkshBook().file.hash) || '');
 /** the engine parts the sheet needs, or null when the page did not load them */
@@ -67,13 +67,14 @@ async function bkshAddOwnAccount(name) {
 /** true / false as the shop said, null when it did not say (SET-49: unknown is not false, nothing is claimed on it); 'unread' when the read failed: the sheet then ASKS the tax kind and says so, so a registered shop's charge is never posted untaxed by a failed read */
 async function bkshRegistered() {
   try {
-    const answer = (await api('countrySetup')) || {};
+    const answer = (await api('countrySetup')) || {}; BKSH.gstBasis = (answer.asked || {}).basis; /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
     bkQuiet('bank-sheet-registration', failure);
     return 'unread';
   }
 }
+function bkshGstBasisOpt() { return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {}; } /* W-11: only exactly cash or accrual from Country setup (asked.basis); unset stays asked, never defaulted; the sheet only reads it */
 /** the shop's own bank ledger stands in for "bank" on the entry: the statement's own account, never a fixed Bank */
 function bkshModeOf(body) {
   const mode = bkbModeOf(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct),
@@ -188,11 +189,12 @@ function bkshController() {
     amountText: bkshAmountText,
     checkInput: bkshCheckInput,
     postable: CBBankPost.POSTABLE,
+    typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty({ country, ...bkshInputCredit(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty({ country, ...bkshInputCredit(), ...bkshGstBasisOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkbRules(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, open_items: bkbOpenItems() }, 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -206,7 +208,7 @@ const bkshEl = (id) => document.getElementById(id);
 function bkshCounts() {
   const model = BKSH.ctl.view(),
     toAdd = (model.items || []).filter((item) => item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok)).length,
-    ready = BKSH.ctl.readyCount();
+    ready = BKSH.ctl.readyCount(true); /* the whole statement: a line answered alone in its own dialog never hides the others from the page's count (W-12) */
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }
 function bkshStrip() {
@@ -392,6 +394,7 @@ function bkshAcceptAdded() {
 /** the sheet closed: the Bank view reads the books again so the lines that were added show as matched, and the owner's own adds are accepted */
 function bkshClose() {
   closeModal();
+  if (BKSH.ctl) BKSH.ctl.only(''); /* W-12: the one line a dialog answered alone is let go; the page reads the whole statement again */
   if (typeof bankRun === 'function' && bkshBook().parsed) bankRun().then(bkshAcceptAdded).catch((failure) => bkQuiet('bank-sheet-close', failure));
 }
 /** the statement, the engine and the three scripts the sheet needs are all there */

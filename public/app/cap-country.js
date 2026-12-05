@@ -595,6 +595,7 @@ function csuOpen(rowKey) {
 }
 /** WALK-REG R10c: a row is ANSWERED once the step was done (the server holds the owner's answer), the shop holds it (supplies), or it was chosen here */
 function csuAnswered(key) {
+  if (key === 'tax' && CSU.edit && CSU.edit.registered === true && !CSU.edit.number) return false; /* W-03: registered with no number is still being answered: the number box must show, never a closed row with no way to type it */
   if (CSU.answered[key]) return true;
   if (key === 'supplies') return !!csuStoredSupplies();
   if (/^ask_/.test(key)) return !!((CSU.edit && CSU.edit.asked) || {})[key.slice(4)];
@@ -768,31 +769,28 @@ function csuCountryMoneyRows(e, sources, fixed) {
     )
   );
 }
-/** all the step's rows: country · money (+ how it looks) · year · time zone · tax · supplies */
+/** all the step's rows: tax (with its number) · the pack's questions · supplies, then the folded facts (country · money · year · time zone) */
 function csuRowsHTML(e, sources, fixed) {
-  return (
-    csuCountryMoneyRows(e, sources, fixed) +
-    (e.currency ? csuMoneyConfirmHTML(e) : '') +
-    csuRow(
-      'fy',
-      tx('Year starts'),
-      esc(csuMonthNames('long')[(e.fy || 1) - 1] || ''),
-      sources.fy_start_month,
-      csuSel(
-        'cs-fy',
-        'fy',
-        csuMonthNames('long').map(function (name, index) {
-          return { v: index + 1, t: name };
-        }),
-        e.fy
-      )
-    ) +
-    csuTimezoneRow(e, sources) +
-    csuTaxRow(e, sources) +
-    /* W27(a): the supplies live beside the registration — a tax attribute, not a bill line */
-    csuSuppliesRow(e) +
-    csuAskRows(e)
-  );
+  /* A2 (designer's pick, 5 Dec): the questions that matter come first (registered · the tax number inside it · basis · period · what you sell); the facts nobody changes fold to one line */
+  return csuTaxRow(e, sources) + csuAskRows(e) + csuSuppliesRow(e) /* W27(a): the supplies live beside the registration, a tax attribute, not a bill line */ + csuFactsFold(e, sources, fixed);
+}
+/** the Year starts row */
+function csuYearRow(e, sources) {
+  var months = csuMonthNames('long'), options = months.map(function (name, index) { return { v: index + 1, t: name }; });
+  return csuRow('fy', tx('Year starts'), esc(months[(e.fy || 1) - 1] || ''), sources.fy_start_month, csuSel('cs-fy', 'fy', options, e.fy));
+}
+/** the one line the folded facts say: country · money · year start · zone (what is known; nothing is invented) */
+function csuFactsLine(e) {
+  var zone = e.timezone ? csuZoneNames()[e.timezone] || e.timezone : '', year = e.fy ? txf('year from {m}', { m: csuMonthNames('long')[e.fy - 1] || '' }) : '';
+  return [e.country ? csuCountryName(e.country) : '', e.currency, year, zone].filter(Boolean).join(' · ');
+}
+/** the facts nobody changes (country · money · formats · year · zone) as ONE line behind "Change"; open while any is still unknown, and every row stays on the page for its own testid */
+function csuFactsFold(e, sources, fixed) {
+  var rows = csuCountryMoneyRows(e, sources, fixed) + (e.currency ? csuMoneyConfirmHTML(e) : '') + csuYearRow(e, sources) + csuTimezoneRow(e, sources);
+  var open = CSU.factsOpen || !e.country || !e.currency || !e.fy;
+  return '<details class="csu-facts" data-testid="cs-facts"' + (open ? ' open' : '') + ' ontoggle="CSU.factsOpen = this.open">' +
+    '<summary data-testid="cs-facts-line">' + esc(csuFactsLine(e)) + ' · <span style="color:var(--blue)">' + esc(tx('Change')) + '</span></summary>' +
+    rows + csuLinksHTML(e) /* W-62: the Country Standard and readiness links ride inside the folded facts, not as a strip under Save */ + '</details>';
 }
 /** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
 function csuAskRows(e) {
@@ -897,7 +895,6 @@ function csuBodyHTML(e, answer) {
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
     /* CPS1: the Country Standard — what a country pack carries and what each pack still lacks (standards.html opens on that row's search) */
-    csuLinksHTML(e) +
     '</div>'
   );
 }

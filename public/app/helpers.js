@@ -52,6 +52,7 @@ function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 /* A value placed inside a JS string literal of an inline handler, onclick="fn('" + escJs(x) + "')": the browser decodes the attribute's HTML entities BEFORE the JS runs, so esc() alone lets a quote end the string (reviews5 GF-03 M8, GF-05 M10, EL-04 M14). Quote, backslash, angle, ampersand and line breaks become \uXXXX (the same characters inside the string, none able to end it), then esc for the attribute. e2e/guard-xss-handlers.cjs fails an esc( in that position. */
+function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display_name, party.nickname] : [party.name, party.nickname, party.display_name]).find(Boolean) || '') : ''; } /* the ONE name a party is painted with (BW-04): on a screen the shop's own name leads (API `name` = nickname first); { for: 'document' } = the registered name first, as a document that goes out */
 function escJs(v) {
   return esc(String(v == null ? '' : v).replace(/[\\'"<>&\r\n\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
 }
@@ -63,26 +64,18 @@ function errLine(testid, words) {
   return words ? '<div class="sub" data-testid="' + testid + '">' + esc(words) + '</div>' : '';
 }
 /**
- * ⚠️ ONE SHAPE FOR "IT DID NOT LOAD", because there were four. Measured across the app: "Couldn't load",
- * "Couldn't load suppliers", "Couldn't load co-assists", "Could not load customers" — three spellings of the
- * same sentence, some with an ⚠ icon and some with none. Four ways of saying one thing reads as four different
- * failures to the person hitting them.
- *
- * ⚠️ AND IT OFFERS RETRY. A failure with no way out makes the reader reload the whole app, which costs them
- * every bit of unsaved state on the screen. `subject` names what failed; `retry` is a call expression.
- *
- * B7 (ERR-13): the register sentence (e.message = the api's detail) AND its next step (e.hint) and the request id, with the error code as data-cb-error-code so the UI CMDB can link the card to its code (ERR-14 part 1); a capability that would not load names itself (e.capability)
+ * ONE SHAPE FOR "IT DID NOT LOAD" (four spellings of it were measured in the app): the failure card the ERROR ROUND reads from the api register row.
+ * It shows the register sentence (e.message), the next step (e.hint), Try again when the page gives a retry call, and the code with the request id, small, for support. data-cb-error-code
+ * carries the code (ERR-14); data-cb-screen (e.screen) names the screen where the action failed. e.fix = {action | link | none, label} rides on the error (core-answers.js, cbRefusalError)
+ * and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when absent. LANGUAGE: the sentence and the fix label read tx keys err.<CODE>.why / err.<CODE>.fix (errWhy), the api's English when a key is missing; data-cb-lang names the card's language. `subject` names what failed; `retry` is a call expression; `screen` is the module's screen id (p6), e.screen wins.
  */
-function scrErr(e, subject, retry) {
-  e = e || {};  var name = subject || e.capability || '';
+function scrErr(raw, subject, retry, screen) {
+  var e = raw || {}, name = subject || e.capability || '', ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
   return (
-    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-error-code="' + esc(e.code || '') + '"><div class="big">⚠</div>' +
-    '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div>' +
-    '<div>' + esc(e.message) + '</div>' +
-    errLine('err-hint', e.hint) +
-    errLine('err-request-id', e.status >= 500 && e.requestId ? tx('Quote this reference:') + ' ' + e.requestId : '') +
+    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-lang="' + (typeof cbLang === 'function' ? cbLang() : 'en') + '" data-cb-error-code="' + esc(e.code || '') + '"' + (e.screen || screen ? ' data-cb-screen="' + esc(e.screen || screen) + '"' : '') + '><div class="big">⚠</div>' +
+    '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div><div>' + esc(typeof errWhy === 'function' ? errWhy(e) : e.message) + '</div>' + errLine('err-hint', e.hint) + (typeof errFix === 'function' ? errFix(e) : '') +
     (retry ? '<button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="' + esc(retry) + '" style="margin-top:4px">' + tx('Try again') + '</button>' : '') +
-    '</div>'
+    errLine('err-request-id', ref) + '</div>'
   );
 }
 /** apiRead(key, opts, emptyOf?, limitMs?) → Promise<{ state: 'ok' | 'empty' | 'failed', data, error }>; B7 (ERR-5): the ONE read that tells EMPTY (a 200 with nothing in it) from FAILED (a refusal, a dead network, or no answer inside limitMs, default 10 s);
@@ -363,14 +356,14 @@ function sigLabel(s) {
 /* R6: relative time ("2m ago") — was cap-workforce._ago; a generic leaf now (reusable in folders/inbox/etc). */
 function timeAgo(ts) {
   if (!ts) return '';
-  var s = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
-  if (s < 0) s = 0;
-  if (s < 60) return s + 's ago';
-  var m = Math.floor(s / 60);
-  if (m < 60) return m + 'm ago';
-  var h = Math.floor(m / 60);
-  if (h < 24) return h + 'h ago';
-  return Math.floor(h / 24) + 'd ago';
+  var seconds = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+  if (seconds < 0) seconds = 0;
+  if (seconds < 60) return seconds + 's ago';
+  var minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + 'm ago';
+  var hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + 'h ago';
+  return Math.floor(hours / 24) + 'd ago';
 }
 /**
  * R7: one empty-state + one loader — every list re-hand-rolled these. (sub may contain HTML; title is escaped.)

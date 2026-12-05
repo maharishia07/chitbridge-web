@@ -31,6 +31,13 @@ function accBillCols() {
       html: true,
       cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
     },
+    ...accBillNumberCols(dash),
+    ...accBillDateCols(dash)
+  ];
+}
+/** the Bill no and Amount columns of the Bills list (the amount is the server's owed figure when it sent one) */
+function accBillNumberCols(dash) {
+  return [
     {
       key: 'no',
       label: 'Bill no',
@@ -53,7 +60,12 @@ function accBillCols() {
         if (o) return esc(CBLocale.money(o.owed, c.currency || bkCur())) + (o.of != null ? ' <span style="color:var(--muted)" data-testid="bill-of-' + esc(c.chit_id) + '">' + esc(tx('of') + ' ' + CBLocale.money(o.of, c.currency || bkCur())) + '</span>' : '');
         return c.value != null && c.value !== '' ? esc(CBLocale.money(Number(c.value), c.currency || bkCur())) : dash;
       }
-    },
+    }
+  ];
+}
+/** the Date and Step columns of the Bills list (the step chip is the server's word) */
+function accBillDateCols(dash) {
+  return [
     {
       key: 'date',
       label: 'Date',
@@ -113,7 +125,7 @@ function billChitList(rows) {
 /** accBillsFromBooks(folder, list) → E19: the books' own dues beside the chit rows, so the Bills list shows both sides - a party the books owe (or are owed) that holds no open chit is a row of its own ("In your books"); nothing is added up from chits */
 async function accBillsFromBooks(folder, list) {
   const supplierSide = folder.code === 'B-2100',
-    owed = await api('booksDues', { query: { side: supplierSide ? 'supplier' : 'customer' } }).catch((failure) => {
+    owed = await bkDuesPages((more) => api('booksDues', { query: Object.assign({ side: supplierSide ? 'supplier' : 'customer' }, more) })).catch((failure) => {
       if (typeof cbQuiet === 'function') cbQuiet('accounts: the books dues were not read, the chit rows stand alone', failure);
       return null;
     }),
@@ -137,37 +149,44 @@ async function accBillsFromBooks(folder, list) {
     booksLine = booksWords ? '<p data-testid="bills-books-total" style="margin:8px 0;color:var(--muted)">' + esc(booksWords + ' (' + dueParties.length + ')') + '</p>' : '';
   return { rowsAll, booksSide, booksLine };
 }
+/** the Received / Issued tabs of Unpaid bills, each with how many rows it holds (the rows are the server's: the page counts none of its own) */
+function accBillTabsHTML(systemFolders, sides) {
+  const word = (folder) => (folder.code === 'B-2100' ? 'Received' : 'Issued');
+  const tab = (item) =>
+    `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
+  return '<div class="tabs" role="group">' + systemFolders.map(tab).join('') + '</div>';
+}
 async function accBills(body) {
   try {
     /* the folder list arrives through cap-folders.js's own splitter (_foldersFrom → UI.sysFolders), as the app reads it */
-    _foldersFrom(await api('foldersList'));
-    const sys = (UI.sysFolders || [])
+    _foldersFrom(await apiEveryPage('foldersList', 'folders'));
+    const systemFolders = (UI.sysFolders || [])
       .filter((item) => item.code === 'B-2100' || item.code === 'B-1300')
       .sort((first, second) => (first.code === 'B-2100' ? -1 : 1) - (second.code === 'B-2100' ? -1 : 1));
-    if (!sys.length) {
+    if (!systemFolders.length) {
       body.innerHTML = emptyState('🧾', tx('No bills folders'), '');
       return;
     }
-    if (!sys.some((item) => item.code === ACC.billTab)) ACC.billTab = sys[0].code;
+    if (!systemFolders.some((item) => item.code === ACC.billTab)) ACC.billTab = systemFolders[0].code;
     const loadSide = async (folder) => {
-      const rows = await api('folderChits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
+      const rows = await apiEveryPage('folderChits', 'chits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
       /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
          A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
       const built = await accBillsFromBooks(folder, billChitList(rows));
       built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
       return built;
     };
-    let cur = sys.find((item) => item.code === ACC.billTab);
+    let shownFolder = systemFolders.find((item) => item.code === ACC.billTab);
     /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
     const sides = {};
-    await Promise.all(sys.map(async (item) => { sides[item.code] = await loadSide(item); }));
-    let side = sides[cur.code];
+    await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await loadSide(item); }));
+    let side = sides[shownFolder.code];
     /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
-    const other = sys.find((item) => item.code !== cur.code);
+    const other = systemFolders.find((item) => item.code !== shownFolder.code);
     if (!ACC.billPicked && !side.rowsAll.length && other) {
       const otherSide = sides[other.code];
       if (otherSide.rowsAll.length) {
-        cur = other;
+        shownFolder = other;
         side = otherSide;
         ACC.billTab = other.code;
       }
@@ -175,18 +194,9 @@ async function accBills(body) {
     const { rowsAll, booksSide, booksLine, waiting } = side;
     /* a received bill that is not accepted yet is not owed, so it is not on this list: one line points to where it is (To do) */
     const waitingLine = waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
-    const word = (f) => (f.code === 'B-2100' ? 'Received' : 'Issued');
-    const tabs =
-      '<div class="tabs" role="group">' +
-      sys
-        .map(
-          (item) =>
-            `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`
-        )
-        .join('') +
-      '</div>';
+    const tabs = accBillTabsHTML(systemFolders, sides);
     const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
-    body.innerHTML = tabs + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    body.innerHTML = tabs + (typeof CBBooksStart !== 'undefined' ? '<div style="margin:8px 0">' + CBBooksStart.docDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '') + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
     CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
     CBList.mount($('bkl_bills'), {
       key: 'bills',
@@ -213,7 +223,7 @@ async function accBills(body) {
         ? { title: tx('No bill chits are open'), sub: ' ' + booksSide.words + ' (' + booksSide.n + '). ' + tx('See') + ' ' + tx(booksSide.supplier ? 'Payables' : 'Receivables') + '.' }
         : { title: tx('Nothing open') }
     });
-  } catch (e) {
-    body.innerHTML = bkErr(e);
+  } catch (failure) {
+    body.innerHTML = bkErr(failure);
   }
 }

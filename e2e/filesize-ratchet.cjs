@@ -219,7 +219,22 @@ function showOwnGrowth() {
   put(root, 'tests/big.test.cjs', lines(561));
   const mine = run(root, ['--own']);
   check(mine.code === 1 && /grew: tests\/big\.test\.cjs 550 -> 561/.test(mine.text), 'with --own a file this change grew by one line is RED');
-  put(root, 'tests/big.test.cjs', lines(550));
+  // CIGAPS (5 Dec): an inherited over-limit file is never silent, and a PR that touches it without making it smaller is red
+  put(root, 'tests/big.test.cjs', lines(560, '// edited, same size'));
+  const touched = run(root, ['--own']);
+  check(touched.code === 1 && /FAIL inherited growth touched, not made smaller: tests\/big\.test\.cjs 560 -> 560[^\n]*fix it here or in a separate PR first/.test(touched.text), 'with --own a PR that edits an inherited over-limit file without shrinking it is RED');
+  put(root, 'tests/big.test.cjs', lines(555));
+  const shrunk = run(root, ['--own']);
+  check(shrunk.code === 0 && /inherited growth: tests\/big\.test\.cjs 560 -> 555/.test(shrunk.text), 'with --own a PR that shrinks it (still over) is progress: green');
+  put(root, 'tests/big.test.cjs', lines(560));
+  const untouched = run(root, ['--own'], { GITHUB_ACTIONS: 'true' });
+  check(untouched.code === 0 && /::warning title=inherited over-limit file::tests\/big\.test\.cjs/.test(untouched.text), 'an untouched inherited file is green but raises a ::warning annotation on the PR');
+  const sum = path.join(root, 'summary.md');
+  run(root, ['--own'], { GITHUB_STEP_SUMMARY: sum });
+  check(fs.existsSync(sum) && /base branch is already over its limit/.test(fs.readFileSync(sum, 'utf8')), 'and a job-summary line');
+  const { inheritedVerdict } = require(TOOL);
+  const verdicts = [inheritedVerdict({ lines: 560 }, 560, false), inheritedVerdict({ lines: 560 }, 560, true), inheritedVerdict({ lines: 555 }, 560, true), inheritedVerdict({ lines: 561 }, 560, true), inheritedVerdict({ lines: 9 }, null, false)];
+  check(verdicts.join() === 'inherited,touched,inherited,own,own', 'selection logic: untouched=inherited, touched same size=touched, shrunk=inherited, grown=own, new=own (' + verdicts.join() + ')');
   fs.rmSync(root, { recursive: true, force: true });
 }
 

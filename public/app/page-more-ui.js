@@ -5,6 +5,8 @@
  * OWNS      window.CBPageUI: html(reading) → the bar's markup · bind(host, reading, redraw) → ONE delegated click / key listener on the host (no inline handler).
  * CALLED BY app/books-suspense-list.js (the first screen on it); every screen that enrols on CBPageMore draws the same bar.
  * FLOW      reading = pager.nav() (page-more-nav.js) ──▶ html(reading) ──▶ "Page 3 of 12 · rows 201–300 of 1,150" · [Pages | Scroll] · in page mode: First ‹ Prev [1 2 3 … 12] Next › Last and a jump-to-page box ──▶ a press or PgUp / PgDn / Home / End → the model moves → redraw()
+ * SELECTION BAR (REQ-1133 section 14): selectionHtml(pager, note) → the tick-this-page box (CMP045-I03, aria-checked true / mixed / false), "N selected", [Select all N matching] and [Unselect all] (CMP037-B04, the list command), and the note
+ *           (a refusal sentence such as "Too many to select at once (N). Narrow the search."); bind(host, reading, redraw, pager) handles their presses and calls redraw({ note }).
  * IDS       the shared library's element codes, none new on the markup side: CMP037-B06 Previous · CMP037-B07 Next · CMP037-B08 mode toggle · CMP037-B09 a page number · CMP037-B10 First / Last · CMP055-I01 the jump-to-page box.
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/paged-reads
  * ⚠️ the total in the indicator is the server's (the pager's total), never the count of rows loaded. The current page is marked with aria-current and a class in the numbers, and in bold in the indicator (scroll mode).
@@ -44,6 +46,19 @@
       button('CMP037-B08', 'mode', paged ? word('Scroll') : word('Pages')) + (paged ? ' ' + pagesHtml(reading) : '') + '</div>';
   }
 
+  /** the number with thousands separators, as the indicator shows it */
+  function count(n) { return typeof root.CBLocale === 'object' && root.CBLocale && typeof root.CBLocale.number === 'function' ? root.CBLocale.number(n) : String(n); }
+
+  /** the selection bar of a pager: tick this page · N selected · select all N matching · unselect all · the note of the last press (a refusal in words) */
+  function selectionHtml(pager, note) {
+    var state = pager.pageTickState(), picked = pager.selectedCount(), total = pager.total(), esc = typeof root.esc === 'function' ? root.esc : function (s) { return String(s); };
+    var box = '<input type="checkbox" data-cbsid="CMP045-I03" data-pm="tickpage" data-testid="pm-tickpage" aria-label="' + word('Select the rows on this page') + '" aria-checked="' + (state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false') + '"' + (state === 'all' ? ' checked' : '') + '>';
+    var all = total != null && total > 0 ? button('CMP037-B04', 'selectall', word('Select all') + ' ' + count(total) + ' ' + word('matching')) : '';
+    var none = picked ? button('CMP037-B04', 'unselect', word('Unselect all')) : '';
+    return '<div class="cbl-selbar" data-testid="pm-selbar">' + box + ' <span data-testid="pm-selected" role="status">' + count(picked) + ' ' + word('selected') + '</span> ' + all + ' ' + none +
+      (note ? ' <span class="sub" role="alert" data-testid="pm-selnote">' + esc(note) + '</span>' : '') + '</div>';
+  }
+
   /** what a press does: the model moves, then the screen redraws (a promise: a page may have to be read first) */
   function pressed(reading, node) {
     var action = node.getAttribute('data-pm'), moves = { first: reading.firstPage, prev: reading.prev, next: reading.next, last: reading.lastPage };
@@ -52,10 +67,20 @@
     return moves[action] ? moves[action]() : null;
   }
 
+  /** a press of the selection bar: tick the page, select all matching (a refusal comes back as the note), unselect all; null for any other press */
+  function selectionPress(pager, action) {
+    if (action === 'tickpage') { pager.tickPage(); return ''; }
+    if (action === 'unselect') { pager.unselectAll(); return ''; }
+    if (action === 'selectall') return pager.selectAllMatching().then(function (result) { return result.ok ? '' : result.message; });
+    return null;
+  }
+
   /** ONE listener on the host: presses, the jump box (Enter), and PgUp PgDn Home End in page mode (never while typing in the jump box) */
-  function bind(host, reading, redraw) {
+  function bind(host, reading, redraw, pager) {
     host.addEventListener('click', function (event) {
       var node = event.target && event.target.closest ? event.target.closest('[data-pm]') : null;
+      var chosen = node && pager ? selectionPress(pager, node.getAttribute('data-pm')) : null;
+      if (chosen !== null) { Promise.resolve(chosen).then(function (note) { redraw({ note: note || '' }); }); return; }
       var result = node && node.getAttribute('data-pm') !== 'jump' ? pressed(reading, node) : null;
       if (result) Promise.resolve(result).then(redraw);
     });
@@ -67,5 +92,5 @@
     });
   }
 
-  root.CBPageUI = { html: html, bind: bind };
+  root.CBPageUI = { html: html, selectionHtml: selectionHtml, bind: bind };
 })(typeof window !== 'undefined' ? window : globalThis);

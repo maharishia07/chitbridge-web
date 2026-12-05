@@ -160,7 +160,7 @@ function mktSentCols() {
     }),
     mktCol('result', 'Result', 2, 120, mktResultTag, { html: true }),
     mktCol('why', 'Why not', 3, 260, function (row) {
-      return row.status === 'sent' ? '—' : tx(MKT_WHY[row.reason_code] || MKT_WHY.NOT_SENT);
+      return row.status === 'sent' ? '—' : tx(MKT_WHY[row.reason_code] || crmSendCodeWord(row.reason_code, true) || MKT_WHY.NOT_SENT);
     }),
     mktCol('when', 'When', 4, 150, function (row) {
       return crmWhen(row.created_at);

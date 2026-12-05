@@ -43,8 +43,7 @@
   }
   /** the id of the party a party door answered with, whichever shape that door uses; null when it sent none */
   function idOfParty(reply) {
-    var one = (reply && (reply.supplier || reply.customer)) || reply || {};
-    return one.supplier_entity_id || one.customer_entity_id || one.customer_identity_id || one.identity_id || one.id || null; /* a NEW customer answers customer_identity_id (BNK-new-4) */
+    return (root.CBPartyId || require('./party-id.js')).of(reply); /* the one reading (party-id.js) */ /* a NEW customer answers customer_identity_id (BNK-new-4) */
   }
   /** make the new party, or say why not; ok with an id when it is made. "Already on your list" is not made twice: the server names it, the person picks it from did-you-mean. */
   async function makeParty(api, party) {
@@ -63,9 +62,14 @@
   /** BB-P1-3: a bank line paid to a named supplier is ONE entry, the expense and its payment (engines posting.js bank_expense_supplier): the party and the tax split are both kept; the supplier nets to nil */
   var SUPPLIER_EXPENSE = 'bank_expense_supplier';
   /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself */
+  /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
+  function typeOf(event) {
+    return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type;
+  }
   function kindOf(event, item, partyId) {
+    if (billDoorOf(item)) return 'expense'; /* the bill door is the Books Pay-expense form's: a plain expense with the rate and the supplier's number (the api's bank-supplier kind takes no rate) */
     if (event.type === SUPPLIER_EXPENSE) return SUPPLIER_EXPENSE;
-    return event.type === 'expense' && partyId && !(item.party && item.party.kind === 'customer') ? SUPPLIER_EXPENSE : event.type;
+    return event.type === 'expense' && partyId && !(item.party && item.party.kind === 'customer') ? SUPPLIER_EXPENSE : typeOf(event);
   }
   /** money in from / out to a named party goes through the ONE payments door (POST /payments, what Dues records through), never POST /events: direction in | out */
   var PAYMENT_DIRECTION = { payment_received: 'in', payment_made: 'out' };
@@ -80,10 +84,23 @@
     if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
     return {};
   }
+  /** FIN-new-1: a purchase line of a RATED pack (India) the person gave the supplier's number for: it goes down the Books Pay-expense door (rate + supplier_gstin, the whole bank figure), and the BOOKS split the tax (CGST + SGST or IGST) as the preview showed */
+  function billDoorOf(item) {
+    var taxRecord = item && item.tax;
+    return !!taxRecord && taxRecord.door === 'bill' && taxRecord.supplier_answer === 'gstin' && !!taxRecord.supplier_gstin && !!item.event && item.event.type === 'expense';
+  }
+  /**
+   * the ONE function that names the door-B body keys (every country reads it; a line that is not a bill-door line gets {}, so AU, AE and NZ bodies are byte-identical): the whole bank figure as amount_minor, the rate the person picked and the supplier's number.
+   * The tax is NOT sent as a figure: the api's expenseBillOf splits it, the same split the Bank sheet showed from the preview.
+   */
+  function billDoorKeysOf(item) {
+    if (!billDoorOf(item)) return {};
+    return { amount_minor: item.tax.gross_minor, tax_rate: String(item.tax.rate), supplier_gstin: item.tax.supplier_gstin };
+  }
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
-    if (!taxRecord || !(taxRecord.tax_minor > 0)) return {};
+    if (!taxRecord || !(taxRecord.tax_minor > 0) || taxRecord.door === 'bill') return {}; /* a bill-door line sends no tax figure (billDoorKeysOf) */
     if (event.type === 'expense' || event.type === SUPPLIER_EXPENSE) {
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
@@ -100,7 +117,7 @@
   /** the keys one event type adds to the body: card takings as sales (bank_sale, the net as amount, in on the bank) · the tax payment (the whole figure, the statement account's mode; the api puts it on the pack's one tax head) */
   function kindBodyOf(event) {
     if (event.type === 'walkin_day') return saleBodyOf(event);
-    if (event.type === 'tax_payment') return { paid_from: 'bank' };
+    if (event.type === 'tax_payment' || typeOf(event) === 'drawings') return { paid_from: 'bank' }; /* drawings: out of the statement's bank, no tax */
     return {};
   }
   /**
@@ -110,10 +127,11 @@
   function bodyOf(item, partyId, modeOf) {
     var event = item.event || {},
       body = { kind: kindOf(event, item, partyId || namedPartyId(event)), date: event.date, amount: event.amount, narration: event.narration, client_ref: item.ref };
-    (KIND_KEYS[event.type] || []).forEach(function (key) {
+    (KIND_KEYS[typeOf(event)] || []).forEach(function (key) {
       if (event[key] != null) body[key] = event[key];
     });
-    Object.assign(body, taxKeysOf(event, item));
+    Object.assign(body, taxKeysOf(event, item), billDoorKeysOf(item));
+    if (billDoorOf(item)) delete body.amount; /* the whole figure rides as amount_minor */
     if (body.kind === SUPPLIER_EXPENSE) {
       body.supplier = partyId || namedPartyId(event); /* the party's id, made first when new */
       if (item.notThisBill) body.not_this_bill = true; /* the owner said it is a new expense, not the open bill the api found */
@@ -170,6 +188,22 @@
     return { ok: true, id: made[tag] };
   }
   /**
+   * FIN-new-1: the question "what tax does the books' split give this purchase?" (POST /preview, nothing written): the same body the Pay-expense form sends (the whole figure, the rate, the supplier's number) and the bill the books built from it
+   * (taxable · cgst · sgst · igst · cess). → async (ask) → { ok: true, bill } | { ok: false, why }. The sheet lays these heads on the entry and works none out.
+   */
+  function taxHeadsFor(deps) {
+    return async function (ask) {
+      var body = { event: 'expense', class: ask.class, date: ask.date, amount_minor: ask.gross_minor, tax_rate: String(ask.rate), supplier_gstin: ask.gstin, client_ref: ask.ref, paid_from: 'bank' },
+        reply;
+      try {
+        reply = await deps.api('booksPreview', { body: deps.modeOf ? deps.modeOf(body) : body });
+      } catch (failure) {
+        return { ok: false, why: (failure && failure.message) || 'The books could not split the tax.' };
+      }
+      return reply && reply.bill ? { ok: true, bill: reply.bill } : { ok: false, why: (reply && reply.refusals && reply.refusals[0]) || 'The books did not split the tax for this number.' };
+    };
+  }
+  /**
    * adapter({ api, who?, modeOf? }) → async post(item)
    *   api     the page's api(key, { body }) (core.js)            who  { role } of the signed-in person
    *   modeOf  (body) → body: put the statement's own ledger in paid_from / into (cap-bank.js bkbModeOf), never a fixed "bank"
@@ -177,7 +211,7 @@
   function adapter(deps) {
     var made = {}; /* new party (name|kind) → id made in this run, so two lines naming one payee make it once */
     async function post(item) {
-      var refused = lineRefusal(deps.who, item.event && item.event.type);
+      var refused = lineRefusal(deps.who, typeOf(item.event));
       if (refused) return { ok: false, why: refused };
       try {
         return await postLine(deps, made, item);
@@ -185,10 +219,11 @@
         return { ok: false, why: (failure && failure.message) || 'Could not add this entry.' };
       }
     }
+    post.taxHeads = taxHeadsFor(deps); /* FIN-new-1: the books' split of a purchase line's tax, asked of POST /preview */
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
-      var type = item.event && item.event.type;
-      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
+      var type = typeOf(item.event);
+      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !billDoorOf(item) && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
@@ -371,6 +406,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

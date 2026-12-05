@@ -145,7 +145,7 @@ function leadRow(L, l) {
     kind: 'local', on_chitbridge: false, may_trade: { ok: false, why: 'local' }, roles: { customer: true, supplier: false }, party_no: l.party_no, last_activity: l.last_at || null,
     customer: { list_id: 'cl-' + l.party_id, segment: 'new', segment_override: null, txn_count: l.txn, last_txn_at: l.txn ? l.last_txn_at : null, groups: [], customer_type: 'entity', added_via: 'lead' },
     lead: { stage, since: l.since }, legal_name: null, nickname: null, state_code: null, tax_ids: [], terms: { customer: { credit_days: null, credit_limit_minor: null } },
-    dues: { balance_minor: 0, net_minor: 0, owes_us_minor: 0, we_owe_minor: 0, net_label: 'they owe you', customer_oldest_due: null, customer_no_terms: false, side: 'customer', open_side: false, overdue: false }, gstin: { value: null, source: null, theirs: null, differs: false }, name: l.name };
+    dues: { balance_minor: 0, net_minor: 0, owes_us_minor: 0, we_owe_minor: 0, net_label: 'they owe you', customer_oldest_due: null, customer_no_terms: false, side: 'customer', open_side: false, overdue: false, overdue_days: null }, gstin: { value: null, source: null, theirs: null, differs: false }, name: l.name };
 }
 const findLead = (L, id) => L.leads.find((l) => l.party_id === id || l.party_no === id);
 const isLead = (l) => l.txn === 0;
@@ -249,7 +249,7 @@ function l2cRoute(L, r, q, u, p, m, body) {
     const row = leadRow(L, l), stage = row.lead.stage;
     row.lead = Object.assign({}, row.lead, { moves: STAGES.filter((g) => g !== stage), may: L.migrated ? { ok: true } : { ok: false, why: NOT_READY } });
     /* contact_prefs: a lead has no consent rows yet — the same answer the record builder gives (crm-api prefsBefore: service allowed, offers need consent) */
-    return J(r, 200, Object.assign(row, { may: crmApi.mayOf(r), merged_from: null, relationship: null, points: null, migrated: true, unbilled: row.unbilled || { n: 0, minor: 0, currency: null }, bills: row.bills || { n: 0, last_at: null }, contact_prefs: crmApi.prefsBefore(), followups: fuRows(L).filter((f) => f.party_id === l.party_id && !f.done_at).map(fuShape) }));
+    return J(r, 200, Object.assign(row, { is_lead: isLead(l), may: crmApi.mayOf(r), merged_from: null, relationship: null, points: null, migrated: true, unbilled: row.unbilled || { n: 0, minor: 0, currency: null }, bills: row.bills || { n: 0, last_at: null }, contact_prefs: crmApi.prefsBefore(), followups: fuRows(L).filter((f) => f.party_id === l.party_id && !f.done_at).map(fuShape) }));
   }
   if (p === '/api/crm/followups' && m === 'GET') {
     const done = u.searchParams.get('done') === '1';

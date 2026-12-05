@@ -1,5 +1,5 @@
 /* app/cap-catalogue-import.js — the catalogue FILE IMPORT: pick a file, check it (the dry run), import the good rows, download the rejects. Split out of cap-catalogue.js (file-size ratchet, batch 1129; capability split), code moved verbatim.
- * OWNS      the import wizard's steps: _cfPick · _cfRun · _cfImport · _cfImportRun · _cfMappingRowHtml · _cfIssuesHtml · _cfRejectsHtml · _cfDownloadRejects · _cfOutcomeHtml · _cfImportButtonState
+ * OWNS      ctTaxWordsShown · ctLearnRegistration (the item form's tax-registration answer, G1 NW-11) · the import wizard's steps: _cfPick · _cfRun · _cfImport · _cfImportRun · _cfMappingRowHtml · _cfIssuesHtml · _cfRejectsHtml · _cfDownloadRejects · _cfOutcomeHtml · _cfImportButtonState
  * CALLED BY the wizard markup in app.html (onclick="_cfPick/_cfRun/_cfImport"); loaded by the pages that load cap-catalogue.js, before it
  * FLOW      _cfPick (file → text) → _cfRun (server dry run → mapping + issues) → _cfImport → _cfImportRun (rows in, rejects listed with a download)
  * CARD      06-catalogue-pim/items
@@ -8,13 +8,33 @@
  * RISK      plain
  */
 'use strict';
+/** G1 NW-11: the shop's tax registration for the item form: true · false · null (unknown, the tax fields stay); only an owner's "not registered" hides them */
+var CT_REG = null;
+function ctTaxWordsShown() {
+  return CT_REG !== false;
+}
+/** ask the one web reader (app/tax-registration.js, loaded here the first time: this page's html does not carry its tag); `onChange` runs when the answer differs */
+function ctLearnRegistration(onChange) {
+  var readRegistration = function () {
+    window.CBTaxReg.read().then(function (state) {
+      if (state === CT_REG) return;
+      CT_REG = state;
+      onChange();
+    });
+  };
+  if (window.CBTaxReg) return readRegistration();
+  var tag = document.createElement('script');
+  tag.src = '/app/tax-registration.js';
+  tag.onload = readRegistration;
+  document.head.appendChild(tag);
+}
 /** a file is picked: csv → its text into #cf_text (as before); a WORKBOOK (.xlsx/.xls) → base64 on UI._cfXlsx, the route's own `xlsx` field (T3-CATALOGUE) */
 function _cfPick(input) {
-  var f = input && input.files && input.files[0];
-  if (!f) return;
+  var picked = input && input.files && input.files[0];
+  if (!picked) return;
   var rd = new FileReader(),
     name = document.getElementById('cf_file_name'),
-    isBook = /\.xlsx?$/i.test(f.name || '');
+    isBook = /\.xlsx?$/i.test(picked.name || '');
   UI._cfXlsx = null;
   if (isBook) {
     rd.onload = function () {
@@ -22,17 +42,17 @@ function _cfPick(input) {
       UI._cfXlsx = s.slice(s.indexOf(',') + 1);
       var el = document.getElementById('cf_text');
       if (el) el.value = '';
-      if (name) name.textContent = tx('Workbook') + ': ' + f.name;
+      if (name) name.textContent = tx('Workbook') + ': ' + picked.name;
     };
-    rd.readAsDataURL(f);
+    rd.readAsDataURL(picked);
     return;
   }
   rd.onload = function () {
     var el = document.getElementById('cf_text');
     if (el) el.value = String(rd.result || '').replace(/^﻿/, '');
-    if (name) name.textContent = f.name;
+    if (name) name.textContent = picked.name;
   };
-  rd.readAsText(f);
+  rd.readAsText(picked);
 }
 /** what the preflight and the import send: the workbook when one was picked, else the csv text — ONE place, so both halves read the same file */
 function _cfBody(text) {

@@ -26,7 +26,11 @@ const ctx = {
   document: { getElementById: (id) => (id === 'fr_view' ? box : id === 'fr_month' ? { value: '2026-11' } : null) },
   String, Number, Array, Object
 };
+/* the ONE error card, lifted from helpers.js as it stands (errLine + scrErr), so this test reads the real renderer */
+const HELP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'helpers.js'), 'utf8');
+const between = (from, to) => HELP.slice(HELP.indexOf(from), HELP.indexOf(to));
 vm.createContext(ctx);
+vm.runInContext(between('function errLine(', '/** apiRead('), ctx); /* errLine, its comment and scrErr: the one card as it stands */
 vm.runInContext(SRC + '\nthis.__f = { frViewHTML, frShow, frMonths };', ctx);
 const F = ctx.__f;
 
@@ -40,7 +44,7 @@ eq(row('cgst'), '|CGST|₹228.81|₹0.00|₹0.00|₹0.00|', 'CGST: sales 228.81,
 eq(row('sgst'), '|SGST|₹228.81|₹0.00|₹0.00|₹0.00|', 'SGST row');
 eq(row('igst'), '|IGST|₹0.00|₹898.20|₹0.00|₹440.58|', 'IGST: sales 0, credit 898.20, to pay 0, kept 440.58');
 ok('the set-off is said per head: IGST credit set against CGST 228.81 and SGST 228.81', /IGST credit ₹228\.81 set against CGST/.test(html) && /IGST credit ₹228\.81 set against SGST/.test(html));
-ok('the page says it posts nothing and the close opens after the month ends', /Nothing is posted/.test(html) && /GST close opens when the month has ended/.test(html));
+ok('the page says it posts nothing and the close opens after the month ends', /Nothing is posted/.test(html) && /tax close opens when the month has ended/.test(html));
 ok('no set-off from the server: said, no table', /could not be worked out/.test(F.frViewHTML({ sup_details: {}, _cb: {} })) && !/fr-view-table/.test(F.frViewHTML({ _cb: {} })));
 
 (async () => {
@@ -49,7 +53,16 @@ ok('no set-off from the server: said, no table', /could not be worked out/.test(
   ok('...and paints the table', /fr-view-table/.test(box.innerHTML));
   answer = Object.assign(new Error('boom'), { status: 422 });
   await F.frShow();
-  ok('a refusal says "Could not read this month." and never the error text', /Could not read this month/.test(box.innerHTML) && !/boom/.test(box.innerHTML));
+  ok('a failure with NO code says "Could not read this month." and never the error text', /Could not read this month/.test(box.innerHTML) && !/boom/.test(box.innerHTML));
+  /* DW-01b: the api refuses a shop with no GSTIN (422 GSTR_REFUSED, any month, empty or not): the screen paints the api's sentence, its next step and its code through the one error card */
+  answer = Object.assign(new Error('A return needs the shop GSTIN (15 characters).'), { status: 422, code: 'GSTR_REFUSED', hint: "Check the shop's GSTIN in Country setup, then try again." });
+  await F.frShow();
+  ok('a coded refusal: data-cb-error-code=GSTR_REFUSED on the one card', /data-cb-error-code="GSTR_REFUSED"/.test(box.innerHTML) && /fr-view-failed/.test(box.innerHTML));
+  ok('...with the api own sentence and its next step, not our words over them', /A return needs the shop GSTIN/.test(box.innerHTML) && /Country setup/.test(box.innerHTML) && !/Could not read this month/.test(box.innerHTML));
+  ok('...and a way to try again', /err-retry/.test(box.innerHTML) && /frShow()/.test(box.innerHTML));
+  answer = reply;
+  await F.frShow();
+  ok('the other direction: a good answer paints the table and no error card', /fr-view-table/.test(box.innerHTML) && !/data-cb-error-code/.test(box.innerHTML));
   console.log('in-f08-gst-on-screen: ' + n + ' checks');
 })();
 

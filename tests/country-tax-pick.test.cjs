@@ -49,7 +49,7 @@ ok(t.sent.length === 1 && t.sent[0].tax.registered === true && t.sent[0].tax.num
 t = load({ registered: false });
 ok(t.sb.CSU.edit.registered === false, 'a stored explicit false stays false');
 /* SET-86: taking a registered shop off its tax asks first (the popup names its reach); the confirm key is sent only after the yes, on every path */
-const REG = { registered: true, number: '51824753556', scheme: 'regular' };
+const REG = { registered: true, number: '12345679016', scheme: 'regular' };
 t = load(REG);
 t.sb.csuSet('registered', 'no'); t.sb.csuSave();
 ok(t.runs.length === 1 && t.runs[0].confirm && /no tax/.test(t.runs[0].confirm.body) && /already open/.test(t.runs[0].confirm.body), 'csuSave: registered → not registered carries the confirm popup, with its reach');
@@ -62,13 +62,13 @@ t.sb.csuSet('registered', 'no'); t.sb.csuSave();
 ok(t.runs[0].confirm === undefined && t.sent[0].confirm_deregister === undefined, 'csuSave: a first answer of not registered (nothing held) has no popup');
 /* W-44: a registered shop's first-day tax row stays open until the registered-since day is answered or skipped; an unregistered shop is never asked */
 t = load({ registered: null });
-t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '51824753556');
+t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '12345679016');
 ok(/id="cs-tax-registered-on"/.test(t.host.innerHTML), 'W-44: registered + number, no day yet: the row stays open and the since-date input is offered');
 ok(/data-testid="cs-tax-since-skip"/.test(t.host.innerHTML), 'W-44: the way past the date is offered beside it');
 t.sb.csuSet('registeredOn', '2020-07-01');
 ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && /since 2020-07-01/.test(t.host.innerHTML), 'W-44: once the day is answered the row collapses to its summary, with the day');
 t = load({ registered: null });
-t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '51824753556'); t.sb.csuSet('dateSkipped', true);
+t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '12345679016'); t.sb.csuSet('dateSkipped', true);
 ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML), 'W-44: "registered before I started" closes the row with no day');
 t.sb.csuSave();
 ok(t.sent.length === 1 && t.sent[0].tax.registered === true && !('registered_on' in t.sent[0].tax), 'W-44: skipping the day sends no registered_on');

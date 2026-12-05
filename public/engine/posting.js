@@ -1,5 +1,75 @@
-/* ADOPTED BUNDLE from chitbridge-engines · posting v1.112.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.112.0 · posting · sha256 14f04e229617f9bb5f030c00ae1609d66fc52e44edf63388448da6f7c2e753c6 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · posting-pay-run v1.128.0 + posting v1.128.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.128.0 · posting-pay-run · sha256 5a62c9980d9ddb8326326da9ceb5ad4097bef10cf11b4b87c42327a384200a8f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/posting-pay-run.js — the pay-run posting rule (BAS W1 / W2); edited ONLY here in chitbridge-engines, every platform adopts a released version */
+/*
+ * OWNER     cb-accounting
+ * RISK      money
+ * OWNS      the posting rule `pay_run`: ONE summary journal per pay run, dated on the pay day: Dr wages or salary (gross) · Dr superannuation (optional) · Cr PAYG withholding payable (withheld) · Cr super payable · Cr wages payable (the net; its payment settles it)
+ * CALLED BY posting.js (rules.pay_run; it hands in its own line builder, amount reader, owner check, class check and refusal). Kept out of posting.js so that file does not grow past its size baseline.
+ * FLOW      event {class, gross, withheld, super?} ──▶ lines; the pack decides whether it can be booked at all (it needs the PAYG withholding and wages payable ledgers), never a country id
+ * CARD      14-accounting/README
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note REQ-BAS-WAGES-W1-W2 (docs PR 327). `gross` and `withheld` come from the shop's own payroll tool: nothing is calculated here. Pure.
+  /** the class a pay run is booked to (wages or salary), after the owner check and the check that the pack has the ledgers a pay run needs; refused in words otherwise */
+  function bookableClass(host, e, ctx) {
+    host.owner(e);
+    var accountClass = e.class || 'wages';
+    if (accountClass !== 'wages' && accountClass !== 'salary') throw host.refuse('A pay run is booked to wages or salary.');
+    var packHas = function (role) {
+      return !!(ctx && ctx.pack && ctx.P && ctx.P.accountOf(ctx.pack, role));
+    };
+    if (!packHas('payg_withholding_payable') || !packHas('wages_payable')) throw host.refuse('This country pack has no PAYG withholding ledger, so a pay run cannot be booked here.');
+    host.classOf(ctx, accountClass, 'expense');
+    return accountClass;
+  }
+  /** the three amounts of a pay run in minor units { gross, withheld, pension }; refused when gross is nothing, an amount is negative, or the tax withheld is more than the gross */
+  function amountsOf(host, e, currency) {
+    var gross = host.toMinor(e.gross, currency, 'the gross wages'),
+      withheld = host.toMinor(e.withheld, currency, 'the tax withheld'),
+      pension = host.toMinor(e.super, currency, 'the super');
+    if (!(gross > 0)) throw host.refuse('A pay run needs the gross wages, more than nothing.');
+    if (withheld < 0 || pension < 0) throw host.refuse('The tax withheld and the super cannot be negative.');
+    if (withheld > gross) throw host.refuse('The tax withheld cannot be more than the gross wages.');
+    return { gross: gross, withheld: withheld, pension: pension };
+  }
+  /** the balanced lines of one pay run: Dr the class (gross) and super; Cr PAYG withholding payable, super payable and wages payable (the net); a zero amount has no line */
+  function linesOf(host, accountClass, amounts) {
+    var netToPay = amounts.gross - amounts.withheld,
+      wanted = [
+        [accountClass, amounts.gross, 0],
+        ['superannuation', amounts.pension, 0],
+        ['payg_withholding_payable', 0, amounts.withheld],
+        ['super_payable', 0, amounts.pension],
+        ['wages_payable', 0, netToPay]
+      ];
+    return wanted
+      .filter(function (row) {
+        return row[1] > 0 || row[2] > 0;
+      })
+      .map(function (row) {
+        return host.makeLine(row[0], row[1], row[2]);
+      });
+  }
+  /** the pay-run rule bound to the host's helpers: host = { makeLine, toMinor, owner, classOf, refuse } */
+  function rules(host) {
+    return {
+      pay_run: function (e, currency, ctx) {
+        var accountClass = bookableClass(host, e, ctx);
+        return linesOf(host, accountClass, amountsOf(host, e, currency));
+      }
+    };
+  }
+
+  var EXPORTS = { rules: rules, amountsOf: amountsOf, linesOf: linesOf, bookableClass: bookableClass };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBPostingPayRun (loaded before posting.js). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBPostingPayRun = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.128.0 · posting · sha256 3a5268784bb878a39e4abfd356298d518bdb853a2e18f596eb0f61da4457a666 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · posting. Edited ONLY in chitbridge-engines/src/posting.js; every platform adopts a released version of it. */
 /*
  * OWNS      the double-entry posting rules: one event in, balanced Dr/Cr lines out (refused unless debits equal credits to the minor unit), plus the walk-in day summary, tax set-off, depreciation, FX revaluation and the voucher type of an event.
@@ -87,7 +157,7 @@
   var VOUCHER_ = (root && root.CBPostingVoucher) || (typeof require === 'function' ? require('./posting-voucher') : null);
   var BAD_DEBT_ = (root && root.CBPostingBadDebt) || (typeof require === 'function' ? require('./posting-bad-debt') : null), BAD_DEBT_RULES_ = null;
   var RCM_BASE_ = (root && root.CBPostingRcmBase) || (typeof require === 'function' ? require('./posting-rcm-base') : null); function rcmBase_(lines, rows, currency, ctx, o) { return RCM_BASE_.move({ makeLine: makeLine_, toMinor: toMinor, refuse: refuse_ }, lines, rows, currency, ctx, o); }
-  function badDebt_() { return BAD_DEBT_RULES_ || (BAD_DEBT_RULES_ = BAD_DEBT_.rules({ makeLine: makeLine_, toMinor: toMinor, mode: mode_, owner: owner_, refuse: refuse_ })); }
+  function badDebt_() { return BAD_DEBT_RULES_ || (BAD_DEBT_RULES_ = BAD_DEBT_.rules({ makeLine: makeLine_, toMinor: toMinor, mode: mode_, owner: owner_, refuse: refuse_ })); } var PAY_RUN_ = (root && root.CBPostingPayRun) || (typeof require === 'function' ? require('./posting-pay-run') : null), PAY_RUN_RULES_ = null; function payRun_() { return PAY_RUN_RULES_ || (PAY_RUN_RULES_ = PAY_RUN_.rules({ makeLine: makeLine_, toMinor: toMinor, owner: owner_, classOf: classOf_, refuse: refuse_ })); }
   var DEPRECIATION_ = (root && root.CBPostingDepreciation) || (typeof require === 'function' ? require('./posting-depreciation') : null);
   var DEPRECIATION_READY_ = false; /* posting-depreciation.js is handed the pack engines on first use; a host without the file says so in plain words */
   function depreciation_() { if (!DEPRECIATION_) throw refuse_('Depreciation needs posting-depreciation.js loaded before posting.js.'); if (!DEPRECIATION_READY_) { DEPRECIATION_.use({ packsEngine: packsEngine_, regulationEngine: regulationEngine_, refuse: refuse_, toMinor: toMinor, fromMinor: fromMinor, assetClass: assetClass_ }); DEPRECIATION_READY_ = true; } return DEPRECIATION_; }
@@ -241,9 +311,9 @@
       var rate = item.rate != null ? String(item.rate) : undefined;
       var addLine = function (acct, amount) {
         var minor = toMinor(amount, currency);
-        if (minor) out.push(side === 'cr' ? makeLine_(acct, 0, minor, { rate: rate }) : makeLine_(acct, minor, 0, { rate: rate }));
+        var extra = item.offer && acct === base ? { rate: rate, offer: String(item.offer) } : { rate: rate }; if (minor) out.push(side === 'cr' ? makeLine_(acct, 0, minor, extra) : makeLine_(acct, minor, 0, extra)); /* MK-C: only the sales line of an offer row carries the trace tag */
       };
-      addLine(kindBase_(pack, prefix.kindOf || prefix.base, item.kind, prefix.base, item.rate), item.taxable); /* A5 (v1.64.0): a row that names its supply kind lands on that kind's own ledger (sales_gst_free …) when the chart has one */
+      var base = kindBase_(pack, prefix.kindOf || prefix.base, item.kind, prefix.base, item.rate); addLine(base, item.taxable); /* A5 (v1.64.0): a row that names its supply kind lands on that kind's own ledger (sales_gst_free …) when the chart has one */
       pack.taxHeads.forEach(function (head) {
         var ledger = pack.taxLedgers[head][prefix.tax];
         addLine(prefix.tax === 'input' && (ledger === null || prefix.noCredit) ? prefix.base : ledger, item[head]);
@@ -441,7 +511,7 @@
     },
     /** a write-off (owner only, with a reason) and the recovery of one: src/posting-bad-debt.js */
     write_off: function (e, currency, ctx) { return badDebt_().write_off(e, currency, ctx); },
-    write_off_recovery: function (e, currency, ctx) { return badDebt_().write_off_recovery(e, currency, ctx); },
+    write_off_recovery: function (e, currency, ctx) { return badDebt_().write_off_recovery(e, currency, ctx); }, pay_run: function (e, currency, ctx) { return payRun_().pay_run(e, currency, ctx); }, /* BAS W1 / W2: posting-pay-run.js */
     /** a credit note is a return by another name (the document a tax return lists) */
     credit_note: function (e, currency, ctx) {
       return RULES.return(e, currency, ctx);
@@ -914,13 +984,13 @@
     var parts = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(rate));
     if (!parts || !Number.isSafeInteger(minor)) return NaN;
     var frac = parts[2] || '',
-      exp = Number(parts[3] || 0) - frac.length + scaleExp; /* value = digits × 10^exp */
+      exponent = Number(parts[3] || 0) - frac.length + scaleExp; /* value = digits × 10^exponent */
     var digits = BigInt(parts[1] + frac) * BigInt(minor < 0 ? -minor : minor),
       out;
-    if (exp >= 0) out = digits * 10n ** BigInt(exp);
+    if (exponent >= 0) out = digits * 10n ** BigInt(exponent);
     else {
-      var den = 10n ** BigInt(-exp);
-      out = (digits * 2n + den) / (2n * den); /* half away from zero, on the magnitude */
+      var denominator = 10n ** BigInt(-exponent);
+      out = (digits * 2n + denominator) / (2n * denominator); /* half away from zero, on the magnitude */
     }
     var result = out > 9007199254740991n ? Infinity : Number(out); /* past 2^53 is far past the ceiling */
     return minor < 0 && result !== 0 ? -result : result;
@@ -1263,10 +1333,10 @@
     addLineExtras_(outLine, line);
     return outLine;
   }
-  /** the fields a posted line carries only when its source line had them: party, rate, and the round-off marker */
+  /** the fields a posted line carries only when its source line had them: party, rate, the offer trace tag, and the round-off marker */
   function addLineExtras_(outLine, line) {
     if (line.party) outLine.party = line.party;
-    if (line.rate !== undefined) outLine.rate = line.rate;
+    if (line.rate !== undefined) outLine.rate = line.rate; if (line.offer) outLine.offer = line.offer; /* MK-C: the offer (definition id) a sales line carries as a trace tag; no amount moves */
     if (line.fx_line) outLine.fx_rounding = true;
   }
 
@@ -1341,7 +1411,7 @@
   function addTaxRows_(dayTotals, item, heads) {
     (item.taxes || []).forEach(function (entry) {
       /* A5 (v1.64.0): a row that names its supply kind keeps it — two kinds at one rate stay two rows (rows without a kind group as before) */
-      var rateKey = String(entry.rate) + (entry.kind ? '|' + entry.kind : '');
+      var rateKey = String(entry.rate) + (entry.kind ? '|' + entry.kind : '') + (entry.offer ? '#' + entry.offer : ''); /* MK-C: rows of different offers stay apart in the day's fold */
       dayTotals.rates[rateKey] =
         dayTotals.rates[rateKey] ||
         heads.reduce(
@@ -1349,7 +1419,7 @@
             total[element] = 0;
             return total;
           },
-          entry.kind ? { rate: entry.rate, kind: entry.kind, taxable: 0 } : { rate: entry.rate, taxable: 0 }
+          Object.assign(entry.kind ? { rate: entry.rate, kind: entry.kind, taxable: 0 } : { rate: entry.rate, taxable: 0 }, entry.offer ? { offer: String(entry.offer) } : {})
         );
       ['taxable'].concat(heads).forEach(function (element) {
         dayTotals.rates[rateKey][element] += toMinor(entry[element], dayTotals.currency);
@@ -1359,7 +1429,7 @@
   /** one rate row of the day's summary in major units; a head the pack calls optional is in it only when it carries an amount */
   function rateRowMajor_(rateRow, heads, optional, majorOf) {
     var row = { rate: rateRow.rate, taxable: majorOf(rateRow.taxable) };
-    if (rateRow.kind) row.kind = rateRow.kind;
+    if (rateRow.kind) row.kind = rateRow.kind; if (rateRow.offer) row.offer = rateRow.offer;
     heads.forEach(function (entry) {
       if (optional.indexOf(entry) < 0 || rateRow[entry]) row[entry] = majorOf(rateRow[entry]);
     });

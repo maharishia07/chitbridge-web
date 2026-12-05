@@ -332,10 +332,10 @@ async function peAssetSave(btn) {
 }
 function peSellForm(id) {
   PE.ref['sell' + id] = PE.ref['sell' + id] || bkRef();
-  const a = (PE.assets || []).filter((x) => x.asset_id === id)[0] || {};
+  const asset = (PE.assets || []).filter((x) => x.asset_id === id)[0] || {};
   peEl('pa_form').innerHTML =
     '<div class="pe-card" data-testid="pa-sell-form"><div class="pe-sub">' +
-    esc(a.name || '') +
+    esc(asset.name || '') +
     '</div><div class="pe-form">' +
     peField('pd_date', 'Sold or scrapped on', peInput('pd_date', peYmd(new Date()), '', 'date')) +
     peField('pd_get', 'What it fetched (empty if scrapped)', peAmt('pd_get', '', tx('Leave empty if scrapped'))) +
@@ -714,6 +714,7 @@ async function peGstPay(btn) {
    The FTA stagger and the Emirate are never guessed: until the owner picks the stagger the server says so (`needs`) and no box is drawn; the picks are remembered on this device. */
 var PE_RET = { r: null, q: {}, api: null, block: '', why: '' };
 const peRetKey = () => 'cb_ret_' + ((typeof SESSION !== 'undefined' && SESSION && (SESSION.entityId || SESSION.bridgeId)) || 'shop');
+/** keeps this device's BAS picks (How often, Labels) for the owner only; a client's return never keeps them */
 function peRetRemember() {
   if (!peOwner()) return; /* ONEP-1: no device picks are kept for a client's return */
   try {
@@ -740,8 +741,6 @@ function peRetRecall() {
 }
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
-/** AU4-06: the return read said this shop is not registered (needs 'registration'): the one reader the Accounts menu asks, so no other page reaches into PE_RET */
-const peReturnNotRegistered = () => !!(PE_RET.r && PE_RET.r.needs === 'registration');
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
 async function peReturnLoad() {
@@ -754,7 +753,7 @@ async function peReturnLoad() {
   PE_RET.why = '';
   try {
     const reply = await api('perReturn', { query });
-    if (reply && reply.form) return reply;
+    if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
   } catch (e) {
@@ -763,13 +762,13 @@ async function peReturnLoad() {
   }
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
-function peReturnWord(r) {
-  const word = r.short || r.form;
+function peReturnWord(answer) {
+  const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
   if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
-    const n = NAV.find((x) => x[0] === 'gstclose');
-    if (n && n[1] !== word) {
-      n[1] = word;
+    const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
+    if (menuItem && menuItem[1] !== word) {
+      menuItem[1] = word;
       if (typeof navPaint === 'function') navPaint('gstclose');
     }
   }
@@ -852,7 +851,7 @@ function peReturnAeFields(returnAnswer) {
   const staggerOpts = [['', '—']].concat(
     Object.keys(stg).map((item) => [
       item, /* the pack's stagger key, as the shop's setup holds it */
-      stg[item].monthly ? tx('Monthly') : txf('Stagger {n} · tax year ends {m}', { n: item, m: stg[item].tax_year_end })
+      stg[item].monthly ? tx('Monthly') : txf('Stagger {n} · ends {m}', { n: item, m: stg[item].tax_year_end })
     ])
   );
   return (
@@ -872,7 +871,7 @@ function peReturnAeFields(returnAnswer) {
 }
 /** the pickers of the shop's own return, as the opening of its card; the choices are the server's */
 function peReturnPickers(returnAnswer) {
-  const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : peReturnBasFields(returnAnswer);
+  const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : returnAnswer.period_choices ? peReturnCadenceFields(returnAnswer) : peReturnBasFields(returnAnswer); /* W-51: a pack that names its period choices (NZ) is asked those, never the BAS pair */
   return '<div class="pe-card" data-testid="pr-card"><div class="pe-form">' + peReturnPeriodField(returnAnswer) + picks + '</div>';
 }
 /** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
@@ -888,14 +887,15 @@ function peReturnPaint(r) {
       '<div class="supacts"><button data-cbsid="BKS016-B05" type="button" class="supact-pri" data-testid="pr-close" disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(r.why || '')) + '">' + esc(tx('Close')) + '</button></div></div>';
     return;
   }
-  let h = peReturnPickers(r);
+  let html = peReturnPickers(r);
   if (r.needs) {
-    host.innerHTML = h + '<div class="pe-note" data-testid="pr-needs">' + esc(r.why || '') + '</div></div>';
+    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(r.why || '') + '</div></div>';
     return;
   }
-  h +=
+  html +=
     '<div class="supacts">' +
     peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)', undefined, '-') +
+    peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
     esc(r.net_minor < 0 ? tx('Refund due') : tx('To pay')) +
@@ -904,20 +904,20 @@ function peReturnPaint(r) {
     '</span>' +
     peReturnRisk(r) +
     '</div>' +
-    peReturnClaimBand(r) +
+    peReturnWaitingBand(r) + peReturnClaimBand(r) +
     peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
-    '</div>' +
+    '</div>' + peReturnBasisHtml(r) +
     '</div><div id="pr_list" data-testid="pr-list"></div>';
   if ((r.notes || []).length)
-    h +=
+    html +=
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
       r.notes.map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
       '</details>';
-  host.innerHTML = '<div id="bk_attn_bas"></div>' + h + peReturnCloseSection(r);
+  host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(r);
   if (typeof CBAttention !== 'undefined' && r.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: r.period.start, to: r.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(r);
 }
@@ -925,10 +925,10 @@ function peReturnPaint(r) {
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
+const peReturnWaitingBand = (r) => (r.credit_waiting && r.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txf('{amount} of tax credit is waiting for a tax invoice on {n} purchases. Attach each invoice and the credit is claimed in the return that is still open.', { amount: peMoney(r.credit_waiting.tax_minor, r.credit_waiting.currency || r.currency), n: String(r.credit_waiting.count) })) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box; no figure is worked out here */
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
-  const claimed = peReturnClaim(answer);
-  if (!claimed) return '';
+  const claimed = peReturnClaim(answer); if (!claimed) return '';
   return (
     '<div class="ev-warnbox" role="status" data-testid="pr-claim">' +
     esc(claimed.text) +

@@ -187,8 +187,8 @@ async function signedOutStates(page, tag, width, shot, fits) {
   const newParty = page.locator('#bd_list [data-act=addparty]');
   if (await page.locator('#bd_list [data-row]', { hasText: 'PACIFIC' }).count()) {
     const panel = await openLine(page, 'PACIFIC');
-    check((await panel.textContent()).includes('What is this?'), tag + ': a payee nobody knows asks "What is this?" in its panel, with the way to a new customer under "Someone or something else"');
-    await page.locator('#bd_list .bd-openrow [data-act=more]').first().click();
+    check((await panel.textContent()).includes('What was it?'), tag + ': a payee nobody knows asks "What was it?" in its panel (the flow, W-116), with the way to a new customer under "Something else…"');
+    await page.locator('#bd_list .bd-openrow [data-act=flowmore]').first().click();
     await page.locator('#bd_list .bd-openrow [data-act=addparty]').first().click();
     await countsAgree(page, tag, 'after "New customer"');
   }
