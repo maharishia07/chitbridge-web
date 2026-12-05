@@ -1,5 +1,5 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.136.0 + bank-entry-takings v1.136.0 + bank-entry v1.136.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.136.0 · bank-entry-rated · sha256 b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.130.0 + bank-entry-takings v1.136.0 + bank-entry v1.136.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.130.0 · bank-entry-rated · sha256 b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
  * OWNER cb-finance
