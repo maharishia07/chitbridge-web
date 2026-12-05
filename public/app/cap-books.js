@@ -250,7 +250,7 @@ function bkCssLedgersPage() {
     '#bk_lt .tn{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:0 6px;width:100%;border:0;background:none;text-align:start;border-radius:8px;padding:6px 8px 6px calc(6px + var(--lvl,0) * 14px);position:relative;color:var(--ink);min-height:34px;font:inherit;font-size:var(--fs-2);cursor:pointer}',
     '#bk_lt .tn:hover{background:var(--panel)}',
     '#bk_lt .tn .tw{width:16px;text-align:center;line-height:1.45}',
-    '#bk_lt .tn .nm{min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.35;padding-top:1px}' /* F-58 (21 Nov, replaces W15-104's one-line cut): a name wraps to a second line before it is cut, so 'Business bank account' and 'Card and EFTPOS settlements' read whole; the full name stays the tooltip */,
+    '#bk_lt .tn .nm{min-width:0;overflow:hidden;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.35;padding-top:1px}' /* F-58 (21 Nov, replaces W15-104's one-line cut): a name wraps to a second line before it is cut, so 'Business bank account' and 'Card and EFTPOS settlements' read whole; the full name stays the tooltip */,
     '#bk_lt .lt-asof{padding:6px 10px 2px;font-size:var(--fs-1);color:var(--grey)}',
     '#bk_lt .lt-segs{display:flex;gap:4px;padding:2px 8px 6px}',
     '#bk_lt .lt-seg{flex:1 1 0;min-height:32px;border:1px solid var(--line,#d8dee6);background:none;border-radius:8px;font:inherit;font-size:var(--fs-1);color:var(--grey);cursor:pointer;white-space:nowrap}',
@@ -270,7 +270,7 @@ function bkCssLedgersPage() {
     '#bk_lt .tn mark{background:var(--amber-t,var(--warn-tint,#FDF3DC));color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--amber-b,#EFD39A)}',
     '#bk_lt .tn:focus-visible,#bk_lt .lt-btn:focus-visible,#bk_lt .lt-rz:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}',
     /* the opened entry: its journal never scrolls sideways (a long ledger name wraps) and its quiet facts line */
-    '#bk_lt .cbl-nrow > span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}#bk_lt .cbl-next{overflow-x:hidden}',
+    '#bk_lt .cbl-nrow > span:first-child{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}#bk_lt .cbl-next{overflow-x:hidden}#bk_lt .cbl-row[aria-expanded]>.cbl-cell:first-child{display:flex;align-items:center;gap:6px;white-space:nowrap}#bk_lt .cbl-row[aria-expanded]>.cbl-cell:first-child .cbl-tw{flex:0 0 auto}#bk_lt .cbl-title h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0}',
     '#bk_lt .lg-facts{display:flex;flex-wrap:wrap;gap:2px 0;color:var(--grey);font-size:var(--fs-1);margin:8px 0 0}',
     '#bk_lt .lg-facts > span:not(:last-child)::after{content:"·";margin:0 7px;opacity:.7}', LG_HEAD_CSS,
     /* phone: the tree is page one, the ledger page two (list → detail → back); no squeezed side panel */
@@ -3618,7 +3618,7 @@ function bkLgMoneyCols(currency, ctrl, bank) {
   return out;
 }
 /* the column list of the open ledger's grid (control account or one party) */
-function bkLgCols(c, kind) {
+function bkLgCols(currency, kind) {
   var dash = bkLgDash(),
     ctrl = kind === 'control';
   /* ONE flexible column (the designer's): Details takes what the others leave, so the default columns fill the pane and never spill sideways — a bill number is not broken across two lines. A width the person dragged wins (CBList remembers it). */
@@ -3626,7 +3626,7 @@ function bkLgCols(c, kind) {
     avail = box ? box.clientWidth : 0,
     bank = bkLgIsBank(kind),
     moneyW = bank ? 2 * BK_LG_MONEY_W : BK_LG_MONEY_W,
-    whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + 170 + (ctrl ? 250 : 0)) - 12)); /* 170: the Entry no. column (R8-10) */
+    whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + 200 + (ctrl ? 250 : 0)) - 12)); /* 200: the Entry no. column (R8-10; W-84: wide enough that an NZ number stays on one line) */
   var cols = bkLgLeadCols(ctrl);
   cols.push(
     {
@@ -3641,16 +3641,16 @@ function bkLgCols(c, kind) {
       },
       cell: bkLgDetails
     },
-    ...bkLgMoneyCols(c, ctrl, bank),
+    ...bkLgMoneyCols(currency, ctrl, bank),
     {
       key: 'entry',
       label: tx('Entry no.'),
       prio: 2 /* R8-10: with Details (the narrowest screen drops the others first), never the 5th column to go: a line is vouched by its entry number */,
       sort: 'entry',
-      w: 170,
+      w: 200,
       html: true,
       cell: function (l) {
-        return l.entry_no || l.ref ? '<span class="mono">' + esc(l.entry_no || l.ref) + '</span>' : dash;
+        return l.entry_no || l.ref ? '<span class="mono" style="white-space:nowrap">' + esc(l.entry_no || l.ref) + '</span>' : dash;
       }
     },
     {
@@ -3660,7 +3660,7 @@ function bkLgCols(c, kind) {
       w: 120,
       html: true,
       cell: function (l) {
-        return bkHowPart(l.source, 'stmt-how-' + l._ix, c) || dash;
+        return bkHowPart(l.source, 'stmt-how-' + l._ix, currency) || dash;
       }
     },
     {
@@ -5842,10 +5842,10 @@ async function bkDues(body, onlySide) {
   /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
   try {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: more }); });
-    var c = reply && reply.currency;
+    var currency = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
-    body.innerHTML = '<div class="attn-col"><div id="bk_needs_head"></div><div id="bkl_dues" data-testid="dues-list"></div></div>';
+    body.innerHTML = '<div class="attn-col">' + (onlySide && typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(onlySide === 'rcv' ? 'sale_invoice' : 'supplier_bill', onlySide === 'rcv' ? 'receivables' : 'payables') : '') + '<div id="bk_needs_head"></div><div id="bkl_dues" data-testid="dues-list"></div></div>'; /* W-17: New sales invoice on Receivables, New bill on Payables (app/books-start.js) */
     bkNeedsHead();
     CBList.mount(document.getElementById('bkl_dues'), {
       key: 'dues',
@@ -5858,24 +5858,24 @@ async function bkDues(body, onlySide) {
       id: function (p) {
         return p.party_id;
       },
-      columns: bkDuesCols(c),
+      columns: bkDuesCols(currency),
       rowTid: function (p) {
         return 'dues-' + p.party_id;
       },
       /* They owe you / You owe: one head each, the customers first */
-      group: bkDuesGroup(c),
+      group: bkDuesGroup(currency),
       search: function (p) {
-        return bkDuesSearchText(p, c);
+        return bkDuesSearchText(p, currency);
       },
       sorts: bkDuesSorts(),
       filters: bkNeedFilters().concat(bkDuesSideFilter(onlySide)),
       next: function (p) {
-        return bkDuesNext(p, c);
+        return bkDuesNext(p, currency);
       },
       empty: { title: tx(onlySide === 'rcv' ? 'Nobody owes you money' : onlySide === 'pay' ? 'You owe nobody' : 'Nothing is due') }
     });
-  } catch (e) {
-    body.innerHTML = bkErr(e);
+  } catch (failure) {
+    body.innerHTML = bkErr(failure);
   }
 }
 /**

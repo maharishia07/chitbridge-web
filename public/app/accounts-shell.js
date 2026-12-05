@@ -66,6 +66,8 @@ var CB_BOOKS_EP = {
   taxGstr: { m: 'GET', p: '/api/tax/gstr', ok: '✓' }, // ?month=YYYY-MM&form=gstr1|gstr3b → the offline-tool JSON (tax-lines gstr1 · gstr3b), downloaded by helpers.js gstrDownload
   booksStatus: { m: 'GET', p: '/api/books/status', ok: 'y' }, // owner: { migrated, enabled, walkin_grain } — answers while off
   booksEnable: { m: 'POST', p: '/api/books/enable', ok: 'y' }, // owner: the switch (Settings › Your business › Ledger)
+  booksBackfill: { m: 'POST', p: '/api/books/backfill', ok: 'y' }, // owner: { start_date } moves the books' start earlier (W-05)
+  booksBackfillStatus: { m: 'GET', p: '/api/books/backfill', ok: 'y' }, // owner: { enabled, start_day, before_start, words }
   booksSetting: { m: 'POST', p: '/api/books/setting', ok: 'y' }, // owner: { enabled:false } switches it off; nothing deleted
   booksDues: { m: 'GET', p: '/api/books/dues', ok: 'y' }, // every party's balance + oldest due in one read (the row chips)
   booksStatement: { m: 'GET', p: '/api/books/party/:id/statement', ok: 'y' },
@@ -269,27 +271,30 @@ var CBLedger = (function () {
   function words(on) {
     return {
       title: on ? tx('Switch the books on?') : tx('Switch the books off?'),
-      body: esc(
-        on
-          ? tx('From today every bill, payment and expense is recorded. Nothing before today is.')
-          : tx('Nothing is deleted. Recording stops until it is switched on again.')
-      ),
+      body:
+        esc(
+          on
+            ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.')
+            : tx('Nothing is deleted. Recording stops until it is switched on again.')
+        ) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
       ok: on ? tx('Switch on') : tx('Switch off')
     };
   }
   /** the one call, over the host's api() ({ api: api }): on → POST enable · off → POST setting { enabled:false } */
   function ledgerCall(host, on) {
-    return on ? host.api('booksEnable', { body: {} }) : host.api('booksSetting', { body: { enabled: false } });
+    var start = on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.take() : ''; /* W-05: a past day chosen in the dialog; none = today */
+    return on ? host.api('booksEnable', { body: start ? { start_date: start } : {} }) : host.api('booksSetting', { body: { enabled: false } });
   }
   function run(on, io) {
-    var w = words(on),
+    var said = words(on),
       busy = false;
     io.ask(
-      w.title,
-      w.body,
-      w.ok,
+      said.title,
+      said.body,
+      said.ok,
       async function () {
         if (busy) return;
+        if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
         busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
         try {
           io.working();
@@ -468,3 +473,4 @@ var CBAction = (function () {
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */
