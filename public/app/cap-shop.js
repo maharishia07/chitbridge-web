@@ -458,16 +458,16 @@ function vaultRowHTML(r, i, j, type) {
       opts +
       '</select>';
   } else {
-    val =
-      '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" value="' +
-      esc(r.value || '') +
-      '" placeholder="' +
+    val = /* W-79: a long identity value WRAPS (a one-line box cut a 120-character name at 30): a text area that grows with its text, Enter adds no line */
+      '<textarea data-cbsid="ACC002-I02" class="inp" rows="1" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0;resize:none;overflow:hidden;field-sizing:content" placeholder="' +
       esc(hint) +
-      '" oninput="vaultSetRow(' +
+      '" onkeydown="if(event.keyCode===13)return false" oninput="vaultSetRow(' +
       i +
       ',' +
       j +
-      ",'value',this.value)\">";
+      ",'value',this.value)\">" +
+      esc(r.value || '') +
+      '</textarea>';
   }
   return (
     '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap">' +

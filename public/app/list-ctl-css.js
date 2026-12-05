@@ -69,6 +69,7 @@
       '.cbl .cbl-vtab .n{font-family:var(--cl-num);font-size:calc(11.5px * var(--k,1));color:var(--cl-muted);font-weight:500}',
       '.cbl .cbl-vtab[aria-selected="true"]{background:var(--cl-ink);border-color:var(--cl-ink);color:var(--cl-page)}',
       '.cbl .cbl-vtab[aria-selected="true"] .n{color:var(--cl-page)}',
+      '.cbl .cbl-vfold>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center}.cbl .cbl-vfold>summary::-webkit-details-marker{display:none}.cbl .cbl-vfold[open]{display:flex;flex-wrap:wrap;gap:6px}',
       /* a column heading's own filter (opts.columns[].hfilter = a filter key) */
     '.cbl .cbl-hf{border:0;background:none;padding:0 2px;margin:0;color:var(--cl-blue-i);font-size:calc(11px * var(--k,1));line-height:1;cursor:pointer;border-radius:5px;min-width:24px;height:24px;flex:none;position:relative;z-index:3}',
       '.cbl .cbl-hf.on{background:var(--cl-blue-t);font-weight:800}',

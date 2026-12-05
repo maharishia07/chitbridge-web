@@ -1496,31 +1496,17 @@ ctx.se = null;
   }
   /* the saved views: tabs that set the list's own filters. A tab is lit when the filters in force are exactly its own. */
   function viewMatches(I, v, row) {
-    var list = I.o.filters || [],
-      ok = true;
+    var list = I.o.filters || [], ok = true;
     Object.keys(v.filt || {}).forEach(function (item) {
-      var text = list.filter(function (x) {
-        return x.key === item;
-      })[0];
-      if (
-        text &&
-        ok &&
-        !safe(function () {
-          return text.match ? text.match(row, v.filt[item]) : row[item] === v.filt[item];
-        }, true)
-      )
-        ok = false;
+      var text = list.filter(function (x) { return x.key === item; })[0];
+      if (text && ok && !safe(function () { return text.match ? text.match(row, v.filt[item]) : row[item] === v.filt[item]; }, true)) ok = false;
     });
     return ok;
   }
   /** every filter key some view of the list sets */
   function viewKeys(inst) {
     var keys = [];
-    ((inst.o.views && inst.o.views.items) || []).forEach(function (view) {
-      Object.keys(view.filt || {}).forEach(function (item) {
-        if (keys.indexOf(item) < 0) keys.push(item);
-      });
-    });
+    ((inst.o.views && inst.o.views.items) || []).forEach(function (view) { Object.keys(view.filt || {}).forEach(function (item) { if (keys.indexOf(item) < 0) keys.push(item); }); });
     return keys;
   }
   function viewOn(inst, view) {
@@ -1582,7 +1568,7 @@ ctx.vt = inst.o.views.tid || 'views';
   }
   /** paintViews, step 3 of 3 (part 3, lines 1766-1797 of the one function): runs on, nothing here ends the call */
   function paintViewsStep3(inst, ctx) {
-    ctx.box.innerHTML = ctx.list
+    var tabs = ctx.list
       .map(function (item) {
         var n = (
             typeof item.rows === 'function'
@@ -1614,6 +1600,12 @@ ctx.vt = inst.o.views.tid || 'views';
         );
       })
       .join('');
+    ctx.box.innerHTML = ctx.list.length > 3 && pageFoldsLists() ? viewFold(inst, ctx.list, tabs) : tabs;
+  }
+  /** more than three saved views on a circle page fold behind ONE button that names the one in force (5 Dec declutter; the tabs inside are the same buttons, a pick repaints and closes it) */
+  function viewFold(inst, list, tabs) {
+    var lit = list.filter(function (item) { return viewOn(inst, item); })[0];
+    return '<details class="cbl-vfold"><summary data-cbsid="CMP036-K02"' + mountAttribute('CMP036') + ' class="cbl-tbtn" data-testid="cbl-vfold">' + esc(T(inst, 'Show')) + ': ' + esc(T(inst, lit ? lit.label : list[0].label)) + ' ▾</summary>' + tabs + '</details>';
   }
   function paintViews(I) {
   var ctx = {},
