@@ -257,9 +257,10 @@
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
       var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore)$/.test(action);
-      if (answered) paintLines.state.shown = paintLines.state.flowKeeps(action, key, said) ? key : ''; /* an answer was given: the next line that needs one opens (a line the flow drew stays open on its step 3) */
+      var kept = answered && paintLines.state.flowKeeps(action, key, said); /* a line the flow drew stays open on its step 3 (the host does not jump to the next line) */
+      if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);
-      cfg.changed(key, answered && !(said && said.ok === false) ? 'answered' : 'asked');
+      cfg.changed(key, answered && !kept && !(said && said.ok === false) ? 'answered' : 'asked');
     };
   }
   /**
