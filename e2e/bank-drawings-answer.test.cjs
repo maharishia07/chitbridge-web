@@ -15,4 +15,9 @@ assert.deepStrictEqual({ kind: body.kind, amount: body.amount, paid_from: body.p
 assert.ok(!('lines' in body) && !('owner' in body) && !('drawings' in body) && !('voucher_type' in body), 'only keys POST /events reads: the api composes its own entry');
 assert.strictEqual(POST.bodyOf({ event: Object.assign({}, drawing, { drawings: undefined }), ref: 'r', line: {} }, null, null).kind, 'manual', 'an unflagged manual event is not drawings');
 assert.ok(POST.POSTABLE.indexOf('manual') < 0 && POST.POSTABLE.indexOf('drawings') >= 0, 'drawings is postable, a bare manual event is not');
-console.log('3 passed');
+/* the preview's own postable test reads the same name: without opts.typeOf the line stayed not_here (circle drawing case, 5 Dec) */
+const src = (rel) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', rel), 'utf8');
+assert.ok(/opts.typeOf ? opts.typeOf(proposal.event)/.test(src('app/bank-preview.js')), 'holdProposal_ names the event through the host typeOf');
+assert.ok(/typeOf: CBBankPost.typeOf/.test(src('app/cap-bank-sheet.js')), 'the sheet hands the preview the adapter typeOf');
+assert.strictEqual(POST.typeOf(drawing), 'drawings');
+console.log('6 passed');
