@@ -8760,30 +8760,30 @@ async function bizLedgerLoad() {
   var box = document.getElementById('biz_ledger');
   if (!box) return;
   try {
-    var reply = await api('booksStatus');
-    box.innerHTML = bizLedgerHTML(reply || {});
-  } catch (e) {
+    box.innerHTML = bizLedgerHTML((await api('booksStatus')) || {});
+    if (typeof CBBooksStart !== 'undefined') await CBBooksStart.paintInSettings(document.getElementById('biz_books_start')); /* W-05: "Your books start on <day> · Change" (app/books-start.js) */
+  } catch (failure) {
     box.innerHTML = esc(tx('Could not read the Ledger’s state.'));
   }
 }
-function bizLedgerHTML(r) {
-  if (r.migrated === false) return '<span data-testid="biz-ledger-state">' + esc(tx('Not ready on this server yet.')) + '</span>';
-  /* ⭐ CS1: the server says whether the books MAY open here (r.country, from engines regulation.status) — a country with no pack, no country, or
+function bizLedgerHTML(state) {
+  if (state.migrated === false) return '<span data-testid="biz-ledger-state">' + esc(tx('Not ready on this server yet.')) + '</span>';
+  /* ⭐ CS1: the server says whether the books MAY open here (state.country, from engines regulation.status) — a country with no pack, no country, or
      the setup still to do: the switch is not offered; its sentence is, with the one button that fixes it (Country setup) */
-  if (r.country && r.country.books === false && !r.enabled) {
+  if (state.country && state.country.books === false && !state.enabled) {
     return (
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span data-testid="biz-ledger-state">○ ' +
       esc(tx('Off')) +
       '</span>' +
       '<span data-testid="biz-ledger-country" style="color:var(--warn-2)">' +
-      esc(r.country.why || '') +
+      esc(state.country.why || '') +
       '</span>' +
       '<a data-cbsid="ACC002-C20" class="pri" data-testid="biz-ledger-country-setup" data-to="#/country" onclick="go(this.dataset.to)" style="cursor:pointer">' +
       esc(tx('Country setup')) +
       '</a></div>'
     );
   }
-  if (r.enabled) {
+  if (state.enabled) {
     return (
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span data-testid="biz-ledger-state" style="color:var(--ok)">● ' +
       esc(tx('On')) +
@@ -8791,11 +8791,11 @@ function bizLedgerHTML(r) {
       '<span>' +
       esc(tx('Walk-in sales recorded per')) +
       ' <b>' +
-      esc(tx(r.walkin_grain === 'bill' ? 'bill' : r.walkin_grain === 'shift' ? 'shift' : 'day')) +
+      esc(tx(state.walkin_grain === 'bill' ? 'bill' : state.walkin_grain === 'shift' ? 'shift' : 'day')) +
       '</b></span>' +
       '<button data-cbsid="ACC002-B56" data-testid="biz-ledger-off" onclick="bizLedgerSwitch(false)">' +
       esc(tx('Switch off')) +
-      '</button></div>'
+      '</button><span id="biz_books_start" data-testid="biz-books-start"></span></div>'
     );
   }
   return (

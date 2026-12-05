@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.119.0 · bank-recon · sha256 a0f1c72ba5e0f86bac34ba6cdf58904b3ffaeaefdfb8d406ed4e6a3ec957c2b5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.130.0 · bank-recon · sha256 579fc9d18b6b310e9e968137c748eb5f0bb8a7c31e9e55089afbfa93ba294269 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -613,13 +613,13 @@
     return opening;
   }
   /**
-   * B5-06: the rows a reader could not take, as data a screen paints and a reconciliation reads: [{ row, why }] from the warnings that say a row or item was skipped.
-   * A statement with any skipped row is never "tied" (bank-project): its computed closing leaves those rows out.
+   * B5-06: the rows a reader could not take, as data a screen paints and a reconciliation reads: [{ row, why }] from the warnings that say a row, item, transaction or record was skipped (each reader's own word: CSV row · JSON item · OFX transaction · QIF record).
+   * A statement with any skipped row is never "tied" (bank-project): its computed closing leaves those rows out. An OFX / QIF number is the reader's count of lines so far + 1, so two skips in a row can share one: that still blocks tied.
    */
   function skippedOf_(warnings) {
     return warnings
       .map(function (warning) {
-        var found = /^(row|item) (\d+): (.*?)\s+—\s+(?:row )?skipped$/.exec(warning);
+        var found = /^(row|item|transaction|record) (\d+): ([\s\S]*?)\s+—\s+(?:row )?skipped$/.exec(warning); /* [\s\S]: a quoted cell with a line break cannot hide the skip */
         return found ? { row: +found[2], why: found[3] } : null;
       })
       .filter(Boolean);
@@ -639,6 +639,8 @@
     }
     if (opening != null) out.opening_minor = opening;
     var last = lines.length ? lines[lines.length - 1] : null;
+    if (res.opening_worked_minor != null) out.opening_worked_minor = res.opening_worked_minor;
+    if (res.closing_date) out.closing_date = res.closing_date;
     if (res.closing_minor != null) out.closing_minor = res.closing_minor;
     else if (last && last.balance_minor != null) out.closing_minor = last.balance_minor;
     return out;
@@ -779,7 +781,7 @@
       event.amount = minor / Math.pow(10, decimals);
       if (ref) event.ref = String(ref);
       event.narration = 'Bank statement ' + date + ': ' + String(line.narration || '').slice(0, 120);
-      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, input_credit: options.input_credit });
+      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, supplier: options.supplier, heads: options.heads, input_credit: options.input_credit });
       return finish_(taxed.event, rule, confidence, reason, minor, Object.assign({ tax: taxed.tax, confirmed: !!options.confirmed }, extra), currency, bankRules.pack);
     };
     return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none, currency: currency, decimals: decimals };
@@ -996,21 +998,34 @@
   function taxInvoiceUnanswered_(tax) {
     return !!(tax.credit && tax.tax_minor > 0 && tax.invoice && tax.invoice.required && !tax.invoice_answer);
   }
+  /** what a taxed proposal still waits for, in the order it is asked: a rated purchase's own questions (the bank-entry engine), the cash-or-accrual word, the tax invoice; undefined when nothing */
+  function taxNeedOf_(tax) {
+    var billNeed = bankEntry_().billNeed(tax);
+    if (billNeed) return billNeed; /* FIN-new-1: a rated pack's purchase asks the supplier before anything else, then waits for the books' split of the tax */
+    if (tax.tax_minor > 0 && !tax.basis) return 'gst_basis'; /* cash or accrual is in no pack: the owner says once, never defaulted */
+    if (taxInvoiceUnanswered_(tax)) return 'tax_invoice'; /* B5-03: the credit waits for the person's word on the tax invoice */
+    return undefined;
+  }
+  /** what a proposal carries only when its source line had it: the question to ask (W-56), what the pack's words said the line is (l16-bank-rules), the rule that made it (source, learned_id), and a taught rule that does not fully fit */
+  function addExtras_(res, extra) {
+    if (!extra) return;
+    if (extra.ask) res.ask = extra.ask; /* W-56: the question the owner answers (card_sales_in_books) */
+    if (extra.what) res.what = extra.what; /* l16-bank-rules: the pack's words said what the line is (tax_payment · card_settlement) */
+    if (extra.source !== undefined) {
+      res.source = extra.source;
+      res.learned_id = extra.learned_id;
+    }
+    if (extra.rule_flag) res.rule_flag = extra.rule_flag; /* a taught rule that does not fully fit: the screen says why, bank-project holds the line (blocker rule_check) */
+  }
   /** the proposal: the event, composed by posting.post so it carries the entry that would be posted */
   function finish_(event, rule, confidence, reason, minor, extra, currency, pack) {
     var res = { event: event, confidence: confidence, why: reason, rule: rule, basis: basisOf_(rule), confirmed: !!(extra && extra.confirmed), proposal: true, needs_confirm: true, amount_minor: minor, currency: currency };
     if (extra && extra.tax) {
       res.tax = extra.tax;
-      if (extra.tax.tax_minor > 0 && !extra.tax.basis) res.needs = 'gst_basis'; /* cash or accrual is in no pack: the owner says once, never defaulted */
-      else if (taxInvoiceUnanswered_(extra.tax)) res.needs = 'tax_invoice'; /* B5-03: the credit waits for the person's word on the tax invoice */
+      var needs = taxNeedOf_(extra.tax);
+      if (needs) res.needs = needs;
     }
-    if (extra && extra.ask) res.ask = extra.ask; /* W-56: the question the owner answers (card_sales_in_books) */
-    if (extra && extra.what) res.what = extra.what; /* l16-bank-rules: the pack's words said what the line is (tax_payment · card_settlement) */
-    if (extra && extra.source !== undefined) {
-      res.source = extra.source;
-      res.learned_id = extra.learned_id;
-    }
-    if (extra && extra.rule_flag) res.rule_flag = extra.rule_flag; /* a taught rule that does not fully fit: the screen says why, bank-project holds the line (blocker rule_check) */
+    addExtras_(res, extra);
     if (extra && extra.needs) {
       res.needs = extra.needs;
       res.entry = null;
