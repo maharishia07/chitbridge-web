@@ -197,7 +197,7 @@
     return {
       refundcust: function (key) {
         var customer = chosenFor('refundcust', key), step = state.flowState(key);
-        if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+        if (!customer) return cfg.controller().refund(key, '', ''); /* the controller's one refusal in words */
         step.refundCust = customer;
         Promise.resolve(cfg.controller().loadSales(customer)).then(function () { cfg.changed(); });
         return { ok: true };
