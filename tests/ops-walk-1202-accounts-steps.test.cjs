@@ -72,7 +72,7 @@ const steps = (p) => /data-testid="acc-steps"/.test(p.painted.html);
     const ctx = vm.createContext({ tx: (s) => s, esc: (s) => String(s), txf: (s) => s, csuSchemeInfo: () => '', csuTaxIdShown: (c, n) => String(n || ''), csuDayShown: (d) => d });
     vm.runInContext(fn(taxSrc, 'function csuTaxSummary('), ctx);
     assert.strictEqual(vm.runInContext("csuTaxSummary({ registered: true, number: '', country: 'AU' }, false)", ctx), 'Registered');
-    assert.strictEqual(vm.runInContext("csuTaxSummary({ registered: true, number: '51 824 753 556', country: 'AU' }, false)", ctx), 'Registered · 51 824 753 556');
+    assert.strictEqual(vm.runInContext("csuTaxSummary({ registered: true, number: '12 345 679 016', country: 'AU' }, false)", ctx), 'Registered · 12 345 679 016');
   });
   await ok('MUTATION: the To do list straight to offCard() is caught by the source check', () => {
     assert.ok(!/if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(\)/.test(html.replace('offCardChecked(); /* ask', 'offCard(); /* ask')));

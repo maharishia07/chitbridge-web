@@ -49,11 +49,11 @@ var CBUiMoney = (function () {
     }
   }
 
-  /** W4-17: the sign DRAWN beside a field: a bare dollar sign (AUD, SGD, CAD...) cannot be told from USD, so it is the currency's own (A$); every other currency keeps symbol(). Parsing still strips symbol(). */
+  /** W4-17 + W-91: the sign DRAWN beside a field is the sign a bill prints (CBLocale.moneySign): for a bare dollar (A$) and for a reader's own-script sign (an Arabic reader's "د.إ." beside "AED" everywhere else); every other currency keeps symbol(). Parsing strips both. */
   function drawnSign(code) {
     var bare = symbol(code);
     try {
-      return (bare === '$' && CBLocale.moneySign && CBLocale.moneySign(code)) || bare;
+      return ((bare === '$' || /[֐-ࣿ]/.test(bare)) && CBLocale.moneySign && CBLocale.moneySign(code)) || bare;
     } catch (_) {
       return bare;
     }
@@ -94,7 +94,7 @@ var CBUiMoney = (function () {
   /** the typed text without what is harmless: spaces, direction marks, and the field's OWN symbol or code (a different currency's symbol stays and is refused) */
   function bareText(text, code) {
     var bare = String(text == null ? '' : text).replace(/[\s\u200e\u200f\u061c]/g, '');
-    [symbol(code), code].forEach(function (own) {
+    [symbol(code), drawnSign(code), code].forEach(function (own) {
       if (own) bare = bare.replace(new RegExp('^' + escapeRegExp(own) + '|' + escapeRegExp(own) + '$', 'i'), '');
     });
     return bare;

@@ -244,3 +244,8 @@ button.bd-row:hover{background:var(--panel,#f3efe6)}
 #bd_lines .bl-amt{font-variant-numeric:tabular-nums}
 .bl-out{color:var(--out,#8e3517)}.bl-in{color:var(--in,#0d4a2b)}
 .bd-openrow .bd-looks-line{margin:0 0 4px}
+
+/* W-116 the open line as a flow (bank-answer-flow.js) */
+.bd-flow{display:flex;flex-direction:column;gap:8px}.bd-flow-steps{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}.bd-flow-step{color:var(--muted,#5e594d)}.bd-flow-step.bd-on{font-weight:700;color:var(--ink,#1d1b16)}.bd-flow-q{margin:0;font-size:16px;font-weight:600}.bd-flow-sub{margin:0;font-size:13px}.bd-flow-effect{margin:0;padding:8px 10px;border-left:3px solid var(--accent,#1f5f5b);color:var(--ink,#1d1b16)}.bd-flow-q{color:var(--ink,#1d1b16)}.bd-flow-sub{color:var(--muted,#5e594d)}
+.bd-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.bd-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:10px 12px;text-align:left;font:inherit;border:1px solid var(--line,#ddd6c6);border-radius:10px;background:var(--card,#fff);color:var(--ink,#1d1b16);cursor:pointer}.bd-pick small{font-size:12px;color:var(--muted,#5e594d)}.bd-pick.bd-guess{border-width:2px}.bd-pick em{font-style:normal;font-size:11px;padding:1px 8px;border-radius:10px;background:var(--accent,#1f5f5b);color:var(--on-accent,#fff)}
+.bd-flow-else,.bd-flow-field,.bd-flow-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bd-flow-else{flex-direction:column;align-items:flex-start}.bd-objective{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}.bd-objective progress{flex:1;min-width:120px}

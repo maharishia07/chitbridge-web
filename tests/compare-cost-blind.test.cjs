@@ -7,7 +7,7 @@ const SAY = 'Your access does not include costs and margins, so this report is h
 const read = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 const nodes = {}; const toasts = [];
 const sb = {
-  console, setTimeout, Promise, SESSION: { token: 't' }, CFG: {},
+  console, setTimeout, Promise, SESSION: { token: 't' }, CFG: {}, cbLang: () => 'en', bidiWrap: (v) => String(v),
   tx: (s) => s, txf: (s) => s, esc: (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
   errWords: (m) => (typeof m === 'string' ? m : ''),
   toast: (m) => toasts.push({ m, code: (sb.CB_LAST_REFUSAL || {}).code }), bkWhy: (e, f) => (e && e.message) || f,
@@ -24,6 +24,9 @@ const grab = (src, name) => {
 const core = read('core.js'), helpers = read('helpers.js');
 ['refusalFacts', 'answerWords'].forEach((f) => vm.runInContext(grab(core, f), cx));
 vm.runInContext(grab(helpers, 'errLine'), cx);
+['errFix', 'errLabel', 'errWhy'].forEach((f) => vm.runInContext(grab(read('core-answers.js'), f), cx));
+vm.runInContext(grab(read('cb-words.js'), 'bodyWords'), cx);
+vm.runInContext(grab(read('accounts-shell.js'), 'cbRefusalError') + grab(read('accounts-shell.js'), 'cbRefusalRead'), cx); /* the one wrapper a raw fetch() page throws (accounts-shell.js, 5 Dec) */
 vm.runInContext(grab(helpers, 'scrErr'), cx);
 vm.runInContext(read('cap-compare.js'), cx);
 const body = { code: 'COST_BLIND', status: 403, detail: SAY, message: SAY };

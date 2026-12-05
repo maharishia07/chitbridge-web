@@ -16,32 +16,49 @@
 
 var CHITS = { items: [], state: 'loading', err: null, truncated: false, days: 7, api: null, gen: 0 };
 
+/** the day a chit was filed, short (e.g. 05 Dec); the first ten characters as written when the locale cannot format it */
 function chitsWhen(iso) {
   try {
     return (CBLocale.date(iso, { day: '2-digit', month: 'short' }) || '').trim();
-  } catch (_) {
+  } catch (failure) {
+    cbQuiet('chits: a date the locale could not format is shown as written', failure);
     return String(iso || '').slice(0, 10);
   }
 }
 /** the age on ONE line: "Today" / "1 d" / "12 d" (the column used to wrap "12 days old" over two lines) */
-function chitsAge(c) {
-  var d = Math.floor(Number(c.age_days) || 0);
-  return d <= 0 ? tx('Today') : d + ' ' + tx('d');
+function chitsAge(chit) {
+  var ageDays = Math.floor(Number(chit.age_days) || 0);
+  return ageDays <= 0 ? tx('Today') : ageDays + ' ' + tx('d');
 }
-function chitsMoney(c) {
-  if (c.value == null) return '';
+/** the chit's value in its own currency, escaped; a plain number when the currency cannot be formatted; '' when it has no value */
+function chitsMoney(chit) {
+  if (chit.value == null) return '';
   try {
-    return esc(fmtMoney(Number(c.value), c.currency));
-  } catch (_) {
-    return esc(String(c.value));
+    return esc(fmtMoney(Number(chit.value), chit.currency));
+  } catch (failure) {
+    cbQuiet('chits: a value the currency could not format is shown as a plain number', failure);
+    return esc(String(chit.value));
   }
 }
-function chitsWho(c) {
-  return (c.tab === 'in' ? tx('From') : tx('To')) + ' ' + (c.self ? tx('your own shop') : c.who || tx('a business'));
+/** From <business> for an incoming chit, To <business> for an outgoing one (your own shop when it is self) */
+function chitsWho(chit) {
+  return (chit.tab === 'in' ? tx('From') : tx('To')) + ' ' + (chit.self ? tx('your own shop') : chit.who || tx('a business'));
+}
+/** the box body that says why a chit is stuck (the server's sentence) and what to do, or that nothing waits on the person */
+function chitsWhyHtml(chit) {
+  return (
+    chit.stuck && chit.why
+      ? '<div class="mc-r" data-testid="chits-why" style="align-items:flex-start;min-height:0"><span class="v" style="white-space:normal;color:var(--red-text,#8E3517)">' +
+        esc(tx(chit.why)) +
+        '</span></div><div class="mc-r sub" style="white-space:normal;min-height:0;margin-top:6px">' +
+        esc(tx('Open it to answer, close or cancel it.')) +
+        '</div>'
+      : '<div class="mc-r sub" style="white-space:normal">' + esc(tx('Nothing is waiting on you here.')) + '</div>'
+  );
 }
 /** the chit's mini-card (same shape as a party's): the chit · the amount · why it is stuck and what to do; then Open chit */
-function chitsMini(c) {
-  var key = esc(c.chit_id);
+function chitsMini(chit) {
+  var key = esc(chit.chit_id);
   return (
     '<div class="mc" data-testid="chits-mini-' +
     key +
@@ -50,97 +67,99 @@ function chitsMini(c) {
       'mc-what',
       'Chit',
       [
-        crmMiniRow('chit', '<b>' + esc(c.subject || tx('A chit')) + '</b>'),
-        crmMiniKV('Who', esc(chitsWho(c))),
-        crmMiniKV('Filed', esc(chitsWhen(c.created_at)) + ' · ' + esc(chitsAge(c)))
+        crmMiniRow('chit', '<b>' + esc(chit.subject || tx('A chit')) + '</b>'),
+        crmMiniKV('Who', esc(chitsWho(chit))),
+        crmMiniKV('Filed', esc(chitsWhen(chit.created_at)) + ' · ' + esc(chitsAge(chit)))
       ],
       'chits-mini-chit-' + key
     ) +
     crmMiniBox(
       'mc-money',
       'Amount',
-      ['<div class="mc-big">' + (chitsMoney(c) || '<span class="sub">—</span>') + '</div>', crmMiniKV('Direction', esc(c.tab === 'in' ? tx('In') : tx('Out')))],
+      ['<div class="mc-big">' + (chitsMoney(chit) || '<span class="sub">—</span>') + '</div>', crmMiniKV('Direction', esc(chit.tab === 'in' ? tx('In') : tx('Out')))],
       'chits-mini-amount-' + key
     ) +
     crmMiniBox(
       'mc-last',
-      c.stuck ? 'Why it is stuck' : 'Where it stands',
+      chit.stuck ? 'Why it is stuck' : 'Where it stands',
       [
-        c.stuck && c.why
-          ? '<div class="mc-r" data-testid="chits-why" style="align-items:flex-start;min-height:0"><span class="v" style="white-space:normal;color:var(--red-text,#8E3517)">' +
-            esc(tx(c.why)) +
-            '</span></div><div class="mc-r sub" style="white-space:normal;min-height:0;margin-top:6px">' +
-            esc(tx('Open it to answer, close or cancel it.')) +
-            '</div>'
-          : '<div class="mc-r sub" style="white-space:normal">' + esc(tx('Nothing is waiting on you here.')) + '</div>'
+        chitsWhyHtml(chit)
       ],
       'chits-mini-why-' + key
     ) +
     '</div>'
   );
 }
+/** how many of the loaded chits are stuck (the nav badge and the notice read this) */
 function chitsStuckCount() {
   return CHITS.items.filter(function (item) {
     return item.stuck;
   }).length;
 }
 
+/** reads the rail's chits (one call) into CHITS and repaints; a newer load makes an older answer a no-op */
 async function chitsLoad() {
-  var g = ++CHITS.gen;
+  var generation = ++CHITS.gen;
   CHITS.state = 'loading';
   chitsRefresh();
   try {
     var reply = await api('railChits');
-    if (g !== CHITS.gen) return;
+    if (generation !== CHITS.gen) return;
     CHITS.items = Array.isArray(reply) ? reply : (reply && reply.items) || [];
     CHITS.truncated = !!(reply && reply.truncated);
     CHITS.days = (reply && reply.overdue_days) || 7; /* core.js unwrap() collapses a reply to its array when it carries no 'truncated' key */
     CHITS.state = 'ready';
     CHITS.err = null;
-  } catch (e) {
-    if (g !== CHITS.gen) return;
+  } catch (failure) {
+    if (generation !== CHITS.gen) return;
     CHITS.state = 'error';
-    CHITS.err = e;
+    CHITS.err = failure;
   }
   crmNav('chits');
   chitsRefresh();
 }
+/** repaints the list when it is still on the page */
 function chitsRefresh() {
-  var a = CHITS.api;
-  if (a && a.el && document.body.contains(a.el)) a.refresh();
+  var listApi = CHITS.api;
+  if (listApi && listApi.el && document.body.contains(listApi.el)) listApi.refresh();
 }
 
-function chitsCols() {
-  return [
-    {
-      key: 'chit',
-      label: 'Chit',
-      prio: 1,
-      w: 420,
-      html: true,
-      value: function (c) {
-        return c.subject || c.who || '';
-      },
-      cell: function (c) {
-        return (
-          '<span class="pcell"><span class="nm">' +
-          esc(c.subject || tx('A chit')) +
-          '</span>' +
-          (c.stuck ? ' <span class="tag late red" data-testid="chits-stuck-tag"><span aria-hidden="true">⚠</span> ' + esc(tx('Stuck')) + '</span>' : '') +
-          '</span>'
-        );
-      }
+/** the Chit column: the subject, with the Stuck tag when the chit is stuck */
+function chitsColChit() {
+  return {
+    key: 'chit',
+    label: 'Chit',
+    prio: 1,
+    w: 420,
+    html: true,
+    value: function (chit) {
+      return chit.subject || chit.who || '';
     },
+    cell: function (chit) {
+      return (
+        '<span class="pcell"><span class="nm">' +
+        esc(chit.subject || tx('A chit')) +
+        '</span>' +
+        (chit.stuck ? ' <span class="tag late red" data-testid="chits-stuck-tag"><span aria-hidden="true">⚠</span> ' + esc(tx('Stuck')) + '</span>' : '') +
+        '</span>'
+      );
+    }
+  };
+}
+/** the first columns: Chit · From/To · In/Out */
+function chitsColsWho() {
+  return [
+    chitsColChit(),
     {
       key: 'who',
       label: 'From · To',
       prio: 2,
       w: 260,
-      value: function (c) {
-        return chitsWho(c);
+      value: function (chit) {
+        return chitsWho(chit);
       },
-      cell: function (c) {
-        return chitsWho(c);
+      cell: function (chit) {
+        return chitsWho(chit);
       }
     },
     {
@@ -148,24 +167,45 @@ function chitsCols() {
       label: 'In · Out',
       prio: 6,
       w: 90,
-      value: function (c) {
-        return c.tab === 'in' ? tx('In') : tx('Out');
+      value: function (chit) {
+        return chit.tab === 'in' ? tx('In') : tx('Out');
       },
-      cell: function (c) {
-        return c.tab === 'in' ? tx('In') : tx('Out');
+      cell: function (chit) {
+        return chit.tab === 'in' ? tx('In') : tx('Out');
       }
+    }
+  ];
+}
+/** the Amount column: the chit's value in its own currency (a dash when it has none) */
+function chitsColAmount() {
+  return {
+    key: 'val',
+    label: 'Amount',
+    prio: 5,
+    w: 130,
+    html: true,
+    value: function (chit) {
+      return chit.value == null ? '' : chit.value;
     },
+    cell: function (chit) {
+      return chitsMoney(chit) || '<span class="sub">—</span>';
+    }
+  };
+}
+/** the last columns: Age · Filed · Amount */
+function chitsColsWhen() {
+  return [
     {
       key: 'age',
       label: 'Age',
       prio: 3,
       w: 90,
-      value: function (c) {
-        return c.age_days;
+      value: function (chit) {
+        return chit.age_days;
       },
       html: true,
-      cell: function (c) {
-        return '<span style="white-space:nowrap" data-testid="chits-age">' + esc(chitsAge(c)) + '</span>';
+      cell: function (chit) {
+        return '<span style="white-space:nowrap" data-testid="chits-age">' + esc(chitsAge(chit)) + '</span>';
       }
     },
     {
@@ -173,28 +213,21 @@ function chitsCols() {
       label: 'Filed',
       prio: 4,
       w: 110,
-      value: function (c) {
-        return c.created_at || '';
+      value: function (chit) {
+        return chit.created_at || '';
       },
-      cell: function (c) {
-        return chitsWhen(c.created_at);
+      cell: function (chit) {
+        return chitsWhen(chit.created_at);
       }
     },
-    {
-      key: 'val',
-      label: 'Amount',
-      prio: 5,
-      w: 130,
-      html: true,
-      value: function (c) {
-        return c.value == null ? '' : c.value;
-      },
-      cell: function (c) {
-        return chitsMoney(c) || '<span class="sub">—</span>';
-      }
-    }
+    chitsColAmount()
   ];
 }
+/** the list's columns: chit (with the Stuck tag) · From/To · In/Out · Age · Filed · Amount */
+function chitsCols() {
+  return chitsColsWho().concat(chitsColsWhen());
+}
+/** the list's filters: which tab (stuck, in, out, orders) and whose chits (the own shop's are off by default) */
 function chitsFilters() {
   /* CRM is about parties: the shop's own counter sales, expenses and credit notes are off by default (a stuck one is never hidden) */
   return [
@@ -208,8 +241,8 @@ function chitsFilters() {
         { v: 'out', label: tx('Out') },
         { v: 'orders', label: tx('Orders') }
       ],
-      match: function (c, v) {
-        return v === 'stuck' ? !!c.stuck : v === 'orders' ? !!c.open_order : c.tab === v;
+      match: function (chit, v) {
+        return v === 'stuck' ? !!chit.stuck : v === 'orders' ? !!chit.open_order : chit.tab === v;
       }
     } /* orders = the ones Home's Orders card counts (the server flags them: the till's own list) */,
     {
@@ -217,62 +250,39 @@ function chitsFilters() {
       label: tx('Whose'),
       all: tx("Include your own shop's chits"),
       options: [{ v: 'party', label: tx('Only chits with another party') }],
-      match: function (c) {
-        return !c.own || !!c.stuck;
+      match: function (chit) {
+        return !chit.own || !!chit.stuck;
       }
     }
   ];
 }
+/** the notice line above the list: too many to list, or how many are stuck (or that none is) */
 function chitsNotices() {
-  var n = chitsStuckCount(),
+  var stuckCount = chitsStuckCount(),
     out = [];
   if (CHITS.truncated) {
     out.push({ text: tx('This shop holds too many chits to list them here yet.'), cls: 'warn', tid: 'chits-truncated' });
     return out;
   }
   out.push({
-    text: n
-      ? n +
+    text: stuckCount
+      ? stuckCount +
         ' ' +
-        tx(n === 1 ? 'chit is stuck: open for more than' : 'chits are stuck: open for more than') +
+        tx(stuckCount === 1 ? 'chit is stuck: open for more than' : 'chits are stuck: open for more than') +
         ' ' +
         CHITS.days +
         ' ' +
         tx('days. A chit is not a bill until it is accepted, so Dues, Waiting and Bills do not show it yet. Open one to answer, close or cancel it.')
       : tx('Nothing is stuck.'),
-    cls: n ? 'warn' : '',
+    cls: stuckCount ? 'warn' : '',
     tid: 'chits-note'
   });
   return out;
 }
 
-function chitsHome(params, frame) {
-  crmBar('<strong>' + esc(tx('Chits')) + '</strong>', '', true);
-  var node = document.getElementById('screen');
-  node.className = 'screen flush';
-  node.innerHTML = '<div id="chits_list" data-testid="chits-list"></div>';
-  if (CHITS.api && CHITS.api.destroy) {
-    try {
-      CHITS.api.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
-  }
-  var tab = params && /^(stuck|in|out|orders)$/.test(params.tab || '') ? params.tab : null;
-  CHITS.api = CBList.mount(document.getElementById('chits_list'), {
-    key: 'rail-chits',
-    t: tx,
-    rows: function () {
-      return CHITS.items;
-    },
-    id: function (c) {
-      return c.chit_id;
-    },
-    rowTid: function (c) {
-      return 'chits-row-' + c.chit_id;
-    },
-    columns: chitsCols,
-    defaultCols: ['chit', 'who', 'age', 'val'],
-    cardMax: 3,
-    fill: false,
+/** the chits list's head with notices, its loading/error state with Try again, and its empty message */
+function chitsListStates() {
+  return {
     head: function () {
       return { title: tx('Chits'), notices: CHITS.state === 'ready' ? chitsNotices() : [] };
     },
@@ -285,30 +295,70 @@ function chitsHome(params, frame) {
     onRetry: function () {
       chitsLoad();
     },
-    empty: { title: tx('Nothing open'), sub: tx('Every chit you hold has been answered or closed.') },
-    search: function (c) {
-      return [c.subject, c.who].join(' ');
+    empty: { title: tx('Nothing open'), sub: tx('Every chit you hold has been answered or closed.') }
+  };
+}
+/** the row action: Open chit (opens the chit sheet in place) */
+function chitsRowActions() {
+  return [
+    {
+      id: 'open',
+      label: tx('Open chit'),
+      icon: '↗',
+      tid: 'chits-open',
+      run: function (chit) {
+        if (typeof openChitSheet === 'function') openChitSheet(chit.chit_id);
+      }
+    }
+  ];
+}
+/** the CBList options of the chits list: rows, columns, search, filters (preset to `openTab`), what a row opens; its states come from chitsListStates */
+function chitsListOptions(openTab) {
+  return Object.assign(chitsListStates(), {
+    key: 'rail-chits',
+    t: tx,
+    rows: function () {
+      return CHITS.items;
+    },
+    id: function (chit) {
+      return chit.chit_id;
+    },
+    rowTid: function (chit) {
+      return 'chits-row-' + chit.chit_id;
+    },
+    columns: chitsCols,
+    defaultCols: ['chit', 'who', 'age', 'val'],
+    cardMax: 3,
+    fill: false,
+    search: function (chit) {
+      return [chit.subject, chit.who].join(' ');
     },
     searchHint: tx('Subject or business'),
     filters: chitsFilters(),
-    preset: { filt: tab ? { tab: tab, own: 'party' } : { own: 'party' } },
-    onOpen: function (c) {
-      if (typeof openChitSheet === 'function') openChitSheet(c.chit_id);
+    preset: { filt: openTab ? { tab: openTab, own: 'party' } : { own: 'party' } },
+    onOpen: function (chit) {
+      if (typeof openChitSheet === 'function') openChitSheet(chit.chit_id);
     },
     next: chitsMini,
     nextPending: chitsMini,
-    actions: [
-      {
-        id: 'open',
-        label: tx('Open chit'),
-        icon: '↗',
-        tid: 'chits-open',
-        run: function (c) {
-          if (typeof openChitSheet === 'function') openChitSheet(c.chit_id);
-        }
-      }
-    ]
+    actions: chitsRowActions()
   });
+}
+/** the #/chits screen: mounts the list (preset to the tab in the link) and loads it; ?open=<id> opens that chit's sheet over it */
+function chitsHome(params, frame) {
+  crmBar('<strong>' + esc(tx('Chits')) + '</strong>', '', true);
+  var node = document.getElementById('screen');
+  node.className = 'screen flush';
+  node.innerHTML = '<div id="chits_list" data-testid="chits-list"></div>';
+  if (CHITS.api && CHITS.api.destroy) {
+    try {
+      CHITS.api.destroy();
+    } catch (failure) {
+      cbQuiet('chits: the old list was not torn down, the new one mounts anyway', failure);
+    }
+  }
+  var openTab = params && /^(stuck|in|out|orders)$/.test(params.tab || '') ? params.tab : null;
+  CHITS.api = CBList.mount(document.getElementById('chits_list'), chitsListOptions(openTab));
   if (frame) return;
   chitsLoad();
   /* O4: the Home bell sends a pressed row here (crm.html#/chits?open=<chit>) - the order opens to act on, over the list */
@@ -318,6 +368,7 @@ function chitsHome(params, frame) {
 /* ═══ THE CHIT PAGE (CRM2, 2026-10-13) — crm.html#/chit/<id>: where the sheet's "Open page" lands, never the workshop (docs/design/INDEX-NOT-APP.md).
    It is the chit sheet's own painters mounted full-page (CBSheet.mount, app/chit-sheet.js): header · lines · GST · total · tender · messages and
    files · history — no second painter, no money worked out here. The crumb leads back to Chits. O2C step 5 · invoice. */
+/** the full-page chit (#/chit/<id>): the chit sheet's own painters, mounted in the page */
 function chitPage(id, frame) {
   crmBar('<a href="#/chits" data-testid="chit-page-back">' + esc(tx('Chits')) + '</a> › <strong>' + esc(tx('Chit')) + '</strong>', '', false);
   var node = document.getElementById('screen');

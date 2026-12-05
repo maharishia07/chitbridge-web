@@ -13,7 +13,7 @@
   var BATCH_MAX = 100; /* BATCH_MAX: lines per POST /events/batch (the server's own ceiling) */
   /** the line as the adapter takes it: the item with what the owner ticked, typed and picked for it */
   function itemForPost_(preview, item) {
-    var billed = Object.assign(preview.billPick[item.key] ? { against: [preview.billPick[item.key]] } : {}, preview.notBill[item.key] ? { notThisBill: true } : {}); /* BB-P1-3: the open bill the owner said yes to */
+    var billed = Object.assign(preview.billPick[item.key] && !(item.event && item.event.type === 'payment_received') ? { against: [preview.billPick[item.key]] } : {}, preview.notBill[item.key] ? { notThisBill: true } : {}); /* BB-P1-3: the open bill the owner said yes to (money out; a receipt carries its capped, de-duplicated allocation in item.against already) */
     return Object.assign({}, item, billed, { ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key] });
   }
   /** the adapter's reply as the preview keeps it */

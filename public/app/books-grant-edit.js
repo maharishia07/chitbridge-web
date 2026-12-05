@@ -62,5 +62,14 @@
   function failSaid(said, failure) {
     return failure && /^BOOKS_GRANT_(NOT_SWITCHED_ON|CONSENT_NEEDED)$/.test(failure.code) ? failure.message : said;
   }
-  root.CBBooksGrantEdit = { failSaid: failSaid, detail: detail, costsBox: costsBox, rising: rising, body: body, riseWords: riseWords, wording: wording };
+  /** the confirm's sentence: who, which role and what it may do, until when */
+  function giveQuestion(who, adviser, until, posting, dayWords) {
+    var when = '<b>' + esc(until ? dayWords(until + 'T12:00:00') : words('12 months from today')) + '</b>. ';
+    return adviser && posting === 'adviser_posts'
+      ? '<b>' + esc(who) + '</b> ' + esc(words('will be able to post, lock, unlock and close the year in your books until')) + ' ' + when + esc(words('You do not approve each one and nobody else checks it first. Every action is recorded, you are told at once of an unlock or a year close, and you can switch this back or end it any time.'))
+      : adviser
+      ? '<b>' + esc(who) + '</b> ' + esc(words('will be able to prepare entries in your books until')) + ' ' + when + esc(words('Nothing is posted until you accept it. Every step is recorded.'))
+      : '<b>' + esc(who) + '</b> ' + esc(words('will be able to read your books until')) + ' ' + when + esc(words('Read only: they cannot change anything. Every look is recorded.'));
+  }
+  root.CBBooksGrantEdit = { giveQuestion: giveQuestion, failSaid: failSaid, detail: detail, costsBox: costsBox, rising: rising, body: body, riseWords: riseWords, wording: wording };
 })(typeof window !== 'undefined' ? window : globalThis);

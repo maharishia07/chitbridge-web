@@ -101,7 +101,7 @@
   }
   function phrased(failure) {
     if (failure && failure.status === 403 && typeof CBMay !== 'undefined') CBMay.refused(failure); /* the map and the server disagree: ask again */
-    if (failure && REFUSALS[failure.code]) failure.message = refusalWords(failure);
+    if (failure && REFUSALS[failure.code]) failure.message = cbRefusalSaid(failure, refusalWords(failure)); /* our sentence, and the code stays on the screen */
     throw failure;
   }
   /** run(call, key, { params, query, body, headers }) → the server's answer; `call` is the page's own (token, base, 401) */

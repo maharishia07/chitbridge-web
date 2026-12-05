@@ -44,77 +44,78 @@ var CRM_CONSENT_CH = ['whatsapp', 'sms', 'email', 'phone', 'chitbridge'];
 
 /* ═══ 1 · THE RECORD'S CONSENT BLOCK — painted from the record's own contact_prefs (no extra read); the history on open ═══ */
 /** the verdict chip: the server's code → a word and a tone (the sentence sits in the title) */
-function crmConsentChip(v, tid) {
-  var w = CRM_CONSENT_WORD[(v || {}).code] || ['Unknown', ''];
+function crmConsentChip(verdict, testId) {
+  var tone = CRM_CONSENT_WORD[(verdict || {}).code] || ['Unknown', ''];
   return (
     '<span class="tag' +
-    (w[1] ? ' ' + w[1] : '') +
+    (tone[1] ? ' ' + tone[1] : '') +
     '" title="' +
-    esc((v || {}).why || '') +
+    esc((verdict || {}).why || '') +
     '" data-testid="' +
-    tid +
+    testId +
     '" data-code="' +
-    esc((v || {}).code || '') +
+    esc((verdict || {}).code || '') +
     '">' +
-    esc(tx(w[0])) +
+    esc(tx(tone[0])) +
     '</span>'
   );
 }
 /** why a Yes/No may not be pressed now — '' when it may (the viewer's sentence; the not-migrated sentence) */
-function crmConsentWhyNot(cp) {
+function crmConsentWhyNot(prefs) {
   if (!crmEdit()) return crmViewWhy();
-  if (!cp || !cp.migrated) return tx('Consent records start after an update.');
+  if (!prefs || !prefs.migrated) return tx('Consent records start after an update.');
   return '';
 }
-function crmConsentBtn(ch, pu, allowed, label, why, tid) {
+/** one Yes/No/Stop/Allow button of a consent row (greyed with `why` when it may not be pressed now) */
+function crmConsentBtn(channel, purpose, allowed, label, reason, testId) {
   return (
     '<button data-cbsid="CRM010-B01" type="button" class="act sm' +
-    (allowed && pu === 'marketing' ? '' : ' ghost') +
+    (allowed && purpose === 'marketing' ? '' : ' ghost') +
     '" data-crm="consent" data-ch="' +
-    ch +
+    channel +
     '" data-pu="' +
-    pu +
+    purpose +
     '" data-v="' +
     (allowed ? '1' : '0') +
     '" data-testid="' +
-    tid +
+    testId +
     '"' +
-    (why ? ' disabled aria-disabled="true" title="' + esc(why) + '"' : '') +
+    (reason ? ' disabled aria-disabled="true" title="' + esc(reason) + '"' : '') +
     '>' +
     esc(tx(label)) +
     '</button>'
   );
 }
 /** the fact beside the section title: which channels may get offers, in words */
-function crmConsentFact(cp) {
-  if (!cp) return '';
-  if (!cp.migrated) return esc(tx('Not set up yet'));
-  var on = CRM_CONSENT_CH.filter(function (item) {
-    return cp.may[item] && cp.may[item].marketing && cp.may[item].marketing.may;
+function crmConsentFact(prefs) {
+  if (!prefs) return '';
+  if (!prefs.migrated) return esc(tx('Not set up yet'));
+  var onWords = CRM_CONSENT_CH.filter(function (item) {
+    return prefs.may[item] && prefs.may[item].marketing && prefs.may[item].marketing.may;
   }).map(function (item) {
     return tx(CRM_CHAN[item]);
   });
-  return esc(on.length ? tx('Offers') + ': ' + on.join(', ') : tx('No consent for offers'));
+  return esc(onWords.length ? tx('Offers') + ': ' + onWords.join(', ') : tx('No consent for offers'));
 }
 /** one row per channel: Offers (consent) and Messages (about their own orders) — the chip from the code; the button that CHANGES the state only */
-function crmConsentRows(cp) {
-  var why = crmConsentWhyNot(cp),
-    may = (cp && cp.may) || {};
+function crmConsentRows(prefs) {
+  var reason = crmConsentWhyNot(prefs),
+    permitted = (prefs && prefs.may) || {};
   return CRM_CONSENT_CH.map(function (item) {
-    var m = (may[item] || {}).marketing || { code: 'NO_CONSENT' },
-      s = (may[item] || {}).service || { code: 'LEGITIMATE_USE' };
+    var marketing = (permitted[item] || {}).marketing || { code: 'NO_CONSENT' },
+      service = (permitted[item] || {}).service || { code: 'LEGITIMATE_USE' };
     var offers =
-      crmConsentChip(m, 'crm-consent-' + item + '-marketing') +
+      crmConsentChip(marketing, 'crm-consent-' + item + '-marketing') +
       ' ' +
-      (m.may
-        ? crmConsentBtn(item, 'marketing', false, 'No', why, 'crm-consent-no-' + item)
-        : crmConsentBtn(item, 'marketing', true, 'Yes', why, 'crm-consent-yes-' + item));
+      (marketing.may
+        ? crmConsentBtn(item, 'marketing', false, 'No', reason, 'crm-consent-no-' + item)
+        : crmConsentBtn(item, 'marketing', true, 'Yes', reason, 'crm-consent-yes-' + item));
     var msgs =
-      crmConsentChip(s, 'crm-consent-' + item + '-service') +
+      crmConsentChip(service, 'crm-consent-' + item + '-service') +
       ' ' +
-      (s.may
-        ? crmConsentBtn(item, 'service', false, 'Stop', why, 'crm-consent-stop-' + item)
-        : crmConsentBtn(item, 'service', true, 'Allow', why, 'crm-consent-allow-' + item));
+      (service.may
+        ? crmConsentBtn(item, 'service', false, 'Stop', reason, 'crm-consent-stop-' + item)
+        : crmConsentBtn(item, 'service', true, 'Allow', reason, 'crm-consent-allow-' + item));
     return (
       '<div class="kv" data-testid="crm-consent-row-' +
       item +
@@ -137,12 +138,12 @@ function crmConsentRows(cp) {
   }).join('');
 }
 /** the section (crmSec): the rows now, the law line + the history when opened, a Privacy request door */
-function crmConsentHTML(p, rec) {
-  if (p.kind === 'walk-in') return '';
-  var cp = rec.contact_prefs || null,
-    why = crmConsentWhyNot(cp);
+function crmConsentHTML(party, record) {
+  if (party.kind === 'walk-in') return '';
+  var prefs = record.contact_prefs || null,
+    reason = crmConsentWhyNot(prefs);
   var head =
-    cp && !cp.migrated
+    prefs && !prefs.migrated
       ? '<div class="hint" data-testid="crm-consent-notyet">' + esc(tx('Consent records start after an update. Nothing is lost.')) + '</div>'
       : '';
   var reqBtn = crmEdit()
@@ -151,9 +152,9 @@ function crmConsentHTML(p, rec) {
   var body =
     head +
     '<div class="consent-rows" data-testid="crm-consent-rows">' +
-    crmConsentRows(cp) +
+    crmConsentRows(prefs) +
     '</div>' +
-    (why && cp && cp.migrated ? '<div class="why" data-testid="crm-consent-why">' + esc(why) + '</div>' : '') +
+    (reason && prefs && prefs.migrated ? '<div class="why" data-testid="crm-consent-why">' + esc(reason) + '</div>' : '') +
     '<div id="crm_consent_ask" data-testid="crm-consent-ask"></div>' +
     '<div class="hint" id="crm_consent_law" data-testid="crm-consent-law"></div>' +
     '<div class="hint" id="crm_consent_holders" data-testid="crm-consent-holders"></div>' +
@@ -163,15 +164,15 @@ function crmConsentHTML(p, rec) {
     '<a class="act sm ghost" href="#/privacy" data-testid="crm-consent-register">' +
     esc(tx('All requests')) +
     '</a></div>';
-  return crmSec('consent', 'Consent', crmConsentFact(cp), body, false);
+  return crmSec('consent', 'Consent', crmConsentFact(prefs), body, false);
 }
 /** how one consent row was given - the person's own STOP reply (b777 source), withdrawn, by them online, by you, by the shop, or just noted */
 function crmConsentHow(row, partyId) {
   if (row.source === 'reply') return tx('Withdrawn · replied STOP'); /* CON-2: the person's own STOP on WhatsApp, not staff or the web */
   if (row.withdrawn_at) return tx('Withdrawn');
-  var me = (window.SESSION && (SESSION.actorId || SESSION.entityId)) || null;
+  var viewer = (window.SESSION && (SESSION.actorId || SESSION.entityId)) || null;
   if (row.noted_by && row.noted_by === partyId) return tx('By them, online');
-  if (row.noted_by && me && row.noted_by === me) return tx('Noted by you');
+  if (row.noted_by && viewer && row.noted_by === viewer) return tx('Noted by you');
   return row.noted_by ? tx('Noted by the shop') : tx('Noted');
 }
 /** who holds the data and where: the public facts list (GET /api/privacy/facts), printed as the server words it; a region it does not state says so */
@@ -190,20 +191,19 @@ async function crmConsentHolders() {
       });
     node = document.getElementById('crm_consent_holders');
     if (node) node.textContent = list.length ? tx('Your data is held by') + ': ' + list.join(', ') : '';
-  } catch (_) {
+  } catch (failure) {
     node = document.getElementById('crm_consent_holders');
     if (!node) return;
     node.removeAttribute('data-loaded'); /* opening the block again retries */
     node.textContent = tx("Couldn't read who holds the data.");
   }
 }
-/** on open: the history (what · when · how given · withdrawn) and the law's words — one GET, a CBList mount; could-not-read in words */
 /** the history could not be read: say why in words (503: the consent records start after an update) and offer Try again */
-function crmConsentHistFailed(hist, e) {
+function crmConsentHistFailed(hist, failure) {
   hist.removeAttribute('data-loaded');
   hist.innerHTML =
     '<div class="hint" data-testid="crm-consent-hist-err">' +
-    esc(e && e.status === 503 ? tx('Consent records start after an update. Nothing is lost.') : tx("Couldn't read the consent history.")) +
+    esc(failure && failure.status === 503 ? tx('Consent records start after an update. Nothing is lost.') : tx("Couldn't read the consent history.")) +
     ' <button data-cbsid="CMP009" type="button" class="crm-mini" data-crm="consentretry">' +
     esc(tx('Try again')) +
     '</button></div>';
@@ -213,44 +213,34 @@ function crmConsentLawLine(law) {
   if (!law || !law.known) return esc((law && law.note) || '');
   return '<b>' + esc(law.short || law.law) + '</b> · ' + esc(tx('Send offers only to people who agreed. They may withdraw at any time, and you must stop.'));
 }
-async function crmConsentOpen(p) {
-  var hist = document.getElementById('crm_consent_hist'),
-    node = document.getElementById('crm_consent_law');
-  if (!hist || hist.getAttribute('data-loaded')) return;
-  hist.setAttribute('data-loaded', '1');
-  var r;
-  try {
-    r = await api('crmPrefs', { params: { id: p.party_id } });
-  } catch (e) {
-    crmConsentHistFailed(hist, e);
-    return;
-  }
-  hist = document.getElementById('crm_consent_hist');
-  node = document.getElementById('crm_consent_law');
-  if (!hist) return;
-  if (node && r.law) node.innerHTML = crmConsentLawLine(r.law);
-  crmConsentStanding(r);
-  var rows = (r.history || []).map(function (item, index) {
-    return Object.assign({ _i: index }, item);
-  });
-  var how = function (h) {
-    return crmConsentHow(h, p.party_id);
-  };
-  var what = function (h) {
-    return (
-      tx(CRM_CHAN[h.channel] || h.channel) +
-      ' · ' +
-      (h.purpose === 'marketing' ? tx('offers') : tx('their orders')) +
-      ' · ' +
-      (h.allowed ? tx('yes') : tx('no'))
-    );
-  };
-  if (CRMR.consentApi) {
-    try {
-      CRMR.consentApi.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
-  }
-  CRMR.consentApi = CBList.mount(hist, {
+/** the history list's columns: When · What · How given · Notice (`what` and `how` paint the middle two) */
+function crmConsentColumns(what, howGiven) {
+  return [
+    {
+      key: 'when',
+      label: 'When',
+      prio: 1,
+      w: 150,
+      cell: function (entry) {
+        return entry.noted_at ? bkDate(entry.noted_at) : '—';
+      }
+    },
+    { key: 'what', label: 'What', prio: 2, w: 260, cell: what },
+    { key: 'how', label: 'How given', prio: 3, w: 170, cell: howGiven },
+    {
+      key: 'notice',
+      label: 'Notice',
+      prio: 4,
+      w: 120,
+      cell: function (entry) {
+        return entry.notice_version || tx('None yet');
+      }
+    }
+  ];
+}
+/** the CBList options of the consent history: the rows, the columns, the title and the empty words */
+function crmConsentListOptions(rows, what, howGiven) {
+  return {
     key: 'crm-consent-hist',
     t: tx,
     fill: false,
@@ -259,60 +249,81 @@ async function crmConsentOpen(p) {
     rows: function () {
       return rows;
     },
-    id: function (h) {
-      return h.pref_id || String(h._i);
+    id: function (entry) {
+      return entry.pref_id || String(entry._i);
     },
-    rowTid: function (h) {
-      return 'crm-consent-h-' + (h.pref_id || h._i);
+    rowTid: function (entry) {
+      return 'crm-consent-h-' + (entry.pref_id || entry._i);
     },
-    columns: [
-      {
-        key: 'when',
-        label: 'When',
-        prio: 1,
-        w: 150,
-        cell: function (h) {
-          return h.noted_at ? bkDate(h.noted_at) : '—';
-        }
-      },
-      { key: 'what', label: 'What', prio: 2, w: 260, cell: what },
-      { key: 'how', label: 'How given', prio: 3, w: 170, cell: how },
-      {
-        key: 'notice',
-        label: 'Notice',
-        prio: 4,
-        w: 120,
-        cell: function (h) {
-          return h.notice_version || tx('None yet');
-        }
-      }
-    ],
+    columns: crmConsentColumns(what, howGiven),
     defaultCols: ['when', 'what', 'how'],
     cardMax: 3,
     head: { title: tx('History') },
     empty: { title: tx('Nothing noted yet.'), sub: tx('Say yes or no above when they tell you.') }
+  };
+}
+/** on open: reads the party's consent history and law line (one GET) and mounts the history list; a failed read says so with Try again */
+async function crmConsentOpen(party) {
+  var hist = document.getElementById('crm_consent_hist'),
+    node = document.getElementById('crm_consent_law');
+  if (!hist || hist.getAttribute('data-loaded')) return;
+  hist.setAttribute('data-loaded', '1');
+  var reply;
+  try {
+    reply = await api('crmPrefs', { params: { id: party.party_id } });
+  } catch (failure) {
+    crmConsentHistFailed(hist, failure);
+    return;
+  }
+  hist = document.getElementById('crm_consent_hist');
+  node = document.getElementById('crm_consent_law');
+  if (!hist) return;
+  if (node && reply.law) node.innerHTML = crmConsentLawLine(reply.law);
+  crmConsentStanding(reply);
+  var rows = (reply.history || []).map(function (item, index) {
+    return Object.assign({ _i: index }, item);
   });
+  var howGiven = function (entry) {
+    return crmConsentHow(entry, party.party_id);
+  };
+  var what = function (entry) {
+    return (
+      tx(CRM_CHAN[entry.channel] || entry.channel) +
+      ' · ' +
+      (entry.purpose === 'marketing' ? tx('offers') : tx('their orders')) +
+      ' · ' +
+      (entry.allowed ? tx('yes') : tx('no'))
+    );
+  };
+  if (CRMR.consentApi) {
+    try {
+      CRMR.consentApi.destroy();
+    } catch (failure) {
+      cbQuiet('consent: the old history list was not torn down, the new one mounts anyway', failure);
+    }
+  }
+  CRMR.consentApi = CBList.mount(hist, crmConsentListOptions(rows, what, howGiven));
 }
 /** the customer's own no still stands: their newest own row (self / reply) on this channel's offers says no and the server's verdict is no — a staff yes after it does not lift it (api lib/consent-standing) */
-function crmConsentStandingNo(r, ch) {
-  var own = (r.history || []).filter(function (h) {
-    return h.channel === ch && h.purpose === 'marketing' && (h.source === 'self' || h.source === 'reply');
+function crmConsentStandingNo(reply, channel) {
+  var ownRow = (reply.history || []).filter(function (entry) {
+    return entry.channel === channel && entry.purpose === 'marketing' && (entry.source === 'self' || entry.source === 'reply');
   })[0];
-  var m = ((r.may || {})[ch] || {}).marketing || {};
-  return !!(own && !own.allowed && m.may === false);
+  var marketing = ((reply.may || {})[channel] || {}).marketing || {};
+  return !!(ownRow && !ownRow.allowed && marketing.may === false);
 }
 /** say it plainly beside the toggle, per channel, from the history the api returned */
-function crmConsentStanding(r) {
-  CRM_CONSENT_CH.forEach(function (ch) {
-    var node = document.querySelector('[data-standing="' + ch + '"]');
-    if (node) node.textContent = crmConsentStandingNo(r, ch) ? tx('The customer said no themselves. Only their own yes lifts it.') : '';
+function crmConsentStanding(reply) {
+  CRM_CONSENT_CH.forEach(function (channel) {
+    var node = document.querySelector('[data-standing="' + channel + '"]');
+    if (node) node.textContent = crmConsentStandingNo(reply, channel) ? tx('The customer said no themselves. Only their own yes lifts it.') : '';
   });
 }
 /** a Yes to offers needs its reason: the field opens in the block, beside the rows (the api asks for source staff + a note of 3+ characters) */
 function crmConsentAsk(channel) {
-  var box = document.getElementById('crm_consent_ask');
-  if (!box) return;
-  box.innerHTML =
+  var askBox = document.getElementById('crm_consent_ask');
+  if (!askBox) return;
+  askBox.innerHTML =
     '<label>' +
     esc(tx('Why is it a yes? What did they say, and when?')) +
     '<input data-cbsid="CRM010-I03" class="inp" id="crm_consent_note" data-testid="crm-consent-note" maxlength="300" data-ch="' +
@@ -328,9 +339,10 @@ function crmConsentAsk(channel) {
     '</button></div>';
   document.getElementById('crm_consent_note').focus();
 }
+/** closes the reason field */
 function crmConsentAskClose() {
-  var box = document.getElementById('crm_consent_ask');
-  if (box) box.innerHTML = '';
+  var askBox = document.getElementById('crm_consent_ask');
+  if (askBox) askBox.innerHTML = '';
 }
 /** the Save of the reason field: 3+ characters here first (inline), then the one POST */
 function crmConsentAskSave(party) {
@@ -360,14 +372,14 @@ async function crmConsentSet(party, channel, purpose, allowed, note) {
     toast(tx('Noted'));
     CRMR.keep.consentOpen = true;
     crmRecordOpen(CRM.route);
-  } catch (e) {
-    var words = e && (e.status === 400 || e.status === 422) ? answerWords(e.data) : '';
+  } catch (failure) {
+    var words = failure && (failure.status === 400 || failure.status === 422) ? answerWords(failure.data) : '';
     if (words && field) field.textContent = words; /* the api's own 400 or 422 words, on the field */
     else
       toast(
-        e && e.status === 503
+        failure && failure.status === 503
           ? tx('Consent records start after an update. Nothing is lost.')
-          : e && e.status === 403
+          : failure && failure.status === 403
             ? crmViewWhy()
             : tx("Couldn't save that. Try again.")
       );
@@ -428,17 +440,18 @@ var CRM_PRIV_CLICKS = {
     return true;
   }
 };
-function crmPrivacyClick(a, node) {
-  var handler = Object.prototype.hasOwnProperty.call(CRM_PRIV_CLICKS, a) ? CRM_PRIV_CLICKS[a] : null;
+/** the record's click door: runs the CRM_PRIV_CLICKS handler named `action`; false when it is not ours */
+function crmPrivacyClick(action, node) {
+  var handler = Object.prototype.hasOwnProperty.call(CRM_PRIV_CLICKS, action) ? CRM_PRIV_CLICKS[action] : null;
   return handler ? handler(node, CRMR.p) : false;
 }
 /** wired by crmRecordPaint's mounts: the Consent <details> loads its history the first time it opens (and stays open after a Yes/No) */
-function crmConsentMount(p) {
+function crmConsentMount(party) {
   var node = document.querySelector('[data-testid="crm-sec-consent"]');
   if (!node) return;
   node.addEventListener('toggle', function () {
     if (!node.open) return;
-    crmConsentOpen(p);
+    crmConsentOpen(party);
     crmConsentHolders();
   });
   if (CRMR.keep.consentOpen) {

@@ -95,9 +95,9 @@ ok(/Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov/.test(fmt), 'W-31: the Dates
 const AUROW = { code: 'AU', name: 'Australia', currency: 'AUD', zones: ['Australia/Sydney'], tax: { scheme: 'GST', id: 'ABN', id_shape: { length: 11, numeric: true } } };
 t = setup({ done: false, tax: { registered: true, number: '', scheme: 'regular' }, countries: [AUROW] });
 const sbw = t.sb;
-ok(sbw.csuTaxShapeWhy('AU', '53004085616ep') === "Only digits. 'e', 'p' aren't allowed.", 'W-34: letters named');
+ok(sbw.csuTaxShapeWhy('AU', '98765432122ep') === "Only digits. 'e', 'p' aren't allowed.", 'W-34: letters named');
 ok(sbw.csuTaxShapeWhy('AU', '5300408') === '11 digits needed, 7 typed.', 'W-34: how many digits needed and typed');
-ok(sbw.csuTaxShapeWhy('AU', '53 004 085 616') === '' && sbw.csuTaxShapeWhy('AU', '') === '', 'W-34: a right shape (spaces ignored) or nothing typed says nothing');
+ok(sbw.csuTaxShapeWhy('AU', '98 765 432 122') === '' && sbw.csuTaxShapeWhy('AU', '') === '', 'W-34: a right shape (spaces ignored) or nothing typed says nothing');
 ok(sbw.csuTaxShapeWhy('IN', 'abc') === '', 'W-34: a pack with no shape (GSTIN) invents none');
 /* NZ: an IRD number is 8 or 9 digits (found on sit-au 3 Dec: an 8-digit IRD was refused as "9 digits needed") */
 const NZROW = { code: 'NZ', name: 'New Zealand', currency: 'NZD', zones: ['Pacific/Auckland'], tax: { scheme: 'GST', id: 'IRD number', id_shape: { length: 9, min: 8, numeric: true } } };
@@ -107,6 +107,6 @@ ok(tnz.sb.csuTaxShapeWhy('NZ', '4909') === '8 or 9 digits needed, 4 typed.' && t
 t.sb.CSU.edit.number = '';
 t.sb.renderCountrySetup();
 ok(/inputmode="numeric"/.test(t.host.innerHTML) && /oninput="csuTaxLive\(this\)"/.test(t.host.innerHTML), 'W-34: the number box has the digits keyboard and the live check');
-t.sb.csuSet('number', '53004085616ep');
+t.sb.csuSet('number', '98765432122ep');
 ok(/disabled aria-disabled="true"/.test((t.host.innerHTML.match(/<button[^>]*id="cs-save"[^>]*>/) || [''])[0]) && /Only digits/.test(t.host.innerHTML), 'W-34: an invalid number shows its reason on the row and Save waits');
 console.log(n + ' passed');

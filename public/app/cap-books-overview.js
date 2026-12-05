@@ -278,7 +278,7 @@ function ovPaint() {
   if (!bar || !main) return;
   bar.innerHTML = ovCss() + '<div class="ov-bar">' + ovSelect() + ovCmpSelect() + (OVERVIEW.state === 'ready' && OVERVIEW.answer && OVERVIEW.answer.sales && OVERVIEW.answer.sales.through ? '<span style="color:var(--grey);font-size:var(--fs-1)" data-testid="ov-through">' + esc(txf('Books in to {date}', { date: bkDate(OVERVIEW.answer.sales.through) })) + '</span>' : '') + '</div>';
   if (OVERVIEW.state === 'loading') main.innerHTML = '<p class="hint">' + esc(tx('Loading…')) + '</p>';
-  else if (OVERVIEW.state !== 'ready' || !OVERVIEW.answer) main.innerHTML = '<div data-testid="ov-error">' + scrErr(OVERVIEW.error, tx('the overview')) + ' <button class="btn" type="button" data-cbsid="' + OV_CODES.retry + '" data-testid="ov-retry" onclick="ovLoad()">' + esc(tx('Try again')) + '</button></div>';
+  else if (OVERVIEW.state !== 'ready' || !OVERVIEW.answer) main.innerHTML = '<div data-testid="ov-error">' + scrErr(OVERVIEW.error, tx('the overview'), '', 'cap-books-overview') + ' <button class="btn" type="button" data-cbsid="' + OV_CODES.retry + '" data-testid="ov-retry" onclick="ovLoad()">' + esc(tx('Try again')) + '</button></div>';
   else {
     var answer = OVERVIEW.answer;
     main.innerHTML = ovHeadline(answer) + ovTiles(answer) + ovPictures(answer);

@@ -109,7 +109,7 @@ const band = async (p) => flat(await p.textContent('[data-testid="bank-finish"]'
   await p.waitForSelector('[data-testid="bank-sheet-lines"] .bd-row', { timeout: 20000 });
   await p.waitForTimeout(800);
   /* a line that asks "What is this?" shows the party and account boxes only after "Someone or something else" */
-  const openMore = async (needle) => { const more = p.locator('[data-testid="bank-sheet-lines"] .bd-row', { hasText: needle }).first().locator('button[data-act=more]'); if (await more.count()) { await more.click(); await p.waitForTimeout(300); } };
+  const openMore = async (needle) => { const more = p.locator('[data-testid="bank-sheet-lines"] .bd-row', { hasText: needle }).first().locator('button[data-act=flowmore], button[data-act=more]'); if (await more.count()) { await more.click(); await p.waitForTimeout(300); } };
   const row = (needle) => p.locator('[data-testid="bank-sheet-lines"] .bd-row', { hasText: needle }).first();
   const pause = () => p.waitForTimeout(450);
   const show = async (needle) => console.log('   ' + needle + ' -> ' + flat(await row(needle).innerText()).slice(0, 200));
@@ -154,7 +154,7 @@ const band = async (p) => flat(await p.textContent('[data-testid="bank-finish"]'
     if (!(await open.count())) break;
     const text = flat(await open.innerText());
     console.log('   OPEN: ' + text.slice(0, 230));
-    const more = open.locator('button[data-act=more]');
+    const more = open.locator('button[data-act=flowmore], button[data-act=more]');
     if (/ATO PAYMENT/.test(text)) {
       await press(open.locator('button[data-act=tick]').first());
     } else if (/CARD SETTLEMENT/.test(text)) {

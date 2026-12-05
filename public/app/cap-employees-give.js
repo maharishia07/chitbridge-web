@@ -86,7 +86,7 @@
     return readAll().then(
       function () { paint(''); },
       function (e) {
-        state.body.innerHTML = root.scrErr(e, words("your people"), "CBEmployees.giveRetry()"); /* the one failure card, with its Try again */
+        state.body.innerHTML = root.scrErr(e, words("your people"), "CBEmployees.giveRetry()", "cap-employees-give"); /* the one failure card, with its Try again */
       }
     );
   }

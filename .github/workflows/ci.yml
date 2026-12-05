@@ -381,6 +381,9 @@ jobs:
           node e2e/gov-zone-first.test.cjs
           node e2e/icon-map-guard.cjs
           node e2e/index-not-app.cjs
+          node e2e/declutter-ratchet.cjs
+          node e2e/money-sign-one.test.cjs
+          node e2e/crm-parties-heads-refused.test.cjs
           node e2e/customer-delink.cjs
           node e2e/iot-agent-retry.test.cjs
           node e2e/offer-live-confirm.test.cjs
@@ -463,6 +466,7 @@ jobs:
           node e2e/ui-codes-pass-cat.test.cjs
           node e2e/ui-codes-labs.test.cjs
           node e2e/bank-preview.test.cjs
+          node e2e/bank-rated-supplier-fin-new-1.test.cjs
           node e2e/locale-pack-tag.test.cjs
           node e2e/accounts-todo-not-started.test.cjs
           node e2e/accounts-switch-on-wired.test.cjs
@@ -494,6 +498,7 @@ jobs:
           node e2e/tx-key.test.cjs
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
+          node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
           node e2e/p2-small-2.test.cjs
@@ -603,6 +608,8 @@ jobs:
         run: node e2e/lenssec-dispute-name.test.cjs
       - name: No page reads ?api= except through cbApiParam; evil origin refused (SEC-FIX 1129)
         run: node e2e/guard-api-param.cjs
+      - name: No raw fetch() outside api() that drops the refusal's code (shrink-only allow list; laneRefusalShown 5 Dec)
+        run: node e2e/guard-raw-fetch.cjs
       - name: No NEW raw colour in a page or app file (ratchet; e2e/token-guard.baseline.json)
         run: node e2e/token-guard.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)

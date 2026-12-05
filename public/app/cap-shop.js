@@ -337,10 +337,10 @@ function vaultCardHTML(vault, encrypted) {
   );
 }
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */
-function vaultSectionHTML(sec, i) {
-  var rows = (sec.rows || [])
+function vaultSectionHTML(section, i) {
+  var rows = (section.rows || [])
     .map(function (item, index) {
-      return vaultRowHTML(item, i, index, sec.type);
+      return vaultRowHTML(item, i, index, section.type);
     })
     .join('');
   if (vaultPlain()) return '<div style="margin-top:11px" data-testid="vault-plain">' + rows + '</div>'; /* R21 */
@@ -348,12 +348,12 @@ function vaultSectionHTML(sec, i) {
     '<div style="border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:11px;background:var(--paper);color:var(--on-bg)">' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' +
     '<span style="font-size:var(--fs-2);font-weight:700;color:var(--ink)">' +
-    esc(VAULT_SECTION_TYPES[sec.type] || sec.type) +
+    esc(VAULT_SECTION_TYPES[section.type] || section.type) +
     '</span>' +
     /* ⚠️ THE LABEL IS WHAT MAKES REPEATS USABLE. Two sections both reading "Bank" are indistinguishable at a
          glance and unusable at form time — "which account do I invoice against?" has no answer. */
     '<input data-cbsid="ACC002-I01" class="inp" style="flex:1;min-width:120px;max-width:230px;margin:0;font-size:var(--fs-2)" placeholder="label it — e.g. Export receipts" value="' +
-    esc(sec.label || '') +
+    esc(section.label || '') +
     '" oninput="vaultSetSection(' +
     i +
     ',this.value)">' +
@@ -423,51 +423,44 @@ function vaultCopyRow(sectionIndex, rowIndex, node) {
     }
   );
 }
+/** the free-text value of one identity row (W-79: it takes the card's whole width, so a long value shows as much as fits, and its full text is the tooltip) */
+function vaultValueInput(row, i, j, hint) {
+  var text = esc(row.value || '');
+  return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" oninput="vaultSetRow(' + i + ',' + j + ",'value',this.value)\">";
+}
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
-function vaultRowHTML(r, i, j, type) {
-  var tag = r.tag || '',
-    hint = vaultRowHint(tag),
-    enums = VAULT_ENUM[tag];
-  var val;
+function vaultRowHTML(row, i, j, type) {
+  var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
   if (enums) {
     /* ⚠️ Blank stays FIRST and selectable — these are defaults, not answers. An unrecognised stored value is kept
        as its own option and MARKED, never silently dropped: free text saved before this was a list must survive. */
     var known = false;
     var opts = enums
       .map(function (item) {
-        var o = item[1]
-          .map(function (x) {
-            if (x[0] === r.value) known = true;
-            return '<option value="' + esc(x[0]) + '"' + (x[0] === r.value ? ' selected' : '') + '>' + esc(x[1]) + '</option>';
+        var group = item[1]
+          .map(function (pair) {
+            if (pair[0] === row.value) known = true;
+            return '<option value="' + esc(pair[0]) + '"' + (pair[0] === row.value ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
           })
           .join('');
-        return item[0] ? '<optgroup label="' + esc(item[0]) + '">' + o + '</optgroup>' : o;
+        return item[0] ? '<optgroup label="' + esc(item[0]) + '">' + group + '</optgroup>' : group;
       })
       .join('');
-    var keep = r.value && !known ? '<option value="' + esc(r.value) + '" selected>' + esc(r.value) + ' — not a standard code</option>' : '';
-    val =
+    var keep = row.value && !known ? '<option value="' + esc(row.value) + '" selected>' + esc(row.value) + ' — not a standard code</option>' : '';
+    valueHtml =
       '<select data-cbsid="ACC002-S03" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" onchange="vaultSetRow(' +
       i +
       ',' +
       j +
       ",'value',this.value)\">" +
       '<option value=""' +
-      (r.value ? '' : ' selected') +
+      (row.value ? '' : ' selected') +
       '>— none —</option>' +
       keep +
       opts +
       '</select>';
   } else {
-    val =
-      '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" value="' +
-      esc(r.value || '') +
-      '" placeholder="' +
-      esc(hint) +
-      '" oninput="vaultSetRow(' +
-      i +
-      ',' +
-      j +
-      ",'value',this.value)\">";
+    valueHtml = vaultValueInput(row, i, j, hint);
   }
   return (
     '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap">' +
@@ -479,25 +472,25 @@ function vaultRowHTML(r, i, j, type) {
     '" style="flex:1 1 130px;min-width:110px;margin:0" placeholder="' +
     esc(vaultNamePlaceholder(type)) +
     '" value="' +
-    esc(r.name || '') +
+    esc(row.name || '') +
     '" oninput="vaultSetRow(' +
     i +
     ',' +
     j +
     ",'name',this.value)\">" +
-    val +
+    valueHtml +
     /* the trust rung the profile map gave this row (declared → copied → checked → verified) and where it came from —
        a row a connector copied says so; a row you typed says nothing (declared is the floor, not a badge) */
-    ((r.rung && r.rung !== 'declared') || (r.source && r.source !== 'profile')
+    ((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile')
       ? '<span data-testid="vault-rung" title="' +
-        esc((r.source ? 'from ' + r.source : '') + (r.as_of ? ' · as of ' + String(r.as_of).slice(0, 10) : '')) +
+        esc((row.source ? 'from ' + row.source : '') + (row.as_of ? ' · as of ' + String(row.as_of).slice(0, 10) : '')) +
         '" style="font-size:var(--fs-1);font-weight:800;padding:1px 6px;border-radius:9px;white-space:nowrap;color:' +
-        (r.rung === 'verified' ? 'var(--ok-2)' : r.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
+        (row.rung === 'verified' ? 'var(--ok-2)' : row.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
         ';background:' +
-        (r.rung === 'verified' ? 'var(--ok-tint)' : r.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
+        (row.rung === 'verified' ? 'var(--ok-tint)' : row.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
         '">' +
-        esc(String(r.rung || 'copied').toUpperCase()) +
-        (r.source && r.source !== 'profile' ? ' · ' + esc(r.source) : '') +
+        esc(String(row.rung || 'copied').toUpperCase()) +
+        (row.source && row.source !== 'profile' ? ' · ' + esc(row.source) : '') +
         '</span>'
       : '') +
     vaultRowButtons(i, j) +
@@ -814,11 +807,8 @@ var CBShop = (function () {
       esc0(tx('Your identity')) +
       '</h2>' +
       '<div id="vaulthost" data-testid="shop-identity"></div>';
-    var b = document.getElementById('shop-save');
-    if (b)
-      b.onclick = function () {
-        shopSave(b);
-      };
+    var saveButton = document.getElementById('shop-save');
+    if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
     if (!node._autosave) {
       node._autosave = true;
       node.addEventListener('change', onChange);
@@ -918,16 +908,18 @@ var CBShop = (function () {
       }
     }
   }
+  /** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */
+  function fillEmptyIdentityRows(section, shop) {
+    var fill = { gstin: shop.gstn, address: shop.address };
+    var empty = (section.rows || []).filter(function (row) { return row && fill[row.tag] && !row.value; });
+    empty.forEach(function (row) { row.value = fill[row.tag]; });
+    if (empty.length) _vaultPaint();
+  }
   /** W14b: one place for the address — an EMPTY Business identity opens with the shop's own details already in its rows (nothing is saved until Save) */
   function prefillIdentity() {
-    var secs = _vaultSecs();
-    if (
-      secs.some(function (x) {
-        return x.type === 'identity';
-      })
-    )
-      return;
-    var shop = H.me || {};
+    var secs = _vaultSecs(), shop = H.me || {};
+    var held = secs.filter(function (section) { return section.type === 'identity'; })[0];
+    if (held) return fillEmptyIdentityRows(held, shop); /* W-04: an identity section that exists but has an empty number or address shows the shop's own column (Your business) */
     if (!shop.address && !shop.gstn && !shop.display_name) return;
     secs.push({
       type: 'identity',
@@ -936,6 +928,7 @@ var CBShop = (function () {
     });
     _vaultPaint();
   }
+  /** read the shop (/me) once, then paint the card */
   function read() {
     if (H.loading) return;
     H.loading = true;
@@ -944,9 +937,9 @@ var CBShop = (function () {
         function (reply) {
           H.me = (reply && (reply.entity || reply)) || {};
         },
-        function (e) {
+        function (failure) {
           H.me = {};
-          if (e && e.status === 401 && typeof CBFrame !== 'undefined') CBFrame.ended();
+          if (failure && failure.status === 401 && typeof CBFrame !== 'undefined') CBFrame.ended();
         }
       )
       .then(function () {
@@ -957,8 +950,8 @@ var CBShop = (function () {
   }
   /** the shop's country from /me, kept on THIS card (STD2: never written to the global SESSION.country) — the words above pass it to helpers.js shopReg(cc) */
   function shopCountry(me) {
-    var c = me && (me.country || me.country_code);
-    H.cc = c ? String(c).toUpperCase() : '';
+    var code = me && (me.country || me.country_code);
+    H.cc = code ? String(code).toUpperCase() : '';
   }
   function mount(host, o) {
     H.host = host;

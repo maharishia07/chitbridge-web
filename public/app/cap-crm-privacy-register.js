@@ -7,8 +7,8 @@
  */
 'use strict';
 /* ═══ 2 · THE REGISTER — #/privacy: every request to see, correct, erase, withdraw, nominate or complain, on the law's clock ═══ */
-function crmPrivacy(frame, params) {
-  PRV.params = params || {};
+/** the page bar: back to Parties, and Log a request (greyed with the server's sentence when view-only) */
+function crmPrivBar() {
   crmBar(
     '<a href="#/parties" data-testid="crm-back">‹ ' + esc(tx('Parties')) + '</a>',
     crmEdit()
@@ -16,99 +16,88 @@ function crmPrivacy(frame, params) {
       : crmViewOnlyBtn('crm-prv-add', '+ ' + tx('Log a request'), crmViewWhy()),
     true
   );
-  var node = document.getElementById('screen');
-  node.className = 'screen flush';
-  node.innerHTML = '<div id="crm_prv" data-testid="crm-prv-list"></div>';
-  if (PRV.api && PRV.api.destroy) {
-    try {
-      PRV.api.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
-  }
-  var el = document.getElementById('crm_prv');
-  var due = function (r) {
-    if (r.answered_at)
-      return (
-        '<span class="tag' +
-        (r.answered_late ? ' amber' : ' green') +
-        '">' +
-        esc(tx(CRM_REQ_OUT[r.outcome] || 'Answered')) +
-        (r.answered_late ? ' · ' + esc(tx('late')) : '') +
-        '</span>'
-      );
+}
+/** the Due cell: when answered, the answer's word (amber when it was late); when open, the due day (amber and Late when overdue) */
+function crmPrivDueCell(request) {
+  if (request.answered_at)
     return (
       '<span class="tag' +
-      (r.late ? ' amber' : '') +
-      '" data-testid="crm-prv-due-' +
-      r.request_id +
+      (request.answered_late ? ' amber' : ' green') +
       '">' +
-      (r.late ? esc(tx('Late')) + ' · ' : '') +
-      esc(bkDate(r.due_at)) +
+      esc(tx(CRM_REQ_OUT[request.outcome] || 'Answered')) +
+      (request.answered_late ? ' · ' + esc(tx('late')) : '') +
       '</span>'
-    ); /* amber: AA in both themes (rule 13); the word says late */
-  };
-  PRV.api = CBList.mount(el, {
-    key: 'crm-privacy',
-    t: tx,
-    rows: function () {
-      return PRV.state === 'ready' ? PRV.rows : [];
-    },
-    id: function (r) {
-      return r.request_id;
-    },
-    rowTid: function (r) {
-      return 'crm-prv-' + r.request_id;
-    },
-    columns: [
-      {
-        key: 'who',
-        label: 'Who',
-        prio: 1,
-        w: 220,
-        cell: function (r) {
-          return r.who;
-        }
-      },
-      {
-        key: 'kind',
-        label: 'Asked for',
-        prio: 2,
-        w: 160,
-        cell: function (r) {
-          return tx(CRM_REQ_KIND[r.kind] || r.kind);
-        }
-      },
-      { key: 'due', label: 'Due', prio: 3, w: 170, html: true, cell: due },
-      {
-        key: 'received',
-        label: 'Received',
-        prio: 4,
-        w: 130,
-        cell: function (r) {
-          return bkDate(r.received_at);
-        }
-      },
-      {
-        key: 'country',
-        label: 'Law of',
-        prio: 5,
-        w: 90,
-        cell: function (r) {
-          return r.country || '—';
-        }
-      },
-      {
-        key: 'answer',
-        label: 'Answer',
-        prio: 6,
-        w: 300,
-        cell: function (r) {
-          return r.answer || '—';
-        }
+    );
+  return (
+    '<span class="tag' +
+    (request.late ? ' amber' : '') +
+    '" data-testid="crm-prv-due-' +
+    request.request_id +
+    '">' +
+    (request.late ? esc(tx('Late')) + ' · ' : '') +
+    esc(bkDate(request.due_at)) +
+    '</span>'
+  ); /* amber: AA in both themes (rule 13); the word says late */
+}
+/** the register's columns: Who · Asked for · Due · Received · Law of · Answer */
+function crmPrivColumns() {
+  return [
+    {
+      key: 'who',
+      label: 'Who',
+      prio: 1,
+      w: 220,
+      cell: function (request) {
+        return request.who;
       }
-    ],
-    defaultCols: ['who', 'kind', 'due'],
-    cardMax: 3,
-    fill: true,
+    },
+    {
+      key: 'kind',
+      label: 'Asked for',
+      prio: 2,
+      w: 160,
+      cell: function (request) {
+        return tx(CRM_REQ_KIND[request.kind] || request.kind);
+      }
+    },
+    { key: 'due', label: 'Due', prio: 3, w: 170, html: true, cell: crmPrivDueCell }
+  ].concat(crmPrivColumnsTail());
+}
+/** the register's last columns: Received · Law of · Answer */
+function crmPrivColumnsTail() {
+  return [
+    {
+      key: 'received',
+      label: 'Received',
+      prio: 4,
+      w: 130,
+      cell: function (request) {
+        return bkDate(request.received_at);
+      }
+    },
+    {
+      key: 'country',
+      label: 'Law of',
+      prio: 5,
+      w: 90,
+      cell: function (request) {
+        return request.country || '—';
+      }
+    },
+    {
+      key: 'answer',
+      label: 'Answer',
+      prio: 6,
+      w: 300,
+      cell: function (request) {
+        return request.answer || '—';
+      }
+    }
+  ];
+}
+/** the register's head chips, loading/error state with Try again, and empty message */
+function crmPrivListStates() {
+  return {
     head: function () {
       var chips = [];
       if (PRV.state === 'ready' && PRV.late) chips.push({ text: crmPlural(PRV.late, 'late', 'late'), tid: 'crm-prv-late' });
@@ -124,44 +113,89 @@ function crmPrivacy(frame, params) {
     onRetry: function () {
       crmPrivLoad();
     },
-    empty: crmPrivEmpty,
-    filters: [
-      {
-        key: 'open',
-        label: tx('State'),
-        all: tx('All'),
-        options: [{ v: '1', label: tx('Open') }],
-        match: function () {
-          return true;
-        }
+    empty: crmPrivEmpty
+  };
+}
+/** the register's State filter: all, or open only (the server answers the filter; see crmPrivRemote) */
+function crmPrivFilters() {
+  return [
+    {
+      key: 'open',
+      label: tx('State'),
+      all: tx('All'),
+      options: [{ v: '1', label: tx('Open') }],
+      match: function () {
+        return true;
       }
-    ],
-    remote: {
-      total: function () {
-        return PRV.total;
-      },
-      onQuery: function (q) {
-        PRV.openOnly = q.filt.open === '1';
-        PRV.page = 1;
-        crmPrivLoad();
-      },
-      foot: crmPrivFoot
+    }
+  ];
+}
+/** the register's server-side query: total, the filter change (back to page 1) and the pager foot */
+function crmPrivRemote() {
+  return {
+    total: function () {
+      return PRV.total;
     },
-    actions: [
-      {
-        id: 'answer',
-        label: tx('Answer'),
-        icon: '✓',
-        tid: 'crm-prv-answer',
-        why: function (r) {
-          return r.answered_at ? tx('Answered once') : PRV.mayAnswer ? '' : PRV.why || tx('Only the owner answers');
-        },
-        run: function (r) {
-          crmPrivAnswerOpen(r.request_id);
-        }
+    onQuery: function (query) {
+      PRV.openOnly = query.filt.open === '1';
+      PRV.page = 1;
+      crmPrivLoad();
+    },
+    foot: crmPrivFoot
+  };
+}
+/** the row action: Answer (greyed with its reason once answered, or when this login may not answer) */
+function crmPrivRowActions() {
+  return [
+    {
+      id: 'answer',
+      label: tx('Answer'),
+      icon: '✓',
+      tid: 'crm-prv-answer',
+      why: function (request) {
+        return request.answered_at ? tx('Answered once') : PRV.mayAnswer ? '' : PRV.why || tx('Only the owner answers');
+      },
+      run: function (request) {
+        crmPrivAnswerOpen(request.request_id);
       }
-    ]
-  });
+    }
+  ];
+}
+/** the #/privacy screen: mounts the register and loads it (page 1); ?add=1 opens Log a request */
+function crmPrivacy(frame, params) {
+  PRV.params = params || {};
+  crmPrivBar();
+  var node = document.getElementById('screen');
+  node.className = 'screen flush';
+  node.innerHTML = '<div id="crm_prv" data-testid="crm-prv-list"></div>';
+  if (PRV.api && PRV.api.destroy) {
+    try {
+      PRV.api.destroy();
+    } catch (failure) {
+      cbQuiet('privacy register: the old list was not torn down, the new one mounts anyway', failure);
+    }
+  }
+  var host = document.getElementById('crm_prv');
+  PRV.api = CBList.mount(host, Object.assign(crmPrivListStates(), {
+    key: 'crm-privacy',
+    t: tx,
+    rows: function () {
+      return PRV.state === 'ready' ? PRV.rows : [];
+    },
+    id: function (request) {
+      return request.request_id;
+    },
+    rowTid: function (request) {
+      return 'crm-prv-' + request.request_id;
+    },
+    columns: crmPrivColumns(),
+    defaultCols: ['who', 'kind', 'due'],
+    cardMax: 3,
+    fill: true,
+    filters: crmPrivFilters(),
+    remote: crmPrivRemote(),
+    actions: crmPrivRowActions()
+  }));
   if (!frame) {
     crmPrivLoad();
     if (PRV.params.add === '1' && crmEdit()) crmPrivReqOpen(PRV.params);
@@ -198,13 +232,14 @@ function crmPrivEmpty() {
   if (PRV.state === 'notyet') return { title: tx('Privacy requests start after an update.'), sub: tx('Nothing is lost.') };
   return { title: tx('No privacy requests.'), sub: tx('Log one when a person asks to see, correct or erase their data.') };
 }
+/** reads the register's page (and the open-only filter) from the server into PRV and repaints; a 503 is 'not yet', a 403 is a refusal (need-to-know) */
 async function crmPrivLoad() {
   PRV.state = 'loading';
   crmPrivRefresh();
   try {
-    var q = { page: PRV.page, limit: PRV.limit };
-    if (PRV.openOnly) q.open = '1';
-    var reply = await api('crmPrivReqs', { query: q });
+    var query = { page: PRV.page, limit: PRV.limit };
+    if (PRV.openOnly) query.open = '1';
+    var reply = await api('crmPrivReqs', { query: query });
     /* core.js api() collapses { requests[], … } to the array and carries total · page · limit · open · late · may_answer · why on it (SIBS) */
     PRV.rows = Array.isArray(reply) ? reply : reply.requests || [];
     PRV.total = Number(reply.total) || PRV.rows.length;
@@ -215,21 +250,52 @@ async function crmPrivLoad() {
     PRV.limit = Number(reply.limit) || PRV.limit;
     PRV.state = 'ready';
     PRV.err = null;
-  } catch (e) {
-    PRV.state = e && e.status === 503 ? 'notyet' : e && e.status === 403 ? 'refused' : 'error'; /* DRIFT 6: a refusal is drawn as a refusal (CRM-40, need-to-know), never a connection fault with a retry that cannot succeed */
-    PRV.err = e;
+  } catch (failure) {
+    PRV.state = failure && failure.status === 503 ? 'notyet' : failure && failure.status === 403 ? 'refused' : 'error'; /* DRIFT 6: a refusal is drawn as a refusal (CRM-40, need-to-know), never a connection fault with a retry that cannot succeed */
+    PRV.err = failure;
   }
   crmPrivRefresh();
 }
+/** repaints the register when it is on the page, and the nav's late count */
 function crmPrivRefresh() {
-  var a = PRV.api;
-  if (a && document.getElementById('crm_prv')) a.refresh();
+  var listApi = PRV.api;
+  if (listApi && document.getElementById('crm_prv')) listApi.refresh();
   if (CRM.route && CRM.route.view === 'privacy') crmNav('privacy');
 } /* the nav's late count follows the load */
 
+/** the Log a request form: who, what they asked for (the `kinds` options), received-on date, the hidden party */
+function crmPrivReqBodyHtml(preset, kinds) {
+  return (
+    '<label>' +
+    esc(tx('Who asked?')) +
+    '<input data-cbsid="CRM010-I01" class="inp" id="crm_prv_who" data-testid="crm-prv-who" value="' +
+    esc(preset.who || '') +
+    '" placeholder="' +
+    esc(tx('Name, phone or e-mail')) +
+    '"></label>' +
+    '<label>' +
+    esc(tx('Asked for')) +
+    '<select data-cbsid="CRM010-S01" class="inp" id="crm_prv_kind" data-testid="crm-prv-kind">' +
+    kinds +
+    '</select></label>' +
+    '<label>' +
+    esc(tx('Received on')) +
+    '<input data-cbsid="CRM010-I02" class="inp" id="crm_prv_when" data-testid="crm-prv-when" type="date" value="' +
+    esc(crmLocalISO(new Date())) +
+    '" style="width:auto"></label>' +
+    '<input type="hidden" id="crm_prv_party" value="' +
+    esc(preset.party || '') +
+    '">' +
+    '<div class="hint">' +
+    esc(tx('The answer date follows the shop’s country’s law.')) +
+    '</div>' +
+    '<div id="crm_prv_msg" class="hint" role="status" data-testid="crm-prv-msg"></div>'
+  );
+}
 /* ── Log a request (who · what · when · which law) — the owner or staff; the date the law sets is the SERVER's ── */
-function crmPrivReqOpen(pre) {
-  pre = pre || {};
+/** opens the Log a request sheet, optionally filled from a link (who, party) */
+function crmPrivReqOpen(preset) {
+  preset = preset || {};
   var kinds = Object.keys(CRM_REQ_KIND)
     .map(function (item) {
       return '<option value="' + item + '">' + esc(tx(CRM_REQ_KIND[item])) + '</option>';
@@ -240,31 +306,7 @@ function crmPrivReqOpen(pre) {
     pop: 'POP103',
     title: 'Log a privacy request',
     testid: 'crm-prv-sheet',
-    body:
-      '<label>' +
-      esc(tx('Who asked?')) +
-      '<input data-cbsid="CRM010-I01" class="inp" id="crm_prv_who" data-testid="crm-prv-who" value="' +
-      esc(pre.who || '') +
-      '" placeholder="' +
-      esc(tx('Name, phone or e-mail')) +
-      '"></label>' +
-      '<label>' +
-      esc(tx('Asked for')) +
-      '<select data-cbsid="CRM010-S01" class="inp" id="crm_prv_kind" data-testid="crm-prv-kind">' +
-      kinds +
-      '</select></label>' +
-      '<label>' +
-      esc(tx('Received on')) +
-      '<input data-cbsid="CRM010-I02" class="inp" id="crm_prv_when" data-testid="crm-prv-when" type="date" value="' +
-      esc(crmLocalISO(new Date())) +
-      '" style="width:auto"></label>' +
-      '<input type="hidden" id="crm_prv_party" value="' +
-      esc(pre.party || '') +
-      '">' +
-      '<div class="hint">' +
-      esc(tx('The answer date follows the shop’s country’s law.')) +
-      '</div>' +
-      '<div id="crm_prv_msg" class="hint" role="status" data-testid="crm-prv-msg"></div>',
+    body: crmPrivReqBodyHtml(preset, kinds),
     footerHtml:
       ui.footerAction({ name: 'cancel', options: { mount: 'CRM010-U201' } }) +
       '<button data-cbsid="CRM010-B06" type="button" class="pri" data-crm="prvsave" data-testid="crm-prv-save">' +
@@ -273,6 +315,7 @@ function crmPrivReqOpen(pre) {
   });
   document.getElementById('crm_prv_who').focus();
 }
+/** saves the logged request (who and kind; the due date is the server's) and reloads page 1 */
 async function crmPrivReqSave() {
   if (PRV.busy) return;
   var node = function (id) {
@@ -292,18 +335,51 @@ async function crmPrivReqSave() {
     toast(tx('Logged'));
     PRV.page = 1;
     crmPrivLoad();
-  } catch (e) {
-    msg.textContent = crmPrivWhy(e);
+  } catch (failure) {
+    msg.textContent = crmPrivWhy(failure);
   } finally {
     PRV.busy = false;
   }
 }
+/** the Answer form: what was asked and when it is due, the erase note, the outcome picker and the text of what was done */
+function crmPrivAnswerBodyHtml(request) {
+  return (
+    '<div class="kv"><b>' +
+    esc(tx('Asked for')) +
+    '</b><span>' +
+    esc(tx(CRM_REQ_KIND[request.kind] || request.kind)) +
+    ' · ' +
+    esc(tx('due')) +
+    ' ' +
+    esc(bkDate(request.due_at)) +
+    '</span></div>' +
+    (request.kind === 'erase'
+      ? '<div class="hint" data-testid="crm-prv-erase-note">' +
+        esc(tx('Erasure runs through the platform’s lifecycle path. Record the outcome here.')) +
+        '</div>'
+      : '') +
+    '<label>' +
+    esc(tx('Outcome')) +
+    '<select data-cbsid="CRM010-S02" class="inp" id="crm_prv_out" data-testid="crm-prv-out">' +
+    Object.keys(CRM_REQ_OUT)
+      .map(function (item) {
+        return '<option value="' + item + '">' + esc(tx(CRM_REQ_OUT[item])) + '</option>';
+      })
+      .join('') +
+    '</select></label>' +
+    '<label>' +
+    esc(tx('What was done, or why not')) +
+    '<textarea data-cbsid="CRM010-T01" class="inp" id="crm_prv_ans" data-testid="crm-prv-ans" rows="3"></textarea></label>' +
+    '<div id="crm_prv_amsg" class="hint" role="status" data-testid="crm-prv-amsg"></div>'
+  );
+}
 /* ── Answer: once, by the owner; what was done or why not ── */
+/** opens the Answer sheet for request `id` (owner only; says why when this login may not) */
 function crmPrivAnswerOpen(id) {
-  var r = PRV.rows.filter(function (x) {
-    return x.request_id === id;
+  var request = PRV.rows.filter(function (candidate) {
+    return candidate.request_id === id;
   })[0];
-  if (!r) return;
+  if (!request) return;
   if (!PRV.mayAnswer) {
     toast(PRV.why || tx('Only the owner answers'));
     return;
@@ -311,36 +387,9 @@ function crmPrivAnswerOpen(id) {
   ui.dialog({
     mount: 'CRM010-U202',
     pop: 'POP102',
-    titleText: tx('Answer') + ' · ' + r.who,
+    titleText: tx('Answer') + ' · ' + request.who,
     testid: 'crm-prv-answer-sheet',
-    body:
-      '<div class="kv"><b>' +
-      esc(tx('Asked for')) +
-      '</b><span>' +
-      esc(tx(CRM_REQ_KIND[r.kind] || r.kind)) +
-      ' · ' +
-      esc(tx('due')) +
-      ' ' +
-      esc(bkDate(r.due_at)) +
-      '</span></div>' +
-      (r.kind === 'erase'
-        ? '<div class="hint" data-testid="crm-prv-erase-note">' +
-          esc(tx('Erasure runs through the platform’s lifecycle path. Record the outcome here.')) +
-          '</div>'
-        : '') +
-      '<label>' +
-      esc(tx('Outcome')) +
-      '<select data-cbsid="CRM010-S02" class="inp" id="crm_prv_out" data-testid="crm-prv-out">' +
-      Object.keys(CRM_REQ_OUT)
-        .map(function (item) {
-          return '<option value="' + item + '">' + esc(tx(CRM_REQ_OUT[item])) + '</option>';
-        })
-        .join('') +
-      '</select></label>' +
-      '<label>' +
-      esc(tx('What was done, or why not')) +
-      '<textarea data-cbsid="CRM010-T01" class="inp" id="crm_prv_ans" data-testid="crm-prv-ans" rows="3"></textarea></label>' +
-      '<div id="crm_prv_amsg" class="hint" role="status" data-testid="crm-prv-amsg"></div>',
+    body: crmPrivAnswerBodyHtml(request),
     footerHtml:
       ui.footerAction({ name: 'cancel', options: { mount: 'CRM010-U202' } }) +
       '<button data-cbsid="CRM010-B07" type="button" class="pri" data-crm="prvanswersave" data-id="' +
@@ -351,10 +400,11 @@ function crmPrivAnswerOpen(id) {
   });
   document.getElementById('crm_prv_ans').focus();
 }
+/** saves the answer (outcome and what was done) for request `id` and reloads */
 async function crmPrivAnswerSave(id) {
   if (PRV.busy) return;
-  var node = function (k) {
-      return String((document.getElementById(k) || {}).value || '').trim();
+  var node = function (fieldId) {
+      return String((document.getElementById(fieldId) || {}).value || '').trim();
     },
     msg = document.getElementById('crm_prv_amsg');
   if (!node('crm_prv_ans')) {
@@ -367,15 +417,15 @@ async function crmPrivAnswerSave(id) {
     closeModal();
     toast(tx('Answered'));
     crmPrivLoad();
-  } catch (e) {
-    msg.textContent = crmPrivWhy(e);
+  } catch (failure) {
+    msg.textContent = crmPrivWhy(failure);
   } finally {
     PRV.busy = false;
   }
 }
 /** the server's refusal in the shop's words (its `why` or `message` when it is a sentence; never a raw error) */
-function crmPrivWhy(e) {
-  if (e && e.status === 503) return tx('Privacy requests start after an update. Nothing is lost.');
-  var m = e && e.data && (e.data.why || e.data.message); /* core.js api(): e.status + e.data = the answer's own body */
-  return m && e.status < 500 ? String(m) : tx("Couldn't save that. Try again.");
+function crmPrivWhy(failure) {
+  if (failure && failure.status === 503) return tx('Privacy requests start after an update. Nothing is lost.');
+  var m = failure && failure.data && (failure.data.why || failure.data.message); /* core.js api(): e.status + e.data = the answer's own body */
+  return m && failure.status < 500 ? String(m) : tx("Couldn't save that. Try again.");
 }
