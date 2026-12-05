@@ -295,20 +295,46 @@ function stampedRows(root, ref, raised, reason) {
 /**
  * CIFIX (29 Nov, class 4 ratchets): in a PR (GITHUB_BASE_REF set, or --own) a file is blamed on the change only when THIS change grew it:
  * its size at the merge-base with the base branch is smaller than now (or it did not exist there). A file already over its row on the base
- * (an earlier merge, a develop that is itself red) is printed as "inherited" and does not fail the PR; the base branch's own run (a push,
- * no GITHUB_BASE_REF) still judges every file, so the debt stays visible where it was made. A row raised or added is judged separately and stays red.
+ * (an earlier merge, a develop that is itself red) is "inherited": it does not fail an unrelated PR, but it is never silent (CIGAPS 5 Dec): the
+ * PR prints a warning annotation and a job-summary line, and a PR that TOUCHES the file without making it smaller fails ("fix it here or in a
+ * separate PR first"). The base branch's own run (a push, no GITHUB_BASE_REF) still judges every file. A row raised or added is judged separately.
  */
+function inheritedVerdict(row, before, touched) {
+  if (before === null || row.lines > before) return 'own';
+  return touched && row.lines === before ? 'touched' : 'inherited';
+}
+
+/** the files this change touched since the merge-base (empty when git cannot say) */
+function touchedSince(root, at) {
+  const shown = gitIn(root, ['diff', '--name-only', at]);
+  return new Set(shown.status === 0 ? shown.stdout.split(/\r?\n/).filter(Boolean) : []);
+}
+
+/** the one printed line for an inherited row; a warning annotation and a summary line unless the PR touched the file */
+function inheritedNote(row, before, label, verdict) {
+  const base = row.rel + ' ' + before + ' -> ' + row.lines + ' (over its limit on the base branch)';
+  if (verdict === 'touched') return '  FAIL inherited ' + label + ' touched, not made smaller: ' + base + ': fix it here or in a separate PR first';
+  const line = '  inherited ' + label + ': ' + base + ': this change did not touch it, so the PR passes, but the base branch run is RED until someone fixes it';
+  if (process.env.GITHUB_ACTIONS) console.log('::warning title=inherited over-limit file::' + row.rel + ' is ' + row.lines + ' lines, over its limit on the base branch; the base branch run is red until it is fixed');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### file-size: the base branch is already over its limit\n' + line + '\n');
+  return line;
+}
+
+/** keep only the rows this change is to blame for: its own growth, or an inherited file it touched without making it smaller */
 function ownGrowth(root, args, list, label) {
   if (!(args.includes('--own') || process.env.GITHUB_BASE_REF) || !list.length) return list;
   const ref = baseRef(args);
   const mergeBase = gitIn(root, ['merge-base', ref, 'HEAD']);
   const at = mergeBase.status === 0 && mergeBase.stdout.trim() ? mergeBase.stdout.trim() : ref;
   if (gitIn(root, ['rev-parse', '--verify', '--quiet', at + '^{commit}']).status !== 0) return list;
+  const touched = touchedSince(root, at);
   return list.filter((row) => {
     const was = gitIn(root, ['show', at + ':' + row.rel]);
-        const before = was.status === 0 ? countLines(was.stdout) : null;
-    if (before !== null && row.lines <= before) { console.log('  inherited ' + label + ': ' + row.rel + ' ' + before + ' -> ' + row.lines + ' (this change did not grow it; the base branch run judges it)'); return false; }
-    return true;
+    const before = was.status === 0 ? countLines(was.stdout) : null;
+    const verdict = inheritedVerdict(row, before, touched.has(row.rel));
+    if (verdict === 'own') return true;
+    console.log(inheritedNote(row, before, label, verdict));
+    return verdict === 'touched';
   });
 }
 
@@ -335,4 +361,4 @@ function main(args) {
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
-module.exports = { measure, judge, isExcluded, scriptsOf, CEILING };
+module.exports = { measure, judge, isExcluded, scriptsOf, CEILING, inheritedVerdict };
