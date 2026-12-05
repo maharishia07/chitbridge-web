@@ -72,7 +72,7 @@ function errLine(testid, words) {
 function scrErr(raw, subject, retry, screen) {
   var e = raw || {}, name = subject || e.capability || '', ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
   return (
-    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-lang="' + cbLang() + '" data-cb-error-code="' + esc(e.code || '') + '"' + (e.screen || screen ? ' data-cb-screen="' + esc(e.screen || screen) + '"' : '') + '><div class="big">⚠</div>' +
+    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-lang="' + (typeof cbLang === 'function' ? cbLang() : 'en') + '" data-cb-error-code="' + esc(e.code || '') + '"' + (e.screen || screen ? ' data-cb-screen="' + esc(e.screen || screen) + '"' : '') + '><div class="big">⚠</div>' +
     '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div><div>' + esc(typeof errWhy === 'function' ? errWhy(e) : e.message) + '</div>' + errLine('err-hint', e.hint) + (typeof errFix === 'function' ? errFix(e) : '') +
     (retry ? '<button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="' + esc(retry) + '" style="margin-top:4px">' + tx('Try again') + '</button>' : '') +
     errLine('err-request-id', ref) + '</div>'

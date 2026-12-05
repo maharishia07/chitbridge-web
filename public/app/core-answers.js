@@ -80,7 +80,7 @@ function fixAgain(card) {
 }
 /** the first field of the sheet or screen the card sits in takes the cursor */
 function fixFocusField(card) {
-  var host = (card && card.closest('[role="dialog"], form, [data-cb-screen]')) || document;
+  var host = (card && card.closest('dialog, [aria-modal], form, [data-cb-screen]')) || document;
   var field = host.querySelector('[aria-invalid="true"], input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
   if (field) field.focus();
 }
