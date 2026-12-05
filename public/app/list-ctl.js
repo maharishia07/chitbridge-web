@@ -2895,7 +2895,7 @@ ctx.pin = cols.filter(function (item) {
         .map(function (item, index) {
           return index === 0
             ? '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + item + '</span>'
-            : '<span style="width:' + ((widths && widths[index - 1]) || 110) + 'px;text-align:end">' + item + '</span>';
+            : '<span style="flex:none;min-width:' + ((widths && widths[index - 1]) || 110) + 'px;white-space:nowrap;text-align:end">' + item + '</span>'; /* W-70: a figure is one word, the column grows to it */
         })
         .join('') +
       '</div>'

@@ -17,13 +17,14 @@ const src = fs.readFileSync(path.join(dir, 'list-ctl.js'), 'utf8'), css = fs.rea
 function fn(name) {
   const start = src.indexOf('\n  function ' + name + '(') + 1;
   if (start < 1) throw new Error('list-ctl.js has no function ' + name);
-  return src.slice(start, src.indexOf('\n  }\n', start) + 5);
+  const lineEnd = src.indexOf('\n', start), oneLine = /\}\s*$/.test(src.slice(start, lineEnd)) && src.slice(start, lineEnd).split('{').length === src.slice(start, lineEnd).split('}').length;   // a one-line function ends on its own line
+  return oneLine ? src.slice(start, lineEnd + 1) : src.slice(start, src.indexOf('\n  }\n', start) + 5);
 }
 let n = 0, bad = 0;
 const ok = (c, what) => { n++; if (!c) { bad++; console.log('FAIL', what); } };
 const sandbox = {};
 vm.createContext(sandbox);
-vm.runInContext(fn('figCol') + fn('minW') + fn('figureClasses') + fn('cellClasses') + fn('wrapCut'), sandbox);
+vm.runInContext(fn('nextRow') + fn('figCol') + fn('minW') + fn('figureClasses') + fn('cellClasses') + fn('wrapCut'), sandbox);
 const run = (code) => vm.runInContext(code, sandbox);
 const money = { key: 'amount', label: 'Amount', money: true }, name = { key: 'name', label: 'Name' }, end = { key: 'bal', label: 'Balance', pin: 'end' }, num = { key: 'qty', label: 'Qty', num: true };
 ok(run('figCol')(money) && run('figCol')(num) && run('figCol')(end), 'money, num and pinned-end columns are figure columns');
@@ -44,6 +45,9 @@ sandbox.cells = cells; run('wrapCut')({ querySelectorAll: () => sandbox.cells })
 ok(cells[0].set.has('cbl-wrap'), 'a cut 120-character name wraps');
 ok(!cells[1].set.has('cbl-wrap') && !cells[2].set.has('cbl-wrap'), 'a cut figure (A$9,999,999,999.99 / ₹9,99,99,99,999.99) is never wrapped');
 ok(!cells[3].set.has('cbl-wrap'), 'a figure that fits is left alone');
+// the opened entry's journal (nextRow): figure spans keep one line and grow to their figure (AU ledger 1366: A$10,000,000.00 split as "...0 / 0" in a fixed 110 px span)
+const journal = run('nextRow')(['1500 Business bank account', '', 'A$10,000,000.00'], [110, 110]);
+ok(/min-width:110px;white-space:nowrap/.test(journal) && !/<span style="width:/.test(journal), 'a journal figure span is nowrap with a min-width, never a fixed width');
 // the stylesheet: the fig rule keeps a figure one unbreakable word, after the cbl-wrap rule so it wins
 const iw = css.indexOf('.cbl-cell.cbl-wrap{'), iff = css.indexOf('.cbl-cell.fig.cbl-wrap{');
 ok(iw > 0 && iff > iw, 'the fig rule follows the cbl-wrap rule');
