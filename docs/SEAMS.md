@@ -51,7 +51,7 @@ of file each thing is; this says what already does the job.
 | 80 | `failed` | `service.js` | what every catch answers: |
 | 79 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 78 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
-| 77 | `host` | `chit-sheet.js` |  |
+| 78 | `host` | `chit-sheet.js` |  |
 | 77 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 75 | `named` | `bank-rec-log.js` | W15-71: |
 | 75 | `shape` | `books-practice.js` | a client's practice row: |
@@ -89,13 +89,13 @@ of file each thing is; this says what already does the job.
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 54 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
 | 54 | `rate` | `convert.js` | A rate, with its evidence. |
+| 53 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 53 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
 | 53 | `mine` | `crm.js` | `opt.removedOk`: |
 | 52 | `sentence` | `one-person.js` |  |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 52 | `hold` | `orders.js` |  |
 | 51 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
-| 51 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 51 | `entries` | `books-store.js` |  |
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `rules` | `docnumber.js` | the rule set for a country — |
@@ -106,11 +106,11 @@ of file each thing is; this says what already does the job.
 | 47 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
+| 45 | `load` | `books-grant-view.js` |  |
 | 45 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
 | 44 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 44 | `opts` | `books-grant-filters.js` |  |
-| 44 | `load` | `books-grant-view.js` |  |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 43 | `money` | `cart.js` |  |
@@ -178,13 +178,13 @@ of file each thing is; this says what already does the job.
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
+| 29 | `said` | `cap-shop.js` |  |
 | 29 | `cblog` | `core.js` | const __cblog = []; |
 | 29 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 29 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 28 | `held` | `books-grant-api.js` |  |
 | 28 | `account` | `cap-settings.js` |  |
-| 28 | `said` | `cap-shop.js` |  |
 | 28 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 28 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 28 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
