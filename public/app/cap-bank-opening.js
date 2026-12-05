@@ -143,7 +143,7 @@ function bankBandActsHtml(figures) {
 /** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
 function bankBandTypeClosingHtml(acts) {
   return (
-      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
+      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(bkbNoClosingWords()) + '</span>' +
       /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
       '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
       acts + '</div>'

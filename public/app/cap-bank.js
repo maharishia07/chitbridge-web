@@ -581,6 +581,8 @@ function bankChange(btn) {
   const file = bkbEl('bk_file');
   if (open && file) file.focus(); /* the form opens ABOVE the band that holds this button: the keyboard goes to its file box */
 }
+/** the one sentence for a file that does not state its closing balance (the band and the Statement tab say it the same way) */
+const bkbNoClosingWords = () => tx("The file does not say the bank's closing balance. Type it from the statement.");
 /** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
 const bkbRowGroup = (item) => {
@@ -864,7 +866,7 @@ function bkbBrsGate(statement) {
   if (!statement) {
     return (
       '<div class="pe-card" data-testid="bank-bal-ask"><div class="pe-note">' +
-      bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) +
+      bkbE(bkbNoClosingWords()) +
       '</div><div class="pe-form">' +
       peField('bk_bal', 'Balance as per the statement', peAmt('bk_bal', BKB.bal)) +
       '</div><div class="supacts">' +
