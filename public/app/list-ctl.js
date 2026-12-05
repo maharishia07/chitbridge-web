@@ -82,44 +82,40 @@
   }
 
   /* ── its own memory: browser storage under its own prefix, an in-memory fallback when storage throws ── */
-  var MEM = {};
-  function lsGet(k) {
-    try {
-      var v = root.localStorage.getItem(k);
-      return v == null ? null : JSON.parse(v);
-    } catch (_) {
-      return MEM[k] === undefined ? null : MEM[k];
-    }
+  var memoryFallback = {};
+  function lsGet(key) {
+    try { var stored = root.localStorage.getItem(key); return stored == null ? null : JSON.parse(stored); }
+    catch (_) { return memoryFallback[key] === undefined ? null : memoryFallback[key]; }
   }
-  function lsSet(k, v) {
-    MEM[k] = v;
+  function lsSet(key, value) {
+    memoryFallback[key] = value;
     try {
-      root.localStorage.setItem(k, JSON.stringify(v));
+      root.localStorage.setItem(key, JSON.stringify(value));
     } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: storage blocked or full: the page works without it', failure); }
   }
 
   /* ── the look: injected ONCE (#cblist_css), design tokens only, a fallback for every one, so a bare page renders right ── */
   if (!root.CBListParts || !root.CBListParts.css) throw new Error('app/list-ctl-css.js must load before app/list-ctl.js');
-  var CSS = root.CBListParts.css(PHONE_MAX); /* the stylesheet text lives in app/list-ctl-css.js (shrink W2, 2026-11-17) */
+  var listStyles = root.CBListParts.css(PHONE_MAX); /* the stylesheet text lives in app/list-ctl-css.js (shrink W2, 2026-11-17) */
   function injectCss() {
-    var d = root.document;
-    if (!d || !d.head || d.getElementById('cblist_css')) return;
-    var node = d.createElement('style');
+    var doc = root.document;
+    if (!doc || !doc.head || doc.getElementById('cblist_css')) return;
+    var node = doc.createElement('style');
     node.id = 'cblist_css';
-    node.textContent = CSS.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
-    d.head.appendChild(node);
+    node.textContent = listStyles.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
+    doc.head.appendChild(node);
   }
   /* ── small helpers ── */
-  function px(w, dflt) {
+  function pixelsOf(w, dflt) {
     if (typeof w === 'number') return w;
-    var m = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
-    return m ? parseFloat(m[1]) : dflt || 140;
+    var found = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
+    return found ? parseFloat(found[1]) : dflt || 140;
   }
   function val(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
   function safe(fn, dflt) {
     try {
-      var v = fn();
-      return v === undefined ? dflt : v;
+      var got = fn();
+      return got === undefined ? dflt : got;
     } catch (err) {
       if (root.__CB_SAFE_LOG && root.__CB_SAFE_LOG.push) root.__CB_SAFE_LOG.push({ w: 'list-ctl.safe', e: err }); /* test-only flag (e2e/walk-probe-faults.cjs): a swallowed throw is written down; nothing changes for a user */
       return dflt;
@@ -552,7 +548,7 @@
     inst.figInk = inkWidths(inst, cols.filter(function (column) { return figCol(column) && column.pin !== 'end'; }), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
     cols.forEach(function (c) {
       if (typeof inst.s.widths[c.key] === 'number') return;
-      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, px(c.w, 0));
+      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, pixelsOf(c.w, 0));
       auto[c.key] = Math.round(Math.min(cap, Math.max(minW(inst, c), chars[c.key] * AUTO_CHAR + AUTO_PAD + (c === cols[0] ? AUTO_FIRST : 0))));
       if (c.key !== auto.stretch && c.pin !== 'end' && shortPx[c.key]) auto[c.key] = Math.min(auto[c.key], Math.max(minW(inst, c), (String(c.label || c.key).length + 3) * AUTO_CHAR + AUTO_PAD /* the heading with its sort and filter marks stays on one line */, shortPx[c.key] + (c === cols[0] ? AUTO_FIRST : 0))); /* a short column takes its content */
     });
@@ -571,7 +567,7 @@
   function widthOf(I, c) {
     var w = I.s.widths[c.key];
     if (typeof w !== 'number' && I.auto && typeof I.auto[c.key] === 'number') w = I.auto[c.key];
-    if (typeof w !== 'number') w = Math.max(px(c.w, 140), minW(I, c));
+    if (typeof w !== 'number') w = Math.max(pixelsOf(c.w, 140), minW(I, c));
     return Math.max(minW(I, c), w);
   }
   function leadOn(I) {
@@ -1147,9 +1143,13 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function foldsHead(list) {
     return isPhone() || !!list.o.foldHead;
   }
+  /** the circle's small apps keep every list's tools under one View menu instead of five loose ones (5 Dec declutter, the ONE list of pages); a list's own foldHead still wins */
+  var FOLD_PAGES = /\/(finance|crm|settings|accounts)(\.html)?$/;
+  function pageFoldsLists() { return !!(root.location && FOLD_PAGES.test(root.location.pathname)); }
+  /** the TOOLS of a searchable list fold on a circle page too (a small result list keeps its Download CSV in sight); the head's figures and notices never do (a notice such as "not counted" must stay in plain sight): list.narrow stays the head's answer */
   function isNarrowList(list) {
     list.narrow = foldsHead(list);
-    return list.narrow;
+    return list.narrow || (list.o.foldHead === undefined && !!list.o.search && pageFoldsLists());
   }
   /** the one View button of a phone and its popover: Group by, Grid / Lines, Columns and CSV inside it (a list opener and its popover, CMP033); Columns opens its own sheet in its place */
   function viewMenuHTML(list, keyText, inner) {
@@ -1497,31 +1497,17 @@ ctx.se = null;
   }
   /* the saved views: tabs that set the list's own filters. A tab is lit when the filters in force are exactly its own. */
   function viewMatches(I, v, row) {
-    var list = I.o.filters || [],
-      ok = true;
+    var list = I.o.filters || [], ok = true;
     Object.keys(v.filt || {}).forEach(function (item) {
-      var text = list.filter(function (x) {
-        return x.key === item;
-      })[0];
-      if (
-        text &&
-        ok &&
-        !safe(function () {
-          return text.match ? text.match(row, v.filt[item]) : row[item] === v.filt[item];
-        }, true)
-      )
-        ok = false;
+      var text = list.filter(function (x) { return x.key === item; })[0];
+      if (text && ok && !safe(function () { return text.match ? text.match(row, v.filt[item]) : row[item] === v.filt[item]; }, true)) ok = false;
     });
     return ok;
   }
   /** every filter key some view of the list sets */
   function viewKeys(inst) {
     var keys = [];
-    ((inst.o.views && inst.o.views.items) || []).forEach(function (view) {
-      Object.keys(view.filt || {}).forEach(function (item) {
-        if (keys.indexOf(item) < 0) keys.push(item);
-      });
-    });
+    ((inst.o.views && inst.o.views.items) || []).forEach(function (view) { Object.keys(view.filt || {}).forEach(function (item) { if (keys.indexOf(item) < 0) keys.push(item); }); });
     return keys;
   }
   function viewOn(inst, view) {
@@ -1583,7 +1569,7 @@ ctx.vt = inst.o.views.tid || 'views';
   }
   /** paintViews, step 3 of 3 (part 3, lines 1766-1797 of the one function): runs on, nothing here ends the call */
   function paintViewsStep3(inst, ctx) {
-    ctx.box.innerHTML = ctx.list
+    var tabs = ctx.list
       .map(function (item) {
         var n = (
             typeof item.rows === 'function'
@@ -1615,6 +1601,12 @@ ctx.vt = inst.o.views.tid || 'views';
         );
       })
       .join('');
+    ctx.box.innerHTML = ctx.list.length > 3 && pageFoldsLists() ? viewFold(inst, ctx.list, tabs) : tabs;
+  }
+  /** more than three saved views on a circle page fold behind ONE button that names the one in force (5 Dec declutter; the tabs inside are the same buttons, a pick repaints and closes it) */
+  function viewFold(inst, list, tabs) {
+    var lit = list.filter(function (item) { return viewOn(inst, item); })[0];
+    return '<details class="cbl-vfold"><summary data-cbsid="CMP036-K02"' + mountAttribute('CMP036') + ' class="cbl-tbtn" data-testid="cbl-vfold">' + esc(T(inst, 'Show')) + ': ' + esc(T(inst, lit ? lit.label : list[0].label)) + ' ▾</summary>' + tabs + '</details>';
   }
   function paintViews(I) {
   var ctx = {},

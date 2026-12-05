@@ -10,7 +10,7 @@ of file each thing is; this says what already does the job.
 | used by | name | defined in | what it is for |
 |---|---|---|---|
 | 249 | `rows` | `crm.js` | still in them: |
-| 243 | `list` | `amend.js` | list(entity_id, chit_id) — |
+| 244 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 220 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 210 | `words` | `variant.browser.js` |  |
 | 172 | `withEntity` | `books-hooks.js` |  |
@@ -18,8 +18,8 @@ of file each thing is; this says what already does the job.
 | 157 | `item` | `bank-band.js` |  |
 | 153 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 151 | `money` | `bill-privacy.js` | the api's line money: |
-| 136 | `entry` | `books-store.js` |  |
-| 135 | `list` | `cap-flag.js` |  |
+| 137 | `entry` | `books-store.js` |  |
+| 136 | `list` | `cap-flag.js` |  |
 | 131 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 120 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 117 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
@@ -37,12 +37,12 @@ of file each thing is; this says what already does the job.
 | 92 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 90 | `read` | `books-grant-asks.js` |  |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
+| 90 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 89 | `items` | `books-store.js` | PERF1: |
 | 89 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
 | 89 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
-| 89 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
-| 88 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
-| 88 | `register` | `regulation.js` | register(pack) → the pack — |
+| 89 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
+| 89 | `register` | `regulation.js` | register(pack) → the pack — |
 | 87 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 86 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
 | 83 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
@@ -92,11 +92,11 @@ of file each thing is; this says what already does the job.
 | 53 | `mine` | `crm.js` | `opt.removedOk`: |
 | 52 | `sentence` | `one-person.js` |  |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
+| 52 | `hold` | `orders.js` |  |
 | 51 | `shell` | `pick.js` |  |
 | 51 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `rules` | `docnumber.js` | the rule set for a country — |
-| 51 | `hold` | `orders.js` |  |
 | 50 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 50 | `entries` | `books-store.js` |  |
 | 49 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
@@ -144,6 +144,7 @@ of file each thing is; this says what already does the job.
 | 35 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
+| 34 | `next` | `cap-stock.js` | the next level: |
 | 34 | `step` | `cart.js` |  |
 | 34 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 34 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
@@ -154,7 +155,6 @@ of file each thing is; this says what already does the job.
 | 34 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 34 | `governance` | `home-facts.js` |  |
 | 33 | `card` | `cap-shop.js` |  |
-| 33 | `next` | `cap-stock.js` | the next level: |
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `post` | `books-manual.js` | POST /events — |
 | 33 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
@@ -203,9 +203,9 @@ of file each thing is; this says what already does the job.
 | 26 | `done` | `attach-ui.js` |  |
 | 26 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 26 | `account` | `cap-settings.js` |  |
+| 26 | `shows` | `edition.js` |  |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `bill-privacy.js` | label(step, mine) — |
 | 26 | `receipt` | `books-events-batch.js` | the receipt: |
 | 26 | `assist` | `home-facts.js` | The library is the platform's, not the shop's, so it is read without a shop context. |
 | 26 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
-| 26 | `reply` | `private-flag.js` | Refused in words: |

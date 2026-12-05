@@ -4625,7 +4625,7 @@ function bkPeriodBar(o) {
 }
 /** the statements' own look: money columns right-aligned and equal, the narrow screen drops the percent columns, never a sideways scroll */
 function bkStmtCss() {
-  return '<style>.bk-st{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.bk-st td,.bk-st th{padding:3px 6px;vertical-align:baseline}.bk-st th{text-align:left;color:var(--grey);font-weight:600}.bk-st .num{text-align:right;white-space:nowrap}.bk-st .bk-over td{background:var(--amber-t)}.bk-over-dot{color:var(--amber-i)}.bk-over-note{margin:6px 0;color:var(--muted);font-size:var(--fs-1)}.bk-st .bk-sec td{padding-top:12px;font-weight:700}.bk-st .bk-grp td{padding-top:8px;font-weight:600}.bk-st .bk-sub td{border-top:1px solid var(--line);font-weight:600}.bk-st .bk-tot td{border-top:2px solid var(--line);font-weight:700}.bk-st .bk-ind{padding-left:18px}.bk-dl{background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;line-height:1.2!important;font:inherit!important;color:var(--link,#1a5f8a)!important;text-align:left;cursor:pointer;box-shadow:none!important;border-radius:0!important}.bk-dl:hover{text-decoration:underline}.bk-st .bk-note{color:var(--grey);font-size:calc(var(--fs-1) - 1px);margin-inline-start:6px;white-space:nowrap}@media(max-width:620px){.bk-st .bk-wide,.bk-st .bk-code{display:none}.bk-st{font-size:12px}.bk-st td,.bk-st th{padding:3px 3px}.bk-st .bk-ind{padding-left:4px;display:inline-block;max-width:100%}.bk-st .bk-note{display:block;margin:0;white-space:normal}.bk-st .bk-dl{white-space:normal;text-align:start;display:inline;vertical-align:baseline}.bk-st.bk-cols3 .bk-wide{display:table-cell}}/* FABLE-1130-12: a ledger name wraps, never cut; a statement with only three figure columns keeps all three on a phone */</style>';
+  return '<style>.bk-st{width:100%;border-collapse:collapse;font-size:var(--fs-1)}.bk-st td,.bk-st th{padding:3px 6px;vertical-align:baseline}.bk-st th{text-align:left;color:var(--grey);font-weight:600}.bk-st .num{text-align:right;white-space:nowrap}.bk-st .bk-over td{background:var(--amber-t)}.bk-over-dot{color:var(--amber-i)}.bk-over-note{margin:6px 0;color:var(--muted);font-size:var(--fs-1)}.bk-st .bk-sec td{padding-top:12px;font-weight:700}.bk-st .bk-grp td{padding-top:8px;font-weight:600}.bk-st .bk-sub td{border-top:1px solid var(--line);font-weight:600}.bk-st .bk-tot td{border-top:2px solid var(--line);font-weight:700}.bk-st .bk-ind{padding-left:18px}.bk-dl{background:none!important;border:0!important;padding:6px 0!important;min-height:0!important;line-height:1.2!important;font:inherit!important;color:var(--link,#1a5f8a)!important;text-align:left;cursor:pointer;box-shadow:none!important;border-radius:0!important}.bk-dl:hover{text-decoration:underline}.bk-st .bk-note{color:var(--grey);font-size:calc(var(--fs-1) - 1px);margin-inline-start:6px;white-space:nowrap}@media(max-width:620px){.bk-st .bk-wide,.bk-st .bk-code{display:none}.bk-st{font-size:12px}.bk-st td,.bk-st th{padding:3px 3px}.bk-st .bk-ind{padding-left:4px;display:inline-block;max-width:100%}.bk-st .bk-note{display:block;margin:0;white-space:normal}.bk-st .bk-dl{white-space:normal;text-align:start;display:inline;vertical-align:baseline}.bk-st.bk-cols3.bk-cmp-on .bk-wide{display:table-cell}.bk-cmp-btn{display:inline-block}}.bk-cmp-btn{display:none;margin:0 0 6px}/* FABLE-1130-12: a ledger name wraps, never cut; a statement with only three figure columns keeps all three on a phone */</style>';
 }
 /** one statement row: label cell, then the figures the server carried (a figure list of { v, pct?, wide? }) */
 function bkStRow(cls, label, cells) {
@@ -4851,9 +4851,7 @@ async function bkPL(body) {
 /** ONEP-2: the as-at day the balance sheet opens at when the address carries one (to=), read once; the owner's default (today) stays when it carries none */
 function bkBsSeed() {
   var day = bkCarriedDay('bsSeeded');
-  if (!day) return;
-  BK_BS.kind = 'custom';
-  BK_BS.asOf = day;
+  if (day) { BK_BS.kind = 'custom'; BK_BS.asOf = day; }
 }
 /** the day a heading may say: the server's shown_as_at (AUDBS: the day the figures are read at, no longer capped to today), else the day asked */
 function bkBsShownDay(reply) { return bkShownAsAt(reply); }
@@ -4866,26 +4864,19 @@ function bkBsLineName(x, reply) {
   return x.name + ' ' + bkSpan(reply.fy_from, to);
 }
 function bkBsPick(v) {
-  BK_BS.kind = v;
-  BK_BS.step = 0;
+  BK_BS.kind = v; BK_BS.step = 0;
   if (v === 'custom') BK_BS.asOf = BK_BS.asOf || bkToday();
   bkTab('bs');
 }
-function bkBsStep(n) {
-  BK_BS.step = Math.min(0, (BK_BS.step || 0) + n);
-  bkTab('bs');
-}
-function bkBsDate() {
-  BK_BS.asOf = (document.getElementById('bs_asof') || {}).value || BK_BS.asOf;
-  bkTab('bs');
-}
+function bkBsStep(n) { BK_BS.step = Math.min(0, (BK_BS.step || 0) + n); bkTab('bs'); }
+function bkBsDate() { BK_BS.asOf = (document.getElementById('bs_asof') || {}).value || BK_BS.asOf; bkTab('bs'); }
 /** a side of the balance sheet: the pack's own chart heads, each with its ledgers and a subtotal, then the side's carried total */
-function bkBsSide(title, items, heads, c, total, totalWas, tid, asOf, fyFrom, change, reply) {
+function bkBsSide(title, items, heads, currency, total, totalWas, tid, asOf, fyFrom, change, reply) {
   /* leader-compare #2: `change` (the server read last year) adds Change and % after the year-ago column; a head or total, which carries none, stays blank */
   var cells = function (x) {
-    var row = [{ v: bkFig(x.amount_minor, c) }, { v: bkFig(x.prior_month_minor, c), wide: true }, { v: bkFig(x.prior_year_minor, c) }];
+    var row = [{ v: bkFig(x.amount_minor, currency) }, { v: bkFig(x.prior_month_minor, currency), wide: true }, { v: bkFig(x.prior_year_minor, currency) }];
     if (!change) return row;
-    return row.concat('change_minor' in x ? [{ v: bkChange(x.change_minor, x.change_over, c, 'BKS006-P01') }, { v: bkPct(x.change_bp, true) }] : [{ v: '' }, { v: '' }]);
+    return row.concat('change_minor' in x ? [{ v: bkChange(x.change_minor, x.change_over, currency, 'BKS006-P01') }, { v: bkPct(x.change_bp, true) }] : [{ v: '' }, { v: '' }]);
   };
   var out = bkStRow('bk-sec', esc(title), []).replace('</tr>', '<td colspan="' + (change ? 5 : 3) + '"></td></tr>');
   (heads || []).forEach(function (headGroup) {
@@ -4903,7 +4894,7 @@ function bkBsSide(title, items, heads, c, total, totalWas, tid, asOf, fyFrom, ch
   (items || []).filter(function (x) { return known.indexOf(x.group ? x.group.code : null) < 0; }).forEach(function (x) { /* a ledger on no listed head still shows: the lines must foot to the total the server carries (GF-05 M5) */
     out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet')) : esc(bkBsLineName(x, reply || {}))) + '</span>', cells(x));
   });
-  return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, c), tid: tid }, { v: bkFig(totalWas && totalWas.month, c), wide: true }, { v: bkFig(totalWas && totalWas.year, c) }].concat(change ? [{ v: '' }, { v: '' }] : []));
+  return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, currency), tid: tid }, { v: bkFig(totalWas && totalWas.month, currency), wide: true }, { v: bkFig(totalWas && totalWas.year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : []));
 }
 /** the period bar's range text: the day, then the month-ago and year-ago days when compared */
 function bkBsRange(reply, compare) {
@@ -4922,11 +4913,15 @@ function bkBsWas(compare, side) {
   return { month: compare.month && !compare.month.before_books ? compare.month[side] : null, year: compare.year && !compare.year.before_books ? compare.year[side] : null }; /* a day before the books start has no figures: the server says before_books, never a $0 */
 }
 /** the Balance sheet's first line: Net assets, beside a month ago and a year ago when the server read them */
-function bkBsLeadHTML(reply, cmp, c) {
-  return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="bs-net"><b>' + esc(tx('Net assets')) + ' ' + esc(bkMoney(reply.net_assets_minor, c)) + '</b>' +
-    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, c)) + '</span>' : '') +
-    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, c)) + '</span>' : '') + '</div>';
+function bkBsLeadHTML(reply, cmp, currency) {
+  return '<div style="padding:4px 0 10px;font-size:var(--fs-3)" data-testid="bs-net"><b>' + esc(tx('Net assets')) + ' ' + esc(bkMoney(reply.net_assets_minor, currency)) + '</b>' +
+    (cmp.month ? ' <span class="bk-wide" style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a month ago')) + ' ' + esc(cmp.month.before_books ? tx('before your books') : bkMoney(cmp.month.net_assets_minor, currency)) + '</span>' : '') +
+    (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
 }
+/** the Compare dates button of a phone (W-87): only a sheet with no change column has the month-ago and year-ago columns to bring in */
+function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="CMP042-B06" type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
+/** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
+function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
   bkBsSeed();
@@ -4943,15 +4938,14 @@ async function bkBS(body) {
       change = bkBsHasChange(reply);
     var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
     var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
-    var wasOf = function (side) {
-      return bkBsWas(comparison, side);
-    };
+    var wasOf = function (side) { return bkBsWas(comparison, side); };
     var lead = bkBsLeadHTML(reply, comparison, currency);
     body.innerHTML =
       bkStmtCss() +
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) }) +
       lead +
+      bkBsCompareButton(change) +
       '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +

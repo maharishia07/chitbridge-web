@@ -16,7 +16,7 @@
  * WHAT IT READS: GET /api/entities/sides → { lean:[{key,rows}], use:[{key,rows}], impact }. The server decides every state, version and
  * number (drift = governance/resolver.driftOf, impact = lib/impact, trade proof = the header's 3 of 4). The page paints and computes
  * NOTHING. A row with s:'later' is drawn "not yet" — there is no data source yet; there is never a made-up number. A failed read is one
- * dashed row that says so. The count on a button is the ROWS drawn (placeholders excluded), not the records behind them.
+ * dashed row that says so. The count on a button is the CONNECTION rows drawn (placeholders and the shop's own rules row excluded), not the records behind them.
  *
  * Review shows what differs (the server's sentence) in the row; Finish goes to the server's href; See who lists the businesses the
  * impact box counts. One file, one global, its own CSS on the shell's tokens (with fallbacks), its own escaping.
@@ -117,10 +117,11 @@
     return typeof root.tx === 'function' ? root.tx(word) : word;
   }
   /* WALK S S-F-02 / COUNT-SOURCE: the count is rows with something real behind them. "Empty" ("Nobody yet") and "later" ("not yet", no data source) are placeholders, not links — a brand-new shop reads 0, not 5 and 3. */
-  var STATUS_GROUP = 'cite';
+  /* Athi 5 Dec: the footer counts CONNECTIONS only; the shop's own rules row (group key rules) is the shop itself, never counted: a fresh shop reads 0 · 0 */
+  var STATUS_GROUP = 'cite', OWN_GROUPS = { rules: 1 };
   function rowsOf(groups) {
     return (groups || []).reduce(function (total, item) {
-      if (item.key === STATUS_GROUP) return total; /* W-31: the filings and trade-proof rows say how ready the shop is, not who is linked: they are shown, never counted (the count must equal the Network list) */
+      if (item.key === STATUS_GROUP || OWN_GROUPS[item.key]) return total; /* W-31: the filings and trade-proof rows say how ready the shop is, not who is linked: they are shown, never counted (the count must equal the Network list) */
       return (
         total +
         (item.rows || []).filter(function (entry) {
@@ -158,15 +159,13 @@
     bR.setAttribute('data-testid', 'sides-open-r');
 
     function refRow(r, side) {
-      var key = side + ':' + r.id,
-        shown = !!S.review[key];
+      var key = side + ':' + r.id, shown = !!S.review[key];
       var st =
         r.s === 'ok' || r.s === 'wait' || r.s === 'later'
           ? '<span class="cbsd-st ' + r.s + '" data-testid="sides-state">' + esc(r.t || (r.s === 'ok' ? W.cur : W.failM)) + '</span>'
           : '';
       var act = '';
-      if (r.fix === 'Review')
-        act =
+      if (r.fix === 'Review') act =
           '<button data-cbsid="SCR044-B01" type="button" class="cbsd-fix" data-act="review" data-key="' +
           esc(key) +
           '" aria-expanded="' +
@@ -182,8 +181,7 @@
       else if (r.fix === 'Finish') act = '<a class="cbsd-fix" href="' + esc(/^([/](?![/])|#|[a-z0-9_-]+[.]html)/i.test(String(r.href || '')) ? r.href : '#') + '" data-testid="sides-finish">' + esc(W.finish) + '</a>';
       return (
         '<div class="cbsd-ref' +
-        (r.s === 'empty' || r.s === 'later' ? ' dash' : '') +
-        '" data-testid="sides-row" data-id="' +
+        (r.s === 'empty' || r.s === 'later' ? ' dash' : '') + '" data-testid="sides-row" data-id="' +
         esc(r.id) +
         '" data-s="' +
         esc(r.s || '') +

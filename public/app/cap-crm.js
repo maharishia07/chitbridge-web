@@ -205,17 +205,17 @@ function crmRealEmail(v) {
 }
 
 /* ── the chips: a status is an icon AND a word; the server's verdict (on_chitbridge · why_not · kind) decides, the page only words it ── */
-function crmRailChip(p) {
-  if (p.kind === 'walk-in')
+function crmRailChip(party) {
+  if (party.kind === 'walk-in')
     return '<span class="tag walk" title="' + esc(tx('Phone only — points at the counter')) + '">' + crmIcon('walk') + esc(tx('Walk-in')) + '</span>';
-  if (p.on_chitbridge)
+  if (party.on_chitbridge)
     return (
       '<span class="tag on" title="' + esc(tx('Bills and messages reach them in their app')) + '">' + crmIcon('link') + esc(tx('On the network')) + '</span>'
     );
   /* WX-L2C (2026-10-13, real stack): a MINTED party (the server's kind 'local' — every lead, every party added by name) carries a bridge_id too;
      it is Local, never a shopper account. The server's kind decides first; the bridge_id heuristic only for a party the server did not call local. */
-  var shop = p.why_not === 'shopper' || (p.kind !== 'local' && !!p.bridge_id && p.why_not !== 'inactive' && p.why_not !== 'other_population');
-  var w = p.why_not === 'inactive' ? tx('Account inactive') : p.why_not === 'other_population' ? tx('Test space') : shop ? tx('Shopper account') : tx('Local');
+  var shop = party.why_not === 'shopper' || (party.kind !== 'local' && !!party.bridge_id && party.why_not !== 'inactive' && party.why_not !== 'other_population');
+  var w = party.why_not === 'inactive' ? tx('Account inactive') : party.why_not === 'other_population' ? tx('Test space') : shop ? tx('Shopper account') : tx('Local');
   return (
     '<span class="tag local" title="' +
     esc(shop ? tx('A shopper account on the network — they order from your shop. Bills are yours only') : tx('Not on the network — bills are yours only')) +
@@ -226,9 +226,51 @@ function crmRailChip(p) {
   );
 }
 var CRM_ROLE = { customer: 'Customer', supplier: 'Supplier' };
-/** a LIVE lead (the server's lead.stage, not yet 'customer'): the stage chip is its one word — "Customer" / "New customer" / "Settled" beside it would say three things at once (WX-L2C) */
+/** a LIVE lead: the server's `is_lead` (lib/crm.js isLead: stage, open money, supplier role), READ here and never decided — the stage chip is its one word, "Customer" / "New customer" / "Settled" beside it would say three things at once (WX-L2C, W-47) */
 function crmIsLead(p) {
-  return !!(p && p.lead && p.lead.stage && p.lead.stage !== 'customer');
+  return !!(p && p.is_lead);
+}
+/** "3 orders not billed yet · A$40.00", or '' when every order is billed */
+function crmUnbilledSentence(facts) {
+  if (!facts.unbilled.n) return '';
+  return crmPlural(facts.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' · ' + crmUnbilledMoney(facts.unbilled);
+}
+/** the points balance with its programme, or '' when the party has none */
+function crmPointsBalance(rec) {
+  if (!rec.points) return '';
+  return esc(String(rec.points.balance)) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '');
+}
+/** the customer's segment word, with "set by you" when the shop chose it ('' for a new one) */
+function crmSegmentWord(cust) {
+  if (!cust.segment || cust.segment === 'new') return '';
+  return esc(tx(CRM_SEG[cust.segment] || cust.segment)) + (cust.segment_override ? ' · ' + esc(tx('set by you')) : '');
+}
+/** the customer's group tags, one chip each */
+function crmGroupTags(cust) {
+  return (cust.groups || [])
+    .map(function (item) {
+      return '<span class="tag">' + esc(item) + '</span>';
+    })
+    .join(' ');
+}
+/** W-47: the Customer section of a record, drawn only for a party that is a customer (never a live lead: crmIsLead is the ONE lead test) → html */
+function crmCustomerSec(party, rec, cust, single) {
+  var facts = party.billFacts || crmBillFacts([]);
+  var unbilled = crmUnbilledSentence(facts);
+  return crmSec(
+    'customer',
+    'Customer',
+    esc(facts.bills ? crmPlural(facts.bills, 'bill', 'bills') : unbilled || tx('No bills yet')),
+    crmKV('Bills', esc(String(facts.bills))) +
+      crmKV('Last bill', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
+      crmKV('Not billed yet', unbilled ? esc(unbilled) : '') +
+      crmKV('Customer since', cust.since ? esc(bkDate(cust.since)) : '') +
+      crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') +
+      crmKV('Segment', crmSegmentWord(cust)) +
+      crmKV('Groups', crmGroupTags(cust)) +
+      crmKV('Points', crmPointsBalance(rec)),
+    single
+  );
 }
 function crmRoleChips(p) {
   return (p.roles || [])
@@ -262,7 +304,9 @@ function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
     (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
-    '<span class="nm" data-testid="crm-name">' +
+    '<span class="nm" data-testid="crm-name" title="' +
+    esc(partyNameOf(p)) +
+    '">' +
     esc(partyNameOf(p)) +
     '</span>' +
     (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
@@ -546,6 +590,7 @@ async function crmLoad(quiet) {
   try {
     var reply = await crmPartiesAll(api, { heads: '1' }); /* CRM-261: every page of the list, 500 at a time; the first asks for the server's head */
     CRM.heads = (reply && reply.heads) || null; /* the books' totals over the whole list, or null (hidden / not read) */
+    CRM.headsRefused = (reply && reply.headsRefused) || null; /* the api's 422 code when the totals were refused, else null */
     if (g !== CRM.loadGen) return;
     CRM.rows = crmNormalize(crmRowsOf(reply));
     crmKeepHeadlines(reply);
@@ -555,8 +600,7 @@ async function crmLoad(quiet) {
     if (g !== CRM.loadGen) return;
     crmIndex();
     CRM.state = 'ready';
-    CRM.loaded = true;
-    CRM.err = null;
+    CRM.loaded = true; CRM.err = null;
   } catch (e) {
     if (g !== CRM.loadGen) return;
     if (CRM.loaded) {
@@ -622,13 +666,7 @@ function crmNav(active) {
       'groups',
       'Groups',
       'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 2.7-5 6-5s6 2 6 5M15 15c3 0 6 2 6 5',
-      typeof GROUPS !== 'undefined' && GROUPS.loaded && GROUPS.rows.length
-        ? '<span class="n quiet" data-testid="crm-nav-n-groups">' +
-          GROUPS.rows.filter(function (item) {
-            return item.kind === 'group';
-          }).length +
-          '</span>'
-        : ''
+      crmGroupsBadge()
     ],
     ['showcase', 'Shop window', 'M3 9l1.5-5h15L21 9M3 9h18M3 9v3a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 13v8h14v-8M10 21v-5h4v5', ''],
     [
@@ -649,6 +687,10 @@ function crmNav(active) {
 /** the items this page's face shows: the Marketing face keeps its own five tabs (cap-marketing.js); CRM itself shows them all */
 function crmNavItems(items) {
   return (typeof crmFaceNav === 'function' && crmFaceNav(items)) || items;
+}
+/** W-47: the Groups tab's count = the rows the Groups list shows (segments and named groups), '' until loaded or empty */
+function crmGroupsBadge() {
+  return typeof GROUPS !== 'undefined' && GROUPS.loaded && GROUPS.rows.length ? '<span class="n quiet" data-testid="crm-nav-n-groups">' + GROUPS.rows.length + '</span>' : '';
 }
 /** one sidebar link: [key, label, icon path, badge html] */
 function crmNavLink(item, active) {

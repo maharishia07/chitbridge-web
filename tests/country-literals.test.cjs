@@ -82,7 +82,6 @@ const BASELINE = {
   'public/app/cap-catalogue.js': { n: [0, 0, 0, 3], split: [3, 0, 0], cls: 'a', to: 'catalogue.tariffCode { lengths: [4, 6, 8], word: "HSN" } · words.productCode', why: 'catalogue code checks: HSN length rule (4, 6 or 8 digits) and the Code / HSN label' },
   'public/app/cap-settings.js': { n: [1, 1, 0, 0], split: [0, 2, 0], cls: 'b', why: 'a USD money-format probe in settings' },
   'public/app/cap-testing.js': { n: [0, 0, 0, 2], split: [0, 2, 0], cls: 'b', why: 'test-case wording "GST-registered, unregistered, overseas"' },
-  'public/app/cap-fx.js': { n: [0, 1, 0, 0], split: [0, 1, 0], cls: 'b', why: 'a currency input placeholder "USD"' },
   'public/app/cap-network.js': { n: [0, 0, 0, 1], split: [0, 1, 0], cls: 'b', why: 'a sample TAX TREATMENT row "GST 18% inclusive" in the network demo' },
   'public/app/country-profiles.js': { n: [0, 0, 0, 1], split: [1, 0, 0], cls: 'a', to: 'words.slabWord', why: 'the hint "Rates by slab (HSN)"' },
   'public/cart-design.html': { n: [0, 1, 0, 0], split: [0, 1, 0], cls: 'b', why: 'cart design mock data' },

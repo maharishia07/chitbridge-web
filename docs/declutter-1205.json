@@ -1,0 +1,445 @@
+{
+ "_note": "Ceiling = the base-screen element count at 1366 after the 5 Dec declutter (sweep.cjs --circle --measure, m.clutter.n minus the shell Collapse and column resize grips), on an own test shop with the ledger on. Ceilings only fall. before = the count it came from.",
+ "screens": {
+  "BKS001": {
+   "before": 5,
+   "max": 5,
+   "AU": 5,
+   "NZ": 3,
+   "IN": 3,
+   "AE": 3
+  },
+  "BKS002": {
+   "before": 22,
+   "max": 22,
+   "AU": 22,
+   "NZ": 22,
+   "IN": 22,
+   "AE": 22
+  },
+  "BKS003": {
+   "before": 11,
+   "max": 11,
+   "AU": 11,
+   "NZ": 11,
+   "IN": 11,
+   "AE": 11
+  },
+  "BKS004": {
+   "before": 19,
+   "max": 19,
+   "AU": 19,
+   "NZ": 19,
+   "IN": 19,
+   "AE": 19
+  },
+  "BKS005": {
+   "before": 19,
+   "max": 19,
+   "AU": 19,
+   "NZ": 19,
+   "IN": 19,
+   "AE": 19
+  },
+  "BKS006": {
+   "before": 33,
+   "max": 33,
+   "AU": 33,
+   "NZ": 33,
+   "IN": 33,
+   "AE": 33
+  },
+  "BKS007": {
+   "before": 4,
+   "max": 4,
+   "AU": 4,
+   "NZ": 4,
+   "IN": 4,
+   "AE": 4
+  },
+  "BKS008": {
+   "before": 13,
+   "max": 13,
+   "AU": 13,
+   "NZ": 13,
+   "IN": 13,
+   "AE": 13
+  },
+  "BKS009": {
+   "before": 13,
+   "max": 13,
+   "AU": 13,
+   "NZ": 13,
+   "IN": 13,
+   "AE": 13
+  },
+  "BKS011": {
+   "before": 13,
+   "max": 13,
+   "AU": 13,
+   "NZ": 13,
+   "IN": 13,
+   "AE": 13
+  },
+  "BKS012": {
+   "before": 11,
+   "max": 11,
+   "AU": 11,
+   "NZ": 11,
+   "IN": 11,
+   "AE": 11
+  },
+  "BKS014": {
+   "before": 80,
+   "max": 80,
+   "AU": 65,
+   "NZ": 65,
+   "IN": 80,
+   "AE": 65
+  },
+  "BKS015": {
+   "before": 57,
+   "max": 57,
+   "AU": 57,
+   "NZ": 57,
+   "IN": 57,
+   "AE": 57
+  },
+  "BKS016": {
+   "before": 19,
+   "max": 19,
+   "AU": 19,
+   "NZ": 19,
+   "IN": 19,
+   "AE": 19
+  },
+  "BKS017": {
+   "before": 14,
+   "max": 14,
+   "AU": 14,
+   "NZ": 14,
+   "IN": 14,
+   "AE": 14
+  },
+  "BKS018": {
+   "before": 14,
+   "max": 14,
+   "AU": 14,
+   "NZ": 14,
+   "IN": 14,
+   "AE": 14
+  },
+  "BKS019": {
+   "before": 4,
+   "max": 4,
+   "AU": 4,
+   "NZ": 4,
+   "IN": 4,
+   "AE": 4
+  },
+  "BKS020": {
+   "before": 14,
+   "max": 14,
+   "AU": 12,
+   "NZ": 12,
+   "IN": 12,
+   "AE": 14
+  },
+  "BKS021": {
+   "before": 7,
+   "max": 7,
+   "AU": 7,
+   "NZ": 7,
+   "IN": 7,
+   "AE": 7
+  },
+  "BKS022": {
+   "before": 60,
+   "max": 60,
+   "AU": 48,
+   "NZ": 48,
+   "IN": 60,
+   "AE": 53
+  },
+  "BKS023": {
+   "before": 65,
+   "max": 65,
+   "AU": 65,
+   "NZ": 65,
+   "IN": 65,
+   "AE": 65
+  },
+  "BKS024": {
+   "before": 18,
+   "max": 18,
+   "AU": 18,
+   "NZ": 18,
+   "IN": 18,
+   "AE": 18
+  },
+  "BKS025": {
+   "before": 12,
+   "max": 12,
+   "AU": 12,
+   "NZ": 12,
+   "IN": 12,
+   "AE": 12
+  },
+  "BKS026": {
+   "before": 17,
+   "max": 17,
+   "AU": 17,
+   "NZ": 17,
+   "IN": 17,
+   "AE": 17
+  },
+  "BKS027": {
+   "before": 17,
+   "max": 17,
+   "AU": 17,
+   "NZ": 17,
+   "IN": 17,
+   "AE": 17
+  },
+  "BKS028": {
+   "before": 6,
+   "max": 6,
+   "AU": 6,
+   "NZ": 6,
+   "IN": 6,
+   "AE": 6
+  },
+  "CRM001": {
+   "before": 21,
+   "max": 15,
+   "AU": 15,
+   "NZ": 15,
+   "IN": 15,
+   "AE": 15
+  },
+  "CRM002": {
+   "before": 13,
+   "max": 9,
+   "AU": 9,
+   "NZ": 9,
+   "IN": 9,
+   "AE": 9
+  },
+  "CRM003": {
+   "before": 12,
+   "max": 8,
+   "AU": 8,
+   "NZ": 8,
+   "IN": 8,
+   "AE": 8
+  },
+  "CRM008": {
+   "before": 36,
+   "max": 30,
+   "AU": 30,
+   "NZ": 30,
+   "IN": 30,
+   "AE": 30
+  },
+  "CRM009": {
+   "before": 8,
+   "max": 8,
+   "AU": 8,
+   "NZ": 8,
+   "IN": 8,
+   "AE": 8
+  },
+  "CRM010": {
+   "before": 12,
+   "max": 8,
+   "AU": 8,
+   "NZ": 8,
+   "IN": 8,
+   "AE": 8
+  },
+  "FIN001": {
+   "before": 17,
+   "max": 13,
+   "AU": 13,
+   "NZ": 13,
+   "IN": 13,
+   "AE": 13
+  },
+  "FIN002": {
+   "before": 14,
+   "max": 10,
+   "AU": 8,
+   "NZ": 8,
+   "IN": 10,
+   "AE": 8
+  },
+  "FIN003": {
+   "before": 27,
+   "max": 23,
+   "AU": 23,
+   "NZ": 23,
+   "IN": 23,
+   "AE": 23
+  },
+  "FIN004": {
+   "before": 22,
+   "max": 22,
+   "AU": 22,
+   "NZ": 22,
+   "IN": 22,
+   "AE": 22
+  },
+  "FIN005": {
+   "before": 12,
+   "max": 9,
+   "AU": 9,
+   "NZ": 9,
+   "IN": 9,
+   "AE": 9
+  },
+  "FIN006": {
+   "before": 13,
+   "max": 9,
+   "AU": 9,
+   "NZ": 9,
+   "IN": 9,
+   "AE": 9
+  },
+  "FIN007": {
+   "before": 3,
+   "max": 3,
+   "AU": 3,
+   "NZ": 3,
+   "IN": 3,
+   "AE": 3
+  },
+  "FIN008": {
+   "before": 47,
+   "max": 43,
+   "AU": 43,
+   "NZ": 43,
+   "IN": 43,
+   "AE": 43
+  },
+  "MKT001": {
+   "before": 12,
+   "max": 9,
+   "AU": 9,
+   "NZ": 9,
+   "IN": 9,
+   "AE": 9
+  },
+  "MKT002": {
+   "before": 36,
+   "max": 30,
+   "AU": 30,
+   "NZ": 30,
+   "IN": 30,
+   "AE": 30
+  },
+  "MKT003": {
+   "before": 10,
+   "max": 7,
+   "AU": 7,
+   "NZ": 7,
+   "IN": 7,
+   "AE": 7
+  },
+  "MKT004": {
+   "before": 18,
+   "max": 14,
+   "AU": 14,
+   "NZ": 14,
+   "IN": 14,
+   "AE": 14
+  },
+  "MKT005": {
+   "before": 8,
+   "max": 8,
+   "AU": 8,
+   "NZ": 8,
+   "IN": 8,
+   "AE": 8
+  },
+  "NET001": {
+   "before": 4,
+   "max": 4,
+   "AU": 4,
+   "NZ": 4,
+   "IN": 4,
+   "AE": 4
+  },
+  "NET002": {
+   "before": 4,
+   "max": 4,
+   "AU": 4,
+   "NZ": 4,
+   "IN": 4,
+   "AE": 4
+  },
+  "NET003": {
+   "before": 4,
+   "max": 4,
+   "AU": 4,
+   "NZ": 4,
+   "IN": 4,
+   "AE": 4
+  },
+  "SET001": {
+   "before": 26,
+   "max": 26,
+   "AU": 26,
+   "NZ": 26,
+   "IN": 26,
+   "AE": 26
+  },
+  "SET002": {
+   "before": 25,
+   "max": 25,
+   "AU": 20,
+   "NZ": 20,
+   "IN": 21,
+   "AE": 25
+  },
+  "SET004": {
+   "before": 17,
+   "max": 13,
+   "AU": 13,
+   "NZ": 13,
+   "IN": 13,
+   "AE": 13
+  },
+  "SET005": {
+   "before": 46,
+   "max": 38,
+   "AU": 38,
+   "NZ": 38,
+   "IN": 34,
+   "AE": 34
+  },
+  "SET006": {
+   "before": 49,
+   "max": 45,
+   "AU": 45,
+   "NZ": 45,
+   "IN": 45,
+   "AE": 45
+  },
+  "SET007": {
+   "before": 30,
+   "max": 24,
+   "AU": 24,
+   "NZ": 24,
+   "IN": 24,
+   "AE": 24
+  },
+  "SET008": {
+   "before": 35,
+   "max": 27,
+   "AU": 27,
+   "NZ": 27,
+   "IN": 27,
+   "AE": 27
+  }
+ }
+}
