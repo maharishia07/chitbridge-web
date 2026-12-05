@@ -31,27 +31,6 @@ function crmLogSegmentHtml(action, items, current) {
   });
   return '<div class="seg2" role="group">' + buttons.join('') + '</div>';
 }
-/** The follow-up date presets ("Tomorrow", "Next week") as small buttons. */
-function crmLogPresetsHtml() {
-  return [
-    ['tomorrow', 'Tomorrow'],
-    ['week', 'Next week']
-  ]
-    .map(function (preset) {
-      return '<button data-cbsid="CRM006-B21" type="button" class="crm-mini" data-crm="logpreset" data-v="' + preset[0] + '">' + esc(tx(preset[1])) + '</button>';
-    })
-    .join('');
-}
-/** The follow-up box under the log text: what to call back about, a due date and the presets (hidden until the toggle is ticked). */
-function crmLogFollowUpHtml() {
-  return (
-    '<div id="crm_log_fubox" hidden style="display:none;flex-direction:column;gap:8px"><input data-cbsid="CRM006-I02" class="inp" id="crm_log_fuwhat" data-testid="crm-log-fuwhat" placeholder="' +
-    esc(tx('Call back about…')) +
-    '"><div class="supacts"><input data-cbsid="CRM006-I03" class="inp" id="crm_log_fudue" data-testid="crm-log-fudue" type="date" style="width:auto">' +
-    crmLogPresetsHtml() +
-    '</div></div>'
-  );
-}
 /** The whole body of the log sheet: kind and direction toggles, the text, the follow-up toggle and its box, the message line. */
 function crmLogBodyHtml() {
   var kinds = [
@@ -81,6 +60,27 @@ function crmLogBodyHtml() {
     crmLogFollowUpHtml() +
     '<div id="crm_log_msg" class="hint" role="status"></div>'
   );
+}
+/** The follow-up box under the log text: what to call back about, a due date and the presets (hidden until the toggle is ticked). */
+function crmLogFollowUpHtml() {
+  return (
+    '<div id="crm_log_fubox" hidden style="display:none;flex-direction:column;gap:8px"><input data-cbsid="CRM006-I02" class="inp" id="crm_log_fuwhat" data-testid="crm-log-fuwhat" placeholder="' +
+    esc(tx('Call back about…')) +
+    '"><div class="supacts"><input data-cbsid="CRM006-I03" class="inp" id="crm_log_fudue" data-testid="crm-log-fudue" type="date" style="width:auto">' +
+    crmLogPresetsHtml() +
+    '</div></div>'
+  );
+}
+/** The follow-up date presets ("Tomorrow", "Next week") as small buttons. */
+function crmLogPresetsHtml() {
+  return [
+    ['tomorrow', 'Tomorrow'],
+    ['week', 'Next week']
+  ]
+    .map(function (preset) {
+      return '<button data-cbsid="CRM006-B21" type="button" class="crm-mini" data-crm="logpreset" data-v="' + preset[0] + '">' + esc(tx(preset[1])) + '</button>';
+    })
+    .join('');
 }
 /** Opens the log sheet for party `party` with a fresh draft (a call, outgoing, no follow-up). */
 function crmLogOpen(party) {
