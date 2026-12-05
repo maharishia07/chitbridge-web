@@ -32,7 +32,7 @@ const UNIT = new Set(['app/list-ctl.js']);
 
 /* ── EXCEPTIONS: printed documents and rendered content — file::function → why ── */
 const EXCEPTIONS = {
-  'app/cap-period-year.js::peReturnPrintHtml': 'the RETURN (BAS, VAT return) PRINTED: every box the server answered in the return's own order (Box · Label · Amount · Tax), a printed document read top to bottom, like the final accounts. Not a list a person sorts or resizes. (SPEC-DOC-GALLERY 8.1)',
+  'app/cap-period-year.js::peReturnPrintHtml': 'the RETURN (BAS, VAT return) PRINTED: every box the server answered in the order the return gives them (Box · Label · Amount · Tax), a printed document read top to bottom, like the final accounts. Not a list a person sorts or resizes. (SPEC-DOC-GALLERY 8.1)',
   'app/chit-sheet.js::linesHTML': 'the BILL SLIP: the lines of one frozen invoice (Item · Qty · Price · Total), a printed document. Not a list a person sorts or resizes.',
   'app/chit-sheet.js::gstHTML': 'the BILL SLIP: the GST summary of one frozen invoice (rate · taxable · CGST · SGST), a printed document.',
   'app/cap-books.js::bkTable': 'the FINAL ACCOUNTS printout: trial balance, profit and loss and balance sheet are statements with a totals foot, read top to bottom and printed.',

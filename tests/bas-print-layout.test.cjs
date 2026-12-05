@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
 const src = read('public/app/cap-period-year.js'), screen = read('public/app/cap-period.js');
-const grab = (name) => { const m = new RegExp('(?:async )?function ' + name + '\([^)]*\) \{[\s\S]*?\n\}\n').exec(src); assert.ok(m, name + ' not found'); return m[0]; };
+const grab = (name) => { const m = new RegExp('(?:async )?function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}\\n').exec(src); assert.ok(m, name + ' not found'); return m[0]; };
 const ctx = { Object, String, Array, PE_RET: { r: null }, tx: (s) => s, esc: (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   peMoney: (m, c) => c + ' ' + (m / 100).toFixed(2), peTaxWord: () => 'GST', peReturnStage: (r) => ({ word: r.prepared, lodge: true }) };
 vm.createContext(ctx);
