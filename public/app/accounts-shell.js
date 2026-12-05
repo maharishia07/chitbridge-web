@@ -299,12 +299,12 @@ var CBLedger = (function () {
     return on ? host.api('booksEnable', { body: body }) : host.api('booksSetting', { body: { enabled: false } });
   }
   function run(on, io) {
-    var w = words(on),
+    var said = words(on),
       busy = false;
     io.ask(
-      w.title,
-      w.body,
-      w.ok,
+      said.title,
+      said.body,
+      said.ok,
       async function () {
         var field = on ? document.getElementById('cbledger-start') : null;
         chosenStart = field && field.value ? String(field.value).slice(0, 10) : ''; /* W-05: read before the dialog closes */
