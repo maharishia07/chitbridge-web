@@ -1,0 +1,22 @@
+'use strict';
+/* OWNS: stored source guards for the circle UI rules (Athi 5 Dec: "check if the UI is not proper"); each fails when its fix is undone.
+   W-40 the shared "Not ready yet" chip is never cut by an ellipsis · W-41 Print setup's Save bar sits in the flow, never floats over fields ·
+   W-48 the Add-rate example comes from the shop's own rates, never a fixed rupee example · W-61 a new shop's Start here has one primary and
+   not-ready cards sit behind one "Coming soon" line · spacing: one gap scale (--sp-1..6, shell --sh-sp-1..6).
+   CALLED BY: CI (node e2e/circle-ui-guard.cjs).  FLOW: read the source files, assert each rule, exit 1 on any failure. */
+const fs = require('fs'), path = require('path');
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8');
+let bad = 0;
+const check = (name, ok) => { console.log((ok ? 'ok   ' : 'FAIL ') + name); if (!ok) bad++; };
+const shell = read('shell.js'), home = read('home2.js'), fx = read('cap-fx.js');
+const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const hint = (shell.match(/\.cbsh-hint\{[^}]*\}/) || [''])[0];
+check('W-40 the not-ready chip has no ellipsis and does not shrink', hint && !/text-overflow:ellipsis/.test(hint) && /flex:none/.test(hint));
+const bar = (read('cap-print.js').match(/class="pr-savebar"[^']*/) || [''])[0];
+check('W-41 the Print setup save bar is not sticky', bar && !/position:sticky|position:fixed/.test(bar));
+check('W-48 no fixed rate example in the Add-rate form', !/placeholder="83\.25"/.test(fx) && /function fxExample\(/.test(fx));
+check('W-61 not-ready cards sit behind one Coming soon line (home2 paintSoon + .ix-soon-item)', /function paintSoon\(/.test(home) && /ix-soon-item/.test(index));
+check('W-61 Start here carries one primary Next', /df-next/.test(home) && /\.df-next\{/.test(index));
+check('spacing: the shell has the one gap scale --sh-sp-1..6 and index.html the --sp scale', /--sh-sp-6:var\(--sp-6,32px\)/.test(shell) && /--sp-6:32px/.test(index));
+check('spacing: the not-ready chip margin is a step of the scale', /\.cbsh-hint\{display:inline-block;margin-left:var\(--sh-sp-2\)/.test(shell));
+process.exit(bad ? 1 : 0);

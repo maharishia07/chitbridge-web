@@ -97,14 +97,16 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .df-i a i{font-style:normal;font-weight:800;margin-right:6px}
 .ix.first .df{background:var(--green-t);border-color:var(--green-b);color:var(--green-d)}.ix.first .df-i a{border-color:var(--green-b)}
 .ix.first .ix-item{opacity:.82}
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px}   /* the same gap scale as app.html and the shell (--sh-sp-N): one rhythm */
 /* W-61 (5 Dec, Athi: "all too cramped"): a new shop's Start here is a spaced 3-step checklist card with one primary; footer links and not-ready chips get breathing room; an open section is only as tall as its rows */
-.ix.first .df{flex-direction:column;align-items:stretch;gap:12px;padding:16px 18px}
-.ix.first .df-i{flex-direction:column;flex-wrap:nowrap;gap:8px}
+.ix.first .df{flex-direction:column;align-items:stretch;gap:var(--sp-3);padding:var(--sp-4)}
+.ix.first .df-i{flex-direction:column;flex-wrap:nowrap;gap:var(--sp-2)}
 .ix.first .df-i a{min-height:44px;border-radius:10px;padding:0 14px;white-space:normal;font-size:14px}
 .df-next{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:10px;display:inline-flex;align-items:center;background:var(--green-d);color:var(--card);font-weight:700;font-size:14px;text-decoration:none}
 .ix.first .ix-panel{flex:0 1 auto}
-.ix-panel .cbsh-hint{margin-left:12px}
-.ix-foot{gap:14px}.cbsh .ix-fw{padding:0 14px}
+.ix-panel:not(.soon-open) .ix-soon-item{display:none}.ix-soon-item .cbsh-hint{display:none}.cbsh .ix-ln.ix-soon{color:var(--muted);font-weight:500}
+.ix-panel .cbsh-hint{margin-left:var(--sp-3)}
+.ix-foot{gap:var(--sp-3)}.cbsh .ix-fw{padding:0 var(--sp-4)}
 .cbsh .ix-more{all:unset;cursor:pointer;font-weight:700;font-size:13px;padding:0 10px;min-height:32px;display:inline-flex;align-items:center}
 .ix-a{flex:none;min-width:22px;height:22px;border-radius:11px;background:var(--amber-t);border:1px solid var(--amber-b);color:var(--amber-i);font-size:12px;display:grid;place-items:center;padding:0 5px}.ix-a[hidden]{display:none}
 .ix-foot{flex:none;display:flex;align-items:center;gap:6px;margin-top:6px;min-height:36px;flex-wrap:nowrap}

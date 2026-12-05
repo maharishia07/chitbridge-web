@@ -345,10 +345,24 @@
       panel.insertBefore(node, panel.querySelector('.ix-ln'));
     });
   }
+  /** is this card not ready (the shell's grey tile, or a card carrying the one not-ready hint)? */
+  function isComing(card) {
+    return card.classList.contains('off') || !!card.querySelector('.cbsh-hint[data-ready="no"]');
+  }
+  /** W-61 (5 Dec): the not-ready cards of a pillar sit behind ONE greyed "Coming soon ▸" line, not a chip each; the cards stay in the panel (counts and ids unchanged), only hidden until asked */
+  function paintSoon(panel) {
+    var coming = cardsOf(panel).filter(isComing), line = lineOf(panel, 'ix-soon'), open = panel.classList.contains('soon-open');
+    coming.forEach(function (card) { card.classList.add('ix-soon-item'); });
+    line.hidden = !coming.length;
+    line.setAttribute('data-cbsid', 'HOM001-B24');
+    line.setAttribute('aria-expanded', open ? 'true' : 'false');
+    line.textContent = (typeof root.txf === 'function' ? root.txf('Coming soon · {n}', { n: coming.length }) : 'Coming soon · ' + coming.length) + (open ? ' ▾' : ' ▸');
+  }
   /** every group's cards in plain words, every row's figure and fit, and the foot words that have a card behind them */
   function repaintGroups(home) {
     home.groups.forEach(function (group) {
       cardsOf(home.panels[group.id]).forEach(plainName);
+      paintSoon(home.panels[group.id]);
       if (home.items[group.id]) paintRow(home, group);
       if (home.items[group.id] && !home.panels[group.id].hidden) fitRow(home, group.id);
     });
@@ -435,7 +449,8 @@
     var target = event.target.closest ? event.target : null;
     if (!target) return;
     if (home.out) return onSignedOutClick(home, target);
-    var row = target.closest('.ix-row'), sheetLine = target.closest('[data-sheet]'), foot = target.closest('.ix-fw'), more = target.closest('[data-more]');
+    var row = target.closest('.ix-row'), sheetLine = target.closest('[data-sheet]'), foot = target.closest('.ix-fw'), more = target.closest('[data-more]'), soon = target.closest('.ix-soon');
+    if (soon) { soon.parentNode.classList.toggle('soon-open'); return paintSoon(soon.parentNode); }
     if (row && home.list.contains(row)) return open(home, row.getAttribute('aria-expanded') === 'true' ? '' : row.parentNode.getAttribute('data-pillar'));
     if (sheetLine) return sheet(home, sheetLine.getAttribute('data-sheet'));
     if (foot) return sheet(home, foot.getAttribute('data-pillar'));
