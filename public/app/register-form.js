@@ -213,7 +213,7 @@ function regMoreDetails(more) {
   if (!more.length) return '';
   return '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + ' ▸</summary>' +
     more.map(function (item) {
-      return '<div class="govrow' + (item.known ? '' : ' unknown') + '" data-testid="reg-gov-' + item.key + '"><span class="gw">' + esc(item.what) + '</span><span class="gv">' + (item.known ? item.value : esc(tx('not known'))) + '</span></div>';
+      return '<div class="govrow' + (item.known ? '' : ' unknown') + '" data-testid="reg-gov-' + item.key + '"><span class="gw">' + esc(item.what) + '</span><span class="gv">' + (item.known ? item.value : esc(tx('not known'))) + '</span>' + (item.known && item.from ? '<span class="gf">' + esc(item.from) + '</span>' : '') + '</div>';
     }).join('') +
     '</details>';
 }

@@ -178,6 +178,7 @@ const walk = async (w) => {
 
   /* rule 13 on the richest panel: the Emirati spin from a Kolkata browser (the browser line · "Another country" · Arabic in its own script) */
   const o = await openAt('ae', 'Kolkata');
+  await o.page.evaluate(() => { const d = document.querySelector('[data-testid="reg-more"]'); if (d) d.open = true; }); /* W-60: formats, language and a known zone sit behind More details */
   await w.step('A1', 'the Emirati panel names Arabic in its own script, isolated (bdi lang=ar dir=auto — the browser\'s bidi runs it right-to-left) so the row never flips', async () => {
     const bdi = await o.page.locator('[data-testid="reg-gov-language"] bdi[lang="ar"][dir="auto"]').count(), lang = await txt(o.page, '[data-testid="reg-gov-language"]');
     return { ok: bdi === 1 && /Arabic/.test(lang) && /العربية/.test(lang), saw: '"' + lang + '" · rtl-isolated ' + bdi };
