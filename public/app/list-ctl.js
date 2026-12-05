@@ -1141,14 +1141,15 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   }
   /** a phone folds the head (one View chip, one notices chip); a page may ask for the same fold at any width (foldHead: true: the Ledgers head, which must stay within 20% of a laptop) */
   function foldsHead(list) {
-    return isPhone() || (list.o.foldHead !== undefined ? !!list.o.foldHead : pageFoldsLists());
+    return isPhone() || !!list.o.foldHead;
   }
   /** the circle's small apps keep every list's tools under one View menu instead of five loose ones (5 Dec declutter, the ONE list of pages); a list's own foldHead still wins */
   var FOLD_PAGES = /\/(finance|crm|settings)(\.html)?$/;
   function pageFoldsLists() { return !!(root.location && FOLD_PAGES.test(root.location.pathname)); }
+  /** the TOOLS of a searchable list fold on a circle page too (a small result list keeps its Download CSV in sight); the head's figures and notices never do (a notice such as "not counted" must stay in plain sight): list.narrow stays the head's answer */
   function isNarrowList(list) {
     list.narrow = foldsHead(list);
-    return list.narrow;
+    return list.narrow || (list.o.foldHead === undefined && !!list.o.search && pageFoldsLists());
   }
   /** the one View button of a phone and its popover: Group by, Grid / Lines, Columns and CSV inside it (a list opener and its popover, CMP033); Columns opens its own sheet in its place */
   function viewMenuHTML(list, keyText, inner) {

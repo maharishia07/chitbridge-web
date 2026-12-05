@@ -4,7 +4,7 @@
    The count is the one runner's (toolset/sit-hunt/ui/sweep.cjs --circle --measure, m.clutter.n at 1366: visible buttons, inputs, selects,
    links, chips and text blocks above the fold, dialogs and shell left out). docs/declutter-1205.json holds the ceiling per screen and country.
    Two checks, both fail when undone:
-     1. list-ctl.js names the circle pages (finance, crm, settings) in FOLD_PAGES and foldsHead() reads them -
+     1. list-ctl.js names the circle pages (finance, crm, settings) in FOLD_PAGES and isNarrowList() reads them (the tools of a searchable list; never the head's notices) -
         undo either and every list on those pages shows Expand all, Grid, Lines, Columns and CSV loose again;
      2. node e2e/declutter-ratchet.cjs --measured <screen-sweep.json> [country]: no screen's count is above its ceiling. The ceilings only fall.
    Run: node e2e/declutter-ratchet.cjs   (the static half, in CI)   ·   node e2e/declutter-ratchet.cjs --measured out.json AU   (a sweep result) */
@@ -15,7 +15,8 @@ let fail = 0;
 const bad = (m) => { fail++; console.log('FAIL ' + m); }, ok = (m) => console.log('  ok  ' + m);
 
 const ctl = read('public/app/list-ctl.js');
-/function foldsHead\(list\)[\s\S]{0,220}pageFoldsLists\(\)/.test(ctl) ? ok('list-ctl foldsHead() reads the page fold') : bad('list-ctl foldsHead() no longer reads pageFoldsLists()');
+/function isNarrowList\(list\)[\s\S]{0,260}pageFoldsLists\(\)/.test(ctl) ? ok('list-ctl isNarrowList() reads the page fold (tools only)') : bad('list-ctl isNarrowList() no longer reads pageFoldsLists()');
+/function foldsHead\(list\)[\s\S]{0,120}\}/.exec(ctl) && !/function foldsHead\(list\)[\s\S]{0,120}pageFoldsLists/.test(ctl) ? ok('the head (figures and notices) never folds on a page rule') : bad('foldsHead() reads the page rule again: notices would fold away');
 /var FOLD_PAGES = [^;]*finance\|crm\|settings/.test(ctl) ? ok('list-ctl names the circle pages that fold their lists (finance, crm, settings)') : bad('list-ctl lost FOLD_PAGES (finance, crm, settings): their lists show five loose tools again');
 
 /* W-87: a phone's Balance sheet shows this date only; the compare columns come in on the Compare dates button, never by default */
