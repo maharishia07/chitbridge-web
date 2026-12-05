@@ -16,7 +16,7 @@ const J = (o) => ({ status: 200, contentType: 'application/json', body: JSON.str
 
 const SHOPS = {
   IN: { display_name: 'Sim Stores', currency_code: 'INR', gstn: '33AAPFU0939F1ZV', country: 'IN', tax_id_word: 'GSTIN', upi_id: 'simstores@upi', address: 'Anna Salai, Chennai' },
-  AU: { display_name: 'Sim Sydney', currency_code: 'AUD', gstn: '51824753556', country: 'AU', tax_id_word: 'ABN', upi_id: null, address: '1 George St, Sydney NSW' },
+  AU: { display_name: 'Sim Sydney', currency_code: 'AUD', gstn: '12345679016', country: 'AU', tax_id_word: 'ABN', upi_id: null, address: '1 George St, Sydney NSW' },
   AE: { display_name: 'Sim Dubai', currency_code: 'AED', gstn: '100123456700003', country: 'AE', tax_id_word: 'TRN', upi_id: null, address: 'Deira, Dubai' },
 };
 const SYM = { IN: /₹/, AU: /A\$|AUD/, AE: /AED|د\.إ/ };

@@ -17,7 +17,7 @@ const say = (l, ok, d) => { n++; console.log(String(l).padEnd(34) + '· ' + d + 
 
 const SHOPS = [
   { country: 'IN', currency: 'INR', gstin: '33AABCK1234F1Z6', state_code: '33', price: 900, rate: 18, tax_id_word: 'GSTIN' },
-  { country: 'AU', currency: 'AUD', gstin: '51824753556', price: 600, rate: 10, tax_id_word: 'ABN' },
+  { country: 'AU', currency: 'AUD', gstin: '12345679016', price: 600, rate: 10, tax_id_word: 'ABN' },
   { country: 'AE', currency: 'AED', gstin: '100123456700003', price: 6000, rate: 5, tax_id_word: 'TRN' },
 ];
 const VIEWS = [{ w: 1366, h: 900 }, { w: 390, h: 844 }];

@@ -34,7 +34,7 @@ t('one changed row → one section, one row, the version-less body the page then
 t('nothing moved → null (the page says "Nothing to save.")', ctx.vaultPatch(VAULT, JSON.parse(JSON.stringify(VAULT))), null);
 const less = JSON.parse(JSON.stringify(VAULT)); less[0].rows.splice(2, 1); less.splice(2, 1);
 t('a removed row and a removed section travel as null', ctx.vaultPatch(VAULT, less), { sections: { 'bank|Export receipts#2': null, 'identity|': { rows: { 'n:Shop colour': null } } } });
-const more = JSON.parse(JSON.stringify(VAULT)); more.push({ type: 'licence', label: '', rows: [{ name: 'ABN', tag: 'abn', value: '51 824 753 556' }] });
-t('a new section travels whole', ctx.vaultPatch(VAULT, more), { sections: { 'licence|': { type: 'licence', label: '', rows: { 't:abn': { name: 'ABN', value: '51 824 753 556', tag: 'abn' } } } } });
+const more = JSON.parse(JSON.stringify(VAULT)); more.push({ type: 'licence', label: '', rows: [{ name: 'ABN', tag: 'abn', value: '12 345 679 016' }] });
+t('a new section travels whole', ctx.vaultPatch(VAULT, more), { sections: { 'licence|': { type: 'licence', label: '', rows: { 't:abn': { name: 'ABN', value: '12 345 679 016', tag: 'abn' } } } } });
 console.log('\n  ' + (pass + fail) + ' checks · ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);

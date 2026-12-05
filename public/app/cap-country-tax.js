@@ -31,7 +31,7 @@ function csuGstinWhy(number, country) {
         { id: idWord }
       );
 }
-/** W-07: the tax number as the PACK writes it (ABN: 53 004 085 616 — the pack check's own `formatted`); a number it cannot read stays as typed */
+/** W-07: the tax number as the PACK writes it (ABN: 98 765 432 122 — the pack check's own `formatted`); a number it cannot read stays as typed */
 function csuTaxIdShown(country, number) {
   var typed = String(number || '').trim(),
     taxId = typed ? csuTaxIdPack(country) : null,
