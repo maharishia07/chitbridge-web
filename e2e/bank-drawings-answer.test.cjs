@@ -17,7 +17,7 @@ assert.strictEqual(POST.bodyOf({ event: Object.assign({}, drawing, { drawings: u
 assert.ok(POST.POSTABLE.indexOf('manual') < 0 && POST.POSTABLE.indexOf('drawings') >= 0, 'drawings is postable, a bare manual event is not');
 /* the preview's own postable test reads the same name: without opts.typeOf the line stayed not_here (circle drawing case, 5 Dec) */
 const src = (rel) => require('fs').readFileSync(require('path').join(__dirname, '..', 'public', rel), 'utf8');
-assert.ok(/opts.typeOf ? opts.typeOf(proposal.event)/.test(src('app/bank-preview.js')), 'holdProposal_ names the event through the host typeOf');
-assert.ok(/typeOf: CBBankPost.typeOf/.test(src('app/cap-bank-sheet.js')), 'the sheet hands the preview the adapter typeOf');
+assert.ok(src('app/bank-preview.js').includes('opts.typeOf ? opts.typeOf(proposal.event)'), 'holdProposal_ names the event through the host typeOf');
+assert.ok(src('app/cap-bank-sheet.js').includes('typeOf: CBBankPost.typeOf'), 'the sheet hands the preview the adapter typeOf');
 assert.strictEqual(POST.typeOf(drawing), 'drawings');
 console.log('6 passed');
