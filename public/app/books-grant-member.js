@@ -363,19 +363,21 @@
   function warningsOf(answer) {
     return ((answer && answer.warnings) || []).map(function (w) { return w.words; });
   }
+  /** say a refusal where the person is looking: in the open sheet, in view, and the button back to what the yes allows */
+  function sayInSheet(said) {
+    var out = $('bg_out');
+    out.textContent = said;
+    out.setAttribute('data-tone', 'error');
+    tickYes();
+    if (out.scrollIntoView) out.scrollIntoView({ block: 'nearest' });
+  }
   /** send the grant once the owner confirms who, which role, until when and what that role may do */
   function askGive() {
     var parentBox = $('bg_who');
     var until = $('bg_until').value;
     var body = giveBody();
     var adviser = body.preset === 'adviser';
-    if (!body.consent || (adviser && !body.posting)) {
-      /* W-20: never a confirm without the yes (CBAction puts a button back to enabled after any run): say what is missing, where the person is looking */
-      $('bg_out').textContent = words(body.consent ? 'Say who posts, then tick yes.' : 'Tick yes to go on.');
-      $('bg_out').setAttribute('data-tone', 'error');
-      tickYes();
-      return;
-    }
+    if (!body.consent || (adviser && !body.posting)) return sayInSheet(words(body.consent ? 'Say who posts, then tick yes.' : 'Tick yes to go on.')); /* W-20: never a confirm without the yes (CBAction puts a button back to enabled after any run) */
     root.CBAction.run(
       $('bg_go'),
       function () {
@@ -390,12 +392,7 @@
         },
         failed: words("Couldn't give access"),
         out: 'bg_out',
-        onFail: function (said) { /* W-20: a refusal stays in the open sheet, in view, with the server's sentence */
-          $('bg_out').textContent = said;
-          $('bg_out').setAttribute('data-tone', 'error');
-          tickYes();
-          if ($('bg_out').scrollIntoView) $('bg_out').scrollIntoView({ block: 'nearest' });
-        },
+        onFail: sayInSheet, /* W-20: a refusal stays in the open sheet, in view, with the server's sentence */
         outcome: function (answer) {
           panel.o.closeSheet();
           panel.view = 'given';

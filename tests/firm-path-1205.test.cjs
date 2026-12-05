@@ -62,23 +62,30 @@ function loaded() {
 /* 3. W-19: the owner reaches the people from the avatar menu on every page */
 function people() {
   const avatar = read('public', 'app', 'avatar.js');
-  assert(/has_\('people'\) && !!P\.owner/.test(avatar) && /data-testid="nav-people"/.test(avatar) && /PEOPLE_HREF = '\/employees\.html'/.test(avatar));
-  assert(/o\.items \|\| \['profile', 'settings', 'people', 'support', 'signout'\]/.test(avatar));
-  assert(/items: \['profile', 'settings', 'people', 'support', 'signout'\]/.test(read('public', 'app', 'shell.js')), 'the shell asks for People');
-  assert(/items: \['profile', 'settings', 'people', 'support', 'signout'\]/.test(read('public', 'app.html')), 'the workshop asks for People');
-  pass('the avatar menu has People (owner only) on the shell and the workshop, linking /employees.html');
+  assert(/function upItemsHtml/.test(avatar) && /data-testid="nav-people"/.test(avatar) && /PEOPLE_HREF = '\/employees\.html'/.test(avatar));
+  assert(/if \(showSettings\)\s*list\.push\('<a.*nav-people/.test(avatar), 'People stands beside Settings: the owner, on every page that gives Settings');
+  pass('the avatar menu has People (owner only, beside Settings) linking /employees.html');
 }
 
 /* 4. W-20: Give access never confirms without the yes, and a refusal stays in the open sheet */
 function giveAccess() {
   const src = read('public', 'app', 'books-grant-member.js');
   assert(/data-testid="bg-foot"[^>]*position:sticky/.test(src), 'the yes, the answer and the button are one foot that stays in view');
-  assert(/if \(!body\.consent \|\| \(adviser && !body\.posting\)\) \{[\s\S]*?return;/.test(src), 'no confirm without the yes');
-  assert(/onFail: function \(said\)[\s\S]*?\$\('bg_out'\)\.textContent = said/.test(src), 'a refusal is written into the sheet');
+  assert(/if \(!body\.consent \|\| \(adviser && !body\.posting\)\) return sayInSheet/.test(src), 'no confirm without the yes');
+  assert(/onFail: sayInSheet/.test(src) && /function sayInSheet\(said\) \{[\s\S]*?out\.textContent = said/.test(src), 'a refusal is written into the sheet');
   pass('Give access: the yes and the answer stay in view, no confirm without the yes, a refusal stays in the sheet');
 }
 
+/* 5. W-26: the whole person row is the press target (the name text took the click and did nothing) */
+function personRow() {
+  const src = read('public', 'app', 'assign-bar.js'), row = src.slice(src.indexOf('function personRow'), src.indexOf('function popoverBody'));
+  const spans = (row.match(/<span[^>]*>/g) || []);
+  assert(spans.length >= 2 && spans.every((tag) => /pointer-events:none/.test(tag)), 'every word inside the row ignores the pointer, so the row button is always the target: ' + spans.join(' '));
+  assert(/ev\.target\.closest\('\[data-as-pick\],\[data-as-pool\]'\)/.test(src), 'the popover resolves the press to the row');
+  pass('a press on the name of a person is a press on the row');
+}
+
 (async () => {
-  await strip(); loaded(); people(); giveAccess();
+  personRow(); await strip(); loaded(); people(); giveAccess();
   console.log(ok + ' ok');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -748,30 +748,38 @@
   function avatarChip(code, place) {
     return root.CBScreenId && root.CBScreenId.popupChip ? root.CBScreenId.popupChip(code, place) : '';
   }
-  function menuHtml(o) {
-    var P = o.person || {},
-      items = o.items || ['profile', 'settings', 'people', 'support', 'signout'];
-    var showSettings = items.indexOf('settings') >= 0 && !!P.owner;
+  /** the menu's first items: Profile · Settings · People (the owner, beside Settings), each only where the page gave it */
+  function upItemsHtml(options, items) {
+    var showSettings = items.indexOf('settings') >= 0 && !!(options.person || {}).owner;
     var has_ = function (k) {
       return items.indexOf(k) >= 0;
     };
-    var up = [];
+    var list = [];
     if (has_('profile'))
-      up.push(
-        o.onProfile
+      list.push(
+        options.onProfile
           ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile">Profile</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile" href="' + esc(o.profileHref || PROFILE_HREF) + '">Profile<span aria-hidden="true">↗</span></a>'
+          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile" href="' + esc(options.profileHref || PROFILE_HREF) + '">Profile<span aria-hidden="true">↗</span></a>'
       );
     /* UX-96: the OWNER has Settings on every page — the workshop's own handler, else the Settings page (never a door into app.html, H34) */
     if (showSettings)
-      up.push(
-        o.onSettings
+      list.push(
+        options.onSettings
           ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings">Settings</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(o.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>'
+          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(options.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>'
       );
     /* W-19 (walk 5 Dec): the owner reaches the people of the business from the menu on every page: a firm's staff had no door but a typed address */
-    if (has_('people') && !!P.owner)
-      up.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(o.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
+    if (showSettings)
+      list.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(options.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
+    return list;
+  }
+  function menuHtml(o) {
+    var P = o.person || {},
+      items = o.items || ['profile', 'settings', 'support', 'signout'];
+    var has_ = function (k) {
+      return items.indexOf(k) >= 0;
+    };
+    var up = upItemsHtml(o, items);
     /* UX-96: Support only where there is somewhere to go (no support page yet → no item, no loop to Home) */
     if (has_('support') && (o.onSupport || o.supportHref))
       up.push(
@@ -783,8 +791,8 @@
     if (has_('signout')) up.push('<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-signout" data-av="signout">Sign out</button>');
 
     var fsNow = pref('fs'),
-      w = pref('weight'),
-      f = pref('font');
+      weightNow = pref('weight'),
+      fontNow = pref('font');
     var langs = '';
     if (o.languages && o.languages.list) {
       langs =
@@ -846,10 +854,10 @@
       '</div>' +
       '<div class="cbav-weights" role="group" aria-label="Text weight">' +
       '<button type="button" data-cbsid="CMP025-B01"' + avatarMount('CMP025') + ' data-testid="weight-normal" data-av-weight="normal" aria-pressed="' +
-      (w === 'normal') +
+      (weightNow === 'normal') +
       '" title="Normal" aria-label="Normal text" style="font-weight:400">A</button>' +
       '<button type="button" data-cbsid="CMP025-B01"' + avatarMount('CMP025') + ' data-testid="weight-bold" data-av-weight="bold" aria-pressed="' +
-      (w === 'bold') +
+      (weightNow === 'bold') +
       '" title="Bold" aria-label="Bold text" style="font-weight:800">A</button></div>' +
       switchRow('Less motion', 'motion', pref('motion') === 'reduce', 'auto', 'reduce') +
       switchRow('Shortcuts', 'keys', pref('keys') !== 'off', 'off', 'on') +
@@ -861,7 +869,7 @@
           '" data-av-font="' +
           x[0] +
           '" aria-pressed="' +
-          (f === x[0]) +
+          (fontNow === x[0]) +
           '" style="font-family:' +
           esc(x[2]) +
           '">' +

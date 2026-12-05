@@ -27,7 +27,7 @@
   function askCall(method, path) {
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     return root.fetch(base + path, { method: method, cache: 'no-store', headers: authHeaders(), body: method === 'POST' ? '{}' : undefined }).then(function (reply) {
-      return reply.json().catch(function () { return {}; }).then(function (body) {
+      return reply.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('practice:asks-json', failure); return {}; }).then(function (body) {
         if (!reply.ok) { var failure = new Error(body.detail || body.message || body.error || 'API ' + reply.status); failure.status = reply.status; throw failure; }
         return body;
       });
@@ -36,22 +36,22 @@
   practiceKit.waitingHTML = function () {
     return '<div id="bp_waiting" data-testid="practice-waiting" role="status" hidden></div>';
   };
-  function waitingRowHTML(ask) {
-    var who = [ask.name, ask.bridge_id, ask.country].filter(Boolean).join(' \u00b7 ');
+  function waitingRowHTML(request) {
+    var who = [request.name, request.bridge_id, request.country].filter(Boolean).join(' \u00b7 ');
     return '<div class="bp-wait-row" data-testid="practice-waiting-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0"><span><b>' + root.esc(who) + '</b> ' + root.esc(words('wants to connect with you.')) + '</span>' +
-      '<button type="button" class="act" data-cbsid="HOM001-B30" data-bp-accept="' + root.esc(ask.edge_id) + '" data-testid="practice-accept" style="min-height:44px">' + root.esc(words('Accept')) + '</button>' +
-      '<button type="button" class="act quiet" data-cbsid="HOM001-B31" data-bp-refuse="' + root.esc(ask.edge_id) + '" data-testid="practice-refuse" style="min-height:44px">' + root.esc(words('Refuse')) + '</button></div>';
+      '<button type="button" class="act" data-cbsid="HOM001-B30" data-bp-accept="' + root.esc(request.edge_id) + '" data-testid="practice-accept" style="min-height:44px">' + root.esc(words('Accept')) + '</button>' +
+      '<button type="button" class="act quiet" data-cbsid="HOM001-B31" data-bp-refuse="' + root.esc(request.edge_id) + '" data-testid="practice-refuse" style="min-height:44px">' + root.esc(words('Refuse')) + '</button></div>';
   }
   function askOf(id) {
-    return (waiting.rows || []).filter(function (ask) { return String(ask.edge_id) === String(id); })[0];
+    return (waiting.rows || []).filter(function (request) { return String(request.edge_id) === String(id); })[0];
   }
   /** one answer to one waiting request: a confirm that names who, the write, then the strip is read again */
   function answerAsk(button, id, key, text, host) {
-    var ask = askOf(id);
-    if (!ask || !root.CBAction) return;
+    var request = askOf(id);
+    if (!request || !root.CBAction) return;
     root.CBAction.run(button, function () { return askCall('POST', '/api/network/connections/' + encodeURIComponent(id) + '/' + key); }, {
       key: 'bp-' + key + '-' + id,
-      confirm: { title: words(text.title), body: '<b>' + root.esc(ask.name || '') + '</b><br>' + root.esc(words(text.body)), yes: words(text.yes), danger: !!text.danger },
+      confirm: { title: words(text.title), body: '<b>' + root.esc(request.name || '') + '</b><br>' + root.esc(words(text.body)), yes: words(text.yes), danger: !!text.danger },
       failed: words(text.failed),
       done: words(text.done),
       outcome: function () {
