@@ -714,6 +714,7 @@ async function peGstPay(btn) {
    The FTA stagger and the Emirate are never guessed: until the owner picks the stagger the server says so (`needs`) and no box is drawn; the picks are remembered on this device. */
 var PE_RET = { r: null, q: {}, api: null, block: '', why: '' };
 const peRetKey = () => 'cb_ret_' + ((typeof SESSION !== 'undefined' && SESSION && (SESSION.entityId || SESSION.bridgeId)) || 'shop');
+/** keeps this device's BAS picks (How often, Labels) for the owner only; a client's return never keeps them */
 function peRetRemember() {
   if (!peOwner()) return; /* ONEP-1: no device picks are kept for a client's return */
   try {
