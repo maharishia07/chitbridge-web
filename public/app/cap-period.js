@@ -907,7 +907,7 @@ function peReturnPaint(r) {
     peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
-    '</div>' +
+    '</div>' + peReturnBasisHtml(r) +
     '</div><div id="pr_list" data-testid="pr-list"></div>';
   if ((r.notes || []).length)
     h +=
@@ -1141,43 +1141,6 @@ function peReturnBlock(r) {
   lines.push((r.net_minor < 0 ? tx('Refund due') : tx('To pay')) + '\t' + bkMinorText(Math.abs(r.net_minor || 0), c));
   lines.push(peReturnStage(r).word + ' · ChitBridge');
   return lines.join('\n');
-}
-/** PRINT: the return as the server answered it, on paper — form, authority, period, due date, every box (code · label · amount · tax when the return has that column), the engine's notes and its stage words. Reads `r` as it stands: no sum, no new box; amounts through the one money unit with the answer's currency. */
-function peReturnPrintHtml(r) {
-  const c = r.currency,
-    P = r.period || {},
-    two = (r.columns || []).indexOf('tax') >= 0 || r.form === 'VAT201',
-    money = (v) => (v == null ? '—' : esc(peMoney(v, c))),
-    cell = (v) => '<td class="mono" style="text-align:right">' + money(v) + '</td>',
-    rows = (r.boxes || [])
-      .map((b) => '<tr data-testid="pr-print-box-' + esc(b.code) + '"><td class="mono"><b>' + esc(b.code) + '</b></td><td>' + esc(b.label) + (b.note ? ' <span class="sub">' + esc(b.note) + '</span>' : '') + '</td>' + cell(b.amount_minor) + (two ? cell(b.tax_minor) : '') + '</tr>')
-      .join('');
-  return (
-    '<h2 class="pr-print-title">' + esc(r.name || r.form) + '</h2>' +
-    '<div class="pe-note">' + esc(r.authority || '') + ' · ' + esc(P.label || P.period || '') + (P.due ? ' · ' + esc(tx('due')) + ' ' + esc(P.due) : '') + '</div>' +
-    '<table class="pr-print-table" data-testid="pr-print-boxes"><thead><tr><th>' + esc(tx('Box')) + '</th><th>' + esc(tx('Label')) + '</th><th>' + esc(tx('Amount')) + '</th>' + (two ? '<th>' + esc(peTaxWord()) + '</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<div class="pe-total" data-testid="pr-print-total"><span>' + esc(r.net_minor < 0 ? tx('Refund due') : tx('To pay')) + '</span><span class="mono">' + esc(peMoney(Math.abs(r.net_minor || 0), c)) + '</span></div>' +
-    (r.notes || []).map((item) => '<div class="pe-note">' + esc(item) + '</div>').join('') +
-    '<div class="pe-note" data-testid="pr-print-prepared"><b>' + esc(peReturnStage(r).word) + '</b> · ChitBridge</div>'
-  );
-}
-/** Print: the browser's own print sheet with the return alone (the print stylesheet hides the rest, as the bank statement's does); PDF is its "Save as PDF" */
-function peReturnPrint() {
-  const r = PE_RET.r;
-  if (!r || !r.boxes) return;
-  const sheet = document.createElement('div');
-  sheet.id = 'pr_print_sheet';
-  sheet.setAttribute('data-testid', 'pr-print-sheet');
-  sheet.innerHTML = peReturnPrintHtml(r);
-  document.body.appendChild(sheet);
-  document.body.classList.add('ret-printing');
-  const done = () => {
-    document.body.classList.remove('ret-printing');
-    if (sheet.parentNode) sheet.parentNode.removeChild(sheet);
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  window.print();
 }
 async function peReturnCopy(btn) {
   const r = PE_RET.r;
