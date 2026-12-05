@@ -9,6 +9,8 @@
   button,[role=button],[role=tab],[role=menuitem],summary,select,.btn,.act,.supact-pri,
   input[type=button],input[type=submit],input[type=text],input[type=search],input[type=email],input[type=tel],input[type=number],input[type=date],input:not([type]),textarea{min-height:44px!important}
   a.btn,a.act,.nav-btn,.grp-row,label.tick{min-height:44px!important}
+  /* a checkbox or radio: the box stays small, the whole LABEL ROW that wraps it is the 44 px target */
+  label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px!important}
   /* adjacent menu items and action rows breathe: at least 8 px (the phone menu is a strip, not a stack) */
   .nav,.cbsk .nav,.supacts,[role=tablist],[role=toolbar]{gap:var(--sp-2)!important}
 }

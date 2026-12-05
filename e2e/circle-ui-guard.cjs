@@ -24,4 +24,5 @@ check('rhythm: at <= 600 px every button, field and menu item has a 44 px floor'
 check('rhythm: adjacent menu items and action rows keep the 8 px step', /\.nav,[^{]*\{gap:var\(--sp-2\)!important\}/.test(rhythm));
 check('rhythm: the one shell pulls the floor into every page (@import in shell.js CSS)', shell.includes('@import url(/app/rhythm.css);'));
 check('W-41: the Print setup save bar is the shared sticky action bar', /class="pr-savebar cb-actionbar"/.test(read('cap-print.js')) && /\.cb-actionbar\{position:sticky;bottom:0/.test(rhythm));
+check('rhythm: a checkbox or radio label row is the 44 px target', rhythm.includes('label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex'));
 process.exit(bad ? 1 : 0);
