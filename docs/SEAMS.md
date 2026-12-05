@@ -15,7 +15,7 @@ of file each thing is; this says what already does the job.
 | 207 | `words` | `variant.browser.js` |  |
 | 171 | `withEntity` | `books-hooks.js` |  |
 | 166 | `answer` | `availability.js` | from March; then nearest. |
-| 154 | `item` | `bank-band.js` |  |
+| 155 | `item` | `bank-band.js` |  |
 | 152 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 150 | `money` | `bill-privacy.js` | the api's line money: |
 | 134 | `list` | `cap-flag.js` |  |
@@ -24,14 +24,14 @@ of file each thing is; this says what already does the job.
 | 120 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 115 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 114 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
+| 113 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 113 | `pack` | `books-store-packs.js` |  |
 | 113 | `next` | `dayopen.js` | the next thing to do — |
-| 112 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
-| 106 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
+| 107 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 106 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 102 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 102 | `again` | `signin-ui.js` |  |
-| 101 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 93 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
+| 94 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 93 | `count` | `money-check.js` | the count /health reads |
 | 90 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
