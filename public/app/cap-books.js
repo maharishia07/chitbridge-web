@@ -4919,7 +4919,7 @@ function bkBsLeadHTML(reply, cmp, currency) {
     (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
 }
 /** the Compare dates button of a phone (W-87): only a sheet with no change column has the month-ago and year-ago columns to bring in */
-function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="BKS006-B01" type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
+function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="CMP042-B06" type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
 function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
