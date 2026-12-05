@@ -18,8 +18,8 @@ of file each thing is; this says what already does the job.
 | 157 | `item` | `bank-band.js` |  |
 | 153 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 152 | `money` | `bill-privacy.js` | the api's line money: |
+| 138 | `list` | `cap-flag.js` |  |
 | 138 | `entry` | `books-store.js` |  |
-| 137 | `list` | `cap-flag.js` |  |
 | 131 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 120 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 118 | `pack` | `books-store-packs.js` |  |
@@ -29,10 +29,10 @@ of file each thing is; this says what already does the job.
 | 113 | `next` | `dayopen.js` | the next thing to do — |
 | 109 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 109 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
-| 105 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 103 | `again` | `signin-ui.js` |  |
-| 96 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 94 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 107 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 104 | `again` | `signin-ui.js` |  |
+| 97 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
+| 95 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 93 | `count` | `money-check.js` | the count /health reads |
 | 92 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 90 | `read` | `books-grant-asks.js` |  |
@@ -49,8 +49,8 @@ of file each thing is; this says what already does the job.
 | 82 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 80 | `record` | `access-events.js` |  |
 | 80 | `failed` | `service.js` | what every catch answers: |
-| 78 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
-| 77 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
+| 79 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 78 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 77 | `host` | `chit-sheet.js` |  |
 | 77 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 75 | `named` | `bank-rec-log.js` | W15-71: |
@@ -114,9 +114,9 @@ of file each thing is; this says what already does the job.
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
 | 43 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 43 | `money` | `cart.js` |  |
+| 43 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 43 | `names` | `shortcuts.js` |  |
 | 43 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
-| 42 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 41 | `says` | `adopt.js` |  |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `modal` | `app.html` |  |
@@ -136,6 +136,7 @@ of file each thing is; this says what already does the job.
 | 37 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 36 | `form` | `accounts-shell-unsaved.js` |  |
 | 36 | `bkDate` | `cap-books.js` |  |
+| 36 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 36 | `reason` | `lab-kit.js` | W9: |
 | 36 | `panel` | `sides.js` |  |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
@@ -163,7 +164,6 @@ of file each thing is; this says what already does the job.
 | 33 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 33 | `chart` | `fx-rates.js` |  |
 | 33 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
-| 32 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 31 | `value` | `books-doc.js` |  |
@@ -173,18 +173,18 @@ of file each thing is; this says what already does the job.
 | 31 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 31 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
+| 30 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 30 | `payment` | `books-store.js` |  |
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 29 | `cblog` | `core.js` | const __cblog = []; |
 | 29 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
-| 29 | `currency` | `ui-money.js` | the currency a money field uses: |
+| 29 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 28 | `held` | `books-grant-api.js` |  |
 | 28 | `account` | `cap-settings.js` |  |
 | 28 | `said` | `cap-shop.js` |  |
-| 28 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 28 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 28 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 28 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
