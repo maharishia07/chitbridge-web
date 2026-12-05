@@ -886,14 +886,15 @@ function peReturnPaint(r) {
       '<div class="supacts"><button data-cbsid="BKS016-B05" type="button" class="supact-pri" data-testid="pr-close" disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(r.why || '')) + '">' + esc(tx('Close')) + '</button></div></div>';
     return;
   }
-  let h = peReturnPickers(r);
+  let html = peReturnPickers(r);
   if (r.needs) {
-    host.innerHTML = h + '<div class="pe-note" data-testid="pr-needs">' + esc(r.why || '') + '</div></div>';
+    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(r.why || '') + '</div></div>';
     return;
   }
-  h +=
+  html +=
     '<div class="supacts">' +
     peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)', undefined, '-') +
+    peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
     '</div><div id="pr_out" class="pe-slot"></div>' +
     '<div class="pe-total" data-testid="pr-total" style="justify-content:flex-start"><span>' +
     esc(r.net_minor < 0 ? tx('Refund due') : tx('To pay')) +
@@ -906,16 +907,16 @@ function peReturnPaint(r) {
     peReturnNeedBand(r) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(r).lodge ? peReturnStage(r).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: r.authority, portal: r.portal }) : peReturnStage(r).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
-    '</div>' +
+    '</div>' + peReturnBasisHtml(r) +
     '</div><div id="pr_list" data-testid="pr-list"></div>';
   if ((r.notes || []).length)
-    h +=
+    html +=
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
       r.notes.map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
       '</details>';
-  host.innerHTML = '<div id="bk_attn_bas"></div>' + h + peReturnCloseSection(r);
+  host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(r);
   if (typeof CBAttention !== 'undefined' && r.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: r.period.start, to: r.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(r);
 }
