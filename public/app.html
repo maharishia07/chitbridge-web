@@ -1659,7 +1659,7 @@ body.lab-only #cbtestpanel{
 <script src="/app/rail-thread-words.js"></script><script src="/app/rail-thread.js"></script>   <!-- CBThread.mount: THE ONE COMPOSER + list for a chit's messages, threaded by line (R02) -->
 <script src="/app/rail-advice.js"></script>   <!-- CBAdvice.mount: the payment advice OUT (M30) — the Ledger's statement rows and the Pay outcome mount it -->
 <!-- the shared step flow: rail, guard and footer for every screen that composes an order one step at a time -->
-<script src="/app/chit-price-moved.js"></script>   <!-- a draft sent after its prices moved: the question (CTR-245) -->
+<script src="/app/chit-send.js"></script><script src="/app/chit-price-moved.js"></script>   <!-- a draft sent after its prices moved: the question (CTR-245) -->
 <script src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script src="/app/step-flow.js"></script>
 <script src="/app/modal-dialog.js"></script><script src="/app/chit-pay.js"></script><script src="/app/compose-catalogue-fill.js"></script><script src="/app/compose-tax-choice.js"></script>   <!-- the dialog pattern · Mark paid · the compose product picker fill -->
@@ -9451,77 +9451,7 @@ async function submitCompose(isDraft) {
  * ⚠️ THE ATTACHMENT PASSES ARE PART OF SENDING, not of the modal. A chit whose files were uploaded by one caller
  * and not another is the same chit with different evidence on it.
  */
-/**
- * ⭐⭐ FREEZE THE TERMS THIS CHIT CITES — Athi's decision, 2026-08-16: *"frozen by value when stamped."*
- *
- * Returns the snapshot to embed, or null. Every definition the chit references is resolved ONCE, here, and the
- * result travels ON the chit — both the rules copy and the version pointer.
- *
- * ⚠️ THIS IS THE ONLY PLACE IT HAPPENS, and that is the point. `sendChit` is the single mint path every screen
- * goes through (compose, suppliers, network, storefront), so freezing here means no screen can mint a chit whose
- * terms are still loose. A second freeze site would eventually be a screen that forgot.
- *
- * ⚠️ A DRAFT IS NOT STAMPED, SO A DRAFT IS NOT FROZEN. A draft is your own working copy — its terms SHOULD move
- * with the shelf until you actually send it. Freezing at save would hand someone a draft quoting terms they have
- * since changed, which is the mirror of the bug this rule exists to prevent.
- */
-async function cbFreezeTerms(v) {
-  var ids = (v.definition_ids || []).filter(Boolean);
-  if (!ids.length || v.isDraft) return null;
-  try {
-    var reply = await api('defFreeze', { body: { definition_ids: ids } });
-    /**
-     * ⚠️ A MISSING TERM STOPS THE SEND. If a chit cites three definitions and only two resolve, sending it would
-     * stamp a chit short of a term the sender believed it carried — and nobody would find out until the dispute,
-     * which is the worst possible moment. Better to refuse now and say which one.
-     */
-    if (reply && (reply.missing || []).length) {
-      throw new Error(txf('A term this chit cites could not be read ({count}). Nothing was sent.', { count: reply.missing.length }));
-    }
-    return reply && reply.frozen && reply.frozen.length ? { frozen_terms: reply.frozen, frozen_at: reply.frozen_at } : null;
-  } catch (e) {
-    /* ⚠️ 503 = b160 not applied on this deployment. A chit that cites nothing is unaffected, so a chit that DOES
-       cite something must not be silently sent without its terms — it fails, loudly, with the reason. */
-    throw new Error((e && e.message) || 'Could not freeze the terms this chit cites.');
-  }
-}
 
-/** where a SCREEN's send lands: a saved draft goes to Drafts, a request raised for Task only to Task, a send with its own copy to Orders; the app's one place for it (sendChit calls it) */
-function chitSentLanding(sent, reply) {
-  if (sent.isDraft) {
-    toast(MSG.draftSaved());
-    UI.nav = 'drafts';
-    UI.folder = 'drafts';
-    try {
-      localStorage.setItem(uk('cb_nav'), 'drafts');
-    } catch (_) {}
-  }
-  /* ⚠️ LAND WHERE THE CHIT ACTUALLY IS: decided from what was ASKED FOR (self_copy), not from what came back. A request raised for Task only (WhatsApp) has no copy on the ORDER list;
-     the default landing there read as a failed send though the chit was created correctly. Stays right when a new copy shape is added. */
-  else if (sent.self_copy === 'received') {
-    toast(MSG.chitBridged(reply && reply.copies));
-    UI.nav = 'task';
-    UI.folder = 'task';
-    try {
-      localStorage.setItem(uk('cb_nav'), 'task');
-    } catch (_) {}
-  } else if (sent.self_copy === 'sent') {
-    toast(MSG.chitBridged(reply && reply.copies));
-    UI.nav = 'order';
-    UI.folder = 'order';
-    try {
-      localStorage.setItem(uk('cb_nav'), 'order');
-    } catch (_) {}
-  } else if (reply && reply.selfCopies) {
-    toast(MSG.chitBridged(reply.copies, reply.selfCopies));
-    UI.nav = 'task';
-    UI.folder = 'task';
-  } else {
-    toast(MSG.chitBridged(reply && reply.copies));
-    UI.nav = 'order';
-    UI.folder = 'order';
-  }
-}
 async function sendChit(v) {
   v = v || {};
   const fail =
@@ -9531,46 +9461,13 @@ async function sendChit(v) {
           toast(m, true);
         };
   try {
-    if (!v.quiet) busyShow(v.isDraft ? 'Saving draft…' : 'Sending chit…'); /* v.quiet: a SHEET sending one chit (the Bank sheet's sale), not a screen: no overlay, no toasts, no navigation, no list repaint */
+    busyShow(v.isDraft ? 'Saving draft…' : 'Sending chit…');
     /* ⭐ Before anything is created. A failure here must leave NO chit behind — a chit that exists while its
        terms do not is the same broken promise as an attachment row whose bytes never landed. */
-    const _frozen = await cbFreezeTerms(v);
-    const reply = await api('createChit', {
-      body: {
-        recipients: v.recipients || [],
-        is_draft: !!v.isDraft,
-        send_as_label: v.send_as_label,
-        subject: v.subject,
-        schema_values: v.schema_values || {},
-        line_items: v.line_items || [],
-        external_priority: v.priority || 'normal',
-        promote_draft_id: v.promote_draft_id,
-        price_ack: v.price_ack,
-        forwarded_from: v.forwarded_from,
-        /* Pass-throughs, each omitted unless the caller asked for it — so every existing send is byte-identical.
-         purpose: an inbound REQUEST is an 'inquiry', not an 'order'. business_json: where it came from.
-         self_copy: 'received' = Task only, for a request the entity did not raise itself. */
-        ...(v.purpose ? { purpose: v.purpose } : {}),
-        /* ⚠️ business_json WINS OVER schema_values on the server — it reads `business_json || {schema_values}`, so
-         sending both as-is would silently drop every schema field. Merged here, once, rather than left as a trap
-         for the next caller that needs provenance AND a filled form. */
-        /* ⭐ The frozen terms ride in business_json, which the server copies onto EVERY party's chit — so both
-         sides hold the same snapshot of what was agreed, which is the entire point of freezing it. */
-        ...(v.business_json || _frozen
-          ? {
-              business_json: {
-                ...(v.business_json || {}),
-                ...(Object.keys(v.schema_values || {}).length ? { schema_values: v.schema_values } : {}),
-                ...(_frozen || {})
-              }
-            }
-          : {}),
-        ...(v.self_copy ? { self_copy: v.self_copy } : {}), ...(v.client_ref ? { client_ref: v.client_ref } : {}) /* the caller's own key: a second press answers the first (duplicate) */, ...(v.manual_subject ? { manual_subject: v.manual_subject } : {})
-      }
-    });
+    const reply = await CBChitSend.mint(v); /* the ONE mint: freeze the terms, then the one createChit (app/chit-send.js, shared with the Accounts page's Bank sheet) */
     const _newId = reply && reply.chit_id;
     if (_newId && (v.files || []).length) {
-      if (!v.quiet) busyShow('Attaching files…');
+      busyShow('Attaching files…');
       for (const f of v.files) {
         try {
           await attUpload(_newId, f);
@@ -9585,7 +9482,7 @@ async function sendChit(v) {
       for (let count = 0; count < _lines.length; count++) {
         const _it = _lines[count];
         if (_it && _it.files && _it.files.length) {
-          if (!v.quiet) busyShow('Attaching files…');
+          busyShow('Attaching files…');
           for (const f of _it.files) {
             try {
               await attUpload(_newId, f, { line_index: count });
@@ -9596,7 +9493,7 @@ async function sendChit(v) {
         }
       }
     }
-    if (v.quiet) return reply; /* ⭐ quiet: the chit is created (terms frozen, one createChit, attachments done); what a SCREEN does after a send (close the modal, the capture receipt, toasts, nav, repaint) is not this caller's, and UI._captureId is consumed only by a screen's send */ closeModal();
+    closeModal();
     CC = { items: [], rcpts: [], fields: {} };
     /**
      * ⚠️ THE CAPTURE RECEIPT. If this chit began life as an inbound message (WhatsApp, email, web), record which
@@ -9617,7 +9514,46 @@ async function sendChit(v) {
         v.onSent(reply);
       } catch (_) {}
     }
-    chitSentLanding(v, reply);
+    if (v.isDraft) {
+      toast(MSG.draftSaved());
+      UI.nav = 'drafts';
+      UI.folder = 'drafts';
+      try {
+        localStorage.setItem(uk('cb_nav'), 'drafts');
+      } catch (_) {}
+    }
+    /**
+     * ⚠️ LAND WHERE THE CHIT ACTUALLY IS. When the send suppressed a copy, the default landing sends you to the
+     * list that copy was suppressed FROM — an empty-handed arrival that reads exactly like a failed send.
+     *
+     * Raising a WhatsApp message asks for Task-only (self_copy:'received'), and this dropped the sender on the
+     * ORDER list, where the request deliberately is not. It was created correctly every time; you just never saw
+     * it. Deciding the destination from what was ASKED FOR, not from what came back, is the only version of this
+     * that stays right when a new copy shape is added.
+     */
+    else if (v.self_copy === 'received') {
+      toast(MSG.chitBridged(reply && reply.copies));
+      UI.nav = 'task';
+      UI.folder = 'task';
+      try {
+        localStorage.setItem(uk('cb_nav'), 'task');
+      } catch (_) {}
+    } else if (v.self_copy === 'sent') {
+      toast(MSG.chitBridged(reply && reply.copies));
+      UI.nav = 'order';
+      UI.folder = 'order';
+      try {
+        localStorage.setItem(uk('cb_nav'), 'order');
+      } catch (_) {}
+    } else if (reply && reply.selfCopies) {
+      toast(MSG.chitBridged(reply.copies, reply.selfCopies));
+      UI.nav = 'task';
+      UI.folder = 'task';
+    } else {
+      toast(MSG.chitBridged(reply && reply.copies));
+      UI.nav = 'order';
+      UI.folder = 'order';
+    }
     UI.sel = null;
     UI.detail = null;
     await loadList();
@@ -9625,8 +9561,8 @@ async function sendChit(v) {
     renderApp();
     return reply;
   } catch (e) {
-    if (!v.quiet) busyHide();
-    if (v.quiet) { fail((e && e.message) || 'Could not send.'); return null; } /* quiet: the words go to the caller's onError, no price question over the sheet */ return CBPriceMoved.failed(e, v, fail, sendChit); /* CTR-245: a 409 PRICE_MOVED opens the question; any other error says its words, as before */
+    busyHide();
+    return CBPriceMoved.failed(e, v, fail, sendChit); /* CTR-245: a 409 PRICE_MOVED opens the question; any other error says its words, as before */
   }
 }
 /**

@@ -5,9 +5,9 @@
  *
  * FINDING   web #1060 put deps.api('createChit', ...) in cap-bank-post.js: a second chit-minting path (Athi, 10 Sep 2026: "never create a different path"); the api guard
  *           "nothing mints a chit except sendChit" failed and reddened every api PR. The web did not catch it: the same scan now runs here too (guard-one-mint-path.cjs).
- * OWNS      the proof that (1) postSaleBill hands sendChit the SAME body fields (counter bill: purpose order, recipients self, client_ref = the line ref, business_json.bank_line) and calls no api createChit,
+ * OWNS      the proof that (1) postSaleBill hands the app's one send (CBChitSend.send, app/chit-send.js) the SAME body fields (counter bill: purpose order, recipients self, client_ref = the line ref, business_json.bank_line) and calls no api createChit,
  *           (2) a refusal said through onError becomes the line's why (never read as added), (3) a repeat answers duplicate, (4) with no sendChit handed in the line is refused in words,
- *           (5) sendChit in app.html carries the quiet mode and the client_ref / manual_subject passthroughs, and the sheet hands the adapter sendChit
+ *           (5) CBChitSend.send makes the ONE createChit with that body (client_ref, manual_subject, business_json kept) and says a refusal through onError; app.html sendChit mints through CBChitSend.mint; the sheet hands the adapter CBChitSend.send; both pages load it
  * CALLED BY ci.yml (the unit checks): node e2e/bank-sale-send-door.test.cjs
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
@@ -29,8 +29,8 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   assert.strictEqual(sent.length, 1);
   const body = POST.saleBillBody(item(), 'c1', null), v = sent[0];
   ['recipients', 'purpose', 'subject', 'manual_subject', 'client_ref', 'business_json', 'line_items'].forEach((key) => assert.deepStrictEqual(v[key], body[key], key + ' is the same as the body the door has always taken'));
-  assert.strictEqual(v.purpose, 'order'); assert.strictEqual(v.client_ref, 'bank:abc-1'); assert.strictEqual(v.business_json.bank_line, 'bank:abc-1'); assert.strictEqual(v.quiet, true);
-  ok('the sale goes through sendChit (quiet) with the same body fields, and calls no createChit');
+  assert.strictEqual(v.purpose, 'order'); assert.strictEqual(v.client_ref, 'bank:abc-1'); assert.strictEqual(v.business_json.bank_line, 'bank:abc-1'); assert.strictEqual(typeof v.onError, 'function');
+  ok('the sale goes through the app's one send with the same body fields, and calls no createChit');
 
   /* 2 · a refusal said through onError is the line's why, never "added" */
   const refused = await POST.adapter({ api: noApi, who: { role: 'owner' }, sendChit: async (w) => { w.onError('This bank line was already added.'); return null; } })(item());
@@ -46,12 +46,26 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   assert.strictEqual(none.ok, false); assert.ok(/update/.test(none.why));
   ok('a repeat press answers duplicate; with no sendChit the line says so in words');
 
-  /* 5 · the construct itself */
-  const html = src('app.html'), sheet = src('app/cap-bank-sheet.js'), at = html.indexOf('async function sendChit(v)'), fn = html.slice(at, html.indexOf('CTR-245', at));
-  assert.ok(/v\.quiet/.test(fn) && /v\.client_ref/.test(fn) && /v\.manual_subject/.test(fn), 'sendChit has the quiet mode and the two passthroughs');
-  assert.ok(/if \(v\.quiet\) return reply;/.test(fn) && /if \(!v\.quiet\) busyShow/.test(fn) && /if \(!v\.quiet\) busyHide\(\)/.test(fn), 'quiet skips the overlay, the modal close and the repaint');
-  assert.ok(/sendChit: \(v\) => sendChit\(v\)/.test(sheet), 'the sheet hands the adapter the one construct');
-  assert.ok(!/api\(\s*['"]createChit['"]|deps\.api\(\s*['"]createChit/.test(src('app/cap-bank-post.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'cap-bank-post.js mints nothing');
-  ok('sendChit carries quiet + passthroughs, the sheet injects it, cap-bank-post mints nothing');
+  /* 5 · the construct: CBChitSend.send makes the one createChit with that body */
+  const calls = [];
+  globalThis.EP = {}; globalThis.txf = (words) => words;
+  globalThis.api = async (key, opts) => { calls.push([key, opts]); if (key === 'createChit' && opts.body.client_ref === 'refuse') throw new Error('This bank line was already added.'); return { chit_id: 'k9', duplicate: opts.body.client_ref === 'again' }; };
+  const SEND = require('../public/app/chit-send.js');
+  const reply = await SEND.send(Object.assign({}, POST.saleBillBody(item(), 'c1', null)));
+  const made = calls.filter((c) => c[0] === 'createChit');
+  assert.strictEqual(made.length, 1); assert.strictEqual(calls.filter((c) => c[0] === 'defFreeze').length, 0, 'a chit citing nothing freezes nothing');
+  const wire = made[0][1].body, want = POST.saleBillBody(item(), 'c1', null);
+  assert.deepStrictEqual([wire.purpose, wire.client_ref, wire.manual_subject, wire.recipients, wire.line_items], [want.purpose, want.client_ref, want.manual_subject, want.recipients, want.line_items]);
+  assert.strictEqual(wire.business_json.bank_line, 'bank:abc-1'); assert.strictEqual(wire.is_draft, false);
+  assert.ok(reply && reply.chit_id === 'k9');
+  const words = []; const none = await SEND.send({ client_ref: 'refuse', recipients: [], line_items: [], onError: (w) => words.push(w) });
+  assert.strictEqual(none, null); assert.deepStrictEqual(words, ['This bank line was already added.']);
+  assert.strictEqual(typeof EP.createChit, 'object', 'a page whose table lacks the endpoints gets them');
+  const html = src('app.html'), sheet = src('app/cap-bank-sheet.js'), page = src('accounts.html');
+  assert.ok(/CBChitSend.mint(v)/.test(html) && !/async function cbFreezeTerms/.test(html), 'app.html sendChit mints through the one mint; the freeze lives there too');
+  assert.ok(/sendChit: (v) => CBChitSend.send(v)/.test(sheet), 'the sheet hands the adapter the one send');
+  assert.ok(/chit-send.js/.test(html) && /chit-send.js/.test(page), 'both pages load it');
+  assert.ok(!/api(s*['"]createChit['"]|deps.api(s*['"]createChit/.test(src('app/cap-bank-post.js').replace(//*[sS]*?*//g, '')), 'cap-bank-post.js mints nothing');
+  ok('CBChitSend.send makes the one createChit with the sale body, says a refusal through onError, both pages load it, app.html mints through it, cap-bank-post mints nothing');
   console.log(ran + ' passed');
 })().catch((failure) => { console.error('FAIL', failure && failure.stack || failure); process.exit(1); });

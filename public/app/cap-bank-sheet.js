@@ -182,7 +182,7 @@ function bkshController() {
     currency: String(bkCur() || '').toUpperCase(),
     account: bkshRefAccount(),
     ledger: bkshLedger,
-    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, sendChit: (v) => sendChit(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
+    post: CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ }),
     afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
