@@ -94,7 +94,10 @@ var CB_PARTY_EP = {
 };
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
-  var first = await api('crmParties', query ? { query: query } : undefined);
+  var first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
+    if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
+    return api('crmParties'); /* the books' totals (?heads=1) are refused 422 while the country setup is unfinished: the party list itself still loads, without the head */
+  });
   var page = first,
     parties = ((first && first.parties) || []).slice(),
     guard = 0;
@@ -350,10 +353,10 @@ var CBAction = (function () {
   function actKey(btn, o) {
     return (o && o.key) || (btn && (btn.getAttribute('data-testid') || btn.id)) || null;
   }
-  function actMark(btn, st) {
+  function actMark(btn, state) {
     if (!btn || !btn.setAttribute) return;
-    btn.setAttribute('data-action-state', st);
-    if (st === 'busy') {
+    btn.setAttribute('data-action-state', state);
+    if (state === 'busy') {
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       return;
