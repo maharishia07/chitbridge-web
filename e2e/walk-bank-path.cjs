@@ -34,15 +34,26 @@ const dump = async (p, sel, n) => say(sel + ' :: ' + flat(await p.locator(sel).f
     await p.screenshot({ path: path.join(OUT, 'nov-2-after.png') });
   } else {
     await load(p, 'walk-dec.csv');
-    await dump(p, '[data-testid="bank-finish"]', 900);
-    await dump(p, '[data-testid="bank-list"]', 1800);
+    if (await p.locator('[data-testid="bank-opening-go"]').count()) { await p.click('[data-testid="bank-opening-go"]'); clicks++; await p.waitForTimeout(1500); }
+    await dump(p, '[data-testid="bank-finish"]', 700);
+    const rows = p.locator('[data-testid^="bank-row-"]');
+    const n = await rows.count();
+    say('rows ' + n);
     await p.screenshot({ path: path.join(OUT, 'dec-1.png') });
-    const first = p.locator('[data-testid^="bank-row-"]').first();
-    await first.click(); clicks++;
-    await p.waitForTimeout(800);
-    await dump(p, '.cbl-next', 1500);
-    await p.screenshot({ path: path.join(OUT, 'dec-2-open.png') });
+    for (let i = 0; i < n; i++) {
+      await rows.nth(i).click(); clicks++;
+      await p.waitForTimeout(900);
+      const open = await p.locator('.cbl-next').first();
+      say('ROW ' + i + ' :: ' + flat(await rows.nth(i).innerText()).slice(0, 160));
+      say('PANEL :: ' + flat(await open.innerText().catch(() => '(none)')).slice(0, 900));
+      const box = await open.boundingBox().catch(() => null), vp = p.viewportSize();
+      say('panel in view: ' + (box ? (box.y >= 0 && box.y + Math.min(box.height, 60) <= vp.height) : 'n/a'));
+      await p.screenshot({ path: path.join(OUT, 'dec-row' + i + '.png') });
+    }
+    const prim = p.locator('[data-testid="bank-sheet-open"]');
+    say('PRIMARY :: ' + flat(await prim.innerText().catch(() => '(none)')) + ' disabled=' + (await prim.isDisabled().catch(() => 'n/a')));
   }
   say('done');
-  await b.close();
+  await b.close().catch(() => {});
+  process.exit(0);
 })().catch((e) => { console.log('ERR ' + e.stack); process.exit(1); });
