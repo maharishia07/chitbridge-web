@@ -443,11 +443,8 @@
       .filter(Boolean)
       .concat(pinned(I));
   }
-  /** a column that holds figures (money, a count, the pinned amount): a figure is never broken across lines and never cut (W-70, max-data walk 5 Dec) */
-  function figCol(column) {
-    return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end');
-  }
-  /** the narrowest a column may be drawn: its heading, its declared floor, and the ink of its widest figure over the whole set */
+  /** a figure column (money, count, pinned amount): never broken or cut (W-70) */
+  function figCol(column) { return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end'); }
   function minW(list, column) {
     return Math.max(64, (list && list.figInk && list.figInk[column.key]) || 0 /* a figure column never goes below the ink of its widest figure over the WHOLE set (W-70/W-71: 9,999,999,999.99 on a later page) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
   }
@@ -531,32 +528,18 @@
     if (over > 0 && stretchCol && auto[stretchCol.key] != null) auto[stretchCol.key] = Math.max(minW(list, stretchCol), auto[stretchCol.key] - over); /* last resort: below its floor */
     return hide;
   }
-  /** how many characters each column needs: its heading with its sort marks, or its longest cell over the sample (a button in a cell counts wider than its words) */
-  function measureChars(inst, cols, sample) {
+  function measureChars(inst, cols, sample) { /* characters each column needs: its heading with its sort marks, or its longest cell over the sample (a button counts wider than its words) */
     var chars = {};
     cols.forEach(function (column) {
-      var longest = String(column.label || column.key).length + 3; /* the header also carries its sort and filter marks */
-      sample.forEach(function (row) {
-        var cell = cellOf(inst, column, row),
-          len = plainText(cell).trim().length + (column.html ? (String(cell).match(/<(?:button|a)[\s>]/g) || []).length * 7 : 0); /* a button in the cell is wider than its words: its padding counts */
-        if (len > longest) longest = len;
-      });
-      chars[column.key] = longest;
+      chars[column.key] = sample.reduce(function (longest, row) { var cell = cellOf(inst, column, row); return Math.max(longest, plainText(cell).trim().length + (column.html ? (String(cell).match(/<(?:button|a)[\s>]/g) || []).length * 7 : 0)); }, String(column.label || column.key).length + 3);
     });
     return chars;
   }
-  /** the key of the column that takes the free width: the one the page names (stretch: true), else the text column that holds the most, else the widest that is not a number; null when none */
-  function stretchKeyOf(cols, chars) {
-    var named = cols.filter(function (item) { return item.stretch; })[0],
-      best = null;
+  function stretchKeyOf(cols, chars) { /* the column that takes the free width: the page's named one, else the text column that holds the most, else the widest non-number; null when none */
+    var named = cols.filter(function (item) { return item.stretch; })[0], best = null, widest = function (column) { if (!best || chars[column.key] > chars[best.key]) best = column; };
     if (named) return named.key;
-    cols.forEach(function (column) {
-      if (stretchable(column) && (!best || chars[column.key] > chars[best.key])) best = column;
-    });
-    if (!best)
-      cols.forEach(function (column) {
-        if (!column.num && !column.money && column.pin !== 'end' && (!best || chars[column.key] > chars[best.key])) best = column; /* no text column at all: the widest that is not a number */
-      });
+    cols.filter(stretchable).forEach(widest);
+    if (!best) cols.filter(function (column) { return !column.num && !column.money && column.pin !== 'end'; }).forEach(widest);
     return best ? best.key : null;
   }
   /** measure the rows once per paint: I.auto = { width per column key, stretch: key }; returns the columns that fit.
@@ -2341,11 +2324,8 @@ var o = inst.o;
       (ctx.row && ctx.row._total ? ' cbl-total' : '') /* P1-2: a total line the page appends stays in view at the foot of the window */ +
       (entry.g != null ? ' ing' : '');
   }
-  /** the classes of a figure cell: the pinned action column is strong and right, numbers and money are right in mono, and every figure is a fig (never wrapped, W-70) */
-  function figureClasses(item) {
-    if (item.pin === 'end') return ' r mono strong amt fig';
-    return figCol(item) ? ' r mono fig' : '';
-  }
+  /** a figure cell's classes: the pinned action column strong and right, numbers and money right in mono, every figure a fig (never wrapped, W-70) */
+  function figureClasses(item) { return item.pin === 'end' ? ' r mono strong amt fig' : figCol(item) ? ' r mono fig' : ''; }
   /** the extra classes of a body cell: the first one, the pinned action column strong and right, numbers and money right in mono, mono, the line a card gives an action */
   function cellClasses(item, index) {
     return (
