@@ -9486,6 +9486,42 @@ async function cbFreezeTerms(v) {
   }
 }
 
+/** where a SCREEN's send lands: a saved draft goes to Drafts, a request raised for Task only to Task, a send with its own copy to Orders; the app's one place for it (sendChit calls it) */
+function chitSentLanding(sent, reply) {
+  if (sent.isDraft) {
+    toast(MSG.draftSaved());
+    UI.nav = 'drafts';
+    UI.folder = 'drafts';
+    try {
+      localStorage.setItem(uk('cb_nav'), 'drafts');
+    } catch (_) {}
+  }
+  /* ⚠️ LAND WHERE THE CHIT ACTUALLY IS: decided from what was ASKED FOR (self_copy), not from what came back. A request raised for Task only (WhatsApp) has no copy on the ORDER list;
+     the default landing there read as a failed send though the chit was created correctly. Stays right when a new copy shape is added. */
+  else if (sent.self_copy === 'received') {
+    toast(MSG.chitBridged(reply && reply.copies));
+    UI.nav = 'task';
+    UI.folder = 'task';
+    try {
+      localStorage.setItem(uk('cb_nav'), 'task');
+    } catch (_) {}
+  } else if (sent.self_copy === 'sent') {
+    toast(MSG.chitBridged(reply && reply.copies));
+    UI.nav = 'order';
+    UI.folder = 'order';
+    try {
+      localStorage.setItem(uk('cb_nav'), 'order');
+    } catch (_) {}
+  } else if (reply && reply.selfCopies) {
+    toast(MSG.chitBridged(reply.copies, reply.selfCopies));
+    UI.nav = 'task';
+    UI.folder = 'task';
+  } else {
+    toast(MSG.chitBridged(reply && reply.copies));
+    UI.nav = 'order';
+    UI.folder = 'order';
+  }
+}
 async function sendChit(v) {
   v = v || {};
   const fail =
@@ -9495,7 +9531,7 @@ async function sendChit(v) {
           toast(m, true);
         };
   try {
-    busyShow(v.isDraft ? 'Saving draft…' : 'Sending chit…');
+    if (!v.quiet) busyShow(v.isDraft ? 'Saving draft…' : 'Sending chit…'); /* v.quiet: a SHEET sending one chit (the Bank sheet's sale), not a screen: no overlay, no toasts, no navigation, no list repaint */
     /* ⭐ Before anything is created. A failure here must leave NO chit behind — a chit that exists while its
        terms do not is the same broken promise as an attachment row whose bytes never landed. */
     const _frozen = await cbFreezeTerms(v);
@@ -9529,12 +9565,12 @@ async function sendChit(v) {
               }
             }
           : {}),
-        ...(v.self_copy ? { self_copy: v.self_copy } : {})
+        ...(v.self_copy ? { self_copy: v.self_copy } : {}), ...(v.client_ref ? { client_ref: v.client_ref } : {}) /* the caller's own key: a second press answers the first (duplicate) */, ...(v.manual_subject ? { manual_subject: v.manual_subject } : {})
       }
     });
     const _newId = reply && reply.chit_id;
     if (_newId && (v.files || []).length) {
-      busyShow('Attaching files…');
+      if (!v.quiet) busyShow('Attaching files…');
       for (const f of v.files) {
         try {
           await attUpload(_newId, f);
@@ -9549,7 +9585,7 @@ async function sendChit(v) {
       for (let count = 0; count < _lines.length; count++) {
         const _it = _lines[count];
         if (_it && _it.files && _it.files.length) {
-          busyShow('Attaching files…');
+          if (!v.quiet) busyShow('Attaching files…');
           for (const f of _it.files) {
             try {
               await attUpload(_newId, f, { line_index: count });
@@ -9560,7 +9596,7 @@ async function sendChit(v) {
         }
       }
     }
-    closeModal();
+    if (v.quiet) return reply; /* ⭐ quiet: the chit is created (terms frozen, one createChit, attachments done); what a SCREEN does after a send (close the modal, the capture receipt, toasts, nav, repaint) is not this caller's, and UI._captureId is consumed only by a screen's send */ closeModal();
     CC = { items: [], rcpts: [], fields: {} };
     /**
      * ⚠️ THE CAPTURE RECEIPT. If this chit began life as an inbound message (WhatsApp, email, web), record which
@@ -9581,46 +9617,7 @@ async function sendChit(v) {
         v.onSent(reply);
       } catch (_) {}
     }
-    if (v.isDraft) {
-      toast(MSG.draftSaved());
-      UI.nav = 'drafts';
-      UI.folder = 'drafts';
-      try {
-        localStorage.setItem(uk('cb_nav'), 'drafts');
-      } catch (_) {}
-    }
-    /**
-     * ⚠️ LAND WHERE THE CHIT ACTUALLY IS. When the send suppressed a copy, the default landing sends you to the
-     * list that copy was suppressed FROM — an empty-handed arrival that reads exactly like a failed send.
-     *
-     * Raising a WhatsApp message asks for Task-only (self_copy:'received'), and this dropped the sender on the
-     * ORDER list, where the request deliberately is not. It was created correctly every time; you just never saw
-     * it. Deciding the destination from what was ASKED FOR, not from what came back, is the only version of this
-     * that stays right when a new copy shape is added.
-     */
-    else if (v.self_copy === 'received') {
-      toast(MSG.chitBridged(reply && reply.copies));
-      UI.nav = 'task';
-      UI.folder = 'task';
-      try {
-        localStorage.setItem(uk('cb_nav'), 'task');
-      } catch (_) {}
-    } else if (v.self_copy === 'sent') {
-      toast(MSG.chitBridged(reply && reply.copies));
-      UI.nav = 'order';
-      UI.folder = 'order';
-      try {
-        localStorage.setItem(uk('cb_nav'), 'order');
-      } catch (_) {}
-    } else if (reply && reply.selfCopies) {
-      toast(MSG.chitBridged(reply.copies, reply.selfCopies));
-      UI.nav = 'task';
-      UI.folder = 'task';
-    } else {
-      toast(MSG.chitBridged(reply && reply.copies));
-      UI.nav = 'order';
-      UI.folder = 'order';
-    }
+    chitSentLanding(v, reply);
     UI.sel = null;
     UI.detail = null;
     await loadList();
@@ -9628,8 +9625,8 @@ async function sendChit(v) {
     renderApp();
     return reply;
   } catch (e) {
-    busyHide();
-    return CBPriceMoved.failed(e, v, fail, sendChit); /* CTR-245: a 409 PRICE_MOVED opens the question; any other error says its words, as before */
+    if (!v.quiet) busyHide();
+    if (v.quiet) { fail((e && e.message) || 'Could not send.'); return null; } /* quiet: the words go to the caller's onError, no price question over the sheet */ return CBPriceMoved.failed(e, v, fail, sendChit); /* CTR-245: a 409 PRICE_MOVED opens the question; any other error says its words, as before */
   }
 }
 /**
