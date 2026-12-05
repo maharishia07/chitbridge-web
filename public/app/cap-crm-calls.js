@@ -50,11 +50,11 @@ var CALL_SCRIPT = {
 };
 
 /** what a call write's failure says, in the shop's words (the server's message is never shown) */
-function crmCallWords(e) {
-  var code = e && e.data && e.data.code;
+function crmCallWords(failure) {
+  var code = failure && failure.data && failure.data.code;
   if (code === 'LEADS_NOT_MIGRATED') return tx(CRM_LEADS_WAIT);
   if (code === 'CRM_NOT_MIGRATED') return tx('Calls and follow-ups start after an update. Nothing is lost.');
-  if (e && e.status === 403) return crmViewWhy(); /* the server's level gate — the same sentence the greyed button carries (WX-L2C) */
+  if (failure && failure.status === 403) return crmViewWhy(); /* the server's level gate — the same sentence the greyed button carries (WX-L2C) */
   if (code === 'NEED_DAY') return tx('Pick a day.');
   if (code === 'BAD_DUE' || code === 'BAD_AFTER') return tx('Pick a day from today.');
   if (code === 'NOT_FOUND') return tx('Not your party.');
@@ -62,7 +62,7 @@ function crmCallWords(e) {
 }
 
 /* ═══ THE READ ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
-/* every page of the queue, to the server's total (W2-CRM: the one pager — never a silent cut at 300); the first page carries the outcomes, may and shop_day */
+/** every page of the queue, to the server's total (W2-CRM: the one pager — never a silent cut at 300); the first page carries the outcomes, may and shop_day */
 async function crmCallsRead(scope) {
   var head = null;
   var rows = await CBList.every(function (page) {
@@ -73,7 +73,7 @@ async function crmCallsRead(scope) {
   }, 'calls');
   return { rows: rows, head: head || {} };
 }
-/* what the first page said, kept once: the rows, the outcome table, the server's may, the late count and the shop's day */
+/** what the first page said, kept once: the rows, the outcome table, the server's may, the late count and the shop's day */
 function crmCallsApply(read) {
   var head = read.head;
   CALLS.rows = read.rows.map(function (item) {
@@ -85,72 +85,77 @@ function crmCallsApply(read) {
   crmMaySet(head.may);
   if (head.shop_day) CRM.shopDay = head.shop_day; /* the server's may.write and its day, kept once for every CRM screen */
 }
+/** reads the whole queue and repaints the list; quiet = keep showing the rows while it re-reads; a failed re-read keeps what was loaded */
 async function crmCallsLoad(quiet) {
-  var g = ++CALLS.gen;
+  var generation = ++CALLS.gen;
   if (!quiet || !CALLS.loaded) {
     CALLS.state = 'loading';
     crmCallsRefresh();
   }
   try {
     var read = await crmCallsRead(CALLS.scope || (crmOwner() ? 'all' : 'mine'));
-    if (g !== CALLS.gen) return;
+    if (generation !== CALLS.gen) return;
     crmCallsApply(read);
     CALLS.state = 'ready';
     CALLS.loaded = true;
     CALLS.err = null;
-  } catch (e) {
-    if (g !== CALLS.gen) return;
+  } catch (failure) {
+    if (generation !== CALLS.gen) return;
     if (CALLS.loaded) CALLS.state = 'ready';
     else {
-      CALLS.state = e && e.status === 503 ? 'notyet' : 'error';
-      CALLS.err = e;
+      CALLS.state = failure && failure.status === 503 ? 'notyet' : 'error';
+      CALLS.err = failure;
     }
   }
   crmNav(CRM.route && CRM.route.nav);
   crmCallsRefresh();
 }
-/* the outcome buttons are the SERVER's table, read with the queue: the list is mounted before the read answers, so every refresh hands it the
+/** the outcome buttons are the SERVER's table, read with the queue: the list is mounted before the read answers, so every refresh hands it the
    current table (WX-L2C, real stack 2026-10-13: the first open of Calls had no caret and no outcome — the mount's actions were the empty list) */
 function crmCallsRefresh() {
-  var a = CALLS.api;
-  if (a && a.el && document.body.contains(a.el)) a.refresh({ actions: crmCallActions() });
+  var listApi = CALLS.api;
+  if (listApi && listApi.el && document.body.contains(listApi.el)) listApi.refresh({ actions: crmCallActions() });
 }
 
 /* ═══ THE ROW ════════════════════════════════════════════════════════════════════════════════════════════════════ */
-function crmCallPhone(c) {
+/** the Phone cell: a tap-to-call link, or the number and the server's sentence when the party is do-not-call, or 'no phone' */
+function crmCallPhone(call) {
   /* R4: a "do not call" party — the server says may_call:false with the sentence (call_why); the number is shown, the tap-to-call is not */
-  if (c.phone && c.may_call === false)
+  if (call.phone && call.may_call === false)
     return (
       '<span data-testid="crm-call-nocall-' +
-      esc(c.party_id) +
+      esc(call.party_id) +
       '">' +
-      esc(c.phone) +
+      esc(call.phone) +
       '</span> <span class="sub">' +
-      esc(c.call_why || tx('Do not call')) +
+      esc(call.call_why || tx('Do not call')) +
       '</span>'
     );
-  return c.phone
-    ? '<a href="tel:' + esc(String(c.phone).replace(/\s+/g, '')) + '" data-testid="crm-call-tel-' + esc(c.party_id) + '">' + esc(c.phone) + '</a>'
+  return call.phone
+    ? '<a href="tel:' + esc(String(call.phone).replace(/\s+/g, '')) + '" data-testid="crm-call-tel-' + esc(call.party_id) + '">' + esc(call.phone) + '</a>'
     : '<span class="sub">' + esc(tx('no phone')) + '</span>';
 }
-function crmCallDue(c) {
-  if (c.new) return '<span class="tag on" data-testid="crm-call-new">' + esc(tx('New')) + '</span>';
-  if (c.late) return '<span class="late red">⚠ ' + esc(tx('Late')) + ' · ' + esc(bkDate(c.due_day)) + '</span>';
+/** the Due cell: New for an untouched lead, Late with its day when overdue, else Today */
+function crmCallDue(call) {
+  if (call.new) return '<span class="tag on" data-testid="crm-call-new">' + esc(tx('New')) + '</span>';
+  if (call.late) return '<span class="late red">⚠ ' + esc(tx('Late')) + ' · ' + esc(bkDate(call.due_day)) + '</span>';
   return esc(tx('Today'));
 }
-function crmCallLast(c) {
-  return c.last_outcome
-    ? esc(tx(c.last_outcome)) + (c.last_at ? ' <span class="sub">' + esc(bkDate(c.last_at)) + '</span>' : '')
+/** the Last call cell: the last outcome and its day, or a dash */
+function crmCallLast(call) {
+  return call.last_outcome
+    ? esc(tx(call.last_outcome)) + (call.last_at ? ' <span class="sub">' + esc(bkDate(call.last_at)) + '</span>' : '')
     : '<span class="sub">—</span>';
 }
 /** why this outcome is greyed for this login — the sentence; '' = allowed (the server still refuses) */
-function crmCallWhy(o) {
+function crmCallWhy(outcome) {
   return function () {
     if (!crmEdit()) return crmViewWhy();
-    if (o.moves && CALLS.may && CALLS.may.ok === false) return tx(CRM_LEADS_WAIT);
+    if (outcome.moves && CALLS.may && CALLS.may.ok === false) return tx(CRM_LEADS_WAIT);
     return '';
   };
 }
+/** one list action per outcome the server sent (its word and picture are this page's; a greyed one carries its sentence) */
 function crmCallActions() {
   return (CALLS.outcomes || []).map(function (item) {
     return {
@@ -159,8 +164,8 @@ function crmCallActions() {
       icon: CALL_ICO[item.key] || '•',
       tid: 'crm-call-' + item.key,
       why: crmCallWhy(item),
-      run: function (c) {
-        crmCallPick(c, item);
+      run: function (call) {
+        crmCallPick(call, item);
       }
     };
   });
@@ -225,20 +230,21 @@ function crmCallNext(rowId) {
 }
 
 /* ═══ THE ONE TAP ════════════════════════════════════════════════════════════════════════════════════════════════ */
-function crmCallPick(c, o) {
-  if (!o.ask) {
-    crmCallSend(c, o, {}, null);
+/** an outcome button was tapped: send it at once, or ask for the day first when the outcome needs one */
+function crmCallPick(call, outcome) {
+  if (!outcome.ask) {
+    crmCallSend(call, outcome, {}, null);
     return;
   }
-  CALLS.pick = { c: c, o: o };
+  CALLS.pick = { c: call, o: outcome };
   ui.dialog({
     mount: 'CRM005-U201',
     pop: 'POP096',
-    titleText: tx(CALL_WORD[o.key] || o.key) + ' · ' + (c.party_name || ''),
+    titleText: tx(CALL_WORD[outcome.key] || outcome.key) + ' · ' + (call.party_name || ''),
     testid: 'crm-call-ask',
     body:
       '<div class="supacts">' +
-      (o.presets || [])
+      (outcome.presets || [])
         .map(function (item) {
           return (
             '<button data-cbsid="CRM005-B02" type="button" class="act ghost" data-crm="callafter" data-v="' +
@@ -276,16 +282,17 @@ function crmCallSend(call, chosen, extra, btn) {
     {
       key: 'call-outcome:' + call.party_id,
       busy: btn ? tx('Saving…') : undefined,
-      onFail: function (words, e) {
-        if (msg) msg.textContent = crmCallWords(e);
-        else toast(crmCallWords(e));
+      onFail: function (words, failure) {
+        if (msg) msg.textContent = crmCallWords(failure);
+        else toast(crmCallWords(failure));
       },
-      outcome: async function (r) {
+      /** a saved outcome: say so, drop this call from the queue, open the row that followed it and re-read the queue, the party list and the leads */
+      outcome: async function (reply) {
         var following = crmCallFollowing(call.id); /* read before the row leaves the list */
         closeModal();
-        toast(r && r.suggest ? tx('Saved. Try Not now?') : tx('Saved'));
-        CALLS.rows = CALLS.rows.filter(function (x) {
-          return x.party_id !== call.party_id;
+        toast(reply && reply.suggest ? tx('Saved. Try Not now?') : tx('Saved'));
+        CALLS.rows = CALLS.rows.filter(function (row) {
+          return row.party_id !== call.party_id;
         });
         crmCallsRefresh();
         if (following && CALLS.api) CALLS.api.open(following, true);
@@ -302,111 +309,104 @@ function crmCallClick(action, target) {
     crmCallNext(target.getAttribute('data-id'));
     return true;
   }
-  if (action === 'callafter' || action === 'callday') {
-    var picked = CALLS.pick;
-    if (!picked) return true;
-    var extra = {};
-    if (action === 'callafter') extra.after = target.getAttribute('data-v');
-    else {
-      var node = String((document.getElementById('crm_call_day') || {}).value || ''),
-        msg = document.getElementById('crm_call_msg');
-      if (!node) {
-        if (msg) msg.textContent = tx('Pick a day.');
-        return true;
-      }
-      extra.due_at = node;
+  if (action !== 'callafter' && action !== 'callday') return false;
+  var picked = CALLS.pick;
+  if (!picked) return true;
+  var extra = crmCallExtra(action, target);
+  if (extra) crmCallSend(picked.c, picked.o, extra, target);
+  return true;
+}
+/** the "when?" part of an outcome from the button pressed: { after } for a preset, { due_at } for the picked day, or null (and a hint) when no day is picked */
+function crmCallExtra(action, target) {
+  if (action === 'callafter') return { after: target.getAttribute('data-v') };
+  var day = String((document.getElementById('crm_call_day') || {}).value || ''),
+    msg = document.getElementById('crm_call_msg');
+  if (day) return { due_at: day };
+  if (msg) msg.textContent = tx('Pick a day.');
+  return null;
+}
+/* ═══ THE CALLS TAB ═════════════════════════════════════════════════════════════════════════════════════════════ */
+/** the Lead column: the party's name */
+function crmCallColumnLead() {
+  return {
+    key: 'party',
+    label: 'Lead',
+    prio: 1,
+    w: 260,
+    html: true,
+    cell: function (call) {
+      return '<span class="nm">' + esc(call.party_name || '—') + '</span>';
+    },
+    value: function (call) {
+      return call.party_name;
     }
-    crmCallSend(picked.c, picked.o, extra, target);
-    return true;
-  }
-  return false;
+  };
+}
+/** the first columns: Lead · Phone · Stage */
+function crmCallColumnsWho() {
+  return [
+    crmCallColumnLead(),
+    {
+      key: 'phone',
+      label: 'Phone',
+      prio: 2,
+      w: 170,
+      html: true,
+      cell: crmCallPhone,
+      value: function (call) {
+        return call.phone || '';
+      }
+    },
+    {
+      key: 'stage',
+      label: 'Stage',
+      prio: 3,
+      w: 130,
+      html: true,
+      cell: function (call) {
+        return crmStageChip({ stage: call.stage });
+      },
+      value: function (call) {
+        return call.stage;
+      }
+    }
+  ];
+}
+/** the last columns: Due · Last call */
+function crmCallColumnsWhen() {
+  return [
+    {
+      key: 'due',
+      label: 'Due',
+      prio: 4,
+      w: 170,
+      html: true,
+      cell: crmCallDue,
+      value: function (call) {
+        return call.due_day || '0000';
+      }
+    },
+    {
+      key: 'last',
+      label: 'Last call',
+      prio: 5,
+      w: 200,
+      html: true,
+      cell: crmCallLast,
+      value: function (call) {
+        return call.last_at || '';
+      }
+    }
+  ];
+}
+/** the Calls list's columns: Lead · Phone · Stage · Due · Last call */
+function crmCallColumns() {
+  return crmCallColumnsWho().concat(crmCallColumnsWhen());
 }
 
-/* ═══ THE CALLS TAB ═════════════════════════════════════════════════════════════════════════════════════════════ */
-function crmCalls(frame) {
-  crmBar('<strong>' + esc(crmAppName()) + '</strong>', '', true);
-  var node = document.getElementById('screen');
-  node.className = 'screen flush';
-  node.innerHTML = '<div id="crm_calls" data-testid="crm-calls"></div>';
-  /* no destroy() here: the old #crm_calls left the page with the innerHTML above, and CBList.mount prunes every instance whose element is gone (list-ctl.js prune) — the old try/catch was an empty catch */
-  var def = crmOwner() ? 'all' : 'mine',
-    el = document.getElementById('crm_calls');
-  CALLS.api = CBList.mount(el, {
-    key: 'crm-calls',
-    t: tx,
-    rows: function () {
-      return CALLS.state === 'ready' ? CALLS.rows : [];
-    },
-    id: function (c) {
-      return c.id;
-    },
-    rowTid: function (c) {
-      return 'crm-call-row-' + c.party_id;
-    },
-    columns: [
-      {
-        key: 'party',
-        label: 'Lead',
-        prio: 1,
-        w: 260,
-        html: true,
-        cell: function (c) {
-          return '<span class="nm">' + esc(c.party_name || '—') + '</span>';
-        },
-        value: function (c) {
-          return c.party_name;
-        }
-      },
-      {
-        key: 'phone',
-        label: 'Phone',
-        prio: 2,
-        w: 170,
-        html: true,
-        cell: crmCallPhone,
-        value: function (c) {
-          return c.phone || '';
-        }
-      },
-      {
-        key: 'stage',
-        label: 'Stage',
-        prio: 3,
-        w: 130,
-        html: true,
-        cell: function (c) {
-          return crmStageChip({ stage: c.stage });
-        },
-        value: function (c) {
-          return c.stage;
-        }
-      },
-      {
-        key: 'due',
-        label: 'Due',
-        prio: 4,
-        w: 170,
-        html: true,
-        cell: crmCallDue,
-        value: function (c) {
-          return c.due_day || '0000';
-        }
-      },
-      {
-        key: 'last',
-        label: 'Last call',
-        prio: 5,
-        w: 200,
-        html: true,
-        cell: crmCallLast,
-        value: function (c) {
-          return c.last_at || '';
-        }
-      }
-    ],
-    defaultCols: ['party', 'phone', 'due'],
-    cardMax: 3,
-    fill: false,
+/** the Calls list's head, state, error with Try again, its empty message (the 'start after an update' one when the tables are not there yet), search and what a row opens */
+function crmCallsListStates() {
+  return {
     head: function () {
       return { title: tx('Calls'), chips: CALLS.state === 'ready' && !CALLS.rows.length ? [{ text: tx('No calls today'), tid: 'crm-calls-none' }] : [] };
     },
@@ -424,29 +424,60 @@ function crmCalls(frame) {
         ? { title: tx('Calls and follow-ups start after an update.'), sub: tx('Nothing is lost.') }
         : { title: tx('No calls today.'), sub: tx('Add leads, or log a call with a follow-up.') };
     },
-    search: function (c) {
-      return [c.party_name, c.phone].join(' ');
+    search: function (call) {
+      return [call.party_name, call.phone].join(' ');
     },
     searchHint: tx('Name or phone'),
-    filters: [
-      {
-        key: 'scope',
-        label: tx('Show'),
-        all: tx(def === 'all' ? 'Everyone' : 'Mine'),
-        options: [{ v: def === 'all' ? 'mine' : 'all', label: tx(def === 'all' ? 'Mine' : 'Everyone') }],
-        match: function () {
-          return true;
-        }
+    onOpen: function (call) {
+      crmGo('#/party/' + encodeURIComponent(call.party_id));
+    }
+  };
+}
+/** the Show filter: Mine / Everyone, the other one from the login's default */
+function crmCallsFilters(defaultScope) {
+  return [
+    {
+      key: 'scope',
+      label: tx('Show'),
+      all: tx(defaultScope === 'all' ? 'Everyone' : 'Mine'),
+      options: [{ v: defaultScope === 'all' ? 'mine' : 'all', label: tx(defaultScope === 'all' ? 'Mine' : 'Everyone') }],
+      match: function () {
+        return true;
       }
-    ],
-    onOpen: function (c) {
-      crmGo('#/party/' + encodeURIComponent(c.party_id));
+    }
+  ];
+}
+/** the #/calls screen: mounts the Calls list and loads the queue (scope from the Show filter) */
+function crmCalls(frame) {
+  crmBar('<strong>' + esc(crmAppName()) + '</strong>', '', true);
+  var node = document.getElementById('screen');
+  node.className = 'screen flush';
+  node.innerHTML = '<div id="crm_calls" data-testid="crm-calls"></div>';
+  /* no destroy() here: the old #crm_calls left the page with the innerHTML above, and CBList.mount prunes every instance whose element is gone (list-ctl.js prune) — the old try/catch was an empty catch */
+  var defaultScope = crmOwner() ? 'all' : 'mine',
+    el = document.getElementById('crm_calls');
+  CALLS.api = CBList.mount(el, Object.assign(crmCallsListStates(), {
+    key: 'crm-calls',
+    t: tx,
+    rows: function () {
+      return CALLS.state === 'ready' ? CALLS.rows : [];
     },
+    id: function (call) {
+      return call.id;
+    },
+    rowTid: function (call) {
+      return 'crm-call-row-' + call.party_id;
+    },
+    columns: crmCallColumns(),
+    defaultCols: ['party', 'phone', 'due'],
+    cardMax: 3,
+    fill: false,
+    filters: crmCallsFilters(defaultScope),
     next: crmCallScriptHTML /* the caret opens the call screen: the stage's script + Next, then the server's outcomes (CBList draws `actions` under `next`) */,
     actions: crmCallActions()
-  });
-  crmWatch(el, function (c) {
-    CALLS.scope = c.filt.scope || def;
+  }));
+  crmWatch(el, function (call) {
+    CALLS.scope = call.filt.scope || defaultScope;
     crmCallsLoad();
   });
   if (!frame) crmCallsLoad(CALLS.loaded);
