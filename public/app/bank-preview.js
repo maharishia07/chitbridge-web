@@ -330,36 +330,10 @@
       /** the person's word on the tax invoice for a line claiming a GST credit above the pack's threshold (B5-03): 'held' keeps the credit, 'none' books the whole amount to the expense */
       invoice: function (key, answer) { return answerLine(opts, preview, key, function () { preview.invoice[key] = answer === 'held' ? 'held' : 'none'; }); },
       /** FIN-new-1: the supplier's number (or none) of a purchase line in a rated pack; a promise of { ok, why? } */
-      supplier: function (key, answer) { return answerSupplier(opts, preview, key, answer); },
+      supplier: function (key, answer) { return Line.supplierAnswer(opts, preview, key, answer, answerLine); },
       /** BB-04: the person's word on the tax on a card settlement's fee (RQ1, never defaulted): 'tax' claims it, anything else books the whole fee as a cost with no tax */
       feeTax: function (key, answer) { return answerLine(opts, preview, key, function () { preview.feeTax[key] = answer === 'tax' ? 'tax' : 'none'; }); }
     };
-  }
-  /**
-   * FIN-new-1: the person's answer on the supplier of a purchase line in a RATED pack (India): { gstin } (their number: the BOOKS split the tax by the two states, asked through the adapter's taxHeads, never here) or { none: true } ("no number, no credit": the whole figure is the expense).
-   * Async because the books answer; refused in words (kept on the line) when the books refuse the number. The number may default from the party's own record (item.party.gstin), the screen offers it, the person presses.
-   */
-  function answerSupplier(opts, preview, key, answer) {
-    var item = preview.items.filter(function (one) { return one.key === key; })[0],
-      asked = supplierAsk_(opts, item, answer);
-    if (asked.why) return Promise.resolve({ ok: false, line: true, why: asked.why });
-    if (asked.none) return Promise.resolve(answerLine(opts, preview, key, function () { preview.supplier[key] = { none: true }; delete preview.heads[key]; }));
-    return Promise.resolve(opts.post.taxHeads({ class: item.event && item.event.class, date: item.event && item.event.date, gross_minor: item.tax.gross_minor, rate: item.tax.rate, gstin: asked.gstin, ref: key })).then(function (reply) {
-      if (!reply || !reply.ok) return { ok: false, line: true, why: (reply && reply.why) || 'The books did not split the tax for this number.' };
-      return answerLine(opts, preview, key, function () { preview.supplier[key] = { gstin: asked.gstin }; preview.heads[key] = reply.bill; });
-    });
-  }
-  /** what a supplier answer says before the books are asked: { none } (no number, no credit) · { gstin } (the number, trimmed and upper case) · or { why } when the line cannot take it */
-  function supplierAsk_(opts, item, answer) {
-    if (!item) return { why: 'This line is not on the statement.' };
-    if (answer && answer.none) return { none: true };
-    var gstin = String((answer && answer.gstin) || '').trim().toUpperCase();
-    return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's GST number, or say there is none." };
-  }
-  /** a typed number is taken only by a purchase line that asks one (door 'bill') in a host that can ask the books */
-  function supplierTaken_(opts, item, gstin) {
-    var asks = !!item.tax && item.tax.door === 'bill' && !!(opts.post && opts.post.taxHeads);
-    return asks ? { gstin: gstin } : { why: 'This line takes no supplier number.' };
   }
   /** the loan answers (M-06): the interest typed from the lender's statement, the loans the host lists, and the loan picked for an instalment line */
   function answerLoanMethods(opts, preview) {

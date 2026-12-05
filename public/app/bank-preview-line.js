@@ -1,6 +1,6 @@
 /* bank-preview-line.js — BANK STATEMENT → BOOKS: the words and the shape of ONE statement line for public/app/bank-preview.js.
  * OWNS      the state and blocker words a line shows (STATE_WORDS · NEEDS_WORDS · ASKED), the amount and date as text (moneyText · dateText · minorOf) and lineOf — the statement line joined to
- *           what the engine said about it (its entry, its state, the blocker a person answers next, the month lock), ready to paint and to post. It computes no money: every figure is carried.
+ *           what the engine said about it (its entry, its state, the blocker a person answers next, the month lock), ready to paint and to post · supplierAnswer (FIN-new-1: a purchase line's supplier number answered, the books split the tax). It computes no money: every figure is carried.
  * CALLED BY public/app/bank-preview.js (the one controller; node: required when the global is absent) · e2e/bank-preview.test.cjs through it. Loaded BEFORE bank-preview.js by public/accounts.html and public/bank-demo.html.
  * FLOW      the engine's projected line + the parsed statement line + the proposal → lineOf → one item the page paints (bank-preview-ui.js) and posts (the injected adapter)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -160,6 +160,32 @@
     return Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
   }
 
+  /**
+   * FIN-new-1: the person's answer on the supplier of a purchase line in a RATED pack (India): { gstin } (their number: the BOOKS split the tax by the two states, asked through the adapter's taxHeads, never here) or { none: true } ("no number, no credit": the whole figure is the expense).
+   * Async because the books answer; refused in words (kept on the line) when the books refuse the number. The number may default from the party's own record (item.party.gstin), the screen offers it, the person presses.
+   */
+  function supplierAnswer(opts, preview, key, answer, answerLine) {
+    var item = preview.items.filter(function (one) { return one.key === key; })[0],
+      asked = supplierAsk_(opts, item, answer);
+    if (asked.why) return Promise.resolve({ ok: false, line: true, why: asked.why });
+    if (asked.none) return Promise.resolve(answerLine(opts, preview, key, function () { preview.supplier[key] = { none: true }; delete preview.heads[key]; }));
+    return Promise.resolve(opts.post.taxHeads({ class: item.event && item.event.class, date: item.event && item.event.date, gross_minor: item.tax.gross_minor, rate: item.tax.rate, gstin: asked.gstin, ref: key })).then(function (reply) {
+      if (!reply || !reply.ok) return { ok: false, line: true, why: (reply && reply.why) || 'The books could not take this number.' };
+      return answerLine(opts, preview, key, function () { preview.supplier[key] = { gstin: asked.gstin }; preview.heads[key] = reply.bill; });
+    });
+  }
+  /** what a supplier answer says before the books are asked: { none } (no number, no credit) · { gstin } (the number, trimmed and upper case) · or { why } when the line cannot take it */
+  function supplierAsk_(opts, item, answer) {
+    if (!item) return { why: 'This line is not on the statement.' };
+    if (answer && answer.none) return { none: true };
+    var gstin = String((answer && answer.gstin) || '').trim().toUpperCase();
+    return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's GST number, or say there is none." };
+  }
+  /** a typed number is taken only by a purchase line that asks one (door 'bill') in a host that can ask the books */
+  function supplierTaken_(opts, item, gstin) {
+    var asks = !!item.tax && item.tax.door === 'bill' && !!(opts.post && opts.post.taxHeads);
+    return asks ? { gstin: gstin } : { why: 'This line takes no supplier number.' };
+  }
   var lineKit = {
     STATE_WORDS: STATE_WORDS,
     NEEDS_WORDS: NEEDS_WORDS,
@@ -173,7 +199,8 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     cardUsed: cardUsed,
-    cardSalesLeft: cardSalesLeft
+    cardSalesLeft: cardSalesLeft,
+    supplierAnswer: supplierAnswer
   };
   root.CBBankPreviewLine = lineKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = lineKit;
