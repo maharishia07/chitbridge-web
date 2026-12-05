@@ -80,6 +80,7 @@ function pfExposureDefaultsHTML(e) {
     '</div>'
   );
 }
+/** save one storefront-exposure default (k on or off) and keep the signed-in owner's policy flags in step; says Saved or why not */
 async function pfExposureSet(k, on) {
   try {
     var reply = await api('exposureDefaults', {
@@ -1130,7 +1131,7 @@ async function _loadMIS() {
       apiEveryPage('supList', 'suppliers').catch(function () {
         return [];
       }),
-      api('misMsgs').catch(function () {
+      apiEveryPage('misMsgs', 'messages').catch(function () {
         return [];
       }),
       /* ⚠️ Fails SOFT to null, not to a client-computed substitute. If the measurement is unavailable the screen

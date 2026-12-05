@@ -1,6 +1,6 @@
 {
- "whole_range": 43,
- "whole_range_calls": 68,
+ "whole_range": 41,
+ "whole_range_calls": 59,
  "whole_range_files": [
   "public/accounts.html",
   "public/app.html",
@@ -23,12 +23,10 @@
   "public/app/cap-finance-cash.js",
   "public/app/cap-finance-pay.js",
   "public/app/cap-finance.js",
-  "public/app/cap-folders.js",
   "public/app/cap-fx.js",
   "public/app/cap-iddocs.js",
   "public/app/cap-marketing.js",
   "public/app/cap-match.js",
-  "public/app/cap-messages.js",
   "public/app/cap-mis-pictures.js",
   "public/app/cap-move-in.js",
   "public/app/cap-period-accruals.js",

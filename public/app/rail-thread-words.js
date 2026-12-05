@@ -1,12 +1,14 @@
 /**
  * rail-thread-words.js — R03 part of rail-thread.js: the thread's words, styles and drafts.
  *
- * OWNS      the thread's wording table, the small word helpers (translate, fill, when, why, the unconfirmed mark, the sent line), its styles (once) and the unsent drafts a person keeps per thread
+ * OWNS      the thread's wording table, the small word helpers (translate, fill, when, why, the unconfirmed mark, the sent line), its styles (once), the unsent drafts a person keeps per thread, and the thread's READ: readAll(single, filters, ask), the page loop (?page=&limit= to the server's total, oldest first; a mark's thread (single) is not paged and is read once)
  * CALLED BY rail-thread.js (through root.CBThreadKit); loaded before it on every page that loads rail-thread.js
- * FLOW      threadKit.T(words) → the reader's words; threadKit.draftGet(o) / draftSet(o, text) / draftClear(o) → the unsent text kept for this thread
+ * FLOW      threadKit.readAll(single, filters, ask) ──▶ ask({ ...filters, page, limit }) for page 1, 2, … ──▶ every row of the thread, until the answer's total is reached
+ *           threadKit.T(words) → the reader's words; threadKit.draftGet(o) / draftSet(o, text) / draftClear(o) → the unsent text kept for this thread
  * CARD      01-rail-core-the-chit/rail-thread
  *
- * Decides nothing: a draft is the person's own unsent text, kept in this browser only.
+ * Decides nothing: a draft is the person's own unsent text, kept in this browser only; the rows, their order and the total of a read are the server's (GET /api/chits/:id/messages, one default page when nothing is asked).
+ * The read lives here, not in a file of its own, so no page needs another script tag and rail-thread.js stays under its size row; network.html has neither core.js nor list-ctl, so the loop cannot live there.
  */
 (function (root) {
   'use strict';
@@ -23,6 +25,7 @@
   threadKit.draftGet = draftGet;
   threadKit.draftSet = draftSet;
   threadKit.draftClear = draftClear;
+  threadKit.readAll = readAll;
 
   /* ── the words, one place (copy budget: a label, a verb, a sentence) ── */
   threadKit.THREAD_WORDS = {
@@ -172,5 +175,26 @@
       var C = root.CBOffline;
       if (C && C.clearDraft) C.clearDraft(k);
     } catch (failure) { quietly('thread:draft-clear', failure); } /* best effort: failing here changes nothing the user sees */
+  }
+  var THREAD_PAGE = 200; /* the server's own page max for a thread (lib/chits-input LIST_MAX) */
+  var PAGES_AT_MOST = 200; /* a thread of 40,000 messages stops here rather than looping for ever */
+  /** the messages one answer carries: an answer object, or a list the api layer collapsed to an array */
+  function rowsOf(reply) {
+    return (reply && (reply.messages || reply.items || (Array.isArray(reply) ? reply : []))) || [];
+  }
+  /** does the server hold more than the rows read so far: this page was full and the total is not reached */
+  function hasMore(onPage, reply, rows) {
+    return onPage.length >= THREAD_PAGE && reply.total != null && rows.length < reply.total;
+  }
+  /** every message of a thread, oldest first: ask(query) is read page by page until the server's total; a mark's thread (single) is read once, unpaged */
+  async function readAll(single, filters, ask) {
+    var rows = [];
+    for (var page = 1; page <= PAGES_AT_MOST; page++) {
+      var reply = await ask(single ? filters : Object.assign({}, filters, { page: page, limit: THREAD_PAGE }));
+      var onPage = rowsOf(reply);
+      rows = rows.concat(onPage);
+      if (single || !hasMore(onPage, reply, rows)) break;
+    }
+    return rows;
   }
 })(typeof window !== 'undefined' ? window : globalThis);

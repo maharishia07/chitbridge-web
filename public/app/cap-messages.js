@@ -50,12 +50,13 @@ if (typeof EP !== 'undefined') {
   });
 }
 
+/** reads the whole message inbox (every page) into RPL and repaints, saying so when it fails */
 async function loadMessages() {
   RPL.busy = true;
   RPL.err = null;
   msgPaintQuiet();
   try {
-    var reply = await api('msgInbox', RPL.all ? { query: { all: 1 } } : {});
+    var reply = await apiEveryPage('msgInbox', 'messages', RPL.all ? { query: { all: 1 } } : {});
     RPL.data = (reply && (reply.messages || reply.items || (Array.isArray(reply) ? reply : []))) || [];
   } catch (e) {
     RPL.err = (e && e.message) || 'Could not read your messages.';

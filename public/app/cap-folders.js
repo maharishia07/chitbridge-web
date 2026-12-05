@@ -55,7 +55,7 @@ function _foldersFrom(r) {
 /** fetch the folder list into UI.folders (empty on failure) and repaint in the background */
 async function loadFolders() {
   try {
-    var reply = await api('foldersList');
+    var reply = await apiEveryPage('foldersList', 'folders');
     UI.folders = _foldersFrom(reply);
   } catch (e) {
     UI.folders = [];
@@ -176,7 +176,7 @@ async function loadFolderChits() {
   var id = UI.folderSel;
   if (!id) return;
   try {
-    var reply = await api('folderChits', { params: { id: id }, query: { archived: UI.folderArch ? 1 : 0 } });
+    var reply = await apiEveryPage('folderChits', 'chits', { params: { id: id }, query: { archived: UI.folderArch ? 1 : 0 } });
     UI.folderChits = Array.isArray(reply)
       ? reply
       : (reply && (reply.chits || reply.rows || reply.data)) ||
@@ -189,7 +189,7 @@ async function loadFolderChits() {
 }
 /** the picked folder's pane: Current/Archive tabs, the Chits · Metrics · Rules tabs, then that tab's body */
 function _folderView() {
-  var f = (UI.folders || []).find(function (x) {
+  var folder = (UI.folders || []).find(function (x) {
     return x.folder_id === UI.folderSel;
   }) || { name: 'Folder' };
   var arch = !!UI.folderArch;
@@ -206,7 +206,7 @@ function _folderView() {
   };
   var head =
     '<div style="padding:14px 18px;border-bottom:1px solid var(--line)"><div style="font-size:var(--fs-4);font-weight:800">📁 ' +
-    esc(f.name) +
+    esc(folder.name) +
     '</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:2px">Sender → this folder</div>' +
     '<div style="display:flex;gap:6px;margin-top:11px;align-items:center">' +
@@ -349,7 +349,7 @@ function deleteFolder(id) {
 async function moveChit(chitId) {
   if (UI.folders === undefined) {
     try {
-      var reply = await api('foldersList');
+      var reply = await apiEveryPage('foldersList', 'folders');
       UI.folders = _foldersFrom(reply);
     } catch (e) {
       UI.folders = [];
@@ -574,7 +574,7 @@ async function loadFolderRules() {
          reachable through an endpoint that has shipped for months. One call when it exists, N when it does not.
          N is the number of folders on this track, fetched only when the pane is opened. */
       try {
-        r = await api('folderAllRules');
+        r = await apiEveryPage('folderAllRules', 'rules');
       } catch (e) {
         r = await _allRulesPerFolder(track);
       }
