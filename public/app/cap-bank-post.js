@@ -192,8 +192,7 @@
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
       var type = typeOf(item.event);
-      if (type === SALE_BILL) return false; /* the send door, one at a time */
-      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
+      return type !== SALE_BILL /* the send door, one at a time */ && !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
@@ -217,13 +216,14 @@
   function namedPartyId(event) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null;
   }
+  /** the kinds that post through a door of their own, each (deps, item, partyId) → result */
+  var OWN_DOORS = { loan_repaid: postLoanEmi, cheque_dishonoured: postChequeReturn, sale_bill: postSaleBill };
   /** one line: its party first (made once), then its one door: POST /payments for money in from / out to a party, else POST /events */
   async function postLine(deps, made, item) {
     var party = await partyOf(deps, made, item.party);
     if (!party.ok) return party;
-    if (item.event.type === 'loan_repaid') return postLoanEmi(deps, item);
-    if (item.event.type === CHEQUE_RETURN) return postChequeReturn(deps, item);
-    if (item.event.type === SALE_BILL) return postSaleBill(deps, item, party.id || namedPartyId(item.event));
+    var ownDoor = OWN_DOORS[item.event.type]; /* a kind with a door of its own (a loan instalment, a returned cheque, a customer sale) */
+    if (ownDoor) return ownDoor(deps, item, party.id || namedPartyId(item.event));
     if (!PAYMENT_DIRECTION[item.event.type]) return postEntry(deps, item, party.id);
     var partyId = party.id || namedPartyId(item.event);
     if (partyId) return postPayment(deps, item, partyId);
