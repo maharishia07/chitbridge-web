@@ -226,9 +226,9 @@ function crmRailChip(p) {
   );
 }
 var CRM_ROLE = { customer: 'Customer', supplier: 'Supplier' };
-/** a LIVE lead (the server's lead.stage, not yet 'customer'): the stage chip is its one word — "Customer" / "New customer" / "Settled" beside it would say three things at once (WX-L2C) */
+/** a LIVE lead: the server's `is_lead` (lib/crm.js isLead: stage, open money, supplier role), READ here and never decided — the stage chip is its one word, "Customer" / "New customer" / "Settled" beside it would say three things at once (WX-L2C, W-47) */
 function crmIsLead(p) {
-  return !!(p && p.lead && p.lead.stage && p.lead.stage !== 'customer');
+  return !!(p && p.is_lead);
 }
 function crmRoleChips(p) {
   return (p.roles || [])

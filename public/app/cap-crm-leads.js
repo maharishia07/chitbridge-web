@@ -336,8 +336,9 @@ function crmLeadSave(btn) {
 }
 
 /* ═══ THE RECORD — "Move to…" (the server says which moves, and may/why) ════════════════════════════════════════ */
+/** the record's "Move to…" button: only for a live lead (the api's is_lead), greyed with the server's sentence when it may not → html */
 function crmStageBtn(party) {
-  if (!crmEdit() || !party.lead || party.lead.stage === 'customer') return '';
+  if (!crmEdit() || !crmIsLead(party)) return '';
   var verdict = party.lead.may || { ok: true }, refused = verdict.ok === false,
     refusedWhy = verdict.code === 'read_only' || verdict.code === 'comment_only' ? crmViewWhy() : tx(CRM_LEADS_WAIT); /* DRIFT 21: the seat's own refusal in its words, not the 'after an update' line */
   return (
@@ -770,6 +771,7 @@ function crmImportColumns(preview) {
       w: 110,
       html: true,
       hfilter: 'will',
+      /** the import preview's "Will" tag: what the file does with this row (add, merge, skip) → html */
       cell: function (row) {
         return (
           '<span class="tag' +

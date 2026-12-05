@@ -14,4 +14,11 @@ assert(!/crmNav\(p\.lead \?/.test(rec), 'no second lead test on the record');
 assert(/GROUPS\.rows\.length \+/.test(crm) && !/item\.kind === 'group';\s*\}\)\.length/.test(crm), 'the Groups badge counts every listed row');
 assert(/kind: 'accounts', side: ''/.test(mi), 'Move in starts with no side chosen');
 assert(/miNeedsSide\(form\.kind\) && !form\.side\) return tx\('Pick which list this file is for'\)/.test(mi), 'Read the file is greyed with its reason until a side is picked');
-console.log('  ok  W-45/W-47: 6 checks');
+/* ONE lead test: the api's is_lead. crmIsLead only reads it; no CRM screen compares lead.stage to 'customer' to decide lead-ness (the api rule also counts open money and the supplier role) */
+assert(/function crmIsLead(p) {s*return !!(p && p.is_lead);s*}/.test(crm), 'crmIsLead reads is_lead and nothing else');
+const strays = [];
+for (const f of fs.readdirSync(__dirname + '/../public/app').filter((x) => /^cap-crm.*.js$/.test(x)))
+  read(f).split('
+').forEach((line, i) => { if (/lead.stages*[!=]==s*'customer'/.test(line)) strays.push(f + ':' + (i + 1)); });
+assert.deepStrictEqual(strays, [], 'a second lead test: ' + strays.join(' | '));
+console.log('  ok  W-45/W-47: 8 checks');
