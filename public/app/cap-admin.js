@@ -8760,34 +8760,10 @@ async function bizLedgerLoad() {
   var box = document.getElementById('biz_ledger');
   if (!box) return;
   try {
-    var reply = await api('booksStatus');
-    box.innerHTML = bizLedgerHTML(reply || {});
-    var startBox = document.getElementById('biz_books_start');
-    if (startBox) await bizBooksStartPaint(startBox);
+    box.innerHTML = bizLedgerHTML((await api('booksStatus')) || {});
+    if (typeof CBBooksStart !== 'undefined') await CBBooksStart.paintInSettings(document.getElementById('biz_books_start')); /* W-05: "Your books start on <day> · Change" (app/books-start.js) */
   } catch (failure) {
     box.innerHTML = esc(tx('Could not read the Ledger’s state.'));
-  }
-}
-/** W-05: the Settings line "Your books start on <day> · Change" (CBLedger.paintStart, app/accounts-shell.js); a refusal or a moved start is said by toast, in the server's words */
-async function bizBooksStartPaint(startBox) {
-  try {
-    await CBLedger.paintStart(
-      {
-        api: api,
-        ask: confirmAsk,
-        done: async function (reply) {
-          toast((reply && reply.words) || tx('The books start day is moved.'));
-          await bizLedgerLoad();
-        },
-        failed: function (err) {
-          toast(typeof friendlyErr === 'function' ? friendlyErr(err) : tx('Could not move the start.'));
-        }
-      },
-      startBox
-    );
-  } catch (err) {
-    if (typeof cbQuiet === 'function') cbQuiet('settings: the books start day could not be read, the line is left out', err);
-    startBox.innerHTML = ''; /* the start line is an extra: the switch itself still shows; the read failing leaves it out */
   }
 }
 function bizLedgerHTML(state) {

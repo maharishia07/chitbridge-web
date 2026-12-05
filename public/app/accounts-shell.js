@@ -66,7 +66,7 @@ var CB_BOOKS_EP = {
   taxGstr: { m: 'GET', p: '/api/tax/gstr', ok: '✓' }, // ?month=YYYY-MM&form=gstr1|gstr3b → the offline-tool JSON (tax-lines gstr1 · gstr3b), downloaded by helpers.js gstrDownload
   booksStatus: { m: 'GET', p: '/api/books/status', ok: 'y' }, // owner: { migrated, enabled, walkin_grain } — answers while off
   booksEnable: { m: 'POST', p: '/api/books/enable', ok: 'y' }, // owner: the switch (Settings › Your business › Ledger)
-  booksBackfill: { m: 'POST', p: '/api/books/backfill', ok: 'y' }, // owner: { start_date } moves the books' start earlier and posts the bills from it (W-05)
+  booksBackfill: { m: 'POST', p: '/api/books/backfill', ok: 'y' }, // owner: { start_date } moves the books' start earlier (W-05)
   booksBackfillStatus: { m: 'GET', p: '/api/books/backfill', ok: 'y' }, // owner: { enabled, start_day, before_start, words }
   booksSetting: { m: 'POST', p: '/api/books/setting', ok: 'y' }, // owner: { enabled:false } switches it off; nothing deleted
   booksDues: { m: 'GET', p: '/api/books/dues', ok: 'y' }, // every party's balance + oldest due in one read (the row chips)
@@ -268,16 +268,6 @@ function statusWordFor(to, row) {
  * The server refuses anyone but the owner; the pages only offer the button to the owner.
  */
 var CBLedger = (function () {
-  /* W-05 (Athi 5 Dec: "let the books start on a past date, so October-November trading can come in"): the day the books start, asked at switch-on. Blank = today (nothing is sent); a past day inside this financial year is sent as start_date to the api's one backfill (lib/books-backfill), which refuses any other day in words. */
-  function startField() {
-    return (
-      '<div style="margin-top:10px"><label for="cbledger-start">' + esc(tx('Books start on')) + '</label> ' +
-      '<input id="cbledger-start" data-cbsid="ACC002-I33" data-testid="ledger-start-date" type="date" class="inp" aria-describedby="cbledger-start-note"> ' +
-      '<div id="cbledger-start-note" style="font-size:var(--fs-1);color:var(--muted)">' +
-      esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again.')) +
-      '</div></div>'
-    );
-  }
   function words(on) {
     return {
       title: on ? tx('Switch the books on?') : tx('Switch the books off?'),
@@ -286,17 +276,14 @@ var CBLedger = (function () {
           on
             ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.')
             : tx('Nothing is deleted. Recording stops until it is switched on again.')
-        ) + (on ? startField() : ''),
+        ) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
       ok: on ? tx('Switch on') : tx('Switch off')
     };
   }
-  /** the day typed in the switch-on dialog: kept by run() before the dialog closes, read once by the call */
-  var chosenStart = '';
-  /** the one call, over the host's api() ({ api: api }): on → POST enable (+ start_date when a day was chosen) · off → POST setting { enabled:false } */
+  /** the one call, over the host's api() ({ api: api }): on → POST enable · off → POST setting { enabled:false } */
   function ledgerCall(host, on) {
-    var body = on && chosenStart ? { start_date: chosenStart } : {};
-    chosenStart = '';
-    return on ? host.api('booksEnable', { body: body }) : host.api('booksSetting', { body: { enabled: false } });
+    var start = on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.take() : ''; /* W-05: a past day chosen in the dialog; none = today */
+    return on ? host.api('booksEnable', { body: start ? { start_date: start } : {} }) : host.api('booksSetting', { body: { enabled: false } });
   }
   function run(on, io) {
     var said = words(on),
@@ -306,9 +293,8 @@ var CBLedger = (function () {
       said.body,
       said.ok,
       async function () {
-        var field = on ? document.getElementById('cbledger-start') : null;
-        chosenStart = field && field.value ? String(field.value).slice(0, 10) : ''; /* W-05: read before the dialog closes */
         if (busy) return;
+        if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
         busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
         try {
           io.working();
@@ -323,47 +309,10 @@ var CBLedger = (function () {
       !on
     );
   }
-  /* W-05: "Your books start on <day> · Change" for a shop whose books are on. The day and every refusal are the server's (GET/POST /api/books/backfill); the page holds the host so the button needs no arguments. */
-  var held = null;
-  async function paintStart(host, box) {
-    held = host;
-    var reply = await host.api('booksBackfillStatus');
-    if (!reply || !reply.enabled || !reply.start_day) {
-      box.innerHTML = '';
-      return;
-    }
-    box.innerHTML =
-      '<span data-testid="ledger-start-line">' + esc(tx('Your books start on')) + ' <b>' + esc(reply.start_day) + '</b></span> ' +
-      '<button data-cbsid="ACC002-B64" data-testid="ledger-start-change" type="button" onclick="CBLedger.changeStart()">' + esc(tx('Change')) + '</button>';
-  }
-  /** Change → ask for an earlier day → POST /api/books/backfill; the server's words say how many bills came in, or why the day is refused */
-  function changeStart() {
-    if (!held) return;
-    var host = held;
-    host.ask(
-      tx('Start the books on an earlier day?'),
-      esc(tx('Pick the day. It can only move earlier, and not before the start of this financial year. Bills your till recorded from that day come in; do not key them again.')) +
-        '<div style="margin-top:10px"><input id="cbledger-start" data-cbsid="ACC002-I33" data-testid="ledger-start-date" type="date" class="inp" aria-label="' + esc(tx('Books start on')) + '"></div>',
-      tx('Move the start'),
-      async function () {
-        var field = document.getElementById('cbledger-start'),
-          day = field && field.value ? String(field.value).slice(0, 10) : '';
-        if (!day) return host.failed(new Error(tx('Pick a day first.')));
-        try {
-          host.done(await host.api('booksBackfill', { body: { start_date: day } }));
-        } catch (err) {
-          host.failed(err);
-        }
-      },
-      false
-    );
-  }
   return {
     words: words,
     call: ledgerCall,
-    run: run,
-    paintStart: paintStart,
-    changeStart: changeStart
+    run: run
   }; /* a distinct inner name: e2e/screen-reads matches functions by NAME, and a bare call() matched "call(s)" in another screen's text */
 })();
 
@@ -524,3 +473,4 @@ var CBAction = (function () {
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
+(function loadBooksStart() { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */
