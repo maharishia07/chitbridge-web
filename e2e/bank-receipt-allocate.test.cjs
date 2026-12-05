@@ -61,5 +61,6 @@ const words = src('app/bank-words.js');
 assert.ok(asks.includes('BKS017-S13') && asks.includes('BKS017-B42') && asks.includes("say('whichInvoice')") && asks.includes('Use this invoice'), 'the picker codes and its words from the one catalogue');
 assert.ok(words.includes('Which invoice did they pay?') && words.includes('Choose an invoice first.'), 'the question and the refusal are written once (bank-words.js)');
 assert.ok(ui.includes('invoicepick: function') && ui.includes('ctx.invoiceBox(item)'), 'the picker is wired to the row panel and the press');
+assert.ok(src('app/bank-preview-ui-parts.js').includes('ctx.invoiceBox ? ctx.invoiceBox(item)'), "the sheet's OPEN ROW shows the picker too (signed-in walk 5 Dec: a Ready receipt row had no picker)");
 ok('a party change clears the pick; a posted receipt carries the capped allocation; the picker is coded and wired');
 console.log(ran + ' passed');
