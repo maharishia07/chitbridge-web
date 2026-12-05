@@ -67,9 +67,10 @@ const CFG = {
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
 const EP = {}; /* the Ledger's boot rows come from accounts-shell.js; cap-folders.js and cap-books.js add the rest */
 let UI = { vp: 'lap', lw: 340 }; /* the two fields cap-books.js reads */
-function go() {
+function showSignInAgain() {
   signedOut('Your session ended. Please sign in again.');
-} /* api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
+}
+window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10): core.js, cap-admin.js and cap-country.js call the page's `go` hook by that name */
 </script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): the showing this person chose — the switcher, the bell and the avatar's Edition choice follow it -->
@@ -116,7 +117,7 @@ function go() {
 <script type="cb-late" data-late-group="bank" src="/app/bank-lock.js"></script>   <!-- CBBankLock: a line in a locked month, said first; the two ways on -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-band.js"></script>   <!-- CBBankBand: the band over the lines, the same the public demo paints -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-lines.js"></script>   <!-- CBBankLines: the one row control of a statement's lines (status icon, chips, Filters, one open row) -->
-<script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
+<script src="/app/chit-send.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-asks.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui-parts.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-preview-ui.js"></script>   <!-- CBBankPreviewUI: the one painter of the lines and their questions -->
 <script type="cb-late" data-late-group="bank" src="/app/party-id.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-crm-add.js"></script>   <!-- CBPartyAdd: the ONE add-a-party sheet (crm.html's own); a Bank line adds its new supplier / customer through it (W-26) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-post.js"></script>   <!-- CBBankPost: one confirmed line → POST /events (owner) -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet-lock.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-sheet.js"></script>   <!-- the Add to your books sheet over the Bank view -->
@@ -221,6 +222,7 @@ function session() {
     if (typeof cbQuiet === 'function') cbQuiet('accounts: an optional step failed, the default applies', failure); return null;
   }
 }
+/** is the signed-in person the shop's own owner (not a co-assist) */
 const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is its owner (routes/books.js isOwner); a co-assist is not */
 
 /* ── the chrome: sidebar, header, avatar menu ── */
@@ -246,9 +248,12 @@ const navFolded = () => {
 function returnWordNow() {
   return (typeof PE_RET !== 'undefined' && PE_RET.word) || (typeof packWord === 'function' && packWord('returnName')) || '';
 }
+/** the pack's own word for its tax (its tax name, else its scheme); '' when the pack says none */
+function packTaxWord(pack) {
+  return (pack && ((pack.words && pack.words.taxName) || (pack.tax && pack.tax.scheme))) || '';
+}
 function taxCloseWord() {
-  const pack = typeof shopReg === 'function' ? shopReg() : null,
-    word = pack && ((pack.words && pack.words.taxName) || (pack.tax && pack.tax.scheme));
+  const word = packTaxWord(typeof shopReg === 'function' ? shopReg() : null);
   /* the return's own name wins once the server has answered one (BAS, VAT return — cap-period.js peReturnWord): the specific over the general,
      or this repaint would put "GST close & pay" back over an Australian shop's BAS */
   const returnWord = returnWordNow(); /* the pack's word (BAS) from the first paint, not only once the page has opened */
