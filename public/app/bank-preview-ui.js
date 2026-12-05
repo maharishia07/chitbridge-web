@@ -133,12 +133,12 @@
     });
     return { ok: true };
   }
+  /** W-67: a refusal of the account / tax-kind answer is said ON THE LINE with its one step (it was said at the top of the sheet, behind the Add popup, so the answer looked dropped) */
+  function onLine(said) {
+    return said && said.ok === false ? Object.assign({}, said, { line: true }) : said;
+  }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
   function answerActions(cfg, chosenFor, taxWordOf, offers) {
-    /** W-67: a refusal of the account / tax-kind answer is said ON THE LINE with its one step (it was said at the top of the sheet, behind the Add popup, so the answer looked dropped) */
-    function onLine(said) {
-      return said && said.ok === false ? Object.assign({}, said, { line: true }) : said;
-    }
     /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
     function useAccount(key) {
       var account = chosenFor('acct', key);
