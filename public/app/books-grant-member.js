@@ -306,7 +306,7 @@
         paintPosting(consent);
       },
       function (failure) {
-        $('bg_consent').innerHTML = scrErr(failure, words('the words')); /* the register card: the server's sentence, its next step and data-cb-error-code */
+        $('bg_consent').innerHTML = scrErr(failure, words('the words'), '', 'books-grant-api'); /* the register card: the server's sentence, its next step and data-cb-error-code */
       }
     );
   }
@@ -416,7 +416,7 @@
       if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '');
       api('grantsConsent', { query: { can_see_costs: 'true', preset: grant.preset } }).then(
         function (consent) { saveChange(grant, ids, (switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
-        function (failure) { $('bg_out2').innerHTML = scrErr(failure, words('the words')); }
+        function (failure) { $('bg_out2').innerHTML = scrErr(failure, words('the words'), '', 'books-grant-api'); }
       );
     };
   }

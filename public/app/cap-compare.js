@@ -138,7 +138,7 @@ function cmpPaint() {
 }
 /** a refused or failed read, painted by the ONE error card: the api's own sentence, its next step and its code (data-cb-error-code: a 403 COST_BLIND says its sentence here, never a blank pane) */
 function cmpFailCard(e, words) {
-  return '<div data-testid="cmp-err">' + scrErr(e && e.message ? e : { message: words }) + '</div>';
+  return '<div data-testid="cmp-err">' + scrErr(e && e.message ? e : { message: words }, '', '', 'cap-compare') + '</div>';
 }
 function cmpPick(id) {
   CMP.id = id;
