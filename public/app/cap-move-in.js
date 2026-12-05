@@ -60,7 +60,7 @@ var MI_REFUSED = {
 };
 
 function miFresh() {
-  MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: 'customer', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
+  MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.err = '';
@@ -220,10 +220,12 @@ function miFileStepHTML(form) {
   var sides =
     form.kind === 'contacts'
       ? [
+          ['', 'Choose which list…', true],
           ['customer', 'Customers'],
           ['supplier', 'Suppliers']
         ]
       : [
+          ['', 'Choose which list…', true],
           ['customer', 'Invoices (customers owe you)'],
           ['supplier', 'Bills (you owe suppliers)']
         ];
@@ -359,6 +361,7 @@ function miFileGuard(form) {
   if (!form.csv && !form.xlsx) return tx('Pick the file first');
   if (!MOVE_IN_VIEW.conn && !form.country) return tx('Pick the country these books are from');
   if (miNeedsDate(form.kind) && !form.as_at) return tx('Pick the move date');
+  if (miNeedsSide(form.kind) && !form.side) return tx('Pick which list this file is for'); /* W-45: a Xero contacts file has no customer/supplier flag, so the person says which, never a silent default */
   return null;
 }
 function miGuard(stepKey) {

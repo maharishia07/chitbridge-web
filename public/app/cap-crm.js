@@ -624,9 +624,7 @@ function crmNav(active) {
       'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 2.7-5 6-5s6 2 6 5M15 15c3 0 6 2 6 5',
       typeof GROUPS !== 'undefined' && GROUPS.loaded && GROUPS.rows.length
         ? '<span class="n quiet" data-testid="crm-nav-n-groups">' +
-          GROUPS.rows.filter(function (item) {
-            return item.kind === 'group';
-          }).length +
+          GROUPS.rows.length + /* W-47: the badge counts what the list shows (segments and groups), not only the named groups */
           '</span>'
         : ''
     ],

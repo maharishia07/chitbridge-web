@@ -368,7 +368,7 @@ async function crmRecordOpen(route) {
     p = CRM.byKey[route.key];
   } /* a lead opened from a link: the Leads read first */
   if (!p) return crmRecordFold(route, tok);
-  crmNav(p.lead ? 'leads' : 'parties');
+  crmNav(crmIsLead(p) ? 'leads' : 'parties'); /* W-47: the one lead test (cap-crm.js crmIsLead): a lead moved to Customer is on Parties */
   CRMR.p = p;
   CRMR.rec = null;
   var back =
@@ -1013,7 +1013,7 @@ function crmRecordPaint(p, rec) {
   var ufact = bf.unbilled.n
     ? crmPlural(bf.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' \u00b7 ' + crmUnbilledMoney(bf.unbilled)
     : '';
-  if (cu)
+  if (cu && !crmIsLead(R))
     secs.push(
       crmSec(
         'customer',
