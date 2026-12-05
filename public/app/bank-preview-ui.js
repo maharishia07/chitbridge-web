@@ -18,7 +18,7 @@
   var NOT_INCOME_OR_EXPENSE = parts.NOT_INCOME_OR_EXPENSE;
   /** the painter for one mount: it reads its currency and country once, so no tax name or money unit is written here */
   function painter(cfg) {
-    var ctx = { cfg: cfg, says: {}, offers: {}, opened: {}, groups: {}, shown: '', escapeHtml: root.esc /* helpers.js's ONE esc: every page that mounts this painter loads helpers.js first */ };
+    var ctx = { cfg: cfg, says: {}, offers: {}, picks: {}, opened: {}, groups: {}, shown: '', escapeHtml: root.esc /* helpers.js's ONE esc: every page that mounts this painter loads helpers.js first */ };
     ctx.amountText = cfg.amountText || function (value) { return preview.moneyText(value, cfg.currency); }; /* a host may draw money its own way (the in-app Bank sheet: the page's symbol form, as the band) */
     ctx.tag = function (kind, words) { return '<span class="bd-tag bd-' + kind + '">' + ctx.escapeHtml(words) + '</span>'; };
     ctx.dataKey = function (item) { return ' data-key="' + ctx.escapeHtml(item.key) + '"'; };
@@ -134,13 +134,15 @@
     return { ok: true };
   }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
-  function answerActions(cfg, chosenFor, taxWordOf, offers) {
+  function answerActions(cfg, chosenFor, taxWordOf, offers, picks) {
     /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
     function useAccount(key) {
       var account = chosenFor('acct', key);
       if (account === NOT_INCOME_OR_EXPENSE) return { ok: false, line: true, why: 'A tax payment, a loan, drawings or a transfer between your own accounts is not an expense or income, so it is added as its own entry.' };
-      var answers = { account: account, tax_kind: chosenFor('taxkind', key) },
-        said = cfg.controller().resolveLine(key, answers);
+      var answers = { account: account, tax_kind: chosenFor('taxkind', key) };
+      picks[key] = { account: account, tax_kind: answers.tax_kind }; /* W-13: what was chosen stays chosen when the press is refused, never wiped */
+      if (!account || !answers.tax_kind) return { ok: false, line: true, why: account ? 'Choose the tax kind too.' : 'Choose the account too.' };
+      var said = cfg.controller().resolveLine(key, answers);
       if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
       return said;
     }
@@ -210,7 +212,7 @@
   }
   /** what each button does, by its data-act (the answers the controller gives, or { ok, why } when it refuses) */
   function actionsOf(cfg, chosenFor, taxWordOf, says, opened, state) {
-    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers), supplierActions(cfg, chosenFor, says), screenActions(cfg, chosenFor, says, opened, state));
+    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, state.picks), supplierActions(cfg, chosenFor, says), screenActions(cfg, chosenFor, says, opened, state));
   }
   /** the owner chose which of their accounts this statement is for */
   function pickAccount(cfg, field) {

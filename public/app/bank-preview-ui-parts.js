@@ -45,7 +45,7 @@
       if (!taxRecord) return '';
       var taxWord = taxWordOf();
       if (taxRecord.invoice_answer === 'none') return ' No ' + taxWord + ' credit: you hold no tax invoice.';
-      if (!taxRecord.tax_minor) return '';
+      if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
       var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? ', you hold it' : '') : '';
       return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ')' + invoice + '.';
     }
@@ -164,8 +164,8 @@
         none = '<option value="' + NOT_INCOME_OR_EXPENSE + '">' + (out ? 'Not an expense (tax, loan, drawings, transfer)' : 'Not income (loan, capital, transfer)') + '</option>';
       return (
         '<span class="bd-party"><b>Or an account:</b> <select data-cbsid="BKS017-S05" class="bd-inp" aria-label="Account" data-act="acct" data-key="' + key + '">' +
-        optionsOf(out ? chart.expense : chart.income, function (one) { return one.role; }, function (one) { return one.name; }).replace('</option>', '</option>' + none) + '</select> ' +
-        '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }) + '</select> ' +
+        optionsOf(out ? chart.expense : chart.income, function (one) { return one.role; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).account).replace('</option>', '</option>' + none) + '</select> ' +
+        '<select data-cbsid="BKS017-S06" class="bd-inp" aria-label="Tax kind" data-act="taxkind" data-key="' + key + '">' + optionsOf(chart.taxKinds, function (one) { return one.id; }, function (one) { return one.name; }, (ctx.picks[item.key] || {}).tax_kind) + '</select> ' +
         '<button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="useacct" data-key="' + key + '">Use this account</button></span>'
       );
     }
@@ -264,7 +264,7 @@
     function openBoxes(item) {
       if (item.needs === 'which_liability') return item.resolveWhy ? tag('bad', item.resolveWhy) : ''; /* the engine asked which tax: that question is the whole answer, no second "What is this?" beside it */
       var kind = kindBox(item);
-      return kind + (kind && !ctx.opened[item.key] ? '' : partyBox(item) + accountBox(item)) + (item.resolveWhy ? tag('bad', item.resolveWhy) : '');
+      return kind + partyBox(item) + accountBox(item) + (item.resolveWhy ? tag('bad', item.resolveWhy) : '');
     }
     /** what sits under a row's state: the hint, else the open boxes and the line's note */
     function subHtml(item, result, open) {
