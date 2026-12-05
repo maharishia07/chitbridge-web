@@ -101,7 +101,7 @@
   "public/app/cap-crm-leads.js": {"score":14,"long40":7,"long80":0,"complex10":4,"complex15":0,"deep3":1,"deep4":0,"cryptic":0,"noWhatLine":2,"emptyCatch":0,"noHeader":0},
   "public/app/cap-crm-privacy-register.js": {"score":15,"long40":3,"long80":1,"complex10":1,"complex15":0,"deep3":0,"deep4":0,"cryptic":5,"noWhatLine":4,"emptyCatch":1,"noHeader":0},
   "public/app/cap-crm-privacy.js": {"score":48,"long40":5,"long80":2,"complex10":4,"complex15":0,"deep3":0,"deep4":0,"cryptic":30,"noWhatLine":5,"emptyCatch":2,"noHeader":0},
-  "public/app/cap-crm-record-log.js": {"score":11,"long40":1,"long80":1,"complex10":1,"complex15":0,"deep3":0,"deep4":0,"cryptic":5,"noWhatLine":3,"emptyCatch":0,"noHeader":0},
+  "public/app/cap-crm-record-log.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-crm-record.js": {"score":175,"long40":11,"long80":6,"complex10":17,"complex15":13,"deep3":0,"deep4":0,"cryptic":96,"noWhatLine":27,"emptyCatch":5,"noHeader":0},
   "public/app/cap-crm-timeline.js": {"score":15,"long40":1,"long80":0,"complex10":1,"complex15":1,"deep3":0,"deep4":0,"cryptic":8,"noWhatLine":3,"emptyCatch":1,"noHeader":0},
   "public/app/cap-crm.js": {"score":124,"long40":15,"long80":4,"complex10":13,"complex15":4,"deep3":0,"deep4":0,"cryptic":58,"noWhatLine":26,"emptyCatch":4,"noHeader":0},
