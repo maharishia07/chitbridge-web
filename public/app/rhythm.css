@@ -7,13 +7,14 @@
 @media (max-width:600px){
   /* every button, tab, menu item, select and text field is at least 44 px tall, or the Size setting's --act-h when that is taller (ui-field.js and ui-select.js use the same max()).
      THREE places keep their own sizes because a stored walk fixes how much of the first screen they may use: the Home (.ix: four cards on the first screen, e2e/phone-card.cjs),
-     the bank band (.bb: the lines list keeps 200 px, e2e/bank-monday-ui.cjs) and the bars over the books reports, Save buttons excepted (first data row by 30%, e2e/lib/first-data-top.cjs) and the toast (it must not grow over a button, e2e/walk-ui-standard.cjs) */
+     the practice rows of the Home (e2e/phone-card.cjs: four cards on the first screen), the bank band (.bb: the lines list keeps 200 px, e2e/bank-monday-ui.cjs) and the bars over the books reports, Save buttons excepted (first data row by 30%, e2e/lib/first-data-top.cjs) and the toast (it must not grow over a button, e2e/walk-ui-standard.cjs) */
   :is(button,[role=button],[role=tab],[role=menuitem],summary,select,.btn,.act,.supact-pri,a.btn,a.act,.nav-btn,.grp-row,label.tick,
-  input[type=button],input[type=submit],input[type=text],input[type=search],input[type=email],input[type=tel],input[type=number],input[type=date],input:not([type]),textarea):not(.ix *,.bb *,#toast *,#bk_body .supacts :is(button,select,input):not([data-testid$="save"])){min-height:max(44px,var(--act-h,44px))!important}
+  input[type=button],input[type=submit],input[type=text],input[type=search],input[type=email],input[type=tel],input[type=number],input[type=date],input:not([type]),textarea):not(.ix *,.bb *,#toast *,[data-testid^="practice-row-"] *,#bk_body .supacts :is(button,select,input):not([data-testid$="save"])){min-height:max(44px,var(--act-h,44px))!important}
   /* a checkbox or radio: the box stays small, the whole LABEL ROW that wraps it is the 44 px target */
-  label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex;align-items:center;gap:var(--sp-2);min-height:max(44px,var(--act-h,44px))!important}
+  label:has(input[type=checkbox]):not([data-testid^="practice-row-"] *),label:has(input[type=radio]):not([data-testid^="practice-row-"] *){display:inline-flex;align-items:center;gap:var(--sp-2);min-height:max(44px,var(--act-h,44px))!important}
   /* adjacent menu items and action rows breathe: at least 8 px (the phone menu is a strip, not a stack) */
   .nav,.cbsk .nav,.supacts,[role=tablist],[role=toolbar]{gap:var(--sp-2)!important}
+  #bk_body .supacts{gap:6px!important}   /* the books report bars keep their 6 px: their first data row is fixed by a walk */
 }
 /* the sticky action bar (Save): in view on opening and at the bottom, with room above it so no field sits behind it */
 .cb-actionbar{position:sticky;bottom:0;z-index:5;background:var(--bg,#fff);border-top:1px solid var(--line,#e6dcc6);margin-top:var(--sp-4);padding:var(--sp-3) 0}
