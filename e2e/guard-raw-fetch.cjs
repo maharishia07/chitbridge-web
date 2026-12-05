@@ -1,7 +1,7 @@
 'use strict';
 /* guard-raw-fetch.cjs — laneRefusalShown (5 Dec 2026): a screen that calls fetch() itself bypasses api() and so loses the refusal's code, hint and request id
    (core.js refusalFacts → CB_LAST_REFUSAL → the card / toast / data-cb-error-code). The ONE way for such a file to keep them is to throw cbRefusalError(res, body) (accounts-shell.js).
-   A public/app/*.js file with a raw fetch( must either call cbRefusalError( / refusalFacts( or sit in e2e/raw-fetch.allow.json with its reason.
+   A public/app/*.js file with a raw fetch( must either call cbRefusalError( / cbRefusalRead( / refusalFacts( or sit in e2e/raw-fetch.allow.json with its reason.
    The list only shrinks: an entry whose file no longer fetches, or now converts its refusals, fails here until it is removed.
    Usage: node e2e/guard-raw-fetch.cjs   (exit 1 on a new raw fetch, or on a stale allow entry) */
 const fs = require('fs'), path = require('path');
