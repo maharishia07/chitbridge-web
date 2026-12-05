@@ -111,7 +111,7 @@
     var found = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
     return found ? parseFloat(found[1]) : dflt || 140;
   }
-  function valueNow(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
+  function val(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
   function safe(fn, dflt) {
     try {
       var got = fn();
@@ -367,7 +367,7 @@
       keys = list.map(function (item) {
         return item.key;
       }),
-      want = valueNow(I.o.defaultCols); /* a function when a view has columns of its own (STD-COMPARE) */
+      want = val(I.o.defaultCols); /* a function when a view has columns of its own (STD-COMPARE) */
     if (Array.isArray(want) && want.length)
       return want.filter(function (item) {
         return keys.indexOf(item) >= 0;
@@ -1019,7 +1019,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var shown = itemCount(m.rows);
     var t = T(I, '{n} shown', { n: shown });
     if (remote(I)) {
-      var tot = valueNow(I.o.remote.total);
+      var tot = val(I.o.remote.total);
       if (tot != null && tot !== shown) t += ' ' + T(I, 'of') + ' ' + tot;
     } else if (shown !== itemCount(m.all)) t += ' ' + T(I, 'of') + ' ' + itemCount(m.all);
     return t;
@@ -1944,7 +1944,7 @@ ctx.tpl = template(inst, ctx.cols);
     if (ctx.state === 'error') {
       /* ⚠️ a caller may hand a plain SENTENCE (cap-finance did). A string has a native .sub() method (String.prototype.sub),
          so er.sub printed "function sub() { [native code] }" on screen. A string is the title; only an object has parts. */
-      var er = valueNow(ctx.o.error);
+      var er = val(ctx.o.error);
       er = typeof er === 'string' ? { title: er } : er || {};
       ctx.box.innerHTML =
         '<div class="cbl-state" role="alert" data-testid="cbl-error-' +
@@ -2014,7 +2014,7 @@ ctx.items = itemsOf(inst, ctx.m.rows);
           '</button></div>' +
           footHTML(inst);
       } else {
-        var em = valueNow(ctx.o.empty);
+        var em = val(ctx.o.empty);
         em = typeof em === 'string' ? { title: em } : em || {}; /* same trap as er above */
         ctx.box.innerHTML =
           '<div class="cbl-state" data-testid="cbl-empty-' +
