@@ -5851,7 +5851,8 @@ async function bkDues(body, onlySide) {
     var c = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
-    body.innerHTML = '<div class="attn-col"><div id="bk_needs_head"></div><div id="bkl_dues" data-testid="dues-list"></div></div>';
+    var newDoc = typeof enDocDoor === 'function' && onlySide ? '<div style="margin:4px 0 8px">' + enDocDoor(onlySide === 'rcv' ? 'sale_invoice' : 'supplier_bill', onlySide === 'rcv' ? 'receivables' : 'payables') + '</div>' : ''; /* W-17: New sales invoice on Receivables, New bill on Payables */
+    body.innerHTML = '<div class="attn-col">' + newDoc + '<div id="bk_needs_head"></div><div id="bkl_dues" data-testid="dues-list"></div></div>';
     bkNeedsHead();
     CBList.mount(document.getElementById('bkl_dues'), {
       key: 'dues',

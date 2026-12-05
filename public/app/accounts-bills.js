@@ -149,6 +149,13 @@ async function accBillsFromBooks(folder, list) {
     booksLine = booksWords ? '<p data-testid="bills-books-total" style="margin:8px 0;color:var(--muted)">' + esc(booksWords + ' (' + dueParties.length + ')') + '</p>' : '';
   return { rowsAll, booksSide, booksLine };
 }
+/** the Received / Issued tabs of Unpaid bills, each with how many rows it holds (the rows are the server's: the page counts none of its own) */
+function accBillTabsHTML(systemFolders, sides) {
+  const word = (folder) => (folder.code === 'B-2100' ? 'Received' : 'Issued');
+  const tab = (item) =>
+    `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
+  return '<div class="tabs" role="group">' + systemFolders.map(tab).join('') + '</div>';
+}
 async function accBills(body) {
   try {
     /* the folder list arrives through cap-folders.js's own splitter (_foldersFrom → UI.sysFolders), as the app reads it */
@@ -169,17 +176,17 @@ async function accBills(body) {
       built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
       return built;
     };
-    let cur = systemFolders.find((item) => item.code === ACC.billTab);
+    let shownFolder = systemFolders.find((item) => item.code === ACC.billTab);
     /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
     const sides = {};
     await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await loadSide(item); }));
-    let side = sides[cur.code];
+    let side = sides[shownFolder.code];
     /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
-    const other = systemFolders.find((item) => item.code !== cur.code);
+    const other = systemFolders.find((item) => item.code !== shownFolder.code);
     if (!ACC.billPicked && !side.rowsAll.length && other) {
       const otherSide = sides[other.code];
       if (otherSide.rowsAll.length) {
-        cur = other;
+        shownFolder = other;
         side = otherSide;
         ACC.billTab = other.code;
       }
@@ -187,18 +194,9 @@ async function accBills(body) {
     const { rowsAll, booksSide, booksLine, waiting } = side;
     /* a received bill that is not accepted yet is not owed, so it is not on this list: one line points to where it is (To do) */
     const waitingLine = waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
-    const word = (f) => (f.code === 'B-2100' ? 'Received' : 'Issued');
-    const tabs =
-      '<div class="tabs" role="group">' +
-      systemFolders
-        .map(
-          (item) =>
-            `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`
-        )
-        .join('') +
-      '</div>';
+    const tabs = accBillTabsHTML(systemFolders, sides);
     const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
-    body.innerHTML = tabs + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    body.innerHTML = tabs + (typeof enDocDoor === 'function' ? '<div style="margin:8px 0">' + enDocDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '') + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
     CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
     CBList.mount($('bkl_bills'), {
       key: 'bills',
@@ -225,7 +223,7 @@ async function accBills(body) {
         ? { title: tx('No bill chits are open'), sub: ' ' + booksSide.words + ' (' + booksSide.n + '). ' + tx('See') + ' ' + tx(booksSide.supplier ? 'Payables' : 'Receivables') + '.' }
         : { title: tx('Nothing open') }
     });
-  } catch (e) {
-    body.innerHTML = bkErr(e);
+  } catch (failure) {
+    body.innerHTML = bkErr(failure);
   }
 }
