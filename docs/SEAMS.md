@@ -203,9 +203,9 @@ of file each thing is; this says what already does the job.
 | 26 | `done` | `attach-ui.js` |  |
 | 26 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 26 | `account` | `cap-settings.js` |  |
+| 26 | `shows` | `edition.js` |  |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `bill-privacy.js` | label(step, mine) — |
 | 26 | `receipt` | `books-events-batch.js` | the receipt: |
 | 26 | `assist` | `home-facts.js` | The library is the platform's, not the shop's, so it is read without a shop context. |
 | 26 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
-| 26 | `reply` | `private-flag.js` | Refused in words: |
