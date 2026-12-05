@@ -1,16 +1,16 @@
-/* tests/rail-thread-read.test.cjs: the thread reader (public/app/rail-thread-read.js, CBThreadRead.readAll) reads every message of a thread, page by page, oldest first.
+/* tests/rail-thread-read.test.cjs: the thread reader (public/app/rail-thread-words.js, CBThreadKit.readAll) reads every message of a thread, page by page, oldest first.
  * CARD      01-rail-core-the-chit/rail-thread
  * HAND CASES: 450 messages at 200 a page come through pages 1, 2, 3 once each with limit 200, in order; a thread of exactly one full page asks a second page only when the total says so;
  * an empty thread asks once; a mark's thread (single) is asked once with no page words; an answer the api layer collapsed to an array (its total riding on it) is read the same; a read that could not be
  * answered rejects, so the caller says so in words instead of showing a half thread; a server that never reaches its total stops at the page cap.
- * Runs the real public/app/rail-thread-read.js in a vm. */
+ * Runs the real public/app/rail-thread-words.js in a vm. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 let fail = 0;
 const t = async (name, fn) => { try { await fn(); console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const ctx = { Object, Promise, Array }; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'rail-thread-read.js'), 'utf8'), ctx, { filename: 'rail-thread-read.js' });
-const readAll = ctx.CBThreadRead.readAll;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'rail-thread-words.js'), 'utf8'), ctx, { filename: 'rail-thread-words.js' });
+const readAll = ctx.CBThreadKit.readAll;
 const make = (count) => Array.from({ length: count }, (_, at) => ({ message_id: 'M' + (at + 1) }));
 const pager = (all, calls) => (query) => { calls.push(query); const size = query.limit, from = (query.page - 1) * size; return Promise.resolve({ messages: all.slice(from, from + size), total: all.length, page: query.page, limit: size }); };
 const ids = (rows) => [...rows.map((row) => row.message_id)];

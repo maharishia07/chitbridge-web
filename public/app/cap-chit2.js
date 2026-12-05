@@ -155,6 +155,7 @@ async function c2LoadRoster() {
     UI.actors = [];
   }
 }
+/** read the open chit and every message of its thread (a separate fetch, page by page), then its roster, and paint; an answer for another chit is dropped */
 async function loadChit2() {
   var asked = C2.id; /* the chit this read is for: an answer for another chit is never kept (GF-07 M3) */
   C2.busy = true;

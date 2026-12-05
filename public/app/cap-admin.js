@@ -80,6 +80,7 @@ function pfExposureDefaultsHTML(e) {
     '</div>'
   );
 }
+/** save one storefront-exposure default (k on or off) and keep the signed-in owner's policy flags in step; says Saved or why not */
 async function pfExposureSet(k, on) {
   try {
     var reply = await api('exposureDefaults', {
