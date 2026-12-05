@@ -117,15 +117,17 @@
     return typeof root.tx === 'function' ? root.tx(word) : word;
   }
   /* WALK S S-F-02 / COUNT-SOURCE: the count is rows with something real behind them. "Empty" ("Nobody yet") and "later" ("not yet", no data source) are placeholders, not links — a brand-new shop reads 0, not 5 and 3. */
-  /* Athi 5 Dec (decision in ATHI-DECISIONS): the footer counts CONNECTIONS only; the shop's own rules row ("Your shop rules", group key rules) is the shop itself, never counted: a fresh shop reads 0 · 0 */
-  var OWN_GROUPS = { rules: 1 }, OWN_ROWS = { proof: 1 };   /* W-31: "Trade proof" is the shop's OWN checks (1 of 4), not a connection either */
-  /** a row with something real behind it (not a placeholder) */
-  function isReal(entry) {
-    return entry.s !== 'empty' && entry.s !== 'later' && !OWN_ROWS[entry.id];
-  }
+  /* Athi 5 Dec: the footer counts CONNECTIONS only; the shop's own rules row (group key rules) is the shop itself, never counted: a fresh shop reads 0 · 0 */
+  var STATUS_GROUP = 'cite', OWN_GROUPS = { rules: 1 };
   function rowsOf(groups) {
-    return (groups || []).filter(function (item) { return !OWN_GROUPS[item.key]; }).reduce(function (total, item) {
-      return total + (item.rows || []).filter(isReal).length;
+    return (groups || []).reduce(function (total, item) {
+      if (item.key === STATUS_GROUP || OWN_GROUPS[item.key]) return total; /* W-31: the filings and trade-proof rows say how ready the shop is, not who is linked: they are shown, never counted (the count must equal the Network list) */
+      return (
+        total +
+        (item.rows || []).filter(function (entry) {
+          return entry.s !== 'empty' && entry.s !== 'later';
+        }).length
+      );
     }, 0);
   }
   /** UX-226b: the server's role words replace the first-paint map; the reply passes through */
@@ -267,20 +269,20 @@
     function paint() {
       node.innerHTML = panel('L');
       R.innerHTML = panel('R');
-      var nl = S.data && !S.err ? rowsOf(S.data.lean) : '–',
-        nr = S.data && !S.err ? rowsOf(S.data.use) : '–';
+      var leanCount = S.data && !S.err ? rowsOf(S.data.lean) : '–',
+        useCount = S.data && !S.err ? rowsOf(S.data.use) : '–';
       /* an icon and its count; the words are the button's title and its spoken name (walk 2026-10-17) */
-      bL.innerHTML = '→<span class="w">' + esc(throughCatalogue(W.lean)) + '</span><b>' + nl + '</b>';
+      bL.innerHTML = '→<span class="w">' + esc(throughCatalogue(W.lean)) + '</span><b>' + leanCount + '</b>';
       bR.innerHTML =
         '←<span class="w">' +
         esc(throughCatalogue(W.use)) +
         '</span><b>' +
-        nr +
+        useCount +
         '</b>'; /* UX-2: the mark says its words beside the count (a phone keeps the icon: title + aria-label) */
       bL.title = W.lean;
       bR.title = W.use;
-      bL.setAttribute('aria-label', W.lean + ' ' + nl);
-      bR.setAttribute('aria-label', W.use + ' ' + nr);
+      bL.setAttribute('aria-label', W.lean + ' ' + leanCount);
+      bR.setAttribute('aria-label', W.use + ' ' + useCount);
       node.classList.toggle('drawer', S.open === 'L');
       R.classList.toggle('drawer', S.open === 'R');
       bL.setAttribute('aria-expanded', S.open === 'L' ? 'true' : 'false');

@@ -207,7 +207,7 @@ const bkshEl = (id) => document.getElementById(id);
 function bkshCounts() {
   const model = BKSH.ctl.view(),
     toAdd = (model.items || []).filter((item) => item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok)).length,
-    ready = BKSH.ctl.readyCount();
+    ready = BKSH.ctl.readyCount(true); /* the whole statement: a line answered alone in its own dialog never hides the others from the page's count (W-12) */
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }
 function bkshStrip() {
@@ -393,6 +393,7 @@ function bkshAcceptAdded() {
 /** the sheet closed: the Bank view reads the books again so the lines that were added show as matched, and the owner's own adds are accepted */
 function bkshClose() {
   closeModal();
+  if (BKSH.ctl) BKSH.ctl.only(''); /* W-12: the one line a dialog answered alone is let go; the page reads the whole statement again */
   if (typeof bankRun === 'function' && bkshBook().parsed) bankRun().then(bkshAcceptAdded).catch((failure) => bkQuiet('bank-sheet-close', failure));
 }
 /** the statement, the engine and the three scripts the sheet needs are all there */

@@ -429,6 +429,8 @@
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },
+      answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
+      changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
       useBill: function (key, yes) {
         return useBill(opts, preview, key, yes);
@@ -440,9 +442,7 @@
       only: function (key) {
         return onlyLine_(preview, key);
       },
-      readyCount: function () {
-        return readyItems(preview).length;
-      },
+      readyCount: function (whole) { return readyItems(preview, !!whole).length; } /* the lines a press would post; whole = every ready line, whatever line a dialog answers alone */,
       view: function () {
         return viewOf_(preview);
       }

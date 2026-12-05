@@ -49,9 +49,8 @@ const SIDES = {
 };
 /* rows drawn: placeholders ('empty') excluded. lean 2+... counted from the plant itself so the spec follows the plant, not a guess */
 const drawn = (gs) => gs.reduce((a, g) => a + g.rows.filter((r) => r.s !== 'empty').length, 0);
-/* WALK S S-F-02: the COUNT is rows with something real behind them - a 'later' row (no data source yet) is drawn, with its "not yet", but not counted */
-/* Athi 5 Dec: the shop's own rules row (group key rules) is not a connection and is never counted */
-const count = (gs) => gs.filter((g) => g.key !== 'rules').reduce((a, g) => a + g.rows.filter((r) => r.s !== 'empty' && r.s !== 'later' && r.id !== 'proof').length, 0);
+/* W-31: the filings and trade-proof group (cite) is shown, never counted. WALK S S-F-02: the COUNT is rows with something real behind them - a 'later' row (no data source yet) is drawn, with its "not yet", but not counted */
+const count = (gs) => gs.filter((g) => g.key !== 'cite' && g.key !== 'rules').reduce((a, g) => a + g.rows.filter((r) => r.s !== 'empty' && r.s !== 'later').length, 0);
 const NL = count(SIDES.lean), NR = count(SIDES.use), DL = drawn(SIDES.lean);
 
 async function run() {
