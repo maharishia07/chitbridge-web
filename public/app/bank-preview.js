@@ -147,7 +147,7 @@
    *                      it is, so it is asked (tax_kind), never defaulted and never posted without. A need the engine already set (the tick, the tax basis) comes first.
    */
   function holdProposal_(proposal, opts, preview, ref, line) {
-    var type = proposal && proposal.event && proposal.event.type;
+    var type = proposal && proposal.event && (opts.typeOf ? opts.typeOf(proposal.event) : proposal.event.type); /* the host's own name for the event (the owner's drawings is the engine's flagged manual event) */
     if (type === 'cheque_dishonoured' && !(proposal.event.reverses && proposal.event.party)) return Object.assign({}, proposal, { needs: 'which_receipt' }); /* BB-P1-1: a returned cheque names the receipt it reverses before it is ever Ready */
     if (!type || proposal.needs) return proposal;
     var held = heldNeedOf_(proposal, type, opts, preview, ref, line);
