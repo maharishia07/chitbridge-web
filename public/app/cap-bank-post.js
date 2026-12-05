@@ -43,8 +43,7 @@
   }
   /** the id of the party a party door answered with, whichever shape that door uses; null when it sent none */
   function idOfParty(reply) {
-    var one = (reply && (reply.supplier || reply.customer)) || reply || {};
-    return one.supplier_entity_id || one.customer_entity_id || one.customer_identity_id || one.identity_id || one.id || null; /* a NEW customer answers customer_identity_id (BNK-new-4) */
+    return (root.CBPartyId || require('./party-id.js')).of(reply); /* the one reading (party-id.js) */ /* a NEW customer answers customer_identity_id (BNK-new-4) */
   }
   /** make the new party, or say why not; ok with an id when it is made. "Already on your list" is not made twice: the server names it, the person picks it from did-you-mean. */
   async function makeParty(api, party) {

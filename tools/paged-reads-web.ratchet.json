@@ -1,6 +1,6 @@
 {
- "whole_range": 46,
- "whole_range_calls": 73,
+ "whole_range": 43,
+ "whole_range_calls": 68,
  "whole_range_files": [
   "public/accounts.html",
   "public/app.html",
@@ -17,8 +17,6 @@
   "public/app/cap-categories.js",
   "public/app/cap-catsetup.js",
   "public/app/cap-chit2.js",
-  "public/app/cap-connector-reissue.js",
-  "public/app/cap-connector.js",
   "public/app/cap-definitions.js",
   "public/app/cap-dispute.js",
   "public/app/cap-employees.js",
@@ -36,7 +34,6 @@
   "public/app/cap-period-accruals.js",
   "public/app/cap-settings.js",
   "public/app/cap-testing.js",
-  "public/app/cap-traceability.js",
   "public/app/cap-workforce.js",
   "public/app/cap-worklist.js",
   "public/app/core.js",

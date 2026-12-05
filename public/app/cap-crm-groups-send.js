@@ -6,10 +6,15 @@
  * Moved byte for byte out of cap-crm-groups.js; no behaviour changed. Needs the base's GROUPS and the host globals of cap-crm.js (CRM · crmBar · ui · tx/txf · esc · api · CBAction · toast). */
 'use strict';
 /* ═══ SEND — the one sheet: who may (the server's dry answer, by code), then the send through the one sender ═══════ */
-var SEND = { row: null, dry: null, done: null };
+var SEND = { row: null, dry: null, done: null, chosen: [] }; /* chosen: the overdue customers' ids the shop ticked for this send (MK-B); the list that ticks them lands on the shared paging helper */
+/** the shop's words for a refusal code only the send rules give (OVERDUE, MK-B), small first or with a capital for a column; '' for any other code */
+function crmSendCodeWord(code, capital) {
+  var word = code === 'OVERDUE' ? 'has an overdue bill' : '';
+  return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
 /** open the Send-to-group sheet for a row; pre is an optional starting message */
 function crmSendOpen(group, prefill) {
-  SEND = { row: group, dry: null, done: null };
+  SEND = { row: group, dry: null, done: null, chosen: [] };
   ui.dialog({
     mount: 'CRM008-U202',
     pop: 'POP104',
@@ -68,7 +73,7 @@ function crmSendWords(error) {
   return crmSendCodeWords(code) || tx("Couldn't send. Try again.");
 }
 function crmSendBody(dryRun) {
-  return { channel: GROUPS.channel, purpose: GROUPS.purpose, text: String((document.getElementById('crm_send_text') || {}).value || '').trim(), dry: !!dryRun };
+  return { channel: GROUPS.channel, purpose: GROUPS.purpose, text: String((document.getElementById('crm_send_text') || {}).value || '').trim(), dry: !!dryRun, include_overdue_ids: SEND.chosen || [] };
 }
 /** the customers a dry run left out: five lines at most, each with the server's reason; empty when nobody was left out */
 function crmSendRefusedHtml(refused) {
@@ -142,7 +147,7 @@ function crmSendDoneLine(reply) {
   return [
     txf('{n} sent', { n: reply.sent_n || 0 }),
     notSent ? txf('{n} not sent', { n: notSent }) : '',
-    notAsked ? txf('{n} not asked — no consent', { n: notAsked }) : ''
+    notAsked ? txf('{n} not asked — no consent or an overdue bill', { n: notAsked }) : ''
   ]
     .filter(Boolean)
     .join(' · ');

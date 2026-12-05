@@ -73,9 +73,9 @@ W.run('reports-trend', async (w) => {
     const pressed = await page.locator('[data-testid="tr-tab-month"][aria-pressed="true"]').count(), n = await bars(), view = await page.locator('[data-testid="fm-view-trend"][aria-current="page"]').count();
     return { ok: pressed === 1 && n === 12 && S.asked.join() === 'month' && view === 1, saw: 'pressed ' + pressed + '; ' + n + ' bars; asked ' + S.asked.join() + '; Trend view current ' + view };
   });
-  await w.step('T2', 'the headline is the newest CLOSED month against last year, in the shop\'s money: "September 2026 · $1,100.00 · ↑ +10% vs last year"', async () => {
+  await w.step('T2', 'the headline is the newest CLOSED month against last year, in the shop\'s money: "September 2026 · $1,100.00 tax in · ↑ +10% vs last year" (the basis word G3 NW-16)', async () => {
     const head = await txt('[data-testid="tr-headline"]');
-    return { ok: /^September 2026 · .*1,100\.00 · ↑ \+10% vs last year$/.test(head), saw: '"' + head + '"' };
+    return { ok: /^September 2026 · .*1,100\.00(?: tax in)? · ↑ \+10% vs last year$/.test(head), saw: '"' + head + '"' };
   });
   await w.step('T3', 'the running month (October) has no record -> an empty tick, never a zero bar; its note says "nothing yet"; its change is "—"', async () => {
     const state = await page.locator('[data-testid="tr-bar-2026-10"]').getAttribute('data-state').catch(() => ''), note = await txt('[data-testid="tr-note-2026-10"]'), change = await txt('[data-testid="tr-change-2026-10"]');
