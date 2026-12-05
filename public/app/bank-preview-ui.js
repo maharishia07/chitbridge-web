@@ -114,6 +114,8 @@
   /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
   function panelBoxesHtml(ctx, item, result) {
     var kind = result ? '' : ctx.kindBox(item);
+    var ctl = ctx.cfg.controller && ctx.cfg.controller(), again = !result && ctl && ctl.answered && ctl.answered(item.key) ? '<button data-cbsid="BKS017-B41" type="button" class="bd-btn" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button> ' : '';
+    if (again) return again;
     return result || item.needs === 'which_liability' ? '' : kind + ctx.partyBox(item) + ctx.accountBox(item) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
   }
   /** the explicit press "use this for N similar": the answer just given goes to the same-words lines of the same direction that still wait, and the count is said */
@@ -160,6 +162,7 @@
       resolve: function (key) { return cfg.controller().resolveLine(key); },
       addparty: function (key) { return addPartyFor(cfg, key); },
       useacct: useAccount,
+      change: function (key) { return cfg.controller().changeAnswer(key); }, /* W-13: an answered line can be answered again */
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },
       similar: function (key) { return useSimilar(cfg, offers, key); },

@@ -429,6 +429,20 @@
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },
+      /** W-13: has the person answered this line (an account, a tax kind) so that it can be changed? */
+      answered: function (key) {
+        return !!preview.resolved[key];
+      },
+      /** W-13: take the person's answer back: the line asks again from what the bank's words said */
+      changeAnswer: function (key) {
+        delete preview.resolved[key];
+        delete preview.resolveRefusal[key];
+        delete preview.supplier[key];
+        delete preview.heads[key];
+        if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
+        projectAgain(opts, preview);
+        return { ok: true };
+      },
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
       useBill: function (key, yes) {
         return useBill(opts, preview, key, yes);
