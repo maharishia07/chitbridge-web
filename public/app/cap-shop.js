@@ -337,10 +337,10 @@ function vaultCardHTML(vault, encrypted) {
   );
 }
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */
-function vaultSectionHTML(sec, i) {
-  var rows = (sec.rows || [])
+function vaultSectionHTML(section, i) {
+  var rows = (section.rows || [])
     .map(function (item, index) {
-      return vaultRowHTML(item, i, index, sec.type);
+      return vaultRowHTML(item, i, index, section.type);
     })
     .join('');
   if (vaultPlain()) return '<div style="margin-top:11px" data-testid="vault-plain">' + rows + '</div>'; /* R21 */
@@ -348,12 +348,12 @@ function vaultSectionHTML(sec, i) {
     '<div style="border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:11px;background:var(--paper);color:var(--on-bg)">' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' +
     '<span style="font-size:var(--fs-2);font-weight:700;color:var(--ink)">' +
-    esc(VAULT_SECTION_TYPES[sec.type] || sec.type) +
+    esc(VAULT_SECTION_TYPES[section.type] || section.type) +
     '</span>' +
     /* ⚠️ THE LABEL IS WHAT MAKES REPEATS USABLE. Two sections both reading "Bank" are indistinguishable at a
          glance and unusable at form time — "which account do I invoice against?" has no answer. */
     '<input data-cbsid="ACC002-I01" class="inp" style="flex:1;min-width:120px;max-width:230px;margin:0;font-size:var(--fs-2)" placeholder="label it — e.g. Export receipts" value="' +
-    esc(sec.label || '') +
+    esc(section.label || '') +
     '" oninput="vaultSetSection(' +
     i +
     ',this.value)">' +
@@ -423,6 +423,11 @@ function vaultCopyRow(sectionIndex, rowIndex, node) {
     }
   );
 }
+/** the free-text value of one identity row (W-79: it takes the card's whole width, so a long value shows as much as fits, and its full text is the tooltip) */
+function vaultValueInput(row, i, j, hint) {
+  var text = esc(row.value || '');
+  return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" oninput="vaultSetRow(' + i + ',' + j + ",'value',this.value)\">";
+}
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
 function vaultRowHTML(row, i, j, type) {
   var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
@@ -455,16 +460,7 @@ function vaultRowHTML(row, i, j, type) {
       opts +
       '</select>';
   } else {
-    valueHtml =
-      '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" style="flex:1 1 120px;min-width:105px;margin:0" value="' +
-      esc(row.value || '') +
-      '" placeholder="' +
-      esc(hint) +
-      '" oninput="vaultSetRow(' +
-      i +
-      ',' +
-      j +
-      ",'value',this.value)\">";
+    valueHtml = vaultValueInput(row, i, j, hint);
   }
   return (
     '<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px;flex-wrap:wrap">' +
