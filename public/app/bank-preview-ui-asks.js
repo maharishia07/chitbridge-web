@@ -266,7 +266,7 @@
   /** an answer as a card: its words, what it means, and the engine's own caution when it has one; the guess carries its badge */
   function flowCard(ctx, choice, key, guess) {
     var escapeHtml = ctx.escapeHtml, meaning = inWords(MEANS[choice.id]);
-    return '<button data-cbsid="BKS017-B44" type="button" class="bd-card' + (guess ? ' bd-guess' : '') + '" data-testid="bd-card-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
+    return '<button data-cbsid="BKS017-B44" type="button" class="bd-pick' + (guess ? ' bd-guess' : '') + '" data-testid="bd-pick-' + escapeHtml(choice.id) + '" data-act="' + (ctx.choiceNeedsPick(choice) ? 'flowpick' : 'kind') + '" data-key="' + key + '"' + ctx.kindAttrs(choice) + '>' +
       '<b>' + escapeHtml(choice.words) + '</b>' + (guess ? ' <em>our guess</em>' : '') + (meaning ? '<small>' + escapeHtml(meaning) + '</small>' : '') + (choice.note ? '<small>' + escapeHtml(choice.note) + '</small>' : '') + '</button>';
   }
   /** step 1: the question, the cards (the guess first, four at most) and "Something else…" (the rest, then the party and account boxes) */
@@ -274,9 +274,9 @@
     var key = ctx.escapeHtml(item.key), said = item.what && item.what.kind, shown = [], rest = [];
     list.forEach(function (choice) { (shown.length < CARDS_SHOWN && choice.id !== 'park' ? shown : rest).push(choice); });
     var cards = shown.map(function (choice) { return flowCard(ctx, choice, key, choice.id === said); }).join('');
-    var folded = state.more ? '<div class="bd-cards">' + rest.map(function (choice) { return flowCard(ctx, choice, key, false); }).join('') + '</div>' + ctx.partyBox(item) + ctx.accountBox(item) + ctx.invoiceBox(item) : '';
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + '<p class="bd-flow-q">' + ctx.escapeHtml(flowQuestion(ctx, item)) + '</p><p class="bd-flow-sub">' + (said ? 'Pick one. Our best guess is first.' : 'Pick one.') + '</p>' +
-      (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-cards">' + cards + '</div><div class="bd-flow-else">' +
+    var folded = state.more ? '<div class="bd-picks">' + rest.map(function (choice) { return flowCard(ctx, choice, key, false); }).join('') + '</div>' + ctx.partyBox(item) + ctx.accountBox(item) + ctx.invoiceBox(item) : '';
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="1">' + flowSteps(ctx, 1) + '<p class="bd-flow-q">' + ctx.escapeHtml(flowQuestion(ctx, item)) + '</p><p class="bd-flow-sub">' + ctx.escapeHtml((preview.looksLike(item) ? preview.looksLike(item) + ' ' : '') + (said ? 'Pick one. Our best guess is first.' : 'Pick one.')) + '</p>' +
+      (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) + '<div class="bd-picks">' + cards + '</div><div class="bd-flow-else">' +
       '<button data-cbsid="BKS017-B45" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + state.more + '">Something else…</button>' + folded + '</div></div>';
   }
   /** step 2: ONE box, the account this answer names (only an answer with several accounts to choose from comes here); a transfer may add an own account */

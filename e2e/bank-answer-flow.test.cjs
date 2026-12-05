@@ -66,10 +66,10 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   const t = setup(), html = t.host.innerHTML;
   assert.ok(/data-testid="bd-objective"/.test(html) && /Tell us what each line was — 1 left/.test(html) && (html.match(/data-testid="bd-objective"/g) || []).length === 1,'the objective is said once with its progress');
   assert.ok(/data-step="1"/.test(html) && /A\$690 came in from EFTPOS SETTLEMENT\. What was it\?/.test(html), 'step 1 asks the one question');
-  assert.ok(/class="bd-card bd-guess" data-testid="bd-card-card_settlement"/.test(html) && html.indexOf('bd-card-card_settlement') < html.indexOf('bd-card-transfer'), 'the engine\'s guess is the first card');
+  assert.ok(/class="bd-pick bd-guess" data-testid="bd-pick-card_settlement"/.test(html) && html.indexOf('bd-pick-card_settlement') < html.indexOf('bd-pick-transfer'), 'the engine\'s guess is the first card');
   assert.ok(/our guess/.test(html) && /Card or EFTPOS sales paid into the bank/.test(html), 'the guess is marked and every card says what it means');
-  assert.ok((html.match(/class="bd-card/g) || []).length <= 4, 'at most four cards');
-  assert.ok(/Something else…/.test(html) && !/bd-card" data-testid="bd-card-park"|data-testid="bd-card-park"/.test(html), 'the rare answers (park in Suspense) wait under "Something else…"');
+  assert.ok((html.match(/class="bd-pick/g) || []).length <= 4, 'at most four cards');
+  assert.ok(/Something else…/.test(html) && !/data-testid="bd-pick-park"/.test(html), 'the rare answers (park in Suspense) wait under "Something else…"');
   assert.ok(!/Nothing here says who or what this is/.test(html) && !/What is this\?/.test(html) && !/BKS017-B19|BKS017-S05|BKS017-S06/.test(html), 'no duplicate sentence, no stacked boxes');
   const openRow = html.slice(html.indexOf('bd-flow'));
   assert.ok(controls(openRow) <= 7, 'at most 6 controls at once on the open row (cards, Something else, the row\'s Close): ' + controls(openRow));
@@ -81,7 +81,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   const t = setup();
   t.press('flowmore', 'r1');
   const html = t.host.innerHTML;
-  assert.ok(/data-testid="bd-card-park"/.test(html) && /data-act="acct"/.test(html), 'Something else shows park in Suspense and the account box');
+  assert.ok(/data-testid="bd-pick-park"/.test(html) && /data-act="acct"/.test(html), 'Something else shows park in Suspense and the account box');
   ok('"Something else…" reaches park in Suspense and the account and tax-kind boxes');
 }
 
