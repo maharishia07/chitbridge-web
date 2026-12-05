@@ -94,10 +94,12 @@ var CB_PARTY_EP = {
 };
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
-  var first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
-    if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
-    return api('crmParties'); /* the books' totals (?heads=1) are refused 422 while the country setup is unfinished: the party list itself still loads, without the head */
-  });
+  var headsRefused = null,
+    first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
+      if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
+      headsRefused = refusal.code || 'REFUSED'; /* the books' totals (?heads=1) are refused 422 (COUNTRY_SETUP_PENDING · NO_COUNTRY · NO_COUNTRY_PACK) while the country setup is unfinished: the list still loads, and the screen says why its totals are missing */
+      return api('crmParties');
+    });
   var page = first,
     parties = ((first && first.parties) || []).slice(),
     guard = 0;
@@ -105,7 +107,7 @@ async function crmPartiesAll(api, query) {
     page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next, heads: undefined }) }); /* the head (?heads=1) is asked once, with the first page */
     parties = parties.concat((page && page.parties) || []);
   }
-  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties });
+  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: headsRefused });
 }
 
 /* ── the shop's policy flags (b130) — the workshop's Settings › Policy AND CB CRM's Shop window (showcase_template, T3-P2-CRM) read and write them; MOVED from app.html's EP ── */
