@@ -45,6 +45,7 @@ W.run('books-grant', async (w) => {
     if (p === '/api/books-grants/consent') return J(r, 200, { headline: 'Let your network parent read your books', can_read: ['your trial balance', 'your profit and loss'], cannot: ['change or add anything'], costs: u.searchParams.get('can_see_costs') === 'false' ? 'It will not see your costs and margins.' : 'It will see your costs and margins.', rights: 'You can end this at any time.' });
     if (p === '/api/books-grants/log') return J(r, 200, { looks: [{ at: DAY(-1), grant_id: GRANT, grantee_entity: BRAND, actor_identity_id: 'x', route_pattern: 'GET /trial-balance', query_shape: null, status: 200, outcome: 'allowed' }, { at: DAY(-2), grant_id: GRANT, grantee_entity: BRAND, actor_identity_id: 'x', route_pattern: 'GET /packs', query_shape: null, status: 403, outcome: 'not_listed' }] });
     if (p === '/api/books-grants' && m === 'GET') return J(r, 200, { given: S.given, received: [{ grant_id: GRANT, grantor_entity: MEMBER, grantor_name: 'Store One', grantee_entity: BRAND, state: 'live', expires_at: DAY(200) }] });
+    if (p === '/api/books-grants' && m === 'POST' && S.refuseGive) return J(r, 422, { code: 'BOOKS_GRANT_REFUSED', title: 'Refused', detail: 'This business cannot be given access yet.' });
     if (p === '/api/books-grants' && m === 'POST') { S.gives.push(JSON.parse(q.postData() || '{}')); return J(r, 201, { grant_id: GRANT, grantor_entity: MEMBER, grantee_entity: BRAND, purpose: 'x', expires_at: DAY(300) }); }
     if (/\/api\/books-grants\/[^/]+\/revoke$/.test(p)) { S.revokes.push(p); S.given = S.given.map((g) => Object.assign({}, g, { state: 'revoked', revoked_at: DAY(0) })); return J(r, 200, { grant_id: GRANT }); }
     if (p.indexOf('/api/books/') === 0) {
@@ -270,6 +271,14 @@ W.run('books-grant', async (w) => {
     await page.uncheck(T('bg-costs')); await page.waitForTimeout(400);
     const consent = await txt(T('bg-consent')), yes = await page.isChecked(T('bg-yes'));
     return { ok: /will not see your costs/.test(consent) && !yes, saw: consent.slice(-60) + ' · yes ' + yes };
+  });
+  await w.step('M3b', 'the member · W-20: the yes, the button and the answer stay in view; a refusal stays IN the open sheet, in the server's words, nothing posted', async () => {
+    const inView = async (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }, sel);
+    const yesIn = await inView(T('bg-yes')), goIn = await inView(T('bg-go'));
+    S.refuseGive = true; await page.check(T('bg-yes')); await page.click(T('bg-go')); await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(600);
+    S.refuseGive = false;
+    const stayed = await has(T('bg-form')), said = await txt(T('bg-out')), outIn = await inView(T('bg-out'));
+    return { ok: yesIn && goIn && stayed && /cannot be given access/.test(said) && outIn && S.gives.length === 0, saw: 'yes in view ' + yesIn + ' · go ' + goIn + ' · sheet stayed ' + stayed + ' · said "' + said.slice(0, 60) + '" in view ' + outIn };
   });
   await w.step('M4', 'the member · Give access asks first (who, until when, read only); Cancel sends nothing; Yes sends ONE post with consent', async () => {
     await page.check(T('bg-yes')); await page.click(T('bg-go')); await page.waitForSelector(T('confirm'), { timeout: 5000 });

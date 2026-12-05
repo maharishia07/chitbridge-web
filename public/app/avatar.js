@@ -55,7 +55,8 @@
      Profile opens Settings › Your business, the owner has Settings on every page, and Support is NOT drawn until a support page exists (it used to
      loop to Home) — a page that has one passes onSupport or supportHref and the item appears. A page's own handler or href still wins; the workshop passes its own. */
   var PROFILE_HREF = '/settings.html#/shop',
-    SETTINGS_HREF = '/settings.html';
+    SETTINGS_HREF = '/settings.html',
+    PEOPLE_HREF = '/employees.html';
   /* ── the facts (moved from app.html: FS_BASE · TEXT_SIZES · FONTS) ── */
   var FS_BASE = { '--fs-1': 11, '--fs-2': 12.5, '--fs-3': 14, '--fs-4': 16, '--fs-5': 20, '--fs-6': 28, '--fs-7': 36, '--fs-8': 46 };
   var TEXT_SIZES = [
@@ -749,7 +750,7 @@
   }
   function menuHtml(o) {
     var P = o.person || {},
-      items = o.items || ['profile', 'settings', 'support', 'signout'];
+      items = o.items || ['profile', 'settings', 'people', 'support', 'signout'];
     var showSettings = items.indexOf('settings') >= 0 && !!P.owner;
     var has_ = function (k) {
       return items.indexOf(k) >= 0;
@@ -768,6 +769,9 @@
           ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings">Settings</button>'
           : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(o.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>'
       );
+    /* W-19 (walk 5 Dec): the owner reaches the people of the business from the menu on every page: a firm's staff had no door but a typed address */
+    if (has_('people') && !!P.owner)
+      up.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(o.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
     /* UX-96: Support only where there is somewhere to go (no support page yet → no item, no loop to Home) */
     if (has_('support') && (o.onSupport || o.supportHref))
       up.push(

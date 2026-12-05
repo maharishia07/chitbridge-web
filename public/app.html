@@ -5661,7 +5661,7 @@ function avatarMount(role, isEntityUser) {
     person: Object.assign(CBAvatar.personOf(SESSION) || {}, {
       owner: !!isEntityUser
     }) /* Settings is for the owner and the other entity roles, never a co-assist or a customer */,
-    items: ['profile', 'settings', 'support', 'signout'],
+    items: ['profile', 'settings', 'people', 'support', 'signout'],
     onProfile: function () {
       navTo('profile');
     },

@@ -1,11 +1,11 @@
 /* public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home
    ID        HOM001
    OWNER     cb-ux-locale
-   OWNS      the Add a client door (UX-215) and the one line; CBPracticeKit.mineLine() returns its markup ('' when the seat holds no client). Decides nothing: the held clients are the server's holders on GET /api/books-grants/practice; CBAssign.heldFilter is the one 'mine' matcher
-   FLOW      books-practice.js sectionHTML -> CBPracticeKit.mineLine -> practiceState.data.clients -> heldFilter mine -> the line
+   OWNS      the Add a client door (UX-215), the one line, and the "Waiting for you" strip (W-22: a business that asked this firm to connect, with Accept); CBPracticeKit.mineLine() returns its markup ('' when the seat holds no client). Decides nothing: the held clients are the server's holders on GET /api/books-grants/practice; CBAssign.heldFilter is the one 'mine' matcher; the waiting asks are the server's GET /api/network/asks (the owner's read, refused to a staff seat: then nothing is drawn)
+   FLOW      books-practice.js sectionHTML -> CBPracticeKit.mineLine -> practiceState.data.clients -> heldFilter mine -> the line · draw -> CBPracticeKit.paintWaiting -> GET /api/network/asks -> Accept -> POST /api/network/connections/:id/approve (the Requests view's own two calls) -> the bell reads again
    CARD      04-network/ACC-176-AUDITOR-GRANT
    RISK      plain
-   CALLED BY index.html (script tag, before books-practice.js)
+   CALLED BY index.html (script tag, before books-practice.js; it was missing there from the One Home fold of 21 Nov until W-22, so Add a client and the one line were never drawn)
 */
 (function (root) {
   'use strict';
@@ -16,6 +16,74 @@
   /** UX-215 B2: the firm adds a client: the same find-and-ask sheet as the owner's, opened on the Network page (the firm is the parent of the edge) */
   practiceKit.addClient = function () {
     return '<p style="margin:0 0 6px"><a class="act quiet" data-cbsid="NET004-B29" href="/network.html#add" data-testid="practice-add-client">' + root.esc(words('Add a client')) + '</a></p>';
+  };
+  /* ── W-22: the businesses that asked this firm to connect, waiting for its answer, on the firm's own Home ── */
+  var waiting = { rows: null, why: false };
+  function authHeaders() {
+    var session = {};
+    try { session = JSON.parse(root.localStorage.getItem('cb_sess') || 'null') || {}; } catch (failure) { if (root.cbQuiet) root.cbQuiet('mine:sess', failure); }
+    return { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json' };
+  }
+  function askCall(method, path) {
+    var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
+    return root.fetch(base + path, { method: method, cache: 'no-store', headers: authHeaders(), body: method === 'POST' ? '{}' : undefined }).then(function (reply) {
+      return reply.json().catch(function () { return {}; }).then(function (body) {
+        if (!reply.ok) { var failure = new Error(body.detail || body.message || body.error || 'API ' + reply.status); failure.status = reply.status; throw failure; }
+        return body;
+      });
+    });
+  }
+  practiceKit.waitingHTML = function () {
+    return '<div id="bp_waiting" data-testid="practice-waiting" role="status" hidden></div>';
+  };
+  function waitingRowHTML(ask) {
+    var who = [ask.name, ask.bridge_id, ask.country].filter(Boolean).join(' \u00b7 ');
+    return '<div class="bp-wait-row" data-testid="practice-waiting-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0"><span><b>' + root.esc(who) + '</b> ' + root.esc(words('wants to connect with you.')) + '</span>' +
+      '<button type="button" class="act" data-cbsid="HOM001-B30" data-bp-accept="' + root.esc(ask.edge_id) + '" data-testid="practice-accept" style="min-height:44px">' + root.esc(words('Accept')) + '</button>' +
+      '<button type="button" class="act quiet" data-cbsid="HOM001-B31" data-bp-refuse="' + root.esc(ask.edge_id) + '" data-testid="practice-refuse" style="min-height:44px">' + root.esc(words('Refuse')) + '</button></div>';
+  }
+  function askOf(id) {
+    return (waiting.rows || []).filter(function (ask) { return String(ask.edge_id) === String(id); })[0];
+  }
+  /** one answer to one waiting request: a confirm that names who, the write, then the strip is read again */
+  function answerAsk(button, id, key, text, host) {
+    var ask = askOf(id);
+    if (!ask || !root.CBAction) return;
+    root.CBAction.run(button, function () { return askCall('POST', '/api/network/connections/' + encodeURIComponent(id) + '/' + key); }, {
+      key: 'bp-' + key + '-' + id,
+      confirm: { title: words(text.title), body: '<b>' + root.esc(ask.name || '') + '</b><br>' + root.esc(words(text.body)), yes: words(text.yes), danger: !!text.danger },
+      failed: words(text.failed),
+      done: words(text.done),
+      outcome: function () {
+        waiting.rows = null;
+        if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the dot reads the waiting count again */
+        practiceKit.paintWaiting(host.parentNode || host);
+      }
+    });
+  }
+  function paintWaitingRows(host) {
+    var rows = waiting.rows || [];
+    host.hidden = !rows.length;
+    host.innerHTML = rows.length ? '<b>' + root.esc(words('Waiting for you')) + '</b>' + rows.map(waitingRowHTML).join('') + '<div class="sub">' + root.esc(words('Connecting gives no access. They give access when they are ready.')) + '</div>' : '';
+    [].forEach.call(host.querySelectorAll('[data-bp-accept]'), function (button) {
+      button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-accept'), 'approve', { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' }, host); };
+    });
+    [].forEach.call(host.querySelectorAll('[data-bp-refuse]'), function (button) {
+      button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-refuse'), 'decline', { title: 'Refuse?', body: 'They are told you did not accept.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Refused.', danger: true }, host); };
+    });
+  }
+  /** fill the strip once the section is drawn: the owner's asks read once and kept; a refusal (a staff seat) or a failed read draws nothing, never a guess */
+  practiceKit.paintWaiting = function (section) {
+    var host = section && section.querySelector && section.querySelector('#bp_waiting');
+    if (!host || waiting.why) return;
+    if (waiting.rows) return paintWaitingRows(host);
+    askCall('GET', '/api/network/asks').then(function (answer) {
+      waiting.rows = (answer && answer.to_me) || [];
+      paintWaitingRows(host);
+    }, function (failure) {
+      if (failure && failure.status === 403) waiting.why = true; /* not the owner: the owner answers, this seat is not asked again */
+      if (root.cbQuiet) root.cbQuiet('practice:asks', failure);
+    });
   };
   practiceKit.mineLine = function () {
     var data = practiceKit.practiceState && practiceKit.practiceState.data, A = root.CBAssign;
