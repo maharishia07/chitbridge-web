@@ -93,10 +93,10 @@ function bkPackDownload(res, blob, id) {
   } catch (failure) {
     bkQuiet('pack-disposition', failure);
   }
-  var m = /filename="?([^";]+)"?/.exec(disposition);
+  var named = /filename="?([^";]+)"?/.exec(disposition);
   var node = document.createElement('a');
   node.href = URL.createObjectURL(blob);
-  node.download = (m && m[1]) || 'ledger-pack-' + id + '.zip';
+  node.download = (named && named[1]) || 'ledger-pack-' + id + '.zip';
   node.setAttribute('data-testid', 'pack-download-link');
   document.body.appendChild(node);
   node.click();
@@ -159,19 +159,19 @@ function bkOnce(key, btn, fn) {
 }
 /* a fresh random client_ref for one money-recording form (web-<time>-<random>) */
 function bkRef() {
-  var r = '';
+  var suffix = '';
   try {
-    var a = new Uint8Array(8);
-    crypto.getRandomValues(a);
-    r = Array.prototype.map
-      .call(a, function (b) {
-        return ('0' + b.toString(16)).slice(-2);
+    var bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    suffix = Array.prototype.map
+      .call(bytes, function (byte) {
+        return ('0' + byte.toString(16)).slice(-2);
       })
       .join('');
   } catch (_) {
-    r = Math.floor(Math.random() * 1e12).toString(16);
+    suffix = Math.floor(Math.random() * 1e12).toString(16);
   }
-  return 'web-' + Date.now().toString(36) + '-' + r;
+  return 'web-' + Date.now().toString(36) + '-' + suffix;
 }
 
 /* a failure this screen survives: recorded through the page's cbQuiet when it has one, and the fallback handed back so the catch stays one line */
@@ -3040,9 +3040,9 @@ function bkAttachToEntry(entry) {
   return cbAttachChoose().then(function (file) {
     if (!file || !cbAttachAccept(file)) return null;
     return cbAttachB64(file).then(function (data) {
-      return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data }) }).then(function (r) {
-        return r.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
-          if (!r.ok) throw new Error(j.detail || j.message || j.error || 'API ' + r.status);
+      return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data }) }).then(function (reply) {
+        return reply.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
+          if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
           return j;
         });
       });
@@ -3054,9 +3054,9 @@ function bkAttachToEntry(entry) {
  * Only on the business's OWN books here (bkFlagsIngest); while acting for a client the P&L's Explain uses this same call (bkExplainControl): token only, so the note stays in the firm's own organisation.
  */
 function bkFlagCall(method, path, body) {
-  return fetch(CFG.API_BASE + path, { method: method, cache: 'no-store', headers: Object.assign(CBBooksActing.tokenHeader(), { 'Content-Type': 'application/json' }), body: body ? JSON.stringify(body) : undefined }).then(function (r) {
-    return r.json().catch(function (failure) { return bkQuiet('flag-call', failure, {}); }).then(function (j) {
-      if (!r.ok) { var e = new Error(j.detail || j.message || j.error || 'API ' + r.status); e.status = r.status; e.code = j.code; throw e; }
+  return fetch(CFG.API_BASE + path, { method: method, cache: 'no-store', headers: Object.assign(CBBooksActing.tokenHeader(), { 'Content-Type': 'application/json' }), body: body ? JSON.stringify(body) : undefined }).then(function (reply) {
+    return reply.json().catch(function (failure) { return bkQuiet('flag-call', failure, {}); }).then(function (j) {
+      if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
       return j;
     });
   });
@@ -6213,7 +6213,7 @@ async function bkPackGet(id) {
         bkPackNoFile(id);
         return;
       } /* made while storage was not connected */
-      if (!res.ok) throw new Error('');
+      if (!res.ok) throw typeof cbRefusalRead === 'function' ? await cbRefusalRead(res, tx('Could not download it')) : new Error(tx('Could not download it')); /* the pack file's refusal keeps its words and code */
       var blob = await res.blob();
       if (!blob || !blob.size) {
         bkPackNoFile(id);

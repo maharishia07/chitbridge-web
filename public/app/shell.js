@@ -933,14 +933,14 @@
   }
   /** the switcher's three facts for this page: the area it sits in, its icon and its name (the app's manifest entry; else the page's own title (SHELL-ONE: a lab, a page with no card); else the area) */
   function switcherFacts(manifest, options, host, pageTitleFor) {
-    var me = ((manifest && manifest.entries) || []).filter(function (e) {
-      return e && e.id === host.app;
+    var entry = ((manifest && manifest.entries) || []).filter(function (candidate) {
+      return candidate && candidate.id === host.app;
     })[0];
-    var areaId = (me && me.area) || options.area || 'home';
+    var areaId = (entry && entry.area) || options.area || 'home';
     return {
       cur: areaId,
-      icon: (me && me.icon) || (options.title && options.title.icon) || ICON[areaId],
-      name: (me && me.name) || (options.title && options.title.name) || pageTitleFor(areaId) || W.areas[areaId]
+      icon: (entry && entry.icon) || (options.title && options.title.icon) || ICON[areaId],
+      name: (entry && entry.name) || (options.title && options.title.name) || pageTitleFor(areaId) || W.areas[areaId]
     };
   }
   /** one area's link in the switcher: back to Home at that area, marked when it is the page's own area */
@@ -1721,7 +1721,7 @@
      readFailed(host, { what, status, detail, retry, back })
        what    the thing that could not be read, already in the person's words ("Your practice", "Your client list")
        status  the HTTP status (0 / absent = no answer): 403 says access and uses the server's own sentence (detail); 429, 5xx and no answer say "could not be read, nothing was changed"
-       detail  the server's sentence for a 403 (never invented here); anything else is not printed
+       detail  the server's sentence for a 403 or any 4xx that names a code (never invented here); anything else is not printed · code  its register code, painted as data-cb-error-code
        retry   a function: draws Try again (CMP009-B01), never on a 403 refusal (asking again does nothing), only 429/5xx/offline; next = what to do about a refusal, in words; back  { href, label } or a list of them: the way out
      A 401 is not a failed read: the caller sends the person to the signed-out window. An empty list is not a failed read: it draws its own empty state. */
   /** the ONE sentence for a 429 (M-F-07): how long to wait when the server said, else "a moment" — the failed-read frame and a list's own error state both say it */
@@ -1739,15 +1739,17 @@
   function readFailedBack(options) {
     return [].concat(options.back || []).filter(function (way) { return way && way.href; }).map(function (way, at) { return '<a class="cbsh-rf-back" href="' + esc(way.href) + '" data-testid="read-failed-back' + (at ? '-' + at : '') + '" style="margin-inline-start:12px">' + esc(way.label || T('Back')) + '</a>'; }).join('');
   }
+  function readFailedRefused(status, options) { return status === 403 || (status >= 400 && status < 500 && status !== 429 && !!options.code && !!options.detail); } /* a refusal the server worded: a 403, or another 4xx (not the busy 429) that came with its register code and sentence */
+  function readFailedCode(options) { return options.code ? ' data-cb-error-code="' + esc(options.code) + '"' : ''; } /* the frame's data-cb-error-code (laneRefusalShown): the server's register code, or nothing */
   function readFailed(host, options) {
     if (!host) return null;
     options = options || {};
     var status = Number(options.status) || 0,
-      refused = status === 403,
+      refused = readFailedRefused(status, options),
       sentence = readFailedSentence(options, refused),
       back = readFailedBack(options);
     host.innerHTML =
-      '<div class="cbsh-readfail" data-testid="read-failed" data-status="' + (refused ? '403' : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
+      '<div class="cbsh-readfail" data-testid="read-failed"' + readFailedCode(options) + ' data-status="' + (refused ? String(status) : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
       '<p style="margin:0 0 10px">' + esc(sentence) + '</p>' + (refused && options.next ? '<p style="margin:0 0 10px" data-testid="read-failed-next">' + esc(options.next) + '</p>' : '') + /* W19: what to do about it, only on a refusal */
       (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
     var again = host.querySelector('[data-testid="read-failed-retry"]');

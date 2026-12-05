@@ -8,7 +8,7 @@ const fs = require('fs');
 const vm = require('vm');
 const store = fs.readFileSync('public/app/cap-bank-store.js', 'utf8'), stm = fs.readFileSync('public/app/cap-bank-statements.js', 'utf8');
 const line = (src, name) => { const m = src.match(new RegExp('^const ' + name + ' = [^\n]*$', 'm')); if (!m) throw new Error(name + ' not found'); return m[0]; };
-const cx = vm.createContext({ tx: (s) => s, BKST: { mode: 'server', data: null, fileTotal: 0 } });
+const cx = vm.createContext({ tx: (s) => s, cbRefusalError: () => null, /* the page's wrapper (accounts-shell.js) only keeps the code for the toast */ BKST: { mode: 'server', data: null, fileTotal: 0 } });
 vm.runInContext(fs.readFileSync('public/app/role-names.js', 'utf8'), cx); /* UX-224: the one refusal */
 vm.runInContext(['bksCostBlind', 'bksCostBlindSay', 'bksWhy'].map((n) => line(store, n)).join('\n') + '\n' + ['bkstBlind', 'bkstRefusalCode', 'bkstRefusedWords', 'bkstWhyNot'].map((n) => line(stm, n)).join('\n') + '\nthis.f = { bksCostBlind, bksCostBlindSay, bksWhy, bkstWhyNot };', cx);
 const f = cx.f;

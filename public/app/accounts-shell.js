@@ -92,12 +92,29 @@ var CB_PARTY_EP = {
   /* ⭐ T3-P1-MONEY: written by BOTH CB CRM (the follow-up sheet) and CB Finance › Cheques (Remind me = a follow-up due on the cheque's date) — one name, one place */
   crmFollowAdd: { m: 'POST', p: '/api/crm/followups', ok: 'y' } // { party_id, what, due_at, source: manual|dues|interaction, assignee_user_id? } → 201 { followup }
 };
+/** cbRefusalError(res, body, fallback) → the Error a page that calls fetch() itself throws for a refused answer (laneRefusalShown, 5 Dec): the server's own words (bodyWords, or core.js answerWords where the page has it),
+   its status and body, and the register code, hint and request id, so the ONE card (scrErr below) and the ONE toast carry data-cb-error-code. Where core.js is loaded it is refusalFacts that sets them (one path); the pages
+   without core.js (network, employees: no api()) set the same fields here. e2e/guard-raw-fetch.cjs holds every other screen to this. */
+function cbRefusalError(res, body, fallback) {
+  var b = body || {}, rate = typeof answerWords === 'function' ? answerWords(b, res.status) : '';
+  var er = new Error(rate || bodyWords(b, fallback || 'API ' + res.status)), rid = res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '';
+  er.status = res.status;
+  er.data = b; er.fix = b.fix || null; /* the register's fix {action | link | none, label}: scrErr draws it when present */
+  if (typeof refusalFacts === 'function') return refusalFacts(er, b, rid);
+  er.code = String(b.code || ''); er.hint = String(b.hint || ''); er.requestId = b.request_id || rid || ''; er.kind = ''; er.at = Date.now();
+  /* no window.CB_LAST_REFUSAL here: one owner (core.js refusalFacts, guard-static 6); a page without core.js gets the code on its cards (scrErr), not on plain lines */
+  return er;
+}
+/** cbRefusalRead(res, fallback) → Promise<Error>: reads a refused answer's body (JSON or not) and builds cbRefusalError from it; the one place a download or a retry path reads a refusal */
+function cbRefusalRead(res, fallback) {
+  return res.clone().json().catch(function (failure) { cbQuiet('refusal: the body was not JSON, its status words are used', failure); return {}; }).then(function (body) { return cbRefusalError(res, body, fallback); });
+}
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
-  var headsRefused = null,
+  var headsRefused = null, headsWhy = null,
     first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
       if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
-      headsRefused = refusal.code || 'REFUSED'; /* the books' totals (?heads=1) are refused 422 (COUNTRY_SETUP_PENDING · NO_COUNTRY · NO_COUNTRY_PACK) while the country setup is unfinished: the list still loads, and the screen says why its totals are missing */
+      headsRefused = refusal.code || 'REFUSED'; headsWhy = refusal; /* the refusal itself: its sentence, code and hint reach the head line (cap-crm-dues.js) */ /* the books' totals (?heads=1) are refused 422 (COUNTRY_SETUP_PENDING · NO_COUNTRY · NO_COUNTRY_PACK) while the country setup is unfinished: the list still loads, and the screen says why its totals are missing */
       return api('crmParties');
     });
   var page = first,
@@ -107,7 +124,7 @@ async function crmPartiesAll(api, query) {
     page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next, heads: undefined }) }); /* the head (?heads=1) is asked once, with the first page */
     parties = parties.concat((page && page.parties) || []);
   }
-  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: headsRefused });
+  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: headsRefused, headsWhy: headsWhy });
 }
 
 /* ── the shop's policy flags (b130) — the workshop's Settings › Policy AND CB CRM's Shop window (showcase_template, T3-P2-CRM) read and write them; MOVED from app.html's EP ── */
