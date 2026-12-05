@@ -7,10 +7,10 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); 
 const app = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 const cx = vm.createContext({ console, setTimeout, clearTimeout, tx: (s) => s });
 cx.window = cx;
-/* refusalFacts + errWords + answerWords are plain functions: lift them out of core.js, scrErr + apiRead + esc out of helpers.js */
+/* refusalFacts + errWords + answerWords are plain functions: lift them out of cb-words.js (refusalFacts) and core.js, scrErr + apiRead + esc out of helpers.js */
 const grab = (src, name) => { const i = src.indexOf('function ' + name + '('); let d = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
-const core = app('core.js'), helpers = app('helpers.js');
-vm.runInContext(['refusalFacts', 'errWords'].map((f) => grab(core, f)).join('\n') + '\n' + ['esc', 'errLine', 'scrErr', 'apiRead'].map((f) => grab(helpers, f)).join('\n'), cx);
+const core = app('core.js'), helpers = app('helpers.js'), words = app('cb-words.js');
+vm.runInContext(grab(words, 'refusalFacts') + '\n' + grab(core, 'errWords') + '\n' + ['esc', 'errLine', 'scrErr', 'apiRead'].map((f) => grab(helpers, f)).join('\n'), cx);
 const run = (code) => vm.runInContext(code, cx);
 
 const body = { code: 'PERIOD_LOCKED', detail: 'January is locked.', hint: 'Ask the owner to reopen the month.', request_id: 'abc123', status: 409 };
@@ -65,3 +65,12 @@ ok(run("cbRefusalSaid({ message: 'x' }, 'words')") === 'words' && run("cbRefusal
   ok(slow.state === 'failed' && slow.error.kind === 'timeout', 'a read with no answer inside the limit is failed (timeout), so a spinner ends in the card');
   console.log(n + ' ok');
 })();
+
+/* cbRefusalError: the Error a raw fetch() page throws for a refusal carries the server's words, status, code and hint */
+vm.runInContext([grab(words, 'bodyWords'), grab(words, 'cbRefusalError')].join('\n'), cx);
+cx.res = { status: 403, headers: { get: () => 'req9' } };
+const raw = run("cbRefusalError(res, { code: 'BOOKS_GRANT_RATE', detail: 'Too many looks.', hint: 'Wait a minute.' })");
+assert(raw.message === 'Too many looks.' && raw.status === 403 && raw.code === 'BOOKS_GRANT_RATE' && raw.hint === 'Wait a minute.' && raw.requestId === 'req9', 'cbRefusalError carries words, status, code, hint, request id');
+console.log('  ok  cbRefusalError carries the refusal facts');
+assert(cx.window.CB_LAST_REFUSAL === raw, 'cbRefusalError sets CB_LAST_REFUSAL');
+console.log('  ok  the last refusal is kept for the toast');

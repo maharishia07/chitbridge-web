@@ -54,16 +54,17 @@
       if (r.status === 503 && left > 0) {
         return new Promise(function (go) { root.setTimeout(go, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000); }).then(function () { return read(left - 1, query); });
       }
-      if (r.status === 429 || r.status >= 500) return { failed: true, status: r.status }; /* l16 W5: rate-limited or failing is NOT "no practice": the caller must not decide "a shop" from it */
-      if (!r.ok) return null; /* a login that may not read the practice (403) or a server without it: nothing is drawn */
-      return r.json();
+      if (r.ok) return r.json();
+      /* l16 W5: rate-limited or failing is NOT "no practice" (the caller must not decide "a shop" from it); a firm's refusal (403, 409, 503 with its code) is said, not an empty section; any other login that may not read the practice, or a server without it: nothing is drawn (laneRefusalShown) */
+      var said = r.status === 429 || r.status >= 500 || hintRaw() === '1';
+      return r.json().catch(function () { return {}; }).then(function (j) { return said ? { failed: true, status: r.status, error: root.cbRefusalError(r, j) } : null; });
     });
   }
   /* W2/W3 (private bookmarks, cap-flag.js): the firm's OWN bookmarks and notes. The call carries the token and NOTHING else: never X-Books-For, so a flag is kept in the firm's organisation, never a client's. */
   function flagCall(method, path, body) {
     return root.fetch(base() + path, { method: method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
       return r.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('practice:flag-json', failure); return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.detail || j.message || j.error || 'API ' + r.status); e.status = r.status; e.code = j.code; throw e; }
+        if (!r.ok) throw root.cbRefusalError(r, j);
         return j;
       });
     });
@@ -505,7 +506,8 @@
     var title = hintRaw() === '1' ? translate('Your practice') : translate('Home');
     failedBox.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(title) + '</h2><div data-testid="practice-failed-frame"></div>';
     areas.parentNode.insertBefore(failedBox, areas);
-    root.CBShell.readFailed(failedBox.lastChild, { what: translate('Your practice'), status: practiceKit.practiceState.failStatus, retry: function () {
+    var said = practiceKit.practiceState.failError || {};
+    root.CBShell.readFailed(failedBox.lastChild, { what: translate('Your practice'), status: practiceKit.practiceState.failStatus, code: said.code, detail: said.message, next: said.hint, retry: function () {
       practiceKit.practiceState.failedFirm = false;
       practiceKit.practiceState.token = null; /* the next tick reads again */
       var f = root.document.getElementById('bp_failed');
@@ -514,9 +516,11 @@
     } });
   }
   /** firm frame P0 (T1): only a login KNOWN to be a shop (hint 0) may paint shop cards when the practice read fails; a firm (hint 1) or a login not yet known (a fresh browser, no hint) stays held with the frame and its retry */
-  function failedRead(status) {
+  function failedRead(status, error) {
     practiceKit.practiceState.pending = false;
     practiceKit.practiceState.failStatus = status || 0;
+    practiceKit.practiceState.failError = error || null;
+    if (error && error.code && status < 500 && status !== 429) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
     if (hintRaw() !== '0') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
     settle(); /* a known shop: the shop Home, as before */
   }
@@ -535,7 +539,7 @@
       practiceKit.practiceState.pending = true;
       practiceKit.practiceState.since = Date.now();
       readAll().then(function (answer) {
-        if (answer && answer.failed === true) return failedRead(answer.status);
+        if (answer && answer.failed === true) return failedRead(answer.status, answer.error);
         if (emptyFirm(answer)) answer.practice_empty = true; /* W15: a firm's employee who holds no client yet is still on the practice (its own empty screen), never the shop Home */
         if (!answer || !answer.clients || (!answer.clients.length && !answer.practice_empty)) { hint(false); return settle(); }
         practiceKit.practiceState.data = answer;

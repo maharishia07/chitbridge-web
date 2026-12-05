@@ -1721,7 +1721,8 @@
      readFailed(host, { what, status, detail, retry, back })
        what    the thing that could not be read, already in the person's words ("Your practice", "Your client list")
        status  the HTTP status (0 / absent = no answer): 403 says access and uses the server's own sentence (detail); 429, 5xx and no answer say "could not be read, nothing was changed"
-       detail  the server's sentence for a 403 (never invented here); anything else is not printed
+       detail  the server's sentence for a 403 or any other 4xx that names a code (never invented here); anything else is not printed
+       code    the register code of the server's refusal (cbRefusalError): painted as data-cb-error-code on the frame, so the circle's refusals are findable on screen (laneRefusalShown, 5 Dec)
        retry   a function: draws Try again (CMP009-B01), never on a 403 refusal (asking again does nothing), only 429/5xx/offline; next = what to do about a refusal, in words; back  { href, label } or a list of them: the way out
      A 401 is not a failed read: the caller sends the person to the signed-out window. An empty list is not a failed read: it draws its own empty state. */
   /** the ONE sentence for a 429 (M-F-07): how long to wait when the server said, else "a moment" — the failed-read frame and a list's own error state both say it */
@@ -1743,11 +1744,11 @@
     if (!host) return null;
     options = options || {};
     var status = Number(options.status) || 0,
-      refused = status === 403,
+      refused = status === 403 || (status >= 400 && status < 500 && status !== 429 && !!options.code && !!options.detail),
       sentence = readFailedSentence(options, refused),
       back = readFailedBack(options);
     host.innerHTML =
-      '<div class="cbsh-readfail" data-testid="read-failed" data-status="' + (refused ? '403' : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
+      '<div class="cbsh-readfail" data-testid="read-failed"' + (options.code ? ' data-cb-error-code="' + esc(options.code) + '"' : '') + ' data-status="' + (refused ? String(status) : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
       '<p style="margin:0 0 10px">' + esc(sentence) + '</p>' + (refused && options.next ? '<p style="margin:0 0 10px" data-testid="read-failed-next">' + esc(options.next) + '</p>' : '') + /* W19: what to do about it, only on a refusal */
       (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
     var again = host.querySelector('[data-testid="read-failed-retry"]');

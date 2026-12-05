@@ -3,7 +3,7 @@
  * ID        SCR045
  * RISK      plain
  * OWNER     cb-ux-locale
- * OWNS      cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
+ * OWNS      refusalFacts (moved from core.js) · cbRefusalError (the Error a raw fetch() throws for a refusal) · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
  * CALLED BY every page that speaks through tx() or toast(): the back-office pages (before app/accounts-shell.js) and the customer pages
  *           (shop · store · network-shop · embed), which load THIS and never accounts-shell.js (CUSTOMER-DELINK, 21 Nov 2026: a customer page loads no back-office code)
  * FLOW      loaded after helpers.js (esc) → the page's own script calls tx / toast / CBConfirm
@@ -220,6 +220,26 @@ function cbApiParam(param) {
     if (typeof cbQuiet === 'function') cbQuiet('api param: the ?api= value is not an address, it is ignored', failure);
     return '';
   }
+}
+/** refusalFacts(err, body, requestId, kind?) → err; B7 (ERR-13): the api's problem body carries `code`, `hint` and `request_id`; they ride on the error (err.code, err.hint, err.requestId, err.kind = 'network' | 'timeout')
+   so ONE card (helpers.js scrErr) and ONE toast (accounts-shell.js toast) show the register sentence AND its next step. The last one is also kept for the toast, which only receives words. */
+function refusalFacts(err, body, requestId, kind) {
+  var b = body || {};
+  err.code = String(b.code || '');
+  err.hint = String(b.hint || '');
+  err.requestId = b.request_id || requestId || '';
+  err.kind = kind || '';
+  err.at = Date.now(); /* ERR-14: cbStampRefusal (cb-words.js) stamps only what the screen paints soon after this */
+  if (typeof window !== 'undefined') window.CB_LAST_REFUSAL = err;
+  return err;
+}
+/** cbRefusalError(res, body, fallback) → the Error a page that calls fetch() itself throws for a refused answer: the server's own words (bodyWords), its status and body, and the register code, hint and request id (refusalFacts),
+   so the ONE card (helpers.js scrErr) and the ONE toast carry the code (data-cb-error-code). The raw-fetch guard (e2e/guard-raw-fetch.cjs) holds every other page to this. */
+function cbRefusalError(res, body, fallback) {
+  var er = new Error(bodyWords(body, fallback || 'API ' + res.status));
+  er.status = res.status;
+  er.data = body || {};
+  return refusalFacts(er, body, res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '');
 }
 /** bodyWords(body, fallback) → the same words from a raw JSON answer (a page that calls fetch itself): detail, then message, then title, strings only, no markup */
 function bodyWords(body, fallback) {

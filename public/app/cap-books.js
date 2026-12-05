@@ -3042,7 +3042,7 @@ function bkAttachToEntry(entry) {
     return cbAttachB64(file).then(function (data) {
       return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data }) }).then(function (r) {
         return r.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
-          if (!r.ok) throw new Error(j.detail || j.message || j.error || 'API ' + r.status);
+          if (!r.ok) throw cbRefusalError(r, j);
           return j;
         });
       });
@@ -3056,7 +3056,7 @@ function bkAttachToEntry(entry) {
 function bkFlagCall(method, path, body) {
   return fetch(CFG.API_BASE + path, { method: method, cache: 'no-store', headers: Object.assign(CBBooksActing.tokenHeader(), { 'Content-Type': 'application/json' }), body: body ? JSON.stringify(body) : undefined }).then(function (r) {
     return r.json().catch(function (failure) { return bkQuiet('flag-call', failure, {}); }).then(function (j) {
-      if (!r.ok) { var e = new Error(j.detail || j.message || j.error || 'API ' + r.status); e.status = r.status; e.code = j.code; throw e; }
+      if (!r.ok) throw cbRefusalError(r, j);
       return j;
     });
   });
