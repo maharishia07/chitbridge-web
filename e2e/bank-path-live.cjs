@@ -1,8 +1,9 @@
-/* walk-bank-path.cjs - the bank sheet path on a REAL api (a SIT box): env API, SHOP (json with token), CSVDIR (walk-nov.csv, walk-dec.csv), OUT, CB_DEVICE_ID, STEP (nov | dec).
+/* bank-path-live.cjs - the bank sheet path on a REAL api (a SIT box): env API, SHOP (json with token), CSVDIR (walk-nov.csv, walk-dec.csv), OUT, CB_DEVICE_ID, STEP (nov | dec).
  * nov: W-06 (record the opening balance, the Nov page says "before your books start") · dec: W-12/W-13/W-08/W-10 (open the Dec lines, count the clicks and seconds, add). */
 'use strict';
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
 const L = require('./lib/live-harbour.cjs');
+if (!process.env.SHOP) { console.log('SKIP: SHOP (a json with token) is not set: this runs on a SIT box'); process.exit(0); }
 const OUT = process.env.OUT || 'e2e/shots', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8')), STEP = process.env.STEP || 'nov';
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 let clicks = 0, t0 = performance.now();
