@@ -815,10 +815,7 @@ var CBShop = (function () {
       '</h2>' +
       '<div id="vaulthost" data-testid="shop-identity"></div>';
     var saveButton = document.getElementById('shop-save');
-    if (saveButton)
-      saveButton.onclick = function () {
-        shopSave(saveButton);
-      };
+    if (saveButton) saveButton.onclick = function () { shopSave(saveButton); };
     if (!node._autosave) {
       node._autosave = true;
       node.addEventListener('change', onChange);
@@ -918,27 +915,17 @@ var CBShop = (function () {
       }
     }
   }
-  /** a vault section that is the Business identity */
-  function isIdentitySection(section) {
-    return section.type === 'identity';
-  }
   /** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */
   function fillEmptyIdentityRows(section, shop) {
-    var fill = { gstin: shop.gstn, address: shop.address },
-      changed = false;
-    (section.rows || []).forEach(function (row) {
-      if (row && fill[row.tag] && !row.value) {
-        row.value = fill[row.tag];
-        changed = true;
-      }
-    });
-    if (changed) _vaultPaint();
+    var fill = { gstin: shop.gstn, address: shop.address };
+    var empty = (section.rows || []).filter(function (row) { return row && fill[row.tag] && !row.value; });
+    empty.forEach(function (row) { row.value = fill[row.tag]; });
+    if (empty.length) _vaultPaint();
   }
   /** W14b: one place for the address — an EMPTY Business identity opens with the shop's own details already in its rows (nothing is saved until Save) */
   function prefillIdentity() {
-    var secs = _vaultSecs();
-    var shop = H.me || {};
-    var held = secs.filter(isIdentitySection)[0];
+    var secs = _vaultSecs(), shop = H.me || {};
+    var held = secs.filter(function (section) { return section.type === 'identity'; })[0];
     if (held) return fillEmptyIdentityRows(held, shop); /* W-04: an identity section that exists but has an empty number or address shows the shop's own column (Your business) */
     if (!shop.address && !shop.gstn && !shop.display_name) return;
     secs.push({

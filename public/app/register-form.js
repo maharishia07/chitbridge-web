@@ -123,8 +123,7 @@ function regFirstCountry() {
 /** a language's English name, and its own name beside it — isolated in <bdi lang dir=auto> so the browser's bidi gives a right-to-left script its
     direction and the row never flips ([[project-arabic-rtl]]). STD2: no hand-kept RTL list here (CBLocale.dir answers only for the page's own language) */
 function regLangHTML(code) {
-  var text = code,
-    ownName = '';
+  var text = code, ownName = '';
   try {
     text = new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code;
   } catch (_) { /* browser feature missing: the default applies */ }
@@ -146,7 +145,6 @@ function regFormatSample(locale, currency) {
   var sample = formatSample(currency, locale);
   return { money: '<bdi dir="auto">' + esc(sample.money) + '</bdi>', date: '<bdi dir="auto">' + esc(sample.date) + '</bdi>' };
 }
-/** the rows when the server sent its countries: the country (with its source), then what that country's pack applies */
 /** the tax's display name the api sends (countries[].tax.name: Consumption tax, not JCT), else its scheme */
 function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
@@ -163,8 +161,7 @@ function regZoneRow(packRow, zone) {
   var zoneList = Array.isArray(packRow.zones) ? packRow.zones : [],
     asksCity = zoneList.length > 1 ? regZoneSelect(zoneList, zone.value) : '';
   return {
-    key: 'timezone',
-    what: tx('Time zone'),
+    key: 'timezone', what: tx('Time zone'),
     value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : zoneList.length > 1 ? tx('set in Country setup, next') : ''), /* a several-zone country is never "not known": the city is asked here, or said to be asked next */
     from: asksCity || (!zone.value && zoneList.length > 1) ? '' : zone.from,
     known: !!(asksCity || zone.value || zoneList.length > 1)
@@ -172,49 +169,31 @@ function regZoneRow(packRow, zone) {
 }
 /** the pack's three facts a registrant checks besides the country: money, year starts, tax (with its return) */
 function regPackFacts(pack) {
-  var out = [];
-  var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · ');
-  out.push({ key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency });
-  out.push({
-    key: 'year',
-    what: tx('Year starts'),
-    value: esc(pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : ''),
-    from: '',
-    known: !!pack.fy_start_month
-  });
-  out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list });
-  return out;
+  var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · '), year = pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : '';
+  return [
+    { key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency },
+    { key: 'year', what: tx('Year starts'), value: esc(year), from: '', known: !!pack.fy_start_month },
+    { key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list }
+  ];
 }
 /** the pack's formats and language, as rows (they fold behind "More details") */
 function regFormatFacts(pack) {
-  var out = [];
-  var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' };
-  out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) });
-  out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) });
-  out.push({
-    key: 'language',
-    what: tx('Language'),
-    value: regLangsOrdered(pack.languages).slice(0, 2).map(regLangHTML).join(' · '),
-    from: '',
-    known: !!(pack.languages && pack.languages.length)
-  });
-  return out;
+  var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' }, langs = pack.languages;
+  return [
+    { key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) },
+    { key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) },
+    { key: 'language', what: tx('Language'), value: regLangsOrdered(langs).slice(0, 2).map(regLangHTML).join(' · '), from: '', known: !!(langs && langs.length) }
+  ];
 }
 /** the zone the server offers for this country (STD2), with the words for where it came from */
 function regOfferedZone(pack) {
-  var offer = pack.offer || {};
-  return { value: offer.timezone || '', from: offer.from || tx('you pick it after signing in') };
+  return { value: (pack.offer || {}).timezone || '', from: (pack.offer || {}).from || tx('you pick it after signing in') };
 }
 /** the Register step-2 rows: what the chosen country's pack applies (currency, tax, year start, zone, format, language) */
 function regSpinRows() {
-  var chosenCountry = REG.country,
-    installationCountry = regInstCountry(),
-    pack = regPackOf(chosenCountry),
-    name = regCountryName(chosenCountry),
-    out = [];
-  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, installationCountry, name), known: !!chosenCountry });
-  if (pack) out = out.concat(regPackFacts(pack), regFormatFacts(pack), [regZoneRow(pack, regOfferedZone(pack))]);
-  return out; /* W-60: no "This device" row: the screen size is not something to check */
+  var chosenCountry = REG.country, pack = regPackOf(chosenCountry), name = regCountryName(chosenCountry);
+  var out = [{ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, regInstCountry(), name), known: !!chosenCountry }];
+  return pack ? out.concat(regPackFacts(pack), regFormatFacts(pack), [regZoneRow(pack, regOfferedZone(pack))]) : out; /* W-60: no "This device" row: the screen size is not something to check */
 }
 /** the line beside the country: the browser's differing guess, the choice the server allows, or why there is none */
 function regCountryChoice() {
@@ -224,27 +203,19 @@ function regCountryChoice() {
   if (inst && br && br !== inst) h += '<div data-testid="reg-gov-browser">' + esc(txf('Your browser says {c}', { c: regCountryName(br) })) + '</div>';
   return h;
 }
-/** W-60: the four facts a registrant checks, always on the panel */
-var REG_MAIN_KEYS = ['country', 'currency', 'year', 'tax'];
 /** W-60: the rows split into the four facts (plus a zone still to pick: an answer) and the ones folded behind "More details" (formats, language, a known zone) */
 function regSplitRows(rows) {
-  var main = [], more = [];
-  rows.forEach(function (item) {
-    var stays = REG_MAIN_KEYS.indexOf(item.key) >= 0 || (item.key === 'timezone' && /<select|<div|<button/.test(String(item.value)));
-    (stays ? main : more).push(item);
-  });
-  return { main: main, more: more };
+  var stays = function (item) { return ['country', 'currency', 'year', 'tax'].indexOf(item.key) >= 0 || (item.key === 'timezone' && /<select|<div|<button/.test(String(item.value))); };
+  return { main: rows.filter(stays), more: rows.filter(function (item) { return !stays(item); }) };
 }
 /** W-60: "More details ▸" — the folded rows, painted as the same rows (same testids) */
 function regMoreDetails(more) {
   if (!more.length) return '';
-  return (
-    '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + ' ▸</summary>' +
+  return '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + ' ▸</summary>' +
     more.map(function (item) {
       return '<div class="govrow' + (item.known ? '' : ' unknown') + '" data-testid="reg-gov-' + item.key + '"><span class="gw">' + esc(item.what) + '</span><span class="gv">' + (item.known ? item.value : esc(tx('not known'))) + '</span></div>';
     }).join('') +
-    '</details>'
-  );
+    '</details>';
 }
 /** the "what your country sets" panel: the pack's rows (or the governance rows before the server answers), with the heading and its ⓘ */
 function govPanel() {
@@ -483,22 +454,18 @@ function regVerticalChooser() {
 /** a setup the person can choose: one tile, what it includes on hover (no ⓘ: the panel keeps one) */
 function regSetupTile(item) {
   const isPicked = (REG.constitution || '') === item.key;
-  return (
-    '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '"' +
+  return '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '"' +
     ' style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
-    ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div data-testid="reg-vertical-why" style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) + '</div></div>'
-  );
+    ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div data-testid="reg-vertical-why" style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) + '</div></div>';
 }
 /** W-60: setups the api says are not ready sit behind "Other setups ▸" as plain lines, never an empty dashed card; none cannot be chosen */
 function regOtherSetups(later) {
   if (!later.length) return '';
-  return (
-    '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' +
+  return '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' +
     later.map(function (item) {
       return '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" aria-disabled="true" data-ready="no" style="color:var(--grey);padding:4px 11px">' + esc(regSetupLabel(item)) + ' · <span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '">' + esc(tx('Being finished · not ready yet')) + '</span></div>';
     }).join('') +
-    '</details>'
-  );
+    '</details>';
 }
 /** R3 (WALK-REG 2026-10-16): a setup's name in a shopkeeper's words — the default is "Standard", a vertical is its own name
     (service-desk → Service desk); never the server's internal label ("Base constitution — any currency", "… vertical"). Painted only. */

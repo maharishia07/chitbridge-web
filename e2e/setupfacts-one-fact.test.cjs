@@ -24,17 +24,14 @@ assert.strictEqual(answered(csu({ registered: false, number: '' }))('tax'), true
 ok('W-03: the tax row stays open while registered with no number (both directions)');
 
 const sheet = src('app/cap-bank-sheet.js');
-const basis = new Function(fn(sheet, 'bkshBasisOf') + '; return bkshBasisOf;')();
-assert.strictEqual(basis({ asked: { basis: 'cash' } }), 'cash');
-assert.strictEqual(basis({ asked: { basis: 'accrual' } }), 'accrual');
-assert.strictEqual(basis({ asked: {} }), null, 'unset stays unset: asked, never defaulted');
-assert.strictEqual(basis({ asked: { basis: 'monthly' } }), null, 'anything but cash or accrual is not a basis');
-assert.strictEqual(basis(null), null);
-const opt = new Function('BKSH', fn(sheet, 'bkshGstBasisOpt') + '; return bkshGstBasisOpt;');
-assert.deepStrictEqual(opt({ gstBasis: 'cash' })(), { gst_basis: 'cash' });
-assert.deepStrictEqual(opt({ gstBasis: null })(), {}, 'unset: nothing passed, the engine asks');
+const optOf = (said) => new Function('BKSH', fn(sheet, 'bkshGstBasisOpt') + '; return bkshGstBasisOpt;')({ gstBasis: said })();
+assert.deepStrictEqual(optOf('cash'), { gst_basis: 'cash' });
+assert.deepStrictEqual(optOf('accrual'), { gst_basis: 'accrual' });
+assert.deepStrictEqual(optOf(undefined), {}, 'unset stays unset: asked, never defaulted');
+assert.deepStrictEqual(optOf('monthly'), {}, 'anything but cash or accrual is not a basis');
+assert.deepStrictEqual(optOf(null), {});
 ok('W-11: the stored basis reaches the engine only when set');
-assert.ok(/BKSH\.gstBasis = bkshBasisOf\(answer\)/.test(fn(sheet, 'bkshRegistered')), 'read from the SAME countrySetup answer, no second fetch');
+assert.ok(/BKSH\.gstBasis = \(answer\.asked \|\| \{\}\)\.basis/.test(fn(sheet, 'bkshRegistered')), 'read from the SAME countrySetup answer, no second fetch');
 assert.ok(/\.\.\.bkshInputCredit\(\), \.\.\.bkshGstBasisOpt\(\)/.test(sheet), 'suggestOpts carries it');
 assert.ok(!/api\('countrySetup',\s*\{[^}]*body/.test(sheet), 'the sheet never writes the basis back');
 const prev = src('app/bank-preview.js');
@@ -43,7 +40,7 @@ ok('W-11: an in-sheet answer wins; the sheet only reads');
 
 const asks = src('app/bank-preview-ui-asks.js');
 assert.ok(/if \(ctx\.cfg\.only && ctx\.cfg\.only\(\)\) return ctx\.basisQuestion\(\)/.test(asks) && /needs === 'gst_basis'\) return basisWait\(ctx\)/.test(asks), 'a one-line sheet asks the basis on the line itself');
-assert.ok(/Waiting for your ' \+ taxWordOf\(\) \+ ' basis, asked above/.test(asks), 'the list keeps the pointer: its box IS above');
+assert.ok(/Waiting for your ' \+ ctx\.taxWordOf\(\) \+ ' basis, asked above/.test(asks), 'the list keeps the pointer: its box IS above');
 ok('W-11: the line asks where it says');
 
 const shopJs = src('app/cap-shop.js');
@@ -76,14 +73,14 @@ const fold = fn(country, 'csuFactsFold');
 assert.ok(/csuCountryMoneyRows\(/.test(fold) && /csuYearRow\(/.test(fold) && /csuTimezoneRow\(/.test(fold) && /<details/.test(fold) && /cs-facts-line/.test(fold), 'the four facts sit behind one summary line, rows kept for their testids');
 assert.ok(/!e\.country \|\| !e\.currency \|\| !e\.fy/.test(fold), 'the fold is open while a fact is still unknown');
 const taxSrc = src('app/cap-country-tax.js');
-assert.ok(/for="cs-tax-number"[^]*taxIdWord\(e\.country\)/.test(fn(taxSrc, 'csuTaxNumberInput')), 'the number box carries the pack's own word as its label');
+assert.ok(/for="cs-tax-number"[^]*taxIdWord\(e\.country\)/.test(fn(taxSrc, 'csuTaxNumberInput')), "the number box carries the pack's own word as its label");
 assert.strictEqual((country.match(/id="cs-save"/g) || []).length, 1, 'one Save');
 const line = new Function('csuZoneNames', 'csuMonthNames', 'csuCountryName', 'tx', 'txf', fn(country, 'csuFactsLine') + '; return csuFactsLine;')(() => ({ 'Australia/Sydney': 'Sydney' }), () => ['January', 'February', 'March', 'April', 'May', 'June', 'July'], (code) => ({ AU: 'Australia' })[code], (x) => x, (x, v) => x.replace('{m}', v.m));
 assert.strictEqual(line({ country: 'AU', currency: 'AUD', fy: 7, timezone: 'Australia/Sydney' }), 'Australia · AUD · year from July · Sydney');
 assert.strictEqual(line({ country: '', currency: '', fy: 0, timezone: '' }), '', 'nothing known: nothing invented');
 ok('A2: tax first, facts folded to one line, the number inside Registered with the pack label, one Save');
 /* W-60: Register "Check these" shows 4 facts; formats, language and a known zone fold behind "More details"; no device row; not-ready setups behind "Other setups"; one ⓘ */
-const split = new Function('REG_MAIN_KEYS', fn(reg, 'regSplitRows') + '; return regSplitRows;')(['country', 'currency', 'year', 'tax']);
+const split = new Function(fn(reg, 'regSplitRows') + '; return regSplitRows;')();
 const keys = (list) => list.map((row) => row.key).join(',');
 const cut = split([{ key: 'country' }, { key: 'currency' }, { key: 'year' }, { key: 'tax' }, { key: 'moneylooks' }, { key: 'dates' }, { key: 'language' }, { key: 'timezone', value: 'Auckland' }]);
 assert.strictEqual(keys(cut.main), 'country,currency,year,tax', 'four facts on the panel');

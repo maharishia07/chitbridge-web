@@ -67,22 +67,15 @@ async function bkshAddOwnAccount(name) {
 /** true / false as the shop said, null when it did not say (SET-49: unknown is not false, nothing is claimed on it); 'unread' when the read failed: the sheet then ASKS the tax kind and says so, so a registered shop's charge is never posted untaxed by a failed read */
 async function bkshRegistered() {
   try {
-    const answer = (await api('countrySetup')) || {};
-    BKSH.gstBasis = bkshBasisOf(answer); /* W-11: the SAME read carries the shop's stored cash-or-accrual answer; the sheet asks only when it is unset */
+    const answer = (await api('countrySetup')) || {}; BKSH.gstBasis = (answer.asked || {}).basis; /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
     bkQuiet('bank-sheet-registration', failure);
     return 'unread';
   }
 }
-/** W-11: the GST basis the shop said in Country setup (asked.basis): exactly 'cash' or 'accrual', else null (unset stays asked, never defaulted; the sheet only reads, never writes it back) */
-function bkshBasisOf(answer) {
-  const said = answer && answer.asked && answer.asked.basis;
-  return said === 'cash' || said === 'accrual' ? said : null;
-}
-/** the engine's gst_basis option from the stored answer; nothing when unset, so the engine's own needs:'gst_basis' question stands */
-function bkshGstBasisOpt() {
-  return BKSH.gstBasis ? { gst_basis: BKSH.gstBasis } : {};
+function bkshGstBasisOpt() { /* W-11: only exactly cash or accrual from Country setup (asked.basis) is passed; unset stays asked, never defaulted; the sheet only reads it */
+  return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {};
 }
 /** the shop's own bank ledger stands in for "bank" on the entry: the statement's own account, never a fixed Bank */
 function bkshModeOf(body) {
