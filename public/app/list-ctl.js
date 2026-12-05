@@ -106,12 +106,12 @@
     doc.head.appendChild(node);
   }
   /* ── small helpers ── */
-  function px(w, dflt) {
+  function pixelsOf(w, dflt) {
     if (typeof w === 'number') return w;
     var found = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
     return found ? parseFloat(found[1]) : dflt || 140;
   }
-  function val(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
+  function valueNow(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
   function safe(fn, dflt) {
     try {
       var got = fn();
@@ -367,7 +367,7 @@
       keys = list.map(function (item) {
         return item.key;
       }),
-      want = val(I.o.defaultCols); /* a function when a view has columns of its own (STD-COMPARE) */
+      want = valueNow(I.o.defaultCols); /* a function when a view has columns of its own (STD-COMPARE) */
     if (Array.isArray(want) && want.length)
       return want.filter(function (item) {
         return keys.indexOf(item) >= 0;
@@ -548,7 +548,7 @@
     inst.figInk = inkWidths(inst, cols.filter(function (column) { return figCol(column) && column.pin !== 'end'; }), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
     cols.forEach(function (c) {
       if (typeof inst.s.widths[c.key] === 'number') return;
-      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, px(c.w, 0));
+      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, pixelsOf(c.w, 0));
       auto[c.key] = Math.round(Math.min(cap, Math.max(minW(inst, c), chars[c.key] * AUTO_CHAR + AUTO_PAD + (c === cols[0] ? AUTO_FIRST : 0))));
       if (c.key !== auto.stretch && c.pin !== 'end' && shortPx[c.key]) auto[c.key] = Math.min(auto[c.key], Math.max(minW(inst, c), (String(c.label || c.key).length + 3) * AUTO_CHAR + AUTO_PAD /* the heading with its sort and filter marks stays on one line */, shortPx[c.key] + (c === cols[0] ? AUTO_FIRST : 0))); /* a short column takes its content */
     });
@@ -567,7 +567,7 @@
   function widthOf(I, c) {
     var w = I.s.widths[c.key];
     if (typeof w !== 'number' && I.auto && typeof I.auto[c.key] === 'number') w = I.auto[c.key];
-    if (typeof w !== 'number') w = Math.max(px(c.w, 140), minW(I, c));
+    if (typeof w !== 'number') w = Math.max(pixelsOf(c.w, 140), minW(I, c));
     return Math.max(minW(I, c), w);
   }
   function leadOn(I) {
@@ -1019,7 +1019,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var shown = itemCount(m.rows);
     var t = T(I, '{n} shown', { n: shown });
     if (remote(I)) {
-      var tot = val(I.o.remote.total);
+      var tot = valueNow(I.o.remote.total);
       if (tot != null && tot !== shown) t += ' ' + T(I, 'of') + ' ' + tot;
     } else if (shown !== itemCount(m.all)) t += ' ' + T(I, 'of') + ' ' + itemCount(m.all);
     return t;
@@ -1144,7 +1144,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     return isPhone() || !!list.o.foldHead;
   }
   /** the circle's small apps keep every list's tools under one View menu instead of five loose ones (5 Dec declutter, the ONE list of pages); a list's own foldHead still wins */
-  var FOLD_PAGES = /\/(finance|crm|settings)(\.html)?$/;
+  var FOLD_PAGES = /\/(finance|crm|settings|accounts)(\.html)?$/;
   function pageFoldsLists() { return !!(root.location && FOLD_PAGES.test(root.location.pathname)); }
   /** the TOOLS of a searchable list fold on a circle page too (a small result list keeps its Download CSV in sight); the head's figures and notices never do (a notice such as "not counted" must stay in plain sight): list.narrow stays the head's answer */
   function isNarrowList(list) {
@@ -1944,7 +1944,7 @@ ctx.tpl = template(inst, ctx.cols);
     if (ctx.state === 'error') {
       /* ⚠️ a caller may hand a plain SENTENCE (cap-finance did). A string has a native .sub() method (String.prototype.sub),
          so er.sub printed "function sub() { [native code] }" on screen. A string is the title; only an object has parts. */
-      var er = val(ctx.o.error);
+      var er = valueNow(ctx.o.error);
       er = typeof er === 'string' ? { title: er } : er || {};
       ctx.box.innerHTML =
         '<div class="cbl-state" role="alert" data-testid="cbl-error-' +
@@ -2014,7 +2014,7 @@ ctx.items = itemsOf(inst, ctx.m.rows);
           '</button></div>' +
           footHTML(inst);
       } else {
-        var em = val(ctx.o.empty);
+        var em = valueNow(ctx.o.empty);
         em = typeof em === 'string' ? { title: em } : em || {}; /* same trap as er above */
         ctx.box.innerHTML =
           '<div class="cbl-state" data-testid="cbl-empty-' +
