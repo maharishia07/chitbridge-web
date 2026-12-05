@@ -22,8 +22,8 @@ of file each thing is; this says what already does the job.
 | 136 | `list` | `cap-flag.js` |  |
 | 131 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 120 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
+| 117 | `pack` | `books-store-packs.js` |  |
 | 117 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
-| 116 | `pack` | `books-store-packs.js` |  |
 | 115 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 114 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 113 | `next` | `dayopen.js` | the next thing to do — |
@@ -80,10 +80,10 @@ of file each thing is; this says what already does the job.
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 59 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 58 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
+| 56 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 56 | `status` | `books-backfill.js` | read: |
 | 56 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 55 | `closeModal` | `app.html` |  |
-| 55 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 55 | `shell` | `pick.js` |  |
 | 55 | `gate` | `country-setup.js` | gate(h, entity): |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
@@ -137,11 +137,11 @@ of file each thing is; this says what already does the job.
 | 36 | `form` | `accounts-shell-unsaved.js` |  |
 | 36 | `bkDate` | `cap-books.js` |  |
 | 36 | `reason` | `lab-kit.js` | W9: |
+| 36 | `panel` | `sides.js` |  |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 35 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 35 | `card` | `cap-shop.js` |  |
 | 35 | `head` | `list-ctl.js` |  |
-| 35 | `panel` | `sides.js` |  |
 | 35 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
@@ -193,6 +193,7 @@ of file each thing is; this says what already does the job.
 | 27 | `figures` | `bank-demo.js` |  |
 | 27 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 27 | `side` | `books-grant-reports.js` |  |
+| 27 | `account` | `cap-settings.js` |  |
 | 27 | `said` | `cap-shop.js` |  |
 | 27 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 27 | `label` | `screen-id.js` |  |
@@ -202,7 +203,6 @@ of file each thing is; this says what already does the job.
 | 27 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
 | 26 | `start` | `app.html` |  |
 | 26 | `done` | `attach-ui.js` |  |
-| 26 | `account` | `cap-settings.js` |  |
 | 26 | `shows` | `edition.js` |  |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `bill-privacy.js` | label(step, mine) — |
