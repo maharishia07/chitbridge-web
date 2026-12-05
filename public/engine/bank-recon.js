@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.130.0 · bank-recon · sha256 579fc9d18b6b310e9e968137c748eb5f0bb8a7c31e9e55089afbfa93ba294269 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* SCRATCH PROOF COPY (not for merge): engines bank-recon from engines #231 head. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -802,7 +802,7 @@
    * B5-01: a PARTY is tried before the words ("SMITH LEGAL PROFESSIONAL FEE" is a payment to Smith, not a bank charge); a proposal that only the words made is never ready on its own (see basisOf_).
    */
   function ruleSuggestion_(situation) {
-    var taught = learnedSuggestion_(situation);
+    var taught = withOpenInvoice_(situation, learnedSuggestion_(situation));
     if (taught && taught.rule_flag) taught = openItemSuggestion_(situation) || taught; /* a taught rule that only part-fits never outranks an exact open-item match */
     return taught || openItemSuggestion_(situation) || partySuggestion_(situation) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation);
   }
@@ -945,6 +945,28 @@
    * (proposal.against = [{ against_ref, bill_no, amount_minor }]), the way a bank reconciliation suggests a match. More than one fit, or none, is no proposal here: the party rule below still speaks.
    * Nothing is guessed: the party must be named in the narration (by name, VPA or account) or the document number must be; the amount must be the document's open amount to the minor unit.
    */
+  /**
+   * a receipt from a customer the OWNER named (a taught rule or an answer: the party is known, the narration need not name it) that is exactly ONE open invoice of that customer for this very amount is pre-selected against it (the same open-item reader, restricted by the party; never a second matcher).
+   * Money in only. Two such invoices, a different amount (a part payment, an overpayment) or no open invoice (one raised as a journal entry is not an open document) change nothing: the receipt stays on account. Low confidence: the owner ticks it, it is never ready on its own (basisOf_).
+   */
+  function withOpenInvoice_(situation, proposal) {
+    var event = proposal && proposal.event;
+    if (situation.out || !event || event.type !== 'payment_received' || !event.party) return proposal;
+    var mine = openCandidates_(situation).filter(function (item) { return String(item.party) === String(event.party); });
+    if (mine.length !== 1) return withOpenBills_(situation, proposal, event.party);
+    var answer = situation.base({ type: 'payment_received', mode: 'bank', party: event.party }, 'open_item_party', 'low', 'same amount as invoice ' + (mine[0].bill_no || mine[0].ref) + ' of this customer. Picked for you, check it');
+    answer.against = [{ against_ref: mine[0].ref, bill_no: mine[0].bill_no || null, amount_minor: situation.minor }];
+    return answer;
+  }
+  /** the named customer's open invoices (the same open_items rows, side and currency as openCandidates_, any amount), oldest due first: carried on the proposal as `open_bills` for the owner to pick the one the receipt settles; the proposal itself is unchanged (nothing is guessed) */
+  function withOpenBills_(situation, proposal, party) {
+    var rows = (situation.options.open_items || []).filter(function (item) {
+      return item && item.side === 'customer' && String(item.party) === String(party) && +item.open_minor > 0 && (!item.currency || item.currency === situation.pack.currency);
+    });
+    if (!rows.length) return proposal;
+    rows.sort(function (left, right) { return String(left.due_date || left.date || '').localeCompare(String(right.due_date || right.date || '')); });
+    return Object.assign({}, proposal, { open_bills: rows.map(function (item) { return { ref: item.ref, bill_no: item.bill_no || null, open_minor: +item.open_minor, date: item.date || null, due_date: item.due_date || null }; }) });
+  }
   function openItemSuggestion_(situation) {
     var found = openCandidates_(situation);
     if (!found.length) return null;
@@ -958,6 +980,21 @@
     answer.against = [{ against_ref: pick.ref, bill_no: pick.bill_no || null, amount_minor: situation.minor }];
     return answer;
   }
+  /**
+   * B2 (laneBankAnswers): money in from a NAMED, EXISTING customer (kind customer) who has NO open invoice in options.open_items is a new sale paid by bank (bank-entry.customerSale: the sale_bill event, tax through the one splitter), when the caller opts in (options.bank_sales === true, the Bank sheet).
+   * A customer with an open invoice keeps the receipt (exactly one open invoice is paid against it first: openItemSuggestion_); low confidence, so the owner ticks it. null otherwise: the receipt on account as before.
+   */
+  function customerSaleSuggestion_(situation, partyHit) {
+    var pid = partyHit.p.id || partyHit.p.name;
+    if (situation.out || partyHit.p.kind !== 'customer' || situation.options.bank_sales !== true) return null;
+    var open = (situation.options.open_items || []).some(function (item) {
+      return item && item.side === 'customer' && String(item.party) === String(pid);
+    });
+    if (open) return null;
+    var sale = bankEntry_().customerSale({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false, party: pid });
+    if (!sale) return null;
+    return situation.base(sale.event, 'customer_sale', 'low', 'a credit from ' + pid + ' and no open invoice of theirs: recorded as a new sale, numbered from your invoice series', { tax: sale.tax });
+  }
   /** a transfer naming a party: 'many' parties is no proposal; one party gives a received / paid proposal; null when the narration names none */
   function partySuggestion_(situation) {
     var options = situation.options;
@@ -965,7 +1002,7 @@
     var partyHit = partyIn_(situation.line.narration, options.parties);
     if (partyHit === 'many') return situation.none('the narration names more than one party');
     if (!partyHit) return null;
-    return partyProposal_(situation, partyHit);
+    return customerSaleSuggestion_(situation, partyHit) || partyProposal_(situation, partyHit);
   }
   /** the proposal for a party the narration names: a credit is received from a customer, a debit paid to a supplier; null when the party's kind is the other way */
   function partyProposal_(situation, partyHit) {
@@ -992,7 +1029,7 @@
    * Taught and party proposals may be ready; a 'words' proposal is a guess about WHICH account, so it waits for the person's tick (bank-project: needs_tick).
    */
   function basisOf_(rule) {
-    return rule === 'learned' ? 'taught' : rule === 'party_credit' || rule === 'party_debit' || rule === 'open_item' ? 'party' : 'words';
+    return rule === 'learned' ? 'taught' : rule === 'party_credit' || rule === 'party_debit' || rule === 'open_item' || rule === 'customer_sale' ? 'party' : 'words';
   }
   /** B5-03: a tax credit is claimed on this line, the pack says a tax invoice is required for it, and the person has not said whether they hold one */
   function taxInvoiceUnanswered_(tax) {
