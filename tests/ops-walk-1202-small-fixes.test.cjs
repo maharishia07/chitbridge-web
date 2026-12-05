@@ -1,6 +1,6 @@
 'use strict';
 /* walk 2 Dec small fixes, each red when its fix is undone (mutation on the source text):
-   W-07 Country setup shows the ABN as the pack writes it (53 004 085 616) and the GST day in the shop's locale, not ISO 2026-07-01.
+   W-07 Country setup shows the ABN as the pack writes it (98 765 432 122) and the GST day in the shop's locale, not ISO 2026-07-01.
    W-21 the Day book's "Walk-ins … close the day on the counter" notice only shows a shop whose entries show a counter at work.
    W-24 the Trial balance's ledger button does not repeat the code its own Code column prints (the P&L and Balance sheet keep it).
    Run: node tests/ops-walk-1202-small-fixes.test.cjs (CI only; not on the laptop) */
@@ -12,9 +12,9 @@ const run = (names, src, env) => { const cx = vm.createContext(env || {}); vm.ru
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 
 /* W-07 */
-const abn = { check: (v) => (String(v).replace(/\D/g, '') === '53004085616' ? { ok: true, formatted: '53 004 085 616' } : { ok: false }) };
+const abn = { check: (v) => (String(v).replace(/\D/g, '') === '98765432122' ? { ok: true, formatted: '98 765 432 122' } : { ok: false }) };
 const taxEnv = (src) => run(['csuTaxIdShown', 'csuTaxIdPack', 'csuDayShown'], src, { csuPack: () => ({ abn }), CBLocale: { date: (d) => d.split('-').reverse().join('/') } });
-ok('W-07 the ABN is shown spaced by the pack\'s own formatter', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '53004085616'), '53 004 085 616'));
+ok('W-07 the ABN is shown spaced by the pack\'s own formatter', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '98765432122'), '98 765 432 122'));
 ok('W-07 a number the pack cannot read stays as typed', () => assert.strictEqual(taxEnv(TAX).csuTaxIdShown('AU', '123'), '123'));
 ok('W-07 the GST day is the locale\'s (01/07/2026), not ISO', () => assert.strictEqual(taxEnv(TAX).csuDayShown('2026-07-01'), '01/07/2026'));
 ok('W-07 the summary uses both (source)', () => assert.ok(/csuTaxIdShown\(e\.country, e\.number\)/.test(TAX) && /csuDayShown\(e\.registeredOn\)/.test(TAX)));

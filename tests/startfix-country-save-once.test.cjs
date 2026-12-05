@@ -30,18 +30,18 @@ function load(taxAnswer) {
 let t = load({ registered: null });
 ok(typeof t.nodes['cs-save'].onpointerdown === 'function', 'Save listens for the press itself (pointerdown)');
 t.sb.csuSet('registered', 'yes');
-t.sb.csuSet('number', '51824753556');
+t.sb.csuSet('number', '12345679016');
 ok(t.sent.length === 0, 'typing the number alone sends nothing');
 t.nodes['cs-save'].onpointerdown();
-t.sb.csuSet('number', '51824753556'); /* the blur the press causes: change -> repaint */
-ok(t.sent.length === 1 && t.sent[0].tax.registered === true && t.sent[0].tax.number === '51824753556', 'press on Save while the number is still being typed: ONE call, with the typed number');
-t.sb.csuSet('number', '51824753556');
+t.sb.csuSet('number', '12345679016'); /* the blur the press causes: change -> repaint */
+ok(t.sent.length === 1 && t.sent[0].tax.registered === true && t.sent[0].tax.number === '12345679016', 'press on Save while the number is still being typed: ONE call, with the typed number');
+t.sb.csuSet('number', '12345679016');
 ok(t.sent.length === 1, 'a later edit does not send again');
 
 t = load({ registered: null });
 t.sb.csuSet('registered', 'yes');
 t.nodes['cs-save'].onpointerdown(); t.nodes['cs-save'].onclick(); /* the box was already committed: the click lands as it always did */
-t.sb.csuSet('number', '51824753556');
+t.sb.csuSet('number', '12345679016');
 ok(t.sent.length === 1 && t.sent[0].tax.registered === true, 'a press whose click lands saves once; a later edit does not send');
 
 t = load({ registered: null });

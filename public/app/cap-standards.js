@@ -1849,7 +1849,7 @@ var STANDARDS = [
     g: 'Records & data',
     n: 'ABN — A New Tax System (Australian Business Number) Act 1999',
     w: 'The 11-digit business number and its checksum',
-    ex: '51 824 753 556',
+    ex: '12 345 679 016',
     exWhy: 'Eleven digits whose weighted sum must divide by 89 — a typo is caught before it is printed on an invoice.',
     s: 'live',
     note: "One check (the AU pack's abn.check) for the shop's own ABN at country setup and a party's in CRM. Proof: chitbridge-api tests/country-setup.test.cjs and tests/country-crm-shop.test.cjs.",

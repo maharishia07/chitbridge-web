@@ -27,7 +27,7 @@ const walk = async (w) => {
   const { page, ctx, base } = w;
   const S = { calls: [], cc: 'AU', conflict: false, version: '1001', testing: false, legacy: true, paired: false };
   const ME = () => S.cc === 'AU'
-    ? { display_name: 'Austore One', gstn: '51824753556', address: '12 Pitt Street, Sydney', phone: '02 9000 0000', business_status: 'active', currency_code: 'AUD', country_code: 'AU', country: 'AU', supplies: 'both' }
+    ? { display_name: 'Austore One', gstn: '12345679016', address: '12 Pitt Street, Sydney', phone: '02 9000 0000', business_status: 'active', currency_code: 'AUD', country_code: 'AU', country: 'AU', supplies: 'both' }
     : { display_name: 'Fixture Shop', gstn: '33AABCK1234F1Z6', address: '12 Bazaar Street, Madurai', phone: '044 2259 2632', business_status: 'active', currency_code: 'INR', country_code: 'IN', country: 'IN', supplies: 'goods' };
   const VAULT = () => ({ sections: [{ type: 'identity', label: '', rows: [
     { name: 'Legal name', tag: 'legal_name', value: S.cc === 'AU' ? 'Austore One Pty Ltd' : 'Fixture Shop Pvt Ltd' }, { name: 'Address', tag: 'address', value: ME().address },
@@ -146,7 +146,7 @@ const walk = async (w) => {
     await go('shop', '[data-testid="vault-only-identity"]');
     const vals = await page.$eval('[data-testid="vault-only-identity"]', (n) => [...n.querySelectorAll('input')].map((i) => i.value).join(' | '));
     S.vault = VAULT();
-    return { ok: /12 Pitt Street/.test(vals) && /51824753556/.test(vals) && puts().length === before, saw: vals.slice(0, 120) };
+    return { ok: /12 Pitt Street/.test(vals) && /12345679016/.test(vals) && puts().length === before, saw: vals.slice(0, 120) };
   });
 
   /* ── W21 · W18 · W22 · W23: Account ── */
@@ -198,14 +198,14 @@ const walk = async (w) => {
     const addrFree = (await page.locator('[data-testid="pr-show-address"]').count()) === 0;   /* AU: the address is optional, so it keeps its tick box (!addrFree) */
     await page.waitForTimeout(800); const f = slip();
     const head = f ? await f.locator('[data-testid="slip-head-trade_name"]').innerText().catch(() => '') : '';
-    return { ok: name === 'Austore One' && abn === '51824753556' && lockedName && lockedAbn && /always on a tax invoice/i.test(why) && !addrFree && /Austore One/.test(head), saw: name + ' · ' + abn + ' · locked ' + lockedName + '/' + lockedAbn + ' · "' + why.slice(0, 50) + '" · slip head "' + head + '"' };
+    return { ok: name === 'Austore One' && abn === '12345679016' && lockedName && lockedAbn && /always on a tax invoice/i.test(why) && !addrFree && /Austore One/.test(head), saw: name + ' · ' + abn + ' · locked ' + lockedName + '/' + lockedAbn + ' · "' + why.slice(0, 50) + '" · slip head "' + head + '"' };
   });
   await w.step('A19', 'W27 · AU: the sample says TAX INVOICE, ABN on the head, GST 10 % on ONE line (no CGST/SGST, no HSN table); typing a footer line shows on the paper at once', async () => {
     /* WALK-REG 2026-10-16: the footer is an optional line — it reaches the paper only once ticked ("Tick to print (optional)") */
     if (!(await page.locator('[data-testid="pr-show-footer"]').isChecked())) await page.locator('[data-testid="pr-show-footer"]').check();
     await page.fill('[data-testid="pr-in-footer"]', 'Thanks for shopping at Austore'); await page.waitForTimeout(500);
     const f = slip(), text = f ? (await f.locator('#slip').innerText().catch(() => '')).replace(/\s+/g, ' ') : '';
-    return { ok: /TAX INVOICE/.test(text) && /ABN 51824753556/.test(text) && /GST 10%/.test(text) && !/CGST/.test(text) && !/HSN/.test(text) && /Thanks for shopping at Austore/.test(text), saw: text.slice(0, 160) };
+    return { ok: /TAX INVOICE/.test(text) && /ABN 12345679016/.test(text) && /GST 10%/.test(text) && !/CGST/.test(text) && !/HSN/.test(text) && /Thanks for shopping at Austore/.test(text), saw: text.slice(0, 160) };
   });
   await w.step('A20', 'W27 · Save → one PUT of the vault merge-patch carrying the `signature|` section (the rows by tag, the order, the paper)', async () => {
     const before = puts().length; await page.selectOption('[data-testid="pr-paper"]', '58'); await page.click('[data-testid="pr-save"]'); await page.waitForTimeout(1200);   /* PRINT-1 slice 0: Save + confirm, no autosave */

@@ -98,9 +98,9 @@ const walk = async (w) => {
   });
 
   await w.step('L3', 'IN -> AU: the ABN box answers from the pack (a wrong digit is said); the GSTIN box from the profile-map engine', async () => {
-    await page.fill('[data-testid="cl-id-to"]', '51 824 753 556');
+    await page.fill('[data-testid="cl-id-to"]', '12 345 679 016');
     const good = await text(page, '[data-testid="cl-idres-to"]');
-    await page.fill('[data-testid="cl-id-to"]', '51 824 753 557');
+    await page.fill('[data-testid="cl-id-to"]', '12 345 679 017');
     const bad = await text(page, '[data-testid="cl-idres-to"]');
     await page.fill('[data-testid="cl-id-from"]', '33AABCK1234F1Z6');
     const gst = await text(page, '[data-testid="cl-idres-from"]');

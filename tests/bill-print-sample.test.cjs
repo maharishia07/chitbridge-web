@@ -47,7 +47,7 @@ function page() {
   vm.runInContext(inline(PAGE), cx);
   const SHOPS = {
     IN: { tax: { word: 'GST', split: true, rate: 18, rates: [0, 5, 12, 18, 28], id_word: 'GSTIN' }, country: 'IN', currency: 'INR', tax_id: '33AABCK1234F1Z6' },
-    AU: { tax: { word: 'GST', split: false, rate: 10, id_word: 'ABN' }, country: 'AU', currency: 'AUD', tax_id: '51824753556' },
+    AU: { tax: { word: 'GST', split: false, rate: 10, id_word: 'ABN' }, country: 'AU', currency: 'AUD', tax_id: '12345679016' },
     JP: { tax: { word: 'JCT', split: false, rate: 10, id_word: 'T' }, country: 'JP', currency: 'JPY', tax_id: 'T1234567890123' }
   };
   /** the settings page's one message, then (optionally) the sample's lines; returns the slip's painted figures read by test id */
