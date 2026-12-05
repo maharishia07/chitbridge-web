@@ -97,6 +97,14 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .df-i a i{font-style:normal;font-weight:800;margin-right:6px}
 .ix.first .df{background:var(--green-t);border-color:var(--green-b);color:var(--green-d)}.ix.first .df-i a{border-color:var(--green-b)}
 .ix.first .ix-item{opacity:.82}
+/* W-61 (5 Dec, Athi: "all too cramped"): a new shop's Start here is a spaced 3-step checklist card with one primary; footer links and not-ready chips get breathing room; an open section is only as tall as its rows */
+.ix.first .df{flex-direction:column;align-items:stretch;gap:12px;padding:16px 18px}
+.ix.first .df-i{flex-direction:column;flex-wrap:nowrap;gap:8px}
+.ix.first .df-i a{min-height:44px;border-radius:10px;padding:0 14px;white-space:normal;font-size:14px}
+.df-next{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:10px;display:inline-flex;align-items:center;background:var(--green-d);color:var(--card);font-weight:700;font-size:14px;text-decoration:none}
+.ix.first .ix-panel{flex:0 1 auto}
+.ix-panel .cbsh-hint{margin-left:12px}
+.ix-foot{gap:14px}.cbsh .ix-fw{padding:0 14px}
 .cbsh .ix-more{all:unset;cursor:pointer;font-weight:700;font-size:13px;padding:0 10px;min-height:32px;display:inline-flex;align-items:center}
 .ix-a{flex:none;min-width:22px;height:22px;border-radius:11px;background:var(--amber-t);border:1px solid var(--amber-b);color:var(--amber-i);font-size:12px;display:grid;place-items:center;padding:0 5px}.ix-a[hidden]{display:none}
 .ix-foot{flex:none;display:flex;align-items:center;gap:6px;margin-top:6px;min-height:36px;flex-wrap:nowrap}

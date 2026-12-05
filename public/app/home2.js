@@ -307,7 +307,9 @@
     var steps = firstSteps(home).map(function (step, index) {
       return '<a href="' + esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + step.id + '"><i>' + (index + 1) + '</i>' + esc(sayText(step.words)) + '</a>';
     });
-    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>';
+    var next = firstSteps(home)[0];   /* W-61: the checklist card carries ONE primary, the first step */
+    var nextHTML = next ? '<a class="df-next" href="' + esc(home.shell.route ? home.shell.route(next.entry) : next.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
+    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>' + nextHTML;
   }
   /** the needs-you count as the biggest digit, then up to 3 doors (1 on a phone), then "+n" for the rest */
   function doorsHTML(home, doors) {
