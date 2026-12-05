@@ -118,10 +118,10 @@
   }
   /* WALK S S-F-02 / COUNT-SOURCE: the count is rows with something real behind them. "Empty" ("Nobody yet") and "later" ("not yet", no data source) are placeholders, not links — a brand-new shop reads 0, not 5 and 3. */
   /* Athi 5 Dec (decision in ATHI-DECISIONS): the footer counts CONNECTIONS only; the shop's own rules row ("Your shop rules", group key rules) is the shop itself, never counted: a fresh shop reads 0 · 0 */
-  var OWN_GROUPS = { rules: 1 };
+  var OWN_GROUPS = { rules: 1 }, OWN_ROWS = { proof: 1 };   /* W-31: "Trade proof" is the shop's OWN checks (1 of 4), not a connection either */
   /** a row with something real behind it (not a placeholder) */
   function isReal(entry) {
-    return entry.s !== 'empty' && entry.s !== 'later';
+    return entry.s !== 'empty' && entry.s !== 'later' && !OWN_ROWS[entry.id];
   }
   function rowsOf(groups) {
     return (groups || []).filter(function (item) { return !OWN_GROUPS[item.key]; }).reduce(function (total, item) {

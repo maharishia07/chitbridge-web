@@ -23,4 +23,5 @@ check(box.CBSides.countOf([{ key: 'buy', rows: [{ id: 'suppliers' }, { id: 'mill
 check(box.CBSides.countOf([{ key: 'rules', rows: [{ id: 'constitution', s: 'ok' }] }]) === 0, 'Athi 5 Dec: the shop\'s own rules row (Constitution) is not a connection, so it is never counted: a fresh shop reads 0');
 check(box.CBSides.countOf([{ key: 'rules', rows: [{ id: 'constitution', s: 'ok' }] }, { key: 'buy', rows: [{ id: 'suppliers' }] }]) === 1, 'connections count beside the rules row, the rules row adds nothing');
 check(box.CBSides.countOf(null) === 0, 'no groups is 0');
+check(box.CBSides.countOf([{ key: 'cite', rows: [later('filings'), { id: 'proof', n: 'Trade proof', s: 'wait' }] }]) === 0, 'W-31: the shop\'s own Trade proof row is not a connection: a fresh shop reads 0 on Leans on us');
 process.exit(failures ? 1 : 0);

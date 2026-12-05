@@ -18,5 +18,11 @@ check('W-61 Start here carries one primary Next', /df-next/.test(home) && /\.df-
 check('spacing: the shell has the one gap scale --sh-sp-1..6 and index.html the --sp scale', /--sh-sp-6:var\(--sp-6,32px\)/.test(shell) && /--sp-6:32px/.test(index));
 check('spacing: the not-ready chip margin is a step of the scale', /\.cbsh-hint\{display:inline-block;margin-left:var\(--sh-sp-2\)/.test(shell));
 const sides = read('sides.js');
-check('Home footer counts connections only: the shop rules group is not counted (OWN_GROUPS.rules)', /var OWN_GROUPS = \{ rules: 1 \}/.test(sides) && /!OWN_GROUPS\[item\.key\]/.test(sides));
+check('Home footer counts connections only: the shop rules group is not counted (OWN_GROUPS.rules)', /var OWN_GROUPS = \{ rules: 1 \}, OWN_ROWS = \{ proof: 1 \}/.test(sides) && /!OWN_GROUPS\[item\.key\]/.test(sides));
+const rhythm = read('rhythm.css');
+check('rhythm: at <= 600 px every button, field and menu item has a 44 px floor', /@media \(max-width:600px\)/.test(rhythm) && /button,[^{]*select[^{]*\{min-height:44px!important\}/.test(rhythm) && /\.nav-btn[^{]*\{min-height:44px!important\}/.test(rhythm));
+check('rhythm: adjacent menu items and action rows keep the 8 px step', /\.nav,[^{]*\{gap:var\(--sp-2\)!important\}/.test(rhythm));
+const pages = ['accounts', 'crm', 'finance', 'settings', 'employees', 'network', 'tasks'];
+check('rhythm: every circle small-app page links the one floor (' + pages.join(' ') + ')', pages.every((name) => fs.readFileSync(path.join(__dirname, '..', 'public', name + '.html'), 'utf8').includes('/app/rhythm.css')));
+check('W-41: the Print setup save bar is the shared sticky action bar', /class="pr-savebar cb-actionbar"/.test(read('cap-print.js')) && /\.cb-actionbar\{position:sticky;bottom:0/.test(rhythm));
 process.exit(bad ? 1 : 0);
