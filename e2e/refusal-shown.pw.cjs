@@ -1,7 +1,7 @@
 'use strict';
 /* e2e/refusal-shown.pw.cjs — laneRefusalShown proof, in the browser: a firm's practice-door refusal and a grant-screen refusal must SHOW their register code.
    OWNS     two real screens, each shown the api's problem answer for its call (the box's api answers are replaced on the wire with the same shape the api sends: status, code, detail, hint):
-            (1) Home for a login known as a firm (cb_practice_hint): GET /api/books-grants/practice refused 403 BOOKS_GRANT_NOT_FOR_YOU,
+            (1) Home (/) for a login known as a firm (cb_practice_hint): GET /api/books-grants/practice refused 403 BOOKS_GRANT_NOT_FOR_YOU,
             (2) My network > Who can see my books: GET /api/books-grants refused 403 BOOKS_GRANT_NOT_FOR_YOU.
             Prints one line each: whether a node carries data-cb-error-code, its code, the words, and whether the screen drew the empty state; a screenshot of each.
    CALLED BY by hand on a booked SIT box, in the playwright image on the browser host (not CI): env BASE (the box's web), TOKEN_FILE, DEVICE, OUT (screenshot dir). Output on stdout.
@@ -33,7 +33,7 @@ const REFUSAL = { type: 'about:blank', title: 'Forbidden', status: 403, code: 'B
     await page.screenshot({ path: OUT + '/' + shot + '.png' });
     console.log(label, JSON.stringify(report));
   };
-  await page.goto(BASE + '/app.html', { waitUntil: 'load' });
+  await page.goto(BASE + '/', { waitUntil: 'load' });
   await page.waitForTimeout(7000);
   await seen('PRACTICE-DOOR', 'practice-door');
   await page.goto(BASE + '/network.html', { waitUntil: 'load' });
