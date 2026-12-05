@@ -205,6 +205,12 @@ function fxList() {
   });
 }
 
+/* W-48 (5 Dec): the form's example comes from THIS shop's own rate list (its newest rate), never a fixed rupee example on an Australian shop; no rate yet = no number */
+function fxExample() {
+  var rows = (FX_VIEW.r && FX_VIEW.r.rates) || [], newest = rows.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
+  return newest ? { from: String(newest.from || ''), rate: String(newest.rate || '') } : { from: '', rate: '' };
+}
+
 /* ── add one rate (the one write, M64) ── */
 function fxAddOpen() {
   var node = document.getElementById('fx_form');
@@ -214,10 +220,10 @@ function fxAddOpen() {
   node.innerHTML =
     '<div data-testid="fx-form" style="max-width:420px;margin-bottom:10px">' +
     miRow(tx('Day'), '<input data-cbsid="BKS025-I02" class="inp" type="date" data-cbdate id="fx_date" data-testid="fx-date" value="' + esc(today) + '" onchange="fxSuggest()" style="width:auto;max-width:100%">') +
-    miRow(tx('Currency'), '<input data-cbsid="BKS025-I03" class="inp" id="fx_cur" data-testid="fx-cur" maxlength="3" placeholder="USD" oninput="fxSuggest()" style="width:6em;text-transform:uppercase">') +
+    miRow(tx('Currency'), '<input data-cbsid="BKS025-I03" class="inp" id="fx_cur" data-testid="fx-cur" maxlength="3" placeholder="' + esc(fxExample().from) + '" oninput="fxSuggest()" style="width:6em;text-transform:uppercase">') +
     miRow(
       txf('Rate in {c}', { c: (FX_VIEW.r && FX_VIEW.r.currency) || '' }),
-      '<input data-cbsid="BKS025-I04" class="inp" id="fx_rate" data-testid="fx-rate" inputmode="decimal" placeholder="83.25" style="width:9em">'
+      '<input data-cbsid="BKS025-I04" class="inp" id="fx_rate" data-testid="fx-rate" inputmode="decimal" placeholder="' + esc(fxExample().rate) + '" style="width:9em">'
     ) +
     miRow(
       tx('Source'),
