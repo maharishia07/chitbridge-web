@@ -50,6 +50,7 @@
     "reg-nz": "1.116.0",
     "regulation": "1.112.0",
     "country": "1.110.0",
+    "bank-entry-rated": "1.130.0",
     "bank-entry": "1.130.0",
     "bank-statement-check": "1.111.4",
     "bank-project": "1.119.0",
@@ -168,6 +169,9 @@
     "bank-project": [
       "public/engine/bank-project.js"
     ],
+    "bank-entry-rated": [
+      "public/engine/bank-entry-rated.js"
+    ],
     "bank-entry": [
       "public/engine/bank-entry.js"
     ],
@@ -263,6 +267,7 @@
     "rail": "ca9c8686b54971f0709e28b3d62dc6d36b7e9aa0c429518e02f34140d3d63aa4",
     "workflow": "f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b",
     "bank-project": "4d341d51f4e0848bab8563282e687220a0e3dc6d63c3643020e6660d14337ed5",
+    "bank-entry-rated": "b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3",
     "bank-entry": "b5533ffb0d1b19f618c9b1082ce7f799c58e33412c7175ca8089d3812ab807df",
     "bank-statement-check": "ba51442d4984827b100d0a8c421ac945bccdccb8dfdc1b1acdd88c9e58855ca1",
     "chart": "773addbd1d30077c569572b410c9aefb708ce0e2d1e2e83dc383ae4abffe20b4",
