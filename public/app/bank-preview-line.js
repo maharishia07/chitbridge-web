@@ -97,7 +97,34 @@
   }
   /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
   function withBillPick(proposal, pick) {
-    return pick && proposal && proposal.event && proposal.event.type === 'payment_made' ? Object.assign({}, proposal, { against: [pick] }) : proposal;
+    var type = pick && proposal && proposal.event && proposal.event.type;
+    if (type === 'payment_made') return Object.assign({}, proposal, { against: [pick] });
+    if (type !== 'payment_received') return proposal;
+    var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
+    return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
+  }
+  /** the owner picked an open invoice for a customer receipt (Which invoice did they pay?): { ok } and the pick kept by line (the row's open figure; the allocation is capped when the proposal is built), or { ok: false, why } */
+  function pickBill(preview, key, ref) {
+    var item = preview.items.filter(function (one) { return one.key === key; })[0],
+      row = item && (item.openBills || []).filter(function (bill) { return bill.ref === ref; })[0];
+    if (!row) return { ok: false, line: true, why: 'Pick an invoice first.' };
+    preview.billPick[key] = { against_ref: row.ref, bill_no: row.bill_no || null, amount_minor: row.open_minor };
+    return { ok: true };
+  }
+  /**
+   * ONE invoice is settled once across the lines of a statement (the running open, like the card takings): a receipt's allocation that the lines before it already used up is dropped (the receipt stays on account, never a refusal at Add), and the invoices a line still offers are the open figure less what earlier lines used.
+   * Money in only; the proposal is returned (a copy when it changes).
+   */
+  function billsUsed(preview, opts, proposal) {
+    if (!proposal || !proposal.event || proposal.event.type !== 'payment_received') return proposal;
+    var used = preview.billUsed || (preview.billUsed = {}), open = (opts.suggestOpts && opts.suggestOpts.open_items) || [], out = proposal;
+    (proposal.against || []).forEach(function (one) {
+      var row = open.filter(function (item) { return item && item.ref === one.against_ref; })[0];
+      if (row && (used[one.against_ref] || 0) + one.amount_minor > +row.open_minor) out = Object.assign({}, proposal, { against: null, on_account_minor: 0 });
+      else used[one.against_ref] = (used[one.against_ref] || 0) + one.amount_minor;
+    });
+    if (!out.open_bills) return out;
+    return Object.assign({}, out, { open_bills: out.open_bills.map(function (bill) { return Object.assign({}, bill, { open_minor: bill.open_minor - (used[bill.ref] || 0) }); }).filter(function (bill) { return bill.open_minor > 0; }) });
   }
   /** W-56: the card takings the books hold are cleared ONCE: a settlement of this statement that the engine settles against the card ledger (a contra from it to the bank) uses its amount; returns the proposal */
   function cardUsed(preview, proposal) {
@@ -198,6 +225,8 @@
     MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS,
     lockHold: lockHold,
     withBillPick: withBillPick,
+    pickBill: pickBill,
+    billsUsed: billsUsed,
     cardUsed: cardUsed,
     cardSalesLeft: cardSalesLeft,
     supplierAnswer: supplierAnswer
