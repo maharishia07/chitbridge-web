@@ -2620,7 +2620,6 @@ var STANDARDS = [
     added: '2026-11-08'
   }
 ];
-
 /* ⭐ THE VOCABULARIES the new fields draw from, and the date the register was last checked. A status word is said here once; the Settings
    card, the Legend and the page all say In force / Partly / Planned. Adding a country is one line in STD_COUNTRIES. */
 var STD_AREAS = [
@@ -3089,7 +3088,6 @@ var STD_COMPAT_DIR = {
   out: ['↑', 'Out', 'From the network out to {s}'],
   both: ['⇅', 'Both ways', 'Both ways between the network and {s}']
 };
-/** the compatibility rows (json.rows) that name a known system, service, area, country and status, as register rows the Standards page paints */
 function stdCompatRows(json) {
   var rows = json && Array.isArray(json.rows) ? json.rows : [];
   var areas = STD_AREAS.map(function (item) {
