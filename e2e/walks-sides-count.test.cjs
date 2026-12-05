@@ -19,6 +19,8 @@ const newShopLean = [{ key: 'rules', rows: [later('jurisdiction'), later('standa
 const newShopUse = [{ key: 'trade', rows: [{ id: 'nobody', s: 'empty' }] }, { key: 'cite', rows: [later('filings'), later('proof')] }, { key: 'inherit', rows: [later('inherit')] }];
 check(box.CBSides.countOf(newShopLean) === 0, 'a new shop: We lean on counts 0 (five "not yet" rows are not links)');
 check(box.CBSides.countOf(newShopUse) === 0, 'a new shop: Leans on us counts 0 (placeholders and "Nobody yet" are not links)');
-check(box.CBSides.countOf([{ key: 'rules', rows: [{ id: 'constitution', s: 'ok' }, later('x')] }, { key: 'buy', rows: [{ id: 'suppliers' }] }]) === 2, 'a real row (ok, or no state) counts; a "not yet" row does not');
+check(box.CBSides.countOf([{ key: 'buy', rows: [{ id: 'suppliers' }, { id: 'mill', s: 'ok' }, later('x')] }]) === 2, 'a real connection row (ok, or no state) counts; a "not yet" row does not');
+check(box.CBSides.countOf([{ key: 'rules', rows: [{ id: 'constitution', s: 'ok' }] }]) === 0, 'Athi 5 Dec: the shop\'s own rules row (Constitution) is not a connection, so it is never counted: a fresh shop reads 0');
+check(box.CBSides.countOf([{ key: 'rules', rows: [{ id: 'constitution', s: 'ok' }] }, { key: 'buy', rows: [{ id: 'suppliers' }] }]) === 1, 'connections count beside the rules row, the rules row adds nothing');
 check(box.CBSides.countOf(null) === 0, 'no groups is 0');
 process.exit(failures ? 1 : 0);
