@@ -225,8 +225,8 @@ async function bankView(body) {
   try {
     const reply = await api('booksAccounts');
     accts = (reply && reply.accounts) || [];
-  } catch (e) {
-    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
+  } catch (failure) {
+    body.innerHTML = '<div class="pe-bad">' + bkErr(failure) + '</div>';
     return;
   }
   BKB.accts = accts;
@@ -388,9 +388,9 @@ async function bankRun() {
   let rail, reads;
   try {
     [BKB.ledger, rail, reads] = await Promise.all([bankLedger(), bankRail(), bankLoansAndLodged()]);
-  } catch (e) {
+  } catch (failure) {
     if (res) res.innerHTML = '';
-    return peBad('bk_out', e, tx('Could not read the bank ledger'));
+    return peBad('bk_out', failure, tx('Could not read the bank ledger'));
   }
   BKB.rail = rail;
   BKB.loans = reads.loans;
@@ -772,19 +772,9 @@ function bankBandDetails(figures) {
   if (!figures || !BKB.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
 }
-/** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
-function bankBandTypeClosingHtml(acts) {
-  return (
-      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
-      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
-      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
-      acts + '</div>'
-    );
-}
-/** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
-function bankBandCore() {
+function bankBandCore() { /* the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
   const figures = bankFigures();
-  const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+  const acts = bankBandActsHtml(figures);
   if (!figures && !bkbMayAct())
     return '<div class="bk-band" data-testid="bank-finish-ask"><span>' + (BKB.tab === 'brs' ? '' : bkbE(tx("This file does not say the bank's closing balance."))) + '</span>' + acts + '</div>'; /* l16 R5 R3-3: the sign-off view says it once, in the box under the record (bankBrsPaint); the band says it on the other tabs. l16 fable3 R3-3: a read-only seat is told, never asked to type */
   if (!figures) return bankBandTypeClosingHtml(acts);
@@ -806,6 +796,19 @@ function bankBandCore() {
     toGo: bkbCount('books'), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
+}
+/** the band's actions: the one primary button and the More menu */
+function bankBandActsHtml(figures) {
+  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+}
+/** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
+function bankBandTypeClosingHtml(acts) {
+  return (
+      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
+      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
+      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
+      acts + '</div>'
+    );
 }
 /* R7-11: the two timing items are not only cheques (an EFT, a card or cash takings are in the books before the bank shows them), so they are named by what they are. ONE place for the words: the rows, the lists and the CSV read them here. */
 const BKB_ISSUED = 'Payments in your books, not yet on the statement';
