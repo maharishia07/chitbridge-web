@@ -74,9 +74,7 @@ async function bkshRegistered() {
     return 'unread';
   }
 }
-function bkshGstBasisOpt() { /* W-11: only exactly cash or accrual from Country setup (asked.basis) is passed; unset stays asked, never defaulted; the sheet only reads it */
-  return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {};
-}
+function bkshGstBasisOpt() { return ['cash', 'accrual'].includes(BKSH.gstBasis) ? { gst_basis: BKSH.gstBasis } : {}; } /* W-11: only exactly cash or accrual from Country setup (asked.basis); unset stays asked, never defaulted; the sheet only reads it */
 /** the shop's own bank ledger stands in for "bank" on the entry: the statement's own account, never a fixed Bank */
 function bkshModeOf(body) {
   const mode = bkbModeOf(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct),
