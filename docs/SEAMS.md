@@ -13,10 +13,10 @@ of file each thing is; this says what already does the job.
 | 243 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 220 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 210 | `words` | `variant.browser.js` |  |
-| 171 | `withEntity` | `books-hooks.js` |  |
+| 172 | `withEntity` | `books-hooks.js` |  |
 | 168 | `answer` | `availability.js` | from March; then nearest. |
 | 156 | `item` | `bank-band.js` |  |
-| 152 | `problem` | `problem.js` | problem(req, res, spec) — |
+| 153 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 151 | `money` | `bill-privacy.js` | the api's line money: |
 | 135 | `list` | `cap-flag.js` |  |
 | 135 | `entry` | `books-store.js` |  |
@@ -34,8 +34,8 @@ of file each thing is; this says what already does the job.
 | 96 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 93 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 93 | `count` | `money-check.js` | the count /health reads |
+| 91 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
-| 90 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 89 | `read` | `books-grant-asks.js` |  |
 | 89 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 89 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
@@ -116,11 +116,11 @@ of file each thing is; this says what already does the job.
 | 43 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 42 | `names` | `shortcuts.js` |  |
 | 42 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
+| 41 | `says` | `adopt.js` |  |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `modal` | `app.html` |  |
 | 40 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 40 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
-| 40 | `says` | `adopt.js` |  |
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `note` | `device-id.js` | note(where, problem) — |
 | 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
@@ -175,11 +175,11 @@ of file each thing is; this says what already does the job.
 | 30 | `payment` | `books-store.js` |  |
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
+| 29 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 29 | `cblog` | `core.js` | const __cblog = []; |
 | 29 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 29 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
-| 28 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 28 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 28 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 28 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
