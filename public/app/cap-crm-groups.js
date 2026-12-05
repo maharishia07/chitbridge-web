@@ -147,7 +147,7 @@ function crmGroupsNameCols() {
       sort: 'name',
       html: true,
       cell: function (group) {
-        return '<b class="crm-grp-nm" title="' + esc(group.name) + '" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:break-word">' + esc(group.name) + '</b>' + (group.kind === 'segment' ? '' : ' <span class="tag">' + esc(tx(CRM_KIND_WORD[group.kind])) + '</span>'); /* E-F-10: a segment is the default kind and carries no tag; only a group says so (one tag, never four) */
+        return '<b class="crm-grp-nm" title="' + esc(group.name) + '">' + esc(group.name) + '</b>' + (group.kind === 'segment' ? '' : ' <span class="tag">' + esc(tx(CRM_KIND_WORD[group.kind])) + '</span>'); /* E-F-10: a segment is the default kind and carries no tag; only a group says so (one tag, never four) */
       },
       value: function (group) {
         return group.name;

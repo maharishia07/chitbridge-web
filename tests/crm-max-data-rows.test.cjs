@@ -5,9 +5,9 @@
 const assert = require('assert'), fs = require('fs');
 const read = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 const css = read('crm-page.css'), crm = read('cap-crm.js'), grp = read('cap-crm-groups.js');
-assert(/\.pcell \.nm\{[^}]*-webkit-line-clamp:2[^}]*white-space:normal[^}]*overflow-wrap:break-word/.test(css), 'the party name is a two-line clamp that breaks at words');
+assert(/\.pcell \.nm,\.crm-grp-nm\{[^}]*-webkit-line-clamp:2[^}]*white-space:normal[^}]*overflow-wrap:break-word/.test(css), 'the party name is a two-line clamp that breaks at words');
 assert(/data-testid="crm-name" title="/.test(crm), 'the full party name is the title');
-assert(/class="crm-grp-nm" title="'[\s\S]{0,40}-webkit-line-clamp:2/.test(grp) || /crm-grp-nm" title=[\s\S]{0,200}-webkit-line-clamp:2/.test(grp), 'the group name is a two-line clamp with the full name as title');
+assert(/class="crm-grp-nm" title="/.test(grp) && /\.crm-grp-nm\{[^}]*-webkit-line-clamp:2/.test(css), 'the group name is a two-line clamp class with the full name as title');
 assert(/localeCompare\(String\(right\.name\), undefined, \{ numeric: true/.test(grp), 'the Groups name order is numeric');
 assert(/crmPlural\(rows\.length, 'segment', 'segments'\)[\s\S]{0,40}crmPlural\(rows\.length, 'group', 'groups'\)/.test(grp), 'the section counts say segments and groups, not rows');
 assert(/\{n\} left out/.test(grp) && !/\{n\} not'/.test(grp), 'the reach words say "left out", not "not —"');
