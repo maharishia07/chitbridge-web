@@ -6,8 +6,8 @@
  * FLOW      load the module into a fake page -> open -> fill the fake fields -> press Save -> read the call that was sent and the words shown
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
  * MIN walk (no browser walk of this form yet: this file drives the same functions on a fake page; the clicks are counted below from the form's own controls)
- * MIN cream-and-dark-1366-390 (only the shared ui parts draw; the one colour here is the token var(--bad) for the refusal sentence)
- * MIN aa-contrast (the shared select, field and action parts carry the contrast; the refusal uses the error token)
+ * MIN cream-and-dark-1366-390 (only the shared ui parts draw; the refusal sentence wears the shared pe-bad class)
+ * MIN aa-contrast (the shared select, field and action parts carry the contrast; the refusal wears the shared error class)
  * MIN could-not-read-words (a failed read says "Could not open the form."; a refusal is the server's sentence)
  * MIN string-layer (every label is passed through tx)
  */

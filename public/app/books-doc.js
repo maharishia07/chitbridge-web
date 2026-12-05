@@ -77,7 +77,7 @@ var CBBooksDoc = (function () {
       (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes), held.taxes) : '') +
       (kind === 'supplier_bill' && accounts.length ? select('ACC002-U08', 'bd_account', 'Account', defaultAccount(held.accounts || []), accounts) : '') +
       moreHTML(kind) +
-      '<div id="bd_said" role="alert" data-testid="doc-said" style="color:var(--bad)"></div>'
+      '<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>'
     );
   }
   function value(id) {
