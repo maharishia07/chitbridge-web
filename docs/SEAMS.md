@@ -35,7 +35,7 @@ of file each thing is; this says what already does the job.
 | 95 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 93 | `count` | `money-check.js` | the count /health reads |
 | 92 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
-| 90 | `read` | `books-grant-asks.js` |  |
+| 91 | `read` | `books-grant-asks.js` |  |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 90 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 89 | `items` | `books-store.js` | PERF1: |
@@ -74,8 +74,8 @@ of file each thing is; this says what already does the job.
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
 | 63 | `lines` | `cart.js` |  |
+| 61 | `sheet` | `cap-employees.js` |  |
 | 61 | `name` | `role-names.js` | the one word for the role |
-| 60 | `sheet` | `cap-employees.js` |  |
 | 60 | `statement` | `books-practice.js` | SPECBAL G2: |
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 59 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
@@ -94,11 +94,11 @@ of file each thing is; this says what already does the job.
 | 52 | `sentence` | `one-person.js` |  |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 52 | `hold` | `orders.js` |  |
+| 51 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 51 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 51 | `entries` | `books-store.js` |  |
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `rules` | `docnumber.js` | the rule set for a country — |
-| 50 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 49 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 48 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 48 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
@@ -131,13 +131,13 @@ of file each thing is; this says what already does the job.
 | 38 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 37 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
+| 37 | `reason` | `lab-kit.js` | W9: |
 | 37 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
 | 37 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 36 | `form` | `accounts-shell-unsaved.js` |  |
 | 36 | `bkDate` | `cap-books.js` |  |
 | 36 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
-| 36 | `reason` | `lab-kit.js` | W9: |
 | 36 | `panel` | `sides.js` |  |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 35 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
@@ -204,8 +204,8 @@ of file each thing is; this says what already does the job.
 | 26 | `start` | `app.html` |  |
 | 26 | `done` | `attach-ui.js` |  |
 | 26 | `facts` | `books-grant-reports.js` |  |
+| 26 | `send` | `cap-quotes.js` |  |
 | 26 | `shows` | `edition.js` |  |
 | 26 | `check` | `network-app.js` |  |
 | 26 | `label` | `bill-privacy.js` | label(step, mine) — |
 | 26 | `receipt` | `books-events-batch.js` | the receipt: |
-| 26 | `assist` | `home-facts.js` | The library is the platform's, not the shop's, so it is read without a shop context. |
