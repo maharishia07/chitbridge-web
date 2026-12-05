@@ -24,6 +24,7 @@ const grab = (src, name) => {
 const core = read('core.js'), helpers = read('helpers.js');
 ['refusalFacts', 'answerWords'].forEach((f) => vm.runInContext(grab(core, f), cx));
 vm.runInContext(grab(helpers, 'errLine'), cx);
+vm.runInContext(grab(helpers, 'errFix'), cx);
 vm.runInContext(grab(read('cb-words.js'), 'bodyWords'), cx);
 vm.runInContext(grab(read('accounts-shell.js'), 'cbRefusalError') + grab(read('accounts-shell.js'), 'cbRefusalRead'), cx); /* the one wrapper a raw fetch() page throws (accounts-shell.js, 5 Dec) */
 vm.runInContext(grab(helpers, 'scrErr'), cx);

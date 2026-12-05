@@ -10,7 +10,7 @@ cx.window = cx;
 /* refusalFacts + errWords + answerWords are plain functions: lift them out of core.js, scrErr + apiRead + esc out of helpers.js */
 const grab = (src, name) => { const i = src.indexOf('function ' + name + '('); let d = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 const core = app('core.js'), helpers = app('helpers.js');
-vm.runInContext(['refusalFacts', 'errWords'].map((f) => grab(core, f)).join('\n') + '\n' + ['esc', 'errLine', 'scrErr', 'apiRead'].map((f) => grab(helpers, f)).join('\n'), cx);
+vm.runInContext(['refusalFacts', 'errWords'].map((f) => grab(core, f)).join('\n') + '\n' + ['esc', 'errLine', 'errFix', 'scrErr', 'apiRead'].map((f) => grab(helpers, f)).join('\n'), cx);
 const run = (code) => vm.runInContext(code, cx);
 
 const body = { code: 'PERIOD_LOCKED', detail: 'January is locked.', hint: 'Ask the owner to reopen the month.', request_id: 'abc123', status: 409 };
@@ -80,4 +80,8 @@ cx.fixed = { message: 'Lock the books first.', code: 'PERIOD_OPEN', status: 409,
 const small = run('scrErr(fixed, "the month")');
 assert(small.includes('data-cb-screen="books.close"') && small.includes('PERIOD_OPEN · rq1'), 'the card carries the code and request id small, and the screen');
 assert(!run('scrErr({ message: "x", code: "C3" })').includes('data-cb-screen'), 'no screen named, no data-cb-screen');
-console.log('  ok  the ERROR ROUND card shows code, request id and screen');
+assert(small.includes('data-cb-fix="close_period"') && small.includes('Close the month') && small.includes('data-cbsid="CMP068-B01"'), 'the card draws the register fix as one registered button');
+cx.linked = { message: 'x', code: 'C1', fix: { link: '/accounts.html#setup', label: 'Finish setup' } };
+assert(run('scrErr(linked)').includes('href="/accounts.html#setup"'), 'a link fix is one link');
+assert(!run('scrErr({ message: "x", code: "C2", fix: { link: "javascript:alert(1)", label: "Bad" } })').includes('err-fix') && !run('scrErr({ message: "x" })').includes('err-fix') && !run('scrErr({ message: "x", fix: { label: "None" } })').includes('err-fix'), 'no fix, a none fix or an unsafe link draws nothing');
+console.log('  ok  the ERROR ROUND card shows code, request id, screen and the one fix');
