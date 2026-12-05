@@ -693,13 +693,23 @@ function bankFigures() {
     nil: difference === 0 && worked.difference_minor === 0
   };
 }
+/** the books' balance the day before the STATEMENT starts, not the window (R7-02), or null when the books were not asked */
+function bankBooksOpening() {
+  return BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null;
+}
+/** the statement's opening figure { minor, worked }: worked is true when the file only gives a closing and the lines, so the opening works out to it (AU4-01, OFX) */
+function bankStatedOpening() {
+  const parsed = BKB.parsed;
+  if (!parsed) return { minor: null, worked: false };
+  const worked = parsed.opening_minor == null && parsed.opening_worked_minor != null;
+  return { minor: worked ? parsed.opening_worked_minor : parsed.opening_minor, worked: worked };
+}
 /** the opening-balance question, ON THE PAGE: the statement's own opening figure against the books' balance the day before it starts (two carried figures, compared). Unanswered, Add is held. Null when they agree or one is not stated. */
 function bankOpeningFacts() {
-  const worked = !!BKB.parsed && BKB.parsed.opening_minor == null && BKB.parsed.opening_worked_minor != null, /* AU4-01: an OFX opening that only works out to (the closing in the file less the lines) */
-    stated = BKB.parsed && (worked ? BKB.parsed.opening_worked_minor : BKB.parsed.opening_minor),
-    books = BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null; /* R7-02: the day before the STATEMENT starts, not the window */
-  if (BKB.openingOk || stated == null || books == null || Number(stated) === Number(books)) return null;
-  return Object.assign({ worked: worked, statement: bkbFig(stated, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' && !worked ? bankOpeningOffer(stated, books) : {}); /* a worked-out opening is never offered as the books' opening */
+  const stated = bankStatedOpening(),
+    books = bankBooksOpening();
+  if (BKB.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books)) return null;
+  return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */
 function bankChangeOpen() {
@@ -762,7 +772,8 @@ function bankBandDetails(figures) {
   if (!figures || !BKB.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
 }
-function bankBandCore() { /* the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
+/** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
+function bankBandCore() {
   const figures = bankFigures();
   const acts = bankBandActsHtml(figures);
   if (!figures && !bkbMayAct())
