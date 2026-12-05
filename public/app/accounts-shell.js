@@ -66,6 +66,8 @@ var CB_BOOKS_EP = {
   taxGstr: { m: 'GET', p: '/api/tax/gstr', ok: '✓' }, // ?month=YYYY-MM&form=gstr1|gstr3b → the offline-tool JSON (tax-lines gstr1 · gstr3b), downloaded by helpers.js gstrDownload
   booksStatus: { m: 'GET', p: '/api/books/status', ok: 'y' }, // owner: { migrated, enabled, walkin_grain } — answers while off
   booksEnable: { m: 'POST', p: '/api/books/enable', ok: 'y' }, // owner: the switch (Settings › Your business › Ledger)
+  booksBackfill: { m: 'POST', p: '/api/books/backfill', ok: 'y' }, // owner: { start_date } moves the books' start earlier (W-05)
+  booksBackfillStatus: { m: 'GET', p: '/api/books/backfill', ok: 'y' }, // owner: { enabled, start_day, before_start, words }
   booksSetting: { m: 'POST', p: '/api/books/setting', ok: 'y' }, // owner: { enabled:false } switches it off; nothing deleted
   booksDues: { m: 'GET', p: '/api/books/dues', ok: 'y' }, // every party's balance + oldest due in one read (the row chips)
   booksStatement: { m: 'GET', p: '/api/books/party/:id/statement', ok: 'y' },
@@ -92,7 +94,12 @@ var CB_PARTY_EP = {
 };
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
-  var first = await api('crmParties', query ? { query: query } : undefined);
+  var headsRefused = null,
+    first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
+      if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
+      headsRefused = refusal.code || 'REFUSED'; /* the books' totals (?heads=1) are refused 422 (COUNTRY_SETUP_PENDING · NO_COUNTRY · NO_COUNTRY_PACK) while the country setup is unfinished: the list still loads, and the screen says why its totals are missing */
+      return api('crmParties');
+    });
   var page = first,
     parties = ((first && first.parties) || []).slice(),
     guard = 0;
@@ -100,7 +107,7 @@ async function crmPartiesAll(api, query) {
     page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next, heads: undefined }) }); /* the head (?heads=1) is asked once, with the first page */
     parties = parties.concat((page && page.parties) || []);
   }
-  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties });
+  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: headsRefused });
 }
 
 /* ── the shop's policy flags (b130) — the workshop's Settings › Policy AND CB CRM's Shop window (showcase_template, T3-P2-CRM) read and write them; MOVED from app.html's EP ── */
@@ -269,27 +276,30 @@ var CBLedger = (function () {
   function words(on) {
     return {
       title: on ? tx('Switch the books on?') : tx('Switch the books off?'),
-      body: esc(
-        on
-          ? tx('From today every bill, payment and expense is recorded. Nothing before today is.')
-          : tx('Nothing is deleted. Recording stops until it is switched on again.')
-      ),
+      body:
+        esc(
+          on
+            ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.')
+            : tx('Nothing is deleted. Recording stops until it is switched on again.')
+        ) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
       ok: on ? tx('Switch on') : tx('Switch off')
     };
   }
   /** the one call, over the host's api() ({ api: api }): on → POST enable · off → POST setting { enabled:false } */
   function ledgerCall(host, on) {
-    return on ? host.api('booksEnable', { body: {} }) : host.api('booksSetting', { body: { enabled: false } });
+    var start = on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.take() : ''; /* W-05: a past day chosen in the dialog; none = today */
+    return on ? host.api('booksEnable', { body: start ? { start_date: start } : {} }) : host.api('booksSetting', { body: { enabled: false } });
   }
   function run(on, io) {
-    var w = words(on),
+    var said = words(on),
       busy = false;
     io.ask(
-      w.title,
-      w.body,
-      w.ok,
+      said.title,
+      said.body,
+      said.ok,
       async function () {
         if (busy) return;
+        if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
         busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
         try {
           io.working();
@@ -345,10 +355,10 @@ var CBAction = (function () {
   function actKey(btn, o) {
     return (o && o.key) || (btn && (btn.getAttribute('data-testid') || btn.id)) || null;
   }
-  function actMark(btn, st) {
+  function actMark(btn, state) {
     if (!btn || !btn.setAttribute) return;
-    btn.setAttribute('data-action-state', st);
-    if (st === 'busy') {
+    btn.setAttribute('data-action-state', state);
+    if (state === 'busy') {
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       return;
@@ -468,3 +478,4 @@ var CBAction = (function () {
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */

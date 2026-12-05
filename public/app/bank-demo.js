@@ -115,8 +115,8 @@
   function chartOf() {
     var pack = packOf();
     if (!pack) return { expense: [], income: [], taxKinds: [] };
-    var kinds = (pack.tax && pack.tax.supplyKinds) || {};
-    return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: Object.keys(kinds).map(function (id) { return { id: id, name: String(kinds[id].name).replace(/\s*supply$/i, '') }; }) };
+    var entry = root.CBBankEntry, day = new Date().toISOString().slice(0, 10), listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* W-67: the ONE reader (CBBankEntry.taxKinds); an engine without it offers none, never a shorter list of the pack's own */
+    return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: listed.map(function (one) { return { id: one.id, name: String(one.name).replace(/\s*supply$/i, '') }; }) };
   }
   /** the engine's closed "What is this?" list (CBBankEntry.whatIsThis); null when the engine does not carry it yet */
   function whatIsThis() {

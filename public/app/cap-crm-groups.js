@@ -127,15 +127,10 @@ function crmGroupsParamsHref(row) {
 /** the "May be sent offers" cell: how many may be sent, and in small words how many are left out */
 function crmReachCell(group) {
   var words = crmReachWords(group.reach);
-  return (
-    '<span data-testid="crm-grp-reach-' +
-    crmGroupTid(group) +
-    '">' +
-    esc(String((group.reach || {}).may || 0)) +
-    '</span>' +
-    (group.reach && group.reach.not ? ' <span class="sub">· ' + esc(words.not) + '</span>' : '')
-  );
+  return '<span data-testid="crm-grp-reach-' + crmGroupTid(group) + '">' + esc(String((group.reach || {}).may || 0)) + '</span>' + (group.reach && group.reach.not ? ' <span class="sub">· ' + esc(words.not) + '</span>' : '');
 }
+/** the section heading already says Segment or Group while the list is grouped by kind (the default): the row then carries no kind tag of its own */
+function crmGroupedByKind() { return !(GROUPS.api && GROUPS.api.state) || GROUPS.api.state().group !== 'none'; }
 /** the list's first two columns: the segment or group's name with its kind, and its member count */
 function crmGroupsNameCols() {
   return [
@@ -147,7 +142,7 @@ function crmGroupsNameCols() {
       sort: 'name',
       html: true,
       cell: function (group) {
-        return '<b>' + esc(group.name) + '</b>' + (group.kind === 'segment' ? '' : ' <span class="tag">' + esc(tx(CRM_KIND_WORD[group.kind])) + '</span>'); /* E-F-10: a segment is the default kind and carries no tag; only a group says so (one tag, never four) */
+        return '<b>' + esc(group.name) + '</b>' + (group.kind === 'segment' || crmGroupedByKind() ? '' : ' <span class="tag">' + esc(tx(CRM_KIND_WORD[group.kind])) + '</span>'); /* E-F-10: a segment is the default kind and carries no tag; only a group says so (one tag, never four) */
       },
       value: function (group) {
         return group.name;
