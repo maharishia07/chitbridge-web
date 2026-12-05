@@ -137,7 +137,7 @@ function go() {
 /* ═══ CB ACCOUNTS — the page. It paints; the numbers are the server's (SYSTEM rule 12). ═══════════════════════════ */
 
 /* the sidebar: the designer's NAV_ITEMS (data.js), with Bills after Dues. [id = the app's tab id, label, icon path] */
-const NAV = [
+const NAV_ITEMS = [
   ['todo', 'To do', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9'],
   ['overview', 'How we are doing', 'M4 20V10M10 20V4M16 20v-7M22 20H2'] /* REP-26: the owner's overview, one read (app/cap-books-overview.js) */,
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
@@ -213,6 +213,7 @@ let SESS = null,
   MINE = null,
   ON = false;
 
+/** the signed-in person from this device, or null when there is none or it is not one person */
 function session() {
   try {
     const parsed = JSON.parse(localStorage.getItem('cb_sess') || 'null');
@@ -246,13 +247,14 @@ const navFolded = () => {
 function returnWordNow() {
   return (typeof PE_RET !== 'undefined' && PE_RET.word) || (typeof packWord === 'function' && packWord('returnName')) || '';
 }
+/** the tax word of the shop's country for the close button (the return's own name wins once the server has answered one) */
 function taxCloseWord() {
   const pack = typeof shopReg === 'function' ? shopReg() : null,
     word = pack && ((pack.words && pack.words.taxName) || (pack.tax && pack.tax.scheme));
   /* the return's own name wins once the server has answered one (BAS, VAT return — cap-period.js peReturnWord): the specific over the general,
      or this repaint would put "GST close & pay" back over an Australian shop's BAS */
   const returnWord = returnWordNow(); /* the pack's word (BAS) from the first paint, not only once the page has opened */
-  const item = NAV.find((entry) => entry[0] === 'gstclose');
+  const item = NAV_ITEMS.find((entry) => entry[0] === 'gstclose');
   if (item && (returnWord || word)) item[1] = returnWord || word + ' close & pay';
 }
 /**
@@ -274,7 +276,7 @@ function navIdsShown(ids, active, duesHidden) {
 /** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
   taxCloseWord(); const duesNavHid = (window.cbDuesNavHid = typeof window.cbDuesTwin === 'function' && window.cbDuesTwin(active)); /* UX-211: cap-books-needs.js */ /* the menu names the shop's own tax: GST · VAT · Consumption tax close & pay ("Tax close & pay" when no pack is known) */
-  const byId = Object.fromEntries(NAV.map((item) => [item[0], item])),
+  const byId = Object.fromEntries(NAV_ITEMS.map((item) => [item[0], item])),
     fold = navFolded();
   $('nav').innerHTML = NAV_GROUPS.map(([text, ids]) => {
     const shut = navGroupShut(text, ids, active, fold);
@@ -291,6 +293,7 @@ const viewOnlySeat = () => {
   return viewOnlyLogin(); /* helpers.js: the one reading of the login's level */
 };
 const shutWhy = (id) => (!viewOnlySeat() || !VIEW_ONLY_SHUT[id] ? '' : VIEW_ONLY_SHUT[id] === 'owner' ? tx('Only the owner can open this.') : viewOnlyMoneyWhy());
+/** the rail buttons of the given items, the active one marked, a shut one greyed with its reason */
 function navItems(items, active) {
   return items
     .map(
@@ -325,6 +328,7 @@ $('toggleNav').addEventListener('click', () => {
 });
 /* ONE frame at every width (Round U): between 761 and 1100 px the sidebar is the icon rail, so the list's tool row has the room it needs and fits one line; the toggle still opens it */
 const railMq = window.matchMedia('(min-width:761px) and (max-width:1100px)');
+/** collapse or open the side rail to fit the screen width, and keep its toggle in step */
 function railFit() {
   const node = $('side'),
     t = $('toggleNav');
@@ -361,7 +365,7 @@ function navTo(k) {
 }
 function openChitPage(id) {
   location.href = chitPageHref(id);
-} /* the sheet's "Open page": the chit page in CB CRM (CRM2), the same tab - Back returns (NAV-MAP 13) */
+} /* the sheet's "Open page": the chit page in CB CRM (CRM2), the same tab - Back returns (NAV_ITEMS-MAP 13) */
 function openChit(id) {
   openChitSheet(id);
 } /* every other chit link opens the sheet here: Messages and files are on it (R10) */
@@ -376,16 +380,17 @@ function modal(html, wide) {
   if (!node.open) {
     try {
       node.showModal();
-    } catch (_) {
+    } catch (unsupported) {
       node.setAttribute('open', '');
     }
   }
 }
+/** close the shared sheet (a browser with no dialog support just drops its open mark) and empty it */
 function closeModal() {
   const node = document.getElementById('acc_sheet');
   try {
     node.close();
-  } catch (_) {
+  } catch (unsupported) {
     node.removeAttribute('open');
   }
   node.innerHTML = '';
@@ -452,7 +457,7 @@ function seatTabsPaint(active) {
     band.after(row);
   }
   row.setAttribute('aria-label', tx('Books'));
-  row.innerHTML = SEAT_TAB_IDS.map((id) => NAV.find((item) => item[0] === id))
+  row.innerHTML = SEAT_TAB_IDS.map((id) => NAV_ITEMS.find((item) => item[0] === id))
     .filter(Boolean)
     .map(([id, label]) => `<button data-cbsid="BKS001-B12" type="button" class="act${id === active ? '' : ' quiet'}" aria-pressed="${id === active}" data-testid="acc-seat-tab-${id}" data-view="${id}">${esc(tx(label))}</button>`)
     .join('');
@@ -465,7 +470,7 @@ function closeSheetOnMove(next) {
 }
 /** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
 function chrome(view) {
-  const activeNav = NAV.find((item) => item[0] === view) || NAV[0];
+  const activeNav = NAV_ITEMS.find((item) => item[0] === view) || NAV_ITEMS[0];
   closeSheetOnMove(activeNav[0]);
   if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
   navPaint(activeNav[0]);
@@ -554,7 +559,7 @@ function accessView(host) {
 } /* the Ledgers view is cap-books.js's own: the folder tree + the Task table */
 function show(view) {
   if (!ON) {
-    chrome(NAV.some((item) => item[0] === view) ? view : 'todo');
+    chrome(NAV_ITEMS.some((item) => item[0] === view) ? view : 'todo');
     return;
   } /* the frame is up before the Ledger has answered: a tap on the menu is remembered (the hash) and opened when it does */
   $('content').innerHTML = '<div id="bk_body" data-testid="bk-body"></div>';
@@ -595,7 +600,7 @@ const TODO_SCREEN = {
 const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
 /** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
 function todoTab(screen) {
-  return TODO_SCREEN[screen] || (NAV.some((entry) => entry[0] === screen) ? screen : null);
+  return TODO_SCREEN[screen] || (NAV_ITEMS.some((entry) => entry[0] === screen) ? screen : null);
 }
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
@@ -669,8 +674,8 @@ async function accTodo(body) {
     addBankTodo(list, () => { if (generation === ACC.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
     wordBankUnexplained(list);
     paintTodoList(body, list);
-  } catch (e) {
-    todoFailed(body, e);
+  } catch (failure) {
+    todoFailed(body, failure);
   }
 }
 
@@ -831,6 +836,7 @@ function switchFailed(e, node) {
   node.textContent = 'Switch on';
   toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
 }
+/** the card shown when the Accounts read failed: the shared failure panel with its Try again */
 function failedCard(failure) {
   card('<div id="retry" data-testid="acc-failed"></div>', true);
   CBShell.readFailed($('retry'), { what: tx('Accounts'), status: failure && failure.status, retryAfter: failure && failure.retryAfter, detail: failure && failure.status === 403 && failure.data ? failure.data.detail || failure.data.message : '', retry: () => start() });
@@ -856,7 +862,7 @@ function countryCard(refusal) {
 /** T7: a screen the address names that this seat cannot open (#/returns on a client's books) is SAID, never swapped for another tab; true = said */
 function seatClosed() {
   const asked = hashPageOf(), acting = CBBooksActing.current();
-  if (acting && acting.role !== 'owner' && asked && !NAV.some((item) => item[0] === asked)) {
+  if (acting && acting.role !== 'owner' && asked && !NAV_ITEMS.some((item) => item[0] === asked)) {
     card('<div id="seat_closed" data-testid="acc-seat-closed"></div>', true);
     CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('This screen is not open to your seat. Nothing was opened.'), back: { href: CBBooksActing.clientAddress(acting.store), label: tx('Back to this client') } });
     return true;
@@ -887,7 +893,7 @@ function noteHealth(reply) {
 /** ⭐ UI9: the WHOLE frame at once — the menu, the title and the rows' room — before anything is read; the views then fill only the rows. */
 function paintFrame() {
   const f0 = hashPageOf(),
-    v0 = NAV.some((item) => item[0] === f0) ? f0 : CBBooksActing.firstTab();
+    v0 = NAV_ITEMS.some((item) => item[0] === f0) ? f0 : CBBooksActing.firstTab();
   chrome(v0);
   if (v0 !== 'ledgers')
     $('content').innerHTML = '<div class="bk-skel" aria-busy="true" data-testid="acc-skeleton"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
@@ -936,7 +942,7 @@ async function start() {
   if (!SESS) return signedOut('');
   MINE = CBOnePerson.who(SESS);
   SESSION = sessionOf(SESS, MINE);
-  whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, NAV, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
+  whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, NAV_ITEMS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
   if (pageClosed()) return;
   const generation = ++ACC.gen;
   paintFrame();
@@ -961,7 +967,7 @@ async function start() {
 /** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
 function showFirstTab() {
   const first = hashPageOf();
-  show(NAV.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV.find((item) => item[0] === tab) || NAV.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
+  show(NAV_ITEMS.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((NAV_ITEMS.find((item) => item[0] === tab) || NAV_ITEMS.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
 }
 
 /* ⭐ THE ONLY READER OF THE `storage` EVENT HERE: a session gone, or now another SHOP's, signs this page out and says why */
@@ -988,7 +994,7 @@ CBOnePerson.attach({
 /* ⭐ THE # DECIDES THE PAGE (M138): Back, Forward and a typed or shared link land on the page the address says. chrome() writes the # with replaceState, which fires nothing, so a click never loops here. */
 function hashView() {
   const v = hashPageOf();
-  return NAV.some((item) => item[0] === v) ? v : null;
+  return NAV_ITEMS.some((item) => item[0] === v) ? v : null;
 }
 window.addEventListener('hashchange', () => {
   const v = hashView();
