@@ -304,6 +304,7 @@ async function bankTake(text, name, remembered) {
   BKB.openingOk = false; /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
   BKB.file = { name, hash: hash.slice(0, 16) };
+  BKB.parsedRaw = parsed; /* W-06: the file as read; the page reads it through the saved opening (bankReadThroughOpening), once, like the Add sheet */
   BKB.parsed = parsed;
   BKB.stmtAcct = BKB.acct; /* B5-07: this statement belongs to the account picked NOW */
   BKB.curKey = 'cur:' + BKB.acct + ':' + BKB.file.hash;
@@ -645,6 +646,11 @@ function bankPaint() {
   const parsed = BKB.parsed;
   if (!parsed) {
     res.innerHTML = '';
+    bankLayout(false, false);
+    return;
+  }
+  if (typeof bankBeforeBooksStartHtml === 'function' && bankBeforeBooksStartHtml()) {
+    res.innerHTML = bankBeforeBooksStartHtml(); /* W-06: a statement wholly before the books start is already in the opening balance: said, never reconciled or added */
     bankLayout(false, false);
     return;
   }

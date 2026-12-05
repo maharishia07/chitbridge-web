@@ -75,6 +75,20 @@ function bankOpeningAfterParse(parsed) {
   const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
   return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
 }
+/** W-06: the page reads the statement through the saved opening, the SAME adjuster the Add sheet runs (bankOpeningAfterParse): lines dated before the opening's day are in the opening already. true when the page's statement changed */
+function bankReadThroughOpening() {
+  if (!BKB.parsedRaw) return false;
+  const next = bankOpeningAfterParse(BKB.parsedRaw);
+  if (next === BKB.parsed) return false;
+  BKB.parsed = next;
+  return true;
+}
+/** W-06: html when EVERY line of the statement is dated before the day the books start (all of it is in the opening balance): the words, no figures, no reconciliation, no sign-off; '' otherwise */
+function bankBeforeBooksStartHtml() {
+  const parsed = BKB.parsed, saved = BKB.openingSaved;
+  if (!parsed || !saved || !parsed.left_in_opening || parsed.lines.length) return '';
+  return '<div class="pe-note" role="status" data-testid="bank-before-books-start">' + bkbE(txf('Before your books start: this statement is already in your opening balance of {figure} on {date}. Nothing is added again.', saved)) + '</div>';
+}
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
   const later = typeof CBBankOpening !== 'undefined' ? CBBankOpening.afterToday(parsed.lines, bkToday()) : null;
@@ -89,6 +103,7 @@ function bankOpeningSaved() {
       const own = ((reply && reply.lines) || []).filter((line) => String(line.code) === String(BKB.acct) && !line.party_id),
         net = own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
       BKB.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
+      if (bankReadThroughOpening() && typeof bankExplain === 'function' && BKB.rail) { bankExplain(); if (typeof bankBrs === 'function') bankBrs(); }
       bankPaint();
     }).catch(function (failure) { BKB.openingSaved = null; bkQuiet('bank-opening-saved', failure); });
   }
