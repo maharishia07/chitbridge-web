@@ -10,7 +10,7 @@ let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log((c ? '  ok  ' :
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'ui-money.js'), 'utf8');
 /* a reader in Arabic: symbol() answers in the reader's tag ("د.إ."), moneySign() in the currency's own convention ("AED") */
 const CBLocale = { symbol: (c) => ({ AED: 'د.إ.', AUD: '$', INR: '₹' }[c] || c), moneySign: (c) => ({ AED: 'AED', AUD: 'A$', INR: '₹' }[c] || c) };
-const cx = vm.createContext({ CBLocale, window: {}, console });
+const cx = vm.createContext({ CBLocale, window: { esc: (text) => String(text) }, console });
 cx.self = cx; try { vm.runInContext(src, cx, { filename: 'ui-money.js' }); } catch (e) { console.log('load: ' + e.message); }
 const M = cx.CBUiMoney || (cx.window && cx.window.CBUiMoney);
 ok(!!M && typeof M.input === 'function', 'CBUiMoney.input is there');
