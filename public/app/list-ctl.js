@@ -786,7 +786,6 @@
     });
     return items.concat(loose);
   }
-  function figParts(text) { return String(text).split(' · ').map(function (part) { return '<span class="figp">' + esc(part) + '</span>'; }).join(' · '); } /* W-77: a group's summary as one no-wrap chunk per part: a wrap falls between figures, never through one */
   function isOpen(I, id) {
     var R = I.r;
     return R.allOpen ? !R.open[id + '#closed'] : !!R.open[id];
@@ -2078,7 +2077,8 @@ ctx.limit = inst.limit;
           '</b> <span class="fig" role="gridcell"' +
           (groupTestid ? ' data-testid="' + esc(groupTestid) + '-gsum-' + esc(it.gkey) + '"' : '') +
           '>' +
-          figParts(it.fig) + '</span></div>';
+          esc(it.fig) +
+          '</span></div>';
         continue;
       }
       if (!remote(inst) && ctx.drawn >= ctx.limit) break;

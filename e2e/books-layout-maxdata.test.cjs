@@ -18,9 +18,9 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 /* W-77 */
 assert.ok(!/\.cbl-lines \.cbl-group>\*\{[^}]*text-overflow:ellipsis/.test(css), 'the group heading does not ellipsise every child (the figures were cut)');
 assert.ok(/\.cbl-lines \.cbl-group>b\{[^}]*text-overflow:ellipsis/.test(css), 'only the group NAME takes the ellipsis');
-assert.ok(/\.cbl-group \.figp\{white-space:nowrap\}/.test(css), 'each figure chunk is no-wrap');
-assert.ok(/function figParts\(text\)/.test(list) && /figParts\(it\.fig\)/.test(list), 'the group summary is drawn as no-wrap chunks');
-ok('W-77: a group heading never cuts its money (only the name ellipsises; figures wrap between parts)');
+assert.ok(/\.cbl-lines \.cbl-group \.fig\{[^}]*overflow:visible[^}]*overflow-wrap:normal[^}]*word-break:keep-all\}/.test(css), 'the group figures are never cut and never broken inside a figure (the shared fig rule: overflow-wrap:normal)');
+assert.ok(!/figParts|figp/.test(list + css), 'no second figure class: the shared fig is used');
+ok('W-77: a group heading never cuts its money (only the name ellipsises; the shared fig keeps a figure whole)');
 
 /* W-85 */
 assert.ok(/#bk_lt \.cbl-nrow > span:first-child\{[^}]*overflow-wrap:break-word\}/.test(books), 'the open-entry name cell wraps at word boundaries, not anywhere');
