@@ -5848,11 +5848,10 @@ async function bkDues(body, onlySide) {
   /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
   try {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: more }); });
-    var c = reply && reply.currency;
+    var currency = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
-    var newDoc = typeof enDocDoor === 'function' && onlySide ? '<div style="margin:4px 0 8px">' + enDocDoor(onlySide === 'rcv' ? 'sale_invoice' : 'supplier_bill', onlySide === 'rcv' ? 'receivables' : 'payables') + '</div>' : ''; /* W-17: New sales invoice on Receivables, New bill on Payables */
-    body.innerHTML = '<div class="attn-col">' + newDoc + '<div id="bk_needs_head"></div><div id="bkl_dues" data-testid="dues-list"></div></div>';
+    body.innerHTML = '<div class="attn-col">' + (onlySide && typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(onlySide === 'rcv' ? 'sale_invoice' : 'supplier_bill', onlySide === 'rcv' ? 'receivables' : 'payables') : '') + '<div id="bk_needs_head"></div><div id="bkl_dues" data-testid="dues-list"></div></div>'; /* W-17: New sales invoice on Receivables, New bill on Payables (app/books-start.js) */
     bkNeedsHead();
     CBList.mount(document.getElementById('bkl_dues'), {
       key: 'dues',
@@ -5865,24 +5864,24 @@ async function bkDues(body, onlySide) {
       id: function (p) {
         return p.party_id;
       },
-      columns: bkDuesCols(c),
+      columns: bkDuesCols(currency),
       rowTid: function (p) {
         return 'dues-' + p.party_id;
       },
       /* They owe you / You owe: one head each, the customers first */
-      group: bkDuesGroup(c),
+      group: bkDuesGroup(currency),
       search: function (p) {
-        return bkDuesSearchText(p, c);
+        return bkDuesSearchText(p, currency);
       },
       sorts: bkDuesSorts(),
       filters: bkNeedFilters().concat(bkDuesSideFilter(onlySide)),
       next: function (p) {
-        return bkDuesNext(p, c);
+        return bkDuesNext(p, currency);
       },
       empty: { title: tx(onlySide === 'rcv' ? 'Nobody owes you money' : onlySide === 'pay' ? 'You owe nobody' : 'Nothing is due') }
     });
-  } catch (e) {
-    body.innerHTML = bkErr(e);
+  } catch (failure) {
+    body.innerHTML = bkErr(failure);
   }
 }
 /**

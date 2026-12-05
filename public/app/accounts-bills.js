@@ -196,7 +196,7 @@ async function accBills(body) {
     const waitingLine = waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
     const tabs = accBillTabsHTML(systemFolders, sides);
     const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
-    body.innerHTML = tabs + (typeof enDocDoor === 'function' ? '<div style="margin:8px 0">' + enDocDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '') + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    body.innerHTML = tabs + (typeof CBBooksStart !== 'undefined' ? '<div style="margin:8px 0">' + CBBooksStart.docDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '') + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
     CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
     CBList.mount($('bkl_bills'), {
       key: 'bills',

@@ -473,4 +473,4 @@ var CBAction = (function () {
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
-(function loadBooksStart() { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */

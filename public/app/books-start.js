@@ -1,5 +1,5 @@
 /* app/books-start.js — THE DAY THE BOOKS START (W-05, Athi YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in").
- * OWNS      CBBooksStart: the "Books start on" date box asked at switch-on (fieldHTML · remember · take) and the Settings line "Your books start on <day> · Change" (paintInSettings · change)
+ * OWNS      CBBooksStart: the New sales invoice / New bill doors (docDoor · docOpen · itemWord, W-17) and the "Books start on" date box asked at switch-on (fieldHTML · remember · take) and the Settings line "Your books start on <day> · Change" (paintInSettings · change)
  * CALLED BY app/accounts-shell.js CBLedger (words · run · call: the one switch used by Settings, CB Accounts and CRM) · app/cap-admin.js bizLedgerLoad (the Settings card)
  * FLOW      switch-on dialog → remember() the day → CBLedger.call sends start_date to POST /api/books/enable · Settings → GET /api/books/backfill paints the day → Change → POST /api/books/backfill
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
@@ -90,5 +90,18 @@ var CBBooksStart = (function () {
       box.innerHTML = ''; /* the start line is an extra: the switch itself still shows */
     }
   }
-  return { fieldHTML: fieldHTML, remember: remember, take: take, paintInSettings: paintInSettings };
+  var DOC_KINDS = { sale_invoice: 'New sales invoice', supplier_bill: 'New bill' }; /* W-17: the two entries keyed as documents (api lib/books-manual-invoice) */
+  /** the words of an item line: an invoice or a bill says Price, a debit note keeps Rate difference (cap-entry hands in its own table) */
+  function itemWord(entry, key, noteWords) {
+    return DOC_KINDS[entry && entry.kind] && key === 'unit_price' ? 'Price' : noteWords[key];
+  }
+  /** the door "New sales invoice" / "New bill" beside a list of what is owed: one button, the sheet opens at that entry (the server lists it only for a seat that may post) */
+  function docDoor(kind, tab) {
+    return '<button data-cbsid="SCR022-B90" data-testid="en-door-' + kind + '" data-kind="' + kind + '" data-tab="' + tab + '" type="button" class="act" onclick="CBBooksStart.docOpen(this.dataset.kind, this.dataset.tab)">' + esc(tx(DOC_KINDS[kind])) + '</button>';
+  }
+  /** the sheet at that entry; after a save the list it was opened from reads again */
+  function docOpen(kind, tab) {
+    enOpen({ kind: kind, after: function () { return typeof bkTab === 'function' ? bkTab(tab, true) : null; } });
+  }
+  return { docDoor: docDoor, docOpen: docOpen, itemWord: itemWord, fieldHTML: fieldHTML, remember: remember, take: take, paintInSettings: paintInSettings };
 })();

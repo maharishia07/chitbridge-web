@@ -37,8 +37,6 @@ var EN_ICON = { receipt: '🧾', 'receipt-minus': '🧾', coins: '🪙', 'wallet
 /* R106: an event whose Save is a money promise asks first (CBAction.ask), naming the party and the server's ₹ — by the event's kind, the server's own code */
 var EN_ASK = { debit_note: { title: 'Note {amt} against the bill?', body: 'A debit note posts against the bill. What you owe {who} falls by {amt}.', yes: 'Note it' } };
 var EN_ITEM = { name: 'Item', qty: 'Qty', unit_price: 'Rate difference', gst_rate: 'Tax %' };
-var EN_ITEM_PRICE = { name: 'Item', qty: 'Qty', unit_price: 'Price', gst_rate: 'Tax %' }; /* W-17: the lines of an invoice or a bill carry the price, not a rate difference */
-var EN_DOC_KINDS = { sale_invoice: 'New sales invoice', supplier_bill: 'New bill' }; /* W-17: the two entries keyed as documents (api lib/books-manual-invoice), opened from the lists of what is owed */
 /* a payment mode in words: the pack's raw keys (eft, bpay, payid, eftpos…) never show as typed */
 var EN_MODE = { cash: 'Cash', bank: 'Bank', upi: 'UPI', card: 'Card', eft: 'EFT', bpay: 'BPAY', payid: 'PayID', eftpos: 'EFTPOS', cheque: 'Cheque', transfer: 'Bank transfer', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS', paynow: 'PayNow', nets: 'NETS', duitnow: 'DuitNow', fpx: 'FPX', paypay: 'PayPay', ic: 'IC card' };
 /** F-10: a debit note's reasons in words (the api's own keys, books-manual DEBIT_REASONS) */
@@ -790,21 +788,10 @@ function enItemNew() {
 function enItemFilled(item) {
   return String(item.name || '').trim() !== '' && isFinite(Number(item.qty)) && String(item.qty).trim() !== '' && isFinite(Number(item.unit_price)) && String(item.unit_price).trim() !== '';
 }
-/** the words of the item lines: an invoice or a bill says Price, a debit note says Rate difference */
-function enItemWords() {
-  return EN.ev && EN_DOC_KINDS[EN.ev.kind] ? EN_ITEM_PRICE : EN_ITEM;
-}
-/** W-17: the door "New sales invoice" / "New bill" beside a list of what is owed; the sheet opens at that entry (the server lists it only for a seat that may post) and the list reads again after a save */
-function enDocDoor(kind, tab) {
-  return '<button data-cbsid="SCR022-B90" data-testid="en-door-' + kind + '" data-kind="' + kind + '" data-tab="' + tab + '" type="button" class="act" onclick="enDocOpen(this.dataset.kind, this.dataset.tab)">' + esc(tx(EN_DOC_KINDS[kind])) + '</button>';
-}
-function enDocOpen(kind, tab) {
-  enOpen({ kind: kind, after: function () { return typeof bkTab === 'function' ? bkTab(tab, true) : null; } });
-}
 /** the item lines as a form: one row per line (item · qty · rate difference · tax %), Remove on each, Add a line below */
 function enItemLinesHTML() {
   var cell = function (index, key, kind) {
-    return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(enItemWords()[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
+    return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(typeof CBBooksStart !== 'undefined' ? CBBooksStart.itemWord(EN.ev, key, EN_ITEM) : EN_ITEM[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
   };
   return (
     '<div class="en-sec">' +
