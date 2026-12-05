@@ -56,7 +56,7 @@
     "chart": "1.102.0",
     "accounts-packs": "1.79.0",
     "posting-voucher": "1.110.12",
-    "posting": "1.112.0",
+    "posting": "1.126.0",
     "bank-files": "1.99.0",
     "tax-export": "1.99.0",
     "reg-in-bank": "1.99.0",
@@ -293,6 +293,6 @@
     "tax-slab": "387e3756a90d9ec79fcfeb0477afc1699c6a2be7c08fc4aa47d37fa598906fd9",
     "tax-export": "7883098c12bfcb9587df4130d4a92b676f36ab3f72943d0fdb030ed5f56b68ee",
     "tax": "98542ba9d5e13213a3061ee409ef1b42f090af5b2cd53521a26e3b7592463daa",
-    "posting": "14f04e229617f9bb5f030c00ae1609d66fc52e44edf63388448da6f7c2e753c6"
+    "posting": "efe8d07385baaf6c2465143d5d6957a4ed5b11fd30fd4e514201983a26ec9950"
   }
 }
