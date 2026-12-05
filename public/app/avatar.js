@@ -751,23 +751,11 @@
   /** the menu's first items: Profile · Settings · People (the owner, beside Settings), each only where the page gave it */
   function upItemsHtml(options, items) {
     var showSettings = items.indexOf('settings') >= 0 && !!(options.person || {}).owner;
-    var has_ = function (k) {
-      return items.indexOf(k) >= 0;
-    };
+    var has_ = function (k) { return items.indexOf(k) >= 0; };
     var list = [];
-    if (has_('profile'))
-      list.push(
-        options.onProfile
-          ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile">Profile</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile" href="' + esc(options.profileHref || PROFILE_HREF) + '">Profile<span aria-hidden="true">↗</span></a>'
-      );
+    if (has_('profile')) list.push(options.onProfile ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile">Profile</button>' : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-profile" data-av="profile" href="' + esc(options.profileHref || PROFILE_HREF) + '">Profile<span aria-hidden="true">↗</span></a>');
     /* UX-96: the OWNER has Settings on every page — the workshop's own handler, else the Settings page (never a door into app.html, H34) */
-    if (showSettings)
-      list.push(
-        options.onSettings
-          ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings">Settings</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(options.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>'
-      );
+    if (showSettings) list.push(options.onSettings ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings">Settings</button>' : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-settings" data-av="settings" href="' + esc(options.settingsHref || SETTINGS_HREF) + '">Settings<span aria-hidden="true">↗</span></a>');
     /* W-19 (walk 5 Dec): the owner reaches the people of the business from the menu on every page: a firm's staff had no door but a typed address */
     if (showSettings)
       list.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(options.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
@@ -776,9 +764,7 @@
   function menuHtml(o) {
     var P = o.person || {},
       items = o.items || ['profile', 'settings', 'support', 'signout'];
-    var has_ = function (k) {
-      return items.indexOf(k) >= 0;
-    };
+    var has_ = function (k) { return items.indexOf(k) >= 0; };
     var up = upItemsHtml(o, items);
     /* UX-96: Support only where there is somewhere to go (no support page yet → no item, no loop to Home) */
     if (has_('support') && (o.onSupport || o.supportHref))

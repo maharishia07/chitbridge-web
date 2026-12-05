@@ -350,15 +350,6 @@
       consent: $('bg_yes').checked
     };
   }
-  /** the confirm's sentence: who, which role and what it may do, until when */
-  function giveQuestion(who, adviser, until, posting) {
-    var when = '<b>' + esc(until ? dayWords(until + 'T12:00:00') : words('12 months from today')) + '</b>. ';
-    return adviser && posting === 'adviser_posts'
-      ? '<b>' + esc(who) + '</b> ' + esc(words('will be able to post, lock, unlock and close the year in your books until')) + ' ' + when + esc(words('You do not approve each one and nobody else checks it first. Every action is recorded, you are told at once of an unlock or a year close, and you can switch this back or end it any time.'))
-      : adviser
-      ? '<b>' + esc(who) + '</b> ' + esc(words('will be able to prepare entries in your books until')) + ' ' + when + esc(words('Nothing is posted until you accept it. Every step is recorded.'))
-      : '<b>' + esc(who) + '</b> ' + esc(words('will be able to read your books until')) + ' ' + when + esc(words('Read only: they cannot change anything. Every look is recorded.'));
-  }
   /** the server's warnings on a new grant, each in the server's words */
   function warningsOf(answer) {
     return ((answer && answer.warnings) || []).map(function (w) { return w.words; });
@@ -387,7 +378,7 @@
         key: 'bg-give',
         confirm: {
           title: words(adviser ? 'Let this firm act in your books?' : 'Give read-only access?'),
-          body: giveQuestion(parentBox.options[parentBox.selectedIndex].text, adviser, until, body.posting),
+          body: root.CBBooksGrantEdit.giveQuestion(parentBox.options[parentBox.selectedIndex].text, adviser, until, body.posting, dayWords),
           yes: words('Give access')
         },
         failed: words("Couldn't give access"),
@@ -422,9 +413,9 @@
     $('bg_save').onclick = function () {
       var ids = { until: $('bg_until2').value, posting: pickedPosting('bg_post2'), costs: $('bg_costs2').checked };
       var switching = ids.posting === 'adviser_posts' && grant.posting !== 'adviser_posts'; /* switching to "your adviser posts" removes your approval: the same question as giving it */
-      if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts') : '');
+      if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '');
       api('grantsConsent', { query: { can_see_costs: 'true', preset: grant.preset } }).then(
-        function (consent) { saveChange(grant, ids, (switching ? giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts') : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
+        function (consent) { saveChange(grant, ids, (switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
         function (failure) { $('bg_out2').textContent = failure.message || words("Couldn't load the words. Try again."); }
       );
     };

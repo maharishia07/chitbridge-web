@@ -39,8 +39,8 @@
   function waitingRowHTML(request) {
     var who = [request.name, request.bridge_id, request.country].filter(Boolean).join(' \u00b7 ');
     return '<div class="bp-wait-row" data-testid="practice-waiting-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0"><span><b>' + root.esc(who) + '</b> ' + root.esc(words('wants to connect with you.')) + '</span>' +
-      '<button type="button" class="act" data-cbsid="HOM001-B30" data-bp-accept="' + root.esc(request.edge_id) + '" data-testid="practice-accept" style="min-height:44px">' + root.esc(words('Accept')) + '</button>' +
-      '<button type="button" class="act quiet" data-cbsid="HOM001-B31" data-bp-refuse="' + root.esc(request.edge_id) + '" data-testid="practice-refuse" style="min-height:44px">' + root.esc(words('Refuse')) + '</button></div>';
+      '<button type="button" class="act" data-cbsid="HOM001-B26" data-bp-accept="' + root.esc(request.edge_id) + '" data-testid="practice-accept" style="min-height:44px">' + root.esc(words('Accept')) + '</button>' +
+      '<button type="button" class="act quiet" data-cbsid="HOM001-B27" data-bp-refuse="' + root.esc(request.edge_id) + '" data-testid="practice-refuse" style="min-height:44px">' + root.esc(words('Refuse')) + '</button></div>';
   }
   function askOf(id) {
     return (waiting.rows || []).filter(function (request) { return String(request.edge_id) === String(id); })[0];
