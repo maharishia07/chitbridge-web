@@ -8,13 +8,11 @@
 (function (root) {
   'use strict';
   if (root.CBHome2) return;
-  var OPEN_KEY = 'cb_home2_open';
-  var doc = root.document;
+  var OPEN_KEY = 'cb_home2_open', doc = root.document;
   var PLAIN_WORDS = { compare: 'Compare with your old books' };
   var ALIAS = { selling: 'sell', money: 'money', running: 'buy', trade: 'trade', sell: 'sell', customers: 'customers', buy: 'buy', people: 'people' };
   var ROW_SHAPE = { items: '.ix-item', key: 'data-pillar', row: '.ix-row', panel: '.ix-panel' };
-  var live = null;
-  var pending = null;
+  var live = null, pending = null;
   /** a label through the page's string layer (English until a pack lands) */
   function sayText(label) {
     return typeof root.tx === 'function' ? root.tx(label) : label;
@@ -23,20 +21,11 @@
   function quiet(where, failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet(where, failure); }
   /** one stored word of this viewer, '' when the browser refuses or keeps none */
   function lsGet(key) {
-    try {
-      return root.localStorage.getItem(key) || '';
-    } catch (failure) {
-      quiet('home2:read', failure);
-      return '';
-    }
+    try { return root.localStorage.getItem(key) || ''; } catch (failure) { quiet('home2:read', failure); return ''; }
   }
   /** store one word for this viewer; a browser that keeps nothing: the choice simply does not stick */
   function lsSet(key, value) {
-    try {
-      root.localStorage.setItem(key, value);
-    } catch (failure) {
-      quiet('home2:write', failure);
-    }
+    try { root.localStorage.setItem(key, value); } catch (failure) { quiet('home2:write', failure); }
   }
   /** a card's state rank: needs you 0, in use 1, anything else 2, not started 3 (UX-221: the seat's lead card, the Till for Counter staff, is never folded: not started counts as in use for it) */
   function rank(card) {
@@ -307,7 +296,9 @@
     var steps = firstSteps(home).map(function (step, index) {
       return '<a href="' + esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + step.id + '"><i>' + (index + 1) + '</i>' + esc(sayText(step.words)) + '</a>';
     });
-    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>';
+    var next = firstSteps(home)[0];   /* W-61: the checklist card carries ONE primary, the first step */
+    var nextHTML = next ? '<a class="df-next" href="' + esc(home.shell.route ? home.shell.route(next.entry) : next.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
+    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>' + nextHTML;
   }
   /** the needs-you count as the biggest digit, then up to 3 doors (1 on a phone), then "+n" for the rest */
   function doorsHTML(home, doors) {
@@ -343,10 +334,19 @@
       panel.insertBefore(node, panel.querySelector('.ix-ln'));
     });
   }
+  /** W-61 (5 Dec): a pillar's not-ready cards (the shell's grey tile, or a card with the one not-ready hint) sit behind ONE greyed "Coming soon" line, hidden until asked; the cards stay in the panel */
+  function paintSoon(panel) {
+    var coming = cardsOf(panel).filter(function (card) { return card.classList.contains('off') || !!card.querySelector('.cbsh-hint[data-ready="no"]'); }), line = lineOf(panel, 'ix-soon'), open = panel.classList.contains('soon-open');
+    coming.forEach(function (card) { card.classList.add('ix-soon-item'); });
+    line.hidden = !coming.length;
+    line.onclick = function () { panel.classList.toggle('soon-open'); paintSoon(panel); };
+    line.textContent = (typeof root.txf === 'function' ? root.txf('Coming soon · {n}', { n: coming.length }) : 'Coming soon · ' + coming.length) + (open ? ' ▾' : ' ▸');
+  }
   /** every group's cards in plain words, every row's figure and fit, and the foot words that have a card behind them */
   function repaintGroups(home) {
     home.groups.forEach(function (group) {
       cardsOf(home.panels[group.id]).forEach(plainName);
+      paintSoon(home.panels[group.id]);
       if (home.items[group.id]) paintRow(home, group);
       if (home.items[group.id] && !home.panels[group.id].hidden) fitRow(home, group.id);
     });

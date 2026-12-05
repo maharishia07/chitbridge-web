@@ -204,7 +204,7 @@
 
   /* ── CSS: the prototype's, prefixed, on private tokens that fall back list names → theme names → the design's values ── */
   var CSS = [
-    '.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
+    '@import url(/app/rhythm.css);.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
     '--sh-line:var(--line,#DDD6C6);--sh-soft:var(--line-soft,var(--line,#E6E0D2));--sh-hair:var(--hair,var(--gold-soft,#F0ECE2));',
     '--sh-ink:var(--ink,#1D1B16);--sh-muted:var(--muted,var(--grey,#5E594D));--sh-ghost:var(--ghost,var(--grey-4,#A8A295));',
     '--sh-green:var(--green,var(--ok,#16693F));--sh-green-d:var(--green-d,var(--ok-2,#0D4A2B));--sh-green-t:var(--green-t,var(--ok-tint,#E8F4ED));--sh-green-b:var(--green-b,var(--ok-3,#A9D3BC));',
@@ -213,6 +213,7 @@
     '--sh-blue-t:var(--blue-t,var(--blue-tint-bg,#E4EEFA));--sh-blue-b:var(--blue-b,var(--blue-tint-line,#B9D2EF));--sh-blue-i:var(--blue-i,var(--blue-d,#174A87));',
     '--sh-on:var(--on-ok,var(--on-accent,#FFFFFF));--sh-scrim:rgba(29,27,22,.32);--sh-shadow:rgba(29,27,22,.18);--sh-hover:rgba(0,0,0,.04);',
     '--sh-bar:44px;--sh-navw:58px;',
+    '--sh-sp-1:var(--sp-1,4px);--sh-sp-2:var(--sp-2,8px);--sh-sp-3:var(--sp-3,12px);--sh-sp-4:var(--sp-4,16px);--sh-sp-5:var(--sp-5,24px);--sh-sp-6:var(--sp-6,32px);', /* the ONE gap scale (Athi 5 Dec: chips and options too tight): every shell gap is a step of it */
     'box-sizing:border-box;color:var(--sh-ink);font-family:var(--f-ui,"IBM Plex Sans",system-ui,sans-serif);font-size:calc(14.5px * var(--k,1));line-height:1.42;text-align:start}',
     ':root[data-themed] .cbsh{--sh-green-d:color-mix(in srgb,var(--ok-2,#0D4A2B) 80%,var(--ink,#1D1B16))}',
     '.cbsh *,.cbsh *::before,.cbsh *::after{box-sizing:border-box}',
@@ -298,7 +299,7 @@
     '.cbsh-nv{position:relative}.cbsh-nv[data-go=more]{display:none}',
     '.cbsh-nv .bd{position:absolute;top:1px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--sh-amber-t);border:1px solid var(--sh-amber-b);color:var(--sh-amber-i);font-size:10px;font-weight:700;line-height:14px;text-align:center}',
     '.cbsh-nv .bd.dot{min-width:10px;width:10px;height:10px;padding:0;top:3px}',
-    '.cbsh-hint{display:inline-block;margin-left:6px;padding:0 6px;border:1px dashed var(--sh-line,#c9bfa8);border-radius:9px;font-size:11px;font-weight:500;line-height:16px;color:var(--sh-muted,#6f6753);background:transparent;white-space:nowrap;vertical-align:middle;max-width:100%;overflow:hidden;text-overflow:ellipsis}td .cbsh-hint,th .cbsh-hint,.cbsh-hint.dot{box-sizing:border-box;width:10px;height:10px;margin-left:4px;padding:0;border-radius:50%;font-size:0;line-height:0}.cbsh-box.off{border-style:dashed;background:var(--sh-panel);color:var(--sh-muted);cursor:default}.cbsh-box.off:hover{border-color:var(--sh-line)}.cbsh-box.off .no{display:block;clear:left;font-size:13px;margin-top:9px;padding-top:7px;border-top:1px solid var(--sh-hair)}',
+    '.cbsh-hint{display:inline-block;margin-left:var(--sh-sp-2);padding:0 var(--sh-sp-2);border:1px dashed var(--sh-line,#c9bfa8);border-radius:9px;font-size:11px;font-weight:500;line-height:16px;color:var(--sh-muted,#6f6753);background:transparent;white-space:nowrap;vertical-align:middle;flex:none}td .cbsh-hint,th .cbsh-hint,.cbsh-hint.dot{box-sizing:border-box;width:10px;height:10px;margin-left:4px;padding:0;border-radius:50%;font-size:0;line-height:0}.cbsh-box.off{border-style:dashed;background:var(--sh-panel);color:var(--sh-muted);cursor:default}.cbsh-box.off:hover{border-color:var(--sh-line)}.cbsh-box.off .no{display:block;clear:left;font-size:13px;margin-top:9px;padding-top:7px;border-top:1px solid var(--sh-hair)}',
     '.cbsh-note{font-size:13px;color:var(--sh-muted);padding:6px 0}',
     /* cards (max three columns, DECISIONS.md) */
     '.cbsh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
@@ -849,21 +850,21 @@
   function hintLinks(doc, manifest, win) {
     if (!doc.querySelectorAll || !manifest) return 0;
     var hinted = 0;
-    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (b) {
-      var where = { pathname: win.location.pathname, hash: '#/' + b.getAttribute('data-sec'), search: '' };
+    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (menuButton) {
+      var where = { pathname: win.location.pathname, hash: '#/' + menuButton.getAttribute('data-sec'), search: '' };
       var entry = entryOfAddress(manifest.entries, where);
       if (readyAt(entry, where)) return;
-      hintOne(b, entry);
+      hintOne(menuButton, entry);
       hinted++;
     });
-    [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (a) {
+    [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (link) {
       var url;
-      try { url = new win.URL(a.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
-      if (url.origin !== win.location.origin || url.pathname === win.location.pathname || a.closest('.cbsh-box')) return;
+      try { url = new win.URL(link.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
+      if (url.origin !== win.location.origin || url.pathname === win.location.pathname || link.closest('.cbsh-box')) return;
       var where = { pathname: url.pathname, hash: url.hash, search: url.search };
       var target = entryOfAddress(manifest.entries, where);
       if (readyAt(target, where)) return;
-      hintOne(a, target);
+      hintOne(link, target);
       hinted++;
     });
     return hinted;
@@ -987,9 +988,7 @@
     /* CB Sides: only on Home, only signed in, only if the page loaded sides.js (the same rule as the avatar, bell and kural) */
     var sides = mode === 'home' && !!person && !!(root.CBSides && root.CBSides.mount);
     if (sides) el.classList.add('has-sides');
-
     el.innerHTML = frameHTML({ mode: mode, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
-
     var $ = function (s) {
       return el.querySelector(s);
     };
@@ -1034,6 +1033,7 @@
     function edition() {
       return root.CBEdition && S.manifest ? root.CBEdition.info(S.manifest) : null;
     }
+    /* repaint the edition strip from the manifest and the saved edition */
     function paintEdition() {
       var ed = edition(),
         spot = $('.cbsh-ed');
@@ -1211,6 +1211,7 @@
         '"></span></a>'
       );
     }
+    /* one chip of the edition strip: its label, its state, and the press that switches to it */
     function chip(e) {
       /* H14/P2-5: a workshop row whose function WORKS today (manifest `works`, the roadmap's rule) says so - never the word workshop */
       var st = e.state === 'workshop' ? (e.works ? 'works' : 'workshop') : 'coming';
