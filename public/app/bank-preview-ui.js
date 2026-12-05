@@ -141,6 +141,10 @@
     });
     return { ok: true };
   }
+  /** W-67: a refusal of the account / tax-kind answer is said ON THE LINE with its one step (it was said at the top of the sheet, behind the Add popup, so the answer looked dropped) */
+  function onLine(said) {
+    return said && said.ok === false ? Object.assign({}, said, { line: true }) : said;
+  }
   /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
   function useAccountAnswer(cfg, chosenFor, offers, picks, key) {
     var account = chosenFor('acct', key);
@@ -150,17 +154,18 @@
     if (!account || !answers.tax_kind) return { ok: false, line: true, why: account ? 'Choose the tax kind too.' : 'Choose the account too.' };
     var said = cfg.controller().resolveLine(key, answers);
     if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
-    return said;
+    return onLine(said);
   }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
   function answerActions(cfg, chosenFor, taxWordOf, offers, picks) {
+
     /** FIN-116: the tax kind for a line the bank's words proposed: its own class (the proposal's, never a literal) with the chosen kind, through resolve() */
     function useTax(key) {
       var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0],
         kind = chosenFor('taxkind1', key);
-      if (!kind) return { ok: false, why: 'Choose what kind of ' + taxWordOf() + ' this is first.' };
-      if (!item || !item.event || !item.event.class) return { ok: false, why: 'This line has no account to carry the tax on.' };
-      return cfg.controller().resolveLine(key, { account: item.event.class, tax_kind: kind });
+      if (!kind) return { ok: false, line: true, why: 'Choose what kind of ' + taxWordOf() + ' this is first.' };
+      if (!item || !item.event || !item.event.class) return { ok: false, line: true, why: 'This line has no account to carry the tax on.' };
+      return onLine(cfg.controller().resolveLine(key, { account: item.event.class, tax_kind: kind }));
     }
     return {
       gst: function (key, target) { return cfg.controller().answer('gst_basis', target.getAttribute('data-v')); },
