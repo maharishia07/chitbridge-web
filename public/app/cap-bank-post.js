@@ -233,6 +233,13 @@
       return reply && reply.bill ? { ok: true, bill: reply.bill } : { ok: false, why: (reply && reply.refusals && reply.refusals[0]) || 'The books did not split the tax for this number.' };
     };
   }
+  /** FIN-new-2: the customer's PAID sales (the books' own list, GET /party/:id/bills?state=paid; the api only lets a paid sale be refunded from the bank) → async (partyId) → [{ ref, bill_no, amount_minor }] */
+  function paidSalesFor(deps) {
+    return async function (partyId) {
+      var reply = await deps.api('booksPartyBills', { params: { id: partyId }, query: { side: 'customer', state: 'paid', limit: 50 } });
+      return ((reply && reply.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
+    };
+  }
   /**
    * adapter({ api, who?, modeOf? }) → async post(item)
    *   api     the page's api(key, { body }) (core.js)            who  { role } of the signed-in person
@@ -249,6 +256,7 @@
         return { ok: false, why: (failure && failure.message) || 'Could not add this entry.' };
       }
     }
+    post.paidSales = paidSalesFor(deps); /* FIN-new-2: the PAID sales of a customer a refund may name */
     post.taxHeads = taxHeadsFor(deps); /* FIN-new-1: the books' split of a purchase line's tax, asked of POST /preview */
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {

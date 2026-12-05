@@ -225,8 +225,9 @@
   }
   /** the paid sales of one customer from the host (opts.paidSales), kept by customer; a failure leaves the list empty and the sale optional */
   function loadPaidSales(opts, preview, partyId) {
-    if (!opts.paidSales || preview.paidSales[partyId]) return Promise.resolve(preview.paidSales[partyId] || []);
-    return Promise.resolve(opts.paidSales(partyId)).then(function (rows) { preview.paidSales[partyId] = rows || []; return preview.paidSales[partyId]; }, function () { return []; });
+    var load = opts.paidSales || (opts.post && opts.post.paidSales);
+    if (!load || preview.paidSales[partyId]) return Promise.resolve(preview.paidSales[partyId] || []);
+    return Promise.resolve(load(partyId)).then(function (rows) { preview.paidSales[partyId] = rows || []; return preview.paidSales[partyId]; }, function () { return []; });
   }
   /** the refund answer: the customer (as the party list names them) and the sale it reverses, kept in billPick so the post names it (against_ref) */
   function refundLine(opts, preview, resolveLine, key, partyId, saleRef) {
