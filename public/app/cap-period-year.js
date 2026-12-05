@@ -134,10 +134,10 @@ function peReturnBasisHtml(answer) {
 }
 /** one printed box row: code · label (with the engine's note) · amount · tax when the return has that column */
 function peReturnPrintRow(box, hasTax, currency) {
-  const money = (minor) => '<td class="mono" style="text-align:right">' + (minor == null ? '—' : esc(peMoney(minor, currency))) + '</td>';
+  const amountCell = (minor) => '<td class="mono" style="text-align:right">' + (minor == null ? '—' : esc(peMoney(minor, currency))) + '</td>';
   return (
     '<tr data-testid="pr-print-box-' + esc(box.code) + '"><td class="mono"><b>' + esc(box.code) + '</b></td><td>' + esc(box.label) +
-    (box.note ? ' <span class="sub">' + esc(box.note) + '</span>' : '') + '</td>' + money(box.amount_minor) + (hasTax ? money(box.tax_minor) : '') + '</tr>'
+    (box.note ? ' <span class="sub">' + esc(box.note) + '</span>' : '') + '</td>' + amountCell(box.amount_minor) + (hasTax ? amountCell(box.tax_minor) : '') + '</tr>'
   );
 }
 /** the top of the printed return: the form's name, the authority, the period and its due date, then the basis */
