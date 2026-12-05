@@ -636,7 +636,7 @@
     '.cbav-fonts{display:grid;gap:2px}' +
     /* the menu NEVER cuts content: on a window wide enough it sets Appearance and Reading font side by side, so it is short; on a window still shorter than the menu it scrolls ITSELF (max-height above), never clipped */
     '.cbav-cols{display:block}.cbav-c>h4:first-child{margin-top:10px}' +
-    '@media (min-width:600px){.cbav-pop{width:min(600px,calc(100vw - 32px))}.cbav-cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.cbav-c>h4:first-child{margin-top:8px}.cbav-items.last{margin-top:4px}.cbav-items{grid-template-columns:1fr 1fr;padding:4px 0}.cbav-items.last{padding:4px 0 0}.cbav-fonts button,.cbav-langs button{padding:3px 8px}.cbav-sizes button{height:36px}.cbav-weights button{height:32px}}' +
+    '@media (min-width:600px){.cbav-pop{width:min(600px,calc(100vw - 32px))}.cbav-cols{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.cbav-c>h4:first-child{margin-top:8px}.cbav-items.last{margin-top:4px}.cbav-items{grid-template-columns:repeat(3,1fr);padding:4px 0}/* W-19: People made five items; three columns keep the menu two rows tall */.cbav-items.last{padding:4px 0 0}.cbav-fonts button,.cbav-langs button{padding:3px 8px}.cbav-sizes button{height:36px}.cbav-weights button{height:32px}}' +
     '.cbav-fonts button,.cbav-langs button{display:flex;align-items:baseline;border:0;background:none;border-radius:7px;padding:5px 8px;text-align:start}' +
     '.cbav-fonts button[aria-pressed="true"],.cbav-langs button[aria-pressed="true"]{background:var(--av-blue-t);color:var(--av-blue-i);font-weight:600}' +
     '.cbav-langs{display:flex;flex-wrap:wrap;gap:2px}' +
