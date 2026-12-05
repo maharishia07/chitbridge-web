@@ -111,10 +111,16 @@
     var unit = root.CBMoney, minor = unit && unit.toMinor ? unit.toMinor(+typed.replace(/,/g, ''), currency) : null;
     return minor === null ? { why: sentence } : { value: minor };
   }
+  /** W-13: the button that takes the person's answer back (only on a line they answered and that is not added yet); '' otherwise */
+  function changeAnswerButton(ctx, item, result) {
+    var ctl = ctx.cfg.controller && ctx.cfg.controller();
+    if (result || !ctl || !ctl.answered || !ctl.answered(item.key)) return '';
+    return '<button data-cbsid="BKS017-B41" type="button" class="bd-btn" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button> ';
+  }
   /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
   function panelBoxesHtml(ctx, item, result) {
     var kind = result ? '' : ctx.kindBox(item);
-    var ctl = ctx.cfg.controller && ctx.cfg.controller(), again = !result && ctl && ctl.answered && ctl.answered(item.key) ? '<button data-cbsid="BKS017-B41" type="button" class="bd-btn" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button> ' : '';
+    var again = changeAnswerButton(ctx, item, result);
     if (again) return again;
     return result || item.needs === 'which_liability' ? '' : kind + ctx.partyBox(item) + ctx.accountBox(item) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
   }
@@ -135,19 +141,19 @@
     });
     return { ok: true };
   }
+  /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
+  function useAccountAnswer(cfg, chosenFor, offers, picks, key) {
+    var account = chosenFor('acct', key);
+    if (account === NOT_INCOME_OR_EXPENSE) return { ok: false, line: true, why: 'A tax payment, a loan, drawings or a transfer between your own accounts is not an expense or income, so it is added as its own entry.' };
+    var answers = { account: account, tax_kind: chosenFor('taxkind', key) };
+    picks[key] = { account: account, tax_kind: answers.tax_kind }; /* W-13: what was chosen stays chosen when the press is refused, never wiped */
+    if (!account || !answers.tax_kind) return { ok: false, line: true, why: account ? 'Choose the tax kind too.' : 'Choose the account too.' };
+    var said = cfg.controller().resolveLine(key, answers);
+    if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
+    return said;
+  }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
   function answerActions(cfg, chosenFor, taxWordOf, offers, picks) {
-    /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
-    function useAccount(key) {
-      var account = chosenFor('acct', key);
-      if (account === NOT_INCOME_OR_EXPENSE) return { ok: false, line: true, why: 'A tax payment, a loan, drawings or a transfer between your own accounts is not an expense or income, so it is added as its own entry.' };
-      var answers = { account: account, tax_kind: chosenFor('taxkind', key) };
-      picks[key] = { account: account, tax_kind: answers.tax_kind }; /* W-13: what was chosen stays chosen when the press is refused, never wiped */
-      if (!account || !answers.tax_kind) return { ok: false, line: true, why: account ? 'Choose the tax kind too.' : 'Choose the account too.' };
-      var said = cfg.controller().resolveLine(key, answers);
-      if (said && said.ok !== false) offers[key] = answers; /* only this line is answered; the look-alikes of the same direction are OFFERED, one press, with their count */
-      return said;
-    }
     /** FIN-116: the tax kind for a line the bank's words proposed: its own class (the proposal's, never a literal) with the chosen kind, through resolve() */
     function useTax(key) {
       var item = cfg.controller().view().items.filter(function (one) { return one.key === key; })[0],
@@ -161,7 +167,7 @@
       meant: function (key, target) { return cfg.controller().editParty(key, { status: 'existing', id: target.getAttribute('data-id'), name: target.getAttribute('data-name') }); },
       resolve: function (key) { return cfg.controller().resolveLine(key); },
       addparty: function (key) { return addPartyFor(cfg, key); },
-      useacct: useAccount,
+      useacct: function (key) { return useAccountAnswer(cfg, chosenFor, offers, picks, key); },
       change: function (key) { return cfg.controller().changeAnswer(key); }, /* W-13: an answered line can be answered again */
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },

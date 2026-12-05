@@ -638,22 +638,21 @@ document.addEventListener('click', (event) => {
   }
 });
 
+/** nothing to reconcile on screen: no statement (empty), or W-06 a statement wholly before the books start (said in words: already in the opening balance, nothing added again); true when it painted that and the page stops there */
+function bankPaintInstead(res, parsed) {
+  const said = parsed && typeof bankBeforeBooksStartHtml === 'function' ? bankBeforeBooksStartHtml() : '';
+  if (parsed && !said) return false;
+  res.innerHTML = said;
+  bankLayout(false, false);
+  return true;
+}
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
   const res = bkbEl('bk_res');
   if (!res) return;
   if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words (bank-band.js seatWords) */
   const parsed = BKB.parsed;
-  if (!parsed) {
-    res.innerHTML = '';
-    bankLayout(false, false);
-    return;
-  }
-  if (typeof bankBeforeBooksStartHtml === 'function' && bankBeforeBooksStartHtml()) {
-    res.innerHTML = bankBeforeBooksStartHtml(); /* W-06: a statement wholly before the books start is already in the opening balance: said, never reconciled or added */
-    bankLayout(false, false);
-    return;
-  }
+  if (bankPaintInstead(res, parsed)) return;
   const warnings = bankWarnings(parsed);
   const warn = warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
   const lines = BKB.tab !== 'brs';

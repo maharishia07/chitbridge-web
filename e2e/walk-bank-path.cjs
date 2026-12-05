@@ -40,18 +40,35 @@ const dump = async (p, sel, n) => say(sel + ' :: ' + flat(await p.locator(sel).f
     const n = await rows.count();
     say('rows ' + n);
     await p.screenshot({ path: path.join(OUT, 'dec-1.png') });
-    for (let i = 0; i < n; i++) {
-      await rows.nth(i).click(); clicks++;
-      await p.waitForTimeout(900);
-      const open = await p.locator('.cbl-next').first();
-      say('ROW ' + i + ' :: ' + flat(await rows.nth(i).innerText()).slice(0, 160));
-      say('PANEL :: ' + flat(await open.innerText().catch(() => '(none)')).slice(0, 900));
-      const box = await open.boundingBox().catch(() => null), vp = p.viewportSize();
-      say('panel in view: ' + (box ? (box.y >= 0 && box.y + Math.min(box.height, 60) <= vp.height) : 'n/a'));
-      await p.screenshot({ path: path.join(OUT, 'dec-row' + i + '.png') });
-    }
+    const tStart = Date.now(), c0 = clicks;
+    const rowOf = (t) => p.locator('[data-testid^="bank-row-"]', { hasText: t }).first();
+    const isOpen = async (t) => (await rowOf(t).locator('xpath=following-sibling::*[1]').locator('xpath=self::*[contains(@class,"cbl-next")]|.//*[contains(@class,"cbl-next")]').count()) > 0;
+    const open = async (t) => { if (!(await isOpen(t))) { await rowOf(t).click(); clicks++; await p.waitForTimeout(700); } return p.locator('.cbl-next'); };
+    const account = async (t, acct) => { const pn = await open(t); await pn.locator('select[data-act="acct"]').selectOption({ label: acct }); clicks++; await pn.locator('select[data-act="taxkind"]').selectOption({ label: 'Taxable supply' }); clicks++; await p.waitForTimeout(900); const inv = p.getByRole('button', { name: 'Yes, I hold it' }); if (await inv.count()) { await inv.first().click(); clicks++; await p.waitForTimeout(900); } };
+    await account('ELECTRICITY', 'Electricity, gas and water');
+    say('after electricity :: ' + flat(await p.locator('[data-testid="bank-finish"]').innerText()).slice(0, 260));
+    await account('ADVERTISING', 'Advertising');
+    let pn = await open('DRAWING'); await p.getByRole('button', { name: 'I took money out for myself' }).click(); clicks++; await p.waitForTimeout(900);
+    pn = await open('CARD SETTLEMENT'); await p.getByRole('button', { name: 'No, record them as sales' }).click(); clicks++; await p.waitForTimeout(900);
+    for (let i = 0; i < 5; i++) say('ROW ' + i + ' :: ' + flat(await rows.nth(i).innerText()).slice(0, 220));
+    say('4 lines answered in ' + Math.round((Date.now() - tStart) / 1000) + 's, ' + (clicks - c0) + ' clicks (' + ((clicks - c0) / 4) + ' per line)');
+    await p.screenshot({ path: path.join(OUT, 'dec-answered.png') });
     const prim = p.locator('[data-testid="bank-sheet-open"]');
+    say('HEADER :: ' + flat(await p.locator('[data-testid="bank-list"]').innerText()).slice(0, 700));
     say('PRIMARY :: ' + flat(await prim.innerText().catch(() => '(none)')) + ' disabled=' + (await prim.isDisabled().catch(() => 'n/a')));
+    await prim.click(); clicks++;
+    await p.waitForTimeout(2500);
+    const dlg = p.locator('[role="dialog"]').first();
+    say('DIALOG :: ' + flat(await dlg.innerText().catch(() => '(none)')).slice(0, 900));
+    await p.screenshot({ path: path.join(OUT, 'dec-dialog.png') });
+    const go = p.locator('[data-testid="bank-sheet-add"]');
+    if (await go.count()) { await go.click(); clicks++; await p.waitForTimeout(1500); }
+    const ok = p.getByRole('button', { name: /^(Add|Yes|Confirm|Post)/ }).last();
+    say('CONFIRM :: ' + (await ok.innerText().catch(() => '(none)')));
+    await ok.click().catch(() => {}); clicks++;
+    await p.waitForTimeout(5000);
+    say('AFTER ADD :: ' + flat(await p.locator('[data-testid="bank-finish"]').innerText().catch(() => '')).slice(0, 700));
+    await p.screenshot({ path: path.join(OUT, 'dec-added.png') });
   }
   say('done');
   await b.close().catch(() => {});
