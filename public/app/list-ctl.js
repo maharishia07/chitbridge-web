@@ -54,8 +54,10 @@
   /* ── its own words: every string is written here in English and goes through the host's translator (opts.t) when one is given (see T) ── */
   /* ── its own escaping ── the ONE esc's twin, kept on purpose: CBList is a self-contained unit (e2e/list-unit.cjs proves it reads nothing from its page);
      e2e/prim-homes.cjs allows exactly this copy, and it escapes what app/helpers.js esc does (& < > " ') */
-  function esc(text) {
-    return String(text == null ? '' : text).replace(/[&<>"']/g, function (mark) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[mark]; });
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
   var PHONE_MAX = 700; /* px: the standard's phone width (ui.js SIZE_CSS); the 44 px tap rule and the View popover both start here */
   /* ── UX-137 IDENTITY ── every control below carries data-cbsid, the code of its component element in the one register (CMP045-CMP039 are this
