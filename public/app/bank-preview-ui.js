@@ -123,6 +123,16 @@
     others.forEach(function (other) { cfg.controller().resolveLine(other.key, answers); });
     return { ok: true, said: 'Applied to ' + others.length + ' similar ' + (others.length === 1 ? 'line' : 'lines') + '.' };
   }
+  /** FIN-new-1: the supplier's number typed for a purchase line (or "no number, no credit"): the controller asks the books to split the tax (async), then the sheet repaints; the refusal is said ON the line */
+  function useSupplier(cfg, chosenFor, says, key, none) {
+    var typed = String(chosenFor('supplierfield', key) || '').trim();
+    Promise.resolve(cfg.controller().supplier(key, none ? { none: true } : { gstin: typed })).then(function (said) {
+      if (said && said.ok === false) says[key] = said.why; /* said ON the line, with its one step */
+      else delete says[key];
+      cfg.changed(key, said && said.ok === false ? 'asked' : 'answered');
+    });
+    return { ok: true };
+  }
   /** what the buttons that answer the controller do, by data-act (they give the controller's answer, or { ok, why } when it refuses) */
   function answerActions(cfg, chosenFor, taxWordOf, offers) {
     /** the owner picked an account and a tax kind for a line nothing explained; "not income or expense" is no account here (B5-04) */
@@ -191,9 +201,16 @@
       }
     };
   }
+  /** FIN-new-1: the two buttons under a purchase line that asks the supplier's number (India): use the typed number · no number, no credit */
+  function supplierActions(cfg, chosenFor, says) {
+    return {
+      supplier: function (key) { return useSupplier(cfg, chosenFor, says, key, false); },
+      nosupplier: function (key) { return useSupplier(cfg, chosenFor, says, key, true); }
+    };
+  }
   /** what each button does, by its data-act (the answers the controller gives, or { ok, why } when it refuses) */
   function actionsOf(cfg, chosenFor, taxWordOf, says, opened, state) {
-    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers), screenActions(cfg, chosenFor, says, opened, state));
+    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers), supplierActions(cfg, chosenFor, says), screenActions(cfg, chosenFor, says, opened, state));
   }
   /** the owner chose which of their accounts this statement is for */
   function pickAccount(cfg, field) {
