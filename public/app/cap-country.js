@@ -805,6 +805,7 @@ function csuFactsFold(e, sources, fixed) {
     '<details class="csu-facts" data-testid="cs-facts"' + (open ? ' open' : '') + ' ontoggle="CSU.factsOpen = this.open">' +
     '<summary data-testid="cs-facts-line">' + esc(csuFactsLine(e)) + ' · <span style="color:var(--blue)">' + esc(tx('Change')) + '</span></summary>' +
     rows +
+    csuLinksHTML(e) /* W-62: the Country Standard and readiness links ride inside the folded facts, not as a strip under Save */ +
     '</details>'
   );
 }
@@ -911,7 +912,6 @@ function csuBodyHTML(e, answer) {
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
     /* CPS1: the Country Standard — what a country pack carries and what each pack still lacks (standards.html opens on that row's search) */
-    csuLinksHTML(e) +
     '</div>'
   );
 }

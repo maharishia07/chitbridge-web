@@ -82,4 +82,20 @@ const line = new Function('csuZoneNames', 'csuMonthNames', 'csuCountryName', 'tx
 assert.strictEqual(line({ country: 'AU', currency: 'AUD', fy: 7, timezone: 'Australia/Sydney' }), 'Australia · AUD · year from July · Sydney');
 assert.strictEqual(line({ country: '', currency: '', fy: 0, timezone: '' }), '', 'nothing known: nothing invented');
 ok('A2: tax first, facts folded to one line, the number inside Registered with the pack label, one Save');
+/* W-60: Register "Check these" shows 4 facts; formats, language and a known zone fold behind "More details"; no device row; not-ready setups behind "Other setups"; one ⓘ */
+const split = new Function('REG_MAIN_KEYS', fn(reg, 'regSplitRows') + '; return regSplitRows;')(['country', 'currency', 'year', 'tax']);
+const keys = (list) => list.map((row) => row.key).join(',');
+const cut = split([{ key: 'country' }, { key: 'currency' }, { key: 'year' }, { key: 'tax' }, { key: 'moneylooks' }, { key: 'dates' }, { key: 'language' }, { key: 'timezone', value: 'Auckland' }]);
+assert.strictEqual(keys(cut.main), 'country,currency,year,tax', 'four facts on the panel');
+assert.strictEqual(keys(cut.more), 'moneylooks,dates,language,timezone', 'formats, language and a known zone behind More details');
+assert.strictEqual(keys(split([{ key: 'timezone', value: '<select id="r_zone">' }]).main), 'timezone', 'a zone still to pick stays: it is an answer');
+assert.ok(!/item\.key === 'device'\) out\.push/.test(reg), 'no "This device" row');
+assert.ok(/regOtherSetups\(later\)/.test(fn(reg, 'regVerticalChooser')) && !/border:1px dashed/.test(reg), 'not-ready setups sit behind Other setups, no dashed card');
+assert.strictEqual(['govPanel', 'regVerticalChooser', 'regSetupTile', 'regOtherSetups'].map((name) => (fn(reg, name).match(/>ⓘ</g) || []).length).reduce((a, b) => a + b, 0), 1, 'at most one ⓘ on the setup and Check these panels');
+ok('W-60: four facts, More details, no device row, Other setups, one ⓘ');
+
+/* W-62: no strip of two links and two "Not ready yet" chips under Save */
+assert.ok(!/csuLinksHTML\(e\) \+\s*'<\/div>'/.test(fn(country, 'csuBodyHTML')), 'the links are not a strip under Save');
+assert.ok(/csuLinksHTML\(e\)/.test(fn(country, 'csuFactsFold')), 'they ride inside the folded facts');
+ok('W-62: no link strip under Save');
 console.log(ran + ' passed');

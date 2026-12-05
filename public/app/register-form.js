@@ -170,6 +170,41 @@ function regZoneRow(packRow, zone) {
     known: !!(asksCity || zone.value || zoneList.length > 1)
   };
 }
+/** the pack's three facts a registrant checks besides the country: money, year starts, tax (with its return) */
+function regPackFacts(pack) {
+  var out = [];
+  var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · ');
+  out.push({ key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency });
+  out.push({
+    key: 'year',
+    what: tx('Year starts'),
+    value: esc(pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : ''),
+    from: '',
+    known: !!pack.fy_start_month
+  });
+  out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list });
+  return out;
+}
+/** the pack's formats and language, as rows (they fold behind "More details") */
+function regFormatFacts(pack) {
+  var out = [];
+  var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' };
+  out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) });
+  out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) });
+  out.push({
+    key: 'language',
+    what: tx('Language'),
+    value: regLangsOrdered(pack.languages).slice(0, 2).map(regLangHTML).join(' · '),
+    from: '',
+    known: !!(pack.languages && pack.languages.length)
+  });
+  return out;
+}
+/** the zone the server offers for this country (STD2), with the words for where it came from */
+function regOfferedZone(pack) {
+  var offer = pack.offer || {};
+  return { value: offer.timezone || '', from: offer.from || tx('you pick it after signing in') };
+}
 /** the Register step-2 rows: what the chosen country's pack applies (currency, tax, year start, zone, format, language) */
 function regSpinRows() {
   var chosenCountry = REG.country,
@@ -178,36 +213,8 @@ function regSpinRows() {
     name = regCountryName(chosenCountry),
     out = [];
   out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, installationCountry, name), known: !!chosenCountry });
-  if (pack) {
-    var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · ');
-    var offer = pack.offer || {},
-      zone = { value: offer.timezone || '', from: offer.from || tx('you pick it after signing in') }; /* the server's offer (STD2) */
-    out.push({ key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency });
-    out.push({
-      key: 'year',
-      what: tx('Year starts'),
-      value: esc(pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : ''),
-      from: '',
-      known: !!pack.fy_start_month
-    });
-    out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list });
-    var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' };
-    out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) });
-    out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) });
-    out.push({
-      key: 'language',
-      what: tx('Language'),
-      value: regLangsOrdered(pack.languages).slice(0, 2).map(regLangHTML).join(' · '),
-      from: '',
-      known: !!(pack.languages && pack.languages.length)
-    });
-    out.push(regZoneRow(pack, zone));
-  }
-  /* the device row as the browser reads it (CBGov.rows) — the rest above replace its guesses */
-  govRows().forEach(function (item) {
-    if (item.key === 'device') out.push({ key: item.key, what: item.what, value: esc(item.value), from: item.from, known: item.known });
-  });
-  return out;
+  if (pack) out = out.concat(regPackFacts(pack), regFormatFacts(pack), [regZoneRow(pack, regOfferedZone(pack))]);
+  return out; /* W-60: no "This device" row: the screen size is not something to check */
 }
 /** the line beside the country: the browser's differing guess, the choice the server allows, or why there is none */
 function regCountryChoice() {
@@ -217,6 +224,28 @@ function regCountryChoice() {
   if (inst && br && br !== inst) h += '<div data-testid="reg-gov-browser">' + esc(txf('Your browser says {c}', { c: regCountryName(br) })) + '</div>';
   return h;
 }
+/** W-60: the four facts a registrant checks, always on the panel */
+var REG_MAIN_KEYS = ['country', 'currency', 'year', 'tax'];
+/** W-60: the rows split into the four facts (plus a zone still to pick: an answer) and the ones folded behind "More details" (formats, language, a known zone) */
+function regSplitRows(rows) {
+  var main = [], more = [];
+  rows.forEach(function (item) {
+    var stays = REG_MAIN_KEYS.indexOf(item.key) >= 0 || (item.key === 'timezone' && /<select|<div|<button/.test(String(item.value)));
+    (stays ? main : more).push(item);
+  });
+  return { main: main, more: more };
+}
+/** W-60: "More details ▸" — the folded rows, painted as the same rows (same testids) */
+function regMoreDetails(more) {
+  if (!more.length) return '';
+  return (
+    '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + ' ▸</summary>' +
+    more.map(function (item) {
+      return '<div class="govrow' + (item.known ? '' : ' unknown') + '" data-testid="reg-gov-' + item.key + '"><span class="gw">' + esc(item.what) + '</span><span class="gv">' + (item.known ? item.value : esc(tx('not known'))) + '</span></div>';
+    }).join('') +
+    '</details>'
+  );
+}
 /** the "what your country sets" panel: the pack's rows (or the governance rows before the server answers), with the heading and its ⓘ */
 function govPanel() {
   var spin = !!(REG.spin && Array.isArray(REG.spin.countries) && REG.spin.countries.length);
@@ -225,7 +254,9 @@ function govPanel() {
     : govRows().map(function (item) {
         return { key: item.key, what: item.what, value: esc(item.value), from: item.from, known: item.known };
       });
+  rows = rows.filter(function (item) { return item.key !== 'device'; }); /* W-60: the device row is gone from both readings */
   if (!rows.length) return '';
+  var split = regSplitRows(rows);
   /* walk 2026-10-16: ONE heading; what it means (and that a "not known" row is set after sign-in) behind ⓘ — never a line under every row */
   var reason = regInstCountry()
     ? tx('They set your tax and money. Set any “not known” one after you sign in.')
@@ -237,7 +268,7 @@ function govPanel() {
     ' <span title="' +
     esc(reason) +
     '" style="cursor:help;font-weight:400">ⓘ</span></div>' +
-    rows
+    split.main
       .map(function (item) {
         return (
           '<div class="govrow' +
@@ -259,6 +290,7 @@ function govPanel() {
         );
       })
       .join('') +
+    regMoreDetails(split.more) +
     '</div>' +
     /* ⚠️⚠️ THE GATE. Not a notice — a question about the country that decides their tax. GOV-SPIN: the same one control accepts the country. */
     ui.field({ mount: 'SCR053-U01', kind: 'checkbox', id: 'r_agree', testid: 'reg-agree', label: 'These are right, and I accept the terms of use.', value: !!REG.agreed, onChange: regAgreeChanged })
@@ -429,34 +461,16 @@ async function doRegister() {
     renderRegister();
   }
 }
-/* The vertical/blueprint chooser at sign-up — showcases the available constitutions (verticals) so the registrant
-   picks one; their entity is minted onto it (verify → entity_governance). "None fits" → tailor / contact the team. */
+/** the setup chooser at sign-up: the ready setups as tiles, the not-ready ones behind "Other setups" (W-60); "None fits" tailors or contacts the team */
 function regVerticalChooser() {
   const list = REG.verticals || [];
   if (!list.length) return '';
+  const ready = list.filter(function (item) { return item.ready !== false; });
+  const later = list.filter(function (item) { return item.ready === false; });
   return (
-    '<div style="margin:10px 0 4px"><div class="fl">' +
-    esc(tx('Choose your setup')) +
-    ' <span style="font-weight:400;color:var(--grey);cursor:help" title="' +
-    esc(tx('You can change it later.')) +
-    '">ⓘ</span></div>' +
-    list
-      .map(function (item) {
-        const isPicked = (REG.constitution || '') === item.key;
-        /* GREY-VERT (Athi, 21 Nov): a setup the api says is not ready is the same grey tile as the Home card (cbsh-box off, "Being finished · not ready yet") and cannot be chosen; ONE element, two states, so the one code SCR053-C03 is written once */
-        const greyedOut = item.ready === false;
-        return (
-          '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '"' +
-          (greyedOut
-            ? ' class="cbsh-box off" aria-disabled="true" data-ready="no" style="border:1px dashed var(--line);background:var(--card);color:var(--grey);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:default"><div style="font-weight:700;font-size:var(--fs-2)">○ ' +
-              esc(regSetupLabel(item)) + '</div><span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '" style="display:block;font-size:var(--fs-1);margin-top:4px">' + esc(tx('Being finished · not ready yet')) + '</span>'
-            : ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
-              ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) +
-              ' <span data-testid="reg-vertical-why" style="font-weight:400;color:var(--grey);cursor:help" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '">ⓘ</span></div>') +
-          '</div>'
-        );
-      })
-      .join('') +
+    '<div style="margin:10px 0 4px"><div class="fl" title="' + esc(tx('You can change it later.')) + '">' + esc(tx('Choose your setup')) + '</div>' +
+    ready.map(regSetupTile).join('') +
+    regOtherSetups(later) +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin:2px 0 4px">' +
     txf('None fits? {tailor} · {contact}', {
       tailor: '<a data-cbsid="SCR053-C04" onclick="regTailor();return false" style="color:var(--blue);cursor:pointer;font-weight:600">' + tx('Tailor one') + '</a>',
@@ -464,6 +478,26 @@ function regVerticalChooser() {
     }) +
     '</div>' +
     '</div>'
+  );
+}
+/** a setup the person can choose: one tile, what it includes on hover (no ⓘ: the panel keeps one) */
+function regSetupTile(item) {
+  const isPicked = (REG.constitution || '') === item.key;
+  return (
+    '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '"' +
+    ' style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
+    ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div data-testid="reg-vertical-why" style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) + '</div></div>'
+  );
+}
+/** W-60: setups the api says are not ready sit behind "Other setups ▸" as plain lines, never an empty dashed card; none cannot be chosen */
+function regOtherSetups(later) {
+  if (!later.length) return '';
+  return (
+    '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' +
+    later.map(function (item) {
+      return '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" aria-disabled="true" data-ready="no" style="color:var(--grey);padding:4px 11px">' + esc(regSetupLabel(item)) + ' · <span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '">' + esc(tx('Being finished · not ready yet')) + '</span></div>';
+    }).join('') +
+    '</details>'
   );
 }
 /** R3 (WALK-REG 2026-10-16): a setup's name in a shopkeeper's words — the default is "Standard", a vertical is its own name
