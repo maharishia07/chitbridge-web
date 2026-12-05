@@ -546,7 +546,7 @@ async function crmLoad(quiet) {
   try {
     var reply = await crmPartiesAll(api, { heads: '1' }); /* CRM-261: every page of the list, 500 at a time; the first asks for the server's head */
     CRM.heads = (reply && reply.heads) || null; /* the books' totals over the whole list, or null (hidden / not read) */
-    CRM.headsRefused = (reply && reply.headsRefused) || null; /* the api's 422 code when the totals were refused, else null */
+    CRM.headsWhy = (reply && reply.headsWhy) || null; CRM.headsRefused = (reply && reply.headsRefused) || null; /* the api's 422 code when the totals were refused, else null */
     if (g !== CRM.loadGen) return;
     CRM.rows = crmNormalize(crmRowsOf(reply));
     crmKeepHeadlines(reply);
@@ -1951,7 +1951,7 @@ async function crmFuAct(id, body, done) {
     crmFuLoad();
     crmLoad(true);
   } catch (e) {
-    toast(e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again."));
+    toast(cbRefusalSaid(e, e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.")));
   }
 }
 
@@ -2170,8 +2170,8 @@ var CRM_CLICK = {
         toast(tx('Deleted'));
         crmFuLoad();
       },
-      function () {
-        toast(tx("Couldn't delete that. Try again."));
+      function (e) {
+        toast(cbRefusalSaid(e, tx("Couldn't delete that. Try again.")));
       }
     );
   },

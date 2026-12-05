@@ -22,6 +22,7 @@ ok(/CRM\.headsRefused[^\n]*totals show once setup is finished/.test(dues), 'the 
   const b = []; const r2 = await cx.crmPartiesAll(apiOf(b, refusal), { heads: '1' });
   ok(b.join() === 'heads,plain' && r2.parties.length === 1, 'heads refused 422: the plain list is asked and its parties come back');
   ok(r2.headsRefused === 'COUNTRY_SETUP_PENDING' && r1.headsRefused === null, 'the refusal code (COUNTRY_SETUP_PENDING, lib/country-setup.js gate) rides on the reply; an answered head carries none');
+  ok(r2.headsWhy === refusal && r1.headsWhy === null, 'the refusal itself rides on the reply too: the head line says the api sentence with its code');
   const c = []; let thrown = null; try { await cx.crmPartiesAll(apiOf(c, other), { heads: '1' }); } catch (e) { thrown = e; }
   ok(thrown && thrown.status === 500 && c.join() === 'heads', 'any other failure is still thrown (the screen says it could not load)');
   console.log(fail ? '\n' + fail + ' FAILED' : '\nall ok'); process.exit(fail ? 1 : 0);

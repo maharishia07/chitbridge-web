@@ -236,7 +236,8 @@ function refusalFacts(err, body, requestId, kind) {
 /** cbRefusalError(res, body, fallback) → the Error a page that calls fetch() itself throws for a refused answer: the server's own words (bodyWords), its status and body, and the register code, hint and request id (refusalFacts),
    so the ONE card (helpers.js scrErr) and the ONE toast carry the code (data-cb-error-code). The raw-fetch guard (e2e/guard-raw-fetch.cjs) holds every other page to this. */
 function cbRefusalError(res, body, fallback) {
-  var er = new Error(bodyWords(body, fallback || 'API ' + res.status));
+  var rate = typeof answerWords === 'function' ? answerWords(body, res.status) : ''; /* core.js's reader, where the page has it: a 429 says the one rate-limit sentence */
+  var er = new Error(rate || bodyWords(body, fallback || 'API ' + res.status));
   er.status = res.status;
   er.data = body || {};
   return refusalFacts(er, body, res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '');

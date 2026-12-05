@@ -6213,7 +6213,7 @@ async function bkPackGet(id) {
         bkPackNoFile(id);
         return;
       } /* made while storage was not connected */
-      if (!res.ok) throw new Error('');
+      if (!res.ok) throw cbRefusalError(res, await res.json().catch(function () { return {}; }), tx('Could not download it')); /* the pack file's refusal keeps its words and code */
       var blob = await res.blob();
       if (!blob || !blob.size) {
         bkPackNoFile(id);

@@ -1,6 +1,6 @@
 'use strict';
 /* W-44b (api #1647): the Parallel-run screen paints a 403 COST_BLIND refusal through the ONE error card (scrErr: the api's sentence + data-cb-error-code)
-   for the read (GET /books/compare/:id), and says it, with its code, for the .csv. Runs the real refusalFacts / answerWords (core.js) and scrErr (helpers.js). */
+   for the read (GET /books/compare/:id), and says it, with its code, for the .csv. Runs the real refusalFacts / cbRefusalError (cb-words.js) and answerWords (core.js) and scrErr (helpers.js). */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const SAY = 'Your access does not include costs and margins, so this report is hidden.';
@@ -21,8 +21,9 @@ const grab = (src, name) => {
   let d = 0;
   for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); }
 };
-const core = read('core.js'), helpers = read('helpers.js');
-['refusalFacts', 'answerWords'].forEach((f) => vm.runInContext(grab(core, f), cx));
+const core = read('core.js'), helpers = read('helpers.js'), words = read('cb-words.js');
+vm.runInContext(grab(core, 'answerWords'), cx);
+['refusalFacts', 'bodyWords', 'cbRefusalError'].forEach((f) => vm.runInContext(grab(words, f), cx)); /* the one wrapper a raw fetch() page throws (moved to cb-words.js, 5 Dec) */
 vm.runInContext(grab(helpers, 'errLine'), cx);
 vm.runInContext(grab(helpers, 'scrErr'), cx);
 vm.runInContext(read('cap-compare.js'), cx);
