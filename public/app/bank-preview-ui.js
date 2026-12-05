@@ -111,10 +111,10 @@
     var unit = root.CBMoney, minor = unit && unit.toMinor ? unit.toMinor(+typed.replace(/,/g, ''), currency) : null;
     return minor === null ? { why: sentence } : { value: minor };
   }
-  /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes once a kind is opened, and why the line could not be resolved */
+  /** the answer boxes under an open row's sentence: the kind box, then the party and account boxes (W-08: always, in the same view; an expense paid from the bank is answered by its account without a detour), and why the line could not be resolved */
   function panelBoxesHtml(ctx, item, result) {
     var kind = result ? '' : ctx.kindBox(item);
-    return result || item.needs === 'which_liability' ? '' : kind + (kind && !ctx.opened[item.key] ? '' : ctx.partyBox(item) + ctx.accountBox(item)) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
+    return result || item.needs === 'which_liability' ? '' : kind + ctx.partyBox(item) + ctx.accountBox(item) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '');
   }
   /** the explicit press "use this for N similar": the answer just given goes to the same-words lines of the same direction that still wait, and the count is said */
   function useSimilar(cfg, offers, key) {

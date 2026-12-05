@@ -14,10 +14,10 @@
   var minorOf = Line.minorOf,
     moneyText = Line.moneyText,
     dateText = Line.dateText;
-  /** the lines a press would post: ready, and not already added in this session */
-  function readyItems(preview) {
+  /** the lines a press would post: ready, and not already added in this session. `wholeStatement` (the page's count, the header and the Add button) ignores the one line a dialog is answering alone: ONE readiness for every reader (W-12) */
+  function readyItems(preview, wholeStatement) {
     return preview.items.filter(function (item) {
-      return (!preview.only || item.key === preview.only) && item.ready && !(preview.results[item.key] && preview.results[item.key].ok);
+      return (wholeStatement || !preview.only || item.key === preview.only) && item.ready && !(preview.results[item.key] && preview.results[item.key].ok);
     });
   }
   /** how many NEW parties the press would make: one per distinct name and kind among the ready lines (two lines naming one payee make it once) */

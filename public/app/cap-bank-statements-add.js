@@ -92,7 +92,7 @@ async function bankStmtAdd() {
   if (BKST.busy) return;
   const out = 'bks_out',
     code = String((bkstEl('bks_acct') || {}).value || ''),
-    file = (bkstEl('bks_file') || {}).files && bkstEl('bks_file').files[0];
+    file = ((bkstEl('bks_file') || {}).files && bkstEl('bks_file').files[0]) || BKB.pickedFile; /* W-07: a file picked on the load form above is the file to keep */
   const refusal = bkstAddRefusal(code, file);
   if (refusal) return peBad(out, refusal);
   const text = await bkstFileText(file);

@@ -221,6 +221,17 @@
       extra.head ? { head: extra.head } : {}
     );
   }
+  /** W-10: the answers of the line just opened are brought into view inside the list's own scroll (never left below the fold) */
+  function scrollPanelIntoView(host) {
+    setTimeout(function () {
+      var panel = host.querySelector('.cbl-next:not([hidden])');
+      if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+    }, 60);
+  }
+  /** a press on a line (the list opens its answers) brings the answers into view */
+  function keepOpenPanelInView(host) {
+    host.addEventListener('click', function () { scrollPanelIntoView(host); });
+  }
   /**
    * mount(host, cfg) → { list, refresh(), openNext(afterId) }: the list, painted; refresh() paints it again from the host's rows (the open row, the filters and the search stay); openNext opens the next line that needs an answer after the one just answered
    */
@@ -228,6 +239,7 @@
     STATUS.need = SHORT.need = cfg.readOnly ? 'Not yet explained' : 'Needs you'; /* P2-10: a seat that cannot act is never told "Needs you" - the line is open, the owner answers it */
     root.CBList.reset && root.CBList.reset(cfg.key);
     var list = root.CBList.mount(host, options(cfg));
+    keepOpenPanelInView(host);
     return {
       list: list,
       refresh: function () { list.refresh(); },
@@ -239,6 +251,7 @@
           next = rows.slice(at + 1).filter(pending)[0] || rows.filter(pending)[0];
         if (next) list.open(next.id, true);
         else if (afterId) list.open(afterId, false);
+        if (next) scrollPanelIntoView(host);
         return next ? next.id : '';
       }
     };

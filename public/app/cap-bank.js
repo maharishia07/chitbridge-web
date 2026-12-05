@@ -271,6 +271,7 @@ function bankRestore() {
 async function bankPick(input) {
   const file = input.files && input.files[0];
   if (!file) return;
+  BKB.pickedFile = file; /* W-07: the Statements box's Add statement keeps THIS file when its own field is empty: one pick, one file */
   bkbEl('bk_out').innerHTML = '';
   let text;
   try {

@@ -53,12 +53,13 @@ async function serve() {
 async function open(browser, base, token, vp, entity, target, waitSel) {
   const ctx = await browser.newContext({ viewport: vp, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, { token, role: 'entity', name: entity || 'Harbour Plumbing', entity: entity || 'Harbour Plumbing' });
+  if (process.env.CB_DEVICE_ID) await ctx.addInitScript((id) => { try { localStorage.setItem('cb_device_id', id); } catch (_) {} }, process.env.CB_DEVICE_ID); /* a token made for one device id works only from it (SEC-113) */
   /* the app talks to http://localhost:3000 on a dev host: those calls go to the real api, with the CORS answer the browser wants */
   await ctx.route('http://localhost:3000/**', async (r) => {
     const cors = { 'access-control-allow-origin': base, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     if (r.request().url().includes('/events/stream')) return r.abort();
-    const u = new URL(r.request().url()), hs = Object.assign({}, r.request().headers()); delete hs.origin; delete hs.referer; const got = await r.fetch({ url: API + u.pathname + u.search, headers: hs }); if (got.status() >= 400 && !globalThis.__logged) { globalThis.__logged = 1; console.log('API', got.status(), u.pathname, (await got.text()).slice(0, 300), JSON.stringify(Object.keys(hs))); }
+    const u = new URL(r.request().url()), hs = Object.assign({}, r.request().headers()); delete hs.origin; delete hs.referer; if (process.env.CB_DEVICE_ID) hs['x-device-id'] = process.env.CB_DEVICE_ID; const got = await r.fetch({ url: API + u.pathname + u.search, headers: hs }); if (got.status() >= 400 && !globalThis.__logged) { globalThis.__logged = 1; console.log('API', got.status(), u.pathname, (await got.text()).slice(0, 300), JSON.stringify(Object.keys(hs))); }
     return r.fulfill({ response: got, headers: Object.assign({}, got.headers(), cors) });
   });
   const page = await ctx.newPage();

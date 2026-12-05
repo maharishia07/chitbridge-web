@@ -436,8 +436,9 @@
       only: function (key) {
         return onlyLine_(preview, key);
       },
-      readyCount: function () {
-        return readyItems(preview).length;
+      /** how many lines are ready: the ones a press would post, or (whole = true) every ready line of the statement whatever line a dialog is answering alone */
+      readyCount: function (whole) {
+        return readyItems(preview, !!whole).length;
       },
       view: function () {
         return viewOf_(preview);
