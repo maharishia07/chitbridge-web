@@ -45,9 +45,9 @@ of file each thing is; this says what already does the job.
 | 87 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
 | 87 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 86 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
-| 81 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
+| 82 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 80 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
-| 79 | `record` | `access-events.js` |  |
+| 80 | `record` | `access-events.js` |  |
 | 79 | `failed` | `service.js` | what every catch answers: |
 | 78 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 77 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
@@ -55,9 +55,9 @@ of file each thing is; this says what already does the job.
 | 74 | `named` | `bank-rec-log.js` | W15-71: |
 | 74 | `shape` | `books-practice.js` | a client's practice row: |
 | 74 | `account` | `home-facts.js` | OMITTED: |
+| 74 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 73 | `host` | `chit-sheet.js` |  |
 | 73 | `facts` | `bill-steps.js` | MY state_log — |
-| 73 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 72 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 72 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
 | 71 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
@@ -148,6 +148,7 @@ of file each thing is; this says what already does the job.
 | 34 | `panel` | `sides.js` |  |
 | 34 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 34 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
+| 34 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 34 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 34 | `governance` | `home-facts.js` |  |
 | 34 | `customer` | `mintuserid.js` | silently becomes a second identity. |
@@ -157,7 +158,6 @@ of file each thing is; this says what already does the job.
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `post` | `books-manual.js` | POST /events — |
 | 33 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
-| 33 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 33 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 33 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 32 | `more` | `lab-kit.js` | idKey: |
