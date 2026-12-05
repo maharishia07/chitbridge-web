@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.120.0 · bank-entry · sha256 44acb112dacab5ae4386ba3c97619f1a411bf07d3a9d44a4d1b1347a02dbe888 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.130.0 · bank-entry · sha256 b5533ffb0d1b19f618c9b1082ce7f799c58e33412c7175ca8089d3812ab807df — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales (W-56: a card settlement with no card takings on the books to clear is the sales: the walk-in sales entry, tax through the one splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -60,23 +60,61 @@
     var posted = Object.assign({}, res.event);
     delete posted.input_tax;
     posted.amount = ctx.minor / Math.pow(10, ctx.decimals);
-    return { event: posted, tax: Object.assign({}, res.tax, { credit: false, tax_minor: 0, invoice: null, invoice_answer: null }) };
+    return { event: posted, tax: Object.assign({}, res.tax, { credit: false, tax_minor: 0, invoice: null, invoice_answer: null, door: null, supplier_answer: null, heads: null }) };
+  }
+  /** the rated-purchase steps (a pack with several tax heads): their own engine, loaded beside this one */
+  function rated_() {
+    return dep_('./bank-entry-rated', 'CBBankEntryRated');
+  }
+  /** whether a pack takes its purchase tax by the rate and the supplier (several tax heads), not by a kind of one head; false when the rated engine is not there */
+  function ratedPack_(pack) {
+    var rated = rated_();
+    return !!rated && rated.ratedPack(pack);
+  }
+  /**
+   * taxKinds(pack, day) → [{ id, name, rate }]: what a person may answer as the tax kind of a purchase line, in the pack's own words. One head: its supply kinds. Several heads: its zero kinds, then one 'gst_<rate>' per rate of its dated menu above nothing.
+   */
+  function taxKinds(pack, day) {
+    return rated_().taxKinds(pack, day);
+  }
+  /** what a rated purchase still waits for before the cash-or-accrual word: the supplier's number, then the books' split of the tax; undefined when neither */
+  function billNeed(tax) {
+    var rated = rated_();
+    return rated ? rated.billNeed(tax) : undefined;
+  }
+  /** the supply kind a person named for a purchase or income line, when the pack has exactly ONE tax head and knows the kind; null otherwise */
+  function singleHeadKind_(pack, kindName) {
+    if (!kindName || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return null;
+    return pack.supplyKindOf({ supply_kind: kindName }) || null;
+  }
+  /** B5-03: the tax invoice step of a claimable purchase: the need the pack states, then the person's answer; true when "no invoice" ends the credit (the whole figure is the expense), false otherwise */
+  function invoiceStep_(tax, pack, ctx, date) {
+    if (tax.credit) tax.invoice = invoiceNeed_(pack, ctx.minor, date);
+    var needed = !!tax.invoice && !!tax.invoice.required;
+    if (needed && ctx.invoice === 'none') {
+      Object.assign(tax, { credit: false, invoice_answer: 'none' });
+      return true;
+    }
+    if (needed && ctx.invoice === 'held') tax.invoice_answer = 'held';
+    return false;
+  }
+  /** the tax a one-head purchase or income line carries before any answer: the kind's rate, whether its tax is claimable (money out only) and the direction */
+  function openTax_(kind, income, ctx) {
+    return { kind: kind.id, rate: kind.rate, tax_minor: 0, credit: !income && !!kind.credit, direction: income ? 'output' : 'input', basis: ctx.basis || null, invoice: null, invoice_answer: null };
   }
   function taxOf_(event, ctx) {
     var income = !!event && event.type === 'other_income',
       kindName = event && (event.type === 'expense' || income) ? kindNameOf_(event) : null,
       pack = ctx.pack;
-    if (!kindName || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return { event: event, tax: null };
-    var kind = pack.supplyKindOf({ supply_kind: kindName });
+    if (kindName && !income && ratedPack_(pack)) return rated_().billTax(event, ctx, kindName);
+    var kind = singleHeadKind_(pack, kindName);
     if (!kind) return { event: event, tax: null };
     var posted = Object.assign({}, event),
-      tax = { kind: kind.id, rate: kind.rate, tax_minor: 0, credit: !income && !!kind.credit, direction: income ? 'output' : 'input', basis: ctx.basis || null, invoice: null, invoice_answer: null };
+      tax = openTax_(kind, income, ctx);
     delete posted.tax_kind;
     if (!(kind.rate > 0)) return { event: posted, tax: tax };
     var scale = Math.pow(10, ctx.decimals);
-    if (tax.credit) tax.invoice = invoiceNeed_(pack, ctx.minor, posted.date);
-    if (tax.invoice && tax.invoice.required && ctx.invoice === 'none') return { event: posted, tax: Object.assign(tax, { credit: false, invoice_answer: 'none' }) }; /* B5-03: no tax invoice, no credit: the whole figure is the expense */
-    if (tax.invoice && tax.invoice.required && ctx.invoice === 'held') tax.invoice_answer = 'held';
+    if (invoiceStep_(tax, pack, ctx, posted.date)) return { event: posted, tax: tax }; /* B5-03: no tax invoice, no credit: the whole figure is the expense */
     var split = splitOf_(ctx.minor / scale, kind.rate, ctx.currency);
     if (!split) return { event: event, tax: null };
     var head = {};
@@ -105,17 +143,24 @@
       series: 'MJ'
     };
   }
+  /** the words a statement puts after a payee's name (the document it paid): BILL and INVOICE always; INV only when a name is left. Dropped from the END only, never inside ("Bill's Plumbing" stays), never the last word left. ONE helper for the name shown (cleanName_) and the name compared (nameKey_) */
+  function withoutTrailing_(words) {
+    var list = words.slice();
+    while (list.length > 1 && ['BILL', 'INVOICE', 'INV'].indexOf(String(list[list.length - 1]).toUpperCase()) >= 0) list.pop();
+    return list;
+  }
   var LEGAL_WORDS_ = ['PTY', 'LTD', 'LIMITED', 'INC', 'CO', 'COMPANY', 'THE', 'AND'];
   /** a party name as it is compared: upper case, letters and digits only, the legal-form words left out ("Smith Pty Ltd" and "SMITH" meet) */
   function nameKey_(name) {
-    return String(name || '')
-      .toUpperCase()
-      .replace(/&/g, ' AND ')
-      .split(/[^A-Z0-9]+/)
-      .filter(function (word) {
-        return word && LEGAL_WORDS_.indexOf(word) < 0;
-      })
-      .join(' ');
+    return withoutTrailing_(
+      String(name || '')
+        .toUpperCase()
+        .replace(/&/g, ' AND ')
+        .split(/[^A-Z0-9]+/)
+        .filter(function (word) {
+          return word && LEGAL_WORDS_.indexOf(word) < 0;
+        })
+    ).join(' ');
   }
   /** how alike two normalised names are, 0..1: the Dice coefficient on character pairs (the same measure web csv-preflight uses; the engine cannot import it) */
   function likeness_(left, right) {
@@ -166,6 +211,7 @@
       .map(function (word) {
         return shown ? word : word.length <= 4 ? word : word.charAt(0) + word.slice(1).toLowerCase(); /* as the statement wrote it; an all-capitals statement keeps short words (ATO) and title-cases the rest */
       });
+    words = withoutTrailing_(words); /* B3: "Electricity Retailer BILL" is the payer "Electricity Retailer" */
     return words.length ? words.join(' ') : null;
   }
   /**
@@ -218,8 +264,14 @@
         return { role: item.role, code: item.code, name: item.name };
       });
   }
+  /** the owner's drawings from the bank: the existing manual event (owner, Dr Drawings / Cr the bank, no tax) with the statement figure on both lines; the same two lines the api's drawings kind composes (lib/books-manual.js drawings) */
+  function drawnOf_(event, ctx) {
+    var figure = ctx.minor / Math.pow(10, ctx.decimals);
+    return Object.assign({}, event, { lines: [{ account: 'drawings', dr: figure, cr: 0 }, { account: 'bank', dr: 0, cr: figure }] });
+  }
   /** the amount-shaped fields a statement line fills: the whole figure of a tax payment goes to its one head, of a loan repayment to the principal (the interest is a later split, never guessed) */
   function amountsOf_(event, ctx) {
+    if (event && event.type === 'manual' && event.drawings) return drawnOf_(event, ctx);
     if (!event || (event.type !== 'tax_payment' && event.type !== 'loan_repaid')) return event;
     var figure = ctx.minor / Math.pow(10, ctx.decimals),
       posted = Object.assign({}, event);
@@ -232,7 +284,6 @@
   }
   /** what a person cannot say yet, and why: shown by a screen as "later", never offered */
   var LATER_ = [
-    { id: 'owner_drawings', words: 'I took money out for myself', why: 'drawings are a manual entry by the owner (no posting event for it yet); BKS-ACC-1' },
     { id: 'owner_capital', words: 'I put my own money in', why: 'capital introduced is a manual entry by the owner (no posting event for it yet); BKS-ACC-1' },
     { id: 'equipment', words: 'I bought equipment', why: 'an asset is added through the assets door (POST /assets), not a posting event; BKS-ACC-1' }
   ];
@@ -269,6 +320,9 @@
         return item.role !== 'bank';
       }),
       loans = accountsIn_(pack, kinds.loans),
+      drawings = accountsIn_(pack, null).filter(function (item) {
+        return item.role === 'drawings';
+      }),
       own = ownAccounts_(opts, pack),
       only = function (role) {
         return money.filter(function (item) {
@@ -284,7 +338,8 @@
         { id: 'tax_payment', words: 'Tax paid to the tax office', side: 'out', event: 'tax_payment', ask: null, accounts: [], fixed: null, head: (pack.payHeads || [])[0] || null },
         { id: 'park', words: 'I do not know what it is yet (park it in Suspense)', side: 'both', event: 'contra', ask: 'account', accounts: accountsIn_(pack, ['suspense']), fixed: null },
         { id: 'loan_taken', words: 'A loan received', side: 'in', event: 'loan_taken', ask: 'account', accounts: loans, fixed: null },
-        { id: 'loan_repaid', words: 'A loan repayment', side: 'out', event: 'loan_repaid', ask: 'account', accounts: loans, fixed: null }
+        { id: 'loan_repaid', words: 'A loan repayment', side: 'out', event: 'loan_repaid', ask: 'account', accounts: loans, fixed: null },
+        { id: 'drawings', words: 'I took money out for myself', side: 'out', event: 'manual', ask: null, accounts: drawings, fixed: 'drawings' }
       ],
       notOffered = [];
     var offered = items.filter(function (item) {
@@ -307,6 +362,7 @@
       heads[item.head] = 0;
       return { event: { type: 'tax_payment', mode: 'bank', heads: heads } };
     }
+    if (item.id === 'drawings' && chosen) return { event: { type: 'manual', owner: true, drawings: true, voucher_type: 'Payment', lines: [] } }; /* amounts are the statement's: drawnOf_ */
     if (!chosen) return { why: 'say which account it is, from the list for "' + item.words + '"' };
     if (item.event === 'expense') return { event: { type: 'expense', class: chosen.role, paid_from: 'bank', tax_kind: answers.tax_kind } };
     if (item.event === 'other_income') return { event: { type: 'other_income', class: chosen.role, into: 'bank', tax_kind: answers.tax_kind } }; /* B5-04: money in names its tax kind too */
@@ -324,9 +380,15 @@
     if (item.side !== 'both' && item.side !== (out ? 'out' : 'in')) return { why: '"' + item.words + '" is for money ' + (out ? 'in' : 'out') + ', and this line is money ' + (out ? 'out' : 'in') };
     return eventOfKind_(item, answers, out);
   }
+  /** whether a pack asks the person for the tax kind of a purchase line: one tax head with supply kinds (B5-04), or several heads taking the rate and the supplier (FIN-new-1, money out only) */
+  function taxKindAsked_(pack, event) {
+    if (!pack) return false;
+    if (typeof pack.supplyKindOf === 'function' && Array.isArray(pack.taxHeads) && pack.taxHeads.length === 1) return true;
+    return ratedPack_(pack) && !!event && event.type === 'expense';
+  }
   /** B5-04: a pack with ONE tax head and supply kinds gives no default tax kind to a coded line: it is asked from the pack's own supply kinds, never assumed; null when it is given or the pack asks nothing */
   function taxKindMissing_(answers, event, pack) {
-    var asks = pack && typeof pack.supplyKindOf === 'function' && Array.isArray(pack.taxHeads) && pack.taxHeads.length === 1;
+    var asks = taxKindAsked_(pack, event); /* FIN-new-1: a rated pack asks the rate of a purchase */
     return event && (event.type === 'expense' || event.type === 'other_income') && asks && !answers.tax_kind ? "say the tax kind for this line, from the pack's own list; it is never assumed" : null;
   }
   /** a line with no word that names a payee ("Account fee") cannot teach a rule, but the answer is still the owner's: the entry is composed through suggest by a ONE-LINE rule made of the narration's own words, never kept; the result says learned: false and why */
@@ -359,6 +421,7 @@
     if (!recon || (!event && !given.party)) return { ok: false, why: 'say which party it is, or which account it goes to' };
     var missing = taxKindMissing_(given, event, basePack);
     if (missing) return { ok: false, why: missing };
+    if (event && event.drawings) return composeOnce_(recon, line, event, 'drawings are different every time, so nothing is remembered for the next line', opts); /* a taught manual rule would replay fixed lines */
     var taught = recon.learn(line, { party: given.party, party_name: given.party_name, event: event }, Object.assign({ at: (opts && opts.at) || null, by: (opts && opts.by) || null }, opts));
     if (!taught.ok) return given.party ? { ok: false, why: taught.why } : composeOnce_(recon, line, event, taught.why, opts);
     return Object.assign({ taught: taught.rule, learned: true }, recon.suggest(line, Object.assign({}, opts, { learned: [taught.rule].concat((opts && opts.learned) || []) })));
@@ -437,7 +500,7 @@
     if (!best || tied) return null;
     return { id: best.row.id, role: best.row.role, kind: best.row.kind, word: best.word, why: best.row.why, cite: best.row.cite || null, status: best.row.status || null };
   }
-  var EXPORTS = { cardSales: cardSales, CARD_SALES_ASK: CARD_SALES_ASK_, suggestTaxKind: suggestTaxKind, chargeClass: chargeClass, withTax: withTax, entryOf: entryOf, newParty: newParty, notAParty: notAParty, eventOfAnswer: eventOf_, NOT_A_PARTY_CATEGORIES: NOT_A_PARTY_.map(function (row) { return row[0]; }), whatIsThis: whatIsThis, resolve: resolve, nameKey: nameKey_ };
+  var EXPORTS = { cardSales: cardSales, CARD_SALES_ASK: CARD_SALES_ASK_, suggestTaxKind: suggestTaxKind, chargeClass: chargeClass, withTax: withTax, taxKinds: taxKinds, billNeed: billNeed, entryOf: entryOf, newParty: newParty, notAParty: notAParty, eventOfAnswer: eventOf_, NOT_A_PARTY_CATEGORIES: NOT_A_PARTY_.map(function (row) { return row[0]; }), whatIsThis: whatIsThis, resolve: resolve, nameKey: nameKey_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankEntry. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntry = EXPORTS;
