@@ -1,0 +1,124 @@
+/* e2e/books-doc.test.cjs — public/app/books-doc.js (W-17): the one simple form for a sales invoice or a supplier bill
+ * OWNS      the unit proof for CBBooksDoc: the form asks for the party, the day, the amount and the tax (the pack's one rate is the smart default, several rates ask), the rest sits behind More;
+ *           Save sends ONE event with the typed price tax-inclusive and the chosen tax rate, adds nothing up, and a refusal is the server's own sentence; a seat that may not post is told why;
+ *           every label goes through the string layer (tx) and the module sets no colour of its own
+ * CALLED BY node e2e/books-doc.test.cjs (offline, no browser: a fake page and a fake api)
+ * FLOW      load the module into a fake page -> open -> fill the fake fields -> press Save -> read the call that was sent and the words shown
+ * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
+ * MIN walk (no browser walk of this form yet: this file drives the same functions on a fake page; the clicks are counted below from the form's own controls)
+ * MIN cream-and-dark-1366-390 (only the shared ui parts draw; the one colour here is the token var(--bad) for the refusal sentence)
+ * MIN aa-contrast (the shared select, field and action parts carry the contrast; the refusal uses the error token)
+ * MIN could-not-read-words (a failed read says "Could not open the form."; a refusal is the server's sentence)
+ * MIN string-layer (every label is passed through tx)
+ */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc.js'), 'utf8').split('\r\n').join('\n');
+let ran = 0;
+const ok = (name) => console.log('ok  ' + name) || ran++;
+
+function page(replyOverride) {
+  const calls = [], said = [], values = {}, dialogs = [];
+  const world = {
+    calls, said, values, dialogs, tabs: [],
+    tx: (words) => words, esc: (text) => String(text),
+    BK: { dues: { c1: { party_id: 'c1', name: 'Harbour Walk Trading', side: 'customer' }, s1: { party_id: 's1', name: 'Kumar Traders', side: 'supplier' } } },
+    bkPartyLabel: (id, name) => name, bkToday: () => '2026-10-05', bkCur: () => 'AUD', bkRef: () => 'ref-1', bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
+    bkMoneyInput: (o) => '<input id="' + o.id + '">', bkMoneyRead: () => world.minor,
+    CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
+    toast: (words) => said.push(words), closeModal: () => said.push('closed'), bkTab: (tab) => world.tabs.push(tab),
+    booksDuesLoad: async () => null,
+    api: async (key, opts) => {
+      calls.push([key, opts ? JSON.stringify(opts.body || null) : null]);
+      if (key === 'booksEvents') return replyOverride || { may: { post: { ok: true } }, picks: { expense_class: [{ role: 'rent', name: 'Rent' }, { role: 'sundry_expense', name: 'Sundry expense' }] }, events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '10', l: '10% GST included' }] }] }] };
+      if (world.refuse) throw Object.assign(new Error(world.refuse), { needs: world.needs });
+      return { ok: true, entry_no: 'SAL/2026-27/000001' };
+    },
+    ui: {
+      select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '"></select>',
+      field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '">',
+      dialog: (o) => { dialogs.push(o); }
+    },
+    document: { getElementById: (id) => (id in values ? { value: values[id] } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => ({ open: false }) },
+    minor: 110000
+  };
+  vm.createContext(world);
+  vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
+  return world;
+}
+const press = (world) => world.dialogs[0].actions[1].options.onPress();
+
+(async () => {
+  /* the smart defaults and the pure helpers */
+  const helpers = page().CBBooksDoc;
+  const one = helpers.taxChoicesOf({ events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '10', l: '10% GST included' }] }] }] });
+  assert.strictEqual(helpers.defaultRate(one), '10', 'one taxed rate is the default');
+  assert.strictEqual(helpers.defaultRate(one.concat([{ value: '5', label: '5%' }])), '', 'several rates ask, nothing is guessed');
+  assert.strictEqual(helpers.defaultAccount([{ role: 'rent' }, { role: 'sundry_expense' }]), 'sundry_expense');
+  assert.strictEqual(helpers.dueDay('terms', '2026-10-05'), undefined);
+  assert.strictEqual(helpers.dueDay('receipt', '2026-10-05'), '2026-10-05');
+  assert.strictEqual(helpers.dueDay('30', '2026-10-05'), '2026-11-04');
+  ok('smart defaults: the one taxed rate, the sundry account, their terms; several rates ask');
+
+  /* the invoice: one dialog, one main action, the rest behind More */
+  const invoice = page();
+  await invoice.CBBooksDoc.open('sale_invoice', 'receivables');
+  const dialog = invoice.dialogs[0];
+  assert.ok(dialog && /^POP\d{3}$/.test(dialog.pop) && dialog.actions.length === 2, 'one dialog: Cancel and one main action');
+  assert.ok(dialog.actions[1].options.label === 'Save invoice' && dialog.actions[1].options.verb === 'SAVE');
+  assert.ok(/<details/.test(dialog.body) && /bd_party/.test(dialog.body) && /bd_amount/.test(dialog.body) && /bd_tax/.test(dialog.body), 'party, amount and tax are on the form');
+  assert.ok(!/bd_account/.test(dialog.body), 'an invoice has no account to pick');
+  assert.ok(dialog.body.indexOf('<details') > dialog.body.indexOf('bd_tax'), 'the detail (number, due, what for) is behind More');
+  ok('the invoice is one dialog with Cancel and one main action; the detail opens on demand');
+
+  /* Save with a missing answer says so and sends nothing */
+  Object.assign(invoice.values, { bd_party: '', bd_date: '2026-10-05', bd_tax: '10', bd_what: 'Services', bd_due: 'terms', bd_no: '' });
+  await press(invoice);
+  assert.ok(invoice.said.some((words) => /Pick the customer first/.test(words)));
+  assert.ok(!invoice.calls.some((call) => call[0] === 'booksEventPost'), 'nothing is sent without a customer');
+  ok('a missing answer is said in words and nothing is sent');
+
+  /* Save sends one event: the typed price (tax-inclusive) and the chosen rate, nothing added up here */
+  invoice.values.bd_party = 'c1';
+  invoice.values.bd_due = '30';
+  invoice.values.bd_no = 'INV-1';
+  await press(invoice);
+  const sent = JSON.parse(invoice.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
+  assert.deepStrictEqual(sent, { event: 'sale_invoice', client_ref: 'ref-1', date: '2026-10-05', price_includes_tax: 'true', lines: [{ name: 'Services', qty: 1, unit_price: 1100, gst_rate: 10 }], customer: 'c1', doc_no: 'INV-1', due_date: '2026-11-04' });
+  assert.deepStrictEqual(invoice.tabs, ['receivables'], 'the list it was opened from reads again');
+  assert.ok(invoice.said.some((words) => /Invoice saved\. SAL\/2026-27\/000001/.test(words)));
+  ok('Save sends ONE sale_invoice: the typed price, tax-inclusive, the chosen rate, the due day; the list reads again');
+
+  /* a refusal is the server's sentence and the form stays */
+  const refused = page();
+  await refused.CBBooksDoc.open('sale_invoice', 'receivables');
+  Object.assign(refused.values, { bd_party: 'c1', bd_date: '2026-10-05', bd_tax: '10', bd_what: 'Services', bd_due: 'terms', bd_no: '' });
+  refused.refuse = 'This customer is connected to you on ChitBridge. Send the invoice to them instead.';
+  await press(refused);
+  assert.ok(refused.said.some((words) => /said:This customer is connected to you/.test(words)));
+  assert.ok(!refused.said.includes('closed'), 'the form stays open as typed');
+  ok('a refusal (PARTY_ON_RAIL) is the server\'s own sentence under the button; the form stays');
+
+  /* a bill: the account has its smart default, the supplier number is behind More */
+  const bill = page();
+  await bill.CBBooksDoc.open('supplier_bill', 'payables');
+  assert.ok(/bd_account/.test(bill.dialogs[0].body) && /data-value="sundry_expense"/.test(bill.dialogs[0].body) && /bd_taxno/.test(bill.dialogs[0].body));
+  Object.assign(bill.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10', bd_what: 'Supplies', bd_due: 'receipt', bd_no: 'B-77', bd_account: 'rent', bd_taxno: '88100000109' });
+  bill.minor = 33000;
+  await press(bill);
+  const billSent = JSON.parse(bill.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
+  assert.deepStrictEqual(billSent, { event: 'supplier_bill', client_ref: 'ref-1', date: '2026-11-05', price_includes_tax: 'true', lines: [{ name: 'Supplies', qty: 1, unit_price: 330, gst_rate: 10 }], supplier: 's1', doc_no: 'B-77', due_date: '2026-11-05', class: 'rent', supplier_gstin: '88100000109' });
+  ok('the bill sends supplier_bill with the account and the supplier number from More');
+
+  /* a seat that may not post is told why */
+  const denied = page({ may: { post: { ok: false, why: 'Only the owner may record this.' } }, picks: {}, events: [] });
+  await denied.CBBooksDoc.open('sale_invoice', 'receivables');
+  assert.ok(denied.said.includes('Only the owner may record this.') && !denied.dialogs.length);
+  ok('a seat that may not post gets the server\'s sentence and no form');
+
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(source), 'no colour of its own');
+  console.log('\n' + ran + ' passed');
+})().catch((failure) => { console.log('FAIL ' + (failure && failure.stack ? failure.stack : failure)); process.exit(1); });

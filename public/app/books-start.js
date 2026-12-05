@@ -1,4 +1,5 @@
 /* app/books-start.js — THE DAY THE BOOKS START (W-05, Athi YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in").
+ * LOADS     app/books-doc.js (the invoice / bill form) after itself
  * OWNS      CBBooksStart: the New sales invoice / New bill doors (docDoor · docOpen · itemWord, W-17) and the "Books start on" date box asked at switch-on (fieldHTML · remember · take) and the Settings line "Your books start on <day> · Change" (paintInSettings · change)
  * CALLED BY app/accounts-shell.js CBLedger (words · run · call: the one switch used by Settings, CB Accounts and CRM) · app/cap-admin.js bizLedgerLoad (the Settings card)
  * FLOW      switch-on dialog → remember() the day → CBLedger.call sends start_date to POST /api/books/enable · Settings → GET /api/books/backfill paints the day → Change → POST /api/books/backfill
@@ -101,7 +102,9 @@ var CBBooksStart = (function () {
   }
   /** the sheet at that entry; after a save the list it was opened from reads again */
   function docOpenSheet(kind, tab) {
+    if (typeof CBBooksDoc !== 'undefined') return CBBooksDoc.open(kind, tab); /* the one simple form (app/books-doc.js) */
     enOpen({ kind: kind, after: function () { return typeof bkTab === 'function' ? bkTab(tab, true) : null; } });
   }
   return { docDoor: docDoorHTML, docOpen: docOpenSheet, itemWord: itemWordOf, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };
 })();
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); })(); /* W-17: the invoice / bill form, loaded beside the doors */
