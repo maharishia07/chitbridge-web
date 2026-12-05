@@ -443,8 +443,7 @@
       .filter(Boolean)
       .concat(pinned(I));
   }
-  /** a figure column (money, count, pinned amount): never broken or cut (W-70) */
-  function figCol(column) { return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end'); }
+  function figCol(column) { return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end'); } /* a figure column (money, count, pinned amount): never broken or cut (W-70) */
   function minW(list, column) {
     return Math.max(64, Math.min(AUTO_MAX, (list && list.figInk && list.figInk[column.key]) || 0) /* a figure column never goes below the ink of its widest figure over the WHOLE set, at most AUTO_MAX (W-70/W-71: 9,999,999,999.99 on a later page; a long text in a num column cannot widen the table) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
   }
@@ -2133,9 +2132,10 @@ ctx.limit = inst.limit;
     ctx.box.scrollTop = ctx.keepTop;
   }
   /** ONE LINE keeps a cell on one line while its words fit; a cell whose words do NOT fit its column wraps instead of being cut (standard: no clipped text; a person who cannot read well must never meet half a word). Read all, then write, so the paint costs one layout. */
+  function isFigureCell(cell) { var text = String(cell.textContent || '').trim(); return cell.classList.contains('fig') && /\d/.test(text) && text.length <= 30 && text.split(/\s+/).length <= 2; }
   function wrapCut(box) {
     var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], at;
-    for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !cells[at].classList.contains('fig')) cut.push(cells[at]); /* a figure cell (fig) is never wrapped: its column floor is its own ink */
+    for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !isFigureCell(cells[at])) cut.push(cells[at]); /* a figure is never wrapped: its column floor is its own ink; a long text in a figure column still wraps */
     for (at = 0; at < cut.length; at++) cut[at].classList.add('cbl-wrap');
   }
   /** paintList, step 10 of 10 (the data-cbl-sentinel part, lines 2205-2228 of the one function): runs on, nothing here ends the call */
