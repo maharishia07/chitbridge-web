@@ -1,16 +1,18 @@
 /* rhythm.css — THE ONE TOUCH-AND-SPACING FLOOR for the small-app pages (Athi 5 Dec: "options too close, chips very tight").
-   OWNS      the gap scale tokens (--sp-1..6 = 4 · 8 · 12 · 16 · 24 · 32 px), the 44 px touch floor at phone width, the 8 px gap between adjacent menu items, and the sticky action bar (.cb-actionbar)
-   CALLED BY every small-app page that links it after its own css (accounts, crm, finance, settings, employees, network, tasks); the shell's private copy is --sh-sp-1..6 in shell.js
+   OWNS      the gap scale tokens (--sp-1..6 = 4 · 8 · 12 · 16 · 24 · 32 px), the 44 px touch floor at phone width (the library's own max(44px, --act-h)), the 8 px gap between adjacent menu items, and the sticky action bar (.cb-actionbar)
+   CALLED BY every small-app page, pulled in by the one shell (@import in shell.js CSS); the shell's private copy of the scale is --sh-sp-1..6 in shell.js
    FLOW      page css ──▶ rhythm.css (a floor: it only ever raises a height or a gap, never lowers one) ──▶ guard: e2e/circle-ui-guard.cjs + the sweep's taps-under-44 and crowded-pairs measures
    CARD      29-qa-test-tooling-ux-locale-and-design-system/shell */
 :root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px}
 @media (max-width:600px){
-  /* every button, tab, menu item, select and text field is at least 44 px tall: a floor, so !important (a page may be taller, never shorter) */
+  /* every button, tab, menu item, select and text field is at least 44 px tall, or the Size setting's --act-h when that is taller (ui-field.js and ui-select.js use the same max()) */
   button,[role=button],[role=tab],[role=menuitem],summary,select,.btn,.act,.supact-pri,
-  input[type=button],input[type=submit],input[type=text],input[type=search],input[type=email],input[type=tel],input[type=number],input[type=date],input:not([type]),textarea{min-height:44px!important}
-  a.btn,a.act,.nav-btn,.grp-row,label.tick{min-height:44px!important}
+  input[type=button],input[type=submit],input[type=text],input[type=search],input[type=email],input[type=tel],input[type=number],input[type=date],input:not([type]),textarea{min-height:max(44px,var(--act-h,44px))!important}
+  a.btn,a.act,.nav-btn,.grp-row,label.tick{min-height:max(44px,var(--act-h,44px))!important}
   /* a checkbox or radio: the box stays small, the whole LABEL ROW that wraps it is the 44 px target */
-  label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px!important}
+  label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex;align-items:center;gap:var(--sp-2);min-height:max(44px,var(--act-h,44px))!important}
+  /* the one exception: the report pickers of the books views stay 40 px so the first data row is on the first screen (W19 rule, e2e/lib/first-data-top.cjs: 30% at 390 x 844) */
+  #bk_body .supacts :is(button,select,input){min-height:40px!important}
   /* adjacent menu items and action rows breathe: at least 8 px (the phone menu is a strip, not a stack) */
   .nav,.cbsk .nav,.supacts,[role=tablist],[role=toolbar]{gap:var(--sp-2)!important}
 }
