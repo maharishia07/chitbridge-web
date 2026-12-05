@@ -304,7 +304,9 @@ function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
     (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
-    '<span class="nm" data-testid="crm-name">' +
+    '<span class="nm" data-testid="crm-name" title="' +
+    esc(partyNameOf(p)) +
+    '">' +
     esc(partyNameOf(p)) +
     '</span>' +
     (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
