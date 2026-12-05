@@ -376,7 +376,7 @@ async function crmRecordOpen(route) {
     esc(tx('Parties')) +
     '</a>' +
     (p.party_no ? ' <span class="sub">/</span> <span class="mono">' + esc(p.party_no) + '</span>' : '');
-  crmBar(back, route.sub === 'timeline' ? '' : '');
+  crmBar(back, ''); /* no page action on a record */
   if (route.sub === 'timeline') return crmTimelineView(p, tok);
   node.className = 'screen';
   /* header from the list row at once (no flash); the sections fill as the record read returns */
@@ -888,6 +888,48 @@ function crmActionsHTML(p, rec) {
     '</span></div>'
   );
 }
+/** "3 orders not billed yet · A$40.00", or '' when every order is billed */
+function crmUnbilledSentence(facts) {
+  if (!facts.unbilled.n) return '';
+  return crmPlural(facts.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' · ' + crmUnbilledMoney(facts.unbilled);
+}
+/** the points balance with its programme, or '' when the party has none */
+function crmPointsBalance(rec) {
+  if (!rec.points) return '';
+  return esc(String(rec.points.balance)) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '');
+}
+/** the customer's segment word, with "set by you" when the shop chose it ('' for a new one) */
+function crmSegmentWord(cust) {
+  if (!cust.segment || cust.segment === 'new') return '';
+  return esc(tx(CRM_SEG[cust.segment] || cust.segment)) + (cust.segment_override ? ' · ' + esc(tx('set by you')) : '');
+}
+/** the customer's group tags, one chip each */
+function crmGroupTags(cust) {
+  return (cust.groups || [])
+    .map(function (item) {
+      return '<span class="tag">' + esc(item) + '</span>';
+    })
+    .join(' ');
+}
+/** W-47: the Customer section of a record, drawn only for a party that is a customer (never a live lead: crmIsLead is the ONE lead test) → html */
+function crmCustomerSec(party, rec, cust, single) {
+  var facts = party.billFacts || crmBillFacts([]);
+  var unbilled = crmUnbilledSentence(facts);
+  return crmSec(
+    'customer',
+    'Customer',
+    esc(facts.bills ? crmPlural(facts.bills, 'bill', 'bills') : unbilled || tx('No bills yet')),
+    crmKV('Bills', esc(String(facts.bills))) +
+      crmKV('Last bill', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
+      crmKV('Not billed yet', unbilled ? esc(unbilled) : '') +
+      crmKV('Customer since', cust.since ? esc(bkDate(cust.since)) : '') +
+      crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') +
+      crmKV('Segment', crmSegmentWord(cust)) +
+      crmKV('Groups', crmGroupTags(cust)) +
+      crmKV('Points', crmPointsBalance(rec)),
+    single
+  );
+}
 /** C25: what is missing and where to set it - never a dead end */
 function crmTaxMissing(p, R, cu, su) {
   var gst = (R.tax_ids || []).filter(function (item) {
@@ -1009,37 +1051,7 @@ function crmRecordPaint(p, rec) {
     )
   );
   /* Customer · Supplier */
-  var bf = R.billFacts || crmBillFacts([]);
-  var ufact = bf.unbilled.n
-    ? crmPlural(bf.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' \u00b7 ' + crmUnbilledMoney(bf.unbilled)
-    : '';
-  if (cu && !crmIsLead(R))
-    secs.push(
-      crmSec(
-        'customer',
-        'Customer',
-        esc(bf.bills ? crmPlural(bf.bills, 'bill', 'bills') : ufact || tx('No bills yet')),
-        crmKV('Bills', esc(String(bf.bills))) +
-          crmKV('Last bill', bf.lastBill ? esc(bkDate(bf.lastBill)) : '') +
-          crmKV('Not billed yet', ufact ? esc(ufact) : '') +
-          crmKV('Customer since', cu.since ? esc(bkDate(cu.since)) : '') +
-          crmKV('Added from', cu.added_via ? esc(tx(CRM_ADDED[cu.added_via] || cu.added_via)) : '') +
-          crmKV(
-            'Segment',
-            cu.segment && cu.segment !== 'new' ? esc(tx(CRM_SEG[cu.segment] || cu.segment)) + (cu.segment_override ? ' · ' + esc(tx('set by you')) : '') : ''
-          ) +
-          crmKV(
-            'Groups',
-            (cu.groups || [])
-              .map(function (item) {
-                return '<span class="tag">' + esc(item) + '</span>';
-              })
-              .join(' ')
-          ) +
-          crmKV('Points', rec.points ? esc(String(rec.points.balance)) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '') : ''),
-        one
-      )
-    );
+  if (cu && !crmIsLead(R)) secs.push(crmCustomerSec(R, rec, cu, one));
   /* T3-P2-CRM: Rewards — the engine's pane (app/cap-rewards.js, ONE copy with the workshop): the fact is the record's own points figure; the pane reads when the fold opens */
   if (cu && p.kind !== 'walk-in')
     secs.push(

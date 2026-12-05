@@ -622,11 +622,7 @@ function crmNav(active) {
       'groups',
       'Groups',
       'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 2.7-5 6-5s6 2 6 5M15 15c3 0 6 2 6 5',
-      typeof GROUPS !== 'undefined' && GROUPS.loaded && GROUPS.rows.length
-        ? '<span class="n quiet" data-testid="crm-nav-n-groups">' +
-          GROUPS.rows.length + /* W-47: the badge counts what the list shows (segments and groups), not only the named groups */
-          '</span>'
-        : ''
+      crmGroupsBadge()
     ],
     ['showcase', 'Shop window', 'M3 9l1.5-5h15L21 9M3 9h18M3 9v3a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9M5 13v8h14v-8M10 21v-5h4v5', ''],
     [
@@ -647,6 +643,10 @@ function crmNav(active) {
 /** the items this page's face shows: the Marketing face keeps its own five tabs (cap-marketing.js); CRM itself shows them all */
 function crmNavItems(items) {
   return (typeof crmFaceNav === 'function' && crmFaceNav(items)) || items;
+}
+/** W-47: the Groups tab's count = the rows the Groups list shows (segments and named groups), '' until loaded or empty */
+function crmGroupsBadge() {
+  return typeof GROUPS !== 'undefined' && GROUPS.loaded && GROUPS.rows.length ? '<span class="n quiet" data-testid="crm-nav-n-groups">' + GROUPS.rows.length + '</span>' : '';
 }
 /** one sidebar link: [key, label, icon path, badge html] */
 function crmNavLink(item, active) {
