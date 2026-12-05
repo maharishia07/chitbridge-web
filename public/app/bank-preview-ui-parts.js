@@ -76,8 +76,8 @@
     function chartOf() {
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country });
       if (!pack) return { expense: [], income: [], taxKinds: [] };
-      var entry = root.CBBankEntry, day = typeof bkToday === 'function' ? bkToday() : new Date().toISOString().slice(0, 10), kinds = (pack.tax && pack.tax.supplyKinds) || {};
-      var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : Object.keys(kinds).map(function (id) { return { id: id, name: kinds[id].name }; }); /* FIN-new-1: the engine's one list (a rated pack adds its dated rates) */
+      var entry = root.CBBankEntry, day = typeof bkToday === 'function' ? bkToday() : new Date().toISOString().slice(0, 10);
+      var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* FIN-new-1 + W-67: the engine's ONE list (a rated pack adds its dated rates); an engine without it offers none (the sheet says so), never the pack's zero kinds alone: that list had no taxable kind for India */
       return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
     }
     /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
