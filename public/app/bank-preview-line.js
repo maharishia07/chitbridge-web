@@ -176,7 +176,7 @@
   }
   /** what a supplier answer says before the books are asked: { none } (no number, no credit) · { gstin } (the number, trimmed and upper case) · or { why } when the line cannot take it */
   function supplierAsk_(opts, item, answer) {
-    if (!item) return { why: 'This line is not on the statement.' };
+    if (!item) return { why: 'That line is not on this statement.' };
     if (answer && answer.none) return { none: true };
     var gstin = String((answer && answer.gstin) || '').trim().toUpperCase();
     return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's GST number, or say there is none." };
