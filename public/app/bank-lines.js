@@ -224,7 +224,7 @@
   /** W-10: the answers of the line just opened are brought into view inside the list's own scroll (never left below the fold) */
   function scrollPanelIntoView(host) {
     setTimeout(function () {
-      var panel = host.querySelector('.cbl-next:not([hidden])');
+      var panel = host && host.querySelector ? host.querySelector('.cbl-next:not([hidden])') : null; /* a test's stand-in host has no DOM */
       if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
     }, 60);
   }
