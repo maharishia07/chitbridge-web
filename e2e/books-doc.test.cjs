@@ -39,7 +39,7 @@ function page(replyOverride) {
     },
     ui: {
       select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '"></select>',
-      field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '">',
+      field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
       dialog: (o) => { dialogs.push(o); }
     },
     document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => ({ open: false }) },
@@ -112,6 +112,15 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   const billSent = JSON.parse(bill.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
   assert.deepStrictEqual(billSent, { event: 'supplier_bill', client_ref: 'ref-1', date: '2026-11-05', price_includes_tax: 'true', lines: [{ name: 'Supplies', qty: 1, unit_price: 330, gst_rate: 10 }], supplier: 's1', doc_no: 'B-77', due_date: '2026-11-05', class: 'rent', supplier_gstin: '88100000109', tax_invoice: 'held' });
   ok('the bill sends supplier_bill with the account and the supplier number from More');
+
+  /* the tick starts UNTICKED in the form and without it no tax_invoice word is sent (the credit waits); ticked it sends 'held' */
+  assert.ok(/id="bd_held"[^>]*>/.test(bill.dialogs[0].body) && !/checked/.test((bill.dialogs[0].body.match(/<input id="bd_held"[^>]*>/) || [''])[0]), 'the tick is not pre-ticked');
+  bill.values.bd_held = false;
+  bill.values.bd_party = 's1';
+  await press(bill);
+  const unticked = JSON.parse(bill.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
+  assert.ok(!('tax_invoice' in unticked), 'unticked: no tax invoice word is sent');
+  ok('I hold their tax invoice is unticked by default and sends nothing until the owner ticks it');
 
   /* a seat that may not post is told why */
   const denied = page({ may: { post: { ok: false, why: 'Only the owner may record this.' } }, picks: {}, events: [] });

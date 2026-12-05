@@ -63,7 +63,7 @@ var CBBooksDoc = (function () {
       select('ACC002-U10', 'bd_due', 'Due', 'terms', DUE_CHOICES) +
       ui.field({ mount: 'ACC002-U11', kind: 'text', id: 'bd_no', label: kind === 'sale_invoice' ? 'Invoice number' : 'Bill number' }) +
       (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U12', kind: 'text', id: 'bd_taxno', label: "Supplier's tax number" }) : '') +
-      (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U16', kind: 'checkbox', id: 'bd_held', label: 'I hold their tax invoice', value: true }) : '') +
+      (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U16', kind: 'checkbox', id: 'bd_held', label: 'I hold their tax invoice', value: false }) : '') +
       '</details>'
     );
   }
@@ -91,7 +91,7 @@ var CBBooksDoc = (function () {
     var name = value('bd_what') || (kind === 'sale_invoice' ? 'Services' : 'Supplies');
     return { name: name, qty: 1, unit_price: Number(CBUiMoney.minorText(amountMinor, bkCur())), gst_rate: rate === '' ? 0 : Number(rate) };
   }
-  /** what a bill adds: its account, the supplier's tax number when typed, and the owner's word that the tax invoice is held (ticked by default: the bill is typed from it) */
+  /** what a bill adds: its account, the supplier's tax number when typed, and the owner's word that the tax invoice is held (UNTICKED by default: a keyed document may be a quote or a copy; the tick is the statement the credit-waits rule depends on) */
   function billExtras(body) {
     body.class = value('bd_account');
     if (value('bd_taxno')) body.supplier_gstin = value('bd_taxno');
