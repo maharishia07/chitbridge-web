@@ -192,6 +192,23 @@
       chk: function (code) { return cfg.controller().confirmCheck(code) ? { ok: true } : { ok: false, why: 'Could not read this statement again.' }; }
     };
   }
+  /** FIN-new-2: the refund's two presses: the customer (then its paid sales are read once and the box painted), then the sale and the answer */
+  function refundActions(cfg, chosenFor, state) {
+    return {
+      refundcust: function (key) {
+        var customer = chosenFor('refundcust', key), step = state.flowState(key);
+        if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+        step.refundCust = customer;
+        Promise.resolve(cfg.controller().loadSales(customer)).then(function () { cfg.changed(); });
+        return { ok: true };
+      },
+      refunduse: function (key) {
+        var step = state.flowState(key), said = cfg.controller().refund(key, step.refundCust, chosenFor('refundsale', key) || '');
+        if (said && said.ok !== false) step.refundCust = '';
+        return said;
+      }
+    };
+  }
   /** what the buttons that only change the screen do, by data-act (open a row, fold a group, say it is something else, pick a kind, add an own account) */
   function screenActions(cfg, chosenFor, says, opened, state) {
     return {
@@ -199,19 +216,7 @@
       group: function (key, target) { var name = target.getAttribute('data-g'); state.groups[name] = !state.groups[name]; return { ok: true }; },
       flowpick: function (key, target) { var step = state.flowState(key); step.kind = target.getAttribute('data-kind'); step.more = false; return { ok: true }; } /* W-116: this card needs its account first: step 2 */,
       flowback: function (key) { var step = state.flowState(key); step.kind = ''; step.refundCust = ''; return { ok: true }; },
-      /* FIN-new-2: the refund's customer, then its paid sale (the list is read once, then the box is painted) */
-      refundcust: function (key) {
-        var who = chosenFor('refundcust', key), step = state.flowState(key);
-        if (!who) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
-        step.refundCust = who;
-        Promise.resolve(cfg.controller().loadSales(who)).then(function () { cfg.changed(); });
-        return { ok: true };
-      },
-      refunduse: function (key) {
-        var step = state.flowState(key), said = cfg.controller().refund(key, step.refundCust, chosenFor('refundsale', key) || '');
-        if (said && said.ok !== false) step.refundCust = '';
-        return said;
-      },
+
       flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; return { ok: true }; },
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
@@ -244,7 +249,7 @@
   }
   /** what each button does, by its data-act (the answers the controller gives, or { ok, why } when it refuses) */
   function actionsOf(cfg, chosenFor, taxWordOf, says, opened, state) {
-    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, state.picks), supplierActions(cfg, chosenFor, says), screenActions(cfg, chosenFor, says, opened, state));
+    return Object.assign(answerActions(cfg, chosenFor, taxWordOf, state.offers, state.picks), supplierActions(cfg, chosenFor, says), refundActions(cfg, chosenFor, state), screenActions(cfg, chosenFor, says, opened, state));
   }
   /** the owner chose which of their accounts this statement is for */
   function pickAccount(cfg, field) {

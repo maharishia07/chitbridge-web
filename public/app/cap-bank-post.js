@@ -68,14 +68,29 @@
    * the body of that kind: the customer, the GROSS the bank paid (the engine's refund figure) and, when the owner named the paid sale, ONLY its ref (the api reads that sale's own rate and tax, so no rate is sent: a rate that
    * disagrees is refused); with no sale the rate is the one the engine's proposal split at, none when the proposal gave no tax back. Nothing is worked out here.
    */
+  /** the paid sale the owner named for this refund (its ref), or undefined */
+  function saleRefOf(item) {
+    var sale = item.against && item.against[0];
+    return sale && sale.against_ref;
+  }
+  /** the rate the engine's proposal split the refund at, as the api reads it; null when the proposal gave no tax back */
+  function rateGivenBack(item, event) {
+    var rated = (event.by_rate || [])[0];
+    return rated && rated.rate > 0 && item.tax && item.tax.tax_minor > 0 ? String(rated.rate) : null;
+  }
   function salesReturnBodyOf(item, event) {
     var body = { kind: SALES_RETURN, party_id: event.party, amount: event.refund && event.refund.bank, date: event.date, narration: event.narration, client_ref: item.ref },
-      sale = item.against && item.against[0],
-      rated = (event.by_rate || [])[0];
-    if (sale && sale.against_ref) body.against_ref = sale.against_ref;
-    else if (rated && rated.rate > 0 && item.tax && item.tax.tax_minor > 0) body.tax_rate = String(rated.rate);
+      saleRef = saleRefOf(item),
+      rate = saleRef ? null : rateGivenBack(item, event);
+    if (saleRef) body.against_ref = saleRef;
+    if (rate) body.tax_rate = rate;
     if (item.moveTo) body.if_locked = 'next_open';
     return body;
+  }
+  /** the body POST /events takes for this line: the sales return's own, else the common one */
+  function entryBodyOf(item, partyId, modeOf) {
+    var event = item.event || {};
+    return event.type === 'return' && event.refund ? salesReturnBodyOf(item, event) : bodyOf(item, partyId, modeOf);
   }
   /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
   function typeOf(event) {
@@ -140,7 +155,6 @@
    * kind's own keys, the one client_ref. A taxed expense sends the NET as amount and the tax inside the bank figure as input_tax_minor, both the engine's own figures (nothing is worked out here).
    */
   function bodyOf(item, partyId, modeOf) {
-    if (item.event && item.event.type === 'return' && item.event.refund) return modeOf ? modeOf(salesReturnBodyOf(item, item.event)) : salesReturnBodyOf(item, item.event);
     var event = item.event || {},
       body = { kind: kindOf(event, item, partyId || namedPartyId(event)), date: event.date, amount: event.amount, narration: event.narration, client_ref: item.ref };
     (KIND_KEYS[typeOf(event)] || []).forEach(function (key) {
@@ -319,7 +333,7 @@
   async function postEntry(deps, item, partyId) {
     var reply;
     try {
-      reply = await deps.api('booksEventPost', { body: bodyOf(item, partyId, deps.modeOf) });
+      reply = await deps.api('booksEventPost', { body: entryBodyOf(item, partyId, deps.modeOf) });
     } catch (failure) {
       return eventQuestion(failure);
     }
@@ -422,6 +436,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: bodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

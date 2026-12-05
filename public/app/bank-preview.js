@@ -277,13 +277,13 @@
   }
   /** BB-P1-3: the party a money-out line already has stays with the account the owner picks for it (the entry then keeps both); a transfer or other "what is this" answer drops it */
   function partyKept_(item, key, given) {
+    if (given.party) return { party: given.party }; /* FIN-new-2: a refund names an existing customer, kept as given */
     var party = item.party;
     if (!party || given.kind || !(item.line && item.line.debit_minor > 0) || party.kind === 'customer') return {};
     return { party: party.status === 'existing' ? party : { status: 'new', name: party.name, kind: party.kind, id: 'new:' + key } };
   }
   /** the answers the owner gave for a line, as resolve() takes them: the party (new or existing), or an account from the chart (+ the tax kind on money out); or the words for what is missing */
   function answersOf(item, key, given) {
-    if (given && given.kind === 'sales_return') return given.party ? { answers: { kind: given.kind, party: given.party } } : { why: 'Choose which customer was paid back.' }; /* FIN-new-2: money paid back to a customer, a sales return: the customer is an existing one, never a new party */
     if (given && (given.kind || given.account)) return { answers: Object.assign({ kind: given.kind || undefined, account: given.account || undefined, tax_kind: given.tax_kind || undefined }, partyKept_(item, key, given)) }; /* kind = an id of CBBankEntry.whatIsThis (transfer, card_settlement, tax_payment ...) */
     if (given) return { why: 'Pick an account from the list first.' };
     if (!item.party) return { why: 'Say who this is first.' };
@@ -411,7 +411,7 @@
    */
   function create(opts) {
     var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
-    return Object.assign(answerMethods(opts, preview), monthMethods(opts, preview), checkAnswers(opts, preview), {
+    return Object.assign(answerMethods(opts, preview), refundMethods(opts, preview), monthMethods(opts, preview), checkAnswers(opts, preview), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
       },
@@ -430,13 +430,6 @@
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },
-      /** FIN-new-2: the customers the sheet may name for a refund (the shop's own party list, customers only) */
-      customers: function () { return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.kind === 'customer' && one.id; }); },
-      /** FIN-new-2: the customer's PAID sales (the books' own list), loaded once per customer; [] until it arrives or when the page cannot list them */
-      salesOf: function (partyId) { return preview.paidSales[partyId] || []; },
-      loadSales: function (partyId) { return loadPaidSales(opts, preview, partyId); },
-      /** FIN-new-2: answer the line as money paid back to this customer (a sales return), optionally against the paid sale it reverses (the api reads that sale's own rate and tax) */
-      refund: function (key, partyId, saleRef) { return refundLine(opts, preview, key, partyId, saleRef); },
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
@@ -455,6 +448,15 @@
       }
     });
   }
+  /** FIN-new-2: what the sheet asks of the controller for money paid back to a customer: the customers it may name, their paid sales (loaded once), and the answer itself */
+  function refundMethods(opts, preview) {
+    return {
+      customers: function () { return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.kind === 'customer' && one.id; }); },
+      salesOf: function (partyId) { return preview.paidSales[partyId] || []; },
+      loadSales: function (partyId) { return loadPaidSales(opts, preview, partyId); },
+      refund: function (key, partyId, saleRef) { return refundLine(opts, preview, key, partyId, saleRef); }
+    };
+  }
   /** the paid sales of one customer from the host (opts.paidSales), kept by customer; a failure leaves the list empty and the sale optional */
   function loadPaidSales(opts, preview, partyId) {
     if (!opts.paidSales || preview.paidSales[partyId]) return Promise.resolve(preview.paidSales[partyId] || []);
@@ -462,13 +464,21 @@
   }
   /** the refund answer: the customer (as the party list names them) and the sale it reverses, kept in billPick so the post names it (against_ref) */
   function refundLine(opts, preview, key, partyId, saleRef) {
-    var customer = ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.id === partyId && one.kind === 'customer'; })[0];
+    var customer = customerOf_(opts, partyId);
     if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+    keepSale_(preview, key, partyId, saleRef);
+    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name } });
+    return said && said.ok === false ? Object.assign({ line: true }, said) : said;
+  }
+  /** the shop's customer with this id (the party list the engine reads), or undefined */
+  function customerOf_(opts, partyId) {
+    return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.id === partyId && one.kind === 'customer'; })[0];
+  }
+  /** keep the paid sale the owner named (its ref rides to the post as against); none named clears it */
+  function keepSale_(preview, key, partyId, saleRef) {
     var sale = saleRef && (preview.paidSales[partyId] || []).filter(function (row) { return row.ref === saleRef; })[0];
     if (sale) preview.billPick[key] = { against_ref: sale.ref, bill_no: sale.bill_no || null, amount_minor: sale.amount_minor };
     else delete preview.billPick[key];
-    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name } });
-    return said && said.ok === false ? Object.assign({ line: true }, said) : said;
   }
   /** the words of the confirm popup for what a press would reach; null when it reaches nothing */
   function confirmTextOf_(opts, preview) {
