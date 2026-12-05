@@ -129,7 +129,7 @@
     return function (method, path, payload, extra) {
       return root.fetch(base + path, { method: method, cache: 'no-store', headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, extra || {}), body: payload ? JSON.stringify(payload) : undefined }).then(function (reply) {
         return reply.json().catch(function (e) { return { message: String(e && e.message) }; }).then(function (j) {
-          if (!reply.ok) throw root.cbRefusalError(reply, j);
+          if (!reply.ok) throw root.cbRefusalError ? root.cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
           return j;
         });
       });

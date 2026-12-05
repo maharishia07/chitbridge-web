@@ -28,7 +28,7 @@
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     return root.fetch(base + path, { method: method, cache: 'no-store', headers: authHeaders(), body: method === 'POST' ? '{}' : undefined }).then(function (reply) {
       return reply.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('practice:asks-json', failure); return {}; }).then(function (body) {
-        if (!reply.ok) { var failure = root.cbRefusalError(reply, body); throw root.CBBooksGrantAsks.refusal(failure); } /* the Requests view's own sentence for a known code */
+        if (!reply.ok) { var failure = root.cbRefusalError ? root.cbRefusalError(reply, body) : Object.assign(new Error(body.message || 'API ' + reply.status), { status: reply.status, code: body.code }); throw root.CBBooksGrantAsks.refusal(failure); } /* the Requests view's own sentence for a known code */
         return body;
       });
     });

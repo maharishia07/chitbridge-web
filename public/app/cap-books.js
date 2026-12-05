@@ -3042,7 +3042,7 @@ function bkAttachToEntry(entry) {
     return cbAttachB64(file).then(function (data) {
       return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data }) }).then(function (reply) {
         return reply.json().catch(function (failure) { return bkQuiet('attach-entry', failure, {}); }).then(function (j) {
-          if (!reply.ok) throw cbRefusalError(reply, j);
+          if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
           return j;
         });
       });
@@ -3056,7 +3056,7 @@ function bkAttachToEntry(entry) {
 function bkFlagCall(method, path, body) {
   return fetch(CFG.API_BASE + path, { method: method, cache: 'no-store', headers: Object.assign(CBBooksActing.tokenHeader(), { 'Content-Type': 'application/json' }), body: body ? JSON.stringify(body) : undefined }).then(function (reply) {
     return reply.json().catch(function (failure) { return bkQuiet('flag-call', failure, {}); }).then(function (j) {
-      if (!reply.ok) throw cbRefusalError(reply, j);
+      if (!reply.ok) throw typeof cbRefusalError === 'function' ? cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
       return j;
     });
   });
@@ -6213,7 +6213,7 @@ async function bkPackGet(id) {
         bkPackNoFile(id);
         return;
       } /* made while storage was not connected */
-      if (!res.ok) throw await cbRefusalRead(res, tx('Could not download it')); /* the pack file's refusal keeps its words and code */
+      if (!res.ok) throw typeof cbRefusalRead === 'function' ? await cbRefusalRead(res, tx('Could not download it')) : new Error(tx('Could not download it')); /* the pack file's refusal keeps its words and code */
       var blob = await res.blob();
       if (!blob || !blob.size) {
         bkPackNoFile(id);

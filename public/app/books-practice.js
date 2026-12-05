@@ -55,14 +55,14 @@
         return new Promise(function (go) { root.setTimeout(go, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000); }).then(function () { return read(left - 1, query); });
       }
       if (r.ok) return r.json(); /* l16 W5: rate-limited or failing is NOT "no practice" (the caller must not decide "a shop" from it); a firm's refusal (403, 409, 503 with its code) is said, not an empty section; any other login that may not read the practice, or a server without it: nothing is drawn (laneRefusalShown) */
-      return r.status === 429 || r.status >= 500 || hintRaw() === '1' ? root.cbRefusalRead(r).then(function (error) { return { failed: true, status: r.status, error: error }; }) : null;
+      return r.status === 429 || r.status >= 500 || hintRaw() === '1' ? (root.cbRefusalRead ? root.cbRefusalRead(r) : root.Promise.resolve(null)).then(function (error) { return { failed: true, status: r.status, error: error }; }) : null;
     });
   }
   /* W2/W3 (private bookmarks, cap-flag.js): the firm's OWN bookmarks and notes. The call carries the token and NOTHING else: never X-Books-For, so a flag is kept in the firm's organisation, never a client's. */
   function flagCall(method, path, body) {
     return root.fetch(base() + path, { method: method, cache: 'no-store', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
       return r.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('practice:flag-json', failure); return {}; }).then(function (j) {
-        if (!r.ok) throw root.cbRefusalError(r, j);
+        if (!r.ok) throw root.cbRefusalError ? root.cbRefusalError(r, j) : new Error(j.message || 'API ' + r.status);
         return j;
       });
     });

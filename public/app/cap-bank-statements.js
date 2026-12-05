@@ -402,7 +402,7 @@ function bkstFetchFile(id, use) {
   });
 }
 /** W4-03: a 403 is worded by its own code: only an ended grant says "ended"; a door the access does not include says what it is */
-const bkstRefusalCode = (res) => res.clone().json().then((j) => (cbRefusalError(res, j), String((j && j.code) || '')), () => ''); /* cbRefusalError keeps the code for the toast and the card (accounts-shell.js) */
+const bkstRefusalCode = (res) => res.clone().json().then((j) => ((typeof cbRefusalError === 'function' ? cbRefusalError(res, j) : null), String((j && j.code) || '')), () => ''); /* cbRefusalError keeps the code for the toast and the card (accounts-shell.js) */
 const bkstRefusedWords = async (res) => ((await bkstRefusalCode(res)) === 'GRANT_ROUTE_NOT_LISTED' ? tx('This is not part of this access.') : tx('This access has ended.'));
 const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) ? bksCostBlindSay() : res.status === 403 ? await bkstRefusedWords(res) : res.status === 404 ? CBBankWords.say('statementGone') : tx('The statement could not be opened. Nothing was lost; try again in a minute.'));
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */

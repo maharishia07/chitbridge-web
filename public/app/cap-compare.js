@@ -443,7 +443,7 @@ function cmpCsv(btn) {
     function () {
       var base = (typeof CFG !== 'undefined' && CFG.API_BASE) || '';
       return fetch(base + EP.booksCompareCsv.p.replace(':id', encodeURIComponent(CMP.id)), { cache: 'no-store', headers: SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {} })
-        .then((res) => (res.ok ? res.blob() : cbRefusalRead(res, tx('Could not download it')).then((refusal) => { throw refusal; }))) /* the api's problem answer is kept as the last refusal: the toast says its sentence and carries its code (COST_BLIND) */
+        .then((res) => (res.ok ? res.blob() : (typeof cbRefusalRead === 'function' ? cbRefusalRead(res, tx('Could not download it')) : Promise.resolve(new Error(tx('Could not download it')))).then((refusal) => { throw refusal; }))) /* the api's problem answer is kept as the last refusal: the toast says its sentence and carries its code (COST_BLIND) */
         .then(function (blob) {
           var node = document.createElement('a');
           node.href = URL.createObjectURL(blob);

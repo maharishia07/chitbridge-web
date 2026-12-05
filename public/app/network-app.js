@@ -50,13 +50,13 @@
         return reply
           .json()
           .catch(function (failure) {
-            root.cbQuiet('network: the answer was not JSON', failure);
+            if (root.cbQuiet) root.cbQuiet('network: the answer was not JSON', failure);
             return {};
           })
           .then(function (j) {
             if (reply.status === 401 && N.o.onEnded) N.o.onEnded(j);
             if (!reply.ok) {
-              throw root.cbRefusalError(reply, j); /* the server's words + its code and hint (books-grant-api.js may say the code in a plain sentence) */
+              throw root.cbRefusalError ? root.cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status); /* the server's words + its code and hint (books-grant-api.js may say the code in a plain sentence) */
             }
             return j;
           });
