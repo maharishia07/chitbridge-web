@@ -20,4 +20,14 @@ const src = (rel) => require('fs').readFileSync(require('path').join(__dirname, 
 assert.ok(src('app/bank-preview.js').includes('opts.typeOf ? opts.typeOf(proposal.event)'), 'holdProposal_ names the event through the host typeOf');
 assert.ok(src('app/cap-bank-sheet.js').includes('typeOf: CBBankPost.typeOf'), 'the sheet hands the preview the adapter typeOf');
 assert.strictEqual(POST.typeOf(drawing), 'drawings');
-console.log('6 passed');
+/* B2: a customer sale from a bank line is a counter bill through the send door: the figure the bank shows, tax included, no invoice and no number built here */
+const sale = POST.saleBillBody({ ref: 'bank:abc-1', line: { credit_minor: 110000, date: '2026-10-14' }, event: { type: 'sale_bill', date: '2026-10-14' }, tax: { rate: 10 }, party: { name: 'Harbour Cafe' } }, 'c1', null);
+assert.strictEqual(sale.purpose, 'order');
+assert.strictEqual(sale.client_ref, 'bank:abc-1');
+assert.strictEqual(sale.business_json.bank_line, 'bank:abc-1');
+assert.strictEqual(sale.business_json.customer.party_id, 'c1');
+assert.ok(!('invoice' in sale.business_json) && !('bill_no' in sale.business_json), 'the server stamps the invoice and numbers the bill');
+assert.deepStrictEqual(sale.line_items, [{ particulars: 'Sale', quantity: 1, unit: 'piece', price: 1100, total: 1100, gst_rate: 10 }]);
+assert.deepStrictEqual(sale.business_json.payment.parts, [{ how: 'bank', amount: 1100 }]);
+assert.ok(POST.POSTABLE.indexOf('sale_bill') >= 0);
+console.log('14 passed');
