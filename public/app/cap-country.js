@@ -595,6 +595,7 @@ function csuOpen(rowKey) {
 }
 /** WALK-REG R10c: a row is ANSWERED once the step was done (the server holds the owner's answer), the shop holds it (supplies), or it was chosen here */
 function csuAnswered(key) {
+  if (key === 'tax' && CSU.edit && CSU.edit.registered === true && !CSU.edit.number) return false; /* W-03: registered with no number is still being answered: the number box must show, never a closed row with no way to type it */
   if (CSU.answered[key]) return true;
   if (key === 'supplies') return !!csuStoredSupplies();
   if (/^ask_/.test(key)) return !!((CSU.edit && CSU.edit.asked) || {})[key.slice(4)];

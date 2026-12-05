@@ -918,16 +918,26 @@ var CBShop = (function () {
       }
     }
   }
+  /** W-04: the empty gstin / address rows of the Business identity show the shop's column (nothing is saved until Save; a typed row is never replaced) */
+  function fillEmptyIdentityRows(section, shop) {
+    var fill = { gstin: shop.gstn, address: shop.address },
+      changed = false;
+    (section.rows || []).forEach(function (row) {
+      if (row && fill[row.tag] && !row.value) {
+        row.value = fill[row.tag];
+        changed = true;
+      }
+    });
+    if (changed) _vaultPaint();
+  }
   /** W14b: one place for the address — an EMPTY Business identity opens with the shop's own details already in its rows (nothing is saved until Save) */
   function prefillIdentity() {
     var secs = _vaultSecs();
-    if (
-      secs.some(function (x) {
-        return x.type === 'identity';
-      })
-    )
-      return;
     var shop = H.me || {};
+    var held = secs.filter(function (x) {
+      return x.type === 'identity';
+    })[0];
+    if (held) return fillEmptyIdentityRows(held, shop); /* W-04: an identity section that exists but has an empty number or address shows the shop's own column (Your business) */
     if (!shop.address && !shop.gstn && !shop.display_name) return;
     secs.push({
       type: 'identity',

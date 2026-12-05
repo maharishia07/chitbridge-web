@@ -148,7 +148,7 @@
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
       if (item.needs === 'gst_basis' && item.tillAsked) return cardSalesAsk(ctx, item); /* W-58: the till question is drawn here, FIRST; the basis box follows only after No */
-      if (item.needs === 'gst_basis') return '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>';
+      if (item.needs === 'gst_basis') return ctx.cfg.only && ctx.cfg.only() ? ctx.basisQuestion() : '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>'; /* W-11: answering one line alone has no box above, so the line asks it itself */
       if (item.needs === 'tax_invoice') return invoiceQuestion(item);
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
