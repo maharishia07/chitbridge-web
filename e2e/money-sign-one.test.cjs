@@ -11,7 +11,8 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'ui-mone
 /* a reader in Arabic: symbol() answers in the reader's tag ("د.إ."), moneySign() in the currency's own convention ("AED") */
 const CBLocale = { symbol: (c) => ({ AED: 'د.إ.', AUD: '$', INR: '₹' }[c] || c), moneySign: (c) => ({ AED: 'AED', AUD: 'A$', INR: '₹' }[c] || c) };
 const cx = vm.createContext({ CBLocale, window: { esc: (text) => String(text) }, console });
-cx.self = cx; try { vm.runInContext(src, cx, { filename: 'ui-money.js' }); } catch (e) { console.log('load: ' + e.message); }
+cx.self = cx;
+for (const file of ['ui-field.js', 'ui-money.js']) { try { vm.runInContext(file === 'ui-money.js' ? src : fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8'), cx, { filename: file }); } catch (e) { console.log('load ' + file + ': ' + e.message); } }
 const M = cx.CBUiMoney || (cx.window && cx.window.CBUiMoney);
 ok(!!M && typeof M.input === 'function', 'CBUiMoney.input is there');
 if (M && M.input) {
