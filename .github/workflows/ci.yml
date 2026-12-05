@@ -495,6 +495,7 @@ jobs:
           node e2e/tx-key.test.cjs
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
+          node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
           node e2e/p2-small-2.test.cjs

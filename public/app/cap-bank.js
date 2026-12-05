@@ -225,8 +225,8 @@ async function bankView(body) {
   try {
     const reply = await api('booksAccounts');
     accts = (reply && reply.accounts) || [];
-  } catch (e) {
-    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
+  } catch (failure) {
+    body.innerHTML = '<div class="pe-bad">' + bkErr(failure) + '</div>';
     return;
   }
   BKB.accts = accts;
@@ -271,11 +271,13 @@ function bankRestore() {
 async function bankPick(input) {
   const file = input.files && input.files[0];
   if (!file) return;
+  BKB.pickedFile = file; /* W-07: the Statements box's Add statement keeps THIS file when its own field is empty: one pick, one file */
   bkbEl('bk_out').innerHTML = '';
   let text;
   try {
     text = await file.text();
-  } catch (_) {
+  } catch (failure) {
+    bkQuiet('bank-pick-read', failure); /* the person sees the unreadable-file words; the cause is logged */
     return peBad('bk_out', CBBankWords.say('unreadable'));
   }
   return bankTake(text, file.name, false);
@@ -303,6 +305,7 @@ async function bankTake(text, name, remembered) {
   BKB.openingOk = false; /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
   BKB.file = { name, hash: hash.slice(0, 16) };
+  BKB.parsedRaw = parsed; /* W-06: the file as read; the page reads it through the saved opening (bankReadThroughOpening), once, like the Add sheet */
   BKB.parsed = parsed;
   BKB.stmtAcct = BKB.acct; /* B5-07: this statement belongs to the account picked NOW */
   BKB.curKey = 'cur:' + BKB.acct + ':' + BKB.file.hash;
@@ -385,9 +388,9 @@ async function bankRun() {
   let rail, reads;
   try {
     [BKB.ledger, rail, reads] = await Promise.all([bankLedger(), bankRail(), bankLoansAndLodged()]);
-  } catch (e) {
+  } catch (failure) {
     if (res) res.innerHTML = '';
-    return peBad('bk_out', e, tx('Could not read the bank ledger'));
+    return peBad('bk_out', failure, tx('Could not read the bank ledger'));
   }
   BKB.rail = rail;
   BKB.loans = reads.loans;
@@ -578,6 +581,8 @@ function bankChange(btn) {
   const file = bkbEl('bk_file');
   if (open && file) file.focus(); /* the form opens ABOVE the band that holds this button: the keyboard goes to its file box */
 }
+/** the one sentence for a file that does not state its closing balance (the band and the Statement tab say it the same way) */
+const bkbNoClosingWords = () => tx("The file does not say the bank's closing balance. Type it from the statement.");
 /** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
 const bkbRowGroup = (item) => {
@@ -642,13 +647,8 @@ function bankPaint() {
   if (!res) return;
   if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words (bank-band.js seatWords) */
   const parsed = BKB.parsed;
-  if (!parsed) {
-    res.innerHTML = '';
-    bankLayout(false, false);
-    return;
-  }
-  const warnings = bankWarnings(parsed);
-  const warn = warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
+  if (bankPaintInstead(res, parsed)) return;
+  const warn = bankWarnHtml(parsed);
   const lines = BKB.tab !== 'brs';
   res.innerHTML =
     warn +
@@ -761,19 +761,12 @@ function bankBandDetails(figures) {
   if (!figures || !BKB.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
 }
-/** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
-function bankBandCore() {
+function bankBandCore() { /* the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
   const figures = bankFigures();
-  const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+  const acts = bankBandActsHtml(figures);
   if (!figures && !bkbMayAct())
     return '<div class="bk-band" data-testid="bank-finish-ask"><span>' + (BKB.tab === 'brs' ? '' : bkbE(tx("This file does not say the bank's closing balance."))) + '</span>' + acts + '</div>'; /* l16 R5 R3-3: the sign-off view says it once, in the box under the record (bankBrsPaint); the band says it on the other tabs. l16 fable3 R3-3: a read-only seat is told, never asked to type */
-  if (!figures)
-    return (
-      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
-      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
-      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
-      acts + '</div>'
-    );
+  if (!figures) return bankBandTypeClosingHtml(acts);
   const parsed = BKB.parsed,
     code = bkCur();
   return CBBankBand.html({
@@ -873,7 +866,7 @@ function bkbBrsGate(statement) {
   if (!statement) {
     return (
       '<div class="pe-card" data-testid="bank-bal-ask"><div class="pe-note">' +
-      bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) +
+      bkbE(bkbNoClosingWords()) +
       '</div><div class="pe-form">' +
       peField('bk_bal', 'Balance as per the statement', peAmt('bk_bal', BKB.bal)) +
       '</div><div class="supacts">' +
