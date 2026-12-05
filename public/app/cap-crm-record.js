@@ -368,7 +368,7 @@ async function crmRecordOpen(route) {
     p = CRM.byKey[route.key];
   } /* a lead opened from a link: the Leads read first */
   if (!p) return crmRecordFold(route, tok);
-  crmNav(p.lead ? 'leads' : 'parties');
+  crmNav(crmIsLead(p) ? 'leads' : 'parties'); /* W-47: the one lead test (cap-crm.js crmIsLead): a lead moved to Customer is on Parties */
   CRMR.p = p;
   CRMR.rec = null;
   var back =
@@ -376,7 +376,7 @@ async function crmRecordOpen(route) {
     esc(tx('Parties')) +
     '</a>' +
     (p.party_no ? ' <span class="sub">/</span> <span class="mono">' + esc(p.party_no) + '</span>' : '');
-  crmBar(back, route.sub === 'timeline' ? '' : '');
+  crmBar(back, ''); /* no page action on a record */
   if (route.sub === 'timeline') return crmTimelineView(p, tok);
   node.className = 'screen';
   /* header from the list row at once (no flash); the sections fill as the record read returns */
@@ -1009,37 +1009,7 @@ function crmRecordPaint(p, rec) {
     )
   );
   /* Customer · Supplier */
-  var bf = R.billFacts || crmBillFacts([]);
-  var ufact = bf.unbilled.n
-    ? crmPlural(bf.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' \u00b7 ' + crmUnbilledMoney(bf.unbilled)
-    : '';
-  if (cu)
-    secs.push(
-      crmSec(
-        'customer',
-        'Customer',
-        esc(bf.bills ? crmPlural(bf.bills, 'bill', 'bills') : ufact || tx('No bills yet')),
-        crmKV('Bills', esc(String(bf.bills))) +
-          crmKV('Last bill', bf.lastBill ? esc(bkDate(bf.lastBill)) : '') +
-          crmKV('Not billed yet', ufact ? esc(ufact) : '') +
-          crmKV('Customer since', cu.since ? esc(bkDate(cu.since)) : '') +
-          crmKV('Added from', cu.added_via ? esc(tx(CRM_ADDED[cu.added_via] || cu.added_via)) : '') +
-          crmKV(
-            'Segment',
-            cu.segment && cu.segment !== 'new' ? esc(tx(CRM_SEG[cu.segment] || cu.segment)) + (cu.segment_override ? ' · ' + esc(tx('set by you')) : '') : ''
-          ) +
-          crmKV(
-            'Groups',
-            (cu.groups || [])
-              .map(function (item) {
-                return '<span class="tag">' + esc(item) + '</span>';
-              })
-              .join(' ')
-          ) +
-          crmKV('Points', rec.points ? esc(String(rec.points.balance)) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '') : ''),
-        one
-      )
-    );
+  if (cu && !crmIsLead(R)) secs.push(crmCustomerSec(R, rec, cu, one));
   /* T3-P2-CRM: Rewards — the engine's pane (app/cap-rewards.js, ONE copy with the workshop): the fact is the record's own points figure; the pane reads when the fold opens */
   if (cu && p.kind !== 'walk-in')
     secs.push(
