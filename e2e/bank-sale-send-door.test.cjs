@@ -65,6 +65,7 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   assert.ok(/CBChitSend.mint(v)/.test(html) && !/async function cbFreezeTerms/.test(html), 'app.html sendChit mints through the one mint; the freeze lives there too');
   assert.ok(/sendChit: (v) => CBChitSend.send(v)/.test(sheet), 'the sheet hands the adapter the one send');
   assert.ok(/chit-send.js/.test(html) && /chit-send.js/.test(page), 'both pages load it');
+  assert.ok(/typeof EP !== 'undefined' ? EP/.test(src('app/chit-send.js')), "it reads the page's own EP (a top-level const on Accounts is not window.EP: browser proof 6 Dec, 'no endpoint createChit')");
   assert.ok(!/api(s*['"]createChit['"]|deps.api(s*['"]createChit/.test(src('app/cap-bank-post.js').replace(//*[sS]*?*//g, '')), 'cap-bank-post.js mints nothing');
   ok('CBChitSend.send makes the one createChit with the sale body, says a refusal through onError, both pages load it, app.html mints through it, cap-bank-post mints nothing');
   console.log(ran + ' passed');
