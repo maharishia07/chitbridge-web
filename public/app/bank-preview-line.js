@@ -161,7 +161,7 @@
   }
 
   /**
-   * FIN-new-1: the person's answer on the supplier of a purchase line in a RATED pack (India): { gstin } (their number: the BOOKS split the tax by the two states, asked through the adapter's taxHeads, never here) or { none: true } ("no number, no credit": the whole figure is the expense).
+   * FIN-new-1: the person's answer on the supplier of a purchase line in a RATED pack (a pack that takes the purchase tax by rate): { gstin } (their number: the BOOKS split the tax by the two states, asked through the adapter's taxHeads, never here) or { none: true } ("no number, no credit": the whole figure is the expense).
    * Async because the books answer; refused in words (kept on the line) when the books refuse the number. The number may default from the party's own record (item.party.gstin), the screen offers it, the person presses.
    */
   function supplierAnswer(opts, preview, key, answer, answerLine) {
@@ -179,7 +179,7 @@
     if (!item) return { why: 'That line is not on this statement.' };
     if (answer && answer.none) return { none: true };
     var gstin = String((answer && answer.gstin) || '').trim().toUpperCase();
-    return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's GST number, or say there is none." };
+    return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's tax number, or say there is none." };
   }
   /** a typed number is taken only by a purchase line that asks one (door 'bill') in a host that can ask the books */
   function supplierTaken_(opts, item, gstin) {
