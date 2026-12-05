@@ -108,7 +108,7 @@
         return root.CBBooksGrantFirms.asking(firmsCtx()).then(weekly);
       },
       function (failure) {
-        panel.why = failure.status === 403 || failure.status === 503 ? failure.message : null;
+        panel.why = failure.status === 403 || failure.status === 503 ? failure.message : null; panel.whyCode = failure.code || ''; /* the refusal's code is painted on its line (data-cb-error-code) */
         if (!panel.why) throw failure;
         panel.given = []; panel.parents = []; panel.looks = []; /* a refused read leaves no list behind: the empty state below says it was refused, never "nobody" (UX-218) */
       }
@@ -151,7 +151,7 @@
       (panel.view === 'given' ? root.CBBooksGrantFirms.html(firmsCtx()) : '') +
       '<div class="sub" data-testid="bg-note">' + esc(words('You choose who, in which role, and until when. Every look and every step is recorded.')) + '</div>' +
       noticeHtml() +
-      (panel.why ? '<div class="nw-why" id="bg_why" role="status" data-testid="bg-why">' + esc(panel.why) + '</div>' : '') +
+      (panel.why ? '<div class="nw-why" id="bg_why" role="status"' + (panel.whyCode ? ' data-cb-error-code="' + esc(panel.whyCode) + '"' : '') + ' data-testid="bg-why">' + esc(panel.why) + '</div>' : '') +
       '<div class="nw-list" id="bg_list" data-testid="bg-list"></div>';
     Array.prototype.forEach.call(panel.host.querySelectorAll('[data-view]'), function (button) {
       button.onclick = function () {
