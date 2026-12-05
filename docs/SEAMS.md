@@ -18,8 +18,8 @@ of file each thing is; this says what already does the job.
 | 157 | `item` | `bank-band.js` |  |
 | 153 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 152 | `money` | `bill-privacy.js` | the api's line money: |
+| 138 | `entry` | `books-store.js` |  |
 | 137 | `list` | `cap-flag.js` |  |
-| 137 | `entry` | `books-store.js` |  |
 | 131 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 120 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 118 | `pack` | `books-store-packs.js` |  |
@@ -29,7 +29,7 @@ of file each thing is; this says what already does the job.
 | 113 | `next` | `dayopen.js` | the next thing to do — |
 | 109 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 109 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
-| 104 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 105 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 103 | `again` | `signin-ui.js` |  |
 | 96 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 94 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
@@ -48,15 +48,15 @@ of file each thing is; this says what already does the job.
 | 84 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 82 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 80 | `record` | `access-events.js` |  |
-| 79 | `failed` | `service.js` | what every catch answers: |
+| 80 | `failed` | `service.js` | what every catch answers: |
 | 78 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 77 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 77 | `host` | `chit-sheet.js` |  |
 | 77 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 75 | `named` | `bank-rec-log.js` | W15-71: |
+| 75 | `shape` | `books-practice.js` | a client's practice row: |
 | 75 | `account` | `home-facts.js` | OMITTED: |
 | 75 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
-| 74 | `shape` | `books-practice.js` | a client's practice row: |
 | 73 | `facts` | `bill-steps.js` | MY state_log — |
 | 72 | `body` | `books-acting.js` | a write's body: |
 | 72 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
@@ -64,7 +64,7 @@ of file each thing is; this says what already does the job.
 | 71 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 71 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
 | 70 | `view` | `books-payables.js` | group: |
-| 69 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
+| 70 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 68 | `note` | `dbwatch.js` |  |
 | 68 | `write` | `junitresults.js` | control characters are not legal XML at all — |
 | 67 | `view` | `country-ready.js` |  |
@@ -95,19 +95,19 @@ of file each thing is; this says what already does the job.
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 52 | `hold` | `orders.js` |  |
 | 51 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
+| 51 | `entries` | `books-store.js` |  |
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `rules` | `docnumber.js` | the rule set for a country — |
 | 50 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
-| 50 | `entries` | `books-store.js` |  |
 | 49 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 48 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 48 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 47 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 47 | `flags` | `cmdb.js` | the flags a record raises about itself — |
+| 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 45 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
-| 45 | `changes` | `books-store.js` |  |
 | 44 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 44 | `opts` | `books-grant-filters.js` |  |
 | 44 | `load` | `books-grant-view.js` |  |
@@ -130,9 +130,9 @@ of file each thing is; this says what already does the job.
 | 39 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 38 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
-| 38 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 37 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
+| 37 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 37 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 36 | `form` | `accounts-shell-unsaved.js` |  |
 | 36 | `bkDate` | `cap-books.js` |  |
