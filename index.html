@@ -104,7 +104,7 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .ix.first .df-i a{min-height:44px;border-radius:10px;padding:0 14px;white-space:normal;font-size:14px}
 .df-next{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:10px;display:inline-flex;align-items:center;background:var(--green-d);color:var(--card);font-weight:700;font-size:14px;text-decoration:none}
 .ix.first .ix-panel{flex:0 1 auto}
-@media (max-width:600px){.ix.first .df-i{display:none}.ix.first .df{padding:var(--sp-3)}}   /* phone: Start here is the title and the one primary, so four cards still touch the first screen (e2e/phone-card.cjs) */
+@media (max-width:600px){.ix.first .df-i{display:none}.ix.first .df{flex-direction:row;flex-wrap:wrap;align-items:center;min-height:0;gap:var(--sp-2);padding:6px var(--sp-3)}.ix.first .df-next{margin-left:auto;min-height:40px;padding:0 var(--sp-3)}}   /* phone: Start here is the title and the one primary, so four cards still touch the first screen (e2e/phone-card.cjs) */
 .ix-panel:not(.soon-open) .ix-soon-item{display:none}.ix-soon-item .cbsh-hint{display:none}.cbsh .ix-ln.ix-soon{color:var(--muted);font-weight:500}
 .ix-panel .cbsh-hint{margin-left:var(--sp-3)}
 .ix-foot{gap:var(--sp-3)}.cbsh .ix-fw{padding:0 var(--sp-4)}
