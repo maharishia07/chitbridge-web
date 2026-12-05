@@ -20,7 +20,7 @@ check('spacing: the not-ready chip margin is a step of the scale', /\.cbsh-hint\
 const sides = read('sides.js');
 check('Home footer counts connections only: the shop rules group is not counted (OWN_GROUPS.rules)', sides.includes("OWN_GROUPS = { rules: 1 }") && sides.includes('OWN_GROUPS[item.key]'));
 const rhythm = read('rhythm.css');
-check('rhythm: at <= 600 px every button, field and menu item has the 44 px floor (or --act-h when taller)', /@media \(max-width:600px\)/.test(rhythm) && rhythm.includes('textarea{min-height:max(44px,var(--act-h,44px))!important}') && rhythm.includes('.nav-btn,.grp-row,label.tick{min-height:max(44px,var(--act-h,44px))!important}'));
+check('rhythm: at <= 600 px every button, field and menu item has the 44 px floor (or --act-h when taller), except Home, the bank band actions and the report pickers whose walks fix the first screen', /@media \(max-width:600px\)/.test(rhythm) && rhythm.includes('textarea):not(.ix *,.bb-acts *,#bk_body .supacts :is(select,input,') && rhythm.includes('{min-height:max(44px,var(--act-h,44px))!important}'));
 check('rhythm: adjacent menu items and action rows keep the 8 px step', /\.nav,[^{]*\{gap:var\(--sp-2\)!important\}/.test(rhythm));
 check('rhythm: the one shell pulls the floor into every page (@import in shell.js CSS)', shell.includes('@import url(/app/rhythm.css);'));
 check('W-41: the Print setup save bar is the shared sticky action bar', /class="pr-savebar cb-actionbar"/.test(read('cap-print.js')) && /\.cb-actionbar\{position:sticky;bottom:0/.test(rhythm));
