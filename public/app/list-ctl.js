@@ -54,9 +54,9 @@
   /* ── its own words: every string is written here in English and goes through the host's translator (opts.t) when one is given (see T) ── */
   /* ── its own escaping ── the ONE esc's twin, kept on purpose: CBList is a self-contained unit (e2e/list-unit.cjs proves it reads nothing from its page);
      e2e/prim-homes.cjs allows exactly this copy, and it escapes what app/helpers.js esc does (& < > " ') */
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  function esc(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (mark) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[mark];
     });
   }
   var PHONE_MAX = 700; /* px: the standard's phone width (ui.js SIZE_CSS); the 44 px tap rule and the View popover both start here */
@@ -82,44 +82,44 @@
   }
 
   /* ── its own memory: browser storage under its own prefix, an in-memory fallback when storage throws ── */
-  var MEM = {};
-  function lsGet(k) {
+  var memoryFallback = {};
+  function lsGet(key) {
     try {
-      var v = root.localStorage.getItem(k);
-      return v == null ? null : JSON.parse(v);
+      var stored = root.localStorage.getItem(key);
+      return stored == null ? null : JSON.parse(stored);
     } catch (_) {
-      return MEM[k] === undefined ? null : MEM[k];
+      return memoryFallback[key] === undefined ? null : memoryFallback[key];
     }
   }
-  function lsSet(k, v) {
-    MEM[k] = v;
+  function lsSet(key, value) {
+    memoryFallback[key] = value;
     try {
-      root.localStorage.setItem(k, JSON.stringify(v));
+      root.localStorage.setItem(key, JSON.stringify(value));
     } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: storage blocked or full: the page works without it', failure); }
   }
 
   /* ── the look: injected ONCE (#cblist_css), design tokens only, a fallback for every one, so a bare page renders right ── */
   if (!root.CBListParts || !root.CBListParts.css) throw new Error('app/list-ctl-css.js must load before app/list-ctl.js');
-  var CSS = root.CBListParts.css(PHONE_MAX); /* the stylesheet text lives in app/list-ctl-css.js (shrink W2, 2026-11-17) */
+  var listStyles = root.CBListParts.css(PHONE_MAX); /* the stylesheet text lives in app/list-ctl-css.js (shrink W2, 2026-11-17) */
   function injectCss() {
-    var d = root.document;
-    if (!d || !d.head || d.getElementById('cblist_css')) return;
-    var node = d.createElement('style');
+    var doc = root.document;
+    if (!doc || !doc.head || doc.getElementById('cblist_css')) return;
+    var node = doc.createElement('style');
     node.id = 'cblist_css';
-    node.textContent = CSS.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
-    d.head.appendChild(node);
+    node.textContent = listStyles.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
+    doc.head.appendChild(node);
   }
   /* ── small helpers ── */
   function px(w, dflt) {
     if (typeof w === 'number') return w;
-    var m = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
-    return m ? parseFloat(m[1]) : dflt || 140;
+    var found = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
+    return found ? parseFloat(found[1]) : dflt || 140;
   }
   function val(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
   function safe(fn, dflt) {
     try {
-      var v = fn();
-      return v === undefined ? dflt : v;
+      var got = fn();
+      return got === undefined ? dflt : got;
     } catch (err) {
       if (root.__CB_SAFE_LOG && root.__CB_SAFE_LOG.push) root.__CB_SAFE_LOG.push({ w: 'list-ctl.safe', e: err }); /* test-only flag (e2e/walk-probe-faults.cjs): a swallowed throw is written down; nothing changes for a user */
       return dflt;
@@ -1147,10 +1147,10 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function foldsHead(list) {
     return isPhone() || (list.o.foldHead !== undefined ? !!list.o.foldHead : pageFoldsLists());
   }
-  /** a small app asks every list on its page to keep one View menu instead of five loose tools (5 Dec declutter: <body data-fold-lists>); a list's own foldHead still wins */
+  /** the circle's small apps keep every list's tools under one View menu instead of five loose ones (5 Dec declutter, the ONE list of pages); a list's own foldHead still wins */
+  var FOLD_PAGES = /\/(finance|crm|settings)(\.html)?$/;
   function pageFoldsLists() {
-    var body = root.document && root.document.body;
-    return !!(body && body.hasAttribute('data-fold-lists'));
+    return !!(root.location && FOLD_PAGES.test(root.location.pathname));
   }
   function isNarrowList(list) {
     list.narrow = foldsHead(list);
