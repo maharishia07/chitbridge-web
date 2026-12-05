@@ -5,12 +5,12 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const app = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
-const cx = vm.createContext({ console, setTimeout, clearTimeout, tx: (s) => s });
+const cx = vm.createContext({ console, setTimeout, clearTimeout, tx: (s, c) => (c && c.key === 'err.PERIOD_OPEN.why' ? 'Fermez le mois.' : s), cbLang: () => 'fr', bidiWrap: (v) => String(v) });
 cx.window = cx;
 /* refusalFacts + errWords + answerWords are plain functions: lift them out of core.js, scrErr + apiRead + esc out of helpers.js */
 const grab = (src, name) => { const i = src.indexOf('function ' + name + '('); let d = 0, j = src.indexOf('{', i); for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 const core = app('core.js'), helpers = app('helpers.js');
-vm.runInContext(['refusalFacts', 'errWords'].map((f) => grab(core, f)).join('\n') + '\n' + ['esc', 'errLine', 'errFix', 'scrErr', 'apiRead'].map((f) => grab(helpers, f)).join('\n'), cx);
+vm.runInContext(['errFix', 'errLabel', 'errWhy'].map((f) => grab(app('core-answers.js'), f)).join('\n') + '\n' + ['refusalFacts', 'errWords'].map((f) => grab(core, f)).join('\n') + '\n' + ['esc', 'errLine', 'scrErr', 'apiRead'].map((f) => grab(helpers, f)).join('\n'), cx);
 const run = (code) => vm.runInContext(code, cx);
 
 const body = { code: 'PERIOD_LOCKED', detail: 'January is locked.', hint: 'Ask the owner to reopen the month.', request_id: 'abc123', status: 409 };
@@ -76,12 +76,16 @@ assert(cx.window.CB_LAST_REFUSAL === raw, 'cbRefusalError sets CB_LAST_REFUSAL')
 console.log('  ok  the last refusal is kept for the toast');
 
 /* ERROR ROUND card: the code and request id small, and the screen when named; the fix rides on the error */
-cx.fixed = { message: 'Lock the books first.', code: 'PERIOD_OPEN', status: 409, requestId: 'rq1', screen: 'books.close', fix: { action: 'close_period', label: 'Close the month' } };
+cx.fixed = { message: 'Lock the books first.', code: 'PERIOD_OPEN', status: 409, requestId: 'rq1', screen: 'books.close', fix: { action: 'retry', label: 'Close the month' } };
 const small = run('scrErr(fixed, "the month")');
 assert(small.includes('data-cb-screen="books.close"') && small.includes('PERIOD_OPEN · rq1'), 'the card carries the code and request id small, and the screen');
 assert(!run('scrErr({ message: "x", code: "C3" })').includes('data-cb-screen'), 'no screen named, no data-cb-screen');
-assert(small.includes('data-cb-fix="close_period"') && small.includes('Close the month') && small.includes('data-cbsid="CMP068-B01"'), 'the card draws the register fix as one registered button');
+assert(small.includes('data-cb-fix="retry"') && small.includes('Close the month') && small.includes('data-cbsid="CMP068-B01"'), 'the card draws the register fix as one registered button');
 cx.linked = { message: 'x', code: 'C1', fix: { link: '/accounts.html#setup', label: 'Finish setup' } };
 assert(run('scrErr(linked)').includes('href="/accounts.html#setup"'), 'a link fix is one link');
 assert(!run('scrErr({ message: "x", code: "C2", fix: { link: "javascript:alert(1)", label: "Bad" } })').includes('err-fix') && !run('scrErr({ message: "x" })').includes('err-fix') && !run('scrErr({ message: "x", fix: { label: "None" } })').includes('err-fix'), 'no fix, a none fix or an unsafe link draws nothing');
 console.log('  ok  the ERROR ROUND card shows code, request id, screen and the one fix');
+assert(small.includes('Fermez le mois.') && small.includes('data-cb-lang="fr"') && !small.includes('Lock the books first.'), 'the sentence reads its tx key err.<CODE>.why in the shop language, with data-cb-lang');
+cx.plain = { message: 'No key here.', code: 'NO_KEY_CODE' };
+assert(run('scrErr(plain)').includes('No key here.'), 'a code with no key falls back to the api English sentence: never blank');
+console.log('  ok  the card reads its language keys and falls back to the api sentence');

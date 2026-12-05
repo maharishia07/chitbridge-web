@@ -54,6 +54,22 @@ function apiEveryPage(key, rowsKey, opts) {
     return rows;
   });
 }
+/** errWhy(e) → the card's sentence in the shop's language: the tx key err.<CODE>.why when the pack has it (RTL wrapped for Arabic), else the api's own English sentence: never blank (ERROR ROUND language) */
+function errWhy(e) {
+  var english = (e && e.message) || '';
+  return e && e.code ? bidiWrap(tx(english, { key: 'err.' + e.code + '.why' })) : english;
+}
+/** errLabel(e, fix) → the fix button's label in the shop's language: tx key err.<CODE>.fix, else the register's English label */
+function errLabel(e, fix) {
+  return e && e.code ? tx(fix.label, { key: 'err.' + e.code + '.fix' }) : fix.label;
+}
+/** errFix(e) → the card's ONE fix (register row CMP068-B01), its label in the shop's language (errLabel): a button (the page hears the 'cb-fix' event with {action, code}) or a same-site link; '' when the register sends none, no label, or an unsafe link */
+function errFix(e) {
+  var fix = (e && e.fix) || {}, word = function (v) { return String(v || '').replace(/[^\w.:-]/g, ''); };
+  if (!fix.label) return '';
+  if (fix.action) return !/^(ask-owner|open-blocker|fix-field|refresh|retry|retry-after|signin)$/.test(fix.action) ? '' : '<button class="btn" data-cbsid="CMP068-B01" data-testid="err-fix" data-cb-fix="' + word(fix.action) + '" data-cb-code="' + word(e.code) + '" data-cb-wait="' + (Number(e.retryAfter) || 0) + '" onclick="this.dispatchEvent(new CustomEvent(&quot;cb-fix&quot;,{bubbles:true,detail:{action:this.dataset.cbFix,code:this.dataset.cbCode}}))" style="margin-top:4px">' + esc(errLabel(e, fix)) + '</button>';
+  return /^[/#]/.test(fix.link || '') ? '<a class="btn" data-cbsid="CMP068-B01" data-testid="err-fix" href="' + esc(fix.link) + '" style="margin-top:4px">' + esc(errLabel(e, fix)) + '</a>' : '';
+}
 /* ── the error card's ONE fix button (helpers.js errFix, CMP068-B01): it bubbles 'cb-fix' {action, code}; the seven register ids each do one move. Decides nothing: label, id and code are the register's.
    A page that owns a blocker (an entry, a reversal, a payment) hears 'cb-open-blocker'; the owner's seat hears 'cb-ask-owner'. A page without core.js (network, employees) draws no handler: its card has no fix button until it loads this file. ── */
 /** the card's own Try again, pressed; the page is read again when the card has none */
