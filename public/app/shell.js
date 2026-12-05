@@ -204,7 +204,7 @@
 
   /* ── CSS: the prototype's, prefixed, on private tokens that fall back list names → theme names → the design's values ── */
   var CSS = [
-    '.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
+    '@import url(/app/rhythm.css);.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
     '--sh-line:var(--line,#DDD6C6);--sh-soft:var(--line-soft,var(--line,#E6E0D2));--sh-hair:var(--hair,var(--gold-soft,#F0ECE2));',
     '--sh-ink:var(--ink,#1D1B16);--sh-muted:var(--muted,var(--grey,#5E594D));--sh-ghost:var(--ghost,var(--grey-4,#A8A295));',
     '--sh-green:var(--green,var(--ok,#16693F));--sh-green-d:var(--green-d,var(--ok-2,#0D4A2B));--sh-green-t:var(--green-t,var(--ok-tint,#E8F4ED));--sh-green-b:var(--green-b,var(--ok-3,#A9D3BC));',

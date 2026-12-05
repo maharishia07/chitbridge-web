@@ -22,7 +22,6 @@ check('Home footer counts connections only: the shop rules group is not counted 
 const rhythm = read('rhythm.css');
 check('rhythm: at <= 600 px every button, field and menu item has a 44 px floor', /@media \(max-width:600px\)/.test(rhythm) && /button,[^{]*select[^{]*\{min-height:44px!important\}/.test(rhythm) && /\.nav-btn[^{]*\{min-height:44px!important\}/.test(rhythm));
 check('rhythm: adjacent menu items and action rows keep the 8 px step', /\.nav,[^{]*\{gap:var\(--sp-2\)!important\}/.test(rhythm));
-const pages = ['accounts', 'crm', 'finance', 'settings', 'employees', 'network', 'tasks'];
-check('rhythm: every circle small-app page links the one floor (' + pages.join(' ') + ')', pages.every((name) => fs.readFileSync(path.join(__dirname, '..', 'public', name + '.html'), 'utf8').includes('/app/rhythm.css')));
+check('rhythm: the one shell pulls the floor into every page (@import in shell.js CSS)', shell.includes('@import url(/app/rhythm.css);'));
 check('W-41: the Print setup save bar is the shared sticky action bar', /class="pr-savebar cb-actionbar"/.test(read('cap-print.js')) && /\.cb-actionbar\{position:sticky;bottom:0/.test(rhythm));
 process.exit(bad ? 1 : 0);
