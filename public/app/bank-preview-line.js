@@ -3,6 +3,7 @@
  *           what the engine said about it (its entry, its state, the blocker a person answers next, the month lock), ready to paint and to post · supplierAnswer (FIN-new-1: a purchase line's supplier number answered, the books split the tax). It computes no money: every figure is carried.
  * CALLED BY public/app/bank-preview.js (the one controller; node: required when the global is absent) · e2e/bank-preview.test.cjs through it. Loaded BEFORE bank-preview.js by public/accounts.html and public/bank-demo.html.
  * FLOW      the engine's projected line + the parsed statement line + the proposal → lineOf → one item the page paints (bank-preview-ui.js) and posts (the injected adapter)
+ * FIN-new-2 (5 Dec 2026): refundMethods — money paid back to a customer (a sales return): the customers it may name, their PAID sales (read once), the answer, and the sale kept in billPick for the post (against_ref)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * Split out of bank-preview.js (shrink W2, 2026-11-17): behaviour unchanged, the same functions.
  */
@@ -213,6 +214,39 @@
     var asks = !!item.tax && item.tax.door === 'bill' && !!(opts.post && opts.post.taxHeads);
     return asks ? { gstin: gstin } : { why: 'This line takes no supplier number.' };
   }
+  /** FIN-new-2: what the sheet asks of the controller for money paid back to a customer: the customers it may name, their paid sales (loaded once), and the answer itself */
+  function refundMethods(opts, preview, resolveLine) {
+    return {
+      customers: function () { return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.kind === 'customer' && one.id; }); },
+      salesOf: function (partyId) { return preview.paidSales[partyId] || []; },
+      loadSales: function (partyId) { return loadPaidSales(opts, preview, partyId); },
+      refund: function (key, partyId, saleRef) { return refundLine(opts, preview, resolveLine, key, partyId, saleRef); }
+    };
+  }
+  /** the paid sales of one customer from the host (opts.paidSales), kept by customer; a failure leaves the list empty and the sale optional */
+  function loadPaidSales(opts, preview, partyId) {
+    var load = opts.paidSales || (opts.post && opts.post.paidSales);
+    if (!load || preview.paidSales[partyId]) return Promise.resolve(preview.paidSales[partyId] || []);
+    return Promise.resolve(load(partyId)).then(function (rows) { preview.paidSales[partyId] = rows || []; return preview.paidSales[partyId]; }, function () { return []; });
+  }
+  /** the refund answer: the customer (as the party list names them) and the sale it reverses, kept in billPick so the post names it (against_ref) */
+  function refundLine(opts, preview, resolveLine, key, partyId, saleRef) {
+    var customer = customerOf_(opts, partyId);
+    if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+    keepSale_(preview, key, partyId, saleRef);
+    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name } });
+    return said && said.ok === false ? Object.assign({ line: true }, said) : said;
+  }
+  /** the shop's customer with this id (the party list the engine reads), or undefined */
+  function customerOf_(opts, partyId) {
+    return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.id === partyId && one.kind === 'customer'; })[0];
+  }
+  /** keep the paid sale the owner named (its ref rides to the post as against); none named clears it */
+  function keepSale_(preview, key, partyId, saleRef) {
+    var sale = saleRef && (preview.paidSales[partyId] || []).filter(function (row) { return row.ref === saleRef; })[0];
+    if (sale) preview.billPick[key] = { against_ref: sale.ref, bill_no: sale.bill_no || null, amount_minor: sale.amount_minor };
+    else delete preview.billPick[key];
+  }
   var lineKit = {
     STATE_WORDS: STATE_WORDS,
     NEEDS_WORDS: NEEDS_WORDS,
@@ -226,6 +260,7 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     pickBill: pickBill,
+    refundMethods: refundMethods,
     billsUsed: billsUsed,
     cardUsed: cardUsed,
     cardSalesLeft: cardSalesLeft,

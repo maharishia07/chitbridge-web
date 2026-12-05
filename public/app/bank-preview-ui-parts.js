@@ -183,7 +183,7 @@
       return '<input data-cbsid="BKS017-I03" class="bd-inp" type="text" maxlength="60" data-testid="bd-addown-name" aria-label="Name of a new savings account" placeholder="+ add a savings account: name" data-act="addownname" data-key="' + key + '"> <button data-cbsid="BKS017-B20" type="button" class="bd-btn" data-testid="bd-addown" data-act="addown" data-key="' + key + '">Add it</button> ';
     }
     /** a choice that asks WHICH of several accounts: its list sits right under it (the one rule, shared by the buttons and the flow's cards) */
-    function choiceNeedsPick(choice) { return choice.ask === 'account' && choice.accounts.length > 1; }
+    function choiceNeedsPick(choice) { return choice.id === 'sales_return' || (choice.ask === 'account' && choice.accounts.length > 1); } /* a refund asks which customer first */
     /** the attributes a choice's press carries: its kind, its one account (when it has only one), and that it must first be told which (when it has several) */
     function kindAttrs(choice) {
       var single = choice.ask === 'account' && !choiceNeedsPick(choice);
