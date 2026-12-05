@@ -451,21 +451,18 @@ function regVerticalChooser() {
     '</div>'
   );
 }
-/** a setup the person can choose: one tile, what it includes on hover (no ⓘ: the panel keeps one) */
+/** a setup: the ONE element SCR053-C03 in its two states: choosable (a tile, what it includes on hover; no ⓘ: the panel keeps one) or not ready (a plain disabled line, never a dashed card) */
 function regSetupTile(item) {
-  const isPicked = (REG.constitution || '') === item.key;
-  return '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '"' +
+  const isPicked = (REG.constitution || '') === item.key, head = '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '"';
+  if (item.ready === false) return head + ' aria-disabled="true" data-ready="no" style="color:var(--grey);padding:4px 11px">' + esc(regSetupLabel(item)) + ' · <span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '">' + esc(tx('Being finished · not ready yet')) + '</span></div>';
+  return head + ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '"' +
     ' style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
     ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div data-testid="reg-vertical-why" style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) + '</div></div>';
 }
 /** W-60: setups the api says are not ready sit behind "Other setups ▸" as plain lines, never an empty dashed card; none cannot be chosen */
 function regOtherSetups(later) {
   if (!later.length) return '';
-  return '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' +
-    later.map(function (item) {
-      return '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '" aria-disabled="true" data-ready="no" style="color:var(--grey);padding:4px 11px">' + esc(regSetupLabel(item)) + ' · <span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '">' + esc(tx('Being finished · not ready yet')) + '</span></div>';
-    }).join('') +
-    '</details>';
+  return '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' + later.map(regSetupTile).join('') + '</details>';
 }
 /** R3 (WALK-REG 2026-10-16): a setup's name in a shopkeeper's words — the default is "Standard", a vertical is its own name
     (service-desk → Service desk); never the server's internal label ("Base constitution — any currency", "… vertical"). Painted only. */
