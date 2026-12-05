@@ -63,6 +63,7 @@ var CBBooksDoc = (function () {
       select('ACC002-U10', 'bd_due', 'Due', 'terms', DUE_CHOICES) +
       ui.field({ mount: 'ACC002-U11', kind: 'text', id: 'bd_no', label: kind === 'sale_invoice' ? 'Invoice number' : 'Bill number' }) +
       (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U12', kind: 'text', id: 'bd_taxno', label: "Supplier's tax number" }) : '') +
+      (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U16', kind: 'checkbox', id: 'bd_held', label: 'I hold their tax invoice', value: true }) : '') +
       '</details>'
     );
   }
@@ -90,10 +91,12 @@ var CBBooksDoc = (function () {
     var name = value('bd_what') || (kind === 'sale_invoice' ? 'Services' : 'Supplies');
     return { name: name, qty: 1, unit_price: Number(CBUiMoney.minorText(amountMinor, bkCur())), gst_rate: rate === '' ? 0 : Number(rate) };
   }
-  /** what a bill adds: its account and, when typed, the supplier's tax number */
+  /** what a bill adds: its account, the supplier's tax number when typed, and the owner's word that the tax invoice is held (ticked by default: the bill is typed from it) */
   function billExtras(body) {
     body.class = value('bd_account');
     if (value('bd_taxno')) body.supplier_gstin = value('bd_taxno');
+    var held = document.getElementById('bd_held');
+    if (held && held.checked) body.tax_invoice = 'held'; /* the owner's own word, kept as the mark that lets the GST credit count (api books-tax-invoice-mark) */
   }
   /** the body the api takes for the press: the party, the day, the one line, the number and due day when given */
   function bodyOf(kind, amountMinor) {

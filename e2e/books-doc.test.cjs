@@ -42,7 +42,7 @@ function page(replyOverride) {
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '">',
       dialog: (o) => { dialogs.push(o); }
     },
-    document: { getElementById: (id) => (id in values ? { value: values[id] } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => ({ open: false }) },
+    document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => ({ open: false }) },
     minor: 110000
   };
   vm.createContext(world);
@@ -106,11 +106,11 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   const bill = page();
   await bill.CBBooksDoc.open('supplier_bill', 'payables');
   assert.ok(/bd_account/.test(bill.dialogs[0].body) && /data-value="sundry_expense"/.test(bill.dialogs[0].body) && /bd_taxno/.test(bill.dialogs[0].body));
-  Object.assign(bill.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10', bd_what: 'Supplies', bd_due: 'receipt', bd_no: 'B-77', bd_account: 'rent', bd_taxno: '88100000109' });
+  Object.assign(bill.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10', bd_what: 'Supplies', bd_due: 'receipt', bd_no: 'B-77', bd_account: 'rent', bd_taxno: '88100000109', bd_held: true });
   bill.minor = 33000;
   await press(bill);
   const billSent = JSON.parse(bill.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
-  assert.deepStrictEqual(billSent, { event: 'supplier_bill', client_ref: 'ref-1', date: '2026-11-05', price_includes_tax: 'true', lines: [{ name: 'Supplies', qty: 1, unit_price: 330, gst_rate: 10 }], supplier: 's1', doc_no: 'B-77', due_date: '2026-11-05', class: 'rent', supplier_gstin: '88100000109' });
+  assert.deepStrictEqual(billSent, { event: 'supplier_bill', client_ref: 'ref-1', date: '2026-11-05', price_includes_tax: 'true', lines: [{ name: 'Supplies', qty: 1, unit_price: 330, gst_rate: 10 }], supplier: 's1', doc_no: 'B-77', due_date: '2026-11-05', class: 'rent', supplier_gstin: '88100000109', tax_invoice: 'held' });
   ok('the bill sends supplier_bill with the account and the supplier number from More');
 
   /* a seat that may not post is told why */
