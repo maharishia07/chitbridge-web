@@ -444,13 +444,19 @@
     if (door) return root.dispatchEvent(new root.CustomEvent('cb-home-signin'));
     if (tile || word) return showcase(home, (tile ? tile.parentNode : word).getAttribute('data-pillar'));
   }
+  /** a press on a pillar's "Coming soon" line opens or closes its not-ready cards */
+  function toggleSoon(event) {
+    var line = event.target.closest ? event.target.closest('.ix-soon') : null;
+    if (!line) return;
+    line.parentNode.classList.toggle('soon-open');
+    paintSoon(line.parentNode);
+  }
   /** a press in the host: a row opens or closes, a "sheet" line or a foot word opens the sheet, "+n" opens the Do-first doors */
   function onHostClick(home, event) {
     var target = event.target.closest ? event.target : null;
     if (!target) return;
     if (home.out) return onSignedOutClick(home, target);
-    var row = target.closest('.ix-row'), sheetLine = target.closest('[data-sheet]'), foot = target.closest('.ix-fw'), more = target.closest('[data-more]'), soon = target.closest('.ix-soon');
-    if (soon) { soon.parentNode.classList.toggle('soon-open'); return paintSoon(soon.parentNode); }
+    var row = target.closest('.ix-row'), sheetLine = target.closest('[data-sheet]'), foot = target.closest('.ix-fw'), more = target.closest('[data-more]');
     if (row && home.list.contains(row)) return open(home, row.getAttribute('aria-expanded') === 'true' ? '' : row.parentNode.getAttribute('data-pillar'));
     if (sheetLine) return sheet(home, sheetLine.getAttribute('data-sheet'));
     if (foot) return sheet(home, foot.getAttribute('data-pillar'));
@@ -462,6 +468,7 @@
     home.dlg.querySelector('.ix-x').addEventListener('click', function () { closeSheet(home); });
     home.dlg.addEventListener('click', function (event) { if (event.target === home.dlg) closeSheet(home); });
     home.host.addEventListener('click', function (event) { onHostClick(home, event); });
+    home.host.addEventListener('click', toggleSoon);
     home.host.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !home.dlg.open) open(home, ''); });
     root.addEventListener('resize', function () { later(home); });
   }
