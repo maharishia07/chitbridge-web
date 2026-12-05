@@ -818,21 +818,21 @@ function crmImportColumns(preview) {
   });
   return cols;
 }
+/** replace the old import list: tear it down first (a failed tear-down only leaves stale listeners, said and carried on) */
+function crmImportClose() {
+  if (!(LIMP.prev && LIMP.prev.destroy)) return;
+  try { LIMP.prev.destroy(); } catch (failure) {
+      if (typeof cblog === 'function') cblog('warn', 'crm import: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
+  }
+}
 /** the preview (will add · will merge · will skip + why) and the skipped list after the import: ONE list unit, CBList — its ⬇ is the CSV download */
 function crmImportList(el, key, rows, preview) {
-  if (LIMP.prev && LIMP.prev.destroy) {
-    try {
-      LIMP.prev.destroy();
-    } catch (failure) {
-      // the old import list is replaced right below, so a failed tear-down only leaves stale listeners; say so and carry on
-      if (typeof cblog === 'function') cblog('warn', 'crm import: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
-    }
-  }
+  crmImportClose();
   var cols = crmImportColumns(preview);
   var plan = LIMP.plan,
     testIdPrefix = preview ? 'crm-imp-prev-' : 'crm-imp-skip-';
   LIMP.prev = CBList.mount(el, {
-    key: key,
+    key: key, foldHead: false /* the skipped rows' Download CSV is that outcome's action: it stays in plain sight */,
     t: tx,
     rows: function () {
       return rows;

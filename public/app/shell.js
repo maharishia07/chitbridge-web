@@ -373,7 +373,7 @@
     /* BF-F-02 (22 Nov): on a phone the decorative ▣ mark gives its room to the shop's name (aria-hidden; the name says which shop) - the name showed "cbt-…" in 42 of the 88 px it needs */
     '.cbsh-bar:has(.cbsh-who) .cbsh-mark{display:none}.cbsh-who{gap:4px}',
     /* YE-F-15 (21 Nov): the person must always see which shop they are in — a narrow bar (a pane beside the sidebar) keeps the name, cut with an ellipsis (the button's title and aria-label carry the whole name); it is never hidden */
-    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}',
+    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.15}}',
     '.cbsh-tohome .hw{display:none}.cbsh-tohome{padding:0 8px}.cbsh-title{font-size:13px}' /* TAP RULE (Athi 10 Nov): every control of the header is 44 px on a phone */,
     '.cbsh-hdr .cbsh-who,.cbsh-hdr .cbsh-swb,.cbsh-hdr .cbsid,.cbsh-hdr .cbb-btn,.cbsh-hdr .cbav-btn,.cbsh-hdr .cbav-signin{min-height:44px;min-width:44px}' /* one level more specific: the bell's and the chip's own stylesheets load after this one */ /* a phone: ⌂ alone (aria-label keeps the word) */,
     '.cbsh-swb .sn{display:none}' /* a phone: the switcher is its icon — the screen chip names the screen; with ⌂ Home beside it the app's name no longer fits a 390 px pane (INT7b, walk-returns R6) */,
@@ -1014,18 +1014,18 @@
       }
       if (sheet) sheet.setAttribute('aria-label', shopName());
       var element = $('.cbsh-lic'),
-        w = S.header ? worstOf(S.header.licences) : null;
-      element.innerHTML = w
+        worst = S.header ? worstOf(S.header.licences) : null;
+      element.innerHTML = worst
         ? '<button type="button" class="cbsh-chip ' +
-          w.band +
+          worst.band +
           '" data-cbsid="CMP033-B01"' + shellMount('CMP033') + ' data-testid="shell-licence-chip" data-band="' +
-          w.band +
+          worst.band +
           '">' +
-          (w.band === 'due' ? '●' : '⚠') +
+          (worst.band === 'due' ? '●' : '⚠') +
           ' <span class="lbl">' +
-          esc(w.label) +
+          esc(worst.label) +
           '</span> <span class="d">' +
-          (w.days_left < 0 ? '<span class="lg">' + esc(W.expired(-w.days_left)) + '</span><span class="sm">' + esc(W.lapsed) + '</span>' : esc(daysWord(w))) +
+          (worst.days_left < 0 ? '<span class="lg">' + esc(W.expired(-worst.days_left)) + '</span><span class="sm">' + esc(W.lapsed) + '</span>' : esc(daysWord(worst))) +
           '</span></button>'
         : '';
     }
