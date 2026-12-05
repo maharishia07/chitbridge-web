@@ -230,7 +230,7 @@
   }
   /** a press on a line (the list opens its answers) brings the answers into view */
   function keepOpenPanelInView(host) {
-    host.addEventListener('click', function () { scrollPanelIntoView(host); });
+    if (host && host.addEventListener) host.addEventListener('click', function () { scrollPanelIntoView(host); }); /* a test's stand-in host has none */
   }
   /**
    * mount(host, cfg) → { list, refresh(), openNext(afterId) }: the list, painted; refresh() paints it again from the host's rows (the open row, the filters and the search stay); openNext opens the next line that needs an answer after the one just answered
