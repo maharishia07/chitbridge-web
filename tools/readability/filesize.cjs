@@ -307,21 +307,20 @@ function inheritedVerdict(row, before, touched) {
 /** the files this change touched since the merge-base (empty when git cannot say) */
 function touchedSince(root, at) {
   const shown = gitIn(root, ['diff', '--name-only', at]);
-  return new Set(shown.status === 0 ? shown.stdout.split(/?
-/).filter(Boolean) : []);
+  return new Set(shown.status === 0 ? shown.stdout.split(/\r?\n/).filter(Boolean) : []);
 }
 
+/** the one printed line for an inherited row; a warning annotation and a summary line unless the PR touched the file */
 function inheritedNote(row, before, label, verdict) {
   const base = row.rel + ' ' + before + ' -> ' + row.lines + ' (over its limit on the base branch)';
   if (verdict === 'touched') return '  FAIL inherited ' + label + ' touched, not made smaller: ' + base + ': fix it here or in a separate PR first';
   const line = '  inherited ' + label + ': ' + base + ': this change did not touch it, so the PR passes, but the base branch run is RED until someone fixes it';
   if (process.env.GITHUB_ACTIONS) console.log('::warning title=inherited over-limit file::' + row.rel + ' is ' + row.lines + ' lines, over its limit on the base branch; the base branch run is red until it is fixed');
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### file-size: the base branch is already over its limit
-' + line + '
-');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### file-size: the base branch is already over its limit\n' + line + '\n');
   return line;
 }
 
+/** keep only the rows this change is to blame for: its own growth, or an inherited file it touched without making it smaller */
 function ownGrowth(root, args, list, label) {
   if (!(args.includes('--own') || process.env.GITHUB_BASE_REF) || !list.length) return list;
   const ref = baseRef(args);

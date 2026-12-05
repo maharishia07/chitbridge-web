@@ -222,8 +222,7 @@ function showOwnGrowth() {
   // CIGAPS (5 Dec): an inherited over-limit file is never silent, and a PR that touches it without making it smaller is red
   put(root, 'tests/big.test.cjs', lines(560, '// edited, same size'));
   const touched = run(root, ['--own']);
-  check(touched.code === 1 && /FAIL inherited growth touched, not made smaller: tests\/big\.test\.cjs 560 -> 560[^
-]*fix it here or in a separate PR first/.test(touched.text), 'with --own a PR that edits an inherited over-limit file without shrinking it is RED');
+  check(touched.code === 1 && /FAIL inherited growth touched, not made smaller: tests\/big\.test\.cjs 560 -> 560[^\n]*fix it here or in a separate PR first/.test(touched.text), 'with --own a PR that edits an inherited over-limit file without shrinking it is RED');
   put(root, 'tests/big.test.cjs', lines(555));
   const shrunk = run(root, ['--own']);
   check(shrunk.code === 0 && /inherited growth: tests\/big\.test\.cjs 560 -> 555/.test(shrunk.text), 'with --own a PR that shrinks it (still over) is progress: green');
