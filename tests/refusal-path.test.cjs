@@ -67,8 +67,7 @@ ok(run("cbRefusalSaid({ message: 'x' }, 'words')") === 'words' && run("cbRefusal
 })();
 
 /* cbRefusalError (accounts-shell.js): the Error a raw fetch() page throws for a refusal carries the server's words, status, code and hint, with core.js (refusalFacts) and without it */
-vm.runInContext([grab(app('cb-words.js'), 'bodyWords'), grab(app('accounts-shell.js'), 'cbRefusalError')].join('
-'), cx);
+vm.runInContext([grab(app('cb-words.js'), 'bodyWords'), grab(app('accounts-shell.js'), 'cbRefusalError')].join(String.fromCharCode(10)), cx);
 cx.res = { status: 403, headers: { get: () => 'req9' } };
 const raw = run("cbRefusalError(res, { code: 'BOOKS_GRANT_RATE', detail: 'Too many looks.', hint: 'Wait a minute.' })");
 assert(raw.message === 'Too many looks.' && raw.status === 403 && raw.code === 'BOOKS_GRANT_RATE' && raw.hint === 'Wait a minute.' && raw.requestId === 'req9', 'cbRefusalError carries words, status, code, hint, request id');
