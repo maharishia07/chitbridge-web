@@ -253,7 +253,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -283,6 +283,7 @@
   }
   /** the answers the owner gave for a line, as resolve() takes them: the party (new or existing), or an account from the chart (+ the tax kind on money out); or the words for what is missing */
   function answersOf(item, key, given) {
+    if (given && given.kind === 'sales_return') return given.party ? { answers: { kind: given.kind, party: given.party } } : { why: 'Choose which customer was paid back.' }; /* FIN-new-2: money paid back to a customer, a sales return: the customer is an existing one, never a new party */
     if (given && (given.kind || given.account)) return { answers: Object.assign({ kind: given.kind || undefined, account: given.account || undefined, tax_kind: given.tax_kind || undefined }, partyKept_(item, key, given)) }; /* kind = an id of CBBankEntry.whatIsThis (transfer, card_settlement, tax_payment ...) */
     if (given) return { why: 'Pick an account from the list first.' };
     if (!item.party) return { why: 'Say who this is first.' };
@@ -409,7 +410,7 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
     return Object.assign(answerMethods(opts, preview), monthMethods(opts, preview), checkAnswers(opts, preview), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
@@ -429,6 +430,13 @@
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },
+      /** FIN-new-2: the customers the sheet may name for a refund (the shop's own party list, customers only) */
+      customers: function () { return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.kind === 'customer' && one.id; }); },
+      /** FIN-new-2: the customer's PAID sales (the books' own list), loaded once per customer; [] until it arrives or when the page cannot list them */
+      salesOf: function (partyId) { return preview.paidSales[partyId] || []; },
+      loadSales: function (partyId) { return loadPaidSales(opts, preview, partyId); },
+      /** FIN-new-2: answer the line as money paid back to this customer (a sales return), optionally against the paid sale it reverses (the api reads that sale's own rate and tax) */
+      refund: function (key, partyId, saleRef) { return refundLine(opts, preview, key, partyId, saleRef); },
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
@@ -446,6 +454,21 @@
         return viewOf_(preview);
       }
     });
+  }
+  /** the paid sales of one customer from the host (opts.paidSales), kept by customer; a failure leaves the list empty and the sale optional */
+  function loadPaidSales(opts, preview, partyId) {
+    if (!opts.paidSales || preview.paidSales[partyId]) return Promise.resolve(preview.paidSales[partyId] || []);
+    return Promise.resolve(opts.paidSales(partyId)).then(function (rows) { preview.paidSales[partyId] = rows || []; return preview.paidSales[partyId]; }, function () { return []; });
+  }
+  /** the refund answer: the customer (as the party list names them) and the sale it reverses, kept in billPick so the post names it (against_ref) */
+  function refundLine(opts, preview, key, partyId, saleRef) {
+    var customer = ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.id === partyId && one.kind === 'customer'; })[0];
+    if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+    var sale = saleRef && (preview.paidSales[partyId] || []).filter(function (row) { return row.ref === saleRef; })[0];
+    if (sale) preview.billPick[key] = { against_ref: sale.ref, bill_no: sale.bill_no || null, amount_minor: sale.amount_minor };
+    else delete preview.billPick[key];
+    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name } });
+    return said && said.ok === false ? Object.assign({ line: true }, said) : said;
   }
   /** the words of the confirm popup for what a press would reach; null when it reaches nothing */
   function confirmTextOf_(opts, preview) {

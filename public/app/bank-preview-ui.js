@@ -198,7 +198,20 @@
       open: function (key) { state.shown = state.shown === key ? '' : key; return { ok: true }; } /* one row is open at a time */,
       group: function (key, target) { var name = target.getAttribute('data-g'); state.groups[name] = !state.groups[name]; return { ok: true }; },
       flowpick: function (key, target) { var step = state.flowState(key); step.kind = target.getAttribute('data-kind'); step.more = false; return { ok: true }; } /* W-116: this card needs its account first: step 2 */,
-      flowback: function (key) { state.flowState(key).kind = ''; return { ok: true }; },
+      flowback: function (key) { var step = state.flowState(key); step.kind = ''; step.refundCust = ''; return { ok: true }; },
+      /* FIN-new-2: the refund's customer, then its paid sale (the list is read once, then the box is painted) */
+      refundcust: function (key) {
+        var who = chosenFor('refundcust', key), step = state.flowState(key);
+        if (!who) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+        step.refundCust = who;
+        Promise.resolve(cfg.controller().loadSales(who)).then(function () { cfg.changed(); });
+        return { ok: true };
+      },
+      refunduse: function (key) {
+        var step = state.flowState(key), said = cfg.controller().refund(key, step.refundCust, chosenFor('refundsale', key) || '');
+        if (said && said.ok !== false) step.refundCust = '';
+        return said;
+      },
       flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; return { ok: true }; },
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
@@ -256,7 +269,7 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore)$/.test(action);
+      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|refundcust)$/.test(action);
       var kept = answered && paintLines.state.flowKeeps(action, key, said); /* a line the flow drew stays open on its step 3 (the host does not jump to the next line) */
       if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);

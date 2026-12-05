@@ -62,6 +62,21 @@
   /** BB-P1-3: a bank line paid to a named supplier is ONE entry, the expense and its payment (engines posting.js bank_expense_supplier): the party and the tax split are both kept; the supplier nets to nil */
   var SUPPLIER_EXPENSE = 'bank_expense_supplier';
   /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself */
+  /** FIN-new-2 (Athi 4 Dec: a refund paid to a customer is a SALES RETURN): the engine's `return` event with the bank as the refund posts as the api's bank_sales_return kind */
+  var SALES_RETURN = 'bank_sales_return';
+  /**
+   * the body of that kind: the customer, the GROSS the bank paid (the engine's refund figure) and, when the owner named the paid sale, ONLY its ref (the api reads that sale's own rate and tax, so no rate is sent: a rate that
+   * disagrees is refused); with no sale the rate is the one the engine's proposal split at, none when the proposal gave no tax back. Nothing is worked out here.
+   */
+  function salesReturnBodyOf(item, event) {
+    var body = { kind: SALES_RETURN, party_id: event.party, amount: event.refund && event.refund.bank, date: event.date, narration: event.narration, client_ref: item.ref },
+      sale = item.against && item.against[0],
+      rated = (event.by_rate || [])[0];
+    if (sale && sale.against_ref) body.against_ref = sale.against_ref;
+    else if (rated && rated.rate > 0 && item.tax && item.tax.tax_minor > 0) body.tax_rate = String(rated.rate);
+    if (item.moveTo) body.if_locked = 'next_open';
+    return body;
+  }
   /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
   function typeOf(event) {
     return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type;
@@ -77,7 +92,7 @@
   var NOT_YET = { loan_taken: 'A loan received' };
   /** the event types this adapter posts: through POST /events, and through POST /payments for a party */
   var CHEQUE_RETURN = 'cheque_dishonoured'; /* BB-P1-1: POST /entries/:id/reverse on the receipt it names (postChequeReturn) */
-  var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN]); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
+  var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN, 'return']); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
   function outputTaxKeysOf(event, taxRecord) {
     if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
@@ -125,6 +140,7 @@
    * kind's own keys, the one client_ref. A taxed expense sends the NET as amount and the tax inside the bank figure as input_tax_minor, both the engine's own figures (nothing is worked out here).
    */
   function bodyOf(item, partyId, modeOf) {
+    if (item.event && item.event.type === 'return' && item.event.refund) return modeOf ? modeOf(salesReturnBodyOf(item, item.event)) : salesReturnBodyOf(item, item.event);
     var event = item.event || {},
       body = { kind: kindOf(event, item, partyId || namedPartyId(event)), date: event.date, amount: event.amount, narration: event.narration, client_ref: item.ref };
     (KIND_KEYS[typeOf(event)] || []).forEach(function (key) {
@@ -223,7 +239,7 @@
     /** a plain entry for a party the books know (or none): the lines POST /events/batch takes; a new party, a payment and a loan instalment keep their own doors, one at a time */
     post.batchable = function (item) {
       var type = typeOf(item.event);
-      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && !PAYMENT_DIRECTION[type] && !billDoorOf(item) && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
+      return !lineRefusal(deps.who, type) && type !== 'loan_repaid' && type !== 'return' && !PAYMENT_DIRECTION[type] && !billDoorOf(item) && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {

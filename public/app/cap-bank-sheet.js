@@ -82,6 +82,11 @@ function bkshModeOf(body) {
   if (!mode) return body;
   return Object.assign({}, body, { paid_from: swap('paid_from'), into: swap('into'), from: swap('from'), to: swap('to') });
 }
+/** the paid sales of one customer, as the refund's sale box lists them: [{ ref, bill_no, amount_minor }] (the api only lets a PAID sale be refunded from the bank) */
+async function bkshPaidSales(partyId) {
+  const reply = await api('booksPartyBills', { params: { id: partyId }, query: { side: 'customer', state: 'paid', limit: 50 } });
+  return ((reply && reply.bills) || []).map((bill) => ({ ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }));
+}
 /** FIN-116: a shop that SAID it is not registered claims no tax credit on a charge (the engine reads input_credit:false); registered, unknown or unread passes nothing, so the engine's own default stands */
 function bkshInputCredit() {
   return BKSH.taxRegistered === false ? { input_credit: false } : {};
@@ -189,6 +194,7 @@ function bkshController() {
     amountText: bkshAmountText,
     checkInput: bkshCheckInput,
     postable: CBBankPost.POSTABLE,
+    paidSales: bkshPaidSales /* FIN-new-2: the customer's PAID sales a refund may name (the books' own list, GET /party/:id/bills?state=paid) */,
     typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,
