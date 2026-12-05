@@ -42,7 +42,7 @@ assert.ok(/Object\.assign\(\{\}, opts\.suggestOpts, preview\.answers,/.test(prev
 ok('W-11: an in-sheet answer wins; the sheet only reads');
 
 const asks = src('app/bank-preview-ui-asks.js');
-assert.ok(/needs === 'gst_basis'\) return ctx\.cfg\.only && ctx\.cfg\.only\(\) \? ctx\.basisQuestion\(\)/.test(asks), 'a one-line sheet asks the basis on the line itself');
+assert.ok(/if \(ctx\.cfg\.only && ctx\.cfg\.only\(\)\) return ctx\.basisQuestion\(\)/.test(asks) && /needs === 'gst_basis'\) return basisWait\(ctx\)/.test(asks), 'a one-line sheet asks the basis on the line itself');
 assert.ok(/Waiting for your ' \+ taxWordOf\(\) \+ ' basis, asked above/.test(asks), 'the list keeps the pointer: its box IS above');
 ok('W-11: the line asks where it says');
 

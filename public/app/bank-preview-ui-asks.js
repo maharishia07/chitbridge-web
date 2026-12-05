@@ -139,6 +139,11 @@
     }
     Object.assign(ctx, { taxKindBox, liabilityBox });
   }
+  /** W-11: a line held for the GST basis: answering one line alone has no box above, so the line asks the question itself; in the list the box IS above */
+  function basisWait(ctx) {
+    if (ctx.cfg.only && ctx.cfg.only()) return ctx.basisQuestion();
+    return '<span class="bd-why">Waiting for your ' + ctx.taxWordOf() + ' basis, asked above.</span>';
+  }
   /** the ONE question a held-back line asks next, chosen by what the line needs; each function lands on the one shared `ctx` */
   function addNextAsk(ctx) {
     var taxWordOf = ctx.taxWordOf, nearBox = ctx.nearBox, invoiceQuestion = ctx.invoiceQuestion, tickBox = ctx.tickBox;
@@ -148,7 +153,7 @@
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
       if (item.needs === 'gst_basis' && item.tillAsked) return cardSalesAsk(ctx, item); /* W-58: the till question is drawn here, FIRST; the basis box follows only after No */
-      if (item.needs === 'gst_basis') return ctx.cfg.only && ctx.cfg.only() ? ctx.basisQuestion() : '<span class="bd-why">Waiting for your ' + taxWordOf() + ' basis, asked above.</span>'; /* W-11: answering one line alone has no box above, so the line asks it itself */
+      if (item.needs === 'gst_basis') return basisWait(ctx); /* W-11 */
       if (item.needs === 'tax_invoice') return invoiceQuestion(item);
       if (item.needs === 'which_liability') return ctx.liabilityBox(item);
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
