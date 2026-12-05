@@ -65,7 +65,12 @@
     };
   }
 
-  var reachKit = { readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
+  /** W-13: forget the person's answer on one line (account, tax kind, supplier number, tax heads, the api's question); the caller works the line out again */
+  function takeAnswerBack(preview, key) {
+    ['resolved', 'resolveRefusal', 'supplier', 'heads'].forEach(function (name) { delete preview[name][key]; });
+    if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
+  }
+  var reachKit = { takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
   root.CBBankPreviewReach = reachKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = reachKit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

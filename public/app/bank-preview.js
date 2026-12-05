@@ -312,13 +312,6 @@
     if (refusalWords) projectAgain(opts, preview);
     return refusalWords ? { ok: false, why: refusalWords } : { ok: true };
   }
-  /** W-13: forget the person's answer on one line (account, tax kind, supplier number, tax heads) and work the line out again */
-  function takeAnswerBack_(opts, preview, key) {
-    ['resolved', 'resolveRefusal', 'supplier', 'heads'].forEach(function (name) { delete preview[name][key]; });
-    if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
-    projectAgain(opts, preview);
-    return { ok: true };
-  }
   /** a person's answer on one line (tick · tax invoice · pair · "it is new"): it is laid in the state, the engine is asked again, and the line says what it is now; refused for a line that is not on the statement */
   function answerLine(opts, preview, key, lay) {
     var known = preview.items.some(function (one) {
@@ -437,7 +430,7 @@
         return resolveLine(opts, preview, key, given);
       },
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
-      changeAnswer: function (key) { return takeAnswerBack_(opts, preview, key); },
+      changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
       useBill: function (key, yes) {
         return useBill(opts, preview, key, yes);

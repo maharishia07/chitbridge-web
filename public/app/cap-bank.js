@@ -276,7 +276,8 @@ async function bankPick(input) {
   let text;
   try {
     text = await file.text();
-  } catch (_) {
+  } catch (failure) {
+    bkQuiet('bank-pick-read', failure); /* the person sees the unreadable-file words; the cause is logged */
     return peBad('bk_out', CBBankWords.say('unreadable'));
   }
   return bankTake(text, file.name, false);
@@ -646,6 +647,11 @@ function bankPaintInstead(res, parsed) {
   bankLayout(false, false);
   return true;
 }
+/** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
+function bankWarnHtml(parsed) {
+  const warnings = bankWarnings(parsed);
+  return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
+}
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
   const res = bkbEl('bk_res');
@@ -653,8 +659,7 @@ function bankPaint() {
   if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words (bank-band.js seatWords) */
   const parsed = BKB.parsed;
   if (bankPaintInstead(res, parsed)) return;
-  const warnings = bankWarnings(parsed);
-  const warn = warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
+  const warn = bankWarnHtml(parsed);
   const lines = BKB.tab !== 'brs';
   res.innerHTML =
     warn +
@@ -767,19 +772,22 @@ function bankBandDetails(figures) {
   if (!figures || !BKB.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
 }
+/** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
+function bankBandTypeClosingHtml(acts) {
+  return (
+      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
+      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
+      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
+      acts + '</div>'
+    );
+}
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();
   const acts = '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
   if (!figures && !bkbMayAct())
     return '<div class="bk-band" data-testid="bank-finish-ask"><span>' + (BKB.tab === 'brs' ? '' : bkbE(tx("This file does not say the bank's closing balance."))) + '</span>' + acts + '</div>'; /* l16 R5 R3-3: the sign-off view says it once, in the box under the record (bankBrsPaint); the band says it on the other tabs. l16 fable3 R3-3: a read-only seat is told, never asked to type */
-  if (!figures)
-    return (
-      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
-      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
-      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
-      acts + '</div>'
-    );
+  if (!figures) return bankBandTypeClosingHtml(acts);
   const parsed = BKB.parsed,
     code = bkCur();
   return CBBankBand.html({
