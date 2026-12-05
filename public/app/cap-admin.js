@@ -8762,8 +8762,31 @@ async function bizLedgerLoad() {
   try {
     var reply = await api('booksStatus');
     box.innerHTML = bizLedgerHTML(reply || {});
+    var startBox = document.getElementById('biz_books_start');
+    if (startBox) await bizBooksStartPaint(startBox);
   } catch (e) {
     box.innerHTML = esc(tx('Could not read the Ledger’s state.'));
+  }
+}
+/** W-05: the Settings line "Your books start on <day> · Change" (CBLedger.paintStart, app/accounts-shell.js); a refusal or a moved start is said by toast, in the server's words */
+async function bizBooksStartPaint(startBox) {
+  try {
+    await CBLedger.paintStart(
+      {
+        api: api,
+        ask: confirmAsk,
+        done: async function (reply) {
+          toast((reply && reply.words) || tx('The books start day is moved.'));
+          await bizLedgerLoad();
+        },
+        failed: function (err) {
+          toast(typeof friendlyErr === 'function' ? friendlyErr(err) : tx('Could not move the start.'));
+        }
+      },
+      startBox
+    );
+  } catch (err) {
+    startBox.innerHTML = ''; /* the start line is an extra: the switch itself still shows; the read failing leaves it out */
   }
 }
 function bizLedgerHTML(r) {
@@ -8795,7 +8818,7 @@ function bizLedgerHTML(r) {
       '</b></span>' +
       '<button data-cbsid="ACC002-B56" data-testid="biz-ledger-off" onclick="bizLedgerSwitch(false)">' +
       esc(tx('Switch off')) +
-      '</button></div>'
+      '</button><span id="biz_books_start" data-testid="biz-books-start"></span></div>'
     );
   }
   return (
