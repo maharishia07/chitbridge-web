@@ -264,7 +264,7 @@
     function openBoxes(item) {
       if (item.needs === 'which_liability') return item.resolveWhy ? tag('bad', item.resolveWhy) : ''; /* the engine asked which tax: that question is the whole answer, no second "What is this?" beside it */
       var kind = kindBox(item);
-      return kind + partyBox(item) + accountBox(item) + (item.resolveWhy ? tag('bad', item.resolveWhy) : '');
+      return kind + partyBox(item) + accountBox(item) + (ctx.invoiceBox ? ctx.invoiceBox(item) : '') + (item.resolveWhy ? tag('bad', item.resolveWhy) : ''); /* the receipt's "Which invoice did they pay?" is on the sheet's open row too, not only the panel (signed-in walk 5 Dec: Ready row, no picker) */
     }
     /** what sits under a row's state: the hint, else the open boxes and the line's note */
     function subHtml(item, result, open) {
