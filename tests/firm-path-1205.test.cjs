@@ -20,7 +20,7 @@ async function strip() {
   const section = { querySelector: (sel) => (sel === '#bp_waiting' ? host : null) };
   const answers = {};
   const win = {
-    esc, tx: (s) => s, CBPracticeKit: { practiceState: { data: { clients: [] } } }, CB_API: 'http://api',
+    esc, tx: (s) => s, CBBooksGrantAsks: { refusal: (f) => f, answerText: { netApprove: { title: 'Accept?' }, netDecline: { title: 'Refuse?' } } }, CBPracticeKit: { practiceState: { data: { clients: [] } } }, CB_API: 'http://api',
     localStorage: { getItem: () => JSON.stringify({ token: 't' }) },
     fetch: (url, init) => { calls.push((init && init.method) + ' ' + url); const a = answers[url] || { status: 200, body: {} }; return Promise.resolve({ ok: a.status < 300, status: a.status, json: () => Promise.resolve(a.body) }); }
   };
@@ -53,6 +53,8 @@ function loaded() {
   const missing = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).filter((f) => /CALLED BY[^\n]*index\.html \(script tag/.test(read('public', 'app', f).slice(0, 4000))).filter((f) => !html.includes('/app/' + f));
   assert.deepStrictEqual(missing, [], 'modules that say index.html loads them but it does not: ' + missing.join(', '));
   assert(html.indexOf('/app/books-practice-mine.js') > 0 && html.indexOf('/app/books-practice-mine.js') < html.indexOf('/app/books-practice.js'), 'mine.js is loaded before books-practice.js');
+  assert(html.indexOf('/app/books-grant-asks.js') > 0 && html.indexOf('/app/books-grant-asks.js') < html.indexOf('/app/books-practice-mine.js'), 'the Requests view helper is loaded before the Home strip');
+  assert(/answerText\.netApprove/.test(read('public', 'app', 'books-practice-mine.js')) && !/They are told you did not accept/.test(read('public', 'app', 'books-practice-mine.js')), 'the strip reads the Requests view words, none of its own');
   pass('index.html loads every module that names it as its caller, books-practice-mine.js before books-practice.js');
   const practice = read('public', 'app', 'books-practice.js');
   assert(/practiceKit\.waitingHTML/.test(practice) && /practiceKit\.paintWaiting\(section\)/.test(practice));

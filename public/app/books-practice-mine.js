@@ -18,7 +18,7 @@
     return '<p style="margin:0 0 6px"><a class="act quiet" data-cbsid="NET004-B29" href="/network.html#add" data-testid="practice-add-client">' + root.esc(words('Add a client')) + '</a></p>';
   };
   /* ── W-22: the businesses that asked this firm to connect, waiting for its answer, on the firm's own Home ── */
-  var waiting = { rows: null, why: false };
+  var waiting = { rows: null, why: false, loginTail: '' }; /* kept for one login only: another sign-in asks again */
   function authHeaders() {
     var session = {};
     try { session = JSON.parse(root.localStorage.getItem('cb_sess') || 'null') || {}; } catch (failure) { if (root.cbQuiet) root.cbQuiet('mine:sess', failure); }
@@ -28,7 +28,7 @@
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     return root.fetch(base + path, { method: method, cache: 'no-store', headers: authHeaders(), body: method === 'POST' ? '{}' : undefined }).then(function (reply) {
       return reply.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('practice:asks-json', failure); return {}; }).then(function (body) {
-        if (!reply.ok) { var failure = new Error(body.detail || body.message || body.error || 'API ' + reply.status); failure.status = reply.status; throw failure; }
+        if (!reply.ok) { var failure = new Error(body.detail || body.message || body.error || 'API ' + reply.status); failure.status = reply.status; failure.code = body.code; throw root.CBBooksGrantAsks.refusal(failure); } /* the Requests view's own sentence for a known code */
         return body;
       });
     });
@@ -66,15 +66,17 @@
     host.hidden = !rows.length;
     host.innerHTML = rows.length ? '<b>' + root.esc(words('Waiting for you')) + '</b>' + rows.map(waitingRowHTML).join('') + '<div class="sub">' + root.esc(words('Connecting gives no access. They give access when they are ready.')) + '</div>' : '';
     [].forEach.call(host.querySelectorAll('[data-bp-accept]'), function (button) {
-      button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-accept'), 'approve', { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' }, host); };
+      button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-accept'), 'approve', root.CBBooksGrantAsks.answerText.netApprove, host); };
     });
     [].forEach.call(host.querySelectorAll('[data-bp-refuse]'), function (button) {
-      button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-refuse'), 'decline', { title: 'Refuse?', body: 'They are told you did not accept.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Refused.', danger: true }, host); };
+      button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-refuse'), 'decline', root.CBBooksGrantAsks.answerText.netDecline, host); };
     });
   }
   /** fill the strip once the section is drawn: the owner's asks read once and kept; a refusal (a staff seat) or a failed read draws nothing, never a guess */
   practiceKit.paintWaiting = function (section) {
     var host = section && section.querySelector && section.querySelector('#bp_waiting');
+    var loginTail = String(authHeaders().Authorization).slice(-12);
+    if (waiting.loginTail !== loginTail) waiting = { rows: null, why: false, loginTail: loginTail };
     if (!host || waiting.why) return;
     if (waiting.rows) return paintWaitingRows(host);
     askCall('GET', '/api/network/asks').then(function (answer) {

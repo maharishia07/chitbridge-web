@@ -154,12 +154,13 @@
       }
     );
   }
-  function askAccept(request) {
-    answer(request, 'netApprove', { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' });
-  }
-  function askRefuse(request) {
-    answer(request, 'netDecline', { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true });
-  }
+  /** the words of the two answers, the ONE set: this view and the practice Home strip (books-practice-mine.js) both read it */
+  var ANSWER_TEXT = {
+    netApprove: { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
+    netDecline: { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true }
+  };
+  function askAccept(request) { answer(request, 'netApprove', ANSWER_TEXT.netApprove); }
+  function askRefuse(request) { answer(request, 'netDecline', ANSWER_TEXT.netDecline); }
   function askCancel(request) {
     answer(request, 'netDecline', { title: 'Cancel request?', body: 'You can ask again.', yes: 'Cancel request', failed: "Couldn't cancel", done: 'Request cancelled.', danger: true });
   }
@@ -293,5 +294,5 @@
       return { reload: reload };
     });
   }
-  root.CBBooksGrantAsks = { mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
+  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
 })(typeof window !== 'undefined' ? window : globalThis);
