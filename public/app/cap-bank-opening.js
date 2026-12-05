@@ -1,4 +1,5 @@
 /* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new (bankWarnings moved verbatim, filesize).
+ * ALSO      the page's paint helpers moved here so cap-bank.js does not grow (file-size ratchet): bankPaintInstead (nothing to reconcile: no statement, or W-06 before the books start) · bankWarnHtml · bankBandActsHtml · bankBandTypeClosingHtml
  * OWNS      bankOpeningRecord (W-53: Record the opening balance, one confirm, the existing POST /opening) · bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today) · bankWarnings (the warnings above a parsed statement, the later-note among them)
  * CALLED BY public/accounts.html (script tag, before cap-bank.js); cap-bank.js calls them at run time (bankOpeningFacts · bankOpeningHtml · bankPaint); its functions are global
  * FLOW      bankOpeningFacts → bankOpeningOffer → CBBankOpening.offerOf → the button in bankOpeningHtml → bankOpeningUse → OPENING.seed + bkTab('opening') (cap-opening.js obNew → obSeedApply: the owner balances and saves there)
@@ -121,4 +122,30 @@ function bankWarnings(parsed) {
     /verify against a real file/i.test(item) ? tx('Check the lines against your statement — this bank format is not confirmed yet.') : item
   );
   return own.concat(typeof bankLaterNote === 'function' ? bankLaterNote(parsed) : []);
+}
+/** nothing to reconcile on screen: no statement (empty), or W-06 a statement wholly before the books start (said in words: already in the opening balance, nothing added again); true when it painted that and the page stops there */
+function bankPaintInstead(res, parsed) {
+  const said = parsed && typeof bankBeforeBooksStartHtml === 'function' ? bankBeforeBooksStartHtml() : '';
+  if (parsed && !said) return false;
+  res.innerHTML = said;
+  bankLayout(false, false);
+  return true;
+}
+/** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
+function bankWarnHtml(parsed) {
+  const warnings = bankWarnings(parsed);
+  return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
+}
+/** the band's actions: the one primary button and the More menu */
+function bankBandActsHtml(figures) {
+  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+}
+/** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
+function bankBandTypeClosingHtml(acts) {
+  return (
+      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
+      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
+      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
+      acts + '</div>'
+    );
 }

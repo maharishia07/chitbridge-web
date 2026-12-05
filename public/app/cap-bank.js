@@ -639,19 +639,6 @@ document.addEventListener('click', (event) => {
   }
 });
 
-/** nothing to reconcile on screen: no statement (empty), or W-06 a statement wholly before the books start (said in words: already in the opening balance, nothing added again); true when it painted that and the page stops there */
-function bankPaintInstead(res, parsed) {
-  const said = parsed && typeof bankBeforeBooksStartHtml === 'function' ? bankBeforeBooksStartHtml() : '';
-  if (parsed && !said) return false;
-  res.innerHTML = said;
-  bankLayout(false, false);
-  return true;
-}
-/** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
-function bankWarnHtml(parsed) {
-  const warnings = bankWarnings(parsed);
-  return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
-}
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
   const res = bkbEl('bk_res');
@@ -796,19 +783,6 @@ function bankBandCore() { /* the finishing band under the lines: the closing bal
     toGo: bkbCount('books'), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
-}
-/** the band's actions: the one primary button and the More menu */
-function bankBandActsHtml(figures) {
-  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
-}
-/** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
-function bankBandTypeClosingHtml(acts) {
-  return (
-      '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(tx("The file does not say the bank's closing balance. Type it from the statement.")) + '</span>' +
-      /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
-      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
-      acts + '</div>'
-    );
 }
 /* R7-11: the two timing items are not only cheques (an EFT, a card or cash takings are in the books before the bank shows them), so they are named by what they are. ONE place for the words: the rows, the lists and the CSV read them here. */
 const BKB_ISSUED = 'Payments in your books, not yet on the statement';
