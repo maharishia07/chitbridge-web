@@ -113,6 +113,6 @@ function crmHeadsParts(heads) {
     if (heads.we_owe_minor) out.push(bkMoney(heads.we_owe_minor, CRM.currency) + ' ' + tx("you'll give"));
     if (heads.partial) out.push(tx('partial'));
   }
-  if (CRM.headsRefused) out.push(tx('totals show once setup is finished'));
+  if (CRM.headsRefused) out.push(cbRefusalSaid(CRM.headsWhy, failWords(CRM.headsWhy, tx('totals show once setup is finished')))); /* the api's own sentence, carrying its code (data-cb-error-code); the old words only when it sent none */
   return out;
 }

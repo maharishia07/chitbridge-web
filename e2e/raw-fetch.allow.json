@@ -1,0 +1,33 @@
+{
+  "_about": "guard-raw-fetch.cjs: files that call fetch() themselves and do not yet throw cbRefusalError. Shrink only: remove an entry when its file converts.",
+  "files": {
+    "attach-ui.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "avatar.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-admin.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-attach.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-dispute.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-employees.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-iddocs.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-network.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-settings.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-testing.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "cap-workforce.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "country-profiles.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "country-ready.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "edition.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "kural.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "network-books.js": "a file read: the caller reads the answer (circle; converts with the grant screens later)",
+    "network-lab-check.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "page-more.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "page.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "preview-key.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "rail-bell.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "shell.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "shop-privacy.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "sides.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "signin-more-ways.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "signin-ui.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "std-build-view.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)",
+    "ui-standard.js": "outside the auditor circle: reaches the one path when its area is taken (laneErrCapCircle)"
+  }
+}

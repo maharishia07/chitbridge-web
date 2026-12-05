@@ -608,6 +608,8 @@ jobs:
         run: node e2e/lenssec-dispute-name.test.cjs
       - name: No page reads ?api= except through cbApiParam; evil origin refused (SEC-FIX 1129)
         run: node e2e/guard-api-param.cjs
+      - name: No raw fetch() outside api() that drops the refusal's code (shrink-only allow list; laneRefusalShown 5 Dec)
+        run: node e2e/guard-raw-fetch.cjs
       - name: No NEW raw colour in a page or app file (ratchet; e2e/token-guard.baseline.json)
         run: node e2e/token-guard.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)

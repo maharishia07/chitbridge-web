@@ -580,6 +580,13 @@ function crmRolesList(r) {
 function crmRowsOf(reply) {
   return ((reply && reply.parties) || (Array.isArray(reply) ? reply : [])).concat(((reply && reply.walk_ins) || []).map(crmWalkInFrom));
 }
+/** the books' totals over the whole list (`heads`, or null when hidden / not read) and, when the api refused them 422, its code (headsRefused) and the refusal itself (headsWhy: its sentence reaches the head line) */
+function crmKeepHeads(reply) {
+  var read = reply || {};
+  CRM.heads = read.heads || null;
+  CRM.headsRefused = read.headsRefused || null;
+  CRM.headsWhy = read.headsWhy || null;
+}
 /** load the party list (and the rest of the Parties screen) from the server; `quiet` repaints without the loading state */
 async function crmLoad(quiet) {
   var g = ++CRM.loadGen;
@@ -589,8 +596,7 @@ async function crmLoad(quiet) {
   }
   try {
     var reply = await crmPartiesAll(api, { heads: '1' }); /* CRM-261: every page of the list, 500 at a time; the first asks for the server's head */
-    CRM.heads = (reply && reply.heads) || null; /* the books' totals over the whole list, or null (hidden / not read) */
-    CRM.headsRefused = (reply && reply.headsRefused) || null; /* the api's 422 code when the totals were refused, else null */
+    crmKeepHeads(reply);
     if (g !== CRM.loadGen) return;
     CRM.rows = crmNormalize(crmRowsOf(reply));
     crmKeepHeadlines(reply);
@@ -1993,7 +1999,7 @@ async function crmFuAct(id, body, done) {
     crmFuLoad();
     crmLoad(true);
   } catch (e) {
-    toast(e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again."));
+    toast(cbRefusalSaid(e, e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.")));
   }
 }
 
@@ -2205,6 +2211,7 @@ var CRM_CLICK = {
     event.stopPropagation();
     return crmFuAct(id, { after: control.getAttribute('data-when') === 'week' ? 'week' : 'tomorrow' });
   },
+  /** the trash on a follow-up: delete it, say so, load the list again */
   fudel: function (control, id, value, event) {
     event.stopPropagation();
     return api('crmFollowDel', { params: { id: id } }).then(
@@ -2212,8 +2219,8 @@ var CRM_CLICK = {
         toast(tx('Deleted'));
         crmFuLoad();
       },
-      function () {
-        toast(tx("Couldn't delete that. Try again."));
+      function (e) {
+        toast(cbRefusalSaid(e, tx("Couldn't delete that. Try again.")));
       }
     );
   },
