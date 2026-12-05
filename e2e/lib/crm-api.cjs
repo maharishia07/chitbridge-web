@@ -23,6 +23,8 @@ const rolesOf = (r) => (Array.isArray(r) ? { customer: r.indexOf('customer') >= 
 const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
 let LISTSEQ = 0;
 
+/** the API's `is_lead` for a stand-in row (lib/crm isLead: a lead stage not yet customer, never a supplier); a row that states it keeps its word */
+const leadFlag = (row) => (row.is_lead !== undefined ? !!row.is_lead : !!(row.lead && row.lead.stage && row.lead.stage !== 'customer' && !(row.roles && row.roles.supplier)));
 /** one design row → the API's party row (what assemble() returns per party) */
 function party(p, rec) {
   const roles = rolesOf(p.roles), r = rec || {}, cu = r.customer || {}, su = r.supplier || {};
@@ -42,6 +44,7 @@ function party(p, rec) {
   const theirs = r.gstn_profile || null, mine = gst ? gst.value : null;
   o.gstin = { value: mine || theirs, source: mine ? 'shop' : (theirs ? 'profile' : null), theirs, differs: !!(mine && theirs && mine !== theirs) };
   o.name = p.nickname || p.display_name;
+  o.is_lead = leadFlag(p);
   return o;
 }
 
@@ -72,7 +75,7 @@ function list(rows, opt) {
  *  are one number. INT6d-GREEN: every stand-in wraps through here; three of them hand-built the envelope and drifted from the contract. */
 function listPage(rows, extra) {
   /* CRM-32: every list row carries the server's "not billed yet" figure (n 0 = none), whoever built the row */
-  const parties = rows.map((a) => (a.unbilled ? a : Object.assign({}, a, { unbilled: { n: 0, minor: 0, currency: null } })));
+  const parties = rows.map((a) => Object.assign({}, a, { is_lead: leadFlag(a) }, a.unbilled ? {} : { unbilled: { n: 0, minor: 0, currency: null } }));
   return Object.assign({ parties, walk_ins: [], count: parties.length, total: parties.length, page: 1, limit: 500, next: null, truncated: false, may: mayOf(null),   /* W2-CRM: the owner's may unless the handler hands the request's in */
     alerts: { dues_overdue: parties.filter((a) => a.dues && a.dues.overdue).length } }, extra || {});
 }

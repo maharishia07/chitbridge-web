@@ -336,7 +336,6 @@ function crmLeadSave(btn) {
 }
 
 /* ═══ THE RECORD — "Move to…" (the server says which moves, and may/why) ════════════════════════════════════════ */
-/** the record's "Move to…" button: only for a live lead (the api's is_lead), greyed with the server's sentence when it may not → html */
 function crmStageBtn(party) {
   if (!crmEdit() || !crmIsLead(party)) return '';
   var verdict = party.lead.may || { ok: true }, refused = verdict.ok === false,

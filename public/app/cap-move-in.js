@@ -58,7 +58,6 @@ var MI_REFUSED = {
   MOVE_IN_FOREIGN: "Not moved in: this file has another country's tax codes.",
   MOVE_IN_COMPANY: 'Not moved in: this shop already took books from another company.'
 };
-
 function miFresh() {
   MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
@@ -152,7 +151,6 @@ function miDecisions() {
       return { incoming: item, field: MOVE_IN_VIEW.dec[item] };
     });
 }
-
 /* ── the view (BK.views.movein) ── */
 function miView(body) {
   if (!MOVE_IN_VIEW.f || MOVE_IN_VIEW.out) miFresh(); /* CON-163: a finished run's result is shown once; opening Move in again starts a new file */
@@ -185,6 +183,7 @@ function miView(body) {
   });
   MOVE_IN_VIEW.st.paint();
 }
+/** one labelled drop-down: opts [[value, label, disabled?]], the selected one marked → html */
 function miSel(id, field, opts, selected) {
   return (
     '<select data-cbsid="BKS024-S01" class="inp" id="' +
@@ -220,12 +219,10 @@ function miFileStepHTML(form) {
   var sides =
     form.kind === 'contacts'
       ? [
-          ['', 'Choose which list…', true],
           ['customer', 'Customers'],
           ['supplier', 'Suppliers']
         ]
       : [
-          ['', 'Choose which list…', true],
           ['customer', 'Invoices (customers owe you)'],
           ['supplier', 'Bills (you owe suppliers)']
         ];
@@ -234,7 +231,7 @@ function miFileStepHTML(form) {
     miRow(tx('From'), miSel('mi-source', 'source', MI_SOURCES, form.source), 'mi-source') +
     miCountryRow() +
     miRow(tx('Which export'), miSel('mi-kind', 'kind', MI_KINDS, form.kind), 'mi-kind') +
-    (miNeedsSide(form.kind) ? miRow(tx('Which list'), miSel('mi-side', 'side', sides, form.side), 'mi-side') : '') +
+    (miNeedsSide(form.kind) ? miRow(tx('Which list'), miSel('mi-side', 'side', [['', tx('Choose which list…'), true]].concat(sides), form.side), 'mi-side') : '') +
     (miNeedsDate(form.kind)
       ? miRow(
           tx('As at'),
@@ -361,7 +358,7 @@ function miFileGuard(form) {
   if (!form.csv && !form.xlsx) return tx('Pick the file first');
   if (!MOVE_IN_VIEW.conn && !form.country) return tx('Pick the country these books are from');
   if (miNeedsDate(form.kind) && !form.as_at) return tx('Pick the move date');
-  if (miNeedsSide(form.kind) && !form.side) return tx('Pick which list this file is for'); /* W-45: a Xero contacts file has no customer/supplier flag, so the person says which, never a silent default */
+  if (miNeedsSide(form.kind) && !form.side) return tx('Pick which list this file is for'); /* W-45: no customer/supplier flag in a Xero contacts file */
   return null;
 }
 function miGuard(stepKey) {

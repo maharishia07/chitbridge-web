@@ -230,6 +230,48 @@ var CRM_ROLE = { customer: 'Customer', supplier: 'Supplier' };
 function crmIsLead(p) {
   return !!(p && p.is_lead);
 }
+/** "3 orders not billed yet · A$40.00", or '' when every order is billed */
+function crmUnbilledSentence(facts) {
+  if (!facts.unbilled.n) return '';
+  return crmPlural(facts.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' · ' + crmUnbilledMoney(facts.unbilled);
+}
+/** the points balance with its programme, or '' when the party has none */
+function crmPointsBalance(rec) {
+  if (!rec.points) return '';
+  return esc(String(rec.points.balance)) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '');
+}
+/** the customer's segment word, with "set by you" when the shop chose it ('' for a new one) */
+function crmSegmentWord(cust) {
+  if (!cust.segment || cust.segment === 'new') return '';
+  return esc(tx(CRM_SEG[cust.segment] || cust.segment)) + (cust.segment_override ? ' · ' + esc(tx('set by you')) : '');
+}
+/** the customer's group tags, one chip each */
+function crmGroupTags(cust) {
+  return (cust.groups || [])
+    .map(function (item) {
+      return '<span class="tag">' + esc(item) + '</span>';
+    })
+    .join(' ');
+}
+/** W-47: the Customer section of a record, drawn only for a party that is a customer (never a live lead: crmIsLead is the ONE lead test) → html */
+function crmCustomerSec(party, rec, cust, single) {
+  var facts = party.billFacts || crmBillFacts([]);
+  var unbilled = crmUnbilledSentence(facts);
+  return crmSec(
+    'customer',
+    'Customer',
+    esc(facts.bills ? crmPlural(facts.bills, 'bill', 'bills') : unbilled || tx('No bills yet')),
+    crmKV('Bills', esc(String(facts.bills))) +
+      crmKV('Last bill', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
+      crmKV('Not billed yet', unbilled ? esc(unbilled) : '') +
+      crmKV('Customer since', cust.since ? esc(bkDate(cust.since)) : '') +
+      crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') +
+      crmKV('Segment', crmSegmentWord(cust)) +
+      crmKV('Groups', crmGroupTags(cust)) +
+      crmKV('Points', crmPointsBalance(rec)),
+    single
+  );
+}
 function crmRoleChips(p) {
   return (p.roles || [])
     .filter(function (item) {
