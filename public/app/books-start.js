@@ -14,7 +14,7 @@ var CBBooksStart = (function () {
   var chosenDay = '';
   var BOX_ID = 'cbledger-start';
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
-  function fieldHTML() {
+  function startFieldHTML() {
     if (typeof ui === 'undefined' || !ui.field) return '';
     return (
       '<div style="margin-top:10px">' +
@@ -25,18 +25,18 @@ var CBBooksStart = (function () {
     );
   }
   /** the day typed in the dialog, kept before the dialog closes (blank = today) */
-  function remember() {
+  function rememberChosenDay() {
     var box = document.getElementById(BOX_ID);
     chosenDay = box && box.value ? String(box.value).slice(0, 10) : '';
   }
   /** the day kept by remember(), read once by the call */
-  function take() {
+  function takeChosenDay() {
     var day = chosenDay;
     chosenDay = '';
     return day;
   }
   /** "Your books start on <day> · Change", for a shop whose books are on (GET /api/books/backfill: the day is the server's) */
-  async function paint(host, box) {
+  async function paintStartLine(host, box) {
     var reply = await host.api('booksBackfillStatus');
     if (!reply || !reply.enabled || !reply.start_day) {
       box.innerHTML = '';
@@ -46,11 +46,11 @@ var CBBooksStart = (function () {
       '<span>' + esc(tx('Your books start on')) + ' <b>' + esc(reply.start_day) + '</b></span> ' +
       '<button data-cbsid="ACC002-B64" data-testid="ledger-start-change" type="button">' + esc(tx('Change')) + '</button>';
     box.querySelector('button').onclick = function () {
-      change(host);
+      askNewStartDay(host);
     };
   }
   /** Change → ask for an earlier day → POST /api/books/backfill; the server's words say how many bills came in, or why the day is refused */
-  function change(host) {
+  function askNewStartDay(host) {
     host.ask(
       tx('Start the books on an earlier day?'),
       esc(tx('Pick the day. It can only move earlier, and not before the start of this financial year. Bills your till recorded from that day come in; do not key them again.')) +
@@ -84,7 +84,7 @@ var CBBooksStart = (function () {
       }
     };
     try {
-      await paint(host, box);
+      await paintStartLine(host, box);
     } catch (failure) {
       if (typeof cbQuiet === 'function') cbQuiet('settings: the books start day could not be read, the line is left out', failure);
       box.innerHTML = ''; /* the start line is an extra: the switch itself still shows */
@@ -92,16 +92,16 @@ var CBBooksStart = (function () {
   }
   var DOC_KINDS = { sale_invoice: 'New sales invoice', supplier_bill: 'New bill' }; /* W-17: the two entries keyed as documents (api lib/books-manual-invoice) */
   /** the words of an item line: an invoice or a bill says Price, a debit note keeps Rate difference (cap-entry hands in its own table) */
-  function itemWord(entry, key, noteWords) {
+  function itemWordOf(entry, key, noteWords) {
     return DOC_KINDS[entry && entry.kind] && key === 'unit_price' ? 'Price' : noteWords[key];
   }
   /** the door "New sales invoice" / "New bill" beside a list of what is owed: one button, the sheet opens at that entry (the server lists it only for a seat that may post) */
-  function docDoor(kind, tab) {
+  function docDoorHTML(kind, tab) {
     return '<button data-cbsid="SCR022-B90" data-testid="en-door-' + kind + '" data-kind="' + kind + '" data-tab="' + tab + '" type="button" class="act" onclick="CBBooksStart.docOpen(this.dataset.kind, this.dataset.tab)">' + esc(tx(DOC_KINDS[kind])) + '</button>';
   }
   /** the sheet at that entry; after a save the list it was opened from reads again */
-  function docOpen(kind, tab) {
+  function docOpenSheet(kind, tab) {
     enOpen({ kind: kind, after: function () { return typeof bkTab === 'function' ? bkTab(tab, true) : null; } });
   }
-  return { docDoor: docDoor, docOpen: docOpen, itemWord: itemWord, fieldHTML: fieldHTML, remember: remember, take: take, paintInSettings: paintInSettings };
+  return { docDoor: docDoorHTML, docOpen: docOpenSheet, itemWord: itemWordOf, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };
 })();
