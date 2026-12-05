@@ -443,12 +443,17 @@
       .filter(Boolean)
       .concat(pinned(I));
   }
-  function minW(I, c) {
-    return Math.max(64, c.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(c.label || c.key).length * 9 + 40, c.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
+  /** a column that holds figures (money, a count, the pinned amount): a figure is never broken across lines and never cut (W-70, max-data walk 5 Dec) */
+  function figCol(column) {
+    return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end');
+  }
+  /** the narrowest a column may be drawn: its heading, its declared floor, and the ink of its widest figure over the whole set */
+  function minW(list, column) {
+    return Math.max(64, (list && list.figInk && list.figInk[column.key]) || 0 /* a figure column never goes below the ink of its widest figure over the WHOLE set (W-70/W-71: 9,999,999,999.99 on a later page) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
   }
   /* L16-M7 (Athi, walk 15 Nov): a column is sized from what it holds, between its minimum and a maximum, and ONE column (the name / description) takes the rest of the row.
      A width the person dragged always wins; a column that has not been measured yet (no rows) keeps its declared width. */
-  var AUTO_CHAR = 8.4, AUTO_PAD = 32, AUTO_FIRST = 32 /* the first cell also holds the expand caret: 32 px box, -9 and +6 margin = 29 px, plus a pixel of slack (24 cut the first letters of a name, walk 18 Nov) */, AUTO_MAX = 260, STRETCH_MAX = 420, STRETCH_FLOOR = 28, STRETCH_FLOOR_PX = 240 /* a longer name wraps to a second line rather than hide a column */, AUTO_SAMPLE = 200;
+  var AUTO_CHAR = 8.4, AUTO_PAD = 32, AUTO_FIRST = 32 /* the first cell also holds the expand caret: 32 px box, -9 and +6 margin = 29 px, plus a pixel of slack (24 cut the first letters of a name, walk 18 Nov) */, AUTO_MAX = 260, FIG_ROWS = 5000, STRETCH_MAX = 420, STRETCH_FLOOR = 28, STRETCH_FLOOR_PX = 240 /* a longer name wraps to a second line rather than hide a column */, AUTO_SAMPLE = 200;
   function plainText(html) {
     return String(html).replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, 'x');
   }
@@ -526,30 +531,43 @@
     if (over > 0 && stretchCol && auto[stretchCol.key] != null) auto[stretchCol.key] = Math.max(minW(list, stretchCol), auto[stretchCol.key] - over); /* last resort: below its floor */
     return hide;
   }
+  /** how many characters each column needs: its heading with its sort marks, or its longest cell over the sample (a button in a cell counts wider than its words) */
+  function measureChars(inst, cols, sample) {
+    var chars = {};
+    cols.forEach(function (column) {
+      var longest = String(column.label || column.key).length + 3; /* the header also carries its sort and filter marks */
+      sample.forEach(function (row) {
+        var cell = cellOf(inst, column, row),
+          len = plainText(cell).trim().length + (column.html ? (String(cell).match(/<(?:button|a)[\s>]/g) || []).length * 7 : 0); /* a button in the cell is wider than its words: its padding counts */
+        if (len > longest) longest = len;
+      });
+      chars[column.key] = longest;
+    });
+    return chars;
+  }
+  /** the key of the column that takes the free width: the one the page names (stretch: true), else the text column that holds the most, else the widest that is not a number; null when none */
+  function stretchKeyOf(cols, chars) {
+    var named = cols.filter(function (item) { return item.stretch; })[0],
+      best = null;
+    if (named) return named.key;
+    cols.forEach(function (column) {
+      if (stretchable(column) && (!best || chars[column.key] > chars[best.key])) best = column;
+    });
+    if (!best)
+      cols.forEach(function (column) {
+        if (!column.num && !column.money && column.pin !== 'end' && (!best || chars[column.key] > chars[best.key])) best = column; /* no text column at all: the widest that is not a number */
+      });
+    return best ? best.key : null;
+  }
   /** measure the rows once per paint: I.auto = { width per column key, stretch: key }; returns the columns that fit.
    *  The column that stretches is the one the page names (stretch: true), else the text column that holds the most (the name or description: the data decides). */
   function autoFit(inst, cols, rows, avail) {
     var auto = {},
       sample = rows.slice(0, AUTO_SAMPLE),
-      chars = {},
-      named = cols.filter(function (item) { return item.stretch; })[0],
-      best = null;
-    cols.forEach(function (c) {
-      var n = String(c.label || c.key).length + 3; /* the header also carries its sort and filter marks */
-      sample.forEach(function (row) {
-        var cell = cellOf(inst, c, row),
-          len = plainText(cell).trim().length + (c.html ? (String(cell).match(/<(?:button|a)[\s>]/g) || []).length * 7 : 0); /* a button in the cell is wider than its words: its padding counts */
-        if (len > n) n = len;
-      });
-      chars[c.key] = n;
-      if (!named && stretchable(c) && (!best || n > chars[best.key])) best = c;
-    });
-    if (!named && !best)
-      cols.forEach(function (c) {
-        if (!c.num && !c.money && c.pin !== 'end' && (!best || chars[c.key] > chars[best.key])) best = c; /* no text column at all: the widest that is not a number */
-      });
-    auto.stretch = named ? named.key : best ? best.key : null;
+      chars = measureChars(inst, cols, sample);
+    auto.stretch = stretchKeyOf(cols, chars);
     var shortPx = inkWidths(inst, cols.filter(function (c) { return c.key !== auto.stretch && c.pin !== 'end'; }), sample);
+    inst.figInk = inkWidths(inst, cols.filter(figCol), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
     cols.forEach(function (c) {
       if (typeof inst.s.widths[c.key] === 'number') return;
       var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, px(c.w, 0));
@@ -2133,9 +2151,9 @@ ctx.limit = inst.limit;
   }
   /** ONE LINE keeps a cell on one line while its words fit; a cell whose words do NOT fit its column wraps instead of being cut (standard: no clipped text; a person who cannot read well must never meet half a word). Read all, then write, so the paint costs one layout. */
   function wrapCut(box) {
-    var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], i;
-    for (i = 0; i < cells.length; i++) if (cells[i].scrollWidth > cells[i].clientWidth + 1) cut.push(cells[i]);
-    for (i = 0; i < cut.length; i++) cut[i].classList.add('cbl-wrap');
+    var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], at;
+    for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !cells[at].classList.contains('fig')) cut.push(cells[at]); /* a figure cell (fig) is never wrapped: its column floor is its own ink */
+    for (at = 0; at < cut.length; at++) cut[at].classList.add('cbl-wrap');
   }
   /** paintList, step 10 of 10 (the data-cbl-sentinel part, lines 2205-2228 of the one function): runs on, nothing here ends the call */
   function paintListCblSentinel(inst, ctx) {
@@ -2323,13 +2341,16 @@ var o = inst.o;
       (ctx.row && ctx.row._total ? ' cbl-total' : '') /* P1-2: a total line the page appends stays in view at the foot of the window */ +
       (entry.g != null ? ' ing' : '');
   }
+  /** the classes of a figure cell: the pinned action column is strong and right, numbers and money are right in mono, and every figure is a fig (never wrapped, W-70) */
+  function figureClasses(item) {
+    if (item.pin === 'end') return ' r mono strong amt fig';
+    return figCol(item) ? ' r mono fig' : '';
+  }
   /** the extra classes of a body cell: the first one, the pinned action column strong and right, numbers and money right in mono, mono, the line a card gives an action */
   function cellClasses(item, index) {
-    var amt = item.pin === 'end';
     return (
       (index === 0 ? ' first' : '') +
-      (amt ? ' r mono strong amt' : '') +
-      ((item.num || item.money || item.type === 'num' || item.type === 'money') && !amt ? ' r mono' : '') +
+      figureClasses(item) +
       (item.mono ? ' mono' : '') + (item.wrap ? ' cbl-wrap' : '') /* wrap:true = this column always wraps, never ends in … (a sign-in name, an address: the whole word is the point) */ +
       (item.cardAct ? ' cbl-actline' : '') + (item.cl ? ' cl' + item.cl : '') /* cl: a phone card line, 1 = head (name, amount), 2 = under it, the rest follow as chips; nl: no label on the card */
     );
