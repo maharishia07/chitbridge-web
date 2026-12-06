@@ -10,13 +10,15 @@
  *   (the caller's ONE shop-currency formatter, so the symbol is always there). A null month is blank (no value, no zero): future months and months before the books start.
  * OWNS      CBDraw.seriesCaption(points, opts) — the caption line · CBDraw.series(view, points, opts) — the svg or table of one view · CBDraw.seriesMount(host, points, opts) — switch + body + click per point + remembered choice ·
  *           CBDraw.seriesCaption = seriesCaption;
+  CBDraw.seriesRows = seriesRows;
+  CBDraw.seriesColumns = seriesColumns;
   CBDraw.seriesViews — the four view names · CBDraw.periodKeys(kind, today, step, fyStartMonth) — the 12/13 month keys of a period · CBDraw.periodFill(keys, values, bounds) — the series, blank where no books ·
  *           CBDraw.periodTitle(period, opts) — "FY 2026-27 (Apr 2026 to Mar 2027)" · CBDraw.periodMount(host, opts) — the period picker with ‹ › · CBDraw.remembered / remember — localStorage, guarded.
  * CALLED BY e2e/chart-draw-views.test.cjs · public/chart-sample.html (the sample panel); Bank home (ACC-459) and the Trend / overview month charts move onto it next — loaded AFTER engine/chart-draw.js (the core, which owns CBDraw.kit).
  * FLOW      series (+ fmt) in → svg / table html out → the viewer's pick remembered → click on a point calls opts.onPoint(point).
  * Point shape: { key 'YYYY-MM', label, value (as the caller carries it, minor units) | null, reason ('later' | 'before' | null: why a month is blank), title }.
  * Per-month hooks (optional, each takes the month key): hrefOf = a drill-down link on the point and the table month · colourOf = the point's colour · noteOf = a status word under the month (Line/Columns), after the value (Bars), in the last table column ·
- *   changeOf = the Change column's text, the caller's own (engine) figure, never worked out here. The caption (seriesCaption) names what is blank: later months · no books before a month. A caller passes opts.codes { switch, view, period } (register codes, written as data-cbsid).
+ *   changeOf = the Change column's text, the caller's own (engine) figure, never worked out here. The caption (seriesCaption) names what is blank: later months · no books before a month. A caller passes opts.codes { view, period, step } (register codes, written as data-cbsid).
  */
 (function (root) {
   'use strict';
@@ -24,7 +26,6 @@
   if (!CBDraw || !CBDraw.kit) return; /* chart-draw.js loads first */
   var escape = CBDraw.kit.escape;
   var figure = CBDraw.kit.figure;
-  var codeAttr = CBDraw.kit.codeAttr;
 
   var VIEWS = ['line', 'columns', 'bars', 'table'];
   var VIEW_WORDS = { line: 'Line', columns: 'Columns', bars: 'Bars', table: 'Table' };
@@ -84,6 +85,10 @@
   function textOf(point, opts) {
     var value = figure(point.value);
     return value === null ? '' : opts.fmt(value);
+  }
+  /** the register code the caller gave a control of this chart (opts.codes { view · period · step }); '' when none: CBDraw knows no code of its own */
+  function codeOf(opts, role) {
+    return opts.codes && opts.codes[role] ? String(opts.codes[role]) : '';
   }
   /** a caller's per-month hook (hrefOf · colourOf · noteOf · changeOf) read for one point; null when the caller passed none */
   function hookOf(opts, name, point) {
@@ -223,50 +228,60 @@
     var words = Object.assign({ notYet: 'Not yet', noBooks: 'No books' }, opts.words || {});
     return point.reason === 'later' ? words.notYet : point.reason === 'before' ? words.noBooks : '';
   }
-  /** one table row: the month (a link when the caller gave one), the amount with its symbol, the Change (the caller's text), the note or the reason the month is blank */
-  function tableRow(point, opts, withChange) {
-    var text = textOf(point, opts),
-      change = text && withChange ? opts.changeOf(point.key) : null,
-      note = text ? hookOf(opts, 'noteOf', point) : blankWords(point, opts),
-      cell = function (testId, words) {
-        return '<td' + (testId ? ' data-testid="' + escape(opts.tid + '-' + testId) + '"' : '') + '>' + escape(words || '–') + '</td>';
-      };
-    return (
-      '<tr data-point="' + escape(point.key) + '" data-state="' + (text ? 'value' : 'blank') + '"><th scope="row">' + linked(point, escape(point.label || ''), opts) + '</th>' +
-      cell('value', text) + (withChange ? cell('change', change) : '') + '<td class="cb-cv-note">' + escape(note || '') + '</td></tr>'
-    );
+  /** one row of the Table view: the month (a link when the caller gave one), the amount with its symbol, the Change (the caller's text), the note or the reason the month is blank */
+  function tableRowOf(point, opts) {
+    var text = textOf(point, opts);
+    return {
+      key: point.key,
+      state: text ? 'value' : 'blank',
+      month: linked(point, escape(point.label || ''), opts),
+      amount: text,
+      change: text && typeof opts.changeOf === 'function' ? opts.changeOf(point.key) || '' : '',
+      note: (text ? hookOf(opts, 'noteOf', point) : blankWords(point, opts)) || ''
+    };
   }
-  /** the Table view: Month · Amount (with its symbol) · Change · note; Change is the caller's own text (opts.changeOf), never worked out here */
-  function tableView(points, opts) {
-    var words = Object.assign({ month: 'Month', amount: 'Amount', change: 'Change' }, opts.words || {}),
-      withChange = typeof opts.changeOf === 'function';
-    var rows = points
-      .map(function (point) {
-        return tableRow(point, opts, withChange);
-      })
-      .join('');
-    var head = '<thead><tr><th>' + escape(words.month) + '</th><th>' + escape(words.amount) + '</th>' + (withChange ? '<th>' + escape(words.change) + '</th>' : '') + '<th></th></tr></thead>';
-    return '<table data-testid="' + escape(opts.tid + '-table') + '" data-view="table" class="cb-cv-table"><caption>' + escape(opts.aria || '') + '</caption>' + head + '<tbody>' + rows + '</tbody></table>';
+  /** the Table view's columns, for the ONE list control (CBList draws the header, resizing and phone cards: a table is never hand-drawn): Month · Amount · Change (only when the caller gives changeOf) · note */
+  function seriesColumns(opts) {
+    var words = Object.assign({ month: 'Month', amount: 'Amount', change: 'Change', note: 'Note' }, opts.words || {}),
+      columns = [
+        { key: 'month', label: words.month, prio: 1, keep: true, w: 120, html: true, cell: function (row) { return row.month; } },
+        { key: 'amount', label: words.amount, prio: 2, keep: true, num: true, w: 140, cell: function (row) { return row.amount || '–'; } }
+      ];
+    if (typeof opts.changeOf === 'function') columns.push({ key: 'change', label: words.change, prio: 3, num: true, w: 120, cell: function (row) { return row.change || '–'; } });
+    columns.push({ key: 'note', label: words.note, prio: 4, w: 160, cell: function (row) { return row.note || ''; } });
+    return columns;
+  }
+  /** the Table view's rows, one per month of the series */
+  function seriesRows(points, opts) {
+    return (points || []).map(function (point) {
+      return tableRowOf(point, opts);
+    });
+  }
+  /** mounts the Table view with the one list control; false when the page did not load it (the page must load app/list-ctl.js) */
+  function tableMount(body, points, opts) {
+    if (!root.CBList || typeof root.CBList.mount !== 'function') return false;
+    var rows = seriesRows(points, opts);
+    root.CBList.mount(body, { key: opts.tid + '-table', rows: function () { return rows; }, id: function (row) { return row.key; }, columns: seriesColumns(opts), rowTid: function (row) { return opts.tid + '-row-' + row.key; } });
+    return true;
   }
 
   /**
-   * series(view, points, opts) → svg or table html. opts { fmt (minor → text WITH the currency symbol: required), tid, aria }.
+   * series(view, points, opts) → the svg of Line, Columns or Bars ('' for table: the Table is mounted by seriesMount through CBList). opts { fmt (minor → text WITH the currency symbol: required), tid, aria }.
    * An unknown view is Line. No points → ''.
    */
   function series(view, points, opts) {
     var list = points || [],
       options = Object.assign({ tid: 'cv', aria: '' }, opts || {}, { view: viewOf(view) });
     if (!list.length || typeof options.fmt !== 'function') return '';
-    var draw = { line: lineView, columns: columnsView, bars: barsView, table: tableView }[options.view];
-    return draw(list, options);
+    var draw = { line: lineView, columns: columnsView, bars: barsView }[options.view];
+    return draw ? draw(list, options) : ''; /* the Table is the list control's: seriesMount mounts it */
   }
 
   /* ── the type dropdown: a select at every width (Athi 6 Dec), never a segmented switch ── */
   var STYLE =
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
     '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
-    '.cb-cv-table{width:100%;border-collapse:collapse}.cb-cv-table th,.cb-cv-table td{padding:6px 8px;border-bottom:1px solid var(--line-3,#d8ccb0);text-align:left}.cb-cv-table td{text-align:right}' +
-    '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-caption{margin:0 0 6px;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
+        '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-caption{margin:0 0 6px;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
   function addStyle(doc) {
     if (!doc || doc.getElementById('cb-cv-style')) return;
     var style = doc.createElement('style');
@@ -284,7 +299,7 @@
       return '<option value="' + name + '"' + (name === current ? ' selected' : '') + '>' + escape(words[name]) + '</option>';
     }).join('');
     return (
-      '<div class="cb-cv-head"' + codeAttr(opts.codes, 'switch') + '><select class="cb-cv-select" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
+      '<div class="cb-cv-head"><select class="cb-cv-select" data-cbsid="' + escape(codeOf(opts, 'view')) + '" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
   }
   /** the line under the controls: what the chart leaves blank and why, built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
@@ -309,6 +324,7 @@
     addStyle(host.ownerDocument);
     function paint() {
       host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      if (state.view === 'table' && state.points.length) tableMount(host.querySelector('.cb-cv-body'), state.points, options);
     }
     function choose(name) {
       state.view = viewOf(name);
@@ -418,9 +434,9 @@
           return '<option value="' + name + '"' + (name === period.kind ? ' selected' : '') + '>' + escape(named) + '</option>';
         }).join('');
       host.innerHTML =
-        '<div class="cb-cv-period"' + codeAttr(options.codes, 'period') + '><button type="button" data-step="-1" aria-label="' + escape(words.earlier || 'Earlier') + '" data-testid="' + escape(options.tid + '-earlier') + '">‹</button>' +
-        '<select class="cb-cv-select cb-cv-kind" aria-label="' + escape(words.group || 'Period') + '" data-testid="' + escape(options.tid + '-kind') + '">' + pick + '</select>' +
-        '<button type="button" data-step="1" aria-label="' + escape(words.later || 'Later') + '" data-testid="' + escape(options.tid + '-later') + '">›</button></div>';
+        '<div class="cb-cv-period"><button type="button" data-cbsid="' + escape(codeOf(options, 'step')) + '" data-step="-1" aria-label="' + escape(words.earlier || 'Earlier') + '" data-testid="' + escape(options.tid + '-earlier') + '">‹</button>' +
+        '<select class="cb-cv-select cb-cv-kind" data-cbsid="' + escape(codeOf(options, 'period')) + '" aria-label="' + escape(words.group || 'Period') + '" data-testid="' + escape(options.tid + '-kind') + '">' + pick + '</select>' +
+        '<button type="button" data-cbsid="' + escape(codeOf(options, 'step')) + '" data-step="1" aria-label="' + escape(words.later || 'Later') + '" data-testid="' + escape(options.tid + '-later') + '">›</button></div>';
       var title = periodTitle(period, options);
       if (options.onChange) options.onChange(period, title);
       if (options.onPeriod) options.onPeriod(period.keys, title); /* a host screen (entries table, account list) follows the period by its month keys */

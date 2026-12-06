@@ -30,7 +30,7 @@ const points = [
 
 console.log('four views, one series');
 check(D.seriesViews.join() === 'line,columns,bars,table', 'the views are line, columns, bars, table');
-for (const view of D.seriesViews) {
+for (const view of D.seriesViews.filter((name) => name !== 'table')) {
   const out = D.series(view, points, { fmt, tid: 't', aria: 'Sales' });
   check(out.includes('data-view="' + view + '"'), view + ' draws');
   for (const want of ['$1200.00', '$-50.00', '$2500.00']) check(out.includes(want), view + ' shows ' + want + ' with its symbol');
@@ -42,7 +42,7 @@ check(!D.series('bars', points, { fmt }).includes('rotate(-90'), 'bar values sit
 check(D.series('nonsense', points, { fmt }).includes('data-view="line"'), 'an unknown view is the Line default');
 check(!/data-view-pick|cb-cv-switch/.test(host0()), 'the type is a dropdown at every width, no segmented switch');
 check(D.series('line', [], { fmt }) === '' && D.series('line', points, {}) === '', 'no points or no formatter draws nothing');
-check(/<td[^>]*>–<\/td>/.test(D.series('table', points, { fmt })), 'the table shows a dash for the blank month');
+check(D.series('table', points, { fmt }) === '' && D.seriesRows(points, { fmt })[1].amount === '' && D.seriesRows(points, { fmt })[0].amount === '$1200.00', "the table is the list control's: series() draws no hand table; the rows carry the amount with its symbol, empty for a blank month");
 
 console.log('the caption, the per-month hooks and the table words');
 {
@@ -56,10 +56,18 @@ console.log('the caption, the per-month hooks and the table words');
     check(out.includes('<a href="#/m/2026-07">') && !out.includes('#/m/2026-05'), view + ': a valued month links, a blank month does not');
     check(out.includes('var(--bad)') && out.includes('Owed'), view + ': the month colour and its note are drawn');
   }
-  const table = D.series('table', filled.concat(points.slice(3)), hooks);
-  check(table.includes('Not yet') && table.includes('No books'), 'the table says Not yet / No books for a blank month');
-  check(table.includes('<th>Change</th>') && table.includes('+1,000') && table.includes('<a href="#/m/2026-07">'), 'the table has a Change column (the caller text), the note and the month link');
-  check(!D.series('table', points, { fmt }).includes('Change'), 'no changeOf, no Change column');
+  const rows = D.seriesRows(filled.concat(points.slice(3)), hooks);
+  check(rows[0].note === 'No books' && rows[3].note === 'Not yet', 'a table row says No books / Not yet for a blank month');
+  const last = rows[rows.length - 1];
+  check(last.change === '+1,000' && last.note === 'Owed' && last.month.includes('<a href="#/m/2026-07">'), "a table row carries the caller's Change text, the note and the month link");
+  check(D.seriesColumns(hooks).map((c) => c.key).join() === 'month,amount,change,note' && D.seriesColumns({ fmt }).map((c) => c.key).join() === 'month,amount,note', 'the Change column exists only when the caller gives changeOf');
+  const mounts = [];
+  const bodyHost = { ownerDocument: null, innerHTML: '', addEventListener() {}, querySelector: () => ({ id: 'body' }) };
+  ctx.CBList = { mount: (el, opts) => mounts.push(opts) };
+  D.seriesMount(bodyHost, points, { fmt, view: 'table', storage: { getItem: () => null, setItem() {} } });
+  check(mounts.length === 1 && mounts[0].rows().length === 4 && mounts[0].columns.length === 3, 'the Table view mounts the ONE list control (CBList) with a row per month');
+  check(!/<thead|<table/.test(bodyHost.innerHTML), 'no hand-drawn table header');
+  delete ctx.CBList;
 }
 check((D.series('line', points, { fmt }).match(/data-point=/g) || []).length === 4, 'every month is a clickable point');
 

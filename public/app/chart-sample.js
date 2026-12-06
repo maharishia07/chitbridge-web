@@ -128,7 +128,7 @@ function csViews() {
   host.setAttribute('style', 'display:flex;flex-wrap:wrap;align-items:center;gap:8px'); /* ONE compact line: ‹ period › … type, the chart under it */
   host.innerHTML = '<div id="cs-period" style="flex:1 1 auto"></div><div id="cs-series" style="display:contents"></div>';
   var demo = { '2026-04': 1200, '2026-05': 1500, '2026-06': 900, '2026-07': 2100, '2026-08': 1800, '2026-09': 2400, '2026-10': 2000, '2026-11': 2600 };
-  var codes = { switch: 'CHS002', period: 'CHS003' };
+  var codes = { view: 'CHS002', period: 'CHS003', step: 'CHS003' };
   var chart = CBDraw.seriesMount(document.getElementById('cs-series'), [], {
     tid: 'cs-views',
     aria: 'Demo sales by month',
