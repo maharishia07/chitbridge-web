@@ -102,11 +102,11 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
 
 /* 2b · the open row draws NO second set of buttons: the host's Ask · Add missing · Note go quiet while the flow draws the line, and come back for a line it does not */
 {
-  const vm = require('vm'), src = fs.readFileSync(pub('app/cap-bank-rows.js'), 'utf8') + '/**' + fs.readFileSync(pub('app/cap-bank-store.js'), 'utf8').split('/** every action a line can have')[1] + '\n;({ fold: bkbFoldIntoFlow, actions: bkbRowActions })';
+  const vm = require('vm'), src = fs.readFileSync(pub('app/cap-bank-rows.js'), 'utf8') + '/**' + fs.readFileSync(pub('app/cap-bank-store.js'), 'utf8').split('/** every action a line can have')[1] + '\n;({ fold: bkbFoldIntoFlow, actions: bkbRowActions, onraw: bkbOnRaw })';
   const BKB = { ui: { flowDraws: (item) => item.flow } };
   const sandbox = { BKB, tx: (x) => x, bkSymbol: () => '', bkCur: () => 'AUD', console };
   const out = vm.runInNewContext(src, sandbox);
-  const list = out.actions(true, { ok: true }).map(out.fold).filter((item) => /^(ask|add|note)$/.test(item.id));
+  const list = out.actions(true, { ok: true }).map(out.onraw).map(out.fold).filter((item) => /^(ask|add|note)$/.test(item.id));
   const row = (flow) => ({ item: { flow }, raw: { status: 'bank-only', key: 'k', sugg: null } });
   assert.strictEqual(list.length, 3, 'the three actions exist');
   assert.strictEqual(list.filter((item) => item.when(row(true))).length, 0, 'while the flow draws the line the row has none of them');
