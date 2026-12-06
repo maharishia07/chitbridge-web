@@ -8,7 +8,8 @@ const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'public', 'app');
 /* the circle: bank (home, statements, answer sheet), books (ledgers, day book, trial balance, P&L, balance sheet), period (BAS/GST, month and year end), finance (who owes us, returns), practice (client list), CRM party pages */
 const CIRCLE = /^(cap-bank[a-z-]*|bank-[a-z-]+|cap-books[a-z-]*|books-[a-z-]+|cap-period[a-z-]*|period-pick|cap-finance[a-z-]*|cap-crm-record[a-z-]*|cap-crm|day-book-kind|party-id)\.js$/;
-const PAINTER = /scrErr|failWords|cbRefusalSaid|toast\s*\(|toastRefusal|errCard|cbStampRefusal|friendlyErr|errWords|errLine|data-cb-error-code|showError|paintErr|failCard|reportFail/;
+/* a painter is anything that puts the failure's own words on the page (the one renderer's cbStampRefusal then stamps data-cb-error-code on them): scrErr, toast, and each screen's *Err / *Refus* / *Said / *Fail* / *Why / *Words helper; a quiet logger is NOT one */
+const PAINTER = /scrErr|failWords|cbRefusalSaid|toast\s*\(|toastRefusal|friendlyErr|errWords|errLine|data-cb-error-code|\b(?!bkQuiet|cbQuiet)\w*(Err|Refus\w*|Said|Fail\w*|Why|Words)\w*\s*\(|\.message\b/;
 const CALL = /(^|[^.\w$])(api|apiRead)\(\s*['"`\w]|[^.\w$]fetch\(/;
 
 /** the text of the block that opens on line k, to its closing brace (at most 40 lines) */
@@ -16,8 +17,9 @@ function blockAt(lines, k) {
   let depth = 0, started = false;
   const out = [];
   for (let j = k; j < Math.min(lines.length, k + 40); j++) {
-    out.push(lines[j]);
-    for (const ch of lines[j]) { if (ch === '{') { depth++; started = true; } else if (ch === '}') depth--; }
+    const text = j === k ? lines[j].slice(Math.max(0, lines[j].search(/catch\s*(\(\s*\w*\s*\))?\s*\{/))) : lines[j]; /* the first line counts from its catch, not from the } before it */
+    out.push(text);
+    for (const ch of text) { if (ch === '{') { depth++; started = true; } else if (ch === '}') depth--; }
     if (started && depth <= 0) break;
   }
   return out.join('\n');
@@ -65,6 +67,7 @@ if (require.main === module) {
     rows.forEach((r) => { const o = by[r.file] || (by[r.file] = { t: 0, l: 0 }); o.t++; if (r.how !== 'captured') o.l++; });
     Object.keys(by).forEach((f) => console.log('| ' + f + ' | ' + (by[f].t - by[f].l) + '/' + by[f].t + ' |'));
   }
+  if (process.argv.includes('--all')) rows.filter((r) => r.how === 'captured').forEach((r) => console.log('CAPTURED ' + r.file + ':' + r.line + '  ' + r.text));
   if (process.argv.includes('--leaks')) leaks.forEach((r) => console.log(r.file + ':' + r.line + '  ' + r.how + '  ' + r.text));
   console.log('circle calls: ' + rows.length + ' · captured ' + (rows.length - leaks.length) + ' · leaking ' + leaks.length + ' · ' + (100 * (rows.length - leaks.length) / rows.length).toFixed(1) + '%');
   if (process.argv.includes('--count')) process.exit(0);

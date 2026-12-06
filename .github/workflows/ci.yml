@@ -59,7 +59,7 @@ jobs:
       - name: Every way in has a way out (ACC-462; a new opener without its exit fails, the baseline only shrinks)
         run: node e2e/way-out-guard.cjs
       - name: Circle error capture (every api read and write of the auditor circle paints its failure through the one renderer; leaks only fall)
-        run: node e2e/guard-circle-errors.cjs --leaks --table
+        run: node e2e/guard-circle-errors.cjs --leaks --all --table
       - name: No function declared and never called (a split that drops a call; orphan ratchet)
         run: node e2e/guard-orphan-fns.cjs
       - name: The keyboard-shortcut register is well formed (MNT-63)
