@@ -29,7 +29,7 @@ function wordBankUnexplained(list) {
 }
 /** startTodoEarly(known) → SPEED (batch 1128, speed2): when the Ledger is known on and To do is the first view, the To do read leaves with the health read */
 function startTodoEarly(known) {
-  if (known === true && (hashPageOf() === 'todo' || (!NAV.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
+  if (known === true && (hashPageOf() === 'todo' || (!MENU_VIEWS.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
     ACCOUNTS_PAGE.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
   }
 }

@@ -29,7 +29,7 @@ const chromeCut = /let chromeView = null;[\s\S]*?\nfunction chrome\(view\) \{[\s
 ok('W-55: chrome() closes the sheet when the view CHANGES, not when the same view repaints', () => {
   assert(chromeCut, 'chrome() carries the view memory');
   let closed = 0;
-  const ctx = { NAV: [['bank', 'Bank'], ['daybook', 'Day book']], window: {}, document: { body: { classList: { toggle() {}, remove() {} } } }, $: () => ({}), navPaint() {}, TITLES: {}, KURAL_OF: {}, chromeAddress() {}, seatTabsPaint() {}, closeModal: () => closed++ };
+  const ctx = { MENU_VIEWS: [['bank', 'Bank'], ['daybook', 'Day book']], window: {}, document: { body: { classList: { toggle() {}, remove() {} } } }, $: () => ({}), navPaint() {}, TITLES: {}, KURAL_OF: {}, chromeAddress() {}, seatTabsPaint() {}, closeModal: () => closed++ };
   vm.createContext(ctx);
   vm.runInContext(chromeCut[0] + ';this.chrome=chrome;', ctx);
   ctx.chrome('bank'); ctx.chrome('bank'); assert.strictEqual(closed, 0, 'a repaint of the same view must keep the sheet');

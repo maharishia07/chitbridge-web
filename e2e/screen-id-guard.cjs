@@ -59,7 +59,7 @@ for (const [app, f] of Object.entries(frameApps)) {
 }
 { const s = rd('public/settings.html'); for (const m of s.matchAll(/\{\s*k:\s*'([a-z_-]+)',\s*label:/g)) sections.push(['settings', m[1]]); }
 { const m = /var VIEWS = \[([^\]]+)\]/.exec(rd('public/app/cap-tasks.js')); (m ? m[1].match(/'([a-z_]+)'/g) : []).forEach((x) => sections.push(['tasks', x.slice(1, -1)])); }
-{ const s = rd('public/accounts.html'), a = s.indexOf('const NAV = ['), b = s.indexOf('];', a); for (const m of s.slice(a, b).matchAll(/^\s*\['([a-z]+)', '/gm)) sections.push(['accounts', m[1]]); }
+{ const s = rd('public/accounts.html'), a = s.indexOf('const MENU_VIEWS = ['), b = s.indexOf('];', a); for (const m of s.slice(a, b).matchAll(/^\s*\['([a-z]+)', '/gm)) sections.push(['accounts', m[1]]); }
 for (const app of ['finance', 'crm']) { const s = rd('public/' + app + '.html'); for (const m of s.matchAll(/class="nav-btn[^"]*" href="#\/([a-z-]+)"/g)) sections.push([app, m[1]]); }
 { const s = rd('public/app/cap-crm.js'), a = s.indexOf('function crmRoute'), b = s.indexOf('\n}', a); for (const m of s.slice(a, b).matchAll(/seg\[0\] === '([a-z]+)'/g)) sections.push(['crm', m[1]]); }
 const uniq = [...new Set(sections.map((x) => x.join('#')))].map((x) => x.split('#'));
