@@ -13,9 +13,9 @@
 const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disputed: 'red', issued: '', closed: 'green' };
 /* REQ-UNPAID-BILLS: the amount of a bill row is what the BOOKS still owe on it (bill.owed_minor, the api's per-bill reader), "of <face>" beside it when the api says part_paid (bill.part_paid, decided server-side); the date is the BILL's date (bill.bill_date), never the day the chit was filed.
    A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
-function accBillOwed(c) {
-  const b = c.bill || {};
-  return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.part_paid === true && b.of_minor != null ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
+function accBillOwed(chit) {
+  const bill = chit.bill || {};
+  return bill.owed_minor != null ? { owed: Number(bill.owed_minor) / Math.pow(10, bkDec(chit.currency || bkCur())), of: bill.part_paid === true && bill.of_minor != null ? Number(bill.of_minor) / Math.pow(10, bkDec(chit.currency || bkCur())) : null } : null;
 }
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {
@@ -29,7 +29,7 @@ function accBillCols() {
       sort: 'who',
       w: 300,
       html: true,
-      cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
+      cell: (chit) => esc(chit.counterparty_name || chit.manual_subject || chit.auto_subject || '') || dash
     },
     ...accBillNumberCols(dash),
     ...accBillDateCols(dash)
@@ -45,7 +45,7 @@ function accBillNumberCols(dash) {
       sort: 'no',
       w: 170,
       html: true,
-      cell: (c) => (c.bill_no ? '<span class="mono">' + esc(c.bill_no) + '</span>' : dash)
+      cell: (chit) => (chit.bill_no ? '<span class="mono">' + esc(chit.bill_no) + '</span>' : dash)
     },
     {
       key: 'amount',
@@ -94,23 +94,23 @@ function accBillDateCols(dash) {
     }
   ];
 }
-/** accBillNext(c) → the next step of one bill row: who accepted it and what is left to do */
-function accBillNext(c) {
-  const b = c.bill || {};
+/** accBillNext(chit) → the next step of one bill row: who accepted it and what is left to do */
+function accBillNext(chit) {
+  const bill = chit.bill || {};
   /* who accepted: the person's NAME (the field the other rows show), never their user id — the id is the last resort */
   const by =
-    b.by_name ||
-    b.by_display_name ||
-    ((c.all_recipients || []).find((x) => x && [x.user_id, x.handle, x.entity_handle, x.bridge_id].indexOf(b.by) >= 0 && x.display_name) || {}).display_name ||
-    b.by;
+    bill.by_name ||
+    bill.by_display_name ||
+    ((chit.all_recipients || []).find((x) => x && [x.user_id, x.handle, x.entity_handle, x.bridge_id].indexOf(bill.by) >= 0 && x.display_name) || {}).display_name ||
+    bill.by;
   const rows = [
-    c.manual_subject || c.auto_subject ? [tx('Subject'), esc(c.manual_subject || c.auto_subject)] : null,
+    chit.manual_subject || chit.auto_subject ? [tx('Subject'), esc(chit.manual_subject || chit.auto_subject)] : null,
     by ? [tx('By'), esc(by)] : null,
-    b.at ? [tx('Step on'), esc(bkDate(b.at))] : null
+    bill.at ? [tx('Step on'), esc(bkDate(bill.at))] : null
   ].filter(Boolean);
   return (
     '<div data-testid="bill-next-' +
-    esc(c.chit_id) +
+    esc(chit.chit_id) +
     '">' +
     (rows.length
       ? rows.map((item) => CBList.nextRow(['<span style="color:var(--muted)">' + item[0] + '</span> ' + item[1]], [])).join('')
