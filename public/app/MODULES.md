@@ -154,7 +154,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (166)
+## Shared (167)
 
 | file | loading | what it is |
 |---|---|---|
@@ -220,6 +220,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `catalogue-starter-categories.js` | eager |  |
 | `cb-may.js` | — |  |
 | `cb-words.js` | eager |  |
+| `chart-draw-views.js` | — | CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06) |
 | `chart-sample.js` | — | the REP-36 theme sample page (public/chart-sample.html): the shared chart helper in each of the 16 themes, contrast measured |
 | `chit-doc-head.js` | eager |  |
 | `chit-pay.js` | eager | MARK A CHIT PAID: the sheet, the press, the books' question, and the UPI QR for a walk-in customer |
@@ -349,7 +350,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `bill-print.html` | 4 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 3 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 36 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
-| `chart-sample.html` | 20 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
+| `chart-sample.html` | 25 | the REP-36 theme sample: each kind of the shared chart helper (column with previous, sparkline, status bar, month strip) drawn in every one of the 16 themes with its cont |
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 17 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
@@ -389,4 +390,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*300 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*301 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
