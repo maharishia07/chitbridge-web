@@ -1,4 +1,4 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.130.0 + bank-entry-takings v1.136.0 + bank-entry v1.136.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.130.0 + bank-entry-takings v1.139.0 + bank-entry v1.139.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
 /* ADOPTED from chitbridge-engines v1.130.0 · bank-entry-rated · sha256 b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
@@ -121,7 +121,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryRated = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.136.0 · bank-entry-takings · sha256 8de77b922df4c57c190b3c180501dbacd5338a2c55218849a90477f54d82540b — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.139.0 · bank-entry-takings · sha256 6fa4782c5259fee91a6f72f95a2870fb81b6dd95baa03e0c0c41af420e5ab423 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-takings.js — A BANK FIGURE TAKEN AS SALES: card takings paid in (W-56) and a named customer's sale paid by bank (B2)
  * OWNER cb-finance
@@ -141,7 +141,7 @@
   function takingsOf(ctx, split) {
     var pack = ctx && ctx.pack;
     if (!pack || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return null;
-    var kind = pack.supplyKindOf({ supply_kind: 'taxable' });
+    var kind = pack.supplyKindOf({}); /* the pack's own default kind: taxable (AU, NZ), standard (AE, JP) */
     if (!kind || !(kind.rate > 0)) return null;
     var scale = Math.pow(10, ctx.decimals);
     if (ctx.collects === false) return { by_rate: [{ taxable: ctx.minor / scale }], tax: null };
@@ -183,7 +183,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.136.0 · bank-entry · sha256 ace5fcdce78da925954f79b1115409c9a870768d899dc0a562f64af743e999d5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.139.0 · bank-entry · sha256 ace5fcdce78da925954f79b1115409c9a870768d899dc0a562f64af743e999d5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).

@@ -245,7 +245,8 @@
     owner_capital: 'Money you put into the business',
     equipment: 'Something you bought to keep and use',
     expense: 'A cost of running the business',
-    other_income: 'Money in that is not a sale'
+    other_income: 'Money in that is not a sale',
+    sales_return: 'A refund of a sale: the sale and its tax both go down, nothing is booked as a cost'
   };
   var ADD_BELOW = 'It is ready. Press the Add button below to put it in your books.';
   /** a sentence through tx() when the page has it (the English is the key) */
@@ -281,12 +282,28 @@
   }
   /** step 2: ONE box, the account this answer names (only an answer with several accounts to choose from comes here); a transfer may add an own account */
   function flowStepTwo(ctx, item, choice, state) {
+    if (choice.id === 'sales_return') return flowRefund(ctx, item, choice, state);
     var key = ctx.escapeHtml(item.key), id = ctx.escapeHtml(choice.id), more = state.more;
     var options = ctx.optionsOf(choice.accounts, function (entry) { return entry.role || entry.code; }, function (entry) { return entry.name; }).replace('>Choose<', '>Choose the account<');
     var own = choice.id === 'transfer' && ctx.cfg.addOwn ? '<button data-cbsid="BKS017-B48" type="button" class="bd-btn bd-link" data-act="flowmore" data-key="' + key + '" aria-expanded="' + more + '">+ add an account</button>' + (more ? '<span class="bd-flow-own">' + ctx.addOwnBox(key) + '</span>' : '') : '';
     return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + flowSteps(ctx, 2) + '<p class="bd-flow-q">' + ctx.escapeHtml(choice.words) + ': which account?</p>' + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item) +
       '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="' + ctx.escapeHtml('Account for: ' + choice.words) + '" data-act="kindacct-' + id + '" data-key="' + key + '">' + options + '</select>' + own + '</div>' +
       '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="kind" data-key="' + key + '" data-kind="' + id + '" data-pick="1">Next</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-act="flowback" data-key="' + key + '">Back</button></div></div>';
+  }
+  /** FIN-new-2: a refund asks which customer, then (one more box) which PAID sale it reverses; no sale is allowed, the books then say the sale was not checked. The tax is the books' and the engine's, never worked here. */
+  function flowRefund(ctx, item, choice, state) {
+    var key = ctx.escapeHtml(item.key), escaped = ctx.escapeHtml, controller = ctx.cfg.controller(), customers = controller.customers(), head = flowSteps(ctx, 2) + (item.resolveWhy ? ctx.tag('bad', item.resolveWhy) : '') + ctx.sayBox(item);
+    var back = '<button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-act="flowback" data-key="' + key + '">Back</button>';
+    if (!state.refundCust) {
+      var customerOptions = customers.map(function (one) { return '<option value="' + escaped(one.id) + '">' + escaped(one.name) + '</option>'; }).join('');
+      return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + head + '<p class="bd-flow-q">Which customer was paid back?</p>' +
+        '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Customer paid back" data-act="refundcust" data-key="' + key + '"><option value="">Choose the customer</option>' + customerOptions + '</select></div>' +
+        '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refundcust" data-key="' + key + '">Next</button> ' + back + '</div></div>';
+    }
+    var sales = controller.salesOf(state.refundCust).map(function (one) { return '<option value="' + escaped(one.ref) + '">' + escaped((one.bill_no || 'Sale') + ' · ' + ctx.amountText(one.amount_minor)) + '</option>'; }).join('');
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="2">' + head + '<p class="bd-flow-q">Which sale is this paid back for?</p><p class="bd-flow-sub">Naming the sale lets the books give back exactly the tax it collected. Leave it empty if you are not sure.</p>' +
+      '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Sale paid back" data-act="refundsale" data-key="' + key + '"><option value="">Not sure / no sale</option>' + sales + '</select></div>' +
+      '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refunduse" data-key="' + key + '">Next</button> ' + back + '</div></div>';
   }
   /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
   function flowStepThree(ctx, item) {
@@ -321,7 +338,7 @@
     /** a press that answers a line the flow drew keeps that line open (step 3, or the refusal's words) instead of jumping to the next one */
     function flowKeeps(action, key, said) {
       var state = flow[key];
-      if (!state || !state.seen || !/^(kind|useacct|change)$/.test(action)) return false;
+      if (!state || !state.seen || !/^(kind|useacct|change|refunduse)$/.test(action)) return false;
       if (action === 'change' || (said && said.ok === false)) Object.assign(state, action === 'change' ? { done: false, kind: '' } : {});
       else Object.assign(state, { done: true, kind: '', more: false });
       return true;
