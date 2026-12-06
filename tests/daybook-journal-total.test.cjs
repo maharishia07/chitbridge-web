@@ -25,8 +25,8 @@ check('golden: Total row says 1180.00 | 1180.00', () => assert.ok(/<row>Total\|1
 check('the two carried sides are equal for a balanced entry', () => { const s = box.bkDvSides(entry); assert.strictEqual(s.dr, s.cr); });
 check('no sign in the total row', () => assert.ok(!/<row>Total\|[+-]|\|[+-]/.test(box.bkDvJournalTotal(entry, 'AUD'))));
 check('bkDvNext draws the Total row and no line carries a sign', () => {
-  const nx = fn(src, 'bkDvNext');
-  assert.ok(/bkDvJournalTotal\(e, c\)/.test(nx), 'bkDvNext does not draw the Total row');
+  const nx = fn(src, "bkDvNext") + fn(src, "bkDvJournalLines");
+  assert.ok(/bkDvJournalTotal\(entry, currency\)/.test(nx), 'bkDvNext does not draw the Total row');
   assert.ok(!/(dr|cr)_minor\s*\?\s*'[+-]/.test(nx), 'a line carries a sign');
 });
 check('MUTATION: a Total row of the wrong side turns it red', () => {
