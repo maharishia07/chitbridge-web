@@ -1,0 +1,192 @@
+/**
+ * focus-pop.js - THE FOCUS POPUP (ACC-472; Athi 6 Dec 2026: "the entire page goes up ... a separate popup for each of the boxes, like our coverage map";
+ * "inside Focus, if I click an item the data popup should be on top"; "popup has to be simple").
+ *
+ * ID        CMP069
+ * OWNER     cb-ux-locale
+ * RISK      plain
+ * OWNS      CBFocusPop.mark(selector, title) - every box matching the selector (or already carrying data-focus="<title>") gets a "Focus" button in a slim bar on top
+ *           CBFocusPop.open(box) - the box MOVES into a popup and back on close, so its state (period, scroll, pick) is kept
+ *           CBFocusPop.item(resolver) - a press on a link inside a popup opens that item in a NEW popup ON TOP (slight offset); resolver(el) returns
+ *           { title, html } (or a promise of it) for the items it knows, or null; a plain a[href] on this site opens as a page inside the popup
+ *           CBFocusPop.close() - closes the TOP popup only. Close button, backdrop press and Escape (CBSheetKeys.exit, sheet-keys.js) all end here.
+ *           Popups stay left of a docked side panel ([data-docked-panel]); the title is one line with an ellipsis and never runs into the Close button or an amount.
+ * CALLED BY accounts.html (Bank home, Ledgers, Trial balance, Day book through cap-books-focus.js); any page that marks a box with data-focus
+ * FLOW      mark → bar + button → open(box) → popup (POP221) → item press → second popup on top → Esc / Close → top one closes, focus returns to its opener
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/popup
+ */
+(function (root) {
+  'use strict';
+  var doc = root.document;
+  var marks = [], stack = [], resolvers = [], busy = false;
+  var POPUP_STYLES = '.fp-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:var(--fs-1,13px);color:var(--grey,#5B5B5B)}' +
+    '.fp-bar .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}' +
+    '.fp-bar button,.fp-head button{margin-inline-start:auto;flex:none;min-height:32px;padding:3px 10px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:var(--blue,#0b5cad);font:inherit;font-weight:600;cursor:pointer}' +
+    '.fp-wrap{position:fixed;inset:0;background:var(--scrim,rgba(8,24,32,.45));display:flex;align-items:flex-start}' +
+    '.fp-box{display:flex;flex-direction:column;background:var(--bg,#faf9f5);color:var(--ink,#1B1B1B);border-radius:12px;box-shadow:var(--shadow,0 12px 40px rgba(0,0,0,.3));max-width:calc(100vw - 16px)}' +
+    '.fp-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,#DDD6C6);font-weight:700}' +
+    '.fp-head .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.fp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}.fp-body>[data-focus]>.fp-bar{display:none}';
+  function ensureCss() {
+    if (doc.getElementById('fp_css')) return;
+    var style = doc.createElement('style');
+    style.id = 'fp_css';
+    style.textContent = POPUP_STYLES;
+    doc.head.appendChild(style);
+  }
+  function translated(text) {
+    return root.tx ? root.tx(text) : text;
+  }
+  /** the right edge popups may use: the window, or the left edge of a docked side panel */
+  function rightEdge() {
+    var side = doc.querySelector('[data-docked-panel]'),
+      right = root.innerWidth;
+    if (side) {
+      var rect = side.getBoundingClientRect();
+      if (rect.width && rect.left > root.innerWidth / 2) right = rect.left;
+    }
+    return right;
+  }
+  function layer(title) {
+    ensureCss();
+    var level = stack.length,
+      wrap = doc.createElement('div'),
+      right = rightEdge(),
+      width = Math.max(300, Math.min(1200, right * 0.94) - level * 24),
+      left = Math.max(8, (right - width) / 2) + level * 24;
+    wrap.className = 'fp-wrap';
+    wrap.style.zIndex = 5000 + level;
+    wrap.innerHTML = '<div class="fp-box" role="dialog" aria-modal="true" data-pop="POP221" style="width:' + width + 'px;height:' + (90 - level * 3) + 'vh;margin-inline-start:' + left + 'px;margin-top:' + (3 + level * 24) + 'px">' +
+      '<div class="fp-head"><span class="fp-t"></span><button type="button" data-cbsid="CMP069-B02"></button></div><div class="fp-body"></div></div>';
+    var closeButton = wrap.querySelector('.fp-head button');
+    closeButton.textContent = '× ' + translated('Close');
+    closeButton.title = translated('Close') + ' (Esc)';
+    wrap.querySelector('.fp-t').textContent = title;
+    wrap.querySelector('.fp-box').setAttribute('aria-label', title);
+    wrap.querySelector('.fp-head button').onclick = close;
+    wrap.addEventListener('click', function (event) { if (event.target === wrap) close(); });
+    wrap.querySelector('.fp-body').addEventListener('click', onItem);
+    doc.body.appendChild(wrap);
+    return wrap;
+  }
+  /** the item a resolver knows for this control, or null */
+  function knownItem(el) {
+    for (var at = 0; at < resolvers.length; at++) {
+      var found = resolvers[at](el);
+      if (found) return found;
+    }
+    return null;
+  }
+  /** a plain link to a page of this site: that page, shown on top with ?pop=1 so it draws only its own boxes; null for anything else */
+  function pageItem(el) {
+    var href = el.tagName === 'A' ? el.getAttribute('href') : '';
+    if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return null;
+    var title = (el.textContent || '').replace(/s+/g, ' ').trim();
+    return { title: title, url: el.href + (el.href.indexOf('?') < 0 ? '?' : '&') + 'pop=1' };
+  }
+  /** a press inside a popup: the first resolver that knows the item opens it on top; a plain link opens its page on top */
+  function onItem(event) {
+    var el = event.target.closest && event.target.closest('a[href],button,[data-focus-item]');
+    if (!el || busy) return;
+    var found = knownItem(el) || pageItem(el);
+    if (!found) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openItem(found, el);
+  }
+  function openItem(found, opener) {
+    busy = true;
+    Promise.resolve(found).then(function (item) {
+      var wrap = layer(item.title || ''),
+        body = wrap.querySelector('.fp-body');
+      if (item.url) {
+        body.style.padding = '0';
+        body.innerHTML = '<iframe style="border:0;width:100%;height:100%;display:block" title=""></iframe>';
+        body.firstChild.src = item.url;
+      } else body.innerHTML = item.html || '';
+      stack.push({ wrap: wrap, opener: opener });
+      wrap.querySelector('.fp-head button').focus();
+    }).catch(function (failure) {
+      if (root.cbQuiet) root.cbQuiet('focus-pop:item', failure);
+    }).then(function () { busy = false; });
+  }
+  /** the TOP popup closes: a moved box goes back to where it was, the opener takes the focus */
+  function close() {
+    var top = stack.pop();
+    if (!top) return;
+    if (top.el && top.home) {
+      if (top.home.parentNode) top.home.parentNode.insertBefore(top.el, top.home);
+      top.home.remove();
+    }
+    top.wrap.remove();
+    if (top.opener && top.opener.isConnected && top.opener.focus) top.opener.focus();
+  }
+  /** open a marked box large: it moves into the popup */
+  function open(box, opener) {
+    var home = doc.createComment('focus-home');
+    box.parentNode.insertBefore(home, box);
+    var wrap = layer(box.getAttribute('data-focus') || '');
+    wrap.querySelector('.fp-body').appendChild(box);
+    stack.push({ wrap: wrap, el: box, home: home, opener: opener });
+    wrap.querySelector('.fp-head button').focus();
+  }
+  /** each marked box carries one slim bar with the title and the Focus button; a repaint that replaced the bar gets it again */
+  function bar(box) {
+    if (box.firstElementChild && box.firstElementChild.classList.contains('fp-bar')) return;
+    var node = doc.createElement('div'),
+      button = doc.createElement('button'),
+      text = doc.createElement('span');
+    node.className = 'fp-bar';
+    text.className = 'fp-t';
+    text.textContent = box.getAttribute('data-focus');
+    button.type = 'button';
+    button.setAttribute('data-cbsid', 'CMP069-B01');
+    button.textContent = '⤢ ' + translated('Focus');
+    button.title = translated('Open this box large');
+    button.onclick = function () { open(box, button); };
+    node.appendChild(text);
+    node.appendChild(button);
+    box.insertBefore(node, box.firstChild);
+  }
+  /** a screen that stopped being poppable (its tab changed): the mark and its bar go */
+  function unmark(box) {
+    box.removeAttribute('data-focus');
+    var first = box.firstElementChild;
+    if (first && first.classList.contains('fp-bar')) first.remove();
+  }
+  function sweep() {
+    ensureCss();
+    marks.forEach(function (m) {
+      [].forEach.call(doc.querySelectorAll(m.sel), function (box) {
+        var title = typeof m.title === 'function' ? m.title(box) : m.title;
+        if (!title) unmark(box);
+        else if (box.getAttribute('data-focus') !== title) box.setAttribute('data-focus', title);
+      });
+    });
+    [].forEach.call(doc.querySelectorAll('[data-focus]'), bar);
+  }
+  var observer = null, queued = false;
+  function later() {
+    if (queued) return;
+    queued = true;
+    (root.requestAnimationFrame || root.setTimeout)(function () { queued = false; sweep(); });
+  }
+  /** mark every box matching `selector` poppable; `title` is text or a function of the box (a screen's name can change with its tab) */
+  function mark(selector, title) {
+    marks.push({ sel: selector, title: title });
+    if (!observer && root.MutationObserver) {
+      observer = new root.MutationObserver(later);
+      observer.observe(doc.body, { childList: true, subtree: true });
+    }
+    later();
+  }
+  function item(resolver) {
+    resolvers.push(resolver);
+  }
+  /** Escape ends the TOP popup (CBSheetKeys.exit: a box opened later closes before the one under it) */
+  if (root.CBSheetKeys && root.CBSheetKeys.exit)
+    root.CBSheetKeys.exit(doc.body, { open: function () { return stack.length > 0; }, close: close, opener: function () { return null; } });
+  else
+    doc.addEventListener('keydown', function (event) { if (event.key === 'Escape' && stack.length && !event.defaultPrevented) { event.preventDefault(); close(); } });
+  root.CBFocusPop = { mark: mark, open: open, item: item, close: close, depth: function () { return stack.length; } };
+})(typeof window !== 'undefined' ? window : globalThis);
