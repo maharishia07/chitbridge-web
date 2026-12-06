@@ -2650,6 +2650,8 @@
     ],
     "payable_minor": 0,
     "refund_minor": 4000,
+    "payg_payable_minor": 0,
+    "total_payable_minor": 0,
     "net_minor": -4000,
     "notes": [
      "Basis: non-cash (accrual): GST in the period of the invoice or the payment, whichever comes first"
@@ -2712,11 +2714,13 @@
     "credit_waiting",
     "emirates",
     "needs",
+    "payg_payable_minor",
     "period.closed",
     "period.due_rule",
     "period.part_to",
     "period.stagger",
     "period.state",
+    "period_choices",
     "periods[].closed",
     "periods[].due_rule",
     "periods[].part_to",
@@ -2724,6 +2728,7 @@
     "periods[].state",
     "stage.to",
     "staggers",
+    "total_payable_minor",
     "unsupported_input",
     "why"
    ],
