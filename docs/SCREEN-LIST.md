@@ -104,6 +104,8 @@ Register: `public/app/screen-id.js` (declared rows, merged into `CBSCREENS`) + `
 | NLB001 | Network Lab | Network Lab | /network-design.html | /network-design.html · Home › Labs |
 | LLB001 | List Lab | List Lab | /list-lab.html | /list-lab.html · app/list-ctl.js on a bare page, the list standard's pass mark |
 | CHS001 | Chart helper sample | Chart sample | /chart-sample.html | /chart-sample.html · the shared chart helper in the 16 themes (REP-36) |
+| CHS002 | Chart view switch | Chart sample | /chart-sample.html | Line · Columns · Bars · Table, remembered; a dropdown at phone width (ACC-460) |
+| CHS003 | Chart period picker | Chart sample | /chart-sample.html | Financial year · Last 13 months · Calendar year, with ‹ › (ACC-460) |
 | SLB001 | Sign-in Lab | Sign-in Lab | /signin-lab.html | /signin-lab.html · the one sign-in window on a bare page |
 | SHL001 | Shell Lab | Shell Lab | /shell-lab.html | /shell-lab.html · the shell on a bare page |
 | UIS001 | Components | UI standard | /ui-standard.html | /ui-standard.html · Standards › Web design |

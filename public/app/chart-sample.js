@@ -122,4 +122,39 @@ function csMount() {
     (raised.length ? 'Mix raised above 55% in ' + raised.map(function (row) { return row.name; }).join(', ') + '.' : 'No theme needed more than the 55% mix.');
   window.CB_CHART_SAMPLE = rows;
 }
+/** ACC-460: the one period chart with its view switch and period picker, on demo figures (a fixed 'today', so the sample never moves) */
+function csViews() {
+  var host = document.getElementById('views');
+  host.setAttribute('style', 'display:flex;flex-wrap:wrap;align-items:center;gap:8px'); /* ONE compact line: ‹ period › … type, the chart under it */
+  host.innerHTML = '<div id="cs-period" style="flex:1 1 auto"></div><div id="cs-series" style="display:contents"></div>';
+  var demo = { '2026-04': 1200, '2026-05': 1500, '2026-06': 900, '2026-07': 2100, '2026-08': 1800, '2026-09': 2400, '2026-10': 2000, '2026-11': 2600 };
+  var codes = { view: 'CHS002', period: 'CHS003', step: 'CHS003' };
+  var chart = CBDraw.seriesMount(document.getElementById('cs-series'), [], {
+    tid: 'cs-views',
+    aria: 'Demo sales by month',
+    codes: codes,
+    firstKey: '2026-04',
+    monthWord: function (key) {
+      return monthNames('short')[+key.slice(5) - 1] + ' ' + key.slice(0, 4);
+    },
+    hrefOf: function (key) {
+      return '#' + key; /* the demo link: a screen passes its drill-down */
+    },
+    noteOf: function (key) {
+      return key === '2026-11' ? 'part month' : null;
+    },
+    fmt: function (amount) {
+      return fmtMoney(amount); /* helpers.js: the one formatter, in the shop's own currency (the sample page has none: a bare figure) */
+    }
+  });
+  CBDraw.periodMount(document.getElementById('cs-period'), {
+    today: { year: 2026, month: 11 },
+    fyStartMonth: 4,
+    codes: codes,
+    onChange: function (period) {
+      chart.setPoints(CBDraw.periodFill(period.keys, demo, { first: '2026-04', last: '2026-11' }, function (key) { return monthNames('short')[+key.slice(5) - 1]; }));
+    }
+  });
+}
+csViews();
 csMount();

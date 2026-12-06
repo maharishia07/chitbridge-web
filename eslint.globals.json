@@ -101,6 +101,7 @@
  "public/app/books-practice-mine.js":"*",
  "public/app/books-practice.js":"*",
  "public/app/books-suspense-list.js":["public/accounts.html"],
+ "public/app/chart-draw-views.js":["public/chart-sample.html"],
  "public/app/page-more.js":["public/accounts.html"],
  "public/app/page-more-nav.js":["public/accounts.html"],
  "public/app/page-more-ui.js":["public/accounts.html"],
