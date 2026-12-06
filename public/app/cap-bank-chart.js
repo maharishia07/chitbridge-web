@@ -73,7 +73,7 @@ function bkcNoteOf(account, month) {
   return state === 'open' ? tx('Sign off') : state === 'missing' ? tx('Missing') : '';
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */
-const bkcLapsed = (account, month) => bkcStateOf(account, month) === 'signed' && (bkhOvertakenIn(account, month) || !!bkhUnexplainedIn(account, month));
+const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);
 const bkcColourOf = (account, month) => (bkcToAnswer(account, month) || bkcLapsed(account, month) || bkcStateOf(account, month) === 'missing' ? 'var(--amber,#E0A020)' : bkcStateOf(account, month) === 'open' ? 'var(--blue,#2468BD)' : '');
 /** a month links to its statement when one is kept; no kept statement, no link */
 function bkcHrefOf(account, month) {

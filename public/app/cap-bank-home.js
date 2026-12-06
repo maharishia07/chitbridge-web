@@ -182,9 +182,12 @@ function bankHomeStateOf(data, account, month) {
 /** W4-10: the months that are DUE to be signed (the ones before this month began), never the twelve of the year: a month not begun or in progress is not owed yet; a sign-off already made on a later month still counts, so the count never passes the total */
 const bkhMonthsDue = (data) => Math.max(data.months.filter((month) => month < bkhThisMonth() && !bkhBeforeBooks(month)).length, ...data.accounts.map((account) => { const t = bkhTally(data, [account]); return t.signed + t.unfiled; }));
 /** bankfix2: the signed months that still HOLD (not overtaken by a later entry, no difference carried) + the signed-no-file ones: the "n of m" counts these, never a month the books moved under */
+function bankHomeLapsed(data, account, month) {
+  return bankHomeStateOf(data, account, month) === 'signed' && !!(bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month));
+}
 function bkhHeldCount(data, account) {
   const t = bkhTally(data, [account]);
-  const lapsed = data.months.filter((month) => bankHomeStateOf(data, account, month) === 'signed' && (bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month))).length;
+  const lapsed = data.months.filter((month) => bankHomeLapsed(data, account, month)).length;
   return { held: t.signed + t.unfiled - lapsed, lapsed };
 }
 /** bankfix2: months where two statements cover the month (the cell's ⚠), said in words beside the count, never a bare mark */

@@ -59,7 +59,7 @@ assert.strictEqual(hsb.words(un), 'A$354.32 unexplained');
 assert.strictEqual(hsb.un({ account_id: 'a1' }, '2026-09'), null);
 ok('October signed with A$354.32 unexplained says so; September signed clean says nothing');
 const chartSrc = fs.readFileSync(path.join(root, 'app', 'cap-bank-chart.js'), 'utf8');
-assert.ok(chartSrc.includes("bkhUnexplainedIn(account, month)") && chartSrc.includes("tx('Books changed')"), 'the chart names a signed month that still carries a remainder');
+assert.ok(chartSrc.includes("bankHomeLapsed(") && chartSrc.includes("tx('Books changed')"), 'the chart names a signed month that still carries a remainder');
 ok('the chart names a signed month that still carries the remainder');
 require(path.join(root, 'app', 'bank-tb-line.js'));
 const line = globalThis.CBBankTbLine.wordsOf;
