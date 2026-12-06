@@ -144,7 +144,7 @@ function csViews() {
       return key === '2026-11' ? 'part month' : null;
     },
     fmt: function (amount) {
-      return fmtMoney(amount, 'AUD'); /* helpers.js: the one formatter, the symbol always there */
+      return fmtMoney(amount); /* helpers.js: the one formatter, in the shop's own currency (the sample page has none: a bare figure) */
     }
   });
   CBDraw.periodMount(document.getElementById('cs-period'), {
