@@ -223,20 +223,26 @@
     var words = Object.assign({ notYet: 'Not yet', noBooks: 'No books' }, opts.words || {});
     return point.reason === 'later' ? words.notYet : point.reason === 'before' ? words.noBooks : '';
   }
+  /** one table row: the month (a link when the caller gave one), the amount with its symbol, the Change (the caller's text), the note or the reason the month is blank */
+  function tableRow(point, opts, withChange) {
+    var text = textOf(point, opts),
+      change = text && withChange ? opts.changeOf(point.key) : null,
+      note = text ? hookOf(opts, 'noteOf', point) : blankWords(point, opts),
+      cell = function (testId, words) {
+        return '<td' + (testId ? ' data-testid="' + escape(opts.tid + '-' + testId) + '"' : '') + '>' + escape(words || '–') + '</td>';
+      };
+    return (
+      '<tr data-point="' + escape(point.key) + '" data-state="' + (text ? 'value' : 'blank') + '"><th scope="row">' + linked(point, escape(point.label || ''), opts) + '</th>' +
+      cell('value', text) + (withChange ? cell('change', change) : '') + '<td class="cb-cv-note">' + escape(note || '') + '</td></tr>'
+    );
+  }
   /** the Table view: Month · Amount (with its symbol) · Change · note; Change is the caller's own text (opts.changeOf), never worked out here */
   function tableView(points, opts) {
     var words = Object.assign({ month: 'Month', amount: 'Amount', change: 'Change' }, opts.words || {}),
       withChange = typeof opts.changeOf === 'function';
     var rows = points
       .map(function (point) {
-        var text = textOf(point, opts),
-          change = text && withChange ? opts.changeOf(point.key) : null,
-          note = text ? hookOf(opts, 'noteOf', point) : blankWords(point, opts);
-        var month = text ? linked(point, escape(point.label || ''), opts) : escape(point.label || '');
-        return (
-          '<tr data-point="' + escape(point.key) + '" data-state="' + (text ? 'value' : 'blank') + '"><th scope="row">' + month + '</th><td data-testid="' + escape(opts.tid + '-value') + '">' + (text ? escape(text) : '–') + '</td>' +
-          (withChange ? '<td data-testid="' + escape(opts.tid + '-change') + '">' + (change ? escape(change) : '–') + '</td>' : '') + '<td class="cb-cv-note">' + escape(note || '') + '</td></tr>'
-        );
+        return tableRow(point, opts, withChange);
       })
       .join('');
     var head = '<thead><tr><th>' + escape(words.month) + '</th><th>' + escape(words.amount) + '</th>' + (withChange ? '<th>' + escape(words.change) + '</th>' : '') + '<th></th></tr></thead>';
