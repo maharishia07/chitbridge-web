@@ -37,6 +37,7 @@ assert.strictEqual(left(undefined, 100), undefined, 'a caller that sends no card
 assert.deepStrictEqual(left([{ code: '1520', open_minor: 30000 }], 55000), [{ code: '1520', open_minor: 0 }], 'never below nothing');
 ok('the reduction: 550.00 open, 550.00 used leaves 0; none used leaves 550.00; no card_sales stays absent');
 /* W-56 the DOOR: the engine's own sales proposal for A$550 (nothing on the card clearing) becomes the bank_sale body POST /events takes (api PR: lib/books-manual.js BUILD.bank_sale). Before this the kind was not postable. */
+globalThis.CBRegulation = { DEFAULT: 'AU', packFor: () => ({ bank: null }), resolve: () => ({ bank: null }) }; /* the engine wants a regulation pack at load (same stub as bank-p307-fin116-1130); the card-sales proposal needs none of it */
 const POST = require('../public/app/cap-bank-post.js'), BR = require('../public/engine/bank-recon.js');
 const proposal = BR.suggest({ date: '2026-12-02', narration: 'EFTPOS SETTLEMENT 02DEC', debit_minor: 0, credit_minor: 55000 }, { country: 'AU', parties: [], gst_basis: 'accrual', card_sales: [] });
 assert.strictEqual(proposal.event.type, 'walkin_day', 'the engine proposes the walk-in sales entry');
