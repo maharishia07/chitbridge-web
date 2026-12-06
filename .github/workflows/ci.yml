@@ -56,6 +56,8 @@ jobs:
         run: node e2e/guard-walk-today.cjs
       - name: Static guards
         run: node e2e/guard-static.cjs
+      - name: Every way in has a way out (ACC-462; a new opener without its exit fails, the baseline only shrinks)
+        run: node e2e/way-out-guard.cjs
       - name: No function declared and never called (a split that drops a call; orphan ratchet)
         run: node e2e/guard-orphan-fns.cjs
       - name: The keyboard-shortcut register is well formed (MNT-63)

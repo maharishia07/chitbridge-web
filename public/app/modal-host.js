@@ -38,6 +38,6 @@
     });
   };
   root.document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && root.document.querySelector('#modalhost .mover')) root.closeModal();
+    if (ev.key === 'Escape' && !ev.defaultPrevented && root.document.querySelector('#modalhost .mover')) root.closeModal();
   });
 })(typeof window !== 'undefined' ? window : globalThis);
