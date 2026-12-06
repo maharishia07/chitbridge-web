@@ -3932,7 +3932,7 @@ function bkLgHead() {
         esc(tx('Ledgers')) +
         '</button>';
     if (ownsParty) {
-      x += '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">';
+      x += cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
       x += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
       x +=
         '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +
@@ -3947,24 +3947,24 @@ function bkLgHead() {
 }
 /* the open ledger's lines as CSV text, amounts in whole currency units */
 function bkLgCsv(rows, c) {
-  var pow = Math.pow(10, bkDec(c)),
-    amt = function (m) {
-      return (Number(m || 0) / pow).toFixed(bkDec(c));
+  var unitSize = Math.pow(10, bkDec(c)),
+    wholeUnits = function (minor) {
+      return (Number(minor || 0) / unitSize).toFixed(bkDec(c));
     };
   var cell = bkCsvCell; /* the one CSV cell writer (formula guard, quoting) */
   var out = [['date', 'details', 'party', 'entry_no', 'dr', 'cr', 'balance', 'balance_side']];
   rows.forEach(function (item) {
-    var s = item.source || {},
-      b = Number(item.running_minor || 0);
+    var source = item.source || {},
+      running = Number(item.running_minor || 0);
     out.push([
       String(item.date).slice(0, 10),
-      String(item.narration || item.what || s.kind || '') + (s.ref ? ' ' + s.ref : ''),
+      String(item.narration || item.what || source.kind || '') + (source.ref ? ' ' + source.ref : ''),
       item.party_name || '',
       item.entry_no || item.ref || '',
-      item.dr_minor ? amt(item.dr_minor) : '',
-      item.cr_minor ? amt(item.cr_minor) : '',
-      amt(Math.abs(b)),
-      b ? (b > 0 ? 'Dr' : 'Cr') : ''
+      item.dr_minor ? wholeUnits(item.dr_minor) : '',
+      item.cr_minor ? wholeUnits(item.cr_minor) : '',
+      wholeUnits(Math.abs(running)),
+      running ? (running > 0 ? 'Dr' : 'Cr') : ''
     ]);
   });
   return (
@@ -4944,6 +4944,7 @@ async function bkBS(body) {
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) }) +
       lead +
+      '<div id="bs_chart" data-testid="bs-chart"></div>' + /* ACC-473: the net-assets line (cap-bs-chart.js) */
       bkBsCompareButton(change) +
       '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
@@ -4951,6 +4952,7 @@ async function bkBS(body) {
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
       '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : ''); /* the note sits UNDER the table */
+    cbBsChartMount(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
   }
