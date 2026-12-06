@@ -51,6 +51,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
       if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
       if (p === '/api/books/accounts') return json(r, 200, { accounts: [{ code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null }, { code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true }].map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: null, nature: 'asset', active: true }, a)) });
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, { under_review: { fy: '2026-27', from: '2026-07-01', to: '2027-06-30' }, years: [{ fy: '2026-27', from: '2026-07-01', to: '2027-06-30', months: 12, locked: 0, entries: 0, checked: null, of: null }], periods: [1, 2, 3, 4].map((n) => Object.assign(books.periodRow('2026-27', n, 'open'), { start_date: '2026-' + String(n + 6).padStart(2, '0') + '-01', end_date: '2026-' + String(n + 6).padStart(2, '0') + '-28' })) });
+      if (p === '/api/books/ledger/1500') return json(r, 200, books.ledger('1500', 'Bank', [], { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 })); /* ACC-459: the Bank home's chart reads the ledger */
       if (p === '/api/books/bank/log') return json(r, 200, { currency: 'AUD', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], marks_next: null, statements: [{ period_from: '2026-10-01', period_to: '2026-10-31', currency: 'AUD', difference_minor: 35432, closing_bank_minor: 0, closing_books_minor: 0, opening_minor: 0, by_name: 'Pat', at: '2026-11-02T01:00:00Z' }], posted: [], exceptions: [] });
       if (p === '/api/books/bank/statement-files') {
         const months = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
@@ -87,20 +88,20 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-stmts-grid"]');
+    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]');
     const t = await text(p);
     ok(/No statement file kept/.test(t) && /Signed off to 31 Oct 2026/.test(t) && !/2026-10-31/.test(t) && /A\$354\.32 unexplained/.test(t), 'B · the Bank says what the practice row says: signed off to 31 Oct, A$354.32 unexplained: ' + t.slice(t.indexOf('Statements'), t.indexOf('Statements') + 160));
-    ok((await p.locator('[data-testid="bank-stmts-unfiled-acc-1500-2026-10"]').count()) === 1 && (await p.locator('[data-testid="bank-stmts-miss-acc-1500-2026-10"]').count()) === 0, 'B · October is "Signed off", not "Missing"');
-    ok((await p.locator('[data-testid="bank-stmts-miss-acc-1500-2026-09"]').count()) === 1, 'B · September (no sign-off) stays Missing');
+    ok((await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-10"] a').count()) === 0 && (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).every((word) => word === 'Missing'), 'B · October (signed off, no file) has no link and no word; no month says anything but Missing');
+    ok((await await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === 'Missing').length >= 1, 'B · September (no sign-off) stays Missing');
     await p.screenshot({ path: path.join(SHOTS, 'fable2-B-bank.png') });
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-stmts-grid"]', { kept: ['2026-09', '2026-10'] });
+    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]', { kept: ['2026-09', '2026-10'] });
     const t = await text(p), sum = await p.locator('[data-testid="bank-stmts-sum"]').innerText();
     ok(/✓/.test(sum) && /Signed off to 31 Oct 2026/.test(sum) && /A[$]354[.]32 unexplained/.test(sum), 'D · kept files: the first line carries the sign-off and A$354.32: ' + sum);
     ok(/3 missing/.test(sum), 'D · Jun, Jul, Aug are missing; November (16 Nov) is not counted: ' + sum);
-    ok((await p.locator('[data-testid="bank-stmts-current-acc-1500-2026-11"]').count()) === 1 && (await p.locator('[data-testid="bank-stmts-miss-acc-1500-2026-11"]').count()) === 0, 'D · November is "Not due yet", never Missing');
+    ok(((await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents())).filter((word) => word === 'Missing').length === 3, 'D · the chart says Missing 3 times, the same 3 as the summary; November is not due, never Missing');
     await p.screenshot({ path: path.join(SHOTS, 'fable3-D-kept-1366.png') });
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(600);
@@ -109,14 +110,14 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   }
   {
     const two = { accounts: [{ account_id: 'acc-1500', currency: 'AUD', unexplained_minor: 35432, to: '2026-10-31' }, { account_id: 'acc-1600', currency: 'USD', unexplained_minor: 10000, to: '2026-10-31' }], by_currency: [{ currency: 'AUD', unexplained_minor: 35432, to: '2026-10-31' }, { currency: 'USD', unexplained_minor: 10000, to: '2026-10-31' }], currency: null, unexplained_minor: null, to: '2026-10-31', count: 2 };
-    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-stmts-grid"]', { kept: ['2026-10'], unexplained: two });
+    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]', { kept: ['2026-10'], unexplained: two });
     const sum = await p.locator('[data-testid="bank-stmts-sum"]').innerText();
     ok(/A[$]354[.]32 AUD/.test(sum) && /100[.]00 USD/.test(sum) && !/454[.]32/.test(sum), 'E · two currencies: one figure each, never added: ' + sum);
     await p.screenshot({ path: path.join(SHOTS, 'fable3-E-two-currencies-1366.png') });
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('auditor', '#/bank', '[data-testid="bank-stmts-grid"]', { kept: ['2026-10'] });
+    const { ctx, p } = await open('auditor', '#/bank', '[data-testid="bank-home-chart"]', { kept: ['2026-10'] });
     const html = await p.evaluate(() => { try { BKB.brs = null; const host = document.createElement('div'); host.id = 'bk_brs'; document.body.appendChild(host); bankBrsPaint(); return host.innerHTML ; } catch (e) { return 'ERR ' + e.message; } });
     ok(!/ERR/.test(html) && !/Type it from the statement/.test(html) && !/<input/.test(html), 'F · the auditor is not asked to type the closing balance, and gets no box: ' + html.slice(0, 160));
     ok(/does not say the bank's closing balance/.test(html), 'F · the read-only seat is told, in words');

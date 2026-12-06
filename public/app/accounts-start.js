@@ -1,7 +1,7 @@
 /* app/accounts-start.js — CB Accounts: small first-paint helpers split out of accounts.html's inline script (file-size ratchet, batch 1128), code moved verbatim.
  * OWNS      addBankTodo (the bank row of To do) · wordBankUnexplained (the bank-difference row's words) · todoNoneHtml (the empty To do line) · startTodoEarly (the To do read that leaves with the health call) · otherShopTraces · knownLedgerOn
  * CALLED BY accounts.html (script tag, after accounts-shell.js); accTodo and start() in the page's inline script call them when they run, so load order is free
- * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACC.todoEarly; accTodo → addBankTodo
+ * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACCOUNTS_PAGE.todoEarly; accTodo → addBankTodo
  * CARD      14-accounting/books-ledger
  * ID        SCR045
  * OWNER     cb-accounting
@@ -30,7 +30,7 @@ function wordBankUnexplained(list) {
 /** startTodoEarly(known) → SPEED (batch 1128, speed2): when the Ledger is known on and To do is the first view, the To do read leaves with the health read */
 function startTodoEarly(known) {
   if (known === true && (hashPageOf() === 'todo' || (!NAV.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
-    ACC.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
+    ACCOUNTS_PAGE.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
   }
 }
 /** otherShopTraces() → the other shops' fingerprints this browser holds; none when the read fails */

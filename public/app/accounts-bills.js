@@ -13,14 +13,14 @@
 const STEP_TONE = { received: '', goods_checked: 'blue', accepted: 'amber', disputed: 'red', issued: '', closed: 'green' };
 /* REQ-UNPAID-BILLS: the amount of a bill row is what the BOOKS still owe on it (bill.owed_minor, the api's per-bill reader), "of <face>" beside it when the api says part_paid (bill.part_paid, decided server-side); the date is the BILL's date (bill.bill_date), never the day the chit was filed.
    A row with no books fact (no books, or an "In your books" row) keeps its own value. The page adds nothing. */
-function accBillOwed(c) {
-  const b = c.bill || {};
-  return b.owed_minor != null ? { owed: Number(b.owed_minor) / Math.pow(10, bkDec(c.currency || bkCur())), of: b.part_paid === true && b.of_minor != null ? Number(b.of_minor) / Math.pow(10, bkDec(c.currency || bkCur())) : null } : null;
+function accBillOwed(chit) {
+  const bill = chit.bill || {};
+  return bill.owed_minor != null ? { owed: Number(bill.owed_minor) / Math.pow(10, bkDec(chit.currency || bkCur())), of: bill.part_paid === true && bill.of_minor != null ? Number(bill.of_minor) / Math.pow(10, bkDec(chit.currency || bkCur())) : null } : null;
 }
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {
   const dash = '<span style="color:var(--muted)">—</span>',
-    received = ACC.billTab === 'B-2100';
+    received = ACCOUNTS_PAGE.billTab === 'B-2100';
   return [
     {
       key: 'who',
@@ -29,7 +29,7 @@ function accBillCols() {
       sort: 'who',
       w: 300,
       html: true,
-      cell: (c) => esc(c.counterparty_name || c.manual_subject || c.auto_subject || '') || dash
+      cell: (chit) => esc(chit.counterparty_name || chit.manual_subject || chit.auto_subject || '') || dash
     },
     ...accBillNumberCols(dash),
     ...accBillDateCols(dash)
@@ -45,7 +45,7 @@ function accBillNumberCols(dash) {
       sort: 'no',
       w: 170,
       html: true,
-      cell: (c) => (c.bill_no ? '<span class="mono">' + esc(c.bill_no) + '</span>' : dash)
+      cell: (chit) => (chit.bill_no ? '<span class="mono">' + esc(chit.bill_no) + '</span>' : dash)
     },
     {
       key: 'amount',
@@ -94,23 +94,23 @@ function accBillDateCols(dash) {
     }
   ];
 }
-/** accBillNext(c) → the next step of one bill row: who accepted it and what is left to do */
-function accBillNext(c) {
-  const b = c.bill || {};
+/** accBillNext(chit) → the next step of one bill row: who accepted it and what is left to do */
+function accBillNext(chit) {
+  const bill = chit.bill || {};
   /* who accepted: the person's NAME (the field the other rows show), never their user id — the id is the last resort */
   const by =
-    b.by_name ||
-    b.by_display_name ||
-    ((c.all_recipients || []).find((x) => x && [x.user_id, x.handle, x.entity_handle, x.bridge_id].indexOf(b.by) >= 0 && x.display_name) || {}).display_name ||
-    b.by;
+    bill.by_name ||
+    bill.by_display_name ||
+    ((chit.all_recipients || []).find((x) => x && [x.user_id, x.handle, x.entity_handle, x.bridge_id].indexOf(bill.by) >= 0 && x.display_name) || {}).display_name ||
+    bill.by;
   const rows = [
-    c.manual_subject || c.auto_subject ? [tx('Subject'), esc(c.manual_subject || c.auto_subject)] : null,
+    chit.manual_subject || chit.auto_subject ? [tx('Subject'), esc(chit.manual_subject || chit.auto_subject)] : null,
     by ? [tx('By'), esc(by)] : null,
-    b.at ? [tx('Step on'), esc(bkDate(b.at))] : null
+    bill.at ? [tx('Step on'), esc(bkDate(bill.at))] : null
   ].filter(Boolean);
   return (
     '<div data-testid="bill-next-' +
-    esc(c.chit_id) +
+    esc(chit.chit_id) +
     '">' +
     (rows.length
       ? rows.map((item) => CBList.nextRow(['<span style="color:var(--muted)">' + item[0] + '</span> ' + item[1]], [])).join('')
@@ -153,7 +153,7 @@ async function accBillsFromBooks(folder, list) {
 function accBillTabsHTML(systemFolders, sides) {
   const word = (folder) => (folder.code === 'B-2100' ? 'Received' : 'Issued');
   const tab = (item) =>
-    `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
+    `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACCOUNTS_PAGE.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
   return '<div class="tabs" role="group">' + systemFolders.map(tab).join('') + '</div>';
 }
 async function accBills(body) {
@@ -167,7 +167,7 @@ async function accBills(body) {
       body.innerHTML = emptyState('🧾', tx('No bills folders'), '');
       return;
     }
-    if (!systemFolders.some((item) => item.code === ACC.billTab)) ACC.billTab = systemFolders[0].code;
+    if (!systemFolders.some((item) => item.code === ACCOUNTS_PAGE.billTab)) ACCOUNTS_PAGE.billTab = systemFolders[0].code;
     const loadSide = async (folder) => {
       const rows = await apiEveryPage('folderChits', 'chits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
       /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
@@ -176,19 +176,19 @@ async function accBills(body) {
       built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
       return built;
     };
-    let shownFolder = systemFolders.find((item) => item.code === ACC.billTab);
+    let shownFolder = systemFolders.find((item) => item.code === ACCOUNTS_PAGE.billTab);
     /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
     const sides = {};
     await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await loadSide(item); }));
     let side = sides[shownFolder.code];
     /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
     const other = systemFolders.find((item) => item.code !== shownFolder.code);
-    if (!ACC.billPicked && !side.rowsAll.length && other) {
+    if (!ACCOUNTS_PAGE.billPicked && !side.rowsAll.length && other) {
       const otherSide = sides[other.code];
       if (otherSide.rowsAll.length) {
         shownFolder = other;
         side = otherSide;
-        ACC.billTab = other.code;
+        ACCOUNTS_PAGE.billTab = other.code;
       }
     }
     const { rowsAll, booksSide, booksLine, waiting } = side;

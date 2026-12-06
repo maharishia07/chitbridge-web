@@ -56,10 +56,10 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   }));
   pending.push(run({ ok: false, why: 'other', say: 'Some other sentence.' }).then((html) => check(html.includes('Some other sentence.'), 'RW3-24: any other refusal still shows the own sentence of the server')));
   const bank = read('public/app/cap-bank-home.js');
-  const keyLine = bank.split(String.fromCharCode(10)).find((l) => l.includes('bkh-key')) || '';
-  check(keyLine.includes("tx('not signed off')") && !keyLine.includes('not signed off yet') && keyLine.includes("tx('no statement kept')"), 'RW3-24: the Bank key says "not signed off" (not "yet") and "no statement kept"');
-  const gaps = bank.split(String.fromCharCode(10)).filter((l) => l.includes('bank-stmts-miss-'));
-  check(gaps.length === 2 && gaps.every((l) => l.includes("tx('no statement kept')") && !l.includes("tx('Not signed off')")), 'RW3-24: a gap cell and the key use ONE word for the same state');
+  const chartSrc = read('public/app/cap-bank-chart.js');
+  check(!bank.includes('bkh-key') && chartSrc.includes("tx('Sign off')"), 'ACC-459: the symbol key is gone; the chart says "Sign off" under a month only where it is owed');
+  const gapWords = chartSrc.split(String.fromCharCode(10)).filter((l) => l.includes("tx('Missing')"));
+  check(!bank.includes('bank-stmts-miss-') && gapWords.length === 1, 'ACC-459: a gap month says Missing in ONE place (the chart note), the gap cells are gone');
 }
 
 /* ── RW3-16: the BAS tab word on a page that loads no pack registry (network.html: the firm's client books) ── */

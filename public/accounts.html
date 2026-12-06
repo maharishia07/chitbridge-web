@@ -108,7 +108,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script src="/app/books-held-ok.js"></script><script src="/app/cap-entry-lines.js"></script><script src="/app/cap-entry.js"></script><script src="/app/cap-entry-preview.js"></script>   <!-- ＋ Entry on the Day book: four plain steps, the server's events and preview (docs/design/manual-entry) -->
 <script type="cb-late" data-late-group="period" src="/app/cap-period-year.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-stock.js"></script><script type="cb-late" data-late-group="period" src="/app/cap-period-accruals.js"></script>   <!-- Month & year end: Closing stock · Assets & depreciation · Accruals & recurring · GST close & pay · Year close -->
 <script type="cb-late" data-late-group="bank" src="/app/bank-words.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-demo-ask.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-details.js"></script><script type="cb-late" data-late-group="bank" src="/app/bank-opening-offer.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-opening.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-brs.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-currency.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-map.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-rows.js"></script>   <!-- Bank: the statement file is parsed in the browser and NEVER uploaded -->
-<script type="cb-late" data-late-group="bank" src="/app/cap-bank-home.js"></script>   <!-- Bank home (l16 W15-84): the page the menu always opens on, the months grid, the trail and Back -->
+<script type="cb-late" data-late-group="bank" src="/app/cap-bank-home.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-chart.js"></script>   <!-- Bank home (l16 W15-84): the page the menu always opens on, the months grid, the trail and Back -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-statements.js"></script><script type="cb-late" data-late-group="bank" src="/app/cap-bank-statements-add.js"></script>   <!-- Bank Statements box (l16): kept statements by account and month, Read into the one reader; api b872 -->
 <script type="cb-late" data-late-group="bank" src="/app/cap-bank-store.js"></script>   <!-- Bank marks on the server (FIN-70): replayed through CBBankRecon.step; until the SQL runs they stay on this device and the page says so -->
 <script type="cb-late" data-late-group="bank" src="/engine/bank-project.js"></script>   <!-- CBBankProject: the books as they will read once the ready lines are in (FIN-117) -->
@@ -124,7 +124,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script type="cb-late" data-late-group="bank" src="/app/kbd-press.js"></script>   <!-- Enter and Space press the rail steps (role=button) -->
 <script type="cb-late" data-late-group="movein" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow (rail · guard with a reason · footer) the Move in screen composes on -->
 <script type="cb-late" data-late-group="movein" src="/app/cap-move-in-skipped.js"></script><script type="cb-late" data-late-group="movein" src="/app/cap-move-in.js"></script>   <!-- Move in from Xero / QuickBooks (IM1): CBSteps file → columns → preview → import; CBList rows; CBAction for the one write -->
-<script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
+<script type="cb-late" data-late-group="overview" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="overview" src="/app/chart-draw-views.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="overview" src="/engine/chart-draw-rows.js"></script><script type="cb-late" data-late-group="overview" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="overview" src="/app/cap-books-overview.js"></script>   <!-- How we are doing (REP-26): the owner's overview, one read -->
 <script type="cb-late" data-late-group="compare" src="/app/cap-compare.js"></script>   <!-- Parallel run (PR1): their Tally / Xero period beside ours — CBSteps to load a snapshot, CBList lines (differences first), CBAction for the one write -->
 <script type="cb-late" data-late-group="people" src="/app/cap-employees-copy.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-employees-give.js"></script><script type="cb-late" data-late-group="people" src="/app/cap-fx.js"></script>   <!-- Rates (FX1): exchange rates (CBList), add / import through CBAction; Month lock's foreign balances line -->
 <script src="/app/one-person.js"></script>
@@ -209,7 +209,7 @@ const TITLES = { ledgers: 'Ledgers', todo: 'To do' }; /* the Ledgers view keeps 
 const $ = (id) => document.getElementById(id);
 /* SHELL-ONE: the shop · Home · avatar are the frame's (CBShell in #shell) — never moved into a list's title row any more; the frame stays on every view */
 let FRAME = null;
-const ACC = { billTab: 'B-2100', billPicked: false, gen: 0 };
+const ACCOUNTS_PAGE = { billTab: 'B-2100', billPicked: false, gen: 0 };
 let SESS = null,
   MINE = null,
   ON = false;
@@ -493,8 +493,8 @@ BK.onLedger = (sel) => {
 /* the To do notices (cap-books bkNoticeGo): each opens a real place here - never a tap that does nothing */
 BK.noticeTarget = {
   accept: () => {
-    ACC.billTab = 'B-2100';
-    ACC.billPicked = true; /* the notice names the Received side */
+    ACCOUNTS_PAGE.billTab = 'B-2100';
+    ACCOUNTS_PAGE.billPicked = true; /* the notice names the Received side */
     show('bills');
   } /* bills to accept: the Received bills, where they are accepted */,
   supplier: () => {
@@ -569,8 +569,8 @@ function show(view) {
 $('content').addEventListener('click', (e) => {
   const node = e.target.closest('.tab');
   if (node) {
-    ACC.billTab = node.dataset.code;
-    ACC.billPicked = true; /* an owner's own pick is kept, even an empty side */
+    ACCOUNTS_PAGE.billTab = node.dataset.code;
+    ACCOUNTS_PAGE.billPicked = true; /* an owner's own pick is kept, even an empty side */
     bkTab('bills', true);
   }
 });
@@ -606,7 +606,7 @@ function todoTab(screen) {
 const todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
 function todoGo(i) {
-  const todoItem = ACC.todo && ACC.todo[i];
+  const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem) return;
   const screen = (todoItem.action || {}).screen;
   if (TODO_HOME[screen]) {
@@ -635,14 +635,14 @@ function todoRow(item, index) {
 }
 /** the To do read failed: 503 = the ledger update is pending; any other refusal is the ONE error card (data-cb-error-code, W-48) with Try again */
 function todoFailed(body, e) {
-  ACC.todoHost = body;
+  ACCOUNTS_PAGE.todoHost = body;
   body.innerHTML = e && e.status === 503 ? '<div class="todo-ok off" data-testid="todo-503">⏳ ' + esc(tx('Starts after an update')) + '</div>' : scrErr(e, tx('the To do list'), 'accTodoAgain()');
 }
-function accTodoAgain() { accTodo(ACC.todoHost); } /* the error card's Try again */
+function accTodoAgain() { accTodo(ACCOUNTS_PAGE.todoHost); } /* the error card's Try again */
 /** accTodo(body) → paints the To do list from the books' todo read, or the failure card with Try again */
 /** the To do read: the one that left with the health read (start) is used once; Try again reads fresh → the rows */
 async function todoRowsRead() {
-  const early = ACC.todoEarly; ACC.todoEarly = null;
+  const early = ACCOUNTS_PAGE.todoEarly; ACCOUNTS_PAGE.todoEarly = null;
   const earlyRead = early ? await early : null;
   if (earlyRead && earlyRead.e) throw earlyRead.e;
   const reply = earlyRead ? earlyRead.r : await api('booksTodo');
@@ -654,7 +654,7 @@ function todoRowsOf(reply) {
 }
 /** draws the rows (or the none card) and wires their buttons */
 function paintTodoList(body, list) {
-  ACC.todo = list;
+  ACCOUNTS_PAGE.todo = list;
   body.innerHTML = list.length
     ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
     : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
@@ -663,15 +663,15 @@ function paintTodoList(body, list) {
   body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
   if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
 }
-/** the Needs attention strip for the view on show: reads the to-do rows once, drops the answer when the view changed meanwhile (ACC.gen), and paints the strip */
+/** the Needs attention strip for the view on show: reads the to-do rows once, drops the answer when the view changed meanwhile (ACCOUNTS_PAGE.gen), and paints the strip */
 async function accTodo(body) {
-  const generation = ACC.gen;
+  const generation = ACCOUNTS_PAGE.gen;
   try {
     const read = await todoRowsRead();
-    if (generation !== ACC.gen) return;
+    if (generation !== ACCOUNTS_PAGE.gen) return;
     const list = todoRowsOf(read.reply);
     /* BR1: the bank lines that need a person — counted on THIS device (the statement never reaches the server), drawn by the same row */
-    addBankTodo(list, () => { if (generation === ACC.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
+    addBankTodo(list, () => { if (generation === ACCOUNTS_PAGE.gen && body.isConnected) { wordBankUnexplained(list); paintTodoList(body, list); } });
     wordBankUnexplained(list);
     paintTodoList(body, list);
   } catch (e) {
@@ -707,7 +707,7 @@ function signedOut(reason) {
   SESS = null;
   MINE = null;
   ON = false;
-  ACC.gen++;
+  ACCOUNTS_PAGE.gen++;
   whoPaint(); /* the frame stays: its avatar is the Sign in door to the card below */
   navPaint('');
   $('nav').innerHTML = '';
@@ -943,11 +943,11 @@ async function start() {
   SESSION = sessionOf(SESS, MINE);
   whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, NAV, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
   if (pageClosed()) return;
-  const generation = ++ACC.gen;
+  const generation = ++ACCOUNTS_PAGE.gen;
   paintFrame();
   /* ⭐ ONE BROWSER, ONE SHOP: nothing is read until this browser holds no other shop's fingerprint */
   const traces = await otherShopTraces();
-  if (generation !== ACC.gen || !MINE) return;
+  if (generation !== ACCOUNTS_PAGE.gen || !MINE) return;
   if (traces.others.length) return closeFirst(traces);
   try {
     /* /me says whether the Ledger is on (ledger_on): GET /books/health answers 404 LEDGER_OFF by design, a failed request in the console on a shop with none */

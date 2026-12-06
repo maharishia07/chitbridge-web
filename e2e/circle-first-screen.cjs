@@ -9,7 +9,7 @@ const L = require('./lib/live-harbour.cjs');
 let bad = 0;
 const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(58) + '· ' + d + '  ' + (ok ? 'OK' : (bad++, 'FAILED'))); };
 const SCREENS = [
-  { name: 'Bank', nav: 'acc-nav-bank', wait: '[data-testid="bank-home-cards"], [data-testid="bank-stmts-grid"], [data-testid="bank-finish"]', heads: ['[data-testid="bank-home-cards"], [data-testid="bank-stmts-grid"], [data-testid="bank-finish"]'] },
+  { name: 'Bank', nav: 'acc-nav-bank', wait: '[data-testid="bank-home-chart"], [data-testid="bank-finish"]', heads: ['[data-testid="bank-home-chart"], [data-testid="bank-finish"]'] },
   { name: 'Day book', nav: 'acc-nav-daybook', wait: '#bk_body table tbody tr, #bk_body .cbl [data-status]', heads: ['#bk_body table tbody tr, #bk_body .cbl [data-status]'] },
   { name: 'Trial balance', nav: 'acc-nav-tb', wait: '[data-testid="tb-dr"]', heads: ['[data-testid="tb-dr"]', '[data-testid="tb-cr"]'] },
   { name: 'Ledgers', nav: 'acc-nav-ledgers', wait: '#bk_body table tbody tr, #bk_body .cbl [data-status]', heads: ['#bk_body table tbody tr, #bk_body .cbl [data-status]'] },

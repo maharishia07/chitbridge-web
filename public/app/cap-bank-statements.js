@@ -16,7 +16,7 @@ if (typeof EP !== 'undefined') {
     booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' }
   });
 }
-const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, all: false, allRows: null, cards: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
+const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
 const BKST_MONTHS = 12; /* one financial year at a time (W15-100) */
 const BKST_PAGE = 25;
 const bkstE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
@@ -126,11 +126,10 @@ function bkstFailureMode(failure) {
   if (failure && failure.status === 503) return 'device';
   return bksCostBlind(failure) ? 'blind' : 'error';
 }
-/** after a load: the sign-offs are read, then the All-years list or the home is painted, and a deep address opens its statement once */
+/** after a load: the sign-offs are read, then the home is painted, and a deep address opens its statement once */
 async function bkstAfterLoad() {
   if (BKST.data && typeof bankHomeSigned === 'function') await bankHomeSigned().catch((failure) => bkQuiet('bank-stmts-signed', failure));
-  if (BKST.data && BKST.all) await bankStmtAllLoad();
-  else bankStmtPaint();
+  bankStmtPaint();
   if (typeof bankHomeDeepOnce === 'function') bankHomeDeepOnce(); /* a reload on #bank/<account>/<month> reopens that statement once the list is in */
 }
 /** read the box for the shown year (the first time: the year holding the newest statement, found by stepping back from this year); the files start again at page 1 with no search */
@@ -144,23 +143,6 @@ async function bankStmtLoad() {
     BKST.mode = bkstFailureMode(failure);
   }
   await bkstAfterLoad();
-}
-/** All years: the counts of each year the pack says to keep (a one-file read per year: cells only), newest first */
-async function bankStmtAllLoad() {
-  BKST.allRows = null;
-  bankStmtPaint();
-  const years = bkhRetention();
-  try {
-    const list = [];
-    for (let at = 0; at < years; at++) list.push(BKST.cur - at);
-    const answers = await Promise.all(list.map((fy) => (fy === BKST.fy && BKST.data ? Promise.resolve(BKST.data) : bkstFetch(fy, { limit: 1 }))));
-    BKST.allRows = list.map((fy, at) => ({ fy, tally: bkhTally(answers[at], answers[at].accounts) }));
-  } catch (failure) {
-    bkQuiet('bank-stmts-all', failure);
-    BKST.allRows = [];
-    BKST.all = false;
-  }
-  bankStmtPaint();
 }
 /** the files list asked for another search or page: only the files are read again (the cells stay) */
 async function bkstFilesGo() {
@@ -247,23 +229,14 @@ function bkstBarInner(open, ready) {
 }
 /** the body of a ready box: the cards and the grid (or All years), the Add form when open, the kept files, the quiet "just read a file" and the note on where statements are kept */
 function bkstBodyHtml(open) {
-  return '<div class="bkh-body">' + (BKST.all ? bankHomeAllHtml() : bankHomeCardsHtml() + bankHomeGridHtml()) + (bankHomeMayAdd() ? (open ? bkstAddHtml() : '') : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + (BKST.all ? '' : bkstFilesHtml()) + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
+  return '<div class="bkh-body">' + bankHomeGridHtml() + (bankHomeMayAdd() ? (open ? bkstAddHtml() : '') : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
 }
-/** the home's page: the bar, the year steps, the balance line and (when the box is ready) the cards, the grid, the kept files and the quiet "just read a file" */
+/** the home's page: the bar, the figure (cap-bank-chart.js), the sign-off line with the statement's figure and (when the box is ready) the lines owed, the chart, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
-  const year = ready && BKST.data ? bankHomeFyHtml() : '';
   return (
-    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + year + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
+    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? bkcHeroHtml(BKST.data) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
     (ready ? bkstBodyHtml(open) : '')
   );
-}
-/** on a phone the newest month that has begun shows first, not the months to come */
-function bkstScrollGrids(host) {
-  host.querySelectorAll('.bks-wrap').forEach((node) => {
-    const days = Array.from(node.querySelectorAll('tbody tr:first-child td:not(.bkh-future):not(.bkh-tally)')),
-      last = days[days.length - 1]; /* on a phone the newest month that has begun shows first, not the months to come */
-    node.scrollLeft = last ? Math.max(0, last.offsetLeft + last.offsetWidth - node.clientWidth + 40) : node.scrollWidth;
-  });
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {
@@ -289,8 +262,8 @@ function bankStmtPaint() {
     open = BKST.open === null ? !hasFiles : BKST.open; /* open on a bare page; folded once there is a grid to read */
   host.style.display = '';
   host.innerHTML = bkstHomeHtml(open, ready);
-  bkstScrollGrids(host);
-  if (ready && !BKST.all) bkstFilesMount();
+  if (ready) bkstFilesMount();
+  if (ready && BKST.data) bankChartMount(host).catch((failure) => bkQuiet('bank-chart', failure));
   bkstRefocus(host);
 }
 /** W15-62: while the box is the door, the plain picker's file field and its sentence step aside (one "Add statement" door); the file input stays for "Just read a file", the quiet choice inside the box. Box not ready (503, error): the picker is the only door and stays. */

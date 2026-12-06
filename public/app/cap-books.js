@@ -404,20 +404,20 @@ function bkToday() {
 /* ── CB Finance · Terms (F2): the words for a term and for a change to one — read by the Finance Terms tab AND the CRM record (one wording, two screens) ── */
 var BK_TERM_FIELD = { credit_days: 'Credit days', credit_limit_minor: 'Credit limit', interest: 'Interest', early: 'Early pay', allowed: 'Over limit allowed' };
 /* the words for one term value (credit limit as money, interest as its rate text, the rest as typed) */
-function bkTermVal(f, v, c) {
-  if (v == null || v === '') return tx('not set');
-  if (f === 'credit_limit_minor' || f === 'allowed') return bkMoney(Number(v), c);
-  if (f === 'interest' || f === 'early') {
+function bkTermVal(field, value, currency) {
+  if (value == null || value === '') return tx('not set');
+  if (field === 'credit_limit_minor' || field === 'allowed') return bkMoney(Number(value), currency);
+  if (field === 'interest' || field === 'early') {
     try {
-      var o = typeof v === 'string' ? JSON.parse(v) : v;
-      return f === 'interest'
-        ? (o.on ? o.rate_pct + '%' : tx('off')) + (o.grace_days ? ' · ' + txf('{n} days grace', { n: o.grace_days }) : '')
-        : o.pct + '% ' + txf('within {n} days', { n: o.within_days });
+      var terms = typeof value === 'string' ? JSON.parse(value) : value;
+      return field === 'interest'
+        ? (terms.on ? terms.rate_pct + '%' : tx('off')) + (terms.grace_days ? ' · ' + txf('{n} days grace', { n: terms.grace_days }) : '')
+        : terms.pct + '% ' + txf('within {n} days', { n: terms.within_days });
     } catch (_) {
-      return String(v);
+      return String(value);
     }
   }
-  return String(v);
+  return String(value);
 }
 /** the change events the server lists (newest first): date · what · from → to; `extra(x, index)` may add html to a row (FIN-46: the Terms tab's Undo) */
 function bkTermEvents(list, c, tid, extra) {
@@ -876,7 +876,7 @@ function bkAdviceToggle(btn) {
   CBAdvice.mount(host, {
     payment_id: pid,
     party: party || undefined,
-    context: { host: typeof ACC !== 'undefined' ? 'accounts' : typeof CRM !== 'undefined' ? 'crm' : 'app' },
+    context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : typeof CRM !== 'undefined' ? 'crm' : 'app' },
     onDone: function (res) {
       bkAdviceFlip(pid, res, cell);
     }
@@ -1654,7 +1654,7 @@ function payOutcomePaint(r) {
       payment_id: PAY.id,
       advice: r.advice,
       party: PAY.name,
-      context: { host: typeof ACC !== 'undefined' ? 'accounts' : 'crm' },
+      context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : 'crm' },
       onDone: function (res) {
         bkAdviceFlip(PAY.id, res, null);
       }
