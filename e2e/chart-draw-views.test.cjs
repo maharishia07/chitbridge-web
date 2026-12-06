@@ -1,5 +1,5 @@
 /**
- * chart-draw-views.test.cjs — ACC-460: the ONE period chart with a view switch (public/engine/chart-draw-views.js, CBDraw), run outside the browser.
+ * chart-draw-views.test.cjs — ACC-460: the ONE period chart with a view switch (public/app/chart-draw-views.js, CBDraw), run outside the browser.
  * Four views from one series, the currency on every value, the choice remembered, the fallback when storage throws, the period keys and blanks.
  * Run: node e2e/chart-draw-views.test.cjs   (exit 1 on any failure)
  */
@@ -18,7 +18,7 @@ const ctx = { console, esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g,
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx);
-vm.runInContext(read('engine/chart-draw-views.js'), ctx);
+vm.runInContext(read('app/chart-draw-views.js'), ctx);
 const D = ctx.CBDraw;
 const fmt = (minor) => '$' + (minor / 100).toFixed(2);
 const points = [

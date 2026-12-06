@@ -50,7 +50,7 @@ function runSample(themes) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  ['engine/chart-draw.js', 'engine/chart-draw-status.js', 'engine/chart-draw-rows.js', 'engine/chart-draw-views.js'].forEach((file) => vm.runInContext(pub(file), ctx, { filename: file }));
+  ['engine/chart-draw.js', 'engine/chart-draw-status.js', 'engine/chart-draw-rows.js', 'app/chart-draw-views.js'].forEach((file) => vm.runInContext(pub(file), ctx, { filename: file }));
   ctx.CBUiStandard = { contrastRatio: ctx.CBDraw.contrastRatio };
   const originalCreate = ctx.document.createElement;
   ctx.document.createElement = () => {

@@ -1,4 +1,4 @@
-/* engine/chart-draw-views.js — CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06).
+/* app/chart-draw-views.js — CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06).
  * ID        CHS002
  * OWNER     cb-ux-locale
  * RISK      plain
