@@ -27,7 +27,7 @@ ok('CW3-01 Arabic: the locale\'s own name, with no English "s" glued on', () => 
   assert.ok(!/s$/.test(words) && !/[؀-ۿ]s/.test(words), words);
   assert.ok(Band.currencyLine('AED').endsWith(words + ' (AED)'));
 });
-ok('CW3-01 re-check: an English screen on an AE shop whose locale tag is Arabic says the English name (the screen language decides, not the shop's tag)', () => {
+ok('CW3-01 re-check: an English screen on an AE shop whose locale tag is Arabic says the English name (the screen language decides, not the shop\'s tag)', () => {
   globalThis.CBLocale = localeIn('en', 'ar-AE');
   assert.strictEqual(Band.currencyLine('AED'), 'All amounts in United Arab Emirates dirhams (AED)');
 });

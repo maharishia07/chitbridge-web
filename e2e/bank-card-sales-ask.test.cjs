@@ -44,7 +44,7 @@ const body = POST.bodyOf({ event: proposal.event, tax: proposal.tax, ref: 'bank:
 assert.deepStrictEqual({ kind: body.kind, amount: body.amount, into: body.into, output_tax_minor: body.output_tax_minor, tax_rate: body.tax_rate, client_ref: body.client_ref, date: body.date }, { kind: 'bank_sale', amount: 500, into: 'bank', output_tax_minor: 5000, tax_rate: '10', client_ref: 'bank:abc-0', date: '2026-12-02' }, 'the body: net 500.00, the tax inside 5000 minor, the rate, the bank line ref; no modes / by_rate / currency (the closed body list)');
 assert.ok(!('modes' in body) && !('by_rate' in body) && !('currency' in body), 'only keys POST /events reads');
 assert.ok(POST.POSTABLE.indexOf('walkin_day') >= 0, 'the Add sheet may post the walk-in sales proposal');
-ok('W-56 the door: the engine's own card-sales proposal is the bank_sale body, and the sheet may post it');
+ok('W-56 the door: the engine\'s own card-sales proposal is the bank_sale body, and the sheet may post it');
 const free = BR.suggest({ date: '2026-12-02', narration: 'EFTPOS SETTLEMENT 02DEC', debit_minor: 0, credit_minor: 55000 }, { country: 'AU', parties: [], card_sales: [], input_credit: false });
 const freeBody = POST.bodyOf({ event: free.event, tax: free.tax || null, ref: 'bank:abc-1', line: { credit_minor: 55000 } }, null, null);
 assert.ok(free.event.by_rate[0].taxable === 550 || free.rule === 'not_a_party', 'engine v1.119.0 sends all sales for an unregistered shop (older vendored engine: still the clearing)');

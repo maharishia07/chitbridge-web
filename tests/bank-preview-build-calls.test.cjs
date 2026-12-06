@@ -5,9 +5,8 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app
 /** the add* painters a file declares and the ones its build(ctx) calls, in order */
 function calls(src) {
   const a = src.indexOf('function build(ctx) {'); assert(a > 0, 'build(ctx) exists');
-  const body = src.slice(a, src.indexOf('
-  }', a));
-  return { declared: [...src.matchAll(/function (add[A-Z]w*)(ctx)/g)].map((m) => m[1]), called: [...body.matchAll(/(add[A-Z]w*)(ctx);/g)].map((m) => m[1]), body };
+  const body = src.slice(a, src.indexOf('\n  }', a));
+  return { declared: [...src.matchAll(/function (add[A-Z]\w*)\(ctx\)/g)].map((m) => m[1]), called: [...body.matchAll(/(add[A-Z]\w*)\(ctx\);/g)].map((m) => m[1]), body };
 }
 const parts = calls(read('bank-preview-ui-parts.js')), asks = calls(read('bank-preview-ui-asks.js'));
 [parts, asks].forEach((one) => one.declared.forEach((name) => assert(one.called.includes(name), name + ' is declared but its build(ctx) never calls it (a split dropped the call)')));

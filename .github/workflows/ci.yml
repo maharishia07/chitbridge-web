@@ -96,6 +96,15 @@ jobs:
         run: node tests/books-start-default-period.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
+      - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
+        run: node tests/test-files-parse.test.cjs
+      - name: 1206 repaired tests now run (bank card-sales ask, bank sale send door, bank preview build calls, currency words one reader, dep method label)
+        run: |
+          node e2e/bank-card-sales-ask.test.cjs
+          node e2e/bank-sale-send-door.test.cjs
+          node tests/bank-preview-build-calls.test.cjs
+          node tests/currency-words-one-reader-1204.test.cjs
+          node tests/dep-method-label.test.cjs
       - name: FIT390 phone fold rules (AU R8-09, R8-17)
         run: node e2e/fit390-css.test.cjs
       - name: Proofs 2026-11-14 (AI-13 promptAsk · DOC-5/68 seams and MODULES · DOC-7 glossary tap · JAN-7 method models · MNT-16 checklist anchor · PM-8 verdict+incident build · PM-53 edition chip)

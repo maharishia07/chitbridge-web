@@ -30,7 +30,7 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   const body = POST.saleBillBody(item(), 'c1', null), v = sent[0];
   ['recipients', 'purpose', 'subject', 'manual_subject', 'client_ref', 'business_json', 'line_items'].forEach((key) => assert.deepStrictEqual(v[key], body[key], key + ' is the same as the body the door has always taken'));
   assert.strictEqual(v.purpose, 'order'); assert.strictEqual(v.client_ref, 'bank:abc-1'); assert.strictEqual(v.business_json.bank_line, 'bank:abc-1'); assert.strictEqual(typeof v.onError, 'function');
-  ok('the sale goes through the app's one send with the same body fields, and calls no createChit');
+  ok('the sale goes through the app\'s one send with the same body fields, and calls no createChit');
 
   /* 2 · a refusal said through onError is the line's why, never "added" */
   const refused = await POST.adapter({ api: noApi, who: { role: 'owner' }, sendChit: async (w) => { w.onError('This bank line was already added.'); return null; } })(item());
@@ -58,8 +58,8 @@ const noApi = () => { throw new Error('the sale must not call api() itself'); };
   assert.deepStrictEqual([wire.purpose, wire.client_ref, wire.manual_subject, wire.recipients, wire.line_items], [want.purpose, want.client_ref, want.manual_subject, want.recipients, want.line_items]);
   assert.strictEqual(wire.business_json.bank_line, 'bank:abc-1'); assert.strictEqual(wire.is_draft, false);
   assert.ok(reply && reply.chit_id === 'k9');
-  const words = []; const none = await SEND.send({ client_ref: 'refuse', recipients: [], line_items: [], onError: (w) => words.push(w) });
-  assert.strictEqual(none, null); assert.deepStrictEqual(words, ['This bank line was already added.']);
+  const words = []; const refused = await SEND.send({ client_ref: 'refuse', recipients: [], line_items: [], onError: (w) => words.push(w) });
+  assert.strictEqual(refused, null); assert.deepStrictEqual(words, ['This bank line was already added.']);
   assert.strictEqual(typeof EP.createChit, 'object', 'a page whose table lacks the endpoints gets them');
   const html = src('app.html'), sheet = src('app/cap-bank-sheet.js'), page = src('accounts.html');
   assert.ok(/CBChitSend.mint(v)/.test(html) && !/async function cbFreezeTerms/.test(html), 'app.html sendChit mints through the one mint; the freeze lives there too');
