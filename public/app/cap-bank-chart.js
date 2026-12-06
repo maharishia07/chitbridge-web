@@ -100,7 +100,7 @@ async function bkcFill(account, keys, view, token) {
     const first = BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null;
     view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
   } catch (failure) {
-    if (hero) hero.textContent = tx('Could not read your books');
+    if (hero) hero.textContent = cbRefusalSaid(failure, tx('Could not read your books')); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
   }
 }

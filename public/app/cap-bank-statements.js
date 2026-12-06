@@ -149,8 +149,9 @@ async function bkstFilesGo() {
   try {
     const answer = await bkstFetch(BKST.fy, Object.assign({}, BKST.q ? { q: BKST.q } : {}, BKST.cursors[BKST.ix] ? { after: BKST.cursors[BKST.ix] } : {}));
     BKST.data = Object.assign({}, BKST.data, { files: answer.files, total: answer.total, next: answer.next });
-  } catch (_) {
+  } catch (failure) {
     BKST.data = Object.assign({}, BKST.data, { files: [], total: 0, next: null });
+    toast(cbRefusalSaid(failure, tx('Could not be read'))); /* an empty files list after a failed read is said, never silent */
   }
   const pager = bkstEl('bks_pager');
   if (pager) pager.innerHTML = bkstFilesFoot();

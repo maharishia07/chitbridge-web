@@ -375,9 +375,13 @@ async function bankRail() {
   }
 }
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */
+/** a secondary read that failed: logged, and said with the api's code (the lines then ask as before; nothing is guessed) */
+function bankReadSaid(where) {
+  return (failure) => { bkQuiet(where, failure); toast(cbRefusalSaid(failure, tx('Could not be read'))); };
+}
 async function bankLoansAndLodged() {
   if (bkbReadOnly()) return { loans: [], lodged: [] };
-  const [loans, lodged] = await Promise.all([api('booksLoans').catch((failure) => bkQuiet('bank-loans', failure)), api('booksGstLodged').catch((failure) => bkQuiet('bank-lodged', failure))]);
+  const [loans, lodged] = await Promise.all([api('booksLoans').catch(bankReadSaid('bank-loans')), api('booksGstLodged').catch(bankReadSaid('bank-lodged'))]);
   return { loans: (loans && loans.loans) || [], lodged: ((lodged && lodged.periods) || []).map((one) => ({ period: one.period, net_minor: one.net_minor })) };
 }
 /** the Read button: the loans and the GST lodged read for the rail, the statement matched to the ledger, the result painted */

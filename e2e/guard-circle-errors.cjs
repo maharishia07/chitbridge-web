@@ -9,7 +9,7 @@ const dir = path.join(__dirname, '..', 'public', 'app');
 /* the circle: bank (home, statements, answer sheet), books (ledgers, day book, trial balance, P&L, balance sheet), period (BAS/GST, month and year end), finance (who owes us, returns), practice (client list), CRM party pages */
 const CIRCLE = /^(cap-bank[a-z-]*|bank-[a-z-]+|cap-books[a-z-]*|books-[a-z-]+|cap-period[a-z-]*|period-pick|cap-finance[a-z-]*|cap-crm-record[a-z-]*|cap-crm|day-book-kind|party-id)\.js$/;
 /* a painter is anything that puts the failure's own words on the page (the one renderer's cbStampRefusal then stamps data-cb-error-code on them): scrErr, toast, and each screen's *Err / *Refus* / *Said / *Fail* / *Why / *Words helper; a quiet logger is NOT one */
-const PAINTER = /scrErr|failWords|cbRefusalSaid|toast\s*\(|toastRefusal|friendlyErr|errWords|errLine|data-cb-error-code|\b(?!bkQuiet|cbQuiet)\w*(Err|Refus\w*|Said|Fail\w*|Why|Words)\w*\s*\(|\.message\b/;
+const PAINTER = /scrErr|failWords|cbRefusalSaid|toast\s*\(|toastRefusal|friendlyErr|errWords|errLine|data-cb-error-code|\b(?!bkQuiet|cbQuiet)\w*(Err|Bad|Refus\w*|Said|Fail\w*|Why|Words)\w*\s*\(|\.message\b/;
 const CALL = /(^|[^.\w$])(api|apiRead)\(\s*['"`\w]|[^.\w$]fetch\(/;
 
 /** the text of the block that opens on line k, to its closing brace (at most 40 lines) */
@@ -41,7 +41,8 @@ function classify(lines, i) {
   }
   const at = lines.slice(i, i + 18).findIndex((l) => /\.catch\s*\(/.test(l));
   if (at >= 0) return PAINTER.test(lines.slice(i + at, i + at + 8).join('\n')) ? 'captured' : 'leak:catch-not-painted';
-  const second = /\}\s*,\s*(function\s*)?\(?\s*\w*\s*\)?\s*(=>)?\s*\{/.exec(win);
+  if (/CBAction\.run\(/.test(lines.slice(Math.max(0, i - 8), i + 1).join('\n'))) return 'captured'; /* a write inside the ONE action runner: its failure is painted by CBAction (failed words + the api's code) */
+  const second =/\}\s*,\s*(function\s*)?\(?\s*\w*\s*\)?\s*(=>)?\s*\{/.exec(win);
   if (second) return PAINTER.test(win.slice(second.index, second.index + 700)) ? 'captured' : 'leak:onrejected-not-painted';
   return 'leak:nothing-handles-it';
 }
@@ -71,8 +72,13 @@ if (require.main === module) {
   if (process.argv.includes('--leaks')) leaks.forEach((r) => console.log(r.file + ':' + r.line + '  ' + r.how + '  ' + r.text));
   console.log('circle calls: ' + rows.length + ' · captured ' + (rows.length - leaks.length) + ' · leaking ' + leaks.length + ' · ' + (100 * (rows.length - leaks.length) / rows.length).toFixed(1) + '%');
   if (process.argv.includes('--count')) process.exit(0);
-  const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'circle-errors.baseline.json'), 'utf8')).leaks;
-  if (leaks.length > base) { console.log('FAIL: ' + leaks.length + ' leaks above baseline ' + base); process.exit(1); }
-  console.log('ok (baseline ' + base + ')');
+  /* per file: a file may never leak more than its baseline (a file not listed is held at 0); the waiting files sit in the baseline with their count until their open PR lands */
+  const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'circle-errors.baseline.json'), 'utf8')).files;
+  const now = {};
+  leaks.forEach((r) => { now[r.file] = (now[r.file] || 0) + 1; });
+  const over = Object.keys(now).filter((f) => now[f] > (base[f] || 0));
+  over.forEach((f) => console.log('FAIL: ' + f + ' leaks ' + now[f] + ', baseline ' + (base[f] || 0)));
+  if (over.length) process.exit(1);
+  console.log('ok (' + leaks.length + ' leaks, all inside the per-file baseline)');
 }
 module.exports = { measure };

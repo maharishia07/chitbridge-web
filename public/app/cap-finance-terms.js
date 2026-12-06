@@ -646,7 +646,7 @@ async function ftOpen(pid) {
     r = await api('booksTerms', { query: { party_id: pid, side: 'customer' } });
   } catch (e) {
     var node = document.getElementById('ft_sheet_body');
-    if (node) node.innerHTML = '<p data-testid="ft-sheet-error">' + esc(tx('Could not read terms. Try again.')) + '</p>';
+    if (node) node.innerHTML = '<p data-testid="ft-sheet-error">' + esc(cbRefusalSaid(e, tx('Could not read terms. Try again.'))) + '</p>';
     return;
   }
   var body = document.getElementById('ft_sheet_body');
