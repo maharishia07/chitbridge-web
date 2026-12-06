@@ -6,6 +6,9 @@
  * OWNS      CBSheetKeys.watch(host, { close, label }) -> { stop } - the host's open/close is read from its content (empty = closed), so the
  *           page's own draw functions (host.innerHTML = ...) need no change; the panel gets role=dialog, aria-modal and a name.
  *           Pairs with CBSteps.backdropTap (step-flow.js): the backdrop is the pointer's way out, this is the keyboard's.
+ *           CBSheetKeys.exit(host, { open, close, opener }) -> { stop } - the SAME exit for an INLINE box (ACC-462, "every way in has a way out"): open() says
+ *           whether the box is showing, close() shuts it and saves nothing, opener() is the control that toggles it. Escape closes the top open box first (a box
+ *           opened later closes before the one under it), focus returns to the opener after the repaint, and a sheet on top (or a native confirm) answers its own Escape.
  * CALLED BY shop.html (ohost, supHost); any page with a host-drawn sheet
  * FLOW      UX-6 (12 Nov 2026): the shop's sheets were div+onclick, so a keyboard could not leave them. CBConfirm (accounts-shell) is a
  *           native <dialog> with its own Escape and focus handling: while it is open this module stands aside.
@@ -144,5 +147,34 @@
       }
     };
   }
-  root.CBSheetKeys = { watch: watch };
+  /** the inline boxes that can be open, in the order their pages registered them: the LAST open one is on top and answers Escape first */
+  var inlineExits = [];
+  /** the control that opens the box takes the focus back once the page has repainted it (the repaint replaces the control, so it is asked for again) */
+  function focusOpener(spec) {
+    setTimeout(function () {
+      var node = spec.opener && spec.opener();
+      if (node && node.isConnected && node.focus) node.focus();
+    }, 0);
+  }
+  /** one Escape: the top open inline box closes, and nothing else does (a sheet or native confirm on top keeps its own Escape) */
+  function onInlineKey(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || openSheets.length || confirmIsOpen()) return;
+    var top = inlineExits.filter(function (spec) { return spec.open(); }).pop();
+    if (!top) return;
+    event.preventDefault();
+    top.close();
+    focusOpener(top);
+  }
+  /** an inline box's way out: see the file header */
+  function exit(host, spec) {
+    if (!inlineExits.length) document.addEventListener('keydown', onInlineKey, true); /* capture: an open box answers before the popup around it */
+    inlineExits.push(spec);
+    return {
+      stop: function () {
+        inlineExits.splice(inlineExits.indexOf(spec), 1);
+        if (!inlineExits.length) document.removeEventListener('keydown', onInlineKey, true);
+      }
+    };
+  }
+  root.CBSheetKeys = { watch: watch, exit: exit };
 })(typeof window !== 'undefined' ? window : this);

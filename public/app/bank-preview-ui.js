@@ -317,6 +317,16 @@
       if (ready) return pressing(ready, key); /* everything the answer needs is chosen: no third press */
     };
   }
+  /** ACC-462: the flow's "+ add an account" / "Something else…" boxes get the one way out (CBSheetKeys.exit): Escape closes the open one and the focus goes back to its opener; the page without the helper keeps its Cancel/Back buttons */
+  function wayOut(host, state, pressing) {
+    if (!root.CBSheetKeys || !root.CBSheetKeys.exit) return;
+    var openKey = function () { return Object.keys(state.flow || {}).filter(function (key) { return state.flow[key].more; })[0]; };
+    root.CBSheetKeys.exit(host, {
+      open: function () { return !!openKey(); },
+      close: function () { pressing('flowmore', openKey()); },
+      opener: function () { return host.querySelector('[data-act="flowmore"][aria-expanded]'); }
+    });
+  }
   /**
    * mount(cfg) → { paint(), chosenFor }
    *   cfg.host        the element the lines are painted into (clicks and changes are listened for on it)
@@ -339,6 +349,7 @@
     }
     host.addEventListener('click', onClick);
     host.addEventListener('change', changeHandler(cfg, chosenFor, pressing));
+    wayOut(host, paintLines.state, pressing);
     return {
       paint: function (model) {
         host.innerHTML = paintLines.linesHtml(model);
