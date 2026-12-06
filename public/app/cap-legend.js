@@ -987,6 +987,7 @@ function _foundTabHtml() {
       '</span>'
     );
   };
+  /** one feature as a card: its name, its status mark and what it does */
   const card = (f) =>
     '<div style="border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px">' +
     '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:var(--fs-3)">' +
@@ -1548,6 +1549,17 @@ function _stdTabHtml() {
   );
 }
 
+/** the legend's way out for the keyboard (ACC-466): Escape closes it and saves nothing, once per page, through the one helper CBSheetKeys.exit */
+let _legendExitWired = false;
+function legendWayOut() {
+  if (_legendExitWired || typeof CBSheetKeys === 'undefined') return;
+  _legendExitWired = true;
+  CBSheetKeys.exit(document.getElementById('lbhost'), {
+    open: function () { return _legendOpen && !!document.getElementById('lbhost')?.innerHTML.trim(); },
+    close: function () { closeLegend(); },
+    opener: function () { return null; }
+  });
+}
 function _openLegendImpl() {
   let host = document.getElementById('lbhost');
   if (!host) {
@@ -1555,7 +1567,7 @@ function _openLegendImpl() {
     host.id = 'lbhost';
     document.body.appendChild(host);
   } // pre-auth: create the host if the app shell isn't mounted (shareable /#/legend)
-  _legendOpen = true;
+  _legendOpen = true; legendWayOut();
   if (typeof _lbTab === 'undefined') _lbTab = 'subject'; // open on THE SUBJECT (the conceptual anchor) — the sealed co-held record everything else acts on
   const LOADED = typeof CAP_LOADED !== 'undefined' ? CAP_LOADED : {};
   const SC = { done: ['var(--ok-3)', '✅'], partial: ['var(--warn-2)', '◐'], backlog: ['var(--grey-4)', '○'] };

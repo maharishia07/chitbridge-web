@@ -149,6 +149,7 @@ function cmdbFilter(k, v) {
   cmdbPaint();
 }
 
+/** open the register panel (one at a time), make it movable and fill it */
 function cmdbOpen() {
   cmdbClose();
   var host = document.createElement('div');
@@ -179,7 +180,19 @@ function cmdbOpen() {
       });
     }
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  cmdbWayOut();
   cmdbPaint();
+}
+/** the register's way out for the keyboard (ACC-466): Escape closes it and saves nothing, once per page, through the one helper CBSheetKeys.exit */
+var cmdbExitWired = false;
+function cmdbWayOut() {
+  if (cmdbExitWired || typeof CBSheetKeys === 'undefined') return;
+  cmdbExitWired = true;
+  CBSheetKeys.exit(document.getElementById('cbcmdbhost'), {
+    open: function () { return !!document.getElementById('cbcmdbhost'); },
+    close: function () { cmdbSet(false); },
+    opener: function () { return null; }
+  });
 }
 
 function cmdbMinimise() {
