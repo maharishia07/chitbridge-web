@@ -42,7 +42,25 @@ check(!D.series('bars', points, { fmt }).includes('rotate(-90'), 'bar values sit
 check(D.series('nonsense', points, { fmt }).includes('data-view="line"'), 'an unknown view is the Line default');
 check(!/data-view-pick|cb-cv-switch/.test(host0()), 'the type is a dropdown at every width, no segmented switch');
 check(D.series('line', [], { fmt }) === '' && D.series('line', points, {}) === '', 'no points or no formatter draws nothing');
-check(/<td[^>]*>—<\/td>/.test(D.series('table', points, { fmt })), 'the table shows a dash for the blank month');
+check(/<td[^>]*>–<\/td>/.test(D.series('table', points, { fmt })), 'the table shows a dash for the blank month');
+
+console.log('the caption, the per-month hooks and the table words');
+{
+  const filled = D.periodFill(['2026-03', '2026-04', '2026-05', '2026-06'], { '2026-04': 1000, '2026-05': 1500 }, { first: '2026-04', last: '2026-05' });
+  check(filled[0].reason === 'before' && filled[3].reason === 'later' && filled[1].reason === null, 'a blank month carries its reason: before the books / later');
+  check(D.seriesCaption(filled, { firstKey: '2026-04', monthWord: (k) => 'Apr 2026' }) === 'later months still to come · no books before Apr 2026', 'the caption names what is blank and from when');
+  check(D.seriesCaption(points, {}) === '', 'nothing blank by reason, no caption');
+  const hooks = { fmt, tid: 'h', hrefOf: (k) => '#/m/' + k, colourOf: (k) => (k === '2026-07' ? 'var(--bad)' : null), noteOf: (k) => (k === '2026-07' ? 'Owed' : null), changeOf: (k) => (k === '2026-07' ? '+1,000' : null) };
+  for (const view of ['line', 'columns', 'bars']) {
+    const out = D.series(view, points, hooks);
+    check(out.includes('<a href="#/m/2026-07">') && !out.includes('#/m/2026-05'), view + ': a valued month links, a blank month does not');
+    check(out.includes('var(--bad)') && out.includes('Owed'), view + ': the month colour and its note are drawn');
+  }
+  const table = D.series('table', filled.concat(points.slice(3)), hooks);
+  check(table.includes('Not yet') && table.includes('No books'), 'the table says Not yet / No books for a blank month');
+  check(table.includes('<th>Change</th>') && table.includes('+1,000') && table.includes('<a href="#/m/2026-07">'), 'the table has a Change column (the caller text), the note and the month link');
+  check(!D.series('table', points, { fmt }).includes('Change'), 'no changeOf, no Change column');
+}
 check((D.series('line', points, { fmt }).match(/data-point=/g) || []).length === 4, 'every month is a clickable point');
 
 console.log('the remembered choice');

@@ -133,6 +133,16 @@ function csViews() {
     tid: 'cs-views',
     aria: 'Demo sales by month',
     codes: codes,
+    firstKey: '2026-04',
+    monthWord: function (key) {
+      return monthNames('short')[+key.slice(5) - 1] + ' ' + key.slice(0, 4);
+    },
+    hrefOf: function (key) {
+      return '#' + key; /* the demo link: a screen passes its drill-down */
+    },
+    noteOf: function (key) {
+      return key === '2026-11' ? 'part month' : null;
+    },
     fmt: function (amount) {
       return fmtMoney(amount, 'AUD'); /* helpers.js: the one formatter, the symbol always there */
     }

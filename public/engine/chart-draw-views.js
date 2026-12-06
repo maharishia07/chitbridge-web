@@ -8,12 +8,15 @@
  * (rotated upright on Line and Columns, at the bar end on Bars); the period is Financial year (default) · Last 13 months · Calendar year, stepped by ‹ ›.
  * ⭐ ONE CALCULATION: nothing here adds, rounds or compares money. The component takes a SERIES (months, each a figure or null); the text of a figure comes from opts.fmt
  *   (the caller's ONE shop-currency formatter, so the symbol is always there). A null month is blank (no value, no zero): future months and months before the books start.
- * OWNS      CBDraw.series(view, points, opts) — the svg or table of one view · CBDraw.seriesMount(host, points, opts) — switch + body + click per point + remembered choice ·
- *           CBDraw.seriesViews — the four view names · CBDraw.periodKeys(kind, today, step, fyStartMonth) — the 12/13 month keys of a period · CBDraw.periodFill(keys, values, bounds) — the series, blank where no books ·
+ * OWNS      CBDraw.seriesCaption(points, opts) — the caption line · CBDraw.series(view, points, opts) — the svg or table of one view · CBDraw.seriesMount(host, points, opts) — switch + body + click per point + remembered choice ·
+ *           CBDraw.seriesCaption = seriesCaption;
+  CBDraw.seriesViews — the four view names · CBDraw.periodKeys(kind, today, step, fyStartMonth) — the 12/13 month keys of a period · CBDraw.periodFill(keys, values, bounds) — the series, blank where no books ·
  *           CBDraw.periodTitle(period, opts) — "FY 2026-27 (Apr 2026 to Mar 2027)" · CBDraw.periodMount(host, opts) — the period picker with ‹ › · CBDraw.remembered / remember — localStorage, guarded.
  * CALLED BY e2e/chart-draw-views.test.cjs · public/chart-sample.html (the sample panel); Bank home (ACC-459) and the Trend / overview month charts move onto it next — loaded AFTER engine/chart-draw.js (the core, which owns CBDraw.kit).
  * FLOW      series (+ fmt) in → svg / table html out → the viewer's pick remembered → click on a point calls opts.onPoint(point).
- * Point shape: { key 'YYYY-MM', label, value (as the caller carries it, minor units) | null, title }. A caller passes opts.codes { switch, view, period } (register codes, written as data-cbsid).
+ * Point shape: { key 'YYYY-MM', label, value (as the caller carries it, minor units) | null, reason ('later' | 'before' | null: why a month is blank), title }.
+ * Per-month hooks (optional, each takes the month key): hrefOf = a drill-down link on the point and the table month · colourOf = the point's colour · noteOf = a status word under the month (Line/Columns), after the value (Bars), in the last table column ·
+ *   changeOf = the Change column's text, the caller's own (engine) figure, never worked out here. The caption (seriesCaption) names what is blank: later months · no books before a month. A caller passes opts.codes { switch, view, period } (register codes, written as data-cbsid).
  */
 (function (root) {
   'use strict';
@@ -82,11 +85,29 @@
     var value = figure(point.value);
     return value === null ? '' : opts.fmt(value);
   }
+  /** a caller's per-month hook (hrefOf · colourOf · noteOf · changeOf) read for one point; null when the caller passed none */
+  function hookOf(opts, name, point) {
+    return typeof opts[name] === 'function' ? opts[name](point.key) : null;
+  }
+  /** the month's own colour from the caller (a status, a sign), else the one chart colour; never colour alone: the note and the value say it too */
+  function colourFor(point, opts) {
+    return hookOf(opts, 'colourOf', point) || LINE;
+  }
+  /** the month's drill-down link around a drawn point, when the caller gave one */
+  function linked(point, inner, opts) {
+    var href = figure(point.value) === null ? null : hookOf(opts, 'hrefOf', point);
+    return href ? '<a href="' + escape(href) + '">' + inner + '</a>' : inner;
+  }
+  function hasNotes(points, opts) {
+    return points.some(function (point) {
+      return !!hookOf(opts, 'noteOf', point);
+    });
+  }
   /** the touch target of one point: a group the page's delegate reads (data-point), focusable, titled with the caller's words */
   function pointGroup(point, inner, opts) {
     return (
       '<g data-point="' + escape(point.key) + '" data-testid="' + escape(opts.tid + '-pt-' + point.key) + '" data-state="' + (figure(point.value) === null ? 'blank' : 'value') +
-      '" tabindex="0" role="button" style="cursor:pointer"><title>' + escape(point.title || point.label || '') + '</title>' + inner + '</g>'
+      '" tabindex="0" role="button" style="cursor:pointer"><title>' + escape(point.title || point.label || '') + '</title>' + linked(point, inner, opts) + '</g>'
     );
   }
   /** the value, upright-rotated, standing on (x, y) and reading upwards */
@@ -96,8 +117,16 @@
           '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'
       : '';
   }
-  function monthLabel(point, x) {
-    return '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>';
+  /** the month under its point, and the caller's note (a status word) one line below it */
+  function monthLabel(point, x, opts) {
+    var note = hookOf(opts, 'noteOf', point);
+    return (
+      '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>' +
+      (note ? '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(note) + '</text>' : '')
+    );
+  }
+  function chartHeight(points, opts) {
+    return TOP + PLOT + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
   }
   function frame(inner, height, opts) {
     return (
@@ -131,14 +160,14 @@
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
       penDown = true;
-      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + LINE + '"/>' + upright(textOf(point, opts), x, y - 10, opts), opts);
+      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts), x, y - 10, opts), opts);
     });
     var labels = points
       .map(function (point, index) {
-        return monthLabel(point, index * step + step / 2);
+        return monthLabel(point, index * step + step / 2, opts);
       })
       .join('');
-    return frame(zeroLine(range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, TOP + PLOT + BOTTOM, opts);
+    return frame(zeroLine(range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
   }
   function columnsView(points, opts) {
     var range = rangeOf(points),
@@ -152,16 +181,16 @@
         if (value === null) return pointGroup(point, '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + (zero - 3).toFixed(1) + '" width="' + width + '" height="3" style="fill:none;stroke:' + GRID + ';stroke-dasharray:2 2"/>', opts);
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
-        var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + LINE + '"/>';
+        var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + colourFor(point, opts) + '"/>';
         return pointGroup(point, rect + upright(textOf(point, opts), x, (value >= 0 ? top : zero) - 8, opts), opts);
       })
       .join('');
     var labels = points
       .map(function (point, index) {
-        return monthLabel(point, index * step + step / 2);
+        return monthLabel(point, index * step + step / 2, opts);
       })
       .join('');
-    return frame(zeroLine(range) + body + labels, TOP + PLOT + BOTTOM, opts);
+    return frame(zeroLine(range) + body + labels, chartHeight(points, opts), opts);
   }
   function barsView(points, opts) {
     var range = rangeOf(points),
@@ -181,22 +210,37 @@
           end = value >= 0 ? zero + length + 6 : zero + 6;
         return pointGroup(
           point,
-          label + '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + length.toFixed(1) + '" height="14" rx="2" style="fill:' + LINE + '"/><text x="' + end.toFixed(1) + '" y="' + (y + 15) +
-            '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(textOf(point, opts)) + '</text>',
+          label + '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + length.toFixed(1) + '" height="14" rx="2" style="fill:' + colourFor(point, opts) + '"/><text x="' + end.toFixed(1) + '" y="' + (y + 15) +
+            '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(textOf(point, opts) + (hookOf(opts, 'noteOf', point) ? ' · ' + hookOf(opts, 'noteOf', point) : '')) + '</text>',
           opts
         );
       })
       .join('');
     return frame(body, points.length * row, opts);
   }
+  /** a blank month says WHY: 'Not yet' (after this month) or 'No books' (before the books start); no reason given is a plain dash */
+  function blankWords(point, opts) {
+    var words = Object.assign({ notYet: 'Not yet', noBooks: 'No books' }, opts.words || {});
+    return point.reason === 'later' ? words.notYet : point.reason === 'before' ? words.noBooks : '';
+  }
+  /** the Table view: Month · Amount (with its symbol) · Change · note; Change is the caller's own text (opts.changeOf), never worked out here */
   function tableView(points, opts) {
+    var words = Object.assign({ month: 'Month', amount: 'Amount', change: 'Change' }, opts.words || {}),
+      withChange = typeof opts.changeOf === 'function';
     var rows = points
       .map(function (point) {
-        var text = textOf(point, opts);
-        return '<tr data-point="' + escape(point.key) + '"><th scope="row">' + escape(point.label || '') + '</th><td data-testid="' + escape(opts.tid + '-value') + '">' + (text ? escape(text) : '—') + '</td></tr>';
+        var text = textOf(point, opts),
+          change = text && withChange ? opts.changeOf(point.key) : null,
+          note = text ? hookOf(opts, 'noteOf', point) : blankWords(point, opts);
+        var month = text ? linked(point, escape(point.label || ''), opts) : escape(point.label || '');
+        return (
+          '<tr data-point="' + escape(point.key) + '" data-state="' + (text ? 'value' : 'blank') + '"><th scope="row">' + month + '</th><td data-testid="' + escape(opts.tid + '-value') + '">' + (text ? escape(text) : '–') + '</td>' +
+          (withChange ? '<td data-testid="' + escape(opts.tid + '-change') + '">' + (change ? escape(change) : '–') + '</td>' : '') + '<td class="cb-cv-note">' + escape(note || '') + '</td></tr>'
+        );
       })
       .join('');
-    return '<table data-testid="' + escape(opts.tid + '-table') + '" data-view="table" class="cb-cv-table"><caption>' + escape(opts.aria || '') + '</caption>' + rows + '</table>';
+    var head = '<thead><tr><th>' + escape(words.month) + '</th><th>' + escape(words.amount) + '</th>' + (withChange ? '<th>' + escape(words.change) + '</th>' : '') + '<th></th></tr></thead>';
+    return '<table data-testid="' + escape(opts.tid + '-table') + '" data-view="table" class="cb-cv-table"><caption>' + escape(opts.aria || '') + '</caption>' + head + '<tbody>' + rows + '</tbody></table>';
   }
 
   /**
@@ -216,13 +260,17 @@
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
     '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
     '.cb-cv-table{width:100%;border-collapse:collapse}.cb-cv-table th,.cb-cv-table td{padding:6px 8px;border-bottom:1px solid var(--line-3,#d8ccb0);text-align:left}.cb-cv-table td{text-align:right}' +
-    '.cb-cv-body{flex:0 0 100%;min-width:0}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
+    '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-caption{margin:0 0 6px;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
   function addStyle(doc) {
     if (!doc || doc.getElementById('cb-cv-style')) return;
     var style = doc.createElement('style');
     style.id = 'cb-cv-style';
     style.textContent = STYLE;
     doc.head.appendChild(style);
+  }
+  function captionHtml(points, opts) {
+    var text = seriesCaption(points, opts);
+    return text ? '<p class="cb-cv-caption" data-testid="' + escape(opts.tid + '-caption') + '">' + escape(text) + '</p>' : '';
   }
   function switchHtml(current, opts) {
     var words = Object.assign({}, VIEW_WORDS, opts.words || {});
@@ -233,6 +281,18 @@
       '<div class="cb-cv-head"' + codeAttr(opts.codes, 'switch') + '><select class="cb-cv-select" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
   }
+  /** the line under the controls: what the chart leaves blank and why, built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
+  function seriesCaption(points, opts) {
+    var options = opts || {},
+      list = points || [],
+      words = Object.assign({ later: 'later months still to come', before: 'no books before' }, options.words || {}),
+      parts = [];
+    if (list.some(function (point) { return point.reason === 'later'; })) parts.push(words.later);
+    if (list.some(function (point) { return point.reason === 'before'; })) {
+      parts.push(words.before + (options.firstKey ? ' ' + (options.monthWord ? options.monthWord(options.firstKey) : options.firstKey) : ''));
+    }
+    return parts.join(' · ');
+  }
   /**
    * seriesMount(host, points, opts) → { setPoints(points), view() } — paints the type dropdown and the chosen view into host, remembers a change under opts.storeKey,
    * and calls opts.onPoint(point) on a click (or Enter) on a month. opts { fmt, tid, aria, storeKey, storage, words, codes, onPoint, view (a first choice that beats the stored one) }.
@@ -242,7 +302,7 @@
     var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, 'line', options.storage)) };
     addStyle(host.ownerDocument);
     function paint() {
-      host.innerHTML = switchHtml(state.view, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
     }
     function choose(name) {
       state.view = viewOf(name);
@@ -312,9 +372,9 @@
   function periodFill(keys, values, bounds, labelOf) {
     var range = bounds || {};
     return keys.map(function (key) {
-      var outside = (range.last && key > range.last) || (range.first && key < range.first);
-      var carried = outside || !values ? null : figure(values[key]);
-      return { key: key, label: labelOf ? labelOf(key) : key.slice(2), value: carried, title: labelOf ? labelOf(key, 'long') : key };
+      var reason = range.last && key > range.last ? 'later' : range.first && key < range.first ? 'before' : null;
+      var carried = reason || !values ? null : figure(values[key]);
+      return { key: key, label: labelOf ? labelOf(key) : key.slice(2), value: carried, reason: reason, title: labelOf ? labelOf(key, 'long') : key };
     });
   }
   /** "FY 2026-27 (Apr 2026 to Mar 2027)" · "Last 13 months (Dec 2025 to Dec 2026)" · "2026 (Jan 2026 to Dec 2026)": always names the period. opts { words {fy,to}, monthWord(key) } */
