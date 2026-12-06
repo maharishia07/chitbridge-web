@@ -149,6 +149,7 @@ function cmdbFilter(k, v) {
   cmdbPaint();
 }
 
+/** open the register panel (one at a time), make it movable and fill it */
 function cmdbOpen() {
   cmdbClose();
   var host = document.createElement('div');

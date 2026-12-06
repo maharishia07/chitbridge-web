@@ -204,15 +204,15 @@ function go() {
     host.innerHTML = '<div class="empty" data-testid="cat-signin"><div class="t">Sign in above</div></div>';
     return;
   }
-  var me = CBOnePerson.who(sess);
+  var person = CBOnePerson.who(sess);
   SESSION = {
     token: sess.token,
     role: sess.role,
     name: sess.name,
     entity: sess.entity,
     bridgeId: sess.bridgeId,
-    entityId: me && me.ent,
-    actorId: sess.role === 'actor' ? me && me.uid : null
+    entityId: person && person.ent,
+    actorId: sess.role === 'actor' ? person && person.uid : null
   };
   window.addEventListener('hashchange', function () {
     paint(secOf());

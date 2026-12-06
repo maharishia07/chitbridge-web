@@ -994,6 +994,7 @@
     if (list.length < 2) return '';
     var a = accent(ns),
       sf = soft(ns);
+    /** one filter chip of the picker: label, count, and whether it is the pressed one */
     var chip = function (id, label, n, on) {
       return (
         '<button data-cbsid="SCR037-B01" type="button" class="cbpick-chip' +

@@ -139,6 +139,7 @@ var S = { step: 0, addr: '', date: '', time: '', remark: '', name: '', contact: 
 /* ⭐ FOUR steps — and "Who you are" is LAST on purpose. Nobody types a phone number before they know the price. */
 var STEPS = [{ n: 'Items' }, { n: 'Delivery' }, { n: 'Review' }, { n: 'Who you are' }];
 
+/** hand the cart the storefront page's steps and its popup host */
 function armCart() {
   CBCart.init('shop', CAT, {
     listEl: 'list',

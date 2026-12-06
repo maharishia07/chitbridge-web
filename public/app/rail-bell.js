@@ -216,6 +216,7 @@
       bell.backoff = Math.min(bell.backoff * 2, 60000);
     }
 
+    /** the bell button pressed: open or close the list, read the feed on opening */
     function toggle() {
       bell.open = !bell.open;
       bell.out = ''; bell.tone = ''; bell.loading = bell.open; /* the feed is read on opening, not before */

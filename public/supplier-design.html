@@ -199,6 +199,7 @@ function armCart() {
     } /* the helper hands over; THIS screen decides what next means */
   });
 }
+/** choose one supplier on the list and show its step */
 function pick(id) {
   /* ⚠️ Switching supplier empties the cart — an order belongs to ONE party, and Beta's lines mean nothing to Gamma.
      cart-ui does this by itself: a different catalogue signature starts a new cart. */

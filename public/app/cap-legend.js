@@ -987,6 +987,7 @@ function _foundTabHtml() {
       '</span>'
     );
   };
+  /** one feature as a card: its name, its status mark and what it does */
   const card = (f) =>
     '<div style="border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px">' +
     '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:var(--fs-3)">' +

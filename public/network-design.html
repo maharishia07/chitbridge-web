@@ -45,6 +45,7 @@ var LAB = [
   { name: 'Clothing', owned: true, ref: '' },
   { name: 'Shoes', owned: true, ref: '' }
 ];
+/** draw the lab frame around the network sketch */
 function labPaint() {
   document.getElementById('labRows').innerHTML = LAB.map(function (item, index) {
     return (

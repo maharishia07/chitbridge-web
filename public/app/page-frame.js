@@ -233,12 +233,12 @@
     };
     foldGroups(app);
     /* a lab with a pinned shelf keeps its words at tablet width: the shelf is on that panel, so it is not folded to a rail */
-    var mq = !sk.pinned && root.matchMedia && root.matchMedia('(min-width:761px) and (max-width:1100px)');
-    if (mq) {
-      fit(mq.matches);
-      if (mq.addEventListener)
-        mq.addEventListener('change', function () {
-          fit(mq.matches);
+    var tabletWidth = !sk.pinned && root.matchMedia && root.matchMedia('(min-width:761px) and (max-width:1100px)');
+    if (tabletWidth) {
+      fit(tabletWidth.matches);
+      if (tabletWidth.addEventListener)
+        tabletWidth.addEventListener('change', function () {
+          fit(tabletWidth.matches);
         });
     }
     var panel = wireLabPanel(app, sk);
