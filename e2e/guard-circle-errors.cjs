@@ -27,37 +27,72 @@ function blockAt(lines, k) {
 
 /** how the failure of the call on line i is handled: 'captured' or 'leak:<why>' */
 function classify(lines, i) {
-  const win = lines.slice(i, i + 18).join('\n');
+  let stop = lines.findIndex((l, k) => k > i && k < i + 18 && CALL.test(l.replace(/\s\/\/ .*$/, '')));
+  if (stop < 0) stop = i + 18; /* a handler belongs to this call, not to the next call below it */
+  const win = lines.slice(i, stop).join('\n');
   const before = lines.slice(Math.max(0, i - 12), i + 1).join('\n');
   if (/apiRead\(/.test(lines[i])) {
     const w = lines.slice(i, i + 30).join('\n');
     return /failed/.test(w) && PAINTER.test(w) ? 'captured' : 'leak:apiRead-failed-not-painted';
   }
-  if (/\btry\s*\{/.test(before) && /await/.test(lines[i])) {
+  if (/CBAction\.run\(/.test(lines.slice(Math.max(0, i - 8), i + 1).join('\n'))) return 'captured'; /* a write inside the ONE action runner: its failure is painted by CBAction (failed words + the api's code) */
+  const awaited = /await/.test(lines[i]) || /await\s+Promise\.all/.test(lines.slice(Math.max(0, i - 3), i).join('\n'));
+  if (/\btry\s*\{/.test(before) && awaited && !/\.catch\s*\(/.test(lines[i])) {
     for (let k = i; k < Math.min(lines.length, i + 40); k++) {
-      if (/catch\s*(\(\s*\w*\s*\))?\s*\{/.test(lines[k])) return PAINTER.test(blockAt(lines, k)) ? 'captured' : 'leak:catch-not-painted';
+      if (/catch\s*(\(\s*\w*\s*\))?\s*\{/.test(lines[k])) {
+        const handler = blockAt(lines, k);
+        return PAINTER.test(handler) ? 'captured' : /\bthrow\b/.test(handler) ? 'leak:no-catch' : 'leak:catch-not-painted'; /* a catch that only rethrows hands the failure to the caller, like no catch */
+      }
     }
     return 'leak:no-catch';
   }
-  const at = lines.slice(i, i + 18).findIndex((l) => /\.catch\s*\(/.test(l));
+  const at = lines.slice(i, stop).findIndex((l) => /\.catch\s*\(/.test(l));
   if (at >= 0) return PAINTER.test(lines.slice(i + at, i + at + 8).join('\n')) ? 'captured' : 'leak:catch-not-painted';
-  if (/CBAction\.run\(/.test(lines.slice(Math.max(0, i - 8), i + 1).join('\n'))) return 'captured'; /* a write inside the ONE action runner: its failure is painted by CBAction (failed words + the api's code) */
   const second =/\}\s*,\s*(function\s*)?\(?\s*\w*\s*\)?\s*(=>)?\s*\{/.exec(win);
   if (second) return PAINTER.test(win.slice(second.index, second.index + 700)) ? 'captured' : 'leak:onrejected-not-painted';
   return 'leak:nothing-handles-it';
 }
 
+/** the name of the function the line sits in (nearest declaration above it), or null */
+function enclosing(lines, i) {
+  for (let k = i; k >= Math.max(0, i - 120); k--) {
+    const m = /^\s*(?:async\s+)?function\s+(\w+)\s*\(/.exec(lines[k]) || /^\s*(?:const|var|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:function\b|\()/.exec(lines[k]);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/** a failure nobody handles on the spot goes UP: it is captured when the function has callers and every one of them captures it (a caller that paints, or hands it up again, to a depth of 3) */
+function viaCallers(book, file, i, depth) {
+  const name = enclosing(book[file], i);
+  if (!name || depth > 3) return false;
+  const call = new RegExp('(^|[^.\\w$])' + name + '\\s*\\(');
+  const sites = [];
+  Object.keys(book).forEach((f) => book[f].forEach((raw, j) => {
+    if (/^\s*(\/\/|\/?\*)/.test(raw) || !call.test(raw.replace(/\s\/\/ .*$/, '')) || /function\s+\w+\s*\(/.test(raw) && raw.indexOf('function ' + name) >= 0) return;
+    if (f === file && enclosing(book[f], j) === name) return; /* its own body */
+    sites.push([f, j]);
+  }));
+  return sites.length > 0 && sites.every(([f, j]) => verdict(book, f, j, depth + 1) === 'captured');
+}
+
+/** the verdict of one call: its own handler, else its callers' (one instrument: no list of exceptions by hand) */
+function verdict(book, file, i, depth) {
+  const how = classify(book[file], i);
+  return /^leak:(nothing-handles-it|no-catch)$/.test(how) && viaCallers(book, file, i, depth) ? 'captured' : how;
+}
+
 /** every api call of every circle file with its verdict */
 function measure() {
-  const rows = [];
-  for (const f of fs.readdirSync(dir).filter((n) => CIRCLE.test(n)).sort()) {
-    const lines = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
-    lines.forEach((raw, i) => {
+  const rows = [], book = {};
+  fs.readdirSync(dir).filter((n) => CIRCLE.test(n)).sort().forEach((f) => { book[f] = fs.readFileSync(path.join(dir, f), 'utf8').split('\n'); });
+  Object.keys(book).forEach((f) => {
+    book[f].forEach((raw, i) => {
       const code = raw.replace(/\s\/\/ .*$/, '');
       if (/^\s*(\/\/|\/?\*)/.test(raw) || /function\s+(api|apiRead)\(/.test(code) || !CALL.test(code)) return;
-      rows.push({ file: f, line: i + 1, how: classify(lines, i), text: raw.trim().slice(0, 100) });
+      rows.push({ file: f, line: i + 1, how: verdict(book, f, i, 0), text: raw.trim().slice(0, 100) });
     });
-  }
+  });
   return rows;
 }
 

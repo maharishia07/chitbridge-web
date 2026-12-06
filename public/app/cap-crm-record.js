@@ -450,6 +450,11 @@ async function crmRecordFold(route, tok) {
     esc(tx('Back to parties')) +
     '</a></div></div>';
 }
+/** a refusal (403, or 404: the ledger is off) says nothing more; a read that failed (5xx, no answer) is said, with the api code */
+function crmTermsReadSaid(failure) {
+  if (!(failure && failure.status < 500)) toast(cbRefusalSaid(failure, tx('Could not be read')));
+}
+/** the chip on a party row: what is unbilled, what is due, or settled (the ledger figures the books send) */
 function crmDueChip(p) {
   var said = crmUnbilledSaid(p.billFacts && p.billFacts.unbilled, CRM.currency);
   if (!CRM.ledger || p.balance_minor == null) return said ? '<span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '';
@@ -1160,8 +1165,8 @@ async function crmTermsFill(pid, side) {
   var r;
   try {
     r = await api('booksTerms', { query: { party_id: pid, side: side } });
-  } catch (_) {
-    return;
+  } catch (failure) {
+    return crmTermsReadSaid(failure);
   } /* ledger off / no read → the record says nothing more */
   el = document.getElementById('crm_terms');
   if (!el || !(CRM.route && CRM.route.view === 'party')) return;

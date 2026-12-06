@@ -51,7 +51,7 @@ function finTab() {
   return FIN_TABS[word] || 'unknown'; /* BF-F-07: an address that names no tab is said so (finUnknownMount), never opened as Collections */
 }
 function ftNav() {
-  var t = finTab();
+  var activeTab = finTab();
   [
     ['collect', 'fin-nav-collections'],
     ['pay', 'fin-nav-payables'],
@@ -64,8 +64,8 @@ function ftNav() {
   ].forEach(function (x) {
     var node = document.querySelector('[data-testid="' + x[1] + '"]');
     if (!node) return;
-    node.classList.toggle('active', x[0] === t);
-    if (x[0] === t) node.setAttribute('aria-current', 'page');
+    node.classList.toggle('active', x[0] === activeTab);
+    if (x[0] === activeTab) node.setAttribute('aria-current', 'page');
     else node.removeAttribute('aria-current');
     /* the tab's word through the catalogue (INT4: the walk-locale ratchet counts a hard-wired label); the page's English is kept as the key */
     var l = node.querySelector('.label');
@@ -566,7 +566,7 @@ async function ftLoad(quiet) {
       return { r: reply };
     },
     function (e) {
-      return { e: e };
+      return { e: (cbRefusalSaid(e, tx('Could not read terms. Try again.')), e) };
     }
   );
   var list = crmPartiesAll(api).then(

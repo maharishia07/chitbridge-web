@@ -293,6 +293,15 @@ function bkbWiden(have, kept, low) {
   if (!day || !have) return have || day;
   return (low ? day < have : day > have) ? day : have;
 }
+/** what the page keeps of a statement just read: the text (memory only, for the Add sheet, never sent), the file and its parse (W-06: the file as read, read through the saved opening later), the account it belongs to (B5-07), its currency (FW-37 a KEPT statement is never asked again; FIN-111 the file's own, else the one confirmed on this device, else asked) and the span of its dates */
+function bankKeepRead(text, name, hash, parsed) {
+  Object.assign(BKB, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BKB.acct }); /* a new statement asks the opening-balance question afresh */
+  if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
+  BKB.curKey = 'cur:' + BKB.acct + ':' + BKB.file.hash;
+  BKB.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BKB.curKey, '') || (BKB.kept ? bkbAcctCur() : ''));
+  const dates = parsed.lines.map((item) => item.date).sort();
+  Object.assign(BKB, { bal: '', from: parsed.from || dates[0], to: parsed.to || dates[dates.length - 1] }); bkbKeptSpan();
+}
 /** a statement's text on screen: read, remembered on this device (never uploaded), then the currency and the books. `remembered` = it came back from this device, not from the file picker */
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
@@ -300,20 +309,7 @@ async function bankTake(text, name, remembered) {
   const parsed = CBBankRecon.parse(text, { format: 'auto', preset: BKB.preset || undefined, mapping: BKB.mapping, country: bkbCountry() }); /* BKB.mapping: the column map's answer, for this one read (cap-bank-map.js) */
   if (!parsed || !parsed.ok) return bankRefused(parsed, text, name, remembered);
   if (!remembered) bkbSave('stmt:' + BKB.acct, { name, text }); /* the page opens on the latest statement of this account next time; only this device keeps it */
-  BKB.text = text; /* kept in memory only, for the Add sheet: never sent */
-  BKB.postedLocal = {};
-  BKB.openingOk = false; /* a new statement asks the opening-balance question afresh */
-  if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
-  BKB.file = { name, hash: hash.slice(0, 16) };
-  BKB.parsedRaw = parsed; /* W-06: the file as read; the page reads it through the saved opening (bankReadThroughOpening), once, like the Add sheet */
-  BKB.parsed = parsed;
-  BKB.stmtAcct = BKB.acct; /* B5-07: this statement belongs to the account picked NOW */
-  BKB.curKey = 'cur:' + BKB.acct + ':' + BKB.file.hash;
-  BKB.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BKB.curKey, '') || (BKB.kept ? bkbAcctCur() : '')); /* FW-37: a KEPT statement was signed off against this account in this account's currency (the sign-off refuses any other), so it is never asked again */ /* FIN-111: the file's own currency, else the one the person confirmed for THIS file on this device, else asked below (prefilled with the account's, one press); never taken from the account unasked */
-  BKB.bal = '';
-  const dates = parsed.lines.map((item) => item.date).sort();
-  BKB.from = parsed.from || dates[0];
-  BKB.to = parsed.to || dates[dates.length - 1]; bkbKeptSpan();
+  bankKeepRead(text, name, hash, parsed);
   if (!parsed.lines.length) return peBad('bk_out', tx('There are no transactions in that file.'));
   await bankCurrencyRun();
 }
@@ -377,7 +373,7 @@ async function bankRail() {
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */
 async function bankLoansAndLodged() {
   if (bkbReadOnly()) return { loans: [], lodged: [] };
-  const [loans, lodged] = await Promise.all([api('booksLoans').catch((failure) => bkQuiet('bank-loans', failure)), api('booksGstLodged').catch((failure) => bkQuiet('bank-lodged', failure))]);
+  const [loans, lodged] = await Promise.all([api('booksLoans').catch((failure) => bkQuiet('bank-loans', failure) || toast(cbRefusalSaid(failure, tx('Could not be read')))), api('booksGstLodged').catch((failure) => bkQuiet('bank-lodged', failure) || toast(cbRefusalSaid(failure, tx('Could not be read'))))]);
   return { loans: (loans && loans.loans) || [], lodged: ((lodged && lodged.periods) || []).map((one) => ({ period: one.period, net_minor: one.net_minor })) };
 }
 /** the Read button: the loans and the GST lodged read for the rail, the statement matched to the ledger, the result painted */
