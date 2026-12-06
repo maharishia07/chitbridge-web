@@ -2,12 +2,25 @@
  * cap-books-focus.js - the Books screens that open in a Focus popup (ACC-472): Bank home, Ledgers (tree + entries), Trial balance, Day book.
  *
  * OWNS      which boxes of the Accounts page CBFocusPop.mark makes poppable · the resolver that opens a ledger line (a drill button) ON TOP of the popup it was pressed in
- * CALLED BY accounts.html (after cap-books.js and focus-pop.js)
+ * CALLED BY accounts.html (after cap-books.js and focus-pop.js) · app.html (the books capability loads this half with it; it brings sheet-keys.js and focus-pop.js itself)
  * FLOW      page paints a box → CBFocusPop adds the Focus button → press → popup; press a ledger name inside it → that ledger's newest entries in a second popup on top
  * CARD      14-accounting/books
  */
 (function (root) {
   'use strict';
+  var HELPERS = ['sheet-keys', 'focus-pop'];
+  /** the two helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and this does nothing there) */
+  function helpers(done, at) {
+    at = at || 0;
+    if (at >= HELPERS.length || root.CBFocusPop) return done();
+    if (root['CB' + (at ? 'FocusPop' : 'SheetKeys')]) return helpers(done, at + 1);
+    var node = root.document.createElement('script');
+    node.src = '/app/' + HELPERS[at] + '.js?v=' + (root.CB_BUILD || '');
+    node.onload = function () { helpers(done, at + 1); };
+    root.document.head.appendChild(node);
+  }
+  helpers(wire);
+  function wire() {
   if (!root.CBFocusPop) return;
   var TABS = { tb: 'Trial balance', daybook: 'Day book' };
   function said(text) {
@@ -32,4 +45,18 @@
       return { title: code + (name ? ' · ' + name : ''), html: root.bkDrillBody(code, reply, from, to, found[4], found[5], null) };
     });
   });
+  /** "Open all" pressed inside a popup: the ledger's entries (newest 50) in a popup on top, so the page behind stays where it is */
+  root.CBFocusPop.item(function (el) {
+    var onclick = el.getAttribute && el.getAttribute('onclick'),
+      found = onclick && /^bkOpenLedgerIn\('([^']*)','([^']*)','([^']*)'/.exec(onclick);
+    if (!found || typeof root.api !== 'function' || typeof root.bkMoney !== 'function') return null;
+    var code = found[1];
+    return root.api('booksLedger', { params: { account: code }, query: { from: found[2], to: found[3], limit: 50, order: 'desc' } }).then(function (reply) {
+      var rows = (reply.lines || []).map(function (line) {
+        return '<div style="display:flex;gap:10px;justify-content:space-between"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + root.esc(root.bkDate(line.date) + ' · ' + (line.what || '')) + '</span><span class="num" style="white-space:nowrap">' + root.esc(root.bkMoney(line.dr_minor ? line.dr_minor : line.cr_minor, reply.currency)) + ' ' + root.esc(said(line.dr_minor ? 'Dr' : 'Cr')) + '</span></div>';
+      });
+      return { title: code + (reply.account && reply.account.name ? ' · ' + reply.account.name : ''), html: rows.join('') || root.esc(said('No entries in this period')) };
+    });
+  });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

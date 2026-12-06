@@ -38,3 +38,7 @@ test('the Accounts page marks the four screens and loads sheet-keys before the h
   assert.ok(page.indexOf('/app/sheet-keys.js') > 0 && page.indexOf('/app/sheet-keys.js') < page.indexOf('/app/focus-pop.js'));
   assert.ok(page.indexOf('/app/focus-pop.js') < page.indexOf('/app/cap-books-focus.js'));
 });
+test('Open all inside a popup opens on top, and app.html loads the half with the books capability', () => {
+  assert.match(books, /bkOpenLedgerIn\\(/);
+  assert.match(read('public/app.html'), /'books-ltree', 'books-focus'\]/);
+});
