@@ -439,7 +439,7 @@ async function crmRecordFold(route, tok) {
         route.key;
       return crmGo('#/party/' + encodeURIComponent(crmKey(keeper)), true);
     }
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  } catch (failure) { crmReadSaid(failure); /* a folded party that cannot be looked up: a refusal changes nothing, a failed read is said */ }
   if (tok !== CRMR.tok) return;
   crmBar('<a href="#/parties">‹ ' + esc(tx('Parties')) + '</a>', '');
   node.className = 'screen';
@@ -451,7 +451,7 @@ async function crmRecordFold(route, tok) {
     '</a></div></div>';
 }
 /** a refusal (403, or 404: the ledger is off) says nothing more; a read that failed (5xx, no answer) is said, with the api code */
-function crmTermsReadSaid(failure) {
+function crmReadSaid(failure) {
   if (!(failure && failure.status < 500)) toast(cbRefusalSaid(failure, tx('Could not be read')));
 }
 /** the chip on a party row: what is unbilled, what is due, or settled (the ledger figures the books send) */
@@ -1166,7 +1166,7 @@ async function crmTermsFill(pid, side) {
   try {
     r = await api('booksTerms', { query: { party_id: pid, side: side } });
   } catch (failure) {
-    return crmTermsReadSaid(failure);
+    return crmReadSaid(failure);
   } /* ledger off / no read → the record says nothing more */
   el = document.getElementById('crm_terms');
   if (!el || !(CRM.route && CRM.route.view === 'party')) return;
