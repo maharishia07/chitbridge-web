@@ -462,6 +462,7 @@
       sel: keep ? prev.sel : {},
       q: keep ? prev.q : '',
       open: false,
+      exitWired: !!(prev && prev.exitWired),
       opts: opts || (prev && prev.opts) || {}
     };
     return C[ns];
@@ -1249,6 +1250,8 @@
   function open(ns) {
     if (!lines(ns)) return;
     C[ns].open = true;
+    C[ns].from = typeof document !== 'undefined' ? document.activeElement : null;
+    wayOut(ns);
     paintPopup(ns);
   }
   function close(ns) {
@@ -1257,6 +1260,19 @@
     s.open = false;
     var el = doc(opt(ns, 'popupEl'));
     if (el) el.className = opt(ns, 'popupClass', 'cbcart-ov');
+    if (s.from && s.from.isConnected && s.from.focus) s.from.focus();
+    s.from = null;
+  }
+  /** the popup's way out for the keyboard (ACC-466): Escape closes it and saves nothing, focus goes back to the control that opened it; once per cart, through the one helper CBSheetKeys.exit */
+  function wayOut(ns) {
+    var s = C[ns];
+    if (s.exitWired || typeof CBSheetKeys === 'undefined') return;
+    s.exitWired = true;
+    CBSheetKeys.exit(doc(opt(ns, 'popupEl')), {
+      open: function () { return !!(C[ns] && C[ns].open); },
+      close: function () { close(ns); },
+      opener: function () { return null; }
+    });
   }
 
   /* ── rendering ───────────────────────────────────────────────────────────────────────────────────────────── */

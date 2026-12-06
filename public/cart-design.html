@@ -42,7 +42,7 @@
 <script src="app/catalogue-lines.js"></script>
 <script src="engine/locale.js"></script><script src="app/shop-time.js"></script>   <!-- cart-ui reads CBLocale (money/symbol) — as shop.html and the app load it (2026-09-28) -->
 <script src="engine/money.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
-<script src="app/cart.js"></script>
+<script src="/app/sheet-keys.js"></script><script src="app/cart.js"></script>
 <style>
   :root{ --ink:#1d2530; --grey:#6a707a; --line:#e3e6ea; --paper:#f7f8fa; --blue:#3F66A6; --blue-soft:#eef4ff;
          --gold-soft:#FBF6E9; --gold-line:#efe3c4; --good:#2c7a43; --warn:#8a5a1e; }
@@ -108,7 +108,7 @@
   <div class="body" id="body"></div>
   <div class="foot" id="foot"></div>
 </div>
-<div data-cbsid="OWN004-C01" class="cbcart-ov" id="cartov" onclick="if(event.target===this)CBCart.close('cc')"><div class="ovc" id="cartovc"></div></div>
+<div data-cbsid="OWN004-C01" class="cbcart-ov" id="cartov" aria-keyshortcuts="Escape" onclick="if(event.target===this)CBCart.close('cc')"><div class="ovc" id="cartovc"></div></div>
 
 <script>
 /* MY OWN catalogue — compose orders from what I sell, or from nothing at all. */

@@ -121,12 +121,22 @@
   /** a folding heading was tapped: its panel opens or closes (kept in the page for this visit only) */
   function foldGroups(app) {
     Array.prototype.forEach.call(app.querySelectorAll('.nav-fold'), function (head) {
-      head.onclick = function () {
-        var open = head.getAttribute('aria-expanded') !== 'true';
+      function fold(open) {
         head.setAttribute('aria-expanded', String(open));
         var panel = app.querySelector('#' + head.getAttribute('aria-controls'));
         if (panel) panel.hidden = !open;
+      }
+      head.onclick = function () {
+        fold(head.getAttribute('aria-expanded') !== 'true');
       };
+      /* Escape inside an open group folds it and puts the focus back on its heading (ACC-466: the way out of an opened box) */
+      var group = app.querySelector('#' + head.getAttribute('aria-controls'));
+      if (group) group.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || head.getAttribute('aria-expanded') !== 'true') return;
+        event.preventDefault();
+        fold(false);
+        head.focus();
+      });
     });
   }
   /** the phone's switch above the middle ("New | Your offers (N)"): sk.phone = { items: [{ k, label }], active, onPick(k) }; hidden above 760 by page-skeleton.css */

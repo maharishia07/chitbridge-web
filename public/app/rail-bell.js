@@ -240,6 +240,7 @@
         return;
       }
       if (bellKit.pressRow(bell, opts, node, paint)) return;
+      if (bellKit.closeBell(bell, node, el, paint)) return;
       var clear = node.closest('[data-testid="bell-clear"]');
       if (clear && !clear.disabled) clearAll(clear);
     }
@@ -277,10 +278,7 @@
       }
     }
     function onKey(ev) {
-      if (bell.open && ev.key === 'Escape') {
-        bell.open = false;
-        paint();
-      }
+      if (ev.key === 'Escape') bellKit.closeBell(bell, null, el, paint);
     }
 
     el.addEventListener('click', onClick);

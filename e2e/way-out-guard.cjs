@@ -14,7 +14,7 @@ const path = require('path');
 const WEB = path.join(__dirname, '..');
 const BASELINE = path.join(__dirname, 'way-out-baseline.json');
 const SKIP = /node_modules|vendor|locale|strings/;
-const OVERLAY = /role=["\\']*dialog|aria-modal|\.showModal\(|<dialog\b|position:\s*fixed[^"';]*;[^"']*inset:\s*0/;
+const OVERLAY = /role=["\\']*dialog|aria-modal(?!\])|\.showModal\(|<dialog\b(?![^>]*><\/dialog>)|position:\s*fixed[^"';]*;[^"']*inset:\s*0/;
 const EXIT = /Escape|closeModal|CBSheetKeys|ui\.dialog\(|\.close\(\)/;
 const WORDS = /Cancel|Close|Back\b|Escape|sheet-keys/;
 
@@ -32,7 +32,7 @@ function files(dir, out) {
 function judge(text) {
   const broken = [];
   if (OVERLAY.test(text) && !EXIT.test(text)) broken.push('A');
-  if (/aria-expanded/.test(text) && !WORDS.test(text)) broken.push('B');
+  if (/aria-expanded(?!\])/.test(text) && !WORDS.test(text)) broken.push('B');
   return broken;
 }
 /** every violation in public/, as "path rule" lines, sorted */

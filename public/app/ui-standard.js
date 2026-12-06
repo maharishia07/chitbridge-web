@@ -113,7 +113,7 @@ var CBUiStandard = (function () {
   /** the page's switches that simply set one state key; the 24 px overlay is the only one with its own rule */
   var STATE_KEYS = ['screen', 'size', 'tab'];
   /** the button codes of the page (Option B): tools B01-B08, View B09, Section select B10, section list B11-B17, links B18-B19, View sheet B20-B27 */
-  var CODE = { screen: 1, size: 4, overlay: 8, view: 9, section: 10, item: 11, standards: 18, home: 19, sheet: 20 };
+  var CODE = { screen: 1, size: 4, overlay: 8, view: 9, section: 10, item: 11, standards: 18, home: 19, sheet: 20, sheetClose: 28 };
   function codeOf(number) {
     return SCREEN + '-B' + String(number).padStart(2, '0');
   }
@@ -674,7 +674,15 @@ var CBUiStandard = (function () {
   }
   function sheetHTML() {
     return '<div class="g"><h4>' + esc(words('Screen')) + '</h4>' + sheetOptions('screen', screenItems(), state.screen, CODE.sheet) + '</div><div class="g"><h4>' + esc(words('Size')) + '</h4>' + sheetOptions('size', sizeItems(), state.size, CODE.sheet + 3) +
-      '</div><div class="g">' + overlaySwitch(CODE.sheet + 7).replace('gal-overlay-switch', 'gal-sheet-overlay-switch') + '</div>';
+      '</div><div class="g">' + overlaySwitch(CODE.sheet + 7).replace('gal-overlay-switch', 'gal-sheet-overlay-switch') + '</div>' +
+      '<div class="g"><button type="button" class="tgl" data-cbsid="' + codeOf(CODE.sheetClose) + '" data-g="sheetclose" data-testid="gal-sheet-close">' + esc(words('Close')) + '</button></div>';
+  }
+  /** the View sheet's way out (ACC-466): the scrim, Esc and the Close button all shut it and save nothing, and the focus goes back to the View button that opened it */
+  function closeSheet() {
+    if (!document.documentElement.hasAttribute('data-open')) return;
+    document.documentElement.removeAttribute('data-open');
+    var opener = document.querySelector('[data-g="sheet"]');
+    if (opener && opener.focus) opener.focus();
   }
 
   /* ── the 24 px target overlay: a dashed 24 by 24 box centred on every control, red when the control is smaller ── */
@@ -1013,8 +1021,9 @@ var CBUiStandard = (function () {
   }
   function onSwitch(event) {
     var button = event.target.closest && event.target.closest('[data-g]');
-    if (event.target.id === 'scrim') return document.documentElement.removeAttribute('data-open');
+    if (event.target.id === 'scrim') return closeSheet();
     if (!button || button.tagName === 'SELECT' || button.tagName === 'OPTION') return;
+    if (button.getAttribute('data-g') === 'sheetclose') return closeSheet();
     if (button.getAttribute('data-g') === 'sheet') return document.documentElement.setAttribute('data-open', '');
     chooseValue(button.getAttribute('data-g'), button.getAttribute('data-v'));
   }
@@ -1076,7 +1085,7 @@ var CBUiStandard = (function () {
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
         closeModal();
-        document.documentElement.removeAttribute('data-open');
+        closeSheet();
       }
     });
     window.addEventListener('resize', function () {
