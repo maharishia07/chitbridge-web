@@ -2022,10 +2022,17 @@ function bkDvGist(e) {
       })
     );
 }
+/** ACC-463: ONE reader of an entry's two sides (the journal's Total row, the Amount column and the tests all read it); every figure a minor-unit integer */
+function bkDvSides(e) {
+  return ((e && e.lines) || []).reduce(
+    function (total, item) {
+      return { dr: total.dr + Number(item.dr_minor || 0), cr: total.cr + Number(item.cr_minor || 0) };
+    },
+    { dr: 0, cr: 0 }
+  );
+}
 function bkDvTotal(e) {
-  return ((e && e.lines) || []).reduce(function (total, item) {
-    return total + Number(item.dr_minor || 0);
-  }, 0);
+  return bkDvSides(e).dr;
 }
 function bkDvParty(e) {
   var l = dayBookPartyLine(e);
@@ -2449,6 +2456,16 @@ function bkDvNext(e, c, lines, noParty, mine) {
         return mine && String(item.code) === String(mine) ? '<div class="lg-me" style="font-weight:700">' + row + '</div>' : row;
       })
       .join('') +
+    bkDvJournalTotal(e, c) +
+    '</div>'
+  );
+}
+/** ACC-463: the journal's Total row under an entry's lines - Debit and Credit, no signs (the same two sides bkDvSides reads) */
+function bkDvJournalTotal(e, c) {
+  var sides = bkDvSides(e);
+  return (
+    '<div data-testid="db-jtotal-' + esc(e.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' +
+    CBList.nextRow([esc(tx('Total')), esc(bkMoney(sides.dr, c)), esc(bkMoney(sides.cr, c))], [110, 110]) +
     '</div>'
   );
 }
