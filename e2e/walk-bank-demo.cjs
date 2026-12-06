@@ -189,6 +189,7 @@ async function signedOutStates(page, tag, width, shot, fits) {
     const panel = await openLine(page, 'PACIFIC');
     check((await panel.textContent()).includes('What was it?'), tag + ': a payee nobody knows asks "What was it?" in its panel (the flow, W-116), with the way to a new customer under "Something else…"');
     await page.locator('#bd_list .bd-openrow [data-act=flowmore]').first().click();
+    await page.locator('#bd_list .bd-openrow [data-act=flowown]').first().click(); /* W-116b: the party and account boxes are one step behind "Something else…" ("Name the party or account yourself…") */
     await page.locator('#bd_list .bd-openrow [data-act=addparty]').first().click();
     await countsAgree(page, tag, 'after "New customer"');
   }
