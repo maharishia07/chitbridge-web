@@ -131,7 +131,7 @@
       if (done) return done;
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
-      return entryNote(item) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return entryNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     Object.assign(ctx, { sayBox, lineNote, sentenceOf: lineSentenceOf });
   }
