@@ -1227,6 +1227,7 @@ function crmMiniRow(icon, html, tid) {
     '</span></div>'
   );
 }
+/** one label-and-value row of the mini party card (the value is already escaped html) */
 function crmMiniKV(label, html, tid) {
   return (
     '<div class="mc-r kv"' +
