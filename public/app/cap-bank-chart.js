@@ -112,6 +112,7 @@ function bkcMountOne(host, account) {
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
     tid: 'bank-chart-' + id,
     storeKey: 'cb.bank.chartView',
+    codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
     fmt: (minor) => bkMoney(minor, currency),
     hrefOf: (month) => bkcHrefOf(account, month),
@@ -125,6 +126,7 @@ function bkcMountOne(host, account) {
   CBDraw.periodMount(slot.querySelector('[data-bkc-per]'), {
     tid: 'bank-chart-period-' + id,
     storeKey: 'cb.bank.chartPeriod',
+    codes: { period: 'BKS014-S03', step: 'BKS014-B70' },
     today: { year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) },
     fyStartMonth: bkhStartMonth(),
     step: BANK_CHART.step,

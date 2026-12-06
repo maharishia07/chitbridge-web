@@ -20,7 +20,7 @@ function accBillOwed(c) {
 /* a bill is a CBList row (list-ctl.js): Supplier / Customer · Bill no · Amount · Date · Step — the step chip is the server's word. Its click opens the sheet; its next level says who took it and when. */
 function accBillCols() {
   const dash = '<span style="color:var(--muted)">—</span>',
-    received = ACC.billTab === 'B-2100';
+    received = ACCOUNTS_PAGE.billTab === 'B-2100';
   return [
     {
       key: 'who',
@@ -153,7 +153,7 @@ async function accBillsFromBooks(folder, list) {
 function accBillTabsHTML(systemFolders, sides) {
   const word = (folder) => (folder.code === 'B-2100' ? 'Received' : 'Issued');
   const tab = (item) =>
-    `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACC.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
+    `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACCOUNTS_PAGE.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
   return '<div class="tabs" role="group">' + systemFolders.map(tab).join('') + '</div>';
 }
 async function accBills(body) {
@@ -167,7 +167,7 @@ async function accBills(body) {
       body.innerHTML = emptyState('🧾', tx('No bills folders'), '');
       return;
     }
-    if (!systemFolders.some((item) => item.code === ACC.billTab)) ACC.billTab = systemFolders[0].code;
+    if (!systemFolders.some((item) => item.code === ACCOUNTS_PAGE.billTab)) ACCOUNTS_PAGE.billTab = systemFolders[0].code;
     const loadSide = async (folder) => {
       const rows = await apiEveryPage('folderChits', 'chits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
       /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
@@ -176,19 +176,19 @@ async function accBills(body) {
       built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
       return built;
     };
-    let shownFolder = systemFolders.find((item) => item.code === ACC.billTab);
+    let shownFolder = systemFolders.find((item) => item.code === ACCOUNTS_PAGE.billTab);
     /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
     const sides = {};
     await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await loadSide(item); }));
     let side = sides[shownFolder.code];
     /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
     const other = systemFolders.find((item) => item.code !== shownFolder.code);
-    if (!ACC.billPicked && !side.rowsAll.length && other) {
+    if (!ACCOUNTS_PAGE.billPicked && !side.rowsAll.length && other) {
       const otherSide = sides[other.code];
       if (otherSide.rowsAll.length) {
         shownFolder = other;
         side = otherSide;
-        ACC.billTab = other.code;
+        ACCOUNTS_PAGE.billTab = other.code;
       }
     }
     const { rowsAll, booksSide, booksLine, waiting } = side;

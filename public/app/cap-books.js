@@ -876,7 +876,7 @@ function bkAdviceToggle(btn) {
   CBAdvice.mount(host, {
     payment_id: pid,
     party: party || undefined,
-    context: { host: typeof ACC !== 'undefined' ? 'accounts' : typeof CRM !== 'undefined' ? 'crm' : 'app' },
+    context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : typeof CRM !== 'undefined' ? 'crm' : 'app' },
     onDone: function (res) {
       bkAdviceFlip(pid, res, cell);
     }
@@ -1654,7 +1654,7 @@ function payOutcomePaint(r) {
       payment_id: PAY.id,
       advice: r.advice,
       party: PAY.name,
-      context: { host: typeof ACC !== 'undefined' ? 'accounts' : 'crm' },
+      context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : 'crm' },
       onDone: function (res) {
         bkAdviceFlip(PAY.id, res, null);
       }

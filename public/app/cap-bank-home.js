@@ -166,10 +166,6 @@ function bkhTally(data, accounts) {
   );
   return out;
 }
-/** "9 ✓ · 1 ● · 2 missing": what a year holds for an account (or for all of them) */
-function bkhTallyWords(tally) {
-  return tally.signed + ' ✓ · ' + tally.open + ' ● · ' + txf('{n} missing', { n: tally.missing }) + (tally.kept ? ' · ' + txf('{n} kept', { n: tally.kept }) : '') + (tally.unfiled ? ' · ' + txf('{n} signed, no file', { n: tally.unfiled }) : '');
-}
 const bankHomeMayAdd = () => typeof bkbMayAct === 'function' && bkbMayAct();
 function bankHomePickFy(fy) {
   BKST.fy = fy;
