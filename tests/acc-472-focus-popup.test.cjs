@@ -14,7 +14,7 @@ const path = require('path');
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const pop = read('public/app/focus-pop.js');
 const books = read('public/app/cap-books-focus.js');
-const page = read('public/accounts.html');
+const page = read('public/app/accounts-start.js');
 
 test('Escape goes through the one exit and closes the top popup only', () => {
   assert.match(pop, /CBSheetKeys\.exit\(/);
@@ -41,4 +41,9 @@ test('the Accounts page marks the four screens and loads sheet-keys before the h
 test('Open all inside a popup opens on top, and app.html loads the half with the books capability', () => {
   assert.match(books, /bkOpenLedgerIn\\(/);
   assert.match(read('public/app.html'), /'books-ltree', 'books-focus'\]/);
+});ok('the Accounts page loads the books half, which brings sheet-keys before the helper, and marks the four screens', () => {
+  for (const title of ['Bank home', 'Ledgers', 'Trial balance', 'Day book']) assert.ok(books.includes(title), title);
+  assert.ok(page.includes('/app/cap-books-focus.js'));
+  assert.ok(books.includes("HELPERS = ['sheet-keys', 'focus-pop']"));
 });
+

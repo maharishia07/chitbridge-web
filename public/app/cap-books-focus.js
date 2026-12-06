@@ -5,7 +5,7 @@
  * OWNER     cb-ux-locale
  * RISK      plain
  * OWNS      which boxes of the Accounts page CBFocusPop.mark makes poppable · the resolver that opens a ledger line (a drill button) ON TOP of the popup it was pressed in
- * CALLED BY accounts.html (after cap-books.js and focus-pop.js) · app.html (the books capability loads this half with it; it brings sheet-keys.js and focus-pop.js itself)
+ * CALLED BY accounts-start.js (loadFocusPopups, the Accounts page) · app.html (the books capability loads this half with it); it brings sheet-keys.js and focus-pop.js itself
  * FLOW      page paints a box → CBFocusPop adds the Focus button → press → popup; press a ledger name inside it → that ledger's newest entries in a second popup on top
  * CARD      14-accounting/books
  */

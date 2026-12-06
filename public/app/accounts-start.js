@@ -29,7 +29,7 @@ function wordBankUnexplained(list) {
 }
 /** startTodoEarly(known) → SPEED (batch 1128, speed2): when the Ledger is known on and To do is the first view, the To do read leaves with the health read */
 function startTodoEarly(known) {
-  if (known === true && (hashPageOf() === 'todo' || (!NAV_MENU.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
+  if (known === true && (hashPageOf() === 'todo' || (!MENU_VIEWS.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
     ACCOUNTS_PAGE.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
   }
 }
@@ -60,3 +60,10 @@ function moneyClosed() {
   CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner and the shop’s accountant. Your login sells at the till.'), back: { href: '/', label: tx('Back to Home') } });
   return true;
 }
+/** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself; loaded here so accounts.html needs no new tag */
+function loadFocusPopups() {
+  const node = document.createElement('script');
+  node.src = '/app/cap-books-focus.js';
+  document.head.appendChild(node);
+}
+loadFocusPopups();

@@ -1,6 +1,6 @@
 {
   "_about": "readability ratchet (DISCIPLINES §6): one row per own-code file, score = long40 + long80 + complex10 + complex15 + deep3 + deep4 + cryptic + noWhatLine + emptyCatch + noHeader. A file may score LESS than its row, never more. Lower it with `node tools/readability.cjs --write` (web) / `--repo api --write` / `--repo engines --write`; it never raises.",
-  "public/accounts.html": {"score":3,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":3,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
+  "public/accounts.html": {"score":2,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":2,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app.html": {"score":1927,"long40":152,"long80":51,"complex10":208,"complex15":83,"deep3":9,"deep4":2,"cryptic":853,"noWhatLine":330,"emptyCatch":239,"noHeader":0},
   "public/app/accounts-bills.js": {"score":4,"long40":1,"long80":0,"complex10":2,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":1,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-shell-unsaved.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
@@ -151,7 +151,7 @@
   "public/app/cap-period-accruals.js": {"score":32,"long40":2,"long80":0,"complex10":1,"complex15":0,"deep3":0,"deep4":0,"cryptic":17,"noWhatLine":12,"emptyCatch":0,"noHeader":0},
   "public/app/cap-period-stock.js": {"score":2,"long40":1,"long80":0,"complex10":1,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-period-year.js": {"score":2,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":1,"noWhatLine":1,"emptyCatch":0,"noHeader":0},
-  "public/app/cap-period.js": {"score":69,"long40":4,"long80":0,"complex10":9,"complex15":0,"deep3":0,"deep4":0,"cryptic":37,"noWhatLine":14,"emptyCatch":5,"noHeader":0},
+  "public/app/cap-period.js": {"score":68,"long40":4,"long80":0,"complex10":9,"complex15":0,"deep3":0,"deep4":0,"cryptic":36,"noWhatLine":14,"emptyCatch":5,"noHeader":0},
   "public/app/cap-print.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-quotes.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-readiness-ai.js": {"score":17,"long40":2,"long80":0,"complex10":3,"complex15":2,"deep3":0,"deep4":0,"cryptic":7,"noWhatLine":0,"emptyCatch":3,"noHeader":0},
