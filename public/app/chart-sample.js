@@ -122,4 +122,28 @@ function csMount() {
     (raised.length ? 'Mix raised above 55% in ' + raised.map(function (row) { return row.name; }).join(', ') + '.' : 'No theme needed more than the 55% mix.');
   window.CB_CHART_SAMPLE = rows;
 }
+/** ACC-460: the one period chart with its view switch and period picker, on demo figures (a fixed 'today', so the sample never moves) */
+function csViews() {
+  var host = document.getElementById('views');
+  host.innerHTML = '<div id="cs-period"></div><div id="cs-series"></div>';
+  var demo = { '2026-04': 120000, '2026-05': 150000, '2026-06': 90000, '2026-07': 210000, '2026-08': 180000, '2026-09': 240000, '2026-10': 200000, '2026-11': 260000 };
+  var codes = { switch: 'CHS002', period: 'CHS003' };
+  var chart = CBDraw.seriesMount(document.getElementById('cs-series'), [], {
+    tid: 'cs-views',
+    aria: 'Demo sales by month',
+    codes: codes,
+    fmt: function (minor) {
+      return '$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+  });
+  CBDraw.periodMount(document.getElementById('cs-period'), {
+    today: { year: 2026, month: 11 },
+    fyStartMonth: 4,
+    codes: codes,
+    onChange: function (period) {
+      chart.setPoints(CBDraw.periodFill(period.keys, demo, { first: '2026-04', last: '2026-11' }, function (key) { return monthNames('short')[+key.slice(5) - 1]; }));
+    }
+  });
+}
+csViews();
 csMount();

@@ -11,6 +11,7 @@
     "bank-statement-check": "1.111.4",
     "chart-draw-rows": "unversioned",
     "chart-draw-status": "unversioned",
+    "chart-draw-views": "unversioned",
     "chart-draw": "unversioned",
     "chart": "1.102.0",
     "convert": "1.96.0",
