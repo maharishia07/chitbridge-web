@@ -2022,14 +2022,11 @@ function bkDvGist(e) {
       })
     );
 }
-/** ACC-463: ONE reader of an entry's two sides (the journal's Total row, the Amount column and the tests all read it); every figure a minor-unit integer */
+/** ACC-463: ONE reader of an entry's two sides (the journal's Total row, the Amount column and the tests read it); minor-unit integers */
 function bkDvSides(entry) {
-  return ((entry && entry.lines) || []).reduce(
-    function (total, item) {
-      return { dr: total.dr + Number(item.dr_minor || 0), cr: total.cr + Number(item.cr_minor || 0) };
-    },
-    { dr: 0, cr: 0 }
-  );
+  var sides = { dr: 0, cr: 0 };
+  ((entry && entry.lines) || []).forEach(function (item) { sides.dr += Number(item.dr_minor || 0); sides.cr += Number(item.cr_minor || 0); });
+  return sides;
 }
 function bkDvTotal(entry) {
   return bkDvSides(entry).dr;
@@ -2440,38 +2437,19 @@ function bkDvNext(entry, currency, asLines, noParty, mine) {
 }
 /** ACC-463: the entry's lines, one per account - Debit | Credit, no signs; the ledger you are in is bold */
 function bkDvJournalLines(entry, currency, noParty, mine) {
-  /* ⭐ THE RATE (Athi, 2026-10-02): "Output CGST 6%", "Sales @12%" — as the line (the frozen invoice's) carries it, never worked out here */
-  var rate = function (l) {
-    return esc(CBLineWords.lineWords(l).rate); /* R6 P2-13: the one rule, CBLineWords.lineWords */
-  };
-  return (entry.lines || [])
-      .map(function (item) {
-        var row = CBList.nextRow(
-          [
-            '<span class="mono">' +
-              esc(item.code) +
-              '</span> ' +
-              esc(item.name) +
-              rate(item) + (item.fx ? ' · ' + esc(bkFxText(item.fx)) : '') + /* C4: AUD 350.00 @ 54.60 */
-              (item.party_name && !noParty ? ' · ' + esc(CBLineWords.lineWords(item, { no: (BK.dues && BK.dues[item.party_id] || {}).party_no }).party) : ''),
-            item.dr_minor ? esc(bkMoney(item.dr_minor, currency)) : '',
-            item.cr_minor ? esc(bkMoney(item.cr_minor, currency)) : ''
-          ],
-          [110, 110]
-        );
-        /* the ledger you are in is bold (the Ledgers page passes its code; the Day book passes none) */
-        return mine && String(item.code) === String(mine) ? '<div class="lg-me" style="font-weight:700">' + row + '</div>' : row;
-      })
-      .join('');
+  /* ⭐ THE RATE (Athi, 2026-10-02): "Output CGST 6%", "Sales @12%" — as the line carries it, never worked out here (R6 P2-13: CBLineWords.lineWords) */
+  var side = function (minor) { return minor ? esc(bkMoney(minor, currency)) : ''; };
+  return (entry.lines || []).map(function (item) {
+    var party = item.party_name && !noParty ? ' · ' + esc(CBLineWords.lineWords(item, { no: (BK.dues && BK.dues[item.party_id] || {}).party_no }).party) : '';
+    var account = '<span class="mono">' + esc(item.code) + '</span> ' + esc(item.name) + esc(CBLineWords.lineWords(item).rate) + (item.fx ? ' · ' + esc(bkFxText(item.fx)) : '') + party; /* C4: AUD 350.00 @ 54.60 */
+    var row = CBList.nextRow([account, side(item.dr_minor), side(item.cr_minor)], [110, 110]);
+    return mine && String(item.code) === String(mine) ? '<div class="lg-me" style="font-weight:700">' + row + '</div>' : row; /* the Ledgers page passes its code; the Day book none */
+  }).join('');
 }
 /** ACC-463: the journal's Total row under an entry's lines - Debit and Credit, no signs (the same two sides bkDvSides reads) */
 function bkDvJournalTotal(entry, currency) {
-  var sides = bkDvSides(entry);
-  return (
-    '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' +
-    CBList.nextRow([esc(tx('Total')), esc(bkMoney(sides.dr, currency)), esc(bkMoney(sides.cr, currency))], [110, 110]) +
-    '</div>'
-  );
+  var sides = bkDvSides(entry), cells = [esc(tx('Total')), esc(bkMoney(sides.dr, currency)), esc(bkMoney(sides.cr, currency))];
+  return '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' + CBList.nextRow(cells, [110, 110]) + '</div>';
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
 function bkDbPeriod(preset, custom) {
