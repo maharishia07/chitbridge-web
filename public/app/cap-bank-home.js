@@ -51,7 +51,7 @@ async function bankHomeSigned() {
 }
 /* ── the financial year: one year on screen (W15-100). Its first month and its name are the shop's own (the country pack through bkYearStart and bkFyName); how far back the stepper reaches is the pack's record-keeping years ── */
 const bkhPad = (n) => (n < 10 ? '0' : '') + n;
-const bkhStartMonth = () => (typeof bkYearStart === 'function' ? bkYearStart() : 1);
+const bkhStartMonth = () => bkYearStart(); /* ACC-468: the one year helper (cap-books.js), no silent fallback of our own */
 /** this month, by the SHOP's day: the api's own (GET /bank/statement-files today, the shop clock); the page's bkToday only before the first answer */
 const bkhThisMonth = () => String((typeof BKST !== 'undefined' && BKST.data && BKST.data.today) || (typeof bkToday === 'function' ? bkToday() : new Date().toISOString())).slice(0, 7);
 /** the year (its first calendar year) holding a month 'YYYY-MM' */
