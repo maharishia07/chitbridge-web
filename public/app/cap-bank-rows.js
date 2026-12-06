@@ -143,28 +143,6 @@ function bkbBookActions(mayAct) {
     }
   ];
 }
-/** every action a line can have, in one list (the row's buttons and the flow's "Something else…" both read it) */
-const bkbRowActions = (mayAct, askRight) => bkbRailActionsFor(askRight).concat(bkbBookActions(mayAct));
-/** W-116b: Ask the party · Add missing · Note belong to the answer flow while the flow draws the line (one question per step); the row keeps its own buttons for the lines the flow does not draw */
-const bkbFlowOwns = ['ask', 'add', 'note'];
-const bkbFoldIntoFlow = (item) =>
-  bkbFlowOwns.indexOf(item.id) < 0 ? item : Object.assign({}, item, { when: (row) => !(BKB.ui && row.item && BKB.ui.flowDraws(row.item, row.result)) && (!item.when || item.when(row)) });
-/** the flow's list of this line's actions (the ones its row would show, with the server's reason when one is held), by the line's key in the answers controller */
-function bkbLineActions(key) {
-  const raw = bkbRawOfKey(key);
-  if (!raw || bkbReadOnly()) return [];
-  const mayAct = bkbMayAct() && !bkbSeatNoPost(), askRight = (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
-  return bkbRowActions(mayAct, askRight)
-    .filter((item) => bkbFlowOwns.indexOf(item.id) >= 0 && (!item.when || item.when(raw)))
-    .map((item) => ({ id: item.id, label: tx(item.label), tid: item.tid, why: item.why ? item.why(raw) : '' }));
-}
-/** a flow action pressed: the same function the row's button ran */
-function bkbLineAct(key, id) {
-  const raw = bkbRawOfKey(key), found = raw && bkbRowActions(true, { ok: true }).filter((item) => item.id === id)[0];
-  if (found) found.run(raw);
-}
-/** the statement row (raw) of an answers key */
-const bkbRawOfKey = (key) => BKB.rows.filter((found) => { const item = typeof bkshItemOf === 'function' ? bkshItemOf(found) : null; return item && item.key === key; })[0] || null;
 /** bkbSeatNoPost() → the server's sentence when this seat may not add lines to the books, '' when it may (or the Statements box is not loaded) */
 function bkbSeatNoPost() {
   return typeof bkbSeatNo === 'function' ? bkbSeatNo('post') : '';

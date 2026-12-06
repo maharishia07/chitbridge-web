@@ -70,7 +70,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   assert.ok(/data-step="1"/.test(html) && /A\$690 came in from EFTPOS SETTLEMENT\. What was it\?/.test(html), 'step 1 asks the one question');
   assert.ok(/class="bd-pick bd-guess" data-testid="bd-pick-card_settlement"/.test(html) && html.indexOf('bd-pick-card_settlement') < html.indexOf('bd-pick-transfer'), 'the engine\'s guess is the first card');
   assert.ok(/our guess/.test(html) && /Card or EFTPOS sales paid into the bank/.test(html), 'the guess is marked and every card says what it means');
-  assert.ok((html.match(/class="bd-pick/g) || []).length <= 4, 'at most four cards');
+  assert.ok((html.match(/class="bd-pick[ "]/g) || []).length <= 4, 'at most four cards');
   assert.ok(/Something else…/.test(html) && !/data-testid="bd-pick-park"/.test(html), 'the rare answers (park in Suspense) wait under "Something else…"');
   assert.ok(!/Nothing here says who or what this is/.test(html) && !/What is this\?/.test(html) && !/BKS017-B19|BKS017-S05|BKS017-S06/.test(html), 'no duplicate sentence, no stacked boxes');
   const openRow = html.slice(html.indexOf('bd-flow'));
@@ -86,7 +86,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   let html = t.host.innerHTML, flow = html.slice(html.indexOf('bd-flow'));
   assert.ok(/data-testid="bd-pick-park"/.test(html), 'Something else lists park in Suspense');
   assert.ok(!/data-act="acct"/.test(html) && !/data-act="addparty"/.test(html), 'the account and party boxes are not on the second step');
-  assert.ok((flow.match(/class="bd-pick/g) || []).length <= 3 + 3, 'a short ranked list: three answers and the three actions');
+  assert.ok((flow.match(/class="bd-pick[ "]/g) || []).length <= 3 + 3, 'a short ranked list: three answers and the three actions');
   assert.ok(/data-testid="bank-ask"/.test(html) && /data-testid="bank-add"/.test(html) && /data-testid="bank-note"/.test(html) && /nothing is booked/i.test(html), 'Ask the party, Add missing and Note are in the flow, each saying what it does to the books');
   assert.ok(controls(flow) <= MAX, 'Something else: at most ' + MAX + ' controls: ' + controls(flow));
   t.press('lineact', 'r1', { 'data-id': 'note' });
@@ -102,7 +102,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
 
 /* 2b · the open row draws NO second set of buttons: the host's Ask · Add missing · Note go quiet while the flow draws the line, and come back for a line it does not */
 {
-  const vm = require('vm'), src = fs.readFileSync(pub('app/cap-bank-rows.js'), 'utf8') + '\n;({ fold: bkbFoldIntoFlow, actions: bkbRowActions })';
+  const vm = require('vm'), src = fs.readFileSync(pub('app/cap-bank-rows.js'), 'utf8') + '/**' + fs.readFileSync(pub('app/cap-bank-store.js'), 'utf8').split('/** every action a line can have')[1] + '\n;({ fold: bkbFoldIntoFlow, actions: bkbRowActions })';
   const BKB = { ui: { flowDraws: (item) => item.flow } };
   const sandbox = { BKB, tx: (x) => x, bkSymbol: () => '', bkCur: () => 'AUD', console };
   const out = vm.runInNewContext(src, sandbox);

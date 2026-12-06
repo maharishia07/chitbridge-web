@@ -1,7 +1,7 @@
 /* cap-bank-store.js — the SERVER STORE of the Bank view's marks (FIN-70, web half; api: POST /bank/marks, POST /bank/statements, GET /bank/log).
  * OWNS      bankStoreLoad (read the log, replay the marks through the SAME CBBankRecon.step, newest wins) · bankStoreAppend (one mark per step action, in order) ·
  *           the sign-off ("Sign off this reconciliation": the BRS figures the page already shows, carried, behind one confirm) · bankStorePanel (one line saying where the
- *           marks are kept, the signed statements, the posted lines no accept names) · bankStoreNoteWords · bankStoreSignedClosing.
+ *           marks are kept, the signed statements, the posted lines no accept names) · bankStoreNoteWords · bankStoreSignedClosing · the line's action list (bkbRowActions) and the rule that Ask · Add missing · Note leave the row while the answer flow draws the line (W-116b: bkbFoldIntoFlow · bkbLineActions · bkbLineAct).
  * CALLED BY cap-bank.js (bankRun · bkbStep · bankPaint · the note box), loaded after it by public/accounts.html. Is handed cap-bank.js's BKB at load (bankStoreState.view) and reads its bkb* helpers by name.
  * FLOW      bankRun → bankStoreLoad → GET /bank/log → replay → bankStoreState.view.rec · a step → bkbStep → bankStoreAppend → POST /bank/marks · Sign off → confirm → POST /bank/statements
  * ⭐ ONE CALCULATION: nothing is worked out here. The replay is CBBankRecon.step, the sign-off carries CBBankRecon.brs's own figures (bankStoreState.view.brs), the server stamps who and when.
@@ -462,3 +462,25 @@ function bankStorePaintLine() {
   }
   if (slot && typeof bankPrimaryHtml === 'function') slot.innerHTML = bankPrimaryHtml(bankFigures());
 }
+/** every action a line can have, in one list (the row's buttons and the flow's "Something else…" both read it) */
+const bkbRowActions = (mayAct, askRight) => bkbRailActionsFor(askRight).concat(bkbBookActions(mayAct));
+/** W-116b: Ask the party · Add missing · Note belong to the answer flow while the flow draws the line (one question per step); the row keeps its own buttons for the lines the flow does not draw */
+const bkbFlowOwns = ['ask', 'add', 'note'];
+const bkbFoldIntoFlow = (item) =>
+  bkbFlowOwns.indexOf(item.id) < 0 ? item : Object.assign({}, item, { when: (row) => !(BKB.ui && row.item && BKB.ui.flowDraws(row.item, row.result)) && (!item.when || item.when(row)) });
+/** the flow's list of this line's actions (the ones its row would show, with the server's reason when one is held), by the line's key in the answers controller */
+function bkbLineActions(key) {
+  const raw = bkbRawOfKey(key);
+  if (!raw || bkbReadOnly()) return [];
+  const mayAct = bkbMayAct() && !bkbSeatNoPost(), askRight = (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
+  return bkbRowActions(mayAct, askRight)
+    .filter((item) => bkbFlowOwns.indexOf(item.id) >= 0 && (!item.when || item.when(raw)))
+    .map((item) => ({ id: item.id, label: tx(item.label), tid: item.tid, why: item.why ? item.why(raw) : '' }));
+}
+/** a flow action pressed: the same function the row's button ran */
+function bkbLineAct(key, id) {
+  const raw = bkbRawOfKey(key), found = raw && bkbRowActions(true, { ok: true }).filter((item) => item.id === id)[0];
+  if (found) found.run(raw);
+}
+/** the statement row (raw) of an answers key */
+const bkbRawOfKey = (key) => BKB.rows.filter((found) => { const item = typeof bkshItemOf === 'function' ? bkshItemOf(found) : null; return item && item.key === key; })[0] || null;
