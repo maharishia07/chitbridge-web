@@ -40,11 +40,17 @@ check(D.series('line', points, { fmt }).includes('rotate(-90'), 'line values are
 check(D.series('columns', points, { fmt }).includes('rotate(-90'), 'column values are rotated upright');
 check(!D.series('bars', points, { fmt }).includes('rotate(-90'), 'bar values sit at the bar end, not rotated');
 check(D.series('nonsense', points, { fmt }).includes('data-view="line"'), 'an unknown view is the Line default');
+check(!/data-view-pick|cb-cv-switch/.test(host0()), 'the type is a dropdown at every width, no segmented switch');
 check(D.series('line', [], { fmt }) === '' && D.series('line', points, {}) === '', 'no points or no formatter draws nothing');
 check(/<td[^>]*>—<\/td>/.test(D.series('table', points, { fmt })), 'the table shows a dash for the blank month');
 check((D.series('line', points, { fmt }).match(/data-point=/g) || []).length === 4, 'every month is a clickable point');
 
 console.log('the remembered choice');
+function host0() {
+  const h = { ownerDocument: null, innerHTML: '', addEventListener() {} };
+  D.seriesMount(h, points, { fmt, storage: { getItem: () => null, setItem() {} } });
+  return h.innerHTML + (h.innerHTML.includes('<select') ? '' : 'NOSELECT');
+}
 const store = {};
 const good = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => void (store[k] = v) };
 const bad = {
@@ -69,7 +75,7 @@ console.log('the mounted switch (a minimal DOM)');
   check(mount.view() === 'line', 'first paint is Line');
   const fire = (type, attrs) =>
     listeners[type]({ target: { closest: (sel) => (attrs[sel] ? { getAttribute: () => attrs[sel] } : null), classList: { contains: () => false } } });
-  fire('click', { '[data-view-pick]': 'columns' });
+  listeners.change({ target: { value: 'columns', classList: { contains: (name) => name === 'cb-cv-select' } } });
   check(mount.view() === 'columns' && store.sw === 'columns' && host.innerHTML.includes('data-view="columns"'), 'a pick repaints and is remembered');
   fire('click', { '[data-point]': '2026-07' });
   check(clicked.join() === '2026-07', 'a click on a month calls onPoint with that point');
@@ -97,6 +103,21 @@ check(filled[0].value === null, 'a month before the books start is blank');
 check(filled[1].value === 0, 'a month with a carried 0 stays 0');
 check(filled[8].value === null && filled[9].value === null, 'future months are blank');
 check(filled[3].value === null, 'a month the caller did not carry is blank, never invented');
+
+console.log('the period dropdown names the period and tells the host');
+{
+  const listeners = {};
+  const host = { ownerDocument: null, innerHTML: '', addEventListener: (type, fn) => (listeners[type] = fn) };
+  let heard = null;
+  D.periodMount(host, { today: { year: 2026, month: 12 }, fyStartMonth: 4, storage: good, storeKey: 'pp', monthWord: iso, onPeriod: (keys, title) => (heard = { keys, title }) });
+  check(host.innerHTML.includes('>FY 2026-27 (2026-04 to 2027-03)</option>'), 'the selected option text names the actual period');
+  check(!/<strong/.test(host.innerHTML) && host.innerHTML.indexOf('data-step="-1"') < host.innerHTML.indexOf('<select') , 'one line: ‹ select ›, no separate title');
+  check(heard && heard.keys.length === 12 && heard.keys[0] === '2026-04', 'onPeriod hands the host the month keys');
+  listeners.change({ target: { value: 'calendar', classList: { contains: (name) => name === 'cb-cv-kind' } } });
+  check(heard.keys[0] === '2026-01' && store.pp === 'calendar', 'a new kind reaches onPeriod and is remembered');
+  listeners.click({ target: { closest: () => ({ getAttribute: () => '-1' }) } });
+  check(heard.keys[0] === '2025-01', '‹ steps the host back a year');
+}
 
 console.log(failures ? failures + ' FAILED' : 'all ok');
 process.exit(failures ? 1 : 0);

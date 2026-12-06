@@ -211,16 +211,12 @@
     return draw(list, options);
   }
 
-  /* ── the switch: segmented on a desktop, a dropdown at phone width (CSS only; both hold the one choice) ── */
+  /* ── the type dropdown: a select at every width (Athi 6 Dec), never a segmented switch ── */
   var STYLE =
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
-    '.cb-cv-switch{display:inline-flex;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;overflow:hidden}' +
-    '.cb-cv-switch button{font:inherit;font-size:13px;padding:6px 12px;min-height:36px;border:0;background:var(--card,#fffdf8);color:var(--ink,#2b2418);cursor:pointer}' +
-    '.cb-cv-switch button[aria-pressed=true]{background:var(--green-d,#1f6b46);color:var(--on-accent,#fff)}' +
-    '.cb-cv-select{display:none;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
+    '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
     '.cb-cv-table{width:100%;border-collapse:collapse}.cb-cv-table th,.cb-cv-table td{padding:6px 8px;border-bottom:1px solid var(--line-3,#d8ccb0);text-align:left}.cb-cv-table td{text-align:right}' +
-    '.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}' +
-    '@media (max-width:520px){.cb-cv-switch{display:none}.cb-cv-select{display:inline-block}.cb-cv-head{justify-content:stretch}}';
+    '.cb-cv-body{flex:0 0 100%;min-width:0}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
   function addStyle(doc) {
     if (!doc || doc.getElementById('cb-cv-style')) return;
     var style = doc.createElement('style');
@@ -230,19 +226,15 @@
   }
   function switchHtml(current, opts) {
     var words = Object.assign({}, VIEW_WORDS, opts.words || {});
-    var buttons = VIEWS.map(function (name) {
-      return '<button type="button" data-view-pick="' + name + '" aria-pressed="' + (name === current) + '" data-testid="' + escape(opts.tid + '-pick-' + name) + '">' + escape(words[name]) + '</button>';
-    }).join('');
     var options = VIEWS.map(function (name) {
       return '<option value="' + name + '"' + (name === current ? ' selected' : '') + '>' + escape(words[name]) + '</option>';
     }).join('');
     return (
-      '<div class="cb-cv-head"' + codeAttr(opts.codes, 'switch') + '><div class="cb-cv-switch" role="group" aria-label="' + escape(words.group || 'Chart view') + '">' + buttons +
-      '</div><select class="cb-cv-select" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
+      '<div class="cb-cv-head"' + codeAttr(opts.codes, 'switch') + '><select class="cb-cv-select" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
   }
   /**
-   * seriesMount(host, points, opts) → { setPoints(points), view() } — paints the switch and the chosen view into host, remembers a change under opts.storeKey,
+   * seriesMount(host, points, opts) → { setPoints(points), view() } — paints the type dropdown and the chosen view into host, remembers a change under opts.storeKey,
    * and calls opts.onPoint(point) on a click (or Enter) on a month. opts { fmt, tid, aria, storeKey, storage, words, codes, onPoint, view (a first choice that beats the stored one) }.
    */
   function seriesMount(host, list, opts) {
@@ -250,7 +242,7 @@
     var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, 'line', options.storage)) };
     addStyle(host.ownerDocument);
     function paint() {
-      host.innerHTML = switchHtml(state.view, options) + '<div data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      host.innerHTML = switchHtml(state.view, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
     }
     function choose(name) {
       state.view = viewOf(name);
@@ -262,8 +254,6 @@
       return hit ? state.points.filter(function (point) { return point.key === hit.getAttribute('data-point'); })[0] : null;
     }
     host.addEventListener('click', function (event) {
-      var pick = event.target.closest && event.target.closest('[data-view-pick]');
-      if (pick) return choose(pick.getAttribute('data-view-pick'));
       var point = pointOf(event.target);
       if (point && options.onPoint) options.onPoint(point);
     });
@@ -343,8 +333,8 @@
     return words.fy + ' ' + (to === from ? from : from + '-' + String(to).slice(2)) + range;
   }
   /**
-   * periodMount(host, opts) → { period() } — the picker: a dropdown (Financial year · Last 13 months · Calendar year) and ‹ ›, remembered under opts.storeKey; calls opts.onChange(period, title).
-   * opts { today, fyStartMonth, storeKey, storage, words, monthWord, codes, tid, onChange }.
+   * periodMount(host, opts) → { period() } — the picker: a dropdown (Financial year · Last 13 months · Calendar year) and ‹ ›, remembered under opts.storeKey; calls opts.onChange(period, title) and opts.onPeriod(monthKeys, title) on every change.
+   * opts { today, fyStartMonth, storeKey, storage, words, monthWord, codes, tid, onChange, onPeriod }.
    */
   function periodMount(host, opts) {
     var options = Object.assign({ tid: 'cp', storeKey: 'cb.chartPeriod' }, opts || {});
@@ -358,13 +348,16 @@
     function paint() {
       var period = current(),
         pick = PERIODS.map(function (name) {
-          return '<option value="' + name + '"' + (name === period.kind ? ' selected' : '') + '>' + escape(words[name]) + '</option>';
+          var named = periodTitle(periodKeys(name, options.today, step, options.fyStartMonth), options); /* the option text names the actual period */
+          return '<option value="' + name + '"' + (name === period.kind ? ' selected' : '') + '>' + escape(named) + '</option>';
         }).join('');
       host.innerHTML =
-        '<div class="cb-cv-period"' + codeAttr(options.codes, 'period') + '><select class="cb-cv-select cb-cv-kind" style="display:inline-block" aria-label="' + escape(words.group || 'Period') + '" data-testid="' + escape(options.tid + '-kind') + '">' + pick +
-        '</select><button type="button" data-step="-1" aria-label="' + escape(words.earlier || 'Earlier') + '" data-testid="' + escape(options.tid + '-earlier') + '">‹</button><button type="button" data-step="1" aria-label="' + escape(words.later || 'Later') +
-        '" data-testid="' + escape(options.tid + '-later') + '">›</button><strong data-testid="' + escape(options.tid + '-title') + '">' + escape(periodTitle(period, options)) + '</strong></div>';
-      if (options.onChange) options.onChange(period, periodTitle(period, options));
+        '<div class="cb-cv-period"' + codeAttr(options.codes, 'period') + '><button type="button" data-step="-1" aria-label="' + escape(words.earlier || 'Earlier') + '" data-testid="' + escape(options.tid + '-earlier') + '">‹</button>' +
+        '<select class="cb-cv-select cb-cv-kind" aria-label="' + escape(words.group || 'Period') + '" data-testid="' + escape(options.tid + '-kind') + '">' + pick + '</select>' +
+        '<button type="button" data-step="1" aria-label="' + escape(words.later || 'Later') + '" data-testid="' + escape(options.tid + '-later') + '">›</button></div>';
+      var title = periodTitle(period, options);
+      if (options.onChange) options.onChange(period, title);
+      if (options.onPeriod) options.onPeriod(period.keys, title); /* a host screen (entries table, account list) follows the period by its month keys */
     }
     host.addEventListener('change', function (event) {
       if (!event.target.classList || !event.target.classList.contains('cb-cv-kind')) return;
