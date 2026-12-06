@@ -135,7 +135,7 @@ async function crmLogSave() {
     crmLoad(true);
     if (CRM.route && CRM.route.view === 'party') crmRecordOpen(CRM.route);
   } catch (err) {
-    message.textContent = err && err.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.");
+    message.textContent = cbRefusalSaid(err, err && err.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.")); /* keeps the api's code on the line */
   }
   LOG.busy = false;
 }
