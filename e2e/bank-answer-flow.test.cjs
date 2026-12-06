@@ -4,7 +4,7 @@
  * bank-answer-flow.test.cjs - W-116 (5 Dec 2026, Athi: "make it as a flow"): the open Bank line asks ONE question at a time.
  *
  * OWNS      the proof that public/app/bank-answer-flow.js (1) draws step 1 with the engine's guess first, at most four cards and "Something else…", the objective once above the lines, and none of the
- *           old stacked boxes or the duplicate "Nothing here says who or what this is." (at most 6 controls at once), (2) goes to step 2 only for an answer that needs an account, with ONE list, (3) keeps
+ *           old stacked boxes or the duplicate "Nothing here says who or what this is." (at most 6 controls at once, Ask · Add missing · Note not among them), (1b) puts those three and a short ranked list behind ONE "Something else…" and the party and account boxes behind one more step (W-116b: at most 8 controls on any step, counted here, failing if it grows back), (2) goes to step 2 only for an answer that needs an account, with ONE list, (3) keeps
  *           the answered line open on step 3 (the books effect in the entry's words; the whole-statement Add stays the one write), (4) reaches every answer kind through the same data-act presses as before,
  *           and (5) has a meaning line for every answer the engine can list (a guard: a new engine answer without words fails here)
  * CALLED BY ci.yml (the unit checks): node e2e/bank-answer-flow.test.cjs
@@ -31,6 +31,7 @@ globalThis.CBBankEntry = { whatIsThis: () => ({ items: ITEMS }) };
 require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 
+const LINE_ACTIONS = [{ id: 'ask', label: 'Ask the party', tid: 'bank-ask' }, { id: 'add', label: 'Add missing', tid: 'bank-add' }, { id: 'note', label: 'Note', tid: 'bank-note' }];
 function setup() {
   const told = [];
   const item = { key: 'r1', state: 'needs_you', what: { kind: 'card_settlement' }, line: { narration: 'EFTPOS SETTLEMENT', debit_minor: 0, credit_minor: 69000, date: '2026-12-05' } };
@@ -54,10 +55,11 @@ function setup() {
   };
   let mounted;
   const model = () => ({ items, results: {}, parsed: {} });
-  mounted = UI.mount({ host, controller: () => controller, currency: 'AUD', country: 'AU', amountText: (m) => 'A$' + (m.amount_minor !== undefined ? m.amount_minor : m) / 100, say: () => {}, changed: () => mounted.paint(model()) });
+  const acted = [];
+  mounted = UI.mount({ lineActions: () => LINE_ACTIONS, lineAct: (key, id) => acted.push([key, id]), host, controller: () => controller, currency: 'AUD', country: 'AU', amountText: (m) => 'A$' + (m.amount_minor !== undefined ? m.amount_minor : m) / 100, say: () => {}, changed: () => mounted.paint(model()) });
   const press = (act, key, data) => handlers.click({ target: { closest: () => ({ getAttribute: (n) => (n === 'data-act' ? act : n === 'data-key' ? key : (data || {})[n] || null) }) } });
   mounted.paint(model());
-  return { told, press, fields, host, mounted, item };
+  return { told, press, fields, host, mounted, item, acted };
 }
 const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).length;
 
@@ -68,21 +70,48 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   assert.ok(/data-step="1"/.test(html) && /A\$690 came in from EFTPOS SETTLEMENT\. What was it\?/.test(html), 'step 1 asks the one question');
   assert.ok(/class="bd-pick bd-guess" data-testid="bd-pick-card_settlement"/.test(html) && html.indexOf('bd-pick-card_settlement') < html.indexOf('bd-pick-transfer'), 'the engine\'s guess is the first card');
   assert.ok(/our guess/.test(html) && /Card or EFTPOS sales paid into the bank/.test(html), 'the guess is marked and every card says what it means');
-  assert.ok((html.match(/class="bd-pick/g) || []).length <= 4, 'at most four cards');
+  assert.ok((html.match(/class="bd-pick[ "]/g) || []).length <= 4, 'at most four cards');
   assert.ok(/Something else…/.test(html) && !/data-testid="bd-pick-park"/.test(html), 'the rare answers (park in Suspense) wait under "Something else…"');
   assert.ok(!/Nothing here says who or what this is/.test(html) && !/What is this\?/.test(html) && !/BKS017-B19|BKS017-S05|BKS017-S06/.test(html), 'no duplicate sentence, no stacked boxes');
   const openRow = html.slice(html.indexOf('bd-flow'));
-  assert.ok(controls(openRow) <= 7, 'at most 6 controls at once on the open row (cards, Something else, the row\'s Close): ' + controls(openRow));
+  assert.ok(controls(openRow) <= 6, 'at most 6 controls at once on the open row (four cards, Something else, the row\'s Close): ' + controls(openRow));
   ok('step 1: the objective once, the guess first, four cards at most, "Something else…", no duplicate sentence, at most 6 controls');
 }
 
-/* 2 · "Something else…" opens the rest, the account and tax-kind boxes stay reachable */
+/* 2 · "Something else…" is a short ranked list + the line's actions (one step); the party and account boxes are one more step; every step is counted */
 {
   const t = setup();
+  const MAX = 8; /* W-116b: the most controls any step of the open line may draw at once; it was 10 under "Something else…" and 3 more row buttons outside the flow */
   t.press('flowmore', 'r1');
-  const html = t.host.innerHTML;
-  assert.ok(/data-testid="bd-pick-park"/.test(html) && /data-act="acct"/.test(html), 'Something else shows park in Suspense and the account box');
-  ok('"Something else…" reaches park in Suspense and the account and tax-kind boxes');
+  let html = t.host.innerHTML, flow = html.slice(html.indexOf('bd-flow'));
+  assert.ok(/data-testid="bd-pick-park"/.test(html), 'Something else lists park in Suspense');
+  assert.ok(!/data-act="acct"/.test(html) && !/data-act="addparty"/.test(html), 'the account and party boxes are not on the second step');
+  assert.ok((flow.match(/class="bd-pick[ "]/g) || []).length <= 3 + 3, 'a short ranked list: three answers and the three actions');
+  assert.ok(/data-testid="bank-ask"/.test(html) && /data-testid="bank-add"/.test(html) && /data-testid="bank-note"/.test(html) && /nothing is booked/i.test(html), 'Ask the party, Add missing and Note are in the flow, each saying what it does to the books');
+  assert.ok(controls(flow) <= MAX, 'Something else: at most ' + MAX + ' controls: ' + controls(flow));
+  t.press('lineact', 'r1', { 'data-id': 'note' });
+  assert.deepStrictEqual(t.acted, [['r1', 'note']], "a flow action runs the host's own function for that line");
+  t.press('flowown', 'r1');
+  html = t.host.innerHTML; flow = html.slice(html.indexOf('bd-flow'));
+  assert.ok(/data-act="acct"/.test(html), 'the account box is one more step away');
+  t.press('flowown', 'r1');
+  t.press('flowmore', 'r1');
+  assert.ok(/data-step="1"/.test(t.host.innerHTML) && !/data-else/.test(t.host.innerHTML), 'Back returns to step 1');
+  ok('"Something else…" = the ranked answers + Ask · Add missing · Note (each with its books effect), the boxes one step further, at most ' + MAX + ' controls');
+}
+
+/* 2b · the open row draws NO second set of buttons: the host's Ask · Add missing · Note go quiet while the flow draws the line, and come back for a line it does not */
+{
+  const vm = require('vm'), src = fs.readFileSync(pub('app/cap-bank-rows.js'), 'utf8') + '/**' + fs.readFileSync(pub('app/cap-bank-store.js'), 'utf8').split('/** every action a line can have')[1] + '\n;({ fold: bkbFoldIntoFlow, actions: bkbRowActions, onraw: bkbOnRaw })';
+  const BKB = { ui: { flowDraws: (item) => item.flow } };
+  const sandbox = { BKB, tx: (x) => x, bkSymbol: () => '', bkCur: () => 'AUD', console };
+  const out = vm.runInNewContext(src, sandbox);
+  const list = out.actions(true, { ok: true }).map(out.onraw).map(out.fold).filter((item) => /^(ask|add|note)$/.test(item.id));
+  const row = (flow) => ({ item: { flow }, raw: { status: 'bank-only', key: 'k', sugg: null } });
+  assert.strictEqual(list.length, 3, 'the three actions exist');
+  assert.strictEqual(list.filter((item) => item.when(row(true))).length, 0, 'while the flow draws the line the row has none of them');
+  assert.strictEqual(list.filter((item) => item.when(row(false))).length, 3, 'a line the flow does not draw keeps all three row buttons');
+  ok('Ask · Add missing · Note leave the row while the flow draws the line (open row: 3 row buttons → 0)');
 }
 
 /* 3 · a card that needs an account goes to step 2 (ONE list), Next answers, step 3 keeps the line open and says the effect */
@@ -125,7 +154,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   const ids = Array.from(engine.matchAll(/\{ id: '([a-z_]+)', words: /g)).map((m) => m[1]).filter((id) => id !== 'yes' && id !== 'no');
   assert.ok(ids.length >= 10, 'found the engine answers: ' + ids.length);
   const missing = ids.filter((id) => !words.MEANS[id]);
-  assert.deepStrictEqual(missing, [], 'every engine answer has a meaning in the flow's MEANS (bank-preview-ui-asks.js)');
+  assert.deepStrictEqual(missing, [], 'every engine answer has a meaning in MEANS of bank-preview-ui-asks.js');
   ok('every answer the engine lists has a meaning line (' + ids.length + ')');
 }
 console.log(ran + ' passed');

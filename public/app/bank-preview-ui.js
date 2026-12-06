@@ -214,10 +214,12 @@
     return {
       open: function (key) { state.shown = state.shown === key ? '' : key; return { ok: true }; } /* one row is open at a time */,
       group: function (key, target) { var name = target.getAttribute('data-g'); state.groups[name] = !state.groups[name]; return { ok: true }; },
-      flowpick: function (key, target) { var step = state.flowState(key); step.kind = target.getAttribute('data-kind'); step.more = false; return { ok: true }; } /* W-116: this card needs its account first: step 2 */,
-      flowback: function (key) { var step = state.flowState(key); step.kind = ''; step.refundCust = ''; return { ok: true }; },
+      flowpick: function (key, target) { var step = state.flowState(key); step.kind = target.getAttribute('data-kind'); step.more = false; step.own = false; return { ok: true }; } /* W-116: this card needs its account first: step 2 */,
+      flowback: function (key) { var step = state.flowState(key); step.kind = ''; step.own = false; step.refundCust = ''; return { ok: true }; },
 
-      flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; return { ok: true }; },
+      flowmore: function (key) { var step = state.flowState(key); step.more = !step.more; step.own = false; return { ok: true }; },
+      flowown: function (key) { var step = state.flowState(key); step.own = !step.own; return { ok: true }; } /* "Name the party or account yourself…" and its Back */,
+      lineact: function (key, target) { if (cfg.lineAct) cfg.lineAct(key, target.getAttribute('data-id')); return { ok: true }; } /* Ask the party · Add missing · Note: the host's own functions */,
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
         var id = target.getAttribute('data-kind'),
@@ -274,7 +276,7 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|refundcust)$/.test(action);
+      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|flowown|lineact|refundcust)$/.test(action);
       var kept = answered && paintLines.state.flowKeeps(action, key, said); /* a line the flow drew stays open on its step 3 (the host does not jump to the next line) */
       if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);
@@ -322,6 +324,7 @@
    *   cfg.currency · cfg.country · cfg.addedWords (what an added line says)
    *   cfg.amountText(money)  optional: the host's own money text; the default is moneyText ("AUD 2,200.00")
  *   cfg.entry(key)  the one step of a line the sheet cannot finish: opens its entry (the host's business); cfg.entryWords its button's words
+ *   cfg.lineActions(key) → [{ id, label, tid, why }] · cfg.lineAct(key, id)  the host's actions on one line (Ask the party · Add missing · Note), drawn by the flow under "Something else…"
  *   cfg.say(words)  where a refusal is shown                      cfg.changed(key, 'answered'|'asked')  called after every answer, so the host paints its other panes
    */
   function mount(cfg) {
@@ -343,6 +346,7 @@
       skipBox: paintLines.skipBox,
       /** the open row's html for one controller item (the host's list draws the row; this is what opens under it) */
       panel: paintLines.panelHtml,
+      flowDraws: function (item, result) { return paintLines.state.flowDraws(item, result); },
       chosenFor: chosenFor
     };
   }
