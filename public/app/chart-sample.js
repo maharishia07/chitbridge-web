@@ -126,14 +126,14 @@ function csMount() {
 function csViews() {
   var host = document.getElementById('views');
   host.innerHTML = '<div id="cs-period"></div><div id="cs-series"></div>';
-  var demo = { '2026-04': 120000, '2026-05': 150000, '2026-06': 90000, '2026-07': 210000, '2026-08': 180000, '2026-09': 240000, '2026-10': 200000, '2026-11': 260000 };
+  var demo = { '2026-04': 1200, '2026-05': 1500, '2026-06': 900, '2026-07': 2100, '2026-08': 1800, '2026-09': 2400, '2026-10': 2000, '2026-11': 2600 };
   var codes = { switch: 'CHS002', period: 'CHS003' };
   var chart = CBDraw.seriesMount(document.getElementById('cs-series'), [], {
     tid: 'cs-views',
     aria: 'Demo sales by month',
     codes: codes,
-    fmt: function (minor) {
-      return '$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    fmt: function (amount) {
+      return fmtMoney(amount, 'AUD'); /* helpers.js: the one formatter, the symbol always there */
     }
   });
   CBDraw.periodMount(document.getElementById('cs-period'), {

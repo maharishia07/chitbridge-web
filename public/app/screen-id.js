@@ -239,11 +239,7 @@
       },
       { app: 'network-lab', name: 'Network Lab', page: '/network-design.html', rows: [['NLB001', null, 'Network Lab', '/network-design.html · Home › Labs']] },
       { app: 'list-lab', name: 'List Lab', page: '/list-lab.html', rows: [['LLB001', null, 'List Lab', "/list-lab.html · app/list-ctl.js on a bare page, the list standard's pass mark"]] },
-      { app: 'chart-sample', name: 'Chart sample', page: '/chart-sample.html', rows: [
-          ['CHS001', null, 'Chart helper sample', '/chart-sample.html · the shared chart helper in the 16 themes (REP-36)'],
-          ['CHS002', 'CHS001', 'Chart view switch', 'Line · Columns · Bars · Table, remembered per viewer; a dropdown at phone width (ACC-460)'],
-          ['CHS003', 'CHS001', 'Chart period picker', 'Financial year · Last 13 months · Calendar year, with ‹ › (ACC-460)']
-        ] },
+      { app: 'chart-sample', name: 'Chart sample', page: '/chart-sample.html', rows: [['CHS001', null, 'Chart helper sample', '/chart-sample.html · the shared chart helper in the 16 themes (REP-36)'], ['CHS002', 'CHS001', 'Chart view switch', 'Line · Columns · Bars · Table, remembered; a dropdown at phone width (ACC-460)'], ['CHS003', 'CHS001', 'Chart period picker', 'Financial year · Last 13 months · Calendar year, with ‹ › (ACC-460)']] },
       { app: 'signin-lab', name: 'Sign-in Lab', page: '/signin-lab.html', rows: [['SLB001', null, 'Sign-in Lab', '/signin-lab.html · the one sign-in window on a bare page']] },
       { app: 'shell-lab', name: 'Shell Lab', page: '/shell-lab.html', rows: [['SHL001', null, 'Shell Lab', '/shell-lab.html · the shell on a bare page']] },
       {
@@ -348,8 +344,8 @@
   function hashKey() {
     try {
       return (root.location.hash || '').replace(/^#\/?/, '').split(/[/?&]/)[0];
-    } catch (_) {
-      return '';
+    } catch (err) {
+      return (console.warn('screen id: the address could not be read', (err && err.message) || err), '');
     }
   }
   function row(app, key) {

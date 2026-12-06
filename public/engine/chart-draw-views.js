@@ -1,4 +1,7 @@
 /* engine/chart-draw-views.js — CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06).
+ * ID        CHS002
+ * OWNER     cb-ux-locale
+ * RISK      plain
  * CARD 26-reporting-mis-and-bi/charts
  *
  * Athi, 6 Dec walk: a period chart offers Line (default) · Columns · Bars (horizontal) · Table; the viewer's choice is remembered; every month's value is shown WITH its currency symbol
@@ -10,7 +13,7 @@
  *           CBDraw.periodTitle(period, opts) — "FY 2026-27 (Apr 2026 to Mar 2027)" · CBDraw.periodMount(host, opts) — the period picker with ‹ › · CBDraw.remembered / remember — localStorage, guarded.
  * CALLED BY e2e/chart-draw-views.test.cjs · public/chart-sample.html (the sample panel); Bank home (ACC-459) and the Trend / overview month charts move onto it next — loaded AFTER engine/chart-draw.js (the core, which owns CBDraw.kit).
  * FLOW      series (+ fmt) in → svg / table html out → the viewer's pick remembered → click on a point calls opts.onPoint(point).
- * Point shape: { key 'YYYY-MM', label, value (minor units) | null, title }. A caller passes opts.codes { switch, view, period } (register codes, written as data-cbsid).
+ * Point shape: { key 'YYYY-MM', label, value (as the caller carries it, minor units) | null, title }. A caller passes opts.codes { switch, view, period } (register codes, written as data-cbsid).
  */
 (function (root) {
   'use strict';
@@ -24,15 +27,19 @@
   var VIEW_WORDS = { line: 'Line', columns: 'Columns', bars: 'Bars', table: 'Table' };
   var PERIODS = ['fy', 'last13', 'calendar'];
   var PERIOD_WORDS = { fy: 'Financial year', last13: 'Last 13 months', calendar: 'Calendar year' };
-  var INK = 'var(--ink,#2b2418)',
+  var TEXT_COLOUR = 'var(--ink,#2b2418)',
     LINE = 'var(--green-d,#1f6b46)',
     GRID = 'var(--line-3,#d8ccb0)',
     MUTED = 'var(--muted,#6f6450)';
-  var W = 640,
+  var CHART_WIDTH = 640,
     TOP = 84,
     BOTTOM = 22,
     PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type */
 
+  /** logs a quiet failure through the page's cbQuiet when it has one (the person sees the default instead) */
+  function quiet(words, failure) {
+    if (typeof root.cbQuiet === 'function') root.cbQuiet(words, failure);
+  }
   /* ── the remembered choice (per viewer; storage may be absent or throw, then the default holds) ── */
   function viewOf(name) {
     return VIEWS.indexOf(name) < 0 ? 'line' : name;
@@ -43,6 +50,7 @@
       var found = (storage || root.localStorage).getItem(storeKey);
       return found === null || found === undefined ? fallback : found;
     } catch (storageGone) {
+      quiet('chart view: the stored choice could not be read, the default holds', storageGone);
       return fallback;
     }
   }
@@ -52,6 +60,7 @@
       (storage || root.localStorage).setItem(storeKey, value);
       return true;
     } catch (storageGone) {
+      quiet('chart view: the choice could not be kept, it lasts this visit', storageGone);
       return false;
     }
   }
@@ -59,15 +68,15 @@
   /* ── geometry shared by the three pictures ── */
   function rangeOf(points) {
     var high = 0,
-      low = 0;
+      lowest = 0;
     points.forEach(function (point) {
       var value = figure(point.value);
       if (value !== null) {
         high = Math.max(high, value);
-        low = Math.min(low, value);
+        lowest = Math.min(lowest, value);
       }
     });
-    return { high: high, low: low, span: high - low || 1 };
+    return { high: high, lowest: lowest, span: high - lowest || 1 };
   }
   function textOf(point, opts) {
     var value = figure(point.value);
@@ -84,7 +93,7 @@
   function upright(text, x, y, opts, anchor) {
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
-          '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + INK + '">' + escape(text) + '</text>'
+          '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'
       : '';
   }
   function monthLabel(point, x) {
@@ -92,36 +101,36 @@
   }
   function frame(inner, height, opts) {
     return (
-      '<svg viewBox="0 0 ' + W + ' ' + height + '" role="img" aria-label="' + escape(opts.aria || '') + '" data-testid="' + escape(opts.tid + '-chart') + '" data-view="' + escape(opts.view) +
-      '" style="display:block;width:100%;height:auto;aspect-ratio:' + W + '/' + height + ';overflow:visible;stroke:none;fill:none">' + inner + '</svg>'
+      '<svg viewBox="0 0 ' + CHART_WIDTH + ' ' + height + '" role="img" aria-label="' + escape(opts.aria || '') + '" data-testid="' + escape(opts.tid + '-chart') + '" data-view="' + escape(opts.view) +
+      '" style="display:block;width:100%;height:auto;aspect-ratio:' + CHART_WIDTH + '/' + height + ';overflow:visible;stroke:none;fill:none">' + inner + '</svg>'
     );
   }
-  function yOf(value, range) {
+  function heightOf(value, range) {
     return TOP + ((range.high - value) / range.span) * PLOT;
   }
   function zeroLine(range) {
-    var y = yOf(0, range).toFixed(1);
-    return '<line x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '" style="stroke:' + GRID + ';stroke-width:1"/>';
+    var y = heightOf(0, range).toFixed(1);
+    return '<line x1="0" x2="' + CHART_WIDTH + '" y1="' + y + '" y2="' + y + '" style="stroke:' + GRID + ';stroke-width:1"/>';
   }
 
   /* ── the four views ── */
   function lineView(points, opts) {
     var range = rangeOf(points),
-      step = W / points.length,
+      step = CHART_WIDTH / points.length,
       path = '',
-      pen = false,
+      penDown = false,
       dots = '';
     points.forEach(function (point, index) {
       var value = figure(point.value),
         x = index * step + step / 2;
       if (value === null) {
-        pen = false;
+        penDown = false;
         dots += pointGroup(point, '<rect x="' + (x - step / 2).toFixed(1) + '" y="' + TOP + '" width="' + step.toFixed(1) + '" height="' + PLOT + '" style="fill:transparent"/>', opts);
         return;
       }
-      var y = yOf(value, range);
-      path += (pen ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
-      pen = true;
+      var y = heightOf(value, range);
+      path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      penDown = true;
       dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + LINE + '"/>' + upright(textOf(point, opts), x, y - 10, opts), opts);
     });
     var labels = points
@@ -133,15 +142,15 @@
   }
   function columnsView(points, opts) {
     var range = rangeOf(points),
-      step = W / points.length,
+      step = CHART_WIDTH / points.length,
       width = Math.max(4, Math.floor(step * 0.6)),
-      zero = yOf(0, range);
+      zero = heightOf(0, range);
     var body = points
       .map(function (point, index) {
         var value = figure(point.value),
           x = index * step + step / 2;
         if (value === null) return pointGroup(point, '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + (zero - 3).toFixed(1) + '" width="' + width + '" height="3" style="fill:none;stroke:' + GRID + ';stroke-dasharray:2 2"/>', opts);
-        var height = Math.max(1, Math.abs(yOf(value, range) - zero)),
+        var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
         var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + LINE + '"/>';
         return pointGroup(point, rect + upright(textOf(point, opts), x, (value >= 0 ? top : zero) - 8, opts), opts);
@@ -159,8 +168,8 @@
       row = 24,
       labelW = 64,
       endW = 96,
-      area = W - labelW - endW,
-      zero = labelW + (-range.low / range.span) * area;
+      area = CHART_WIDTH - labelW - endW,
+      zero = labelW + (-range.lowest / range.span) * area;
     var body = points
       .map(function (point, index) {
         var value = figure(point.value),
@@ -173,7 +182,7 @@
         return pointGroup(
           point,
           label + '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + length.toFixed(1) + '" height="14" rx="2" style="fill:' + LINE + '"/><text x="' + end.toFixed(1) + '" y="' + (y + 15) +
-            '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + INK + '">' + escape(textOf(point, opts)) + '</text>',
+            '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(textOf(point, opts)) + '</text>',
           opts
         );
       })
