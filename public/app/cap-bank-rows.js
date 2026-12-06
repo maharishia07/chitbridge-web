@@ -152,7 +152,7 @@ function bankList() {
   const host = bkbEl('bkl_bank');
   if (!host) return;
   const mayAct = bkbMayAct() && !bkbSeatNoPost(); /* FIN-129: the row's Add missing is left to the page button, greyed there with the server's sentence (bankPrimaryHtml) */
-  const askRight = (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
+  const askRight = bkbAskRight();
   const notices = [];
   if (BKB.rail && BKB.rail.failed)
     notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: tx('Could not read what parties told you. Lines are matched to your books only.') });

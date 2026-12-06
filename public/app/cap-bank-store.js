@@ -472,7 +472,7 @@ const bkbFoldIntoFlow = (item) =>
 function bkbLineActions(key) {
   const raw = bkbRawOfKey(key);
   if (!raw || bkbReadOnly()) return [];
-  const mayAct = bkbMayAct() && !bkbSeatNoPost(), askRight = (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
+  const mayAct = bkbMayAct() && !bkbSeatNoPost(), askRight = bkbAskRight();
   return bkbRowActions(mayAct, askRight)
     .filter((item) => bkbFlowOwns.indexOf(item.id) >= 0 && (!item.when || item.when(raw)))
     .map((item) => ({ id: item.id, label: tx(item.label), tid: item.tid, why: item.why ? item.why(raw) : '' }));
@@ -484,3 +484,5 @@ function bkbLineAct(key, id) {
 }
 /** the statement row (raw) of an answers key */
 const bkbRawOfKey = (key) => BKB.rows.filter((found) => { const item = typeof bkshItemOf === 'function' ? bkshItemOf(found) : null; return item && item.key === key; })[0] || null;
+/** may this seat ask a party about a line: the server's answer, or "after an update" until the rail has answered (the one place the sentence is written) */
+const bkbAskRight = () => (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
