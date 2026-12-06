@@ -349,9 +349,9 @@ function peSellForm(id) {
 async function peSellSave(btn, id) {
   const body = { date: peVal('pd_date'), into: peVal('pd_into'), client_ref: PE.ref['sell' + id] };
   if (peVal('pd_get')) {
-    const m = bkMoneyMinor(peVal('pd_get'));
-    if (isNaN(m)) return peBad('pd_out', tx('What it fetched must be an amount.'));
-    body.proceeds_minor = m;
+    const proceedsMinor = bkMoneyMinor(peVal('pd_get'));
+    if (isNaN(proceedsMinor)) return peBad('pd_out', tx('What it fetched must be an amount.'));
+    body.proceeds_minor = proceedsMinor;
   }
   await bkOnce('pe-sell-' + id, btn, async () => {
     try {
@@ -765,8 +765,8 @@ async function peReturnLoad() {
 function peReturnWord(answer) {
   const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
-  if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
-    const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
+  if (typeof NAV_MENU !== 'undefined' && Array.isArray(NAV_MENU)) {
+    const menuItem = NAV_MENU.find((entry) => entry[0] === 'gstclose');
     if (menuItem && menuItem[1] !== word) {
       menuItem[1] = word;
       if (typeof navPaint === 'function') navPaint('gstclose');

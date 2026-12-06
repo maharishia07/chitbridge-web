@@ -2197,12 +2197,12 @@ function matchLibrary(question, contextKey) {
     score = 0;
   pool.forEach((e) => {
     let count = 0;
-    const hay = (e.q + ' ' + e.a).toLowerCase();
+    const searchText = (e.q + ' ' + e.a).toLowerCase();
     (e.topics || []).forEach((item) => {
       if (text.indexOf(item.toLowerCase()) >= 0) count += 2;
     }); // curated topic phrase present -> strong signal
     words.forEach((item) => {
-      if (hay.indexOf(item) >= 0) count++;
+      if (searchText.indexOf(item) >= 0) count++;
     }); // non-stopword content overlap
     if (count > score) {
       score = count;
@@ -6194,8 +6194,8 @@ function capScreen(name) {
   );
 }
 
-function hasCap(k) {
-  return (SESSION.capabilities || []).indexOf(k) >= 0;
+function hasCap(capability) {
+  return (SESSION.capabilities || []).indexOf(capability) >= 0;
 } // one capability check, used by all gates
 const _capPromise = {},
   _capWithPromise = {};

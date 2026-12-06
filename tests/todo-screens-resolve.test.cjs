@@ -23,12 +23,12 @@ const object = (name) => {
 };
 const TODO_SCREEN = object('TODO_SCREEN');
 const TODO_HOME = object('TODO_HOME');
-const nav = html.slice(html.indexOf('const NAV = ['), html.indexOf('const NAV_GROUPS'));
+const nav = html.slice(html.indexOf('const NAV_MENU = ['), html.indexOf('const NAV_GROUPS'));
 const tabs = [...nav.matchAll(/^\s*\['(\w+)',/gm)].map((found) => found[1]);
 assert.ok(tabs.length > 20 && tabs.indexOf('gstclose') >= 0 && tabs.indexOf('todo') >= 0, 'NAV tabs read (' + tabs.length + ')');
 
 const todoTab = html.slice(html.indexOf('function todoTab('), html.indexOf('/* an item the server could not check'));
-assert.ok(/NAV\.some\(/.test(todoTab), 'todoTab falls back to the NAV tab ids');
+assert.ok(/NAV_MENU\.some\(/.test(todoTab), 'todoTab falls back to the NAV tab ids');
 const go = html.slice(html.indexOf('function todoGo('), html.indexOf('function todoButton('));
 assert.ok(/TODO_HOME\[screen\]/.test(go) && /todoTab\(screen\)/.test(go), 'todoGo reads TODO_HOME then todoTab');
 

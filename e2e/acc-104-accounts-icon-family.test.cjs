@@ -20,12 +20,12 @@ const ok = (c, m, why) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c &&
 const file = 'public/accounts.html';
 const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
 
-/* NAV, evaluated from the page's own text: from "const NAV = [" to its closing "];" at column 0 */
-const start = src.indexOf('const NAV = [');
+/* NAV, evaluated from the page's own text: from "const NAV_MENU = [" to its closing "];" at column 0 */
+const start = src.indexOf('const NAV_MENU = [');
 const end = src.indexOf('\n];\n', start);
 ok(start > 0 && end > start, 'the NAV table is found in accounts.html');
 const sb = vm.createContext({});
-const NAV = vm.runInContext('(' + src.slice(start + 'const NAV = '.length, end + 2) + ')', sb);
+const NAV = vm.runInContext('(' + src.slice(start + 'const NAV_MENU = '.length, end + 2) + ')', sb);
 const WANT = ['todo', 'overview', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'bank', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'packs', 'opening', 'accounts', 'movein', 'access', 'delegate', 'rates'];
 ok(JSON.stringify(NAV.map((n) => n[0])) === JSON.stringify(WANT), 'NAV lists the 27 views, in menu order (' + NAV.length + ')', NAV.map((n) => n[0]).join());
 

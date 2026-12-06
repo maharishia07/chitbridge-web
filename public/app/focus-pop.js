@@ -2,6 +2,9 @@
  * focus-pop.js - THE FOCUS POPUP (ACC-472; Athi 6 Dec 2026: "the entire page goes up ... a separate popup for each of the boxes, like our coverage map";
  * "inside Focus, if I click an item the data popup should be on top"; "popup has to be simple").
  *
+ * ID        CMP069
+ * OWNER     cb-ux-locale
+ * RISK      plain
  * OWNS      CBFocusPop.mark(selector, title) - every box matching the selector (or already carrying data-focus="<title>") gets a "Focus" button in a slim bar on top
  *           CBFocusPop.open(box) - the box MOVES into a popup and back on close, so its state (period, scroll, pick) is kept
  *           CBFocusPop.item(resolver) - a press on a link inside a popup opens that item in a NEW popup ON TOP (slight offset); resolver(el) returns
@@ -16,7 +19,7 @@
   'use strict';
   var doc = root.document;
   var marks = [], stack = [], resolvers = [], busy = false;
-  var CSS = '.fp-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:var(--fs-1,13px);color:var(--grey,#5B5B5B)}' +
+  var POPUP_STYLES = '.fp-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:var(--fs-1,13px);color:var(--grey,#5B5B5B)}' +
     '.fp-bar .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}' +
     '.fp-bar button,.fp-head button{margin-inline-start:auto;flex:none;min-height:32px;padding:3px 10px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:var(--blue,#0b5cad);font:inherit;font-weight:600;cursor:pointer}' +
     '.fp-wrap{position:fixed;inset:0;background:var(--scrim,rgba(8,24,32,.45));display:flex;align-items:flex-start}' +
@@ -28,10 +31,10 @@
     if (doc.getElementById('fp_css')) return;
     var style = doc.createElement('style');
     style.id = 'fp_css';
-    style.textContent = CSS;
+    style.textContent = POPUP_STYLES;
     doc.head.appendChild(style);
   }
-  function say(text) {
+  function translated(text) {
     return root.tx ? root.tx(text) : text;
   }
   /** the right edge popups may use: the window, or the left edge of a docked side panel */
@@ -53,9 +56,11 @@
       left = Math.max(8, (right - width) / 2) + level * 24;
     wrap.className = 'fp-wrap';
     wrap.style.zIndex = 5000 + level;
-    wrap.setAttribute('data-pop', 'POP221');
-    wrap.innerHTML = '<div class="fp-box" role="dialog" aria-modal="true" style="width:' + width + 'px;height:' + (90 - level * 3) + 'vh;margin-inline-start:' + left + 'px;margin-top:' + (3 + level * 24) + 'px">' +
-      '<div class="fp-head"><span class="fp-t"></span><button type="button" data-cbsid="CMP069-B02" title="' + say('Close') + ' (Esc)">× ' + say('Close') + '</button></div><div class="fp-body"></div></div>';
+    wrap.innerHTML = '<div class="fp-box" role="dialog" aria-modal="true" data-pop="POP221" style="width:' + width + 'px;height:' + (90 - level * 3) + 'vh;margin-inline-start:' + left + 'px;margin-top:' + (3 + level * 24) + 'px">' +
+      '<div class="fp-head"><span class="fp-t"></span><button type="button" data-cbsid="CMP069-B02"></button></div><div class="fp-body"></div></div>';
+    var closeButton = wrap.querySelector('.fp-head button');
+    closeButton.textContent = '× ' + translated('Close');
+    closeButton.title = translated('Close') + ' (Esc)';
     wrap.querySelector('.fp-t').textContent = title;
     wrap.querySelector('.fp-box').setAttribute('aria-label', title);
     wrap.querySelector('.fp-head button').onclick = close;
@@ -64,22 +69,30 @@
     doc.body.appendChild(wrap);
     return wrap;
   }
+  /** the item a resolver knows for this control, or null */
+  function knownItem(el) {
+    for (var at = 0; at < resolvers.length; at++) {
+      var found = resolvers[at](el);
+      if (found) return found;
+    }
+    return null;
+  }
+  /** a plain link to a page of this site: that page, shown on top with ?pop=1 so it draws only its own boxes; null for anything else */
+  function pageItem(el) {
+    var href = el.tagName === 'A' ? el.getAttribute('href') : '';
+    if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return null;
+    var title = (el.textContent || '').replace(/s+/g, ' ').trim();
+    return { title: title, url: el.href + (el.href.indexOf('?') < 0 ? '?' : '&') + 'pop=1' };
+  }
   /** a press inside a popup: the first resolver that knows the item opens it on top; a plain link opens its page on top */
   function onItem(event) {
     var el = event.target.closest && event.target.closest('a[href],button,[data-focus-item]');
     if (!el || busy) return;
-    for (var at = 0; at < resolvers.length; at++) {
-      var found = resolvers[at](el);
-      if (found) {
-        event.preventDefault();
-        event.stopPropagation();
-        return openItem(found, el);
-      }
-    }
-    var href = el.tagName === 'A' ? el.getAttribute('href') : '';
-    if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return;
+    var found = knownItem(el) || pageItem(el);
+    if (!found) return;
     event.preventDefault();
-    openItem({ title: (el.textContent || '').replace(/\s+/g, ' ').trim(), url: el.href + (el.href.indexOf('?') < 0 ? '?' : '&') + 'pop=1' }, el);
+    event.stopPropagation();
+    openItem(found, el);
   }
   function openItem(found, opener) {
     busy = true;
@@ -128,8 +141,8 @@
     text.textContent = box.getAttribute('data-focus');
     button.type = 'button';
     button.setAttribute('data-cbsid', 'CMP069-B01');
-    button.textContent = '⤢ ' + say('Focus');
-    button.title = say('Open this box large');
+    button.textContent = '⤢ ' + translated('Focus');
+    button.title = translated('Open this box large');
     button.onclick = function () { open(box, button); };
     node.appendChild(text);
     node.appendChild(button);
