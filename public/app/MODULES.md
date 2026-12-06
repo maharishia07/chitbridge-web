@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (134)
+## Capabilities (135)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -26,6 +26,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-attach.js` | — |  |
 | `cap-attention.js` | — |  |
 | `cap-bank-brs.js` | — | CB ACCOUNTS · BANK: the reconciliation statement's CSV, print and download, and its lists of unmatched lines. Split out of cap-bank.js, code moved ver |
+| `cap-bank-chart.js` | — | cap-bank-chart.js — the BANK HOME's one figure and its one month-end balance chart (ACC-459, BKS014; design FROZEN by Athi 6 Dec 2026, mock docs/walks |
 | `cap-bank-currency.js` | — | CB ACCOUNTS · BANK: the currency of a statement: what the file says, what the person confirmed, the question asked once when it says nothing, and the |
 | `cap-bank-details.js` | — | the BANK DETAILS capability of a bank account: bank, branch code and the last four digits of the account number, asked once, kept on this device. Spli |
 | `cap-bank-home.js` | — | cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; Athi 16 Nov: "you always need to land on one page when you press the bank") |
@@ -343,7 +344,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 135 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 137 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 70 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 30 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -390,4 +391,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*301 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*302 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
