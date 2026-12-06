@@ -66,7 +66,7 @@ const BREAKS = [
   ['LP a balance is read per ledger (a per-leaf fetch)', CAPB, `function bkLtBal(code) {\n`, `function bkLtBal(code) {\n  api('booksLedger', { params: { account: code }, query: bkRange('lg') }).catch(function () {});\n`, A],
   ['LP the list is not held inside its pane (it runs under the kural footer)', CAPB, `'#bk_lt #lg_out{flex:1 1 auto;min-height:0}',`, `'#bk_lt #lg_out{flex:0 0 auto}',`, A],
   ['LP the opened entry offers no Reverse', CAPB, `actions: typeof enReverse === 'function' ? [{ id: 'reverse', icon: '↩', label: 'Reverse this entry', tid: 'lg-reverse',`, `actions: false ? [{ id: 'reverse', icon: '↩', label: 'Reverse this entry', tid: 'lg-reverse',`, A],
-  ['TODO the To do view is not first in the sidebar', PAGE, `const NAV = [\n  ['todo', 'To do',`, `const NAV = [\n  ['x', 'To do',`, A],
+  ['TODO the To do view is not first in the sidebar', PAGE, `const MENU_VIEWS = [\n  ['todo', 'To do',`, `const MENU_VIEWS = [\n  ['x', 'To do',`, A],
   ['ONE the ledger rows draw their own table', CAPB, `  return CBList.mount(el, {\n    key: 'ledger-' + kind,`, `  el.innerHTML = '<table class=bktab><tbody><tr><td>x</td></tr></tbody></table>';\n  return CBList.mount(document.createElement('div'), {\n    key: 'ledger-' + kind,`, A],
   ['ONE an entry has no next level', CAPB, "  var e = bkLgEntry(line),\n    ownsParty", "  var e = null,\n    ownsParty", A],
   ['ONE a bill number opens no sheet in the ledger', CAPB, `function bkBillPart(s, tid) {\n`, `function bkBillPart(s, tid) {\n  s = Object.assign({}, s, { chit_id: null });\n`, A],

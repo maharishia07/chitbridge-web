@@ -1,12 +1,12 @@
 /**
  * acc-104-accounts-icon-family.test.cjs — ACC-104 (proof 2026-11-14): the Accounts panel's cards (the menu of accounts.html) use ONE icon family: 24x24 stroke SVG, no emoji.
- * OWNS      the design-guard on the real page: the NAV table (public/accounts.html, lifted out of the script and evaluated in a vm sandbox) gives every view an icon path; each is a plain SVG path in the
+ * OWNS      the design-guard on the real page: the MENU_VIEWS table (public/accounts.html, lifted out of the script and evaluated in a vm sandbox) gives every view an icon path; each is a plain SVG path in the
  *           24 x 24 box (absolute M/L/H/V coordinates inside 0..24, no non-ASCII character); navItems() draws every one as <svg viewBox="0 0 24 24"><path d=...> and nothing else; every <svg> in the page
  *           is that one 24 box; the page's one svg rule is stroke-only (fill none, stroke currentColor, 1.8 wide, round caps) - the family the nine emoji were replaced by; no emoji in the nav labels.
  * CALLED BY .github/workflows/ci.yml (Offline guards). No browser, no network, no sibling repo.
  *   node e2e/acc-104-accounts-icon-family.test.cjs
  *
- * THE HAND CASE: the NAV table lists 27 views: todo, overview (MIS How we are doing, b24803af), daybook, ledgers, tb, pl, bs, compare, receivables, payables, dues, bills, cheques, bank, lock, closingstock, assets, accruals, gstclose, yearclose, packs,
+ * THE HAND CASE: the MENU_VIEWS table lists 27 views: todo, overview (MIS How we are doing, b24803af), daybook, ledgers, tb, pl, bs, compare, receivables, payables, dues, bills, cheques, bank, lock, closingstock, assets, accruals, gstclose, yearclose, packs,
  * opening, accounts, movein, access (books-grant door, bd2f5b55), delegate (Delegate work, ux2-1119), rates - 27 views, 27 icons, 27 <path> drawn.
  */
 'use strict';
@@ -20,14 +20,14 @@ const ok = (c, m, why) => { console.log((c ? '  ok   ' : '  FAIL ') + m + (!c &&
 const file = 'public/accounts.html';
 const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');
 
-/* NAV, evaluated from the page's own text: from "const NAV = [" to its closing "];" at column 0 */
-const start = src.indexOf('const NAV = [');
+/* MENU_VIEWS, evaluated from the page's own text: from "const MENU_VIEWS = [" to its closing "];" at column 0 */
+const start = src.indexOf('const MENU_VIEWS = [');
 const end = src.indexOf('\n];\n', start);
-ok(start > 0 && end > start, 'the NAV table is found in accounts.html');
+ok(start > 0 && end > start, 'the MENU_VIEWS table is found in accounts.html');
 const sb = vm.createContext({});
-const NAV = vm.runInContext('(' + src.slice(start + 'const NAV = '.length, end + 2) + ')', sb);
+const MENU_VIEWS = vm.runInContext('(' + src.slice(start + 'const MENU_VIEWS = '.length, end + 2) + ')', sb);
 const WANT = ['todo', 'overview', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'bank', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'packs', 'opening', 'accounts', 'movein', 'access', 'delegate', 'rates'];
-ok(JSON.stringify(NAV.map((n) => n[0])) === JSON.stringify(WANT), 'NAV lists the 27 views, in menu order (' + NAV.length + ')', NAV.map((n) => n[0]).join());
+ok(JSON.stringify(MENU_VIEWS.map((n) => n[0])) === JSON.stringify(WANT), 'MENU_VIEWS lists the 27 views, in menu order (' + MENU_VIEWS.length + ')', MENU_VIEWS.map((n) => n[0]).join());
 
 const nonAscii = (s) => /[^\x20-\x7e]/.test(s);
 const coords = (d) => {
@@ -38,21 +38,21 @@ const coords = (d) => {
   }
   return bad2;
 };
-const stray = NAV.filter(([id, label, d]) => typeof d !== 'string' || !/^M[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(d) || nonAscii(d));
+const stray = MENU_VIEWS.filter(([id, label, d]) => typeof d !== 'string' || !/^M[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(d) || nonAscii(d));
 ok(stray.length === 0, 'every view has a plain SVG path (letters of the path grammar and numbers only, no emoji or other character)', stray.map((n) => n[0]).join());
-const outside = NAV.map(([id, , d]) => [id, coords(d)]).filter((x) => x[1].length);
+const outside = MENU_VIEWS.map(([id, , d]) => [id, coords(d)]).filter((x) => x[1].length);
 ok(outside.length === 0, 'every absolute M/L/H/V coordinate lies inside the 24 x 24 box', JSON.stringify(outside));
-ok(new Set(NAV.map((n) => n[2])).size === NAV.length, 'the icons are distinct drawings, not one reused (' + new Set(NAV.map((n) => n[2])).size + ' distinct of ' + NAV.length + ')');
-ok(!NAV.some(([, label]) => nonAscii(label.replace(/[&]/g, ''))), 'no emoji or pictograph in a menu label');
+ok(new Set(MENU_VIEWS.map((n) => n[2])).size === MENU_VIEWS.length, 'the icons are distinct drawings, not one reused (' + new Set(MENU_VIEWS.map((n) => n[2])).size + ' distinct of ' + MENU_VIEWS.length + ')');
+ok(!MENU_VIEWS.some(([, label]) => nonAscii(label.replace(/[&]/g, ''))), 'no emoji or pictograph in a menu label');
 
 /* the one drawing function */
 const draw = liftFns(file, ['navItems']);
 const ctx = vm.createContext({ esc: (s) => String(s), tx: (s) => s, shutWhy: () => '' }); /* red1128: navItems now greys a shut view (WALK M M-F-08); a full seat shuts none */
 vm.runInContext(draw, ctx);
-const html = vm.runInContext('navItems', ctx)(NAV, 'todo');
+const html = vm.runInContext('navItems', ctx)(MENU_VIEWS, 'todo');
 const svgs = [...html.matchAll(/<svg viewBox="0 0 24 24" aria-hidden="true"><path d="([^"]+)"\/><\/svg>/g)];
-ok(svgs.length === NAV.length, 'navItems draws ' + NAV.length + ' icons, each <svg viewBox="0 0 24 24"><path d=...> (found ' + svgs.length + ')');
-ok(svgs.every((m, i) => m[1] === NAV[i][2]), 'each drawn path is the NAV path of its view (the carried string, nothing redrawn)');
+ok(svgs.length === MENU_VIEWS.length, 'navItems draws ' + MENU_VIEWS.length + ' icons, each <svg viewBox="0 0 24 24"><path d=...> (found ' + svgs.length + ')');
+ok(svgs.every((m, i) => m[1] === MENU_VIEWS[i][2]), 'each drawn path is the MENU_VIEWS path of its view (the carried string, nothing redrawn)');
 ok(!/<img|&#x?[0-9a-f]+;|[^\x00-\x7f]/i.test(html), 'the drawn menu holds no <img>, no entity and no emoji');
 
 /* every svg in the page is the same 24 box, and the page's svg rule is the stroke family */

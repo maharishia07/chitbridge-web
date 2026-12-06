@@ -51,8 +51,8 @@ if (typeof EP !== 'undefined') {
 var PE = { ref: {}, accr: [], rec: [], tab: 'rec' };
 const peEl = (id) => document.getElementById(id);
 const peVal = (id) => {
-  const e = peEl(id);
-  return e ? String(e.value || '').trim() : '';
+  const field = peEl(id);
+  return field ? String(field.value || '').trim() : '';
 };
 const peOwner = () => typeof bkIsOwner === 'function' && bkIsOwner();
 const peRef = (k) => PE.ref[k] || (PE.ref[k] = bkRef());
@@ -765,8 +765,8 @@ async function peReturnLoad() {
 function peReturnWord(answer) {
   const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
-  if (typeof NAV !== 'undefined' && Array.isArray(NAV)) {
-    const menuItem = NAV.find((entry) => entry[0] === 'gstclose');
+  if (typeof MENU_VIEWS !== 'undefined' && Array.isArray(MENU_VIEWS)) {
+    const menuItem = MENU_VIEWS.find((entry) => entry[0] === 'gstclose');
     if (menuItem && menuItem[1] !== word) {
       menuItem[1] = word;
       if (typeof navPaint === 'function') navPaint('gstclose');
@@ -787,8 +787,8 @@ async function peReturnPick(k, v) {
   const host = peEl('pr_host');
   if (!host) return;
   try {
-    const r = await peReturnLoad();
-    if (r) peReturnPaint(r);
+    const returnAnswer = await peReturnLoad();
+    if (returnAnswer) peReturnPaint(returnAnswer);
   } catch (e) {
     peBad('pr_out', e, tx('Could not be read'));
   }
