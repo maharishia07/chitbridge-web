@@ -184,6 +184,7 @@
       receipt: function (key) { var ref = chosenFor('receiptfield', key); return ref ? cfg.controller().receipt(key, ref) : { ok: false, line: true, why: 'Choose which receipt the bank sent back.' }; } /* BB-P1-1: the returned cheque's receipt */,
       liability: function (key, target) { return useLiability(cfg, key, target); },
       tick: function (key) { return cfg.controller().tick(key); },
+      guessadd: function (key) { return cfg.guessAdd ? cfg.guessAdd(key) : { ok: false, why: 'This starts after an update.' }; }, /* ACC-461: the host's one quick add of a SURE match (cap-bank-guess.js); it asks first and posts through the sheet's own call */
       feetax: function (key, target) { return cfg.controller().feeTax(key, target.getAttribute('data-v')); },
       inv: function (key, target) { return cfg.controller().invoice(key, target.getAttribute('data-v')); }, /* a tax invoice is per supply: the answer is this line's alone (DEC-267) */
       pair: function (key, target) { return cfg.controller().pair(key, target.getAttribute('data-id')); },
@@ -276,7 +277,7 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|flowown|lineact|refundcust)$/.test(action);
+      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|flowown|lineact|refundcust|guessadd)$/.test(action);
       var kept = answered && paintLines.state.flowKeeps(action, key, said); /* a line the flow drew stays open on its step 3 (the host does not jump to the next line) */
       if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);

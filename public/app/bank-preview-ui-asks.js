@@ -1,6 +1,7 @@
 /* bank-preview-ui-asks.js — the QUESTIONS a held-back statement line asks, for bank-preview-ui-parts.js: each landing on the one shared `ctx`.
  * OWNS      the pair-with-a-books-entry, tax invoice and tick questions · the card fee's tax and the GST basis question · the loan and interest questions · the returned-cheque receipt question · the tax kind and tax-office questions ·
  *           askedBox (the ONE question a line asks next, chosen by what it needs) · the two questions a payment to a party asks (which account, which open bill). It paints what the controller carries; it works out no money and no tax.
+ * ACC-461   "Add as guessed": sureOf(item, result) is the ONE test of a SURE match (the engine's `sure` flag, set only at its open_item rule, plus the carried figures agreeing) · sureWords the books effect in words · sureBox the sentence and the one button BKS017-B52 (data-act guessadd, the host's cfg.guessAdd; none without it).
  * CALLED BY public/app/bank-preview-ui-parts.js (build(ctx) → CBBankPreviewUIAsks.build(ctx), at the place its own builders stood); loaded BEFORE it by public/accounts.html and public/bank-demo.html, after app/bank-preview.js
  * FLOW      build(ctx) → each add* function puts its painters on ctx (nearBox · invoiceQuestion · tickBox · feeTaxQuestion · interestBox · receiptBox · taxKindBox · liabilityBox · askedBox · whichAccountBox …)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -394,6 +395,43 @@
     }
     Object.assign(ctx, { flowDraws: flowDraws, flowHtml: flowHtml, objectiveHtml: objectiveHtml, flowKeeps: flowKeeps, flowState: stateOf });
   }
+  /** the line still sits as the engine proposed it: nothing added, asked, closed or moved, and the engine said it is sure */
+  function standsAsProposed(item, result) {
+    if (!item || result || item.sure !== true || item.state !== 'proposed' || !item.ready) return false;
+    return !item.needs && !item.closed && !item.moveTo && !(item.blockers && item.blockers.length);
+  }
+  /** one payment, one open document, nothing left on account, a party named: the carried shape of a settled-in-full line */
+  function settlesOneDocument(item) {
+    var type = item.event && item.event.type;
+    if (type !== 'payment_received' && type !== 'payment_made') return false;
+    return !!item.against && item.against.length === 1 && !item.onAccount && !item.split && !!item.party && !!item.party.name;
+  }
+  /** the sure match of a controller item, or null: only the engine's flag opens it, every other check keeps a stale or half-answered line out */
+  function sureOf(item, result) {
+    if (!standsAsProposed(item, result) || !settlesOneDocument(item)) return null;
+    var moneyIn = item.event.type === 'payment_received',
+      line = item.line || {},
+      figure = moneyIn ? +line.credit_minor : +line.debit_minor,
+      document = item.against[0];
+    if (!(figure > 0) || document.amount_minor !== figure) return null;
+    return { key: item.key, party: item.party.name, document: document.bill_no || document.against_ref, amount_minor: figure, money_in: moneyIn };
+  }
+  /** what pressing does to the books, before it is pressed: the figure, the party, the document it settles, and which two balances move */
+  function sureWords(sure, amountText) {
+    var amount = amountText(sure.amount_minor);
+    return sure.money_in
+      ? 'Adds ' + amount + ' received from ' + sure.party + ', settling invoice ' + sure.document + '. Your bank goes up and what ' + sure.party + ' owes you goes down.'
+      : 'Adds ' + amount + ' paid to ' + sure.party + ', settling bill ' + sure.document + '. Your bank goes down and what you owe ' + sure.party + ' goes down.';
+  }
+  /** ACC-461: the sentence and the one button under a line whose guess is sure; '' for any other line, and on a page whose host has no quick add (cfg.guessAdd) */
+  function addSure(ctx) {
+    ctx.sureBox = function (item, result) {
+      var sure = ctx.cfg.guessAdd ? sureOf(item, result) : null;
+      if (!sure) return '';
+      return '<span class="bd-ask" data-testid="bd-sure-words">' + ctx.escapeHtml(sureWords(sure, ctx.amountText)) + '</span> ' +
+        '<button data-cbsid="BKS017-B52" type="button" class="bd-btn bd-go" data-act="guessadd" data-testid="bd-sure-add"' + ctx.dataKey(item) + '>Add as guessed</button> ';
+    };
+  }
   /** put every question painter on the one shared `ctx` (the order matters: each builder reads what the ones before it put there) */
   function build(ctx) {
     addQuestions(ctx);
@@ -405,8 +443,9 @@
     addNextAsk(ctx);
     addPartyAsks(ctx);
     addFlow(ctx);
+    addSure(ctx);
   }
 
-  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS };
+  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS, sureOf: sureOf, sureWords: sureWords, addSure: addSure };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIAsks;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
