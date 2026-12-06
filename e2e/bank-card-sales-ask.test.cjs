@@ -8,7 +8,7 @@
  * CALLED BY ci.yml (the unit checks)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
-const fs = require('fs'), path = require('path'), assert = require('assert');
+const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
 const src = (rel) => fs.readFileSync(path.join(__dirname, '..', 'public', rel), 'utf8');
 const sheet = src('app/cap-bank-sheet.js'), prev = src('app/bank-preview.js'), asks = src('app/bank-preview-ui-asks.js'), line = src('app/bank-preview-line.js'), L = require('../public/app/bank-preview-line.js');
 let ran = 0;
@@ -37,7 +37,8 @@ assert.strictEqual(left(undefined, 100), undefined, 'a caller that sends no card
 assert.deepStrictEqual(left([{ code: '1520', open_minor: 30000 }], 55000), [{ code: '1520', open_minor: 0 }], 'never below nothing');
 ok('the reduction: 550.00 open, 550.00 used leaves 0; none used leaves 550.00; no card_sales stays absent');
 /* W-56 the DOOR: the engine's own sales proposal for A$550 (nothing on the card clearing) becomes the bank_sale body POST /events takes (api PR: lib/books-manual.js BUILD.bank_sale). Before this the kind was not postable. */
-globalThis.CBRegulation = { DEFAULT: 'AU', packFor: () => ({ bank: null }), resolve: () => ({ bank: null }) }; /* the engine wants a regulation pack at load (same stub as bank-p307-fin116-1130); the card-sales proposal needs none of it */
+/* the engine wants the real regulation pack at load. In a page the adopted tax bundle sets window.CBRegulation; in node its module.exports is the last section (CBTax), so run the bundle in a vm sandbox with a window and hand the pack over */
+{ const sandbox = { window: {}, console }; vm.createContext(sandbox); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox); globalThis.CBRegulation = sandbox.window.CBRegulation; assert.ok(globalThis.CBRegulation && globalThis.CBRegulation.packFor('AU'), 'the AU pack is loaded'); }
 const POST = require('../public/app/cap-bank-post.js'), BR = require('../public/engine/bank-recon.js');
 const proposal = BR.suggest({ date: '2026-12-02', narration: 'EFTPOS SETTLEMENT 02DEC', debit_minor: 0, credit_minor: 55000 }, { country: 'AU', parties: [], gst_basis: 'accrual', card_sales: [] });
 assert.strictEqual(proposal.event.type, 'walkin_day', 'the engine proposes the walk-in sales entry');
