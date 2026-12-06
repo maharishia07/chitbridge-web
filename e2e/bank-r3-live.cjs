@@ -22,8 +22,8 @@ async function reloadToLines(p) {
   await p.reload();
   /* the menu's Bank always lands on the Bank home. A reload on #bank/<account>/<month> does not: accounts.html reads the whole hash as the page name and opens To do (reported to the coordinator, not hidden: the walk goes through the menu) */
   await p.waitForSelector('[data-testid="acc-nav-bank"]', { timeout: 20000 });
-  if (!(await p.locator('[data-testid="bank-stmts-grid"], [data-testid="bank-home-cards"]').count())) await p.click('[data-testid="acc-nav-bank"]');
-  await p.waitForSelector('[data-testid="bank-stmts-grid"], [data-testid="bank-home-cards"]', { timeout: 20000 });
+  if (!(await p.locator('[data-testid="bank-home-chart"]').count())) await p.click('[data-testid="acc-nav-bank"]');
+  await p.waitForSelector('[data-testid="bank-home-chart"]', { timeout: 20000 });
   const landed = (await p.locator('[data-testid="bank-list"]').count()) === 0 && (await p.locator('[data-testid="bank-home-back"]').count()) === 0;
   await load(p);
   return landed;

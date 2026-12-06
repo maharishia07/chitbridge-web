@@ -416,13 +416,13 @@
   }
   /**
    * periodMount(host, opts) → { period() } — the picker: a dropdown (Financial year · Last 13 months · Calendar year) and ‹ ›, remembered under opts.storeKey; calls opts.onChange(period, title) and opts.onPeriod(monthKeys, title) on every change.
-   * opts { today, fyStartMonth, storeKey, storage, words, monthWord, codes, tid, onChange, onPeriod }.
+   * opts { today, fyStartMonth, step (whole years from today, a first position), storeKey, storage, words, monthWord, codes, tid, onChange, onPeriod }.
    */
   function periodMount(host, opts) {
     var options = Object.assign({ tid: 'cp', storeKey: 'cb.chartPeriod' }, opts || {});
     var words = Object.assign({}, PERIOD_WORDS, options.words || {});
     var kind = remembered(options.storeKey, 'fy', options.storage),
-      step = 0;
+      step = options.step || 0; /* a host that repaints (the Bank home reloads its year) hands the step back so the picker stays on the year it was on */
     addStyle(host.ownerDocument);
     function current() {
       return periodKeys(kind, options.today, step, options.fyStartMonth);

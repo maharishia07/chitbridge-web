@@ -115,9 +115,9 @@ function stand(pending) {
 
   /* ── 1 · THE BOX ON A BARE PAGE ── */
   const S = stand(), { ctx, p } = await open(S);
-  await p.waitForSelector('[data-testid="bank-stmts-grid"]', { timeout: 10000 });
-  const gaps = await p.locator('.bks-miss').count();
-  ok(gaps === 5 && /Missing/.test(await p.textContent('.bks-grid')) && /Nov/.test(await p.textContent('.bks-grid')), 'the grid: one account, the year July to June, July to November read "Missing", the months to come do not (' + gaps + ')');
+  await p.waitForSelector('[data-testid="bank-home-chart"]', { timeout: 10000 });
+  const gaps = (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === 'Missing').length;
+  ok(gaps === 5, 'the chart: one account, the year July to June, July to November say "Missing", the months to come do not (' + gaps + ')');
   ok(/Nothing kept yet/.test(await p.textContent('[data-testid="bank-stmts-sum"]')), 'the summary says so: "Nothing kept yet"');
   ok(/Kept on our server for the record period; visible to the accountant or auditor you give access\./.test(await p.textContent('[data-testid="bank-stmts-kept"]')), 'the box says, in its own line, where the file is kept and who sees it');
   /* W15-62: ONE door - the plain picker's file field and its sentence step aside; the quiet secondary lives in the box */
@@ -147,8 +147,8 @@ function stand(pending) {
   ok(post && post.sha256 === sha(SEP) && post.text === SEP && post.name === 'sep.csv' && post.currency === 'INR' && post.label === '..1234', 'the sha256 is of the UTF-8 text (the ONE hash), the text is the file, the currency the reader\'s or the ledger\'s');
   ok(post && Object.keys(post).sort().join() === 'account,currency,label,name,period_from,period_to,sha256,text', 'the body names nothing else (no who, no when, no source)');
   /* ── 3 · THE MONTH FILLS · A DUPLICATE ── */
-  await p.waitForSelector('[data-testid="bank-stmts-have-acc-1500-2026-09"]');
-  ok(/1/.test(await p.textContent('[data-testid="bank-stmts-have-acc-1500-2026-09"]')) && await p.locator('.bks-miss').count() === 4, 'September fills; four months are still missing');
+  await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"] a');
+  ok(((await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-09"] a').first().getAttribute('href')) || '').includes('#bank/1500/2026-09'), 'September fills: its month on the chart now links to its statement');
   ok(/4 missing/.test(await p.textContent('[data-testid="bank-stmts-sum"]')), 'the summary follows: "4 missing"');
   await pick(p, 'sep-again.csv', SEP);
   await p.click('[data-testid="bank-stmts-add-go"]');
@@ -169,7 +169,7 @@ function stand(pending) {
   await p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
   ok(S.reads.length === reads0 + 1 && S.reads[S.reads.length - 1].use === 'read' && !!S.reads[S.reads.length - 1].h.authorization, 'Read fetches the kept bytes with the seat\'s own headers (use=read)');
   ok(S.ledgerCalls.length >= 1 && /from=2026-09-01&to=2026-09-25/.test(S.ledgerCalls[S.ledgerCalls.length - 1]), 'the page\'s own reader took it: the ledger is read for the statement\'s dates (' + S.ledgerCalls[S.ledgerCalls.length - 1] + ')');
-  ok(await p.locator('[data-testid="bank-stmts-grid"]').count() === 0 && await p.locator('[data-testid="bank-home-trail"]').count() === 1, 'the home gives way once a statement is on screen: the trail (← Bank) is all that is left of the box (W15-84)');
+  ok(await p.locator('[data-testid="bank-home-chart"]').count() === 0 && await p.locator('[data-testid="bank-home-trail"]').count() === 1, 'the home gives way once a statement is on screen: the trail (← Bank) is all that is left of the box (W15-84)');
   await p.screenshot({ path: path.join(SHOTS, 'stmts-read-laptop.png') });
   const toBooks = S.reqs.filter((r) => r.m === 'POST' && /\/api\/books\/(events|payments|entries)/.test(r.u));
   ok(S.posts.length === 3 && toBooks.length === 0, 'nothing was posted to the books by Read (no entry, event or payment; only the three Add presses went to the box)' + (toBooks.length ? ' — ' + toBooks.map((r) => r.u).join(' ') : ''));

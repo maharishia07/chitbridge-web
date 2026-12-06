@@ -129,12 +129,13 @@ function stand() {
   const shot = (name) => p.screenshot({ path: path.join(SHOTS, name) });
   const fits = () => p.evaluate(() => document.querySelector('.main').scrollHeight <= document.querySelector('.main').clientHeight + 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   const text = (sel) => p.textContent(sel);
-  const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-stmts-grid"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-home-month-acc-1500-2026-09"]';
+  const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-home-chart"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a';
   /* 1 */
   await p.waitForSelector(grid, { timeout: 10000 });
-  await p.waitForSelector('[data-testid="bank-home-card-acc-1500-2026-09"]');
-  ok(/✓/.test(await text('[data-testid="bank-stmts-have-acc-1500-2026-08"]')) && /●/.test(await text('[data-testid="bank-stmts-have-acc-1500-2026-09"]')) && (await p.locator('.bks-miss').count()) === 2 && (await p.locator('.bkh-future').count()) === 8 && (await p.locator('[data-testid="bank-stmts-current-acc-1500-2026-11"]').count()) === 1, 'home: FY 2026-27, Aug ✓ signed off, Sep ● not signed off, Jul and Oct Missing, Nov (16 Nov) Not due yet, the seven months to come are not Missing (miss ' + (await p.locator('.bks-miss').count()) + ', to come ' + (await p.locator('.bkh-future').count()) + ', head ' + (await text('.bks-grid thead')).replace(/\s+/g, ' ') + ')');
-  ok(/September 2026/.test(await text('[data-testid="bank-home-cards"]')) && /Continue/.test(await text('[data-testid="bank-home-cards"]')) && (await p.locator('[data-testid="bank-home-card-acc-1500-2026-08"]').count()) === 0, 'one card, for September only, with Continue');
+  await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]');
+  await p.waitForFunction(() => !/…/.test((document.querySelector('[data-testid="bank-chart-now-acc-1500"]') || {}).textContent || '…'), null, { timeout: 15000 });
+  ok((await text('[data-testid="bank-chart-now-acc-1500"]')).trim().length > 1, 'home: ONE figure, "In your books today", read from the ledger (ACC-459): ' + (await text('[data-testid="bank-chart-now-acc-1500"]')));
+  ok(/Sign off/.test(await text('[data-testid="bank-chart-acc-1500-body"]')) && (await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-08"]').count()) === 1 && (await p.locator('.bks-grid, [data-testid="bank-home-cards"], [data-testid="bank-home-key"]').count()) === 0, 'the chart says Sign off under September only where it is owed; no month cards, no grid, no symbol key');
   ok((await p.locator(trail).count()) === 0 && !(await p.locator('[data-testid="bank-form"]').isVisible()), 'the home has no trail and the plain picker form is folded away');
   ok(await fits(), '1366: the home needs no page scroll and nothing scrolls sideways');
   await shot('01-home-1366.png');
@@ -151,7 +152,7 @@ function stand() {
   await p.waitForSelector(grid);
   ok(!(await p.evaluate(() => location.hash)).includes('/') && (await p.locator('[data-testid="bank-list"]').count()) === 0, 'Back returns to the home (#bank, no lines)');
   await shot('03-back-home-1366.png');
-  await p.click('[data-testid="bank-home-continue"]');
+  await p.click(sepCell);
   await p.waitForSelector(lines, { timeout: 10000 });
   await p.goBack();
   await p.waitForSelector(grid);
@@ -173,7 +174,7 @@ function stand() {
   await p.keyboard.press('Enter');
   await p.waitForSelector(grid);
   await p.waitForTimeout(300);
-  ok(await p.evaluate(() => /bkh-cell|bkh-go|bks-tog/.test(document.activeElement.className)), "keyboard: after Back focus lands on the home's first press");
+  ok(await p.evaluate(() => /cb-cv-kind|bks-tog/.test(document.activeElement.className)), "keyboard: after Back focus lands on the home's first press");
   /* 4b · a reload or a bookmark on #bank/<account>/<month> reopens that statement (the router read the whole hash as a page name and fell to To do) */
   await p.goto(base + '/accounts.html#bank/1500/2026-09');
   await p.waitForSelector(lines, { timeout: 15000 });
@@ -222,49 +223,15 @@ function stand() {
     const { ctx, p } = await open(S2, { accts, session: AU });
     const view = (w, h) => p.setViewportSize({ width: w, height: h }).then(() => p.waitForTimeout(350));
     const fitsNow = async () => { const r = await p.evaluate(() => { const m = document.querySelector('.main'); return { h: m.scrollHeight, c: m.clientHeight, w: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; }); const good = r.h <= r.c + 2 && r.w <= r.cw; if (!good) console.log('  FIT ' + JSON.stringify(r) + ' ' + JSON.stringify(await p.evaluate(() => ['#bk_stmts', '.bkh-body', '.pe-bank', '#bk_body', '.content', '.main', '#bk_res', '[data-testid="bank-form"]', '#bk_out'].map((q) => { const n = document.querySelector(q); return n ? q + ' h' + Math.round(n.getBoundingClientRect().height) + ' sh' + n.scrollHeight + ' top' + Math.round(n.getBoundingClientRect().top) : q; })))); return good; };
-    const clipped = () => p.evaluate(() => Array.from(document.querySelectorAll('.bks-grid td button, .bks-grid td span.bks-sum, .bks-grid td')).filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.getAttribute('data-testid') || n.tagName).slice(0, 5));
-    const fyNow = () => p.textContent('[data-testid="bank-home-fy-now"]');
     const retention = await p.evaluate(() => Number((shopReg() || {}).retentionYears || 0));
-    await p.waitForSelector('[data-testid="bank-home-fy-now"]', { timeout: 15000 });
+    await p.waitForSelector('[data-testid="bank-home-chart"]', { timeout: 15000 });
     ok(retention > 0, 'the AU pack states the record-keeping years: ' + retention);
     /* 1 · one year, the one holding the newest statement */
-    ok(/FY 2026-27/.test(await fyNow()), 'the year opens on the one holding the newest statement: ' + (await fyNow()));
     const logs = S2.reqs.filter((r) => /bank\/log/.test(r.u));
     ok(logs.length === 10 && logs.every((r) => /marks_limit=0/.test(r.u) && new RegExp('from=' + (2026 - (retention - 1)) + '-07-01').test(r.u) && /to=2027-06-30/.test(r.u)), 'the Bank home asks for the sign-offs only: no marks, ' + retention + ' years (from the first day of the oldest year), once per account (' + logs.length + ')');
-    ok((await p.locator('.bks-grid thead th').count()) === 14, 'one year: twelve months across (plus the account and the year count)');
     const first = S2.reqs.filter((r) => /statement-files/.test(r.u) && r.m === 'GET')[0];
     ok(first && /months=12/.test(first.u) && /to=2027-06/.test(first.u) && /limit=25/.test(first.u), 'the box is read for ONE year and ONE page: ' + (first && first.u.replace(/^.*\/api/, '')));
-    ok((await p.locator('.bks-grid tbody tr').count()) === 10, 'ten accounts, ten rows');
     await shot2('10-fy-1366.png');
-    /* 2 · the year step: tallies */
-    await p.click('[data-testid="bank-home-fy-prev"]');
-    await p.waitForFunction(() => /FY 2025-26/.test(document.querySelector('[data-testid="bank-home-fy-now"]').textContent));
-    ok(/^9 ✓ · 1 ● · 2 missing$/.test((await p.textContent('[data-testid="bank-home-tally-acc-1500"]')).trim()), 'the row ends with the year: ' + (await p.textContent('[data-testid="bank-home-tally-acc-1500"]')).trim());
-    ok(/^0 ✓ · 12 ● · 0 missing$/.test((await p.textContent('[data-testid="bank-home-tally-acc-1501"]')).trim()), 'an account with every month kept and none signed: 0 ✓ · 12 ● · 0 missing');
-    ok((await p.evaluate(() => document.activeElement.getAttribute('data-testid'))) === 'bank-home-fy-prev', 'keyboard: after the step focus stays on the press used');
-    await shot2('11-fy-prev-1366.png');
-    /* 3 · cards: newest three, then "and n more" */
-    await p.click('[data-testid="bank-home-fy-next"]');
-    await p.waitForFunction(() => /FY 2026-27/.test(document.querySelector('[data-testid="bank-home-fy-now"]').textContent));
-    const cards = await p.locator('[data-testid^="bank-home-card-"]').count();
-    ok(cards === 3 && /and \d+ more/.test(await p.textContent('[data-testid="bank-home-more"]')), 'the unfinished months: the newest three cards, then ' + (await p.textContent('[data-testid="bank-home-more"]')));
-    ok(/October 2026/.test(await p.textContent('[data-testid^="bank-home-card-"]')), 'newest first: the top card is October 2026');
-    await shot2('12-cards-1366.png');
-    await p.click('[data-testid="bank-home-more"]');
-    const all = await p.locator('[data-testid^="bank-home-card-"]').count();
-    ok(all > 3 && /Show fewer/.test(await p.textContent('[data-testid="bank-home-more"]')) && (await fitsNow()), 'and n more opens the whole list (' + all + ' unfinished months) inside its own box; the page still fits');
-    await shot2('13-cards-all-1366.png');
-    await p.click('[data-testid="bank-home-more"]');
-    ok((await p.locator('[data-testid^="bank-home-card-"]').count()) === 3, 'Show fewer folds it back to three');
-    /* 4 · overlap sits inside its cell (W15-99) */
-    const ov = await p.evaluate(() => {
-      const flag = document.querySelector('[data-testid="bank-stmts-cross-acc-1500-2026-10"]'), cell = flag && flag.closest('td'), next = cell && cell.nextElementSibling;
-      if (!flag) return null;
-      const a = flag.getBoundingClientRect(), c = cell.getBoundingClientRect(), n = next.getBoundingClientRect();
-      return { inside: a.left >= c.left - 0.5 && a.right <= c.right + 0.5 && a.top >= c.top - 0.5 && a.bottom <= c.bottom + 0.5, overNext: a.right > n.left + 0.5, count: cell.querySelector('.bkh-cell').textContent.trim() };
-    });
-    ok(ov && ov.inside && !ov.overNext && /2/.test(ov.count), 'two statements in October: "' + (ov && ov.count) + '" with the ⚠ inside the cell, nothing over November');
-    ok((await clipped()).length === 0, '1366: no cell clips its words ' + JSON.stringify(await clipped()));
     ok(await fitsNow(), '1366: ten accounts × ten years: no page scroll, nothing sideways');
     /* 5 · the kept files: newest on top, 25 a page, searched, the server does it */
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
@@ -295,36 +262,10 @@ function stand() {
     await p.waitForFunction(() => /1–25 of 41/.test((document.querySelector('[data-testid="bank-stmts-pageof"]') || {}).textContent || ''), null, { timeout: 8000 });
     const big = S2.reqs.filter((r) => /statement-files/.test(r.u) && r.m === 'GET' && !/limit=(25|1)\b/.test(r.u));
     ok(big.length === 0 && S2.maxFiles <= 25, 'never the whole box: every read asked for at most one year and one page of 25 (largest answer ' + S2.maxFiles + ' files)');
-    /* 6 · All years: one row per year the pack says to keep */
-    await p.click('[data-testid="bank-stmts-filesbox"] summary');
-    await p.click('[data-testid="bank-home-fy-all"]');
-    await p.waitForSelector('[data-testid^="bank-home-all-"]', { timeout: 10000 });
-    const rows = await p.locator('[data-testid^="bank-home-all-"]').count();
-    ok(rows === retention, 'All years: one row per year to keep records for (' + rows + ' = ' + retention + '), "' + (await p.locator('[data-testid^="bank-home-all-"]').first().textContent()).trim() + '"');
-    ok(/FY 2026-27/.test(await p.locator('[data-testid^="bank-home-all-"]').first().textContent()), 'newest year on top');
-    ok(await fitsNow() && (await clipped()).length === 0, '1366: All years fits');
-    await shot2('15-allyears-1366.png');
-    await p.locator('.bkh-allrow').nth(1).click();
-    await p.waitForFunction(() => /FY 2025-26/.test(document.querySelector('[data-testid="bank-home-fy-now"]').textContent));
-    ok(true, 'a year row opens that year');
-    /* 7 · the stepper reaches back exactly the record-keeping years, then stops */
-    let steps = 0;
-    while (await p.locator('[data-testid="bank-home-fy-prev"]').isEnabled()) { await p.click('[data-testid="bank-home-fy-prev"]'); await p.waitForTimeout(60); steps += 1; if (steps > 20) break; }
-    ok(steps === retention - 2, 'the stepper stops at the oldest year to keep (' + (steps + 2) + ' years back = ' + retention + ')');
-    for (let n = 0; n < steps + 1; n++) await p.click('[data-testid="bank-home-fy-next"]');
     /* 8 · the phone */
     await view(390, 844);
     ok(await fitsNow(), '390: the home with ten accounts needs no page scroll and nothing sideways');
-    ok((await clipped()).length === 0, '390: no cell clips its words ' + JSON.stringify(await clipped()));
     await shot2('20-home-390.png');
-    await p.click('[data-testid="bank-home-fy-prev"]');
-    await p.waitForTimeout(300);
-    await shot2('21-fy-prev-390.png');
-    await p.click('[data-testid="bank-home-fy-next"]');
-    await p.waitForTimeout(300);
-    const cards390 = await p.locator('[data-testid^="bank-home-card-"]').count();
-    ok(cards390 === 3, '390: three cards, then "and n more"');
-    await shot2('22-cards-390.png');
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
     await p.waitForSelector('[data-testid^="bank-stmts-file-"]', { timeout: 10000 });
     ok(await fitsNow(), '390: the files list open: no page scroll');
@@ -341,10 +282,6 @@ function stand() {
     ok(/^Oct kept · (\d+ missing|Every month is kept)$/.test(head) && (await p.evaluate(() => { const n = document.querySelector('[data-testid="bank-stmts-sum"]'); return n.scrollWidth <= n.clientWidth; })), '390: the header line reads whole, not clipped: "' + head + '"');
     await shot2('23-files-390.png');
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
-    await p.click('[data-testid="bank-home-fy-all"]');
-    await p.waitForSelector('[data-testid^="bank-home-all-"]', { timeout: 10000 });
-    ok(await fitsNow(), '390: All years fits');
-    await shot2('24-allyears-390.png');
     await ctx.close();
     async function shot2(name) { await p.screenshot({ path: path.join(SHOTS, name) }); }
   }

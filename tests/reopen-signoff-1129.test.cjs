@@ -1,6 +1,6 @@
 /* tests/reopen-signoff-1129.test.cjs: RE-OPEN A BANK SIGN-OFF on the Bank page + the before-the-rule words (lane reopen, 29 Nov 2026; api PR #1503).
  * HAND-COMPUTED: Banksia October signed 2026-10-31 with 7500 minor = A$75.00 difference (before rule 4). The owner sees the Re-open press on October (the newest sign-off), a reason is REQUIRED
- * (the one reason dialog), the dialog carries the one-way caution, the press sends POST /bank/statements/:seq/reopen {account, reason}, the grid is read again and October is no longer signed (●).
+ * (the one reason dialog), the dialog carries the one-way caution, the press sends POST /bank/statements/:seq/reopen {account, reason}, the grid is read again and October is no longer signed.
  * The auditor and an adviser firm are never offered the press. The legacy words appear on the grid, the trial balance bank line and the signed list. Runs the REAL cap-bank-home.js, bank-tb-line.js,
  * cap-bank-statements.js (the rest-words function) in a vm with a stub page. Every assertion fails when its fix is undone. */
 'use strict';
@@ -25,7 +25,7 @@ function page(seat) {
     bkReasonDialog: (options) => { calls.dialog = options; },
     bkOnce: (key, btn, fn) => fn(),
     api: async (name, options) => { calls.api.push({ name, options }); if (name === 'booksBankLog') return { statements: signedNow }; if (name === 'booksBankReopen') { signedNow = []; return { reopened: {} }; } return {}; },
-    bankStmtPaint: () => { calls.paint++; }, peOk: (id, html) => calls.ok.push(html), peBad: (id, e) => calls.bad.push(e),
+    bkcSlotsHtml: () => '', bankStmtPaint: () => { calls.paint++; }, peOk: (id, html) => calls.ok.push(html), peBad: (id, e) => calls.bad.push(e),
     window: { addEventListener() {} }, document: { addEventListener() {} }, console
   };
   vm.createContext(ctx);
@@ -44,7 +44,7 @@ const grid = (ctx) => vm.runInContext('bankHomeGridHtml()', ctx);
   await t('the auditor is never offered Re-open (and still sees the sign-off)', () => {
     const h = grid(page('auditor'));
     assert.ok(!/bank-home-reopen|BKS014-B66/.test(h), 'no press for the auditor');
-    assert.ok(/bank-home-month-a1-2026-10/.test(h), 'the month is still shown');
+    assert.ok(/Monthly sign-offs/.test(h) && /Oct: Signed with a difference/.test(h), 'the sign-off is still said');
   });
   await t('an adviser firm is not offered Re-open either (the api door is out: owner and in-house accountant only)', () => {
     assert.ok(!/bank-home-reopen/.test(grid(page('adviser'))));
@@ -71,7 +71,7 @@ const grid = (ctx) => vm.runInContext('bankHomeGridHtml()', ctx);
     vm.runInContext('bankHomeReopen(__btn)', ctx);
     await ctx.calls.dialog.go('needed to correct October');
     const h = grid(ctx);
-    assert.ok(/bkh-open/.test(h) && !/bank-home-reopen/.test(h) && !/before the rule/.test(h), h.slice(0, 700));
+    assert.ok(!/bank-home-reopen/.test(h) && !/before the rule/.test(h) && /Monthly sign-offs: 0 of /.test(h), h.slice(0, 700));
   });
   await t('a refused re-open (409 later month signed) is shown in words by the page, nothing repainted', async () => {
     const ctx = page('owner');

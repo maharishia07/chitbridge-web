@@ -98,12 +98,12 @@ function periodRows() {
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { threw.push(e.message); if (process.env.DEBUG_PE) console.log('  !! pageerror: ' + e.message); });
     await p.goto(base + url);
-    await p.waitForSelector((opts && opts.wait) || '[data-testid="bank-stmts-grid"]', { timeout: 20000, state: 'attached' });
+    await p.waitForSelector((opts && opts.wait) || '[data-testid="bank-home-chart"]', { timeout: 20000, state: 'attached' });
     return { ctx, p };
   }
   const fits = async (p) => { const g = await p.evaluate(() => { const m = document.querySelector('.main'); return { sh: m.scrollHeight, ch: m.clientHeight, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, kids: [...m.children].map((n) => n.id || n.className || n.tagName).slice(0, 6).join('|') }; }); const good = g.sh <= g.ch + 2 && g.sw <= g.cw; if (!good) console.log('  GEOM ' + JSON.stringify(g)); return good; };
   const gone = (p, sels) => Promise.all(sels.map((s) => p.locator(s).count())).then((counts) => counts.every((n) => n === 0));
-  const SEPCELL = '[data-testid="bank-home-month-acc-1500-2026-09"]', LINES = '[data-testid="bank-list"].cbl [data-status]';
+  const SEPCELL = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a', LINES = '[data-testid="bank-list"].cbl [data-status]';
 
   /* ══ A · THE AUDITOR'S BANK ══ */
   {
@@ -112,8 +112,8 @@ function periodRows() {
     ok(/Eastlake Fresh/.test(await p.textContent('[data-testid="ba-band"]')) && /read only/.test(await p.textContent('[data-testid="ba-band"]')), 'the band says "Viewing Eastlake Fresh — read only", not "Acting for"');
     const menu = await p.evaluate(() => [...document.querySelectorAll('[data-testid^="acc-nav-"]')].map((n) => n.getAttribute('data-testid').replace('acc-nav-', '')));
     ok(menu.includes('bank') && menu.includes('lock') && !menu.includes('pl') && !menu.includes('daybook'), 'the menu offers the Bank and the Month lock only: ' + menu.join(','));
-    ok(/✓/.test(await p.textContent('[data-testid="bank-stmts-have-acc-1500-2026-08"]')) && /●/.test(await p.textContent('[data-testid="bank-stmts-have-acc-1500-2026-09"]')), 'home: FY grid with Aug signed off and Sep not');
-    ok((await p.locator('[data-testid="bank-home-fy-all"]').count()) === 1 && (await p.locator('[data-testid="bank-home-fy"]').count()) === 1, 'home: the year stepper and All years are there');
+    ok(/Sign off/.test(await p.textContent('[data-testid="bank-chart-acc-1500-body"]')) && (await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-08"]').count()) === 1, 'home: the month-end chart, Sep says Sign off, Aug (signed off) says nothing');
+    ok((await p.locator('[data-testid^="bank-chart-period-"][data-testid$="-kind"]').count()) === 1 && (await p.locator('[data-testid="bank-chart-acc-1500-select"]').count()) === 1, 'home: ONE control line, the period and the chart type as dropdowns');
     ok(await gone(p, ['[data-testid="bank-stmts-toggle"]', '[data-testid="bank-file"]', '#bk_preset', '[data-testid="bank-private"]', '[data-testid="bank-stmts-add"]']), 'home: no Add statement, no file picker, no "which bank" (left out, not greyed)');
     ok((await p.locator('[data-testid^="bank-stmts-read"]').count()) + (await p.locator('[data-testid^="bank-stmts-dl"]').count()) >= 1 || (await p.locator('[data-testid="bank-stmts"] button').count()) > 0, 'home: the kept files list offers Read / Download');
     ok(await fits(p), '1366: the home needs no page scroll');
@@ -153,7 +153,7 @@ function periodRows() {
     await second.ctx.close();
     /* a signed month: the sign-off is said, not offered */
     const third = await open(FIRM, '/accounts.html?acting=' + CLIENT + '&role=auditor#/bank');
-    await third.p.click('[data-testid="bank-home-month-acc-1500-2026-08"]');
+    await third.p.click('[data-testid="bank-chart-acc-1500-pt-2026-08"] a');
     await third.p.waitForSelector(LINES, { timeout: 15000 });
     await third.p.waitForTimeout(400);
     const body = await third.p.evaluate(() => document.body.innerText);

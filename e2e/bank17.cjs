@@ -67,8 +67,8 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   }
   const text = (p) => p.evaluate(() => (document.body.innerText || '').replace(/\s+/g, ' '));
   for (const width of [1366, 390]) {
-    const { ctx, p, threw } = await open('auditor', '#/bank', '[data-testid="bank-stmts-grid"]', { q: '&fy=2025-26', width });
-    const t = await text(p), now = await p.locator('[data-testid="bank-home-fy-now"]').innerText();
+    const { ctx, p, threw } = await open('auditor', '#/bank', '[data-testid="bank-home-chart"]', { q: '&fy=2025-26', width });
+    const t = await text(p), now = (await p.evaluate(() => { const s = document.querySelector('[data-testid^="bank-chart-period-"][data-testid$="-kind"]'); return s ? s.options[s.selectedIndex].text : ''; }));
     ok(/2025-26/.test(now) && !/2026-27/.test(now), width + ' · address fy=2025-26 opens on FY 2025-26: ' + now);
     const bal = await p.locator('[data-testid="bank-stmts-balance"]').innerText().catch(() => '');
     ok(/Signed off to 30 Jun 2026/.test(bal) && /Statement A[$]203,360[.]00/.test(bal) && /nothing unexplained/.test(bal) && !/Books|Difference|354|202,860/.test(bal), width + ' · balance at 30 June 2026 read from the api-chosen sign-off, statement differs from books yet nothing unexplained: ' + bal);
@@ -77,8 +77,8 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('auditor', '#/bank', '[data-testid="bank-stmts-grid"]', { q: '' });
-    const now = await p.locator('[data-testid="bank-home-fy-now"]').innerText();
+    const { ctx, p } = await open('auditor', '#/bank', '[data-testid="bank-home-chart"]', { q: '' });
+    const now = (await p.evaluate(() => { const s = document.querySelector('[data-testid^="bank-chart-period-"][data-testid$="-kind"]'); return s ? s.options[s.selectedIndex].text : ''; }));
     ok(/2026-27/.test(now), 'no period in the address: the year under review as before: ' + now);
     await ctx.close();
   }

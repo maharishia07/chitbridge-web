@@ -69,18 +69,18 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   for (const width of [1366, 390]) {
     const wide = await open('auditor', '#/bank', '[data-testid="bank-stmts-sum"]', { q: '&fy=2025-26', width, wide: true });
     const t = await text(wide.p);
-    ok(await wide.p.locator('[data-testid="bank-home-folded"]').count() === 1, width + ' · signed year, no file: ONE folded line');
-    ok(await wide.p.locator('[data-testid="bank-stmts-grid"]').count() === 0, width + ' · no grid of cells');
-    ok(!/Missing/.test(t) && /Signed off for 6 months, no statement file kept/.test(t), width + ' · no Missing; the line says all 6 months shown are signed, no file: ' + (t.match(/Signed off for[^.]*/) || [''])[0]);
+    ok(await wide.p.locator('[data-testid="bank-home-folded"]').count() === 0, width + ' · the folded line is gone: the chart carries the year');
+    ok(await wide.p.locator('.bks-grid').count() === 0, width + ' · no grid of cells');
+    ok(!/Missing/.test(t), width + ' · a signed year with no file says no Missing');
     ok(/No statement file kept/.test(t) && !/Nothing kept yet/.test(t), width + ' · summary reads No statement file kept');
     await wide.p.screenshot({ path: path.join(SHOTS, 'bankgrid-' + width + '.png') });
     ok(wide.threw.length === 0, width + ' · no page error');
     await wide.ctx.close();
   }
   {
-    const part = await open('auditor', '#/bank', '[data-testid="bank-stmts-grid"]', { q: '&fy=2025-26' });
+    const part = await open('auditor', '#/bank', '[data-testid="bank-home-chart"]', { q: '&fy=2025-26' });
     const t = await text(part.p);
-    ok(/Not signed off/.test(t) && await part.p.locator('[data-testid="bank-home-folded"]').count() === 0, 'sign-off for one month only: the other months say Not signed off, grid kept (nothing invented)');
+    ok(/Sign off/.test(t) && await part.p.locator('[data-testid="bank-home-folded"]').count() === 0, 'sign-off for one month only: the other months say Sign off on the chart (nothing invented)');
     await part.ctx.close();
   }
   ok(...C.finish());

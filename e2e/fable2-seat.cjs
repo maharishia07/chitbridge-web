@@ -87,20 +87,20 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-stmts-grid"]');
+    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]');
     const t = await text(p);
     ok(/No statement file kept/.test(t) && /Signed off to 31 Oct 2026/.test(t) && !/2026-10-31/.test(t) && /A\$354\.32 unexplained/.test(t), 'B · the Bank says what the practice row says: signed off to 31 Oct, A$354.32 unexplained: ' + t.slice(t.indexOf('Statements'), t.indexOf('Statements') + 160));
-    ok((await p.locator('[data-testid="bank-stmts-unfiled-acc-1500-2026-10"]').count()) === 1 && (await p.locator('[data-testid="bank-stmts-miss-acc-1500-2026-10"]').count()) === 0, 'B · October is "Signed off", not "Missing"');
-    ok((await p.locator('[data-testid="bank-stmts-miss-acc-1500-2026-09"]').count()) === 1, 'B · September (no sign-off) stays Missing');
+    ok((await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-10"] a').count()) === 0 && (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).every((word) => word === 'Missing'), 'B · October (signed off, no file) has no link and no word; no month says anything but Missing');
+    ok((await await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === 'Missing').length >= 1, 'B · September (no sign-off) stays Missing');
     await p.screenshot({ path: path.join(SHOTS, 'fable2-B-bank.png') });
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-stmts-grid"]', { kept: ['2026-09', '2026-10'] });
+    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]', { kept: ['2026-09', '2026-10'] });
     const t = await text(p), sum = await p.locator('[data-testid="bank-stmts-sum"]').innerText();
     ok(/✓/.test(sum) && /Signed off to 31 Oct 2026/.test(sum) && /A[$]354[.]32 unexplained/.test(sum), 'D · kept files: the first line carries the sign-off and A$354.32: ' + sum);
     ok(/3 missing/.test(sum), 'D · Jun, Jul, Aug are missing; November (16 Nov) is not counted: ' + sum);
-    ok((await p.locator('[data-testid="bank-stmts-current-acc-1500-2026-11"]').count()) === 1 && (await p.locator('[data-testid="bank-stmts-miss-acc-1500-2026-11"]').count()) === 0, 'D · November is "Not due yet", never Missing');
+    ok(((await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents())).filter((word) => word === 'Missing').length === 3, 'D · the chart says Missing 3 times, the same 3 as the summary; November is not due, never Missing');
     await p.screenshot({ path: path.join(SHOTS, 'fable3-D-kept-1366.png') });
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(600);
@@ -109,14 +109,14 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   }
   {
     const two = { accounts: [{ account_id: 'acc-1500', currency: 'AUD', unexplained_minor: 35432, to: '2026-10-31' }, { account_id: 'acc-1600', currency: 'USD', unexplained_minor: 10000, to: '2026-10-31' }], by_currency: [{ currency: 'AUD', unexplained_minor: 35432, to: '2026-10-31' }, { currency: 'USD', unexplained_minor: 10000, to: '2026-10-31' }], currency: null, unexplained_minor: null, to: '2026-10-31', count: 2 };
-    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-stmts-grid"]', { kept: ['2026-10'], unexplained: two });
+    const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]', { kept: ['2026-10'], unexplained: two });
     const sum = await p.locator('[data-testid="bank-stmts-sum"]').innerText();
     ok(/A[$]354[.]32 AUD/.test(sum) && /100[.]00 USD/.test(sum) && !/454[.]32/.test(sum), 'E · two currencies: one figure each, never added: ' + sum);
     await p.screenshot({ path: path.join(SHOTS, 'fable3-E-two-currencies-1366.png') });
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('auditor', '#/bank', '[data-testid="bank-stmts-grid"]', { kept: ['2026-10'] });
+    const { ctx, p } = await open('auditor', '#/bank', '[data-testid="bank-home-chart"]', { kept: ['2026-10'] });
     const html = await p.evaluate(() => { try { BKB.brs = null; const host = document.createElement('div'); host.id = 'bk_brs'; document.body.appendChild(host); bankBrsPaint(); return host.innerHTML ; } catch (e) { return 'ERR ' + e.message; } });
     ok(!/ERR/.test(html) && !/Type it from the statement/.test(html) && !/<input/.test(html), 'F · the auditor is not asked to type the closing balance, and gets no box: ' + html.slice(0, 160));
     ok(/does not say the bank's closing balance/.test(html), 'F · the read-only seat is told, in words');

@@ -22,13 +22,11 @@ t('W4-10 the count is of months due: 0 of 4 hold (bankfix2: a month signed with 
   const h = vm.runInContext('bkhSignedLinesHtml(BKST.data)', ctx);
   assert.ok(/Monthly sign-offs: 0 of 4 · 1 no longer hold/.test(h) && /Oct: A\$354\.32 unexplained/.test(h), h);
 });
-t('W4-10 the key names every symbol the cells use: ✓ ✓! ● ○', () => {
+t('ACC-459 the home draws no grid of cells and no symbol key: the chart (cap-bank-chart.js) carries the months, the signed lines carry the words', () => {
   const ctx = page();
+  ctx.bkcSlotsHtml = () => '<div data-bkc></div>';
   const grid = vm.runInContext('bankHomeGridHtml()', ctx);
-  const key = (/data-testid="bank-home-key">([^<]*)</.exec(grid) || [])[1] || '';
-  assert.ok(/✓!/.test(grid), 'the Oct cell shows ✓!');
-  for (const sym of ['✓!', '●', '○']) assert.ok(key.includes(sym), 'key has ' + sym + ': ' + key);
-  assert.ok(/✓ signed off/.test(key) && /✓! .*unexplained/.test(key), key);
+  assert.ok(!/bank-home-key|bks-grid|bkh-card/.test(grid) && /data-bkc/.test(grid) && /Oct: A\$354\.32 unexplained/.test(grid), grid);
 });
 t('W4-12 the Bank page says the one no-run sentence the api carries beside the count, and nothing when there is none', () => {
   const ctx = page();

@@ -143,6 +143,10 @@ console.log('the period dropdown names the period and tells the host');
   check(heard.keys[0] === '2026-01' && store.pp === 'calendar', 'a new kind reaches onPeriod and is remembered');
   listeners.click({ target: { closest: () => ({ getAttribute: () => '-1' }) } });
   check(heard.keys[0] === '2025-01', '‹ steps the host back a year');
+  /* ACC-459: a host that repaints hands the step back, the picker opens on the year it was on */
+  let again = null;
+  D.periodMount({ ownerDocument: null, innerHTML: '', addEventListener: () => {} }, { today: { year: 2026, month: 12 }, fyStartMonth: 4, storage: { getItem: () => 'fy' }, step: -1, monthWord: iso, onPeriod: (keys) => (again = keys) });
+  check(again && again[0] === '2025-04' && again[11] === '2026-03', 'a first step (-1) opens the picker on the earlier financial year');
 }
 
 console.log(failures ? failures + ' FAILED' : 'all ok');

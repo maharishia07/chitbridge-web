@@ -65,7 +65,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   const text = (p) => p.evaluate(() => (document.body.innerText || '').replace(/\s+/g, ' '));
   const G = (o) => Object.assign({ grant_id: 'g1', grantor_entity: CLIENT, grantor_name: 'Eastlake Fresh', preset: 'auditor', state: 'live', revoked_at: null, ended_at: null }, o);
   const here = (p) => new URL(p.url()).pathname;
-  const BANK = '[data-testid="bank-stmts-grid"]', BAND = '[data-testid="ba-band"]', NO = '[data-testid="acting-refused"]';
+  const BANK = '[data-testid="bank-home-chart"]', BAND = '[data-testid="ba-band"]', NO = '[data-testid="acting-refused"]';
   const cases = [
     ['A', [G()], 'acting=' + CLIENT, BANK, true, /Eastlake Fresh[\s\S]*read only/],
     ['B', [G({ preset: 'adviser' })], 'acting=' + CLIENT, BANK, true, /Acting for Eastlake Fresh/],
