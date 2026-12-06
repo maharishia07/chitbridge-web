@@ -69,9 +69,12 @@ function bkcNoteOf(account, month) {
   const owed = bkcToAnswer(account, month);
   if (owed) return txf('{n} to answer', { n: owed });
   const state = bkcStateOf(account, month);
+  if (bkcLapsed(account, month)) return tx('Books changed');
   return state === 'open' ? tx('Sign off') : state === 'missing' ? tx('Missing') : '';
 }
-const bkcColourOf = (account, month) => (bkcToAnswer(account, month) || bkcStateOf(account, month) === 'missing' ? 'var(--amber,#E0A020)' : bkcStateOf(account, month) === 'open' ? 'var(--blue,#2468BD)' : '');
+/** R7-09: a month signed off and then overtaken by the books owes a fresh look, so it wears words like any month owed */
+const bkcLapsed = (account, month) => bkcStateOf(account, month) === 'signed' && bkhOvertakenIn(account, month);
+const bkcColourOf = (account, month) => (bkcToAnswer(account, month) || bkcLapsed(account, month) || bkcStateOf(account, month) === 'missing' ? 'var(--amber,#E0A020)' : bkcStateOf(account, month) === 'open' ? 'var(--blue,#2468BD)' : '');
 /** a month links to its statement when one is kept; no kept statement, no link */
 function bkcHrefOf(account, month) {
   const cell = BKST.data && BKST.data.months.indexOf(month) >= 0 ? bkhCellOf(account, month) : null;
