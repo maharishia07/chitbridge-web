@@ -367,7 +367,7 @@ async function cbBsChartFill(keys, view, host, token) {
     const replies = await cbBsChartReplies(keys, today);
     if (token !== BS_CHART.tokens) return;
     BS_CHART.currency = Object.keys(replies).map((key) => replies[key].currency).filter(Boolean)[0] || BS_CHART.currency;
-    view.setPoints(CBDraw.periodFill(keys, cbBsChartValues(replies), { first, last: today.slice(0, 7) }, (key, long) => (long ? cbBsChartMonth(key) : monthNames('short')[Number(key.slice(5, 7)) - 1])));
+    view.setPoints(window.CBDraw.periodFill(keys, cbBsChartValues(replies), { first, last: today.slice(0, 7) }, (key, long) => (long ? cbBsChartMonth(key) : monthNames('short')[Number(key.slice(5, 7)) - 1])));
   } catch (failure) {
     host.setAttribute('data-state', 'unread');
     bkQuiet('bs-chart', failure);
@@ -377,14 +377,14 @@ async function cbBsChartFill(keys, view, host, token) {
 async function cbBsChartMount(body) {
   const slot = body.querySelector('#bs_chart');
   if (!slot) return;
-  if (!(window.CBDraw && CBDraw.periodMount) && window.CBLate) await CBLate.ready('overview');
-  if (!(window.CBDraw && CBDraw.periodMount)) return bkQuiet('bs-chart', new Error('the chart helper did not load'));
+  if (!(window.CBDraw && window.CBDraw.periodMount) && window.CBLate) await window.CBLate.ready('overview');
+  if (!(window.CBDraw && window.CBDraw.periodMount)) return bkQuiet('bs-chart', new Error('the chart helper did not load'));
   try { await bkPeriodsLoad(); } catch (failure) { bkQuiet('bs-chart-start', failure); } /* the day the books start (BK.lk.booksStart); without it every month of the year is drawn */
   const now = String(bkToday()).slice(0, 10),
     pick = '<select class="inp" id="bsc_what" data-cbsid="CMP040-S03" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
       BS_WHATS.map((item) => '<option value="' + item[0] + '"' + (item[0] === BS_CHART.what ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
   slot.innerHTML = '<div class="bsc-ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><div data-bsc-per></div>' + pick + '<div data-bsc-view></div></div>';
-  const view = CBDraw.seriesMount(slot.querySelector('[data-bsc-view]'), [], {
+  const view = window.CBDraw.seriesMount(slot.querySelector('[data-bsc-view]'), [], {
     tid: 'bs-chart',
     storeKey: 'cb.bs.chartView',
     codes: { view: 'CMP040-S01' },
@@ -396,7 +396,7 @@ async function cbBsChartMount(body) {
   });
   let keysShown = [];
   const redraw = () => cbBsChartFill(keysShown, view, slot, ++BS_CHART.tokens);
-  CBDraw.periodMount(slot.querySelector('[data-bsc-per]'), {
+  window.CBDraw.periodMount(slot.querySelector('[data-bsc-per]'), {
     tid: 'bs-chart-period',
     storeKey: 'cb.bs.chartPeriod',
     codes: { period: 'CMP040-S02', step: 'CMP040-B01' },
