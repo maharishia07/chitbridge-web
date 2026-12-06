@@ -80,7 +80,7 @@ of file each thing is; this says what already does the job.
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 59 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 58 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
-| 56 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
+| 57 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 56 | `status` | `books-backfill.js` | read: |
 | 56 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 56 | `gate` | `country-setup.js` | gate(h, entity): |
