@@ -71,7 +71,7 @@
     "reg-au-v105": "1.128.0",
     "reg-au-v106": "1.128.0",
     "reg-au-v107": "1.128.0",
-    "posting-pay-run": "1.128.0",
+    "posting-pay-run": "1.139.0",
     "reg-au-v108": "1.136.0",
     "reg-nz-movein": "1.136.0"
   },
@@ -310,7 +310,7 @@
     "bank-entry-rated": "b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3",
     "bank-entry-takings": "6fa4782c5259fee91a6f72f95a2870fb81b6dd95baa03e0c0c41af420e5ab423",
     "bank-entry": "ace5fcdce78da925954f79b1115409c9a870768d899dc0a562f64af743e999d5",
-    "posting-pay-run": "5a62c9980d9ddb8326326da9ceb5ad4097bef10cf11b4b87c42327a384200a8f",
+    "posting-pay-run": "d291a59bf0ced52ead862bf8e92850aa51e5a4dfdc10eb1514f7510ae52b648f",
     "posting": "e9c762945dd71c8e9f66430b73be12148575e87496cd13437f0f7459eb4464f5"
   }
 }

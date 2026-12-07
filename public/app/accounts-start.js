@@ -60,10 +60,12 @@ function moneyClosed() {
   CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner and the shop’s accountant. Your login sells at the till.'), back: { href: '/', label: tx('Back to Home') } });
   return true;
 }
-/** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself; loaded here so accounts.html needs no new tag */
+/** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself, and cap-books-lgchart.js is the Ledgers page's chart (ACC-470); loaded here so accounts.html needs no new tag */
 function loadFocusPopups() {
-  const node = document.createElement('script');
-  node.src = '/app/cap-books-focus.js';
-  document.head.appendChild(node);
+  ['/app/cap-books-focus.js', '/app/cap-books-lgchart.js'].forEach((src) => {
+    const node = document.createElement('script');
+    node.src = src;
+    document.head.appendChild(node);
+  });
 }
 if (typeof document !== 'undefined') loadFocusPopups(); /* the guards that evaluate this file in a bare vm have no page to add a script to */
