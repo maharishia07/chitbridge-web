@@ -2197,12 +2197,12 @@ function matchLibrary(question, contextKey) {
     score = 0;
   pool.forEach((e) => {
     let count = 0;
-    const hay = (e.q + ' ' + e.a).toLowerCase();
+    const searchText = (e.q + ' ' + e.a).toLowerCase();
     (e.topics || []).forEach((item) => {
       if (text.indexOf(item.toLowerCase()) >= 0) count += 2;
     }); // curated topic phrase present -> strong signal
     words.forEach((item) => {
-      if (hay.indexOf(item) >= 0) count++;
+      if (searchText.indexOf(item) >= 0) count++;
     }); // non-stopword content overlap
     if (count > score) {
       score = count;
@@ -6194,8 +6194,8 @@ function capScreen(name) {
   );
 }
 
-function hasCap(k) {
-  return (SESSION.capabilities || []).indexOf(k) >= 0;
+function hasCap(capability) {
+  return (SESSION.capabilities || []).indexOf(capability) >= 0;
 } // one capability check, used by all gates
 const _capPromise = {},
   _capWithPromise = {};
@@ -6206,7 +6206,7 @@ const CAP_WITH = {
   definitions: ['definitions-words'],
   worklist: ['worklist-raida'],
   folders: ['folders-metrics'],
-  books: ['line-words', 'opening', 'opening-years', 'opening-bills', 'opening-saved', 'books-lock', 'books-tree', 'books-cheques', 'books-waiting-cells', 'books-waiting-view', 'books-party', 'books-needs', 'books-ltree'] /* the Opening balances page (cap-opening.js) loads before the Ledger screens that open it */,
+  books: ['line-words', 'opening', 'opening-years', 'opening-bills', 'opening-saved', 'books-lock', 'books-tree', 'books-cheques', 'books-waiting-cells', 'books-waiting-view', 'books-party', 'books-needs', 'books-ltree', 'books-focus'] /* the Opening balances page (cap-opening.js) loads before the Ledger screens that open it */,
   admin: ['shop', 'settings', 'mis', 'admin-guard'],
   country: ['shop', 'country-tax'], chit2: ['chit2-reprice'] /* the Order tab's price-from-catalogue overlay (cap-chit2-reprice.js) */, shop: ['shop-patch'], readiness: ['readiness-ai'], register: ['register-impact'], settings: ['settings-provider', 'settings-guide']
 }; /* country: its supplies row reads SHOP_SUPPLIES from cap-shop.js (INT7c: the first-run step had no shop half) */ /* mis: misWindow (the one period → since rule) lives in cap-mis.js (T3-P4-ACCOUNT) */ /* admin: the Profile's Business section and the vault live in cap-shop.js (SET1); polDefsOf and the counters/keys/kit helpers in cap-settings.js (T3-SETTINGS) — CB Settings paints both */
