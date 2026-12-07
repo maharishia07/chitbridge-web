@@ -693,6 +693,8 @@ function enFieldHTML(f) {
       wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
       (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
     );
+  if (f.kind === 'paste') return wrap('<textarea data-cbsid="SCR022-I07" data-testid="' + tid + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + on + '">' + esc(v) + '</textarea>');
+  if (f.kind === 'day') return wrap('<input data-cbsid="SCR022-I08" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(v) + '" onchange="' + on + '">');
   if (f.kind === 'lines') return enLinesField();
   return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(v) + '" oninput="' + on + '">');
 }
