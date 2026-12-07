@@ -454,6 +454,7 @@ async function crmFuJoin(rows, r) {
     f = await crmFuRead({ scope: crmOwner() ? 'all' : 'mine', done: '0' });
   } catch (e) {
     console.warn('CRM: the follow-ups could not be read for the Next column —', (e && e.message) || e);
+    toast(cbRefusalSaid(e, tx('Could not be read'))); /* said, with the api's code; the list still stands without its Next column */
     return;
   } /* the list stands without its Next column; the Follow-ups screen says why on its own */
   var list = ((f && f.followups) || []).map(crmFuFrom),
@@ -1226,6 +1227,7 @@ function crmMiniRow(icon, html, tid) {
     '</span></div>'
   );
 }
+/** one label-and-value row of the mini party card (the value is already escaped html) */
 function crmMiniKV(label, html, tid) {
   return (
     '<div class="mc-r kv"' +
@@ -2190,7 +2192,7 @@ async function crmFuSave() {
     if (CRM.route && CRM.route.view === 'followups') crmFuLoad();
     if (then) then();
   } catch (e) {
-    msg.textContent = e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.");
+    msg.textContent = cbRefusalSaid(e, e && e.status === 503 ? tx('Calls and follow-ups start after an update. Nothing is lost.') : tx("Couldn't save that. Try again.")); /* keeps the api's code on the line */
   }
 }
 

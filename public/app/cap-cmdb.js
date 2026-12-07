@@ -62,7 +62,6 @@ function cmdbDrawnBy(code) {
     return null;
   }
 }
-
 /**
  * ⚠⚠ SCREENS AND POPUPS ARE BOTH IN THE REGISTER AND MUST NOT SHARE A LIST. 84 dialogs dropped into a list of
  * 48 screens would bury the screens and make the count meaningless — they are different kinds of thing and a
@@ -127,7 +126,6 @@ function cmdbPopups() {
     return [];
   }
 }
-
 function cmdbToggle() {
   cmdbSet(!CBCMDB.on);
 }
@@ -149,6 +147,7 @@ function cmdbFilter(k, v) {
   cmdbPaint();
 }
 
+/** open the register panel (one at a time), make it movable and fill it; Escape closes it (ACC-466) */
 function cmdbOpen() {
   cmdbClose();
   var host = document.createElement('div');
@@ -165,6 +164,7 @@ function cmdbOpen() {
     '<div id="cbcmdbbody" style="overflow:auto;padding:0 11px 11px"></div>' +
     '</div>';
   document.body.appendChild(host);
+  if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('cbcmdbhost', function () { cmdbSet(false); });
   try {
     if (typeof makeMovable === 'function') {
       makeMovable(document.getElementById('cbcmdbpanel'), {

@@ -30,7 +30,7 @@ async function bkBalances(range) {
   var reads = await Promise.all([
     api('booksTB', { query: { asOf: asOf } }),
     api('booksTB', { query: { asOf: bkDayBefore(period.from || asOf) } }).catch(function (failure) {
-      return bkQuiet('balances-opening', failure, null);
+      toast(cbRefusalSaid(failure, tx('Could not be read'))); return bkQuiet('balances-opening', failure, null); /* the opening comparison is left out, and said */
     })
   ]);
   var reply = reads[0],
@@ -127,6 +127,7 @@ function bkLtPrefsRead() {
   if (typeof v.folded === 'boolean') BK.lt.folded = v.folded;
   if (v.last && v.last.code) BK.lt.last = v.last;
 }
+/** remembers on this device which ledger groups are open, the column widths, the folded groups and the last ledger picked */
 function bkLtPrefsSave() {
   var s = BK.lt.sel;
   try {
