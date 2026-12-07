@@ -50,6 +50,8 @@ function bankPins() {
   if (!/CBSheetKeys\s*=\s*\{[^}]*exit:\s*exit/.test(read('public/app/sheet-keys.js'))) problems.push('CBSheetKeys.exit is not exported');
   if (!/data-testid="bd-addown-cancel" data-act="flowmore"/.test(read('public/app/bank-preview-ui-parts.js'))) problems.push('the add-an-account box has no Back');
   if (!/CBSheetKeys\.exit\(host/.test(read('public/app/bank-preview-ui.js'))) problems.push('the bank flow does not register its Escape');
+  if (!/CBSheetKeys\.exitWhen\('bk_stmts'/.test(read('public/app/cap-bank-statements.js'))) problems.push('FIN-169: the Add statement box does not register its Escape through CBSheetKeys.exitWhen');
+  if (!/bd-addown-cancel[\s\S]{0,400}focus\(\)/.test(read('public/app/bank-preview-ui.js'))) problems.push('FIN-170: the add-an-account Back does not return the focus to its opener');
   for (const page of ['public/bank-demo.html', 'public/accounts.html']) if (!/sheet-keys\.js/.test(read(page))) problems.push(page + ' does not load sheet-keys.js');
   return problems;
 }
