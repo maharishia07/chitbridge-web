@@ -61,7 +61,7 @@ const CASES = [
       await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, OWNER);
       const p = await ctx.newPage();
       const url = seat === 'auditor' && /accounts\.html/.test(c.url) ? c.url.replace('accounts.html', 'accounts.html?acting=' + CLIENT + '&role=auditor') : c.url;
-      if (seat === 'auditor' && !/accounts\.html/.test(c.url)) { await ctx.close(); continue; } /* the auditor seat's menu offers the Bank and the Month lock (audbank.cjs): the other families are the owner's */
+      if (seat === 'auditor' && !c.aud) { await ctx.close(); continue; } /* the auditor seat's menu offers the Bank and the Month lock (audbank.cjs): the other families are the owner's */
       await p.goto(base + url);
       let coded = 0;
       try { await p.waitForSelector('[data-cb-error-code="ERR-FORCED-01"]', { timeout: 12000 }); coded = await p.locator('[data-cb-error-code="ERR-FORCED-01"]').count(); } catch (_) { /* reported below */ }
