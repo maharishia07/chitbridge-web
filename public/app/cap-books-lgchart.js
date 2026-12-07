@@ -56,7 +56,7 @@ function lgcRead(code, from, to) {
     LGCHART.reads[key] = api('booksLedger', { params: { account: String(code) }, query: { from, to, limit: 1 } }).catch((failure) => {
       delete LGCHART.reads[key]; /* a failure is read again next time, never kept */
       const caption = document.querySelector('[data-lgc-title]');
-      if (caption) caption.innerHTML = bkRefused(failure, 'This ledger could not be read.'); /* said here, through the one renderer (data-cb-error-code) */
+      if (caption) caption.innerHTML = bkRefused(failure, 'Ledger chart'); /* said here, through the one renderer (data-cb-error-code) */
       return null; /* no figures for that year: its months stay blank */
     });
   }
@@ -142,7 +142,7 @@ async function lgcPaint(shown, keys, title) {
     shown.currency = months.currency || shown.currency;
     shown.view.setPoints(CBDraw.periodFill(keys, months.values, { first: lgcFirstKey(), last: today.slice(0, 7) }, (key, long) => (long ? lgcMonthWord(key) : monthNames('short')[Number(key.slice(5, 7)) - 1])));
   } catch (failure) {
-    caption.innerHTML = bkRefused(failure, 'This ledger could not be read.'); /* the one renderer (data-cb-error-code) */
+    caption.innerHTML = bkRefused(failure, 'Ledger chart'); /* the one renderer (data-cb-error-code) */
     bkQuiet('ledger-chart', failure);
   }
 }
