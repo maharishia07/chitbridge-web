@@ -66,22 +66,22 @@ function enAsk(body) {
 /** the POST body for preview and save: the typed fields, with the amount parsed to minor units */
 function enBody() {
   /* the sheet's ONE client_ref (bkRef, minted at open) rides the preview too: the server's debit/credit-note preview refuses a call without it, and the save sends the same one */
-  var b = { event: EN.ev.kind || EN.ev.id, client_ref: EN.ref };
+  var previewBody = { event: EN.ev.kind || EN.ev.id, client_ref: EN.ref };
   Object.keys(EN.v).forEach(function (item) {
-    if (EN.v[item] !== '' && EN.v[item] != null) b[item] = EN.v[item];
+    if (EN.v[item] !== '' && EN.v[item] != null) previewBody[item] = EN.v[item];
   });
   if (EN.v.amount != null && EN.v.amount !== '') {
-    b.amount_minor = bkMoneyMinor(EN.v.amount);
-    delete b.amount;
+    previewBody.amount_minor = bkMoneyMinor(EN.v.amount);
+    delete previewBody.amount;
   }
   if (EN.ev.kind === 'journal')
-    b.lines = EN.lines.map(function (item) {
+    previewBody.lines = EN.lines.map(function (item) {
       var o = { code: item.code };
       o[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
       return o;
     });
-  else if (EN.items.length) b.lines = enItemsBody(); /* R106: the item lines, as typed */
-  return b;
+  else if (EN.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */
+  return previewBody;
 }
 /** the server's refusals are plain sentences (and `code` for the first); give each a button back to the form. Nothing here decides anything. */
 function enWords(list, code, dateStep, needs) {
@@ -230,4 +230,29 @@ function enWarnHTML(list) {
       );
     })
     .join('');
+}
+/** the Paid by pick for a field, and the cheque number and date it asks for when the answer is cheque (wrap puts the label round the control) */
+function enPaidByField(field, controlId, value, wrap) {
+  var methods = field.options && field.options.length ? enOptions(field) : enPaidByFallback();
+  var cheque = value === 'cheque';
+  return (
+    wrap(enSelect(controlId, methods, value, "enSet('paid_by',this.value);enPaintKeep()")) +
+    (cheque
+      ? '<label class="en-f"><span>' +
+        esc(tx('Cheque no.')) +
+        '</span><input data-cbsid="SCR022-I03" data-testid="en-f-cheque_no" value="' +
+        esc(EN.v.cheque_no || '') +
+        '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
+        esc(tx('Cheque date')) +
+        '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
+        esc(EN.v.cheque_date || '') +
+        '" onchange="enSet(\'cheque_date\',this.value)"></label>'
+      : '')
+  );
+}
+/** the two fields a server-driven sheet may ask beyond the plain ones: a pasted table (kind paste) and a day (kind day) */
+function enTypedField(field, controlId, value, onChange, wrap) {
+  if (field.kind === 'paste')
+    return wrap('<textarea data-cbsid="SCR022-I09" data-testid="' + controlId + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + onChange + '">' + esc(value) + '</textarea>');
+  return wrap('<input data-cbsid="CMP040-I01" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
 }
