@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.140.0 · bank-recon · sha256 a0fccdb613b5cde6e33e51e168f8b44df99429bc54ee19b0d2388fa73d84dd9c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.141.0 · bank-recon · sha256 8d700bf237bf688ee8735e822312a4f219a4c5e5a320f326c1fd989a51a39b6d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -867,6 +867,13 @@
       (learnedRule.source && learnedRule.source.date ? ' (' + learnedRule.source.date + ')' : '')
     );
   }
+  /** ACC-487: the pack's other bank-fee list (bank.charge_classes, read by the one chargeClass) names a charge too, so such a line is a bank charge and no payee: { word, class } where class is the row's own account role when the pack has that ledger, else bank_charges; null when none is named */
+  function chargeWordOf_(situation) {
+    var found = bankEntry_().chargeClass(situation.pack, situation.line.narration);
+    if (!found) return null;
+    var has = (situation.pack.ledgers || []).some(function (ledger) { return ledger.role === found.role; });
+    return { word: found.word, class: has ? found.role : 'bank_charges' };
+  }
   /** money out of the bank, by the words of the narration: a bank charge, a returned cheque, cash drawn at an ATM; null when none is named */
   function debitWordSuggestion_(situation) {
     var word;
@@ -875,6 +882,8 @@
     if ((word = hasWord_(situation.text, situation.rules.cheque_return))) return chequeReturnSuggestion_(situation, word);
     if ((word = hasWord_(situation.text, situation.rules.atm)))
       return situation.base({ type: 'contra', from: 'bank', to: 'cash' }, 'atm', 'high', 'narration says "' + word + '" — cash drawn from the bank');
+    var fee = chargeWordOf_(situation);
+    if (fee) return situation.base({ type: 'expense', class: fee.class, paid_from: 'bank' }, 'charges', 'high', 'narration says "' + fee.word + '" — a bank charge');
     return null;
   }
   /** money into the bank, by the words of the narration: cash paid in, interest credited; null when neither is named */
