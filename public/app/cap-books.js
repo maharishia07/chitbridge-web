@@ -3932,7 +3932,7 @@ function bkLgHead() {
         esc(tx('Ledgers')) +
         '</button>';
     if (ownsParty) {
-      x += cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
+      x += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
       x += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
       x +=
         '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +
@@ -4921,6 +4921,10 @@ function bkBsLeadHTML(reply, cmp, currency) {
 function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="CMP042-B06" type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
 function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
+/** the closed month-by-month chart under the Balance sheet (cap-books-party.js), where that file is loaded */
+function bkBsChart(body) {
+  if (typeof cbBsChartMount === 'function') cbBsChartMount(body);
+}
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
   bkBsSeed();
@@ -4944,15 +4948,14 @@ async function bkBS(body) {
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) }) +
       lead +
-      '<div id="bs_chart" data-testid="bs-chart"></div>' + /* ACC-473: the net-assets line (cap-bs-chart.js) */
       bkBsCompareButton(change) +
       '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
-      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : ''); /* the note sits UNDER the table */
-    cbBsChartMount(body);
+      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
+    bkBsChart(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
   }

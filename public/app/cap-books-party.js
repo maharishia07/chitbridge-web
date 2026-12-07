@@ -373,17 +373,20 @@ async function cbBsChartFill(keys, view, host, token) {
     bkQuiet('bs-chart', failure);
   }
 }
-/** the control line and the chart under the table's heading */
-async function cbBsChartMount(body) {
+/** the chart under the table, closed: it is drawn (and its month reads made) the first time the owner opens it, so the table keeps its place and no read is spent unasked */
+function cbBsChartMount(body) {
   const slot = body.querySelector('#bs_chart');
-  if (!slot) return;
+  if (slot) slot.addEventListener('toggle', () => { if (slot.open && !slot.querySelector('.bsc-ctl')) cbBsChartDraw(slot); });
+}
+/** the control line and the chart inside the opened box */
+async function cbBsChartDraw(slot) {
   if (!(window.CBDraw && window.CBDraw.periodMount) && window.CBLate) await window.CBLate.ready('overview');
   if (!(window.CBDraw && window.CBDraw.periodMount)) return bkQuiet('bs-chart', new Error('the chart helper did not load'));
   try { await bkPeriodsLoad(); } catch (failure) { bkQuiet('bs-chart-start', failure); } /* the day the books start (BK.lk.booksStart); without it every month of the year is drawn */
   const now = String(bkToday()).slice(0, 10),
     pick = '<select class="inp" id="bsc_what" data-cbsid="CMP040-S03" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
       BS_WHATS.map((item) => '<option value="' + item[0] + '"' + (item[0] === BS_CHART.what ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
-  slot.innerHTML = '<div class="bsc-ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><div data-bsc-per></div>' + pick + '<div data-bsc-view></div></div>';
+  slot.insertAdjacentHTML('beforeend', '<div class="bsc-ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><div data-bsc-per></div>' + pick + '<div data-bsc-view></div></div>');
   const view = window.CBDraw.seriesMount(slot.querySelector('[data-bsc-view]'), [], {
     tid: 'bs-chart',
     storeKey: 'cb.bs.chartView',
