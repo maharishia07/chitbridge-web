@@ -58,6 +58,13 @@ assert.ok(/New sales invoice/.test(door) && /data-cbsid="SCR022-B90"/.test(door)
 assert.ok(/New bill/.test(start.docDoor('supplier_bill', 'payables')));
 ok('the New sales invoice / New bill doors name the entry and the list to read again');
 
+/* FIN-172: the SAME door with a customer: the party rides on the button and reaches the one form */
+const own = start.docDoor('sale_invoice', 'customer', { id: 'p-1', name: 'Asha' });
+assert.ok(/data-cbsid="SCR022-B90"/.test(own) && /data-party="p-1"/.test(own) && /data-tab="customer"/.test(own), 'the customer page door carries the customer');
+assert.ok(!/data-party=/.test(door), 'the door on Receivables carries no customer');
+assert.ok(/CBBooksDoc\.open\(kind, tab, party\)/.test(source), 'the door hands the customer to the one form');
+ok('FIN-172: the one door takes a customer; the form gets it');
+
 /* the switch sends start_date only when a day was chosen (CBLedger, app/accounts-shell.js) */
 const shell = read('public/app/accounts-shell.js');
 const from = shell.indexOf('var CBLedger = (function () {'), to = shell.indexOf('})();', from) + 5;

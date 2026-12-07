@@ -93,12 +93,13 @@ var CBBooksStart = (function () {
   }
   var DOC_KINDS = { sale_invoice: 'New sales invoice', supplier_bill: 'New bill' }; /* W-17: the two entries keyed as documents (api lib/books-manual-invoice) */
   /** the door "New sales invoice" / "New bill" beside a list of what is owed: one button, the sheet opens at that entry (the server lists it only for a seat that may post) */
-  function docDoorHTML(kind, tab) {
-    return '<button data-cbsid="SCR022-B90" data-testid="en-door-' + kind + '" data-kind="' + kind + '" data-tab="' + tab + '" type="button" class="act" onclick="CBBooksStart.docOpen(this.dataset.kind, this.dataset.tab)">' + esc(tx(DOC_KINDS[kind])) + '</button>';
+  function docDoorHTML(kind, tab, party) {
+    var who = party && party.id ? ' data-party="' + esc(party.id) + '" data-party-name="' + esc(party.name || '') + '"' : ''; /* FIN-172: on a customer's page the form opens with that customer filled in */
+    return '<button data-cbsid="SCR022-B90" data-testid="en-door-' + kind + '" data-kind="' + kind + '" data-tab="' + tab + '"' + who + ' type="button" class="act" onclick="CBBooksStart.docOpen(this.dataset.kind, this.dataset.tab, this.dataset.party ? { id: this.dataset.party, name: this.dataset.partyName } : null)">' + esc(tx(DOC_KINDS[kind])) + '</button>';
   }
   /** the sheet at that entry; after a save the list it was opened from reads again */
-  function docOpenSheet(kind, tab) {
-    if (typeof CBBooksDoc !== 'undefined') return CBBooksDoc.open(kind, tab); /* the one simple form (app/books-doc.js) */
+  function docOpenSheet(kind, tab, party) {
+    if (typeof CBBooksDoc !== 'undefined') return CBBooksDoc.open(kind, tab, party); /* the one simple form (app/books-doc.js) */
     enOpen({ kind: kind, after: function () { return typeof bkTab === 'function' ? bkTab(tab, true) : null; } });
   }
   return { selectReady: cbSelectReady, docDoor: docDoorHTML, docOpen: docOpenSheet, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };

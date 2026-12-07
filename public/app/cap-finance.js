@@ -234,9 +234,7 @@ function finFilterMatch(party, value) {
 }
 /* ── the columns: every figure is the server's ── */
 function finCols() {
-  var currencyOf = function () {
-    return FIN.cur;
-  };
+  var currencyOf = function () { return FIN.cur; };
   var dash = '<span style="color:var(--grey)">—</span>';
   return [
     {
@@ -330,6 +328,7 @@ function finCols() {
       pin: 'end',
       w: 130,
       html: true,
+      /* the row buttons: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
       cell: function (party) {
         var id = esc(party.party_id);
         return (
@@ -356,6 +355,10 @@ function finCols() {
   ];
 }
 
+/** FIN-172: the ONE New sales invoice door (app/books-start.js), the same form as Receivables, in the head of Collections */
+function finDoor(el) {
+  if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections');
+}
 /** the Collections screen: its frame, the Ledger-off card, or the tab's own mounter when a tab holds the page */
 function finMount(frame) {
   var node = document.getElementById('screen');
@@ -390,7 +393,7 @@ function finMount(frame) {
     head: function () {
       var said = finUnbilledWords(FIN.unbilled);
       return {
-        title: tx('Collections'),
+        title: tx('Collections'), slot: finDoor,
         chips: finAgeChips(),
         notices: finTermsNotice().concat(
           said
