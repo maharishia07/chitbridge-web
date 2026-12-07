@@ -155,6 +155,7 @@ var CBBooksDoc = (function () {
   }
   /** open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) */
   async function open(kind, listTab) {
+    if (typeof cbSelectReady === 'function') await cbSelectReady(); /* FIN-168: ui.select is there before the first pick-one list is drawn */
     var info = KINDS[kind];
     if (!info) return;
     try {

@@ -46,7 +46,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-ltree.js` | — | CB ACCOUNTS: the Ledgers pane's tree handlers (click, keys, drag, fold, width). Split out of cap-books.js, code moved verbatim |
 | `cap-books-needs.js` | — | CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / P |
 | `cap-books-overview.js` | — | CB ACCOUNTS › HOW WE ARE DOING: the owner's overview, one read, painted (REP-26, REQ-MIS-SHOWCASE 14, critic c26fe54e) |
-| `cap-books-party.js` | — | CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms). Split out of cap-books.js, code moved verbatim |
+| `cap-books-party.js` | — | CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms), and the PICK CONTROLS that move between parties an |
 | `cap-books-tree.js` | — | CB ACCOUNTS: the Ledgers tab tree: bands, groups, ledgers and the parties under a control account. Split out of cap-books.js, code moved verbatim; not |
 | `cap-books-waiting-cells.js` | — | CB ACCOUNTS: the cells of the Waiting grid (what is stuck, why, and the one fix per row). Split out of cap-books.js, code moved verbatim; nothing is a |
 | `cap-books-waiting-view.js` | — | CB ACCOUNTS: the Waiting tab and the Accounts tab. Split out of cap-books.js, code moved verbatim; nothing is added up here — every figure is the serv |

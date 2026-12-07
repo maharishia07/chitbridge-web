@@ -208,8 +208,8 @@ async function peAssetsList() {
   try {
     r = await api('perAssets');
   } catch (e) {
-    const w = peWhy(e, tx('Could not be read'));
-    host.innerHTML = '<div class="' + (w.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (w.calm ? '⏳ ' : '') + esc(w.text) + '</div>'; return;
+    const refusal = peWhy(e, tx('Could not be read'));
+    host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>'; return;
   }
   PE.assets = (r && r.assets) || [];
   const list = (r && r.net_block) || [];
@@ -802,12 +802,12 @@ function peReturnPeriodField(returnAnswer) {
       ? peField(
           'pr_p',
           'Period',
-          peSel(
+          (typeof cbPickWrap === 'function' ? cbPickWrap : (field) => field)(peSel(
             'pr_p',
             periods.map((item) => [item.period, (peNarrow() ? item.label.replace(/\s*\([^)]*\)/, '') : item.label) + ' · ' + tx('due') + ' ' + bkDate(item.due) + (item.ended ? (item.overdue ? ' · ' + tx('overdue') : '') : ' · ' + tx('open')) + peRetStateWord(item.state)]), /* YE-F-07: an ended, unclosed period past its due day says so */
             period ? period.period : '',
             ' onchange="peReturnPick(\'period\', this.value)"'
-          )
+          ), 'pr_p', { earlier: 'BKS016-B15', later: 'BKS016-B16' }, true)
         ).replace('<label class="pe-f">', '<label class="pe-f" style="grid-column:1/-1">') /* ACC-357: the period has the whole row, so its due date shows whole */
       : '')
   );
