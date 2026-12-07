@@ -47,11 +47,11 @@ of file each thing is; this says what already does the job.
 | 86 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
 | 85 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 84 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
-| 81 | `host` | `chit-sheet.js` |  |
+| 82 | `host` | `chit-sheet.js` |  |
+| 80 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 80 | `record` | `access-events.js` |  |
 | 80 | `failed` | `service.js` | what every catch answers: |
-| 79 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
-| 78 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
+| 79 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 78 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 77 | `named` | `bank-rec-log.js` | W15-71: |
 | 75 | `shape` | `books-practice.js` | a client's practice row: |
@@ -64,8 +64,8 @@ of file each thing is; this says what already does the job.
 | 71 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 71 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
 | 71 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
+| 70 | `view` | `country-ready.js` |  |
 | 70 | `view` | `books-payables.js` | group: |
-| 69 | `view` | `country-ready.js` |  |
 | 69 | `write` | `junitresults.js` | control characters are not legal XML at all — |
 | 68 | `note` | `dbwatch.js` |  |
 | 67 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
@@ -139,12 +139,12 @@ of file each thing is; this says what already does the job.
 | 36 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 36 | `bkDate` | `cap-books.js` |  |
 | 36 | `step` | `cart.js` |  |
+| 36 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 36 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 36 | `control` | `period-pick.js` | the control: |
 | 36 | `panel` | `sides.js` |  |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 35 | `card` | `cap-shop.js` |  |
-| 35 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 35 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 35 | `head` | `list-ctl.js` |  |
 | 35 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
