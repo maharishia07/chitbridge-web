@@ -370,6 +370,7 @@ async function cbBsChartFill(keys, view, host, token) {
     view.setPoints(window.CBDraw.periodFill(keys, cbBsChartValues(replies), { first, last: today.slice(0, 7) }, (key, long) => (long ? cbBsChartMonth(key) : monthNames('short')[Number(key.slice(5, 7)) - 1])));
   } catch (failure) {
     host.setAttribute('data-state', 'unread');
+    host.insertAdjacentHTML('beforeend', bkRefused(failure, 'Balance sheet')); /* the one renderer paints the refusal in the server's words */
     bkQuiet('bs-chart', failure);
   }
 }
