@@ -248,7 +248,16 @@
     if (sale) preview.billPick[key] = { against_ref: sale.ref, bill_no: sale.bill_no || null, amount_minor: sale.amount_minor };
     else delete preview.billPick[key];
   }
+  /** the name of the party an event names, read from the ONE party list the engine was given (opts.suggestOpts.parties: every customer and supplier of the shop, on the network or not); '' when the list has none by that id */
+  function partyNameOf(opts, item) {
+    var id = item && item.event && item.event.party,
+      list = (opts && opts.suggestOpts && opts.suggestOpts.parties) || [];
+    if (id === undefined || id === null) return '';
+    var hit = list.filter(function (one) { return String(one.id || one.name) === String(id); })[0];
+    return hit ? String(hit.name || hit.id) : '';
+  }
   var lineKit = {
+    partyNameOf: partyNameOf,
     STATE_WORDS: STATE_WORDS,
     NEEDS_WORDS: NEEDS_WORDS,
     ASKED: ASKED_,

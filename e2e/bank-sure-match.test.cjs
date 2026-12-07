@@ -18,7 +18,7 @@ const P = require(pub('app/bank-preview.js')), POST = require(pub('app/cap-bank-
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 const CUST = { status: 'existing', id: 'c1', name: 'Harbour Cafe', kind: 'customer' };
-const base = () => ({ key: 'k1', state: 'proposed', ready: true, needs: null, blockers: [], sure: true, event: { type: 'payment_received' }, line: { credit_minor: 110000, debit_minor: 0 }, against: [{ against_ref: 'INV-7', bill_no: 'INV-7', amount_minor: 110000 }], onAccount: 0, party: CUST });
+const base = () => ({ key: 'k1', state: 'proposed', ready: true, needs: null, blockers: [], sure: true, event: { type: 'payment_received', party: 'c1' }, line: { credit_minor: 110000, debit_minor: 0 }, against: [{ against_ref: 'INV-7', bill_no: 'INV-7', amount_minor: 110000 }], onAccount: 0, party: null, partyName: 'Harbour Cafe' }); /* ACC-483: a customer off the network has no party card; the engine names the party by id */
 const without = (patch) => Object.assign(base(), patch);
 
 /* 1 - the rule, both directions */
@@ -30,7 +30,7 @@ const refused = {
   'two documents': without({ against: [base().against[0], { against_ref: 'INV-8', amount_minor: 1 }] }),
   'no document': without({ against: null }),
   'part of it stays on account': without({ onAccount: 100 }),
-  'no party named': without({ party: null }),
+  'the engine named no party at all': without({ event: { type: 'payment_received' } }),
   'month closed': without({ closed: { words: 'locked' } }),
   'still asks something': without({ needs: 'tax_kind', ready: false }),
   'not ready': without({ ready: false }),
@@ -39,9 +39,13 @@ const refused = {
 Object.keys(refused).forEach((name) => { assert.strictEqual(ASKS.sureOf(refused[name], undefined), null, name); ok('not offered: ' + name); });
 assert.strictEqual(ASKS.sureOf(base(), { ok: true }), null, 'a line with a result (added) is not offered');
 ok('not offered: a line that already has a result');
-const out = without({ event: { type: 'payment_made' }, line: { debit_minor: 33000, credit_minor: 0 }, against: [{ against_ref: 'B-1', bill_no: 'B-1', amount_minor: 33000 }] });
+const out = without({ event: { type: 'payment_made', party: 's1' }, partyName: 'Harbour Cafe', line: { debit_minor: 33000, credit_minor: 0 }, against: [{ against_ref: 'B-1', bill_no: 'B-1', amount_minor: 33000 }] });
 assert.ok(ASKS.sureOf(out, undefined));
 assert.ok(/paid to Harbour Cafe, settling bill B-1\. Your bank goes down/.test(ASKS.sureWords(ASKS.sureOf(out, undefined), (m) => String(m))));
+const unnamed = ASKS.sureOf(without({ partyName: '' }), undefined);
+assert.ok(unnamed, 'a sure match is offered even when the party list has no name for it (the match is the key)');
+assert.ok(/received from your customer, settling invoice INV-7/.test(ASKS.sureWords(unnamed, String)));
+ok('ACC-483: a customer off the network (no party card, no name) still gets the button, in words that say "your customer"');
 ok('money out: a bill of exactly this amount is offered, in words that say the bank goes down');
 
 /* 2 - the sentence and the one button */
@@ -73,7 +77,7 @@ function engines() {
       refsOf: () => REFS,
       project: (lines) => ({
         ok: true, currency: 'AUD',
-        lines: lines.map((l, i) => ({ i, state: 'proposed', ready: true, blockers: [], ref: REFS[i], entry: { lines: [] }, party: CUST, tax: null })),
+        lines: lines.map((l, i) => ({ i, state: 'proposed', ready: true, blockers: [], ref: REFS[i], entry: { lines: [] }, party: null, tax: null })),
         ledger: [], brs: null, totals: { entries: 2, in: money(330000), out: money(0), tax: money(0), from: '2026-11-05', to: '2026-11-06' },
         counts: { lines: 2, in_books: 0, proposed: 2, ready: 2, needs_you: 0 }, parties_to_create: []
       })
@@ -83,7 +87,7 @@ function engines() {
 function setup() {
   const calls = [];
   const api = async (key, o) => (calls.push([key, JSON.parse(JSON.stringify(o.body))]), { payment: {}, posted: { entry_no: 'RC-' + calls.length } });
-  const ctl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' } }), lockedMonth: () => null });
+  const ctl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' } }), lockedMonth: () => null, suggestOpts: { parties: [{ id: 'c1', name: 'Harbour Cafe', kind: 'customer' }] } });
   assert.ok(ctl.load('ok', 'x.csv').ok);
   return { ctl, calls };
 }
@@ -91,7 +95,8 @@ function setup() {
   const one = setup(), whole = setup();
   const items = one.ctl.view().items;
   assert.ok(items.every((item) => item.sure === true && ASKS.sureOf(item, undefined)), 'the controller carries the engine flag to the item');
-  ok('the controller carries `sure` from the engine\'s proposal onto the item');
+  assert.ok(items.every((item) => item.party === null && item.partyName === 'Harbour Cafe'), 'no party card: the name comes from the one party list, by the id the engine matched');
+  ok('the controller carries `sure` from the engine proposal onto the item, and the party name from the party list');
   one.ctl.only(items[1].key);
   await one.ctl.postReady();
   await whole.ctl.postReady();
@@ -107,6 +112,9 @@ function setup() {
   assert.ok(!/api\(|fetch\(|client_ref|allocations|JSON\.stringify/.test(src.slice(src.indexOf('ACC-461 · ADD AS GUESSED')).replace(/\/\*[\s\S]*?\*\//g, '')), 'the quick add builds no post of its own');
   assert.ok(/BKSH\.ctl\.only\(key\)/.test(src) && /BKSH\.ctl\.postReady\(/.test(src) && /bkshAfterPost\(\)/.test(src) && /confirmAsk\(/.test(src), 'it asks, then calls the sheet\'s own only + postReady + follow-ups');
   const said = [], asked = [];
+  const sheetSrc = fs.readFileSync(pub('app/cap-bank-sheet.js'), 'utf8');
+  assert.ok(/guessAdd: bkbSeatNoPost\(\) \? undefined : \(key\) => bkshGuessAdd\(key\)/.test(sheetSrc), 'the Bank page row (a Ready line is not drawn in the sheet) gets the quick add unless the seat may not post');
+  ok('the Bank page row panel gets the quick add (ACC-483: the sheet draws only lines that need an answer)');
   let posts = 0, held = 'prev';
   const BKSH = { posting: false, ctl: { view: () => ({ items: [base()], results: {} }), only: (v) => (v === undefined ? held : (held = v)), postReady: async () => { posts++; await Promise.resolve(); return { added: 1, failed: 0, tried: 1 }; } } };
   const sandbox = { BKSH, CBBankPreviewUIAsks: ASKS, tx: (s) => s, bkbE: (s) => s, fmtMoney: (o) => String(o.amount_minor), bkCur: () => 'AUD', bkshPaint: () => {}, bkshSay: (w, g) => said.push([w, g]), bkshNothingSent: () => false, bkshAfterPost: async () => {}, bkshAddedWords: () => '1 added', bkQuiet: () => {}, confirmAsk: (title, body, yes, onYes) => asked.push({ title, body, yes, onYes }) };

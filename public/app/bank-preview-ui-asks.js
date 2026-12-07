@@ -400,11 +400,19 @@
     if (!item || result || item.sure !== true || item.state !== 'proposed' || !item.ready) return false;
     return !item.needs && !item.closed && !item.moveTo && !(item.blockers && item.blockers.length);
   }
-  /** one payment, one open document, nothing left on account, a party named: the carried shape of a settled-in-full line */
+  /** the engine matched the document to a party by id (ACC-483): a customer off the network has no party card, so the match is the key, not a name */
+  function namesAParty(item) {
+    return item.event.party !== undefined && item.event.party !== null;
+  }
+  /** the party's name for the sentence: the party card's, else the name the party list gave for the matched id, else '' (the words then say "your customer") */
+  function partyLabel(item) {
+    return (item.party && item.party.name) || item.partyName || '';
+  }
+  /** one payment, one open document, nothing left on account, a party matched: the carried shape of a settled-in-full line */
   function settlesOneDocument(item) {
     var type = item.event && item.event.type;
     if (type !== 'payment_received' && type !== 'payment_made') return false;
-    return !!item.against && item.against.length === 1 && !item.onAccount && !item.split && !!item.party && !!item.party.name;
+    return !!item.against && item.against.length === 1 && !item.onAccount && !item.split && namesAParty(item);
   }
   /** the sure match of a controller item, or null: only the engine's flag opens it, every other check keeps a stale or half-answered line out */
   function sureOf(item, result) {
@@ -414,14 +422,15 @@
       figure = moneyIn ? +line.credit_minor : +line.debit_minor,
       document = item.against[0];
     if (!(figure > 0) || document.amount_minor !== figure) return null;
-    return { key: item.key, party: item.party.name, document: document.bill_no || document.against_ref, amount_minor: figure, money_in: moneyIn };
+    return { key: item.key, party: partyLabel(item), document: document.bill_no || document.against_ref, amount_minor: figure, money_in: moneyIn };
   }
   /** what pressing does to the books, before it is pressed: the figure, the party, the document it settles, and which two balances move */
   function sureWords(sure, amountText) {
-    var amount = amountText(sure.amount_minor);
+    var amount = amountText(sure.amount_minor),
+      who = sure.party || (sure.money_in ? 'your customer' : 'your supplier');
     return sure.money_in
-      ? 'Adds ' + amount + ' received from ' + sure.party + ', settling invoice ' + sure.document + '. Your bank goes up and what ' + sure.party + ' owes you goes down.'
-      : 'Adds ' + amount + ' paid to ' + sure.party + ', settling bill ' + sure.document + '. Your bank goes down and what you owe ' + sure.party + ' goes down.';
+      ? 'Adds ' + amount + ' received from ' + who + ', settling invoice ' + sure.document + '. Your bank goes up and what ' + who + ' owes you goes down.'
+      : 'Adds ' + amount + ' paid to ' + who + ', settling bill ' + sure.document + '. Your bank goes down and what you owe ' + who + ' goes down.';
   }
   /** ACC-461: the sentence and the one button under a line whose guess is sure; '' for any other line, and on a page whose host has no quick add (cfg.guessAdd) */
   function addSure(ctx) {

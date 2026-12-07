@@ -249,6 +249,7 @@ function bkshPageFollows() {
 }
 /** paint the sheet: the strip, the lines, and the Add button with the count it will add */
 function bkshPaint() {
+  if (!bkshEl('bks_strip')) return; /* the quick add on the Bank page: the sheet is not open, the page repaints from bankRun */
   const model = BKSH.ctl.view(),
     addButton = bkshEl('bks_add'),
     ready = BKSH.ctl.readyCount();
@@ -449,7 +450,8 @@ function bkshPageUi(host, changed) {
   if (!BKSH.ctl || BKSH.key !== bkshKey()) return null;
   return CBBankPreviewUI.mount({
     host, controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
-    say: (words) => { if (words) toast(words); }, changed
+    say: (words) => { if (words) toast(words); }, changed,
+    guessAdd: bkbSeatNoPost() ? undefined : (key) => bkshGuessAdd(key) /* ACC-483: a Ready line's sure match is added from its open row on this page (the sheet draws only the lines that need an answer) */
   });
 }
 /** BB-P1-1: the books' cleared customer receipts a returned-cheque line can reverse, read from the bank ledger from 90 days before the statement; a failure is quiet and leaves none (the line then asks, nothing is guessed) */
