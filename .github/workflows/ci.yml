@@ -237,6 +237,7 @@ jobs:
           node e2e/signin-code.test.cjs
           node e2e/tax-dropped-line.test.cjs
           node e2e/entry-preview-ref.test.cjs
+          node e2e/entry-keyed-money.test.cjs
           node e2e/pay-day.test.cjs
           node e2e/supply-use-idem.test.cjs
           node e2e/lazy-screen-guard.cjs
