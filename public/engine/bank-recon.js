@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.136.0 · bank-recon · sha256 2e1f9b250e3909ecd88f81e4ca1e9c1d1e0759cc35ba1b4e5fdcff0b61efb15d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.140.0 · bank-recon · sha256 a0fccdb613b5cde6e33e51e168f8b44df99429bc54ee19b0d2388fa73d84dd9c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -978,6 +978,7 @@
     var event = { type: situation.out ? 'payment_made' : 'payment_received', mode: 'bank', party: pick.party },
       answer = situation.base(event, 'open_item', 'high', 'the amount is exactly the open ' + (situation.out ? 'bill ' : 'invoice ') + (pick.bill_no || pick.ref) + ' — ' + (byDoc.length === 1 ? 'the narration names it' : 'the narration names its party'));
     answer.against = [{ against_ref: pick.ref, bill_no: pick.bill_no || null, amount_minor: situation.minor }];
+    answer.sure = true; /* ACC-461: the ONE sure match: exactly one open document of the amount, named by its number or its party. A screen may offer a one-press add only on this flag; every other rule that sets `against` (a taught rule, an owner's pick) leaves it off */
     return answer;
   }
   /**
