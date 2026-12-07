@@ -19,7 +19,7 @@ const lgcMonthEnd = (key) => key + '-' + lgcPad(new Date(Date.UTC(Number(key.sli
 /** the financial year (its first calendar year) a month key belongs to, by the shop's own year start */
 const lgcFyOf = (key) => (Number(key.slice(5, 7)) >= bkYearStart() ? Number(key.slice(0, 4)) : Number(key.slice(0, 4)) - 1);
 const lgcFyFirstDay = (fy) => fy + '-' + lgcPad(bkYearStart()) + '-01';
-const lgcMonthWord = (key) => (typeof bkhMonthLong === 'function' ? bkhMonthLong(key) : new Date(key + '-01T00:00:00Z').toLocaleString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' }));
+const lgcMonthWord = (key) => (typeof bkhMonthLong === 'function' ? bkhMonthLong(key) : bkDate(key + '-01').replace(/^d+s/, '')); /* the shop's own date words, minus the day */
 /** whether the person left the chart open last time (this device only; a blocked store is "closed") */
 function lgcWasOpen() {
   try { return window.localStorage.getItem(LGCHART_KEY) === '1'; } catch (failure) { bkQuiet('ledger-chart-store', failure); return false; }
