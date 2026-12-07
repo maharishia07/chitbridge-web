@@ -18,15 +18,15 @@ const CLIENT = 'ent-CL';
 const FORCED = { code: 'ERR-FORCED-01', error: 'Internal Server Error', message: 'Forced failure for the error-capture test.', detail: 'Forced failure for the error-capture test.', hint: 'Try again.', request_id: 'req-forced-1' };
 /* one row per screen family: the page, the read to fail (path regex), and what must carry the code. `who` limits a family to the seats it is open to. */
 const CASES = [
-  { fam: 'bank home (statements)', url: '/accounts.html#/bank', block: /\/api\/books\/bank\/statement-files/ },
+  { fam: 'bank home (statements)', aud: true, url: '/accounts.html#/bank', block: /\/api\/books\/bank\/statement-files/ },
   { fam: 'ledgers', url: '/accounts.html#/ledgers', block: /\/api\/books\/accounts$/ },
   { fam: 'day book', url: '/accounts.html#/daybook', block: /\/api\/books\/daybook$/ },
   { fam: 'trial balance', url: '/accounts.html#/tb', block: /\/api\/books\/trial-balance/ },
   { fam: 'receivables (dues)', url: '/accounts.html#/receivables', block: /\/api\/books\/dues/ },
-  { fam: 'month lock (periods)', url: '/accounts.html#/lock', block: /\/api\/books\/periods/ },
+  { fam: 'month lock (periods)', aud: true, url: '/accounts.html#/lock', block: /\/api\/books\/periods/ },
   { fam: 'tax close (return)', url: '/accounts.html#/gstclose', block: /\/api\/books\/returns/ },
   { fam: 'collections (finance)', url: '/finance.html', block: /\/api\/books\/dues/ },
-  { fam: 'payables (finance)', url: '/finance.html#pay', block: /\/api\/books\/dues/ },
+  { fam: 'payables (finance)', url: '/finance.html#payables', block: /\/api\/books\/dues/ },
   { fam: 'cheques (finance)', url: '/finance.html#cheques', block: /\/api\/books\/cheques/ },
   { fam: 'parties (CRM)', url: '/crm.html', block: /\/api\/crm\/parties$/ },
   { fam: 'follow-ups (CRM)', url: '/crm.html#followups', block: /\/api\/crm\/followups/ }
@@ -54,13 +54,14 @@ const CASES = [
         if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 } }));
         if (p === '/api/books/dues') return json(r, 200, books.dues([]));
         if (p === '/api/books/periods') return json(r, 200, books.periods([]));
+        if (p === '/api/books/accounts') return json(r, 200, { accounts: [{ account_id: 'acc-G', code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null, active: true }, { account_id: 'acc-1500', code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true, nature: 'asset' }] });
         if (p === '/api/books/todo') return json(r, 200, []);
         return json(r, 200, {});
       });
       await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, OWNER);
       const p = await ctx.newPage();
       const url = seat === 'auditor' && /accounts\.html/.test(c.url) ? c.url.replace('accounts.html', 'accounts.html?acting=' + CLIENT + '&role=auditor') : c.url;
-      if (seat === 'auditor' && !/accounts\.html/.test(c.url)) { await ctx.close(); continue; } /* finance and CRM are the owner's pages: the auditor reads the books screens */
+      if (seat === 'auditor' && !/accounts\.html/.test(c.url)) { await ctx.close(); continue; } /* the auditor seat's menu offers the Bank and the Month lock (audbank.cjs): the other families are the owner's */
       await p.goto(base + url);
       let coded = 0;
       try { await p.waitForSelector('[data-cb-error-code="ERR-FORCED-01"]', { timeout: 12000 }); coded = await p.locator('[data-cb-error-code="ERR-FORCED-01"]').count(); } catch (_) { /* reported below */ }
