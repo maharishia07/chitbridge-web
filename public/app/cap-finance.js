@@ -355,10 +355,7 @@ function finCols() {
   ];
 }
 
-/** FIN-172: the ONE New sales invoice door (app/books-start.js), the same form as Receivables, in the head of Collections */
-function finDoor(el) {
-  if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections');
-}
+function finDoor(el) { if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections'); }
 /** the Collections screen: its frame, the Ledger-off card, or the tab's own mounter when a tab holds the page */
 function finMount(frame) {
   var node = document.getElementById('screen');

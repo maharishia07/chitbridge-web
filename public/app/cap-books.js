@@ -5191,12 +5191,10 @@ async function bkRemindTarget(pid) {
   }
   return { chit_id: bill.against_ref, line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
-var bkRemindBtnId = null; /* the testid of the Remind button that opened the box: the focus goes back to it */
-/** FIN-171: close the Remind box and put the focus back on the Remind button that opened it (Esc and Close both come here) */
+var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
   closeModal();
-  var press = bkRemindBtnId && document.querySelector('[data-testid="' + bkRemindBtnId + '"]');
-  if (press) press.focus({ preventScroll: true });
+  var press = bkRemindBtnId && document.querySelector('[data-testid="' + bkRemindBtnId + '"]'); if (press) press.focus({ preventScroll: true });
 }
 if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('remind_thread', bkRemindClose, function () { return !!document.getElementById('remind_thread'); });
 /* start a reminder to one party by opening their chit thread */
@@ -5223,12 +5221,7 @@ function bkRemindOpen(target) {
     late
       ? 'Hello {name}, a reminder: bill {no} for {amt} was due on {date}. Please pay when you can.'
       : 'Hello {name}, a reminder: bill {no} for {amt} is due on {date}. Please pay by then.',
-    {
-      name: name,
-      no: target.bill.bill_no || '',
-      amt: bkMoney(target.bill.due_minor, target.currency),
-      date: bkDate(target.bill.due_date)
-    }
+    { name: name, no: target.bill.bill_no || '', amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
   );  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
