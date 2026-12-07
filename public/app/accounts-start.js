@@ -66,4 +66,4 @@ function loadFocusPopups() {
   node.src = '/app/cap-books-focus.js';
   document.head.appendChild(node);
 }
-loadFocusPopups();
+if (typeof document !== 'undefined') loadFocusPopups(); /* the guards that evaluate this file in a bare vm have no page to add a script to */
