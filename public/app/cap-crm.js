@@ -1254,7 +1254,8 @@ function crmMiniChits(p) {
           });
           resolve(all.slice(0, 3));
         },
-        function () {
+        function (failure) {
+          toast(cbRefusalSaid(failure, tx('Could not read their latest messages.')));
           resolve(null);
         }
       )
@@ -1731,6 +1732,7 @@ async function crmFuLoad() {
   } catch (e) {
     CRM.fuState = e && e.status === 503 ? 'notyet' : 'error';
     CRM.fuErr = e;
+    cbRefusalSaid(e, crmErrWords(e, 'follow-ups').title); /* the list's error title: the api's code rides on it */
   }
   crmBarAction();
   crmFuRefresh();

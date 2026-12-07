@@ -397,7 +397,8 @@ async function crmRecordOpen(route) {
         ? [{}, null]
         : await Promise.all([
             api('crmParty', { params: { id: p.party_id } }),
-            api('crmTimeline', { params: { id: p.party_id }, query: { limit: 100 } }).catch(function () {
+            api('crmTimeline', { params: { id: p.party_id }, query: { limit: 100 } }).catch(function (failure) {
+              cbRefusalSaid(failure, tx("Couldn't load the history.")); /* the history card says exactly this: the api's code rides on it */
               tlFailed = true; /* R70: a history that could not be read is NOT an empty history: the card says so and offers Try again */
               return null;
             })

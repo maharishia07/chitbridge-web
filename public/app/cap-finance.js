@@ -64,7 +64,8 @@ async function finDuesRead() {
     function (facts) {
       return (facts && facts.figures && facts.figures.unbilled) || null;
     },
-    function () {
+    function (failure) {
+      bkFailedRead('unbilled', failure, tx('Could not read the unpaid orders.'), {}); /* the line is left out and the toast says why */
       return null;
     }
   );
@@ -107,6 +108,7 @@ async function finLoad(quiet) {
     if (e && e.status === 404) return finOff(); /* the Ledger is off for this shop (M212) */
     FIN.state = e && e.status === 403 ? 'denied' : 'error';
     FIN.err = e;
+    if (FIN.state === 'error') cbRefusalSaid(e, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
     if (FIN.state === 'denied') return finDenied();
   }
   if (FIN.api) FIN.api.refresh();

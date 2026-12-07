@@ -307,6 +307,7 @@ async function peAccrBody(node) {
     list = (t && t.items) || [];
   } catch (failure) {
     readFailed = failure; /* a failed read never says "nothing due" (EL-12 M8): the page says it could not read */
+    cbRefusalSaid(failure, tx('Could not read what is due to turn back. Try again.')); /* the line peBad paints below carries the api's code */
     if (typeof cbQuiet === 'function') cbQuiet('period:accruals-todo', failure);
   }
   const seen = {};

@@ -150,7 +150,7 @@ async function peSetupKeep(returnAnswer, stagger, emirate) {
     await api('countrySetupSave', { body: { country: held.country && held.country.code, currency: held.currency, fy_start_month: held.fy_start_month, particulars } });
     return await peReturnLoad();
   } catch (failure) {
-    bkQuiet('setup-keep', failure, null);
+    bkFailedRead('setup-keep', failure, tx('Could not keep that choice in the shop setup.'), {});
     return null;
   }
 }

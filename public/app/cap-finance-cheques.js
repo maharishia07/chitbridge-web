@@ -71,6 +71,7 @@ async function fqLoad(quiet) {
       return;
     } /* the server said who may see it */
     FQ.state = 'error';
+    cbRefusalSaid(e, tx('Could not read the cheques.')); /* the list's error title: the api's code rides on it */
   }
   fqPaintTop();
   if (FQ.api) FQ.api.refresh();

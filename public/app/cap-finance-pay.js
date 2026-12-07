@@ -99,6 +99,7 @@ async function fpLoad(quiet) {
       return;
     } /* the server said who may see it */
     FP.state = 'error';
+    cbRefusalSaid(e, tx('Could not read what you owe.')); /* the list's error title: the api's code rides on it */
   }
   fpPaint();
 }
