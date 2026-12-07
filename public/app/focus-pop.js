@@ -5,7 +5,7 @@
  * ID        CMP069
  * OWNER     cb-ux-locale
  * RISK      plain
- * OWNS      CBFocusPop.mark(selector, title) - every box matching the selector (or already carrying data-focus="<title>") gets a "Focus" button in a slim bar on top
+ * OWNS      CBFocusPop.mark(selector, title) - every box matching the selector (or already carrying data-focus="<title>") gets a small Focus button floating over its top corner, taking no row and no place inside the box
  *           CBFocusPop.open(box) - the box MOVES into a popup and back on close, so its state (period, scroll, pick) is kept
  *           CBFocusPop.item(resolver) - a press on a link inside a popup opens that item in a NEW popup ON TOP (slight offset); resolver(el) returns
  *           { title, html } (or a promise of it) for the items it knows, or null; a plain a[href] on this site opens as a page inside the popup
@@ -19,14 +19,13 @@
   'use strict';
   var doc = root.document;
   var marks = [], stack = [], resolvers = [], busy = false;
-  var POPUP_STYLES = '.fp-bar{display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:var(--fs-1,13px);color:var(--grey,#5B5B5B)}' +
-    '.fp-bar .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}' +
-    '.fp-bar button,.fp-head button{margin-inline-start:auto;flex:none;min-height:32px;padding:3px 10px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:var(--blue,#0b5cad);font:inherit;font-weight:600;cursor:pointer}' +
+  var POPUP_STYLES = '.fp-btn{position:fixed;z-index:40;display:none;opacity:.7}.fp-btn:hover,.fp-btn:focus-visible{opacity:1}' +
+    '.fp-btn,.fp-head button{margin-inline-start:auto;flex:none;min-height:32px;padding:3px 10px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:var(--blue,#0b5cad);font:inherit;font-weight:600;cursor:pointer}' +
     '.fp-wrap{position:fixed;inset:0;background:var(--scrim,rgba(8,24,32,.45));display:flex;align-items:flex-start}' +
     '.fp-box{display:flex;flex-direction:column;background:var(--bg,#faf9f5);color:var(--ink,#1B1B1B);border-radius:12px;box-shadow:var(--shadow,0 12px 40px rgba(0,0,0,.3));max-width:calc(100vw - 16px)}' +
     '.fp-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,#DDD6C6);font-weight:700}' +
     '.fp-head .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.fp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}.fp-body>[data-focus]>.fp-bar{display:none}';
+    '.fp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}';
   function ensureCss() {
     if (doc.getElementById('fp_css')) return;
     var style = doc.createElement('style');
@@ -130,29 +129,42 @@
     stack.push({ wrap: wrap, el: box, home: home, opener: opener });
     wrap.querySelector('.fp-head button').focus();
   }
-  /** each marked box carries one slim bar with the title and the Focus button; a repaint that replaced the bar gets it again */
+  /** one small Focus button per marked box, floating over the box's top corner: it is no child of the box and takes no row, so the data starts where it did */
+  var buttons = [];
   function bar(box) {
-    if (box.firstElementChild && box.firstElementChild.classList.contains('fp-bar')) return;
-    var node = doc.createElement('div'),
-      button = doc.createElement('button'),
-      text = doc.createElement('span');
-    node.className = 'fp-bar';
-    text.className = 'fp-t';
-    text.textContent = box.getAttribute('data-focus');
+    if (buttons.some(function (entry) { return entry.box === box; })) return;
+    var button = doc.createElement('button');
     button.type = 'button';
+    button.className = 'fp-btn';
     button.setAttribute('data-cbsid', 'CMP069-B01');
-    button.textContent = '⤢ ' + translated('Focus');
-    button.title = translated('Open this box large');
+    button.textContent = '⤢';
+    button.title = translated('Focus') + ': ' + translated('Open this box large');
+    button.setAttribute('aria-label', button.title);
     button.onclick = function () { open(box, button); };
-    node.appendChild(text);
-    node.appendChild(button);
-    box.insertBefore(node, box.firstChild);
+    doc.body.appendChild(button);
+    buttons.push({ box: box, button: button });
   }
-  /** a screen that stopped being poppable (its tab changed): the mark and its bar go */
+  /** a screen that stopped being poppable (its tab changed): the mark and its button go */
   function unmark(box) {
     box.removeAttribute('data-focus');
-    var first = box.firstElementChild;
-    if (first && first.classList.contains('fp-bar')) first.remove();
+  }
+  /** is the corner point of the box showing the box itself (not under a popup, a scroller's clip or another screen) */
+  function cornerShows(box, x, y) {
+    var top = doc.elementFromPoint(x, y);
+    return !!top && box.contains(top);
+  }
+  /** the buttons follow their boxes: top-right corner, held inside the window; hidden while the box is gone, in a popup, or covered */
+  function place() {
+    buttons = buttons.filter(function (entry) {
+      var box = entry.box, rect = box.isConnected && box.hasAttribute('data-focus') ? box.getBoundingClientRect() : null;
+      if (!rect) { entry.button.remove(); return false; }
+      var left = Math.min(rect.right, root.innerWidth) - 40, top = Math.max(rect.top, 0) + 4;
+      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left - 2, top + 2);
+      entry.button.style.display = shows ? 'block' : 'none';
+      entry.button.style.left = left + 'px';
+      entry.button.style.top = top + 'px';
+      return true;
+    });
   }
   function sweep() {
     ensureCss();
@@ -164,6 +176,7 @@
       });
     });
     [].forEach.call(doc.querySelectorAll('[data-focus]'), bar);
+    place();
   }
   var observer = null, queued = false;
   function later() {
@@ -177,6 +190,8 @@
     if (!observer && root.MutationObserver) {
       observer = new root.MutationObserver(later);
       observer.observe(doc.body, { childList: true, subtree: true });
+      root.addEventListener('scroll', later, true);
+      root.addEventListener('resize', later);
     }
     later();
   }
