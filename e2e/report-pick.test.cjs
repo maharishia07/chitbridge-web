@@ -59,7 +59,7 @@ ctx.BK.dues = {
 const list = ctx.cbPartyList('a', '1200').map((row) => row.party_id);
 check(list.join() === 'b,a,d', 'customers only, the one owing most first: ' + list.join());
 const html = ctx.cbPartyPickHtml('a', '1200');
-check(html.includes('data-cbsid="CMP042-S01"') && html.includes('data-cbsid="CMP042-I01"') && html.includes('CMP042-B29') && html.includes('CMP042-B30'), 'select, find box and both arrows carry their codes');
+check(html.includes('data-cbsid="CMP041-S01"') && html.includes('data-cbsid="CMP040-I01"') && html.includes('CMP042-B29') && html.includes('CMP042-B30'), 'select, find box and both arrows carry their codes');
 check(html.indexOf('Bay Traders') < html.indexOf('Aroha Ltd') && html.includes('<option value="a" selected>'), 'the open customer is the selected option; the list reads owing most first');
 check(ctx.cbPartyPickHtml('', '1200') === '', 'no party, no switcher');
 ctx.BK.dues = {};

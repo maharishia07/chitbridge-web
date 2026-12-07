@@ -309,8 +309,8 @@ function cbPartyPickHtml(partyId, control) {
   const list = cbPartyList(partyId, control),
     ctrl = esc(String(control)),
     options = list.map((row) => '<option value="' + esc(row.party_id) + '"' + (row.party_id === partyId ? ' selected' : '') + '>' + esc(cbPartyWords(row)) + '</option>').join(''),
-    select = '<select class="inp" id="cb_party_pick" data-cbsid="CMP042-S01" data-testid="party-pick" aria-label="' + esc(tx('Customer')) + '" onchange="cbPartyPick(this.value,\'' + ctrl + '\')">' + options + '</select>',
-    find = '<input class="inp rp-find" list="cb_party_names" data-cbsid="CMP042-I01" data-testid="party-find" placeholder="' + esc(tx('Find a customer…')) + '" aria-label="' + esc(tx('Find a customer')) +
+    select = '<select class="inp" id="cb_party_pick" data-cbsid="CMP041-S01" data-testid="party-pick" aria-label="' + esc(tx('Customer')) + '" onchange="cbPartyPick(this.value,\'' + ctrl + '\')">' + options + '</select>',
+    find = '<input class="inp rp-find" list="cb_party_names" data-cbsid="CMP040-I01" data-testid="party-find" placeholder="' + esc(tx('Find a customer…')) + '" aria-label="' + esc(tx('Find a customer')) +
       '" onchange="cbPartyFind(this,\'' + ctrl + '\')"><datalist id="cb_party_names">' + list.map((row) => '<option value="' + esc(bkPartyLabel(row.party_id, row.name)) + '"></option>').join('') + '</datalist>';
   return cbPickWrap(select, 'cb_party_pick', { earlier: 'CMP042-B29', later: 'CMP042-B30' }, false) + find;
 }
@@ -392,7 +392,7 @@ async function cbBsChartDraw(slot) {
   if (!(window.CBDraw && window.CBDraw.periodMount)) return bkQuiet('bs-chart', new Error('the chart helper did not load'));
   try { await bkPeriodsLoad(); } catch (failure) { bkQuiet('bs-chart-start', failure); } /* the day the books start (BK.lk.booksStart); without it every month of the year is drawn */
   const now = String(bkToday()).slice(0, 10),
-    pick = '<select class="inp" id="bsc_what" data-cbsid="CMP040-S03" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
+    pick = '<select class="inp" id="bsc_what" data-cbsid="CMP041-S01" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
       BS_WHATS.map((item) => '<option value="' + item[0] + '"' + (item[0] === BS_CHART.what ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
   slot.insertAdjacentHTML('beforeend', '<div class="bsc-ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><div data-bsc-per></div>' + pick + '<div data-bsc-view></div></div>');
   const view = window.CBDraw.seriesMount(slot.querySelector('[data-bsc-view]'), [], {
