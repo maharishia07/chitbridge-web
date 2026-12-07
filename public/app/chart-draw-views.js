@@ -377,13 +377,14 @@
    */
   function periodKeys(kind, today, step, fyStartMonth) {
     var moved = step || 0,
-      start = fyStartMonth || 1,
+      start = Number(fyStartMonth),
       chosen = PERIODS.indexOf(kind) < 0 ? 'fy' : kind;
     if (chosen === 'calendar') return { kind: chosen, step: moved, keys: monthsFrom(today.year + moved, 1, 12) };
     if (chosen === 'last13') {
       var back = today.year * 12 + (today.month - 1) + moved * 12 - 12;
       return { kind: chosen, step: moved, keys: monthsFrom(Math.floor(back / 12), (back % 12) + 1, 13) };
     }
+    if (!(start >= 1 && start <= 12)) return { kind: chosen, step: moved, keys: [] }; /* ACC-468: a year with no stated start month is shown empty, never as a calendar year */
     var firstYear = (today.month >= start ? today.year : today.year - 1) + moved;
     return { kind: chosen, step: moved, keys: monthsFrom(firstYear, start, 12) };
   }
