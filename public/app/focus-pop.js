@@ -110,14 +110,17 @@
     }).then(function () { busy = false; });
   }
   /** the TOP popup closes: a moved box goes back to where it was, the opener takes the focus */
+  var lastOpener = null;
   function close() {
     var top = stack.pop();
     if (!top) return;
+    lastOpener = top.opener;
     if (top.el && top.home) {
       if (top.home.parentNode) top.home.parentNode.insertBefore(top.el, top.home);
       top.home.remove();
     }
     top.wrap.remove();
+    place(); /* the box is back on the page: its Focus button shows again, so it can take the focus */
     if (top.opener && top.opener.isConnected && top.opener.focus) top.opener.focus();
   }
   /** open a marked box large: it moves into the popup */
@@ -200,7 +203,7 @@
   }
   /** Escape ends the TOP popup (CBSheetKeys.exit: a box opened later closes before the one under it) */
   if (root.CBSheetKeys && root.CBSheetKeys.exit)
-    root.CBSheetKeys.exit(doc.body, { open: function () { return stack.length > 0; }, close: close, opener: function () { return null; } });
+    root.CBSheetKeys.exit(doc.body, { over: true, open: function () { return stack.length > 0; }, close: close, opener: function () { return lastOpener; } });
   else
     doc.addEventListener('keydown', function (event) { if (event.key === 'Escape' && stack.length && !event.defaultPrevented) { event.preventDefault(); close(); } });
   root.CBFocusPop = { mark: mark, open: open, item: item, close: close, depth: function () { return stack.length; } };
