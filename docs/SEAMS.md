@@ -12,7 +12,7 @@ of file each thing is; this says what already does the job.
 | 253 | `rows` | `crm.js` | still in them: |
 | 246 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 223 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
-| 215 | `words` | `variant.browser.js` |  |
+| 216 | `words` | `variant.browser.js` |  |
 | 173 | `answer` | `availability.js` | from March; then nearest. |
 | 172 | `withEntity` | `books-hooks.js` |  |
 | 158 | `item` | `bank-band.js` |  |
@@ -29,7 +29,7 @@ of file each thing is; this says what already does the job.
 | 114 | `next` | `dayopen.js` | the next thing to do — |
 | 111 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 110 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 109 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 110 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 104 | `again` | `signin-ui.js` |  |
 | 97 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 95 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
@@ -64,8 +64,8 @@ of file each thing is; this says what already does the job.
 | 71 | `view` | `country-ready.js` |  |
 | 71 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 71 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
+| 71 | `view` | `books-payables.js` | group: |
 | 71 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
-| 70 | `view` | `books-payables.js` | group: |
 | 69 | `write` | `junitresults.js` | control characters are not legal XML at all — |
 | 68 | `note` | `dbwatch.js` |  |
 | 67 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
@@ -182,6 +182,7 @@ of file each thing is; this says what already does the job.
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 30 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 30 | `later` | `focus-pop.js` | var observer = null, queued = false; |
+| 30 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `done` | `attach-ui.js` |  |
@@ -190,7 +191,6 @@ of file each thing is; this says what already does the job.
 | 29 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 29 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
-| 29 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 28 | `figures` | `bank-demo.js` |  |
 | 28 | `held` | `books-grant-api.js` |  |
 | 28 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
