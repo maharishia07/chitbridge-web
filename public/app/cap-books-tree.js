@@ -51,7 +51,7 @@ async function bkLtBalReload() {
   try {
     BK.lt.bal = await bkBalances(bkRange('lg'));
   } catch (failure) {
-    bkQuiet('balances-reload', failure);
+    bkFailedRead('balances-reload', failure, tx('Could not read the balances for this period.'), {});
   }
   bkLtTreePaint();
 }

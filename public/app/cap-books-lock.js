@@ -346,7 +346,7 @@ async function bkLockDo(what, period, reason, amend) {
             if (BK.lk.fy === fiscalYear) bkLockRowsPaint();
           })
           .catch(function (failure) {
-            bkQuiet('periods-reload', failure);
+            bkFailedRead('periods-reload', failure, tx('Could not read the months again after that.'), {});
           }); /* M157: the server's may/why moves with the lock (the next month opens up, the reason box follows) */
         var element = document.getElementById('lk_out');
         if (element) element.textContent = txf('{m} {fy} · {s}', { m: monthName, fy: calendarYear, s: status ? CBLockWords.stateWord(status) : tx('Done') });

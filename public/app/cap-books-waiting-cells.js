@@ -417,7 +417,8 @@ async function bkWaitReads() {
       try {
         BK.wchit[w.chit_id] = await api('chit', { params: { id: w.chit_id } });
       } catch (failure) {
-        BK.wchit[w.chit_id] = bkQuiet('waiting-bill', failure, false);
+        bkFailedRead('waiting-bill', failure, tx('Could not read a bill that is waiting.'), {});
+        BK.wchit[w.chit_id] = false;
       }
       if (BK.tab === 'waiting') {
         var wl = CBList.get('waiting');

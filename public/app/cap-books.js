@@ -179,6 +179,16 @@ function bkQuiet(where, failure, fallback) {
   if (typeof cbQuiet === 'function') cbQuiet('books:' + where, failure);
   return fallback;
 }
+/** a background read that FAILED (a row's detail, a count, a start day): logged, said ONCE in a while on the one toast with the api's code (cbRefusalSaid → data-cb-error-code), and the failed answer handed back so the row says "could not read", never a blank or a guessed empty. `words` is the screen's own sentence; `shape` the empty answer the caller keeps */
+function bkFailedRead(where, failure, words, shape) {
+  bkQuiet(where, failure);
+  BK.toldAt = BK.toldAt || {};
+  if (Date.now() - (BK.toldAt[where] || 0) > 15000 && typeof toast === 'function') {
+    BK.toldAt[where] = Date.now();
+    toast(cbRefusalSaid(failure, words));
+  }
+  return Object.assign(shape || {}, { failed: true });
+}
 /* the Ledgers head (#lg_out): its laptop and phone rules, apart so bkCss stays within its size */
 var LG_HEAD_CSS = [
     /* the Ledgers head on a laptop pane (#lg_out: list-ctl writes .cbl as .cbl:not(#_), id weight, so these name the id too): the title row and the tools row share ONE row (the tools sit at the right, folded to search · Filters · View · count), the column header is the second line */,
@@ -519,8 +529,9 @@ async function booksDuesLoad(force) {
   if (!force && BK.dues && Date.now() - BK.duesAt < 30000) return BK.dues;
   try {
     bkDuesStore(await bkDuesPages(function (more) { return api('booksDues', { query: more }); })); /* WX-P2P-02: no asOf — the server's today is the shop's day */
-  } catch (_) {
+  } catch (failure) {
     BK.dues = BK.dues || {};
+    bkFailedRead('dues', failure, tx('Could not read what parties owe.'), {}); /* the chips stay as they were; the toast says why */
   }
   bkDuesRepaint();
   return BK.dues;
@@ -1803,7 +1814,7 @@ function bkTab(tabName, silent) {
       accounts: bkAccounts
     }[tabName];
   var needStart = ['daybook', 'pl'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined; /* PATTERN-A (W-51): the Day book and the P&L open on the books' start: they wait once for its one read (bkPeriodsLoad); an older api or a refused read opens them on the year's first day */
-  if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function () { painter(body); }) : painter(body);
+  if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
 }
 function bkRange(id) {
   if (id === 'db' && BK.dbp) return { from: BK.dbp.from, to: BK.dbp.to };
@@ -3028,7 +3039,9 @@ function bkEvidenceIngest(list) {
   if (!BK.ev)
     BK.ev = CBEvidence.use({
       raw: function (path) {
-        return fetch(CFG.API_BASE + path, { cache: 'no-store', headers: CBBooksActing.authHeaders() });
+        return fetch(CFG.API_BASE + path, { cache: 'no-store', headers: CBBooksActing.authHeaders() }).then(function (res) {
+          return res.ok ? res : cbRefusalRead(res, tx('Could not open that file.')).then(function (refusal) { throw refusal; }); /* the refusal's own code and words (cap-evidence says them) */
+        });
       },
       mayAttach: function () { return bkIsOwner() || bkIsBookkeeper(); } /* the server decides again (POST /api/books/evidence: the owner, an edit seat, or an adviser acting for a client; never an auditor) */,
       attach: bkAttachToEntry,
@@ -3492,6 +3505,7 @@ async function bkLtLoad() {
   } catch (e) {
     if (BK.lt.sel !== sel) return;
     BK.lt.err = e;
+    cbRefusalSaid(e, bkWhy(e, tx('Nothing was lost. Try again in a moment.'))); /* the list's error line (the Ledgers list error state) says exactly these words: the api's code rides on it */
     if (BK.lt.api) BK.lt.api.refresh();
   }
 }
@@ -4345,7 +4359,8 @@ async function bkLedgers(body) {
     var rr = await Promise.all([
       api('booksAccounts'),
       bkBalances(bkRange('lg')).catch(function (failure) {
-        return bkQuiet('balances', failure, null);
+        bkFailedRead('balances', failure, tx('Could not read the balances, so the tree shows no figures.'), {});
+        return null;
       }),
       booksDuesLoad(true)
     ]);
@@ -5005,7 +5020,7 @@ async function bkStmtRead(pid, list) {
   try {
     BK.stmt[pid] = await api('booksStatement', { params: { id: pid } });
   } catch (failure) {
-    BK.stmt[pid] = bkQuiet('statement', failure, { lines: [], failed: true });
+    BK.stmt[pid] = bkFailedRead('statement', failure, tx('Could not read this party statement.'), { lines: [] });
   }
   delete BK.stmtBusy[pid];
   var lst = CBList.get(list);
@@ -5179,7 +5194,7 @@ async function bkRemindTarget(pid) {
     });
     line = ls.length ? ls[0].line_id : null;
   } catch (failure) {
-    bkQuiet('bill-line', failure);
+    bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
   }
   /* can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
   var reach = null;
@@ -5187,7 +5202,7 @@ async function bkRemindTarget(pid) {
     var rec = await api('crmParty', { params: { id: pid } });
     if (rec) reach = !!(rec.phone || rec.email || rec.on_chitbridge);
   } catch (failure) {
-    bkQuiet('remind-reach', failure);
+    bkFailedRead('remind-reach', failure, tx('Could not check whether they can be reached.'), {});
   }
   return { chit_id: bill.against_ref, line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
@@ -5270,7 +5285,7 @@ async function bkOwedRead(pid, list) {
         { mark_actions: reply.mark_actions }
       );
   } catch (failure) {
-    BK.owed[pid] = bkQuiet('owed', failure, { proposal: [], failed: true });
+    BK.owed[pid] = bkFailedRead('owed', failure, tx('Could not read what is open for this party.'), { proposal: [] });
   }
   delete BK.owedBusy[pid];
   var listApi = CBList.get(list);
@@ -5352,7 +5367,7 @@ async function bkPbRead(pid) {
     bkPbIngestMarks(reply);
     pbState.ans = reply;
   } catch (failure) {
-    pbState.ans = bkQuiet('bills', failure, { bills: [], failed: true });
+    pbState.ans = bkFailedRead('bills', failure, tx('The bills could not be read'), { bills: [] }); /* the row says the same words, stamped with the code */
   }
   pbState.busy = false;
   var listApi = CBList.get(pbState.list);
