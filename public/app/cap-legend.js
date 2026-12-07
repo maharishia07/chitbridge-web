@@ -975,7 +975,6 @@ function _subjectTabHtml() {
     '</div>'
   );
 }
-
 /* ── FOUNDATIONS tab — the trust floor as maturity + PROOF (core hardening + atomicity now first-class). ── */
 function _foundTabHtml() {
   const lvlBadge = (l, t) => {
@@ -1014,7 +1013,6 @@ function _foundTabHtml() {
     '</div>'
   );
 }
-
 /* ── GOVERNANCE STACK tab — the full architecture, universe → chit (the governance-stack.svg). ── */
 function _stackTabHtml() {
   return (
@@ -1549,17 +1547,7 @@ function _stdTabHtml() {
   );
 }
 
-/** the legend's way out for the keyboard (ACC-466): Escape closes it and saves nothing, once per page, through the one helper CBSheetKeys.exit */
-let _legendExitWired = false;
-function legendWayOut() {
-  if (_legendExitWired || typeof CBSheetKeys === 'undefined') return;
-  _legendExitWired = true;
-  CBSheetKeys.exit(document.getElementById('lbhost'), {
-    open: function () { return _legendOpen && !!document.getElementById('lbhost')?.innerHTML.trim(); },
-    close: function () { closeLegend(); },
-    opener: function () { return null; }
-  });
-}
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('lbhost', closeLegend); /* Escape closes the legend, once per page (ACC-466) */
 function _openLegendImpl() {
   let host = document.getElementById('lbhost');
   if (!host) {
@@ -1567,7 +1555,7 @@ function _openLegendImpl() {
     host.id = 'lbhost';
     document.body.appendChild(host);
   } // pre-auth: create the host if the app shell isn't mounted (shareable /#/legend)
-  _legendOpen = true; legendWayOut();
+  _legendOpen = true;
   if (typeof _lbTab === 'undefined') _lbTab = 'subject'; // open on THE SUBJECT (the conceptual anchor) — the sealed co-held record everything else acts on
   const LOADED = typeof CAP_LOADED !== 'undefined' ? CAP_LOADED : {};
   const SC = { done: ['var(--ok-3)', '✅'], partial: ['var(--warn-2)', '◐'], backlog: ['var(--grey-4)', '○'] };

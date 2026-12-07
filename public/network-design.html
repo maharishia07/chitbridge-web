@@ -197,7 +197,6 @@ document.addEventListener('DOMContentLoaded', labPaint);
 </div>
 <div data-cbsid="NLB001-C01" class="ov" id="ov" onclick="if(event.target===this)closeOv()"><div class="ovc" id="ovc"></div></div>
 <div data-cbsid="NLB001-C02" class="cbcart-ov" id="cartov" onclick="if(event.target===this)CBCart.close('net')"><div class="ovc" id="cartovc"></div></div>
-
 <script>
 /* The network, in the operator's own arrangement (sort_order), then by name. Distances are from ME. */
 var ME = 'n0';
@@ -209,7 +208,6 @@ var STORES = [
   { id: 'n2', name: 'Alpha Timers · South', bid: 'CBSOUTH33', city: 'City C', km: 161, purpose: 'Overflow / seasonal stock' },
   { id: 'n3', name: 'Model Yard (all 6 order models)', bid: 'CBMODELS1', city: 'City D', km: 507, purpose: 'one item per order model' }
 ];
-
 /* ⚠️ `avail` is what the store REPORTED, with WHEN. No avail at all = never reported ≠ zero. */
 var CATS = {
   n0: {
@@ -300,17 +298,14 @@ function go(i) {
   if (node) node.scrollTop = 0;
   paint();
 }
-var ovFrom = null; /* the control that opened the box: the focus goes back to it on the way out */
 function openOv() {
-  ovFrom = document.activeElement;
   document.getElementById('ovc').innerHTML = ovHTML();
   document.getElementById('ov').className = 'ov on';
 }
 function closeOv() {
   document.getElementById('ov').className = 'ov';
 }
-/* Escape closes the box and saves nothing (ACC-466: every way in has a way out) */
-CBSheetKeys.exit(document.getElementById('ov'), { open: function () { return document.getElementById('ov').className.indexOf('on') > 0; }, close: closeOv, opener: function () { return ovFrom; } });
+CBSheetKeys.exitWhen('ov', closeOv, function () { return document.getElementById('ov').className.indexOf('on') > 0; }); /* Escape closes the box (ACC-466) */
 
 function paintList() {
   var q = S.q.trim().toLowerCase();

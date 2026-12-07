@@ -166,17 +166,14 @@ function go(i) {
   if (node) node.scrollTop = 0;
   paint();
 }
-var ovFrom = null; /* the control that opened the box: the focus goes back to it on the way out */
 function openOv() {
-  ovFrom = document.activeElement;
   document.getElementById('ovc').innerHTML = ovHTML();
   document.getElementById('ov').className = 'ov on';
 }
 function closeOv() {
   document.getElementById('ov').className = 'ov';
 }
-/* Escape closes the box and saves nothing (ACC-466: every way in has a way out) */
-CBSheetKeys.exit(document.getElementById('ov'), { open: function () { return document.getElementById('ov').className.indexOf('on') > 0; }, close: closeOv, opener: function () { return ovFrom; } });
+CBSheetKeys.exitWhen('ov', closeOv, function () { return document.getElementById('ov').className.indexOf('on') > 0; }); /* Escape closes the box (ACC-466) */
 function sendCode() {
   if (!S.contact.trim()) return;
   S.sent = true;

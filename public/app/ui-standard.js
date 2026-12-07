@@ -232,7 +232,6 @@ var CBUiStandard = (function () {
       resultToast(kind);
     };
   }
-
   /* ── the component rows ── */
   /** what each non-default state adds to the options: a role gate, busy, or the static hover / focus / pressed look */
   function stateExtras(which) {
@@ -394,7 +393,6 @@ var CBUiStandard = (function () {
     rows.push(batchNoteRow());
     return rows.join('');
   }
-
   /* ── popups ── */
   function popupRow(title, note, button) {
     return '<section class="crow"><div class="cid"><b>' + esc(words(title)) + '</b><span class="meta">' + esc(note) + '</span></div><div class="states"><figure class="st"><div class="slot">' + button + '</div></figure></div></section>';
@@ -411,7 +409,6 @@ var CBUiStandard = (function () {
         ui.action('remove', { mount: mountCode(), object: 'supplier', confirm: reachConfirm('remove'), onPress: pressFor('remove'), testid: 'gal-open-remove' })) +
       '<p class="note">CBConfirm still draws its own Cancel and OK buttons (accounts-shell.js), not CMP003 and CMP004: found, listed for its owner.</p>';
   }
-
   /* ── icons ── */
   function iconsPanel() {
     var glyphs = Object.keys(ui.components).filter(function (name) {
@@ -677,13 +674,8 @@ var CBUiStandard = (function () {
       '</div><div class="g">' + overlaySwitch(CODE.sheet + 7).replace('gal-overlay-switch', 'gal-sheet-overlay-switch') + '</div>' +
       '<div class="g"><button type="button" class="tgl" data-cbsid="' + codeOf(CODE.sheetClose) + '" data-g="sheetclose" data-testid="gal-sheet-close">' + esc(words('Close')) + '</button></div>';
   }
-  /** the View sheet's way out (ACC-466): the scrim, Esc and the Close button all shut it and save nothing, and the focus goes back to the View button that opened it */
-  function closeSheet() {
-    if (!document.documentElement.hasAttribute('data-open')) return;
-    document.documentElement.removeAttribute('data-open');
-    var opener = document.querySelector('[data-g="sheet"]');
-    if (opener && opener.focus) opener.focus();
-  }
+  /** the View sheet's way out (ACC-466): scrim, Esc and Close all shut it, saving nothing; the focus goes back to the View button */
+  function closeSheet() { var page = document.documentElement; if (!page.hasAttribute('data-open')) return; page.removeAttribute('data-open'); var view = document.querySelector('[data-g="sheet"]'); if (view) view.focus(); }
 
   /* ── the 24 px target overlay: a dashed 24 by 24 box centred on every control, red when the control is smaller ── */
   function currentScale() {
@@ -1021,9 +1013,8 @@ var CBUiStandard = (function () {
   }
   function onSwitch(event) {
     var button = event.target.closest && event.target.closest('[data-g]');
-    if (event.target.id === 'scrim') return closeSheet();
+    if (event.target.id === 'scrim' || (button && button.getAttribute('data-g') === 'sheetclose')) return closeSheet();
     if (!button || button.tagName === 'SELECT' || button.tagName === 'OPTION') return;
-    if (button.getAttribute('data-g') === 'sheetclose') return closeSheet();
     if (button.getAttribute('data-g') === 'sheet') return document.documentElement.setAttribute('data-open', '');
     chooseValue(button.getAttribute('data-g'), button.getAttribute('data-v'));
   }

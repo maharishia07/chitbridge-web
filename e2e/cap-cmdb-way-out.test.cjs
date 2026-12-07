@@ -19,8 +19,7 @@ const check = (ok, what) => {
   if (!ok) failures++;
 };
 check(/title="Close" onclick="cmdbSet\(false\)"/.test(src), 'the panel has a visible Close that saves nothing');
-check(/CBSheetKeys\.exit\(/.test(src), 'Escape is registered through the one helper CBSheetKeys.exit');
-check(/return !!document\.getElementById\('cbcmdbhost'\)/.test(src), 'the exit knows whether the panel is showing');
-check(/close: function \(\) \{ cmdbSet\(false\); \}/.test(src), 'Escape ends in the same cmdbSet(false) as the Close button');
-check(/cmdbExitWired/.test(src), 'the exit is registered once per page, not once per opening');
+check(/CBSheetKeys\.exitWhen\('cbcmdbhost', function \(\) \{ cmdbSet\(false\); \}\)/.test(src), 'Escape is registered through the one helper CBSheetKeys.exitWhen, and ends in the same cmdbSet(false) as the Close button');
+check(/exitWhen[\s\S]*innerHTML\.trim/.test(fs.readFileSync(path.join(__dirname, '..', 'public/app/sheet-keys.js'), 'utf8')), 'the exit knows whether the box is showing (it holds content)');
+check(/exitIds\[id\]/.test(fs.readFileSync(path.join(__dirname, '..', 'public/app/sheet-keys.js'), 'utf8')), 'the exit is registered once per page, not once per opening');
 process.exit(failures ? 1 : 0);
