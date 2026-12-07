@@ -32,3 +32,27 @@ for (const page of fs.readdirSync(pub).filter((name) => name.endsWith('.html')))
 assert(drawers >= 4 && pages === drawers, 'the scan found the pages that draw a select (accounts, app, network, settings, ...)');
 assert(loadedBy(read('accounts.html')).has('/app/books-doc.js'), 'accounts.html reaches the invoice form through the shell');
 console.log('page-loads-ui-select.test: ok (' + pages + ' pages draw a select)');
+
+/* the race (FIN-168): ui.select missing, the form is opened at once -> it waits for the ONE shared load, then paints */
+const vm = require('vm');
+function raceWith(startText) {
+  const body = /var cbSelectLoad[\s\S]*?\n\}\n/.exec(startText);
+  assert(body, 'books-start.js holds the one shared loader (cbSelectReady)');
+  const tags = [], win = { ui: {} };
+  const sandbox = { Promise, ui: win.ui, document: { head: { appendChild: (tag) => tags.push(tag) }, createElement: () => ({}) } };
+  vm.createContext(sandbox);
+  vm.runInContext(body[0], sandbox);
+  const first = sandbox.cbSelectReady(), second = sandbox.cbSelectReady();
+  assert.strictEqual(tags.length, 1, 'two quick presses share ONE load');
+  let settled = false;
+  first.then(() => { settled = true; });
+  return Promise.resolve().then(() => {
+    assert(!settled, 'the form waits while ui-select.js is still loading');
+    sandbox.ui.select = () => '';
+    tags[0].onload();
+    return Promise.all([first, second]);
+  }).then(() => assert(sandbox.ui.select, 'then ui.select exists and the form paints'));
+}
+const docText = read('/app/books-doc.js');
+assert(/async function open\([^)]*\) \{\s*if \(typeof cbSelectReady === 'function'\) await cbSelectReady\(\)/.test(docText), 'books-doc.open awaits the shared load before anything is drawn');
+raceWith(read('/app/books-start.js')).then(() => console.log('page-loads-ui-select.test: race ok'), (e) => { console.error(e); process.exit(1); });
