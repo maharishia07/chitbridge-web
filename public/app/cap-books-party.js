@@ -214,8 +214,8 @@ async function partyEditSave(kind, partyId) {
   var node = function (id) {
     return String((document.getElementById(id) || {}).value || '').trim();
   };
-  var r = partyRowOf(kind, partyId) || {};
-  var listId = kind === 'supplier' ? r.supplier_list_id : r.customer_list_id;
+  var row = partyRowOf(kind, partyId) || {};
+  var listId = kind === 'supplier' ? row.supplier_list_id : row.customer_list_id;
   var lim = node('pe_limit'),
     days = node('pe_days');
   var body = {
@@ -241,12 +241,12 @@ async function partyEditSave(kind, partyId) {
   try {
     await api(kind === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: listId }, body: body });
     /* a party on both lists is one party: the words and tax ids it carries are written to the other list too (its credit terms are its own) */
-    if (r.also && r.also.id)
-      await api(r.also.kind === 'supplier' ? 'supPatch' : 'custGroup', {
-        params: { id: r.also.id },
+    if (row.also && row.also.id)
+      await api(row.also.kind === 'supplier' ? 'supPatch' : 'custGroup', {
+        params: { id: row.also.id },
         body: { legal_name: body.legal_name, nickname: body.nickname, state_code: body.state_code, tax_ids: body.tax_ids }
       });
-    Object.assign(r, body);
+    Object.assign(row, body);
     closeModal();
     toast(tx('Saved'));
     if (kind === 'supplier') {
