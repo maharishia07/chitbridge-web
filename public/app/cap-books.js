@@ -200,7 +200,7 @@ function bkCss() {
     '.bktab tbody tr:nth-child(even){background:var(--zebra,color-mix(in srgb,var(--ink) 9%,var(--card)))}',
     '.bktab tr.bkentry td{border-top:1px solid var(--line);font-weight:600}',
     '#bk_body input[type=date].inp,#bk_body select.inp,#bk_body .supacts .inp{width:auto}',
-    '@media(max-width:700px){#bk_body .supacts{flex-wrap:wrap}}' /* ACC-471: the Trial balance line folds on a phone; on a laptop the page rule keeps it on one row */,
+    '@media(max-width:700px){#bk_body .supacts{flex-wrap:wrap}#bk_body .supacts .tb-line{flex:1 1 100%;flex-wrap:nowrap}#bk_body .supacts .tb-line select{min-width:0;flex:1 1 0}}' /* ACC-471/485: the Trial balance's controls are ONE line on a phone (the selects shrink), the heading and the chip wrap below */,
     /* the primary button of a pane's action row (Pay · Receive · Edit · Lock …) — once here, so accounts.html, crm.html and the app read the same */
     '.supacts button.supact-pri,#bk_body .supacts button.supact-pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,var(--on-accent))}',
     /* FW-33: a primary button the server greys (Close before the quarter ends) LOOKS grey: the filled accent never shows on a disabled one, and the sentence under it says why */
@@ -1940,7 +1940,7 @@ function bkTodoCounts(dues, cheques, health) {
     if (bkDuesSide(item) !== 'rcv') return false;
     return !!(item.needs && Number(item.needs.overdue) > 0); /* ACC-412: the api's overdue count (a no-terms bill sits in an ageing band but is not overdue) */
   });
-  var chq = ((cheques && cheques.cheques) || []).filter(function (x) {
+  var chequeList = ((cheques && cheques.cheques) || []).filter(function (x) {
     return bkChequeNext({ status: bkChequeStatus(x.status), next: Array.isArray(x.next) ? x.next : null }).length > 0;
   });
   return {
@@ -1952,7 +1952,7 @@ function bkTodoCounts(dues, cheques, health) {
       .filter(Boolean),
     supplier: n.add_supplier,
     overdue: overdue.length,
-    cheques: chq.length,
+    cheques: chequeList.length,
     waiting: n.record
   };
 }
@@ -4610,12 +4610,12 @@ function bkPeriodBar(o) {
     );
   };
   var btn = function (tid, glyph, label, step, off) {
-    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '"' + (off ? ' disabled' : '') + ' onclick="' + o.step + '(' + step + ')">' + glyph + '</button>';
+    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '"' + (off ? ' disabled' + (o.offWhy ? ' title="' + esc(tx(o.offWhy)) + '"' : '') : '') + ' onclick="' + o.step + '(' + step + ')">' + glyph + '</button>';
   };
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap" data-testid="' + o.tid + '-bar">' +
     selectHtml(o.tid + '_pick', o.opts, o.cur, o.pick + '(this.value)') +
-    btn(o.tid + '-prev', '‹', 'Earlier', -1, o.custom) +
+    btn(o.tid + '-prev', '‹', 'Earlier', -1, o.custom || o.noPrev) +
     btn(o.tid + '-next', '›', 'Later', 1, o.custom || !o.canNext) +
     (o.custom ? o.dates : '') +
     (o.extra || '') +
@@ -4945,7 +4945,7 @@ async function bkBS(body) {
     var lead = bkBsLeadHTML(reply, comparison, currency);
     body.innerHTML =
       bkStmtCss() +
-      bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
+      bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, noPrev: BK_BS.kind === 'today', offWhy: 'Today has no earlier period: pick another view to go back', canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) }) +
       lead +
       bkBsCompareButton(change) +

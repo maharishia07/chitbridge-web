@@ -38,11 +38,11 @@ function bkTbDays(asOf) {
   if (asOf && days.indexOf(asOf) < 0) days.push(asOf);
   return days.sort().reverse();
 }
-/** the words of one day in the dropdown: "As at today, 7 Dec 2026" · "End of Nov 2026" (a month's last day) · "As at 14 Nov 2026" */
+/** the words of one day in the dropdown: "As at today, 7 Dec 2026" · "End of 30 Nov 2026" (a month's last day) · "As at 14 Nov 2026" */
 function bkTbDayWords(day) {
   var last = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
   if (day === bkToday()) return txf('Today, {d}', { d: bkDate(day) });
-  return day === last ? txf('End of {m}', { m: bkDate(day.slice(0, 7) + '-01').replace(/^d+s/, '') }) : txf('As at {d}', { d: bkDate(day) });
+  return day === last ? txf('End of {d}', { d: bkDate(day) }) : txf('As at {d}', { d: bkDate(day) }); /* the same date words as the heading (bkDate of the day itself), never a date rebuilt from the month */
 }
 /** a small select of the line: its code, its words, what it calls on change */
 function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
@@ -56,11 +56,11 @@ function bkTbPicksHTML(asOf) {
   var comparing = BK.tbCmp || 'year',
     arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" onclick="bkTbStep(' + dir + ')">' + mark + '</button>'; };
   return (
-    arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
+    '<span class="tb-line" data-testid="tb-line" style="display:flex;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
     bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['year', tx('Vs last year')]], comparing, 'compare') +
-    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', comparing === 'year' ? '' : tx('Pick a comparison first: a line moved against the one you compare with'))
+    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', comparing === 'year' ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + '</span>'
   );
 }
 /** Show: only the lines that moved against the comparison (the server's own change_minor, never worked out here); the rows hidden are counted, the totals stay the server's and include them */
