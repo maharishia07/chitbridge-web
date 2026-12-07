@@ -4954,7 +4954,7 @@ async function bkBS(body) {
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
-      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
+      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
     bkBsChart(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
