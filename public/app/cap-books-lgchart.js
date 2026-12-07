@@ -19,7 +19,7 @@ const lgcMonthEnd = (key) => key + '-' + lgcPad(new Date(Date.UTC(Number(key.sli
 /** the financial year (its first calendar year) a month key belongs to, by the shop's own year start */
 const lgcFyOf = (key) => (Number(key.slice(5, 7)) >= bkYearStart() ? Number(key.slice(0, 4)) : Number(key.slice(0, 4)) - 1);
 const lgcFyFirstDay = (fy) => fy + '-' + lgcPad(bkYearStart()) + '-01';
-const lgcMonthWord = (key) => (typeof bkhMonthLong === 'function' ? bkhMonthLong(key) : bkDate(key + '-01').replace(/^[0-9]+ /, '')); /* the shop's own date words, minus the day */
+const lgcMonthWord = (key) => monthNames('short')[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4); /* the one month-name helper (helpers.js), as the Balance sheet chart */
 /** whether the person left the chart open last time (this device only; a blocked store is "closed") */
 function lgcWasOpen() {
   try { return window.localStorage.getItem(LGCHART_KEY) === '1'; } catch (failure) { bkQuiet('ledger-chart-store', failure); return false; }
@@ -140,7 +140,7 @@ async function lgcPaint(shown, keys, title) {
     const months = await lgcMonths(shown.ledger, keys, today);
     if (token !== LGCHART.token || BK.lt.sel !== shown.selection) return;
     shown.currency = months.currency || shown.currency;
-    shown.view.setPoints(CBDraw.periodFill(keys, months.values, { first: lgcFirstKey(), last: today.slice(0, 7) }, (key, long) => (long ? lgcMonthWord(key) : lgcMonthWord(key).slice(0, 3))));
+    shown.view.setPoints(CBDraw.periodFill(keys, months.values, { first: lgcFirstKey(), last: today.slice(0, 7) }, (key, long) => (long ? lgcMonthWord(key) : monthNames('short')[Number(key.slice(5, 7)) - 1])));
   } catch (failure) {
     caption.innerHTML = bkRefused(failure, 'This ledger could not be read.'); /* the one renderer (data-cb-error-code) */
     bkQuiet('ledger-chart', failure);
