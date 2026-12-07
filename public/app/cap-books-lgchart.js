@@ -55,7 +55,9 @@ function lgcRead(code, from, to) {
   if (!LGCHART.reads[key]) {
     LGCHART.reads[key] = api('booksLedger', { params: { account: String(code) }, query: { from, to, limit: 1 } }).catch((failure) => {
       delete LGCHART.reads[key]; /* a failure is read again next time, never kept */
-      throw failure; /* and said by the caller, through the one renderer */
+      const caption = document.querySelector('[data-lgc-title]');
+      if (caption) caption.innerHTML = bkRefused(failure, 'This ledger could not be read.'); /* said here, through the one renderer (data-cb-error-code) */
+      return null; /* no figures for that year: its months stay blank */
     });
   }
   return LGCHART.reads[key];
@@ -84,6 +86,7 @@ async function lgcMonths(code, keys, today) {
         last = own[own.length - 1];
       if (own[0] > thisMonth) return { values: {}, currency: null };
       const reply = await lgcRead(code, lgcFyFirstDay(Number(year)), last >= thisMonth ? today : lgcMonthEnd(last));
+      if (!reply) return { values: {}, currency: null };
       return { values: lgcFigures(reply, own, thisMonth), currency: reply.currency };
     })
   );
