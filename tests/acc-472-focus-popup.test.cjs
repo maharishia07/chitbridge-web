@@ -21,7 +21,7 @@ ok('Escape goes through the one exit and closes the top popup only', () => {
   assert.ok(/function close\(\) \{\s*var top = stack\.pop\(\)/.test(pop));
 });
 ok('an item pressed inside a popup opens a new popup on top, offset', () => {
-  assert.ok(pop.includes('level * 24'));
+  assert.ok(read('public/app/focus-pop-frame.js').includes('level * NEST_STEP'));
   assert.ok(pop.includes('zIndex = 5000 + level'));
   assert.ok(pop.includes('resolvers[at](el)'));
 });
@@ -37,7 +37,7 @@ ok('the controls and the popup carry their register codes', () => {
 ok('the Accounts page loads the books half, which brings sheet-keys before the helper, and marks the four screens', () => {
   for (const title of ['Bank home', 'Ledgers', 'Trial balance', 'Day book']) assert.ok(books.includes(title), title);
   assert.ok(page.includes('/app/cap-books-focus.js'));
-  assert.ok(books.includes("HELPERS = ['sheet-keys', 'focus-pop']"));
+  assert.ok(books.includes("['sheet-keys', 'CBSheetKeys'], ['focus-pop-frame', 'CBFocusFrame'], ['focus-pop', 'CBFocusPop']"));
 });
 ok('Open all inside a popup opens on top; app.html loads the half with the books capability', () => {
   assert.ok(books.includes("bkOpenLedgerIn\('"));

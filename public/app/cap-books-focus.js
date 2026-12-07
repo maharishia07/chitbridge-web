@@ -11,14 +11,14 @@
  */
 (function (root) {
   'use strict';
-  var HELPERS = ['sheet-keys', 'focus-pop'];
-  /** the two helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and this does nothing there) */
+  var HELPERS = [['sheet-keys', 'CBSheetKeys'], ['focus-pop-frame', 'CBFocusFrame'], ['focus-pop', 'CBFocusPop']];
+  /** the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and this does nothing there) */
   function helpers(done, at) {
     at = at || 0;
     if (at >= HELPERS.length || root.CBFocusPop) return done();
-    if (root['CB' + (at ? 'FocusPop' : 'SheetKeys')]) return helpers(done, at + 1);
+    if (root[HELPERS[at][1]]) return helpers(done, at + 1);
     var node = root.document.createElement('script');
-    node.src = '/app/' + HELPERS[at] + '.js?v=' + (root.CB_BUILD || '');
+    node.src = '/app/' + HELPERS[at][0] + '.js?v=' + (root.CB_BUILD || '');
     node.onload = function () { helpers(done, at + 1); };
     root.document.head.appendChild(node);
   }
