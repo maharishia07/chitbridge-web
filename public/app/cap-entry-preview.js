@@ -59,26 +59,33 @@ function enAsk(body) {
   var go = function () {
     return api('booksPreview', { body: body });
   };
-  var p = (EN.q || Promise.resolve()).then(go, go);
-  EN.q = p.catch(function () {});
-  return p;
+  var queued = (EN.q || Promise.resolve()).then(go, go);
+  EN.q = queued.catch(function () {});
+  return queued;
 }
-/** the POST body for preview and save: the typed fields, with the amount parsed to minor units */
+/** the keys of this event's money boxes: the plain `amount` plus every field the server declares kind 'amount' (a pay run's gross, withheld, super) */
+function enMoneyKeys() {
+  return ['amount'].concat((EN.ev.fields || []).filter(function (field) { return field.kind === 'amount' && field.key !== 'amount'; }).map(function (field) { return field.key; }));
+}
+/** the POST body for preview and save: the typed fields, with every money box parsed to minor units */
 function enBody() {
   /* the sheet's ONE client_ref (bkRef, minted at open) rides the preview too: the server's debit/credit-note preview refuses a call without it, and the save sends the same one */
   var previewBody = { event: EN.ev.kind || EN.ev.id, client_ref: EN.ref };
   Object.keys(EN.v).forEach(function (item) {
     if (EN.v[item] !== '' && EN.v[item] != null) previewBody[item] = EN.v[item];
   });
-  if (EN.v.amount != null && EN.v.amount !== '') {
-    previewBody.amount_minor = bkMoneyMinor(EN.v.amount);
-    delete previewBody.amount;
-  }
+  enMoneyKeys().forEach(function (key) {
+    /* every money box (amount, and a pay run's gross, withheld, super) leaves as minor units through the ONE reader, never as typed text: the server refuses text (majorOnly) */
+    if (EN.v[key] != null && EN.v[key] !== '') {
+      previewBody[key + '_minor'] = bkMoneyMinor(EN.v[key]);
+      delete previewBody[key];
+    }
+  });
   if (EN.ev.kind === 'journal')
     previewBody.lines = EN.lines.map(function (item) {
-      var o = { code: item.code };
-      o[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
-      return o;
+      var journalLine = { code: item.code };
+      journalLine[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
+      return journalLine;
     });
   else if (EN.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */
   return previewBody;
@@ -129,9 +136,9 @@ async function enPreview() {
   EN.err = null;
   enPaint2();
   try {
-    var r = await enAsk(enBody());
+    var seen = await enAsk(enBody());
     if (seq !== EN.seq) return;
-    EN.pv = enSeen(r);
+    EN.pv = enSeen(seen);
   } catch (e) {
     if (seq !== EN.seq) return;
     EN.pv = {
