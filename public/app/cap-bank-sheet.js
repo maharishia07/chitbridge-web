@@ -289,11 +289,7 @@ async function bkshAdd(btn) {
   try {
     const done = await BKSH.ctl.postReady(() => {});
     if (bkshNothingSent(done)) return;
-    bkshNoteAdded();
-    await bankRun();
-    bkshAcceptAdded(); /* the owner's own adds read as accepted at once, whichever way the sheet is closed later */
-    /* the Bank view reads the books and the rail again and repaints: its band and its counts follow what was posted (B4) */
-    BKSH.ctl.answer('ledger_read', Date.now()); /* projects again over the books just read */
+    await bkshAfterPost();
     const said = bkshAddedWords(done);
     const figures = typeof bankFigures === 'function' ? bankFigures() : null;
     if (!done.failed && figures && figures.nil) {
@@ -306,7 +302,7 @@ async function bkshAdd(btn) {
     bkshSay(said, !done.failed);
   } catch (failure) {
     bkQuiet('bank-sheet-add', failure);
-    bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
+    bkshSayAddFailed();
   }
   BKSH.posting = false;
   bkshPaint();
@@ -488,7 +484,7 @@ async function bankSheetOpen(row) {
       '<button data-cbsid="BKS014-B16" id="bks_add" type="button" class="pri" data-testid="bank-sheet-add" disabled onclick="bkshAdd(this)">' + bkbE(tx('Nothing ready to add')) + '</button>'
   });
   BKSH.ui = CBBankPreviewUI.mount({
-    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
+    host: bkshEl('bks_lines'), controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => (BKSH.ctl ? BKSH.ctl.only() : ''), currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'), guessAdd: (key) => bkshGuessAdd(key),
     say: (words) => { bkshSay(words, false); }, changed: () => { bkshPaint(); bkshPageFollows(); }
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */

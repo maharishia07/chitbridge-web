@@ -6,6 +6,7 @@
  * OWNS      CBSheetKeys.watch(host, { close, label }) -> { stop } - the host's open/close is read from its content (empty = closed), so the
  *           page's own draw functions (host.innerHTML = ...) need no change; the panel gets role=dialog, aria-modal and a name.
  *           Pairs with CBSteps.backdropTap (step-flow.js): the backdrop is the pointer's way out, this is the keyboard's.
+ *           CBSheetKeys.exitWhen(id, close, isOpen) is the same for a box found by its element id, registered once per page.
  *           CBSheetKeys.exit(host, { open, close, opener }) -> { stop } - the SAME exit for an INLINE box (ACC-462, "every way in has a way out"): open() says
  *           whether the box is showing, close() shuts it and saves nothing, opener() is the control that toggles it. Escape closes the top open box first (a box
  *           opened later closes before the one under it), focus returns to the opener after the repaint, and a sheet on top (or a native confirm) answers its own Escape.
@@ -176,5 +177,12 @@
       }
     };
   }
-  root.CBSheetKeys = { watch: watch, exit: exit };
+  /** an inline box found by its element id (ACC-466): Escape runs close(); isOpen() defaults to "the element holds content"; a second call for the same id adds nothing */
+  var exitIds = {};
+  function exitWhen(id, close, isOpen) {
+    if (exitIds[id] || typeof document === 'undefined') return;
+    var held = function () { var node = document.getElementById(id); return !!(node && node.innerHTML.trim()); };
+    exitIds[id] = exit(null, { open: isOpen || held, close: close, opener: function () { return null; } });
+  }
+  root.CBSheetKeys = { watch: watch, exit: exit, exitWhen: exitWhen };
 })(typeof window !== 'undefined' ? window : this);

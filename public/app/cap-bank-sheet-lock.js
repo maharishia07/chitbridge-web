@@ -1,6 +1,6 @@
 /* app/cap-bank-sheet-lock.js — the Bank view's LOCKED MONTH capability: the notice under the band for each locked month, Post in the next open month, Reopen with a reason. Split out of cap-bank-sheet.js, code moved verbatim; nothing is worked out here, the month rows and who may are the server's.
- * OWNS      bkshMonthRows · bkshReadMonths · bkshLockGroups · bkshLockNotice · bkshLockRepaint · bkshLockMove · bkshReopen · bkshReopenGo
- * CALLED BY public/accounts.html (script tag, before cap-bank-sheet.js); cap-bank-sheet.js and cap-bank.js call it at run time (bkshLockNotice, bkshReadMonths); its functions are global
+ * OWNS      bkshMonthRows · bkshReadMonths · bkshLockGroups · bkshLockNotice · bkshLockRepaint · bkshLockMove · bkshReopen · bkshReopenGo · (ACC-461) bkshAfterPost · bkshGuessAdd · bkshGuessPost
+ * CALLED BY public/accounts.html (script tag, before cap-bank-sheet.js); cap-bank-sheet.js and cap-bank.js call it at run time (bkshLockNotice, bkshReadMonths, bkshAfterPost, bkshGuessAdd); its functions are global
  * FLOW      bankSheetOpen (cap-bank-sheet.js) → bkshReadMonths → bkshLockNotice (the band's notice) → bkshReopen / bkshLockMove → bkshLockRepaint
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS015
@@ -78,4 +78,53 @@ async function bkshReopenGo(key) {
   if (BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now());
   bkshLockRepaint();
   toast(txf('{month} is open again.', { month: group.label }));
+}
+/* ── ACC-461 · ADD AS GUESSED: the sheet's follow-ups after a post, and the one press that adds a SURE match ───────────────────────────────────────────────────────────────────────
+ * The quick add builds no post and no body: it asks first (the native confirm: Cancel and Escape are the way out, nothing is sent), then calls the sheet's own only(key) + postReady, the call the Add button makes.
+ * An added line is a normal books entry: it is taken back the way any added line is; no undo of its own. BKSH.posting is the one double-press guard (the Add button's own). The sentence and the button are drawn by bank-preview-ui-asks.js (sureBox). */
+/** after lines were posted (the Add press and the quick add of a sure match, ONE function): note them, read the books and the rail again so the Bank view repaints, accept the owner's own adds, project again */
+async function bkshAfterPost() {
+  bkshNoteAdded();
+  await bankRun();
+  bkshAcceptAdded(); /* the owner's own adds read as accepted at once, whichever way the sheet is closed later */
+  /* the Bank view reads the books and the rail again and repaints: its band and its counts follow what was posted (B4) */
+  BKSH.ctl.answer('ledger_read', Date.now()); /* projects again over the books just read */
+}
+/** the ONE sentence for an add that broke part-way (the Add press and the quick add say it alike) */
+const bkshSayAddFailed = () => bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
+/** the item of a key on the sheet's controller, with its result */
+function bkshGuessItem(key) {
+  const model = BKSH.ctl ? BKSH.ctl.view() : { items: [], results: {} };
+  return { item: (model.items || []).filter((one) => one.key === key)[0] || null, result: (model.results || {})[key] };
+}
+/** the one add, after the owner said yes: only this line, the sheet's own postReady, the sheet's own follow-ups; the sheet's previous single-line setting comes back */
+async function bkshGuessPost(key) {
+  const found = bkshGuessItem(key);
+  if (BKSH.posting || !CBBankPreviewUIAsks.sureOf(found.item, found.result)) return;
+  const before = BKSH.ctl.only();
+  BKSH.posting = true;
+  bkshPaint();
+  BKSH.ctl.only(key);
+  try {
+    const done = await BKSH.ctl.postReady(() => {});
+    if (bkshNothingSent(done)) return;
+    await bkshAfterPost();
+    bkshSay(bkshAddedWords(done), !done.failed);
+  } catch (failure) {
+    bkQuiet('bank-sheet-guess-add', failure);
+    bkshSayAddFailed();
+  } finally {
+    BKSH.ctl.only(before);
+  }
+  BKSH.posting = false;
+  bkshPaint();
+}
+/** the press on "Add as guessed": the sure match is checked again, then the owner is asked with the books effect in words */
+function bkshGuessAdd(key) {
+  const found = bkshGuessItem(key),
+    sure = CBBankPreviewUIAsks.sureOf(found.item, found.result);
+  if (!sure) return { ok: false, line: true, why: tx('This line has changed, so it is not a sure match any more. Use the answers under it.') };
+  if (typeof confirmAsk !== 'function') return { ok: false, line: true, why: tx('This starts after an update.') };
+  confirmAsk(tx('Add this line as guessed?'), '<p>' + bkbE(CBBankPreviewUIAsks.sureWords(sure, (minor) => fmtMoney({ amount_minor: minor, currency: bkCur() }))) + '</p>', tx('Add as guessed'), () => bkshGuessPost(key));
+  return { ok: true };
 }

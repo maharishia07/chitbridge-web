@@ -558,6 +558,7 @@ jobs:
           node tests/shrink-w4-parts.test.cjs
           node e2e/books-parts.test.cjs
           node e2e/assign-bar.test.cjs
+          node e2e/cap-cmdb-way-out.test.cjs
           node tests/chit-pay-ask.test.cjs
           node tests/chit-pay-qr.test.cjs
           node tests/cap-chit2-reprice.test.cjs

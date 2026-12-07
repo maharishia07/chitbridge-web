@@ -139,7 +139,7 @@ function go() {
 <script src="/app/core.js"></script><script src="/app/core-answers.js"></script><script src="/app/core-copy.js"></script>          <!-- api() · the network pill · cbCatgLive / catgIdsOf · CB_DEFS_EP -->
 <script src="/app/cb-words.js"></script>
 <script src="/app/accounts-shell-unsaved.js"></script><script src="/app/accounts-shell.js"></script>  <!-- tx · txf · toast · CBAction · CBConfirm · CB_SHOP_EP -->
-<script>const confirmAsk = CBConfirm;   /* the page's own confirm — the <dialog> every small app asks through (cbcatRetire and the import's _cfImport ask by this name) */</script>
+<script>const confirmAsk = CBConfirm;   /* the page's own confirm — the native dialog every small app asks through (cbcatRetire and the import's _cfImport ask by this name) */</script>
 <script src="/engine/locale.js"></script><script src="/app/role-names.js"></script><script src="/app/shop-time.js"></script>          <!-- CBLocale: the page's language, direction, money and symbols -->
 <script src="/app/helpers.js"></script>         <!-- esc · fmtMoney · packHasHsn · shopReg -->
 <script src="/engine/tax.js"></script>          <!-- CBRegulation: the shop's pack → its words (Code / HSN only under a pack with HSN); CBTaxSlab · CBTaxPacks: the item row's rate -->
@@ -204,15 +204,15 @@ function go() {
     host.innerHTML = '<div class="empty" data-testid="cat-signin"><div class="t">Sign in above</div></div>';
     return;
   }
-  var me = CBOnePerson.who(sess);
+  var person = CBOnePerson.who(sess);
   SESSION = {
     token: sess.token,
     role: sess.role,
     name: sess.name,
     entity: sess.entity,
     bridgeId: sess.bridgeId,
-    entityId: me && me.ent,
-    actorId: sess.role === 'actor' ? me && me.uid : null
+    entityId: person && person.ent,
+    actorId: sess.role === 'actor' ? person && person.uid : null
   };
   window.addEventListener('hashchange', function () {
     paint(secOf());
