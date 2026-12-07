@@ -3925,12 +3925,12 @@ function bkLgHead() {
   }
   /* the grid's top-bar slot: back, fold and download buttons */
   head.slot = function (el) {
-    var x = '';
+    var slotHtml = '';
     if (BK.backTo) /* ACC-357: opened from a return's box: Back goes to the return, on the same period */
-      x += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
+      slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
     if (bkLtNarrow())
-      x += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
-    if (!ownsParty) x += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
+      slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
+    if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
     if (bkLtFolded() && !bkLtNarrow())
       x +=
         '<button data-cbsid="CMP042-B06"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="unfold" data-testid="lt-unfold" aria-label="' +
@@ -3939,15 +3939,15 @@ function bkLgHead() {
         esc(tx('Ledgers')) +
         '</button>';
     if (ownsParty) {
-      x += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
-      x += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
+      slotHtml += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
+      slotHtml += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
       x +=
         '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +
         esc(tx(bkPartyKind(BK.lt.sel.party, BK.lt.sel.code) === 'supplier' ? 'Pay' : 'Receive')) +
         '</button>';
-      x += '</span>';
+      slotHtml += '</span>';
     }
-    el.innerHTML = x;
+    el.innerHTML = slotHtml;
     if (typeof BK.slotWho === 'function') BK.slotWho(el);
   };
   return head;
@@ -4407,9 +4407,9 @@ function bkTbRowHTML(row, reply, compare, currency, asOf) {
 }
 /** the day before an ISO day (the year end that precedes a year start) */
 function bkDayBefore(iso) {
-  var d = new Date(iso + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
+  var day = new Date(iso + 'T00:00:00Z');
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
 }
 /** the Trial balance line's own file (ACC-471), read once on the first Trial balance of a page: every page that shows the books gets it, none needs a tag */
 var BK_TBLINE = null;
@@ -4469,8 +4469,8 @@ async function bkTB(body) {
     var comparison = BK.tbCmp !== 'none' && reply && reply.compare; /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var moved = typeof bkTbMoved === 'function' ? bkTbMoved(reply, comparison) : { rows: (reply && reply.rows) || [], hidden: 0 };
     var rows = moved.rows
-      .map(function (x) {
-        return bkTbRowHTML(x, reply, comparison, currency, asOf);
+      .map(function (row) {
+        return bkTbRowHTML(row, reply, comparison, currency, asOf);
       })
       .join('');
     var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
@@ -4485,8 +4485,8 @@ async function bkTB(body) {
       ) +
       (comparison ? bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note') : ''); /* the note sits UNDER the list: the first data row stays where it was */
     if (window.CBBankTbLine && reply.bank) CBBankTbLine.wire(body, reply.bank, bkTbBankOptions(reply, asOf));
-  } catch (e) {
-    body.innerHTML = bkRefused(e, 'Trial balance');
+  } catch (failure) {
+    body.innerHTML = bkRefused(failure, 'Trial balance');
   }
 }
 /**
@@ -5172,9 +5172,9 @@ async function bkRemindTarget(pid) {
   var line = null,
     acts = null;
   try {
-    var ch = await api('chit', { params: { id: bill.against_ref } });
-    acts = ch && ch.actions;
-    var ls = ((ch && ch.live_set) || []).filter(function (e) {
+    var chitReply = await api('chit', { params: { id: bill.against_ref } });
+    acts = chitReply && chitReply.actions;
+    var ls = ((chitReply && chitReply.live_set) || []).filter(function (e) {
       return e && !e.removed && e.line_id;
     });
     line = ls.length ? ls[0].line_id : null;
