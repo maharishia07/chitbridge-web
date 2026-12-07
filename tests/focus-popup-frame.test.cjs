@@ -28,7 +28,9 @@ function fakeElement() {
   return {
     style: {}, children: [], attributes: {}, offsetLeft: 0, offsetTop: 0, offsetWidth: 0, offsetHeight: 0,
     addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
-    removeEventListener() {}, setAttribute(k, v) { this.attributes[k] = v; }, appendChild(child) { this.children.push(child); },
+    removeEventListener() {}, setAttribute(k, v) { this.attributes[k] = v; }, getAttribute(k) { return k in this.attributes ? this.attributes[k] : null; },
+    appendChild(child) { this.children.push(child); }, insertBefore(child) { this.children.push(child); }, querySelector() { return null; }, parentNode: null,
+    click() { this.fire('click', {}); },
     fire(type, event) { (listeners[type] || []).forEach((fn) => fn(event)); }
   };
 }
@@ -100,5 +102,41 @@ ok('focus-pop.js opens through the frame (90%, remembered per box) and the Close
   assert.ok(pop.includes('frame.attach('));
   assert.ok(pop.includes('wrap.querySelector(\'.fp-head button\').onclick = close'));
   assert.ok(pop.includes('event.target === wrap'));
+});
+ok('minimise: one press goes 90% -> 50% (aria-pressed true, state kept), the next restores 90%; movable and resizable at either size', () => {
+  const store = {}, frame = load(store);
+  const box = fakeElement(), head = fakeElement();
+  Object.assign(box, { offsetLeft: 100, offsetTop: 60, offsetWidth: 1229, offsetHeight: 691 });
+  frame.attach(box, head, 'tb', () => 1366);
+  const button = head.children.find((child) => child.attributes['data-cbsid'] === 'CMP069-B05');
+  assert.ok(button, 'the minimise button is in the header, code CMP069-B05');
+  assert.strictEqual(button.attributes['aria-pressed'], 'false');
+  button.click();
+  assert.strictEqual(button.attributes['aria-pressed'], 'true');
+  assert.deepStrictEqual([box.style.width, box.style.height], ['683px', '400px']);
+  assert.strictEqual(frame.halfOf(box), true);
+  assert.strictEqual(JSON.parse(store['cb_focus_frame:tb']).half, true);
+  const key = (target, k) => target.fire('keydown', { key: k, shiftKey: false, target, preventDefault() {}, stopPropagation() {} });
+  Object.assign(box, { offsetLeft: 100, offsetTop: 60, offsetWidth: 683, offsetHeight: 400 });
+  key(head, 'ArrowRight');
+  assert.strictEqual(box.style.left, '116px');
+  assert.strictEqual(JSON.parse(store['cb_focus_frame:tb']).half, true, 'a move at 50% keeps the state');
+  button.click();
+  assert.strictEqual(button.attributes['aria-pressed'], 'false');
+  assert.deepStrictEqual([box.style.width, box.style.height], ['1229px', '720px']);
+  assert.strictEqual(JSON.parse(store['cb_focus_frame:tb']).half, false);
+});
+ok('minimise restore: a box left at 50% opens at 50% next time, pressed', () => {
+  const store = { 'cb_focus_frame:tb': JSON.stringify({ left: 10, top: 10, width: 683, height: 384, half: true }) };
+  const frame = load(store);
+  const box = fakeElement(), head = fakeElement();
+  frame.attach(box, head, 'tb', () => 1366);
+  assert.strictEqual(frame.halfOf(box), true);
+  assert.strictEqual(head.children.find((child) => child.attributes['data-cbsid'] === 'CMP069-B05').attributes['aria-pressed'], 'true');
+});
+ok('at 50% the page behind stays usable: the backdrop stops dimming and catching clicks', () => {
+  const pop = fs.readFileSync(path.join(__dirname, '..', 'public/app/focus-pop.js'), 'utf8');
+  assert.ok(pop.includes('.fp-wrap.fp-half{background:transparent;pointer-events:none}'));
+  assert.ok(pop.includes('.fp-wrap.fp-half .fp-box{pointer-events:auto}'));
 });
 console.log(count + ' passed');
