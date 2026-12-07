@@ -164,6 +164,7 @@
       openBills: proposalField_(proposal, 'open_bills'),
       allocateRefusal: proposalField_(proposal, 'allocate_refusal'),
       onAccount: +proposalField_(proposal, 'on_account_minor') || 0,
+      sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
       event: proposalField_(proposal, 'event')
     };
   }
