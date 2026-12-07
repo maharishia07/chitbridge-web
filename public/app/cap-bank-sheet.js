@@ -12,7 +12,7 @@
 const bkshBook = () => BKB;
 /** the shop's own login (the page's isOwner: a co-assist is not the owner); false where the page has none */
 const bkshIsOwner = () => typeof isOwner === 'function' && isOwner() && !(typeof bkReadOnlySeat === 'function' && bkReadOnlySeat()); /* W15-71: an auditor's seat never reads as the owner */
-const BKSH = { ctl: null, ui: null, row: null, key: '', taxRegistered: null, gstBasis: null, posting: false, said: null, refs: null };
+const BKSH = { regSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, gstBasis: null, posting: false, said: null, refs: null };
 /** the statement the answers belong to: the account and the file's hash; the controller (and every answer on it) is kept for this key, so closing the sheet never loses them */
 const bkshKey = () => String(bkshBook().stmtAcct || bkshBook().acct) + ':' + ((bkshBook().file && bkshBook().file.hash) || '');
 /** the engine parts the sheet needs, or null when the page did not load them */
@@ -71,6 +71,7 @@ async function bkshRegistered() {
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
     bkQuiet('bank-sheet-registration', failure);
+    BKSH.regSaid = cbRefusalSaid(failure, txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') })); /* the sheet's first words, with the api's code */
     return 'unread';
   }
 }
@@ -404,7 +405,7 @@ function bkshFirstWords(said, registration) {
   if (!said.ok) return said.why;
   if (registration === null) return txf('The shop has not said whether it is registered for {tax}, so each charge is added whole with no {tax} credit. Answer it in Country setup to claim the {tax} on a charge.', { tax: packWord('taxName') });
   const unread = registration === 'unread';
-  return unread ? txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : '';
+  return unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : '';
 }
 /** the controller's key of one bank row (its client_ref, one to one by occurrence), '' when the row is not on this statement */
 function bkshKeyOfRow(row) {

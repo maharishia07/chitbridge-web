@@ -17,7 +17,7 @@ async function bkshReadMonths() {
   try {
     if (typeof bkPeriodsLoad === 'function') await bkPeriodsLoad();
   } catch (failure) {
-    bkQuiet('bank-months', failure); /* the page still works: a locked month is then the server's answer on the line, as before */
+    bkFailedRead('bank-months', failure, tx('Could not read the locked months, so a locked month is told on its line.'), {}); /* the page still works: a locked month is then the server's answer on the line, as before */
   }
 }
 /** the locked months with lines in them, as the band words them: [{ key, label, name, by, at, may, next, count, moved, fy, period }] */

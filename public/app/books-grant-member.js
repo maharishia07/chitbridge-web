@@ -473,15 +473,15 @@
   }
 
   /** the list could not be read: say so and offer Try again */
-  function paintFail() {
+  function paintFail(failure) {
     panel.host.innerHTML =
-      emptyState('⚠️', words("Couldn't read who can see your books")) +
+      scrErr(failure, words('who can see your books')) + /* the ONE failure card, with the api's code */
       '<button data-cbsid="NET004-B08" type="button" class="act" id="bg_retry" data-testid="bg-retry">' + esc(words('Try again')) + '</button>';
     $('bg_retry').onclick = reload;
   }
   /** read the current view from the server and paint it */
   function reload() {
-    return readView().then(paint, paintFail);
+    return readView().then(paint).catch(function (failure) { paintFail(failure); });
   }
   /** start the screen in the host the page gives */
   function mount(host, o) {

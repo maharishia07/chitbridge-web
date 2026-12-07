@@ -367,7 +367,8 @@ async function bankRail() {
     const r = (await api('booksBankRail', { query: { from: BKB.from, to: BKB.to } })) || {};
     return { chits: r.rail_chits || [], parties: r.parties || [], books: r.books || { parties: [], open_items: [] }, may: r.may || {}, me: r.me || null, currency: r.currency || null };
   } catch (failure) {
-    return bkQuiet('bank-rail', failure, { chits: [], parties: [], may: {}, failed: true }); /* said on the page (failed), logged here; the lines still match the books */
+    bkQuiet('bank-rail', failure);
+    return { chits: [], parties: [], may: {}, failed: true, said: cbRefusalSaid(failure, tx('Could not read what parties told you. Lines are matched to your books only.')) }; /* said on the page (rail.said, with the api's code), logged here; the lines still match the books */
   }
 }
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */

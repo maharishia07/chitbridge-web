@@ -141,6 +141,7 @@ async function bankStmtLoad() {
   } catch (failure) {
     BKST.data = null;
     BKST.mode = bkstFailureMode(failure);
+    BKST.said = cbRefusalSaid(failure, tx('Could not read the statements kept.')); /* the api's code rides on this line */
   }
   await bkstAfterLoad();
 }
@@ -190,7 +191,8 @@ function bkstEmptyWords(data) {
 function bkstSummary() {
   if (BKST.mode === 'device') return tx('Starts after an update. Your statement is still read on this device.');
   if (BKST.mode === 'blind' || (typeof BKH !== 'undefined' && BKH.blind)) return bksCostBlindSay();
-  if (BKST.mode === 'error') return tx('Could not read the statements kept.');
+  if (typeof BKH !== 'undefined' && BKH.said) return BKH.said;
+  if (BKST.mode === 'error') return BKST.said || tx('Could not read the statements kept.');
   const data = BKST.data;
   if (!data || !BKST.fileTotal) return bkstEmptyWords(data);
   const gaps = bkstMissing(data),
