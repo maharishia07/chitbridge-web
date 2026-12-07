@@ -326,7 +326,7 @@ function cbPartyFind(input, control) {
 }
 
 /* ═══ ACC-473 · THE BALANCE SHEET'S CHART ═══ */
-const BS_CHART = { what: 'net', reads: {}, tokens: 0, step: 0, currency: null };
+const BS_CHART = { what: 'net', reads: {}, tokens: 0, step: 0, currency: null, refusal: '' };
 /** 'YYYY-MM' as the shop's short month word and the year (Dec 2026) */
 const cbBsChartMonth = (key) => monthNames('short')[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
 const BS_WHATS = [['net', 'Net assets'], ['own', 'What we own'], ['owe', 'What we owe']];
@@ -337,9 +337,15 @@ function cbBsChartDay(key, today) {
   const last = new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)), 0)).getUTCDate();
   return key + '-' + (last < 10 ? '0' : '') + last;
 }
-/** one Balance sheet read as at a day, kept for the visit (a failure is forgotten so the next look asks again) */
-function cbBsChartRead(day) {
-  if (!BS_CHART.reads[day]) BS_CHART.reads[day] = api('booksBS', { query: { asOf: day } }).catch((failure) => { delete BS_CHART.reads[day]; throw failure; });
+/** one Balance sheet read as at a day, kept for the visit; a failure is kept as the one renderer's words (bkErr) in BS_CHART.refusal, nothing is cached, so the next look asks again */
+async function cbBsChartRead(day) {
+  if (BS_CHART.reads[day]) return BS_CHART.reads[day];
+  try {
+    BS_CHART.reads[day] = await api('booksBS', { query: { asOf: day } });
+  } catch (failure) {
+    BS_CHART.refusal = bkErr(failure);
+    return {};
+  }
   return BS_CHART.reads[day];
 }
 /** the replies of the months in the period, three at a time (a year is twelve full sheets: never all at once) */
@@ -366,6 +372,7 @@ async function cbBsChartFill(keys, view, host, token) {
   try {
     const replies = await cbBsChartReplies(keys, today);
     if (token !== BS_CHART.tokens) return;
+    if (BS_CHART.refusal) return host.insertAdjacentHTML('beforeend', BS_CHART.refusal), (BS_CHART.refusal = '');
     BS_CHART.currency = Object.keys(replies).map((key) => replies[key].currency).filter(Boolean)[0] || BS_CHART.currency;
     view.setPoints(window.CBDraw.periodFill(keys, cbBsChartValues(replies), { first, last: today.slice(0, 7) }, (key, long) => (long ? cbBsChartMonth(key) : monthNames('short')[Number(key.slice(5, 7)) - 1])));
   } catch (failure) {
