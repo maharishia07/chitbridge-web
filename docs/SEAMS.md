@@ -162,12 +162,12 @@ of file each thing is; this says what already does the job.
 | 34 | `governance` | `home-facts.js` |  |
 | 34 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 34 | `allowed` | `trips.js` | let _idsFrom = null, |
+| 33 | `start` | `app.html` |  |
 | 33 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 33 | `post` | `books-manual.js` | POST /events — |
 | 33 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
-| 32 | `start` | `app.html` |  |
 | 32 | `value` | `books-doc.js` |  |
 | 32 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
