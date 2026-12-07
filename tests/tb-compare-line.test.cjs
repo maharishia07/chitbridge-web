@@ -44,3 +44,10 @@ const lineSource = fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.
 assert(!/#[0-9a-fA-F]{3,6}\b/.test(lineSource), 'no colour of its own: theme tokens only (cream and dark, contrast AA)');
 assert(/tx\('Vs last year'\)/.test(lineSource) && /tx\('Moved only'\)/.test(lineSource), 'the words go through the string layer tx()');
 console.log('  ok  Trial balance line: no colour of its own, words through tx()');
+/* ACC-485 (walk 7 Dec): the dropdown's month end says the SAME date words as the heading ("End of 30 Nov 2026", never "End of 01 Nov 2026"); on a phone the controls are ONE line (the .tb-line span, nowrap, the selects shrink) */
+assert.strictEqual(ctx.bkTbDayWords('2026-11-30'), 'End of 2026-11-30', 'a month end is the day itself through bkDate, the heading\'s own helper');
+assert.strictEqual(ctx.bkTbDayWords('2026-11-14'), 'As at 2026-11-14', 'any other day: As at <day>');
+assert(/class="tb-line"/.test(ctx.bkTbBarHTML('2026-12-07', true, '2026-12-07', 'NZD')), 'the controls sit in one .tb-line group');
+const booksSource = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
+assert(/max-width:700px\)\{[^']*\.tb-line\{flex:1 1 100%;flex-wrap:nowrap\}[^']*\.tb-line select\{min-width:0;flex:1 1 0\}/.test(booksSource), 'at 700px and under the line stays on one row and its selects shrink');
+console.log('  ok  Trial balance line: month-end words are the heading\'s date; one line on a phone');
