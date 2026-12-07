@@ -3932,7 +3932,7 @@ function bkLgHead() {
         esc(tx('Ledgers')) +
         '</button>';
     if (ownsParty) {
-      x += '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">';
+      x += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
       x += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
       x +=
         '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +
@@ -3947,24 +3947,24 @@ function bkLgHead() {
 }
 /* the open ledger's lines as CSV text, amounts in whole currency units */
 function bkLgCsv(rows, c) {
-  var pow = Math.pow(10, bkDec(c)),
-    amt = function (m) {
-      return (Number(m || 0) / pow).toFixed(bkDec(c));
+  var unitSize = Math.pow(10, bkDec(c)),
+    wholeUnits = function (minor) {
+      return (Number(minor || 0) / unitSize).toFixed(bkDec(c));
     };
   var cell = bkCsvCell; /* the one CSV cell writer (formula guard, quoting) */
   var out = [['date', 'details', 'party', 'entry_no', 'dr', 'cr', 'balance', 'balance_side']];
   rows.forEach(function (item) {
-    var s = item.source || {},
-      b = Number(item.running_minor || 0);
+    var source = item.source || {},
+      running = Number(item.running_minor || 0);
     out.push([
       String(item.date).slice(0, 10),
-      String(item.narration || item.what || s.kind || '') + (s.ref ? ' ' + s.ref : ''),
+      String(item.narration || item.what || source.kind || '') + (source.ref ? ' ' + source.ref : ''),
       item.party_name || '',
       item.entry_no || item.ref || '',
-      item.dr_minor ? amt(item.dr_minor) : '',
-      item.cr_minor ? amt(item.cr_minor) : '',
-      amt(Math.abs(b)),
-      b ? (b > 0 ? 'Dr' : 'Cr') : ''
+      item.dr_minor ? wholeUnits(item.dr_minor) : '',
+      item.cr_minor ? wholeUnits(item.cr_minor) : '',
+      wholeUnits(Math.abs(running)),
+      running ? (running > 0 ? 'Dr' : 'Cr') : ''
     ]);
   });
   return (
@@ -4921,6 +4921,10 @@ function bkBsLeadHTML(reply, cmp, currency) {
 function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="CMP042-B06" type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
 function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
+/** the closed month-by-month chart under the Balance sheet (cap-books-party.js), where that file is loaded */
+function bkBsChart(body) {
+  if (typeof cbBsChartMount === 'function') cbBsChartMount(body);
+}
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
   bkBsSeed();
@@ -4950,7 +4954,8 @@ async function bkBS(body) {
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
-      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : ''); /* the note sits UNDER the table */
+      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
+    bkBsChart(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
   }
