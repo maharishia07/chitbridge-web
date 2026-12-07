@@ -671,23 +671,8 @@ function enFieldHTML(f) {
       enRefusalHTML(EN.dateRef) +
       '</div>'
     );
-  if (f.kind === 'paid_by') {
-    var m = f.options && f.options.length ? enOptions(f) : enPaidByFallback();
-    return (
-      wrap(enSelect(tid, m, v, "enSet('paid_by',this.value);enPaintKeep()")) +
-      (v === 'cheque'
-        ? '<label class="en-f"><span>' +
-          esc(tx('Cheque no.')) +
-          '</span><input data-cbsid="SCR022-I03" data-testid="en-f-cheque_no" value="' +
-          esc(EN.v.cheque_no || '') +
-          '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
-          esc(tx('Cheque date')) +
-          '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
-          esc(EN.v.cheque_date || '') +
-          '" onchange="enSet(\'cheque_date\',this.value)"></label>'
-        : '')
-    );
-  }
+  if (f.kind === 'paid_by') return enPaidByField(f, tid, v, wrap);
+  if (f.kind === 'paste' || f.kind === 'day') return enTypedField(f, tid, v, on, wrap);
   if (f.kind === 'photo')
     return (
       wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
