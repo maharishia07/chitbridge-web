@@ -50,7 +50,7 @@ async function ovTrendLoad(period, generation) {
   var want = OV_TREND[period];
   if (!want || typeof EP === 'undefined' || !EP.tillTrend) return;
   var answer = await api('tillTrend', { query: { compare: '1', period: want[0] } }).catch(function (error) {
-    console.warn('overview sales series: not read, the months stay', error);
+    console.warn('overview sales series: not read, the months stay', error); toast(cbRefusalSaid(error, tx('Could not be read')));
     return null;
   });
   if (generation !== OVERVIEW.gen || period !== OVERVIEW.period) return;
