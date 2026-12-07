@@ -254,5 +254,5 @@ function enPaidByField(field, controlId, value, wrap) {
 function enTypedField(field, controlId, value, onChange, wrap) {
   if (field.kind === 'paste')
     return wrap('<textarea data-cbsid="SCR022-I09" data-testid="' + controlId + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + onChange + '">' + esc(value) + '</textarea>');
-  return wrap('<input data-cbsid="SCR022-I10" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
+  return wrap('<input data-cbsid="CMP040-I01" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
 }
