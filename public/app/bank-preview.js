@@ -207,6 +207,7 @@
       item.resolveWhy = preview.resolveRefusal[projected.ref] || null;
       item.tillAsked = !!(item.ask && item.ask.answers && item.ask.answers.length === 2 && !preview.ticks[projected.ref]); /* W-58: the till question (card takings already in the till?) is still unanswered: it comes BEFORE the cash-or-accrual question */
       item.alreadyWhy = alreadyOf_(preview, index, opts, projected.ref);
+      item.partyName = Line.partyNameOf(opts, item); /* ACC-483: a line the engine matched to a document names its party by id; the name comes from the one party list */
       return withPartyEdit(item, preview.partyEdits[projected.ref], preview.resolved[projected.ref]);
     });
     return true;
