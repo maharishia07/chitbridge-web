@@ -8,7 +8,7 @@
  *           Pairs with CBSteps.backdropTap (step-flow.js): the backdrop is the pointer's way out, this is the keyboard's.
  *           CBSheetKeys.exitWhen(id, close, isOpen) is the same for a box found by its element id, registered once per page.
  *           CBSheetKeys.exit(host, { open, close, opener }) -> { stop } - the SAME exit for an INLINE box (ACC-462, "every way in has a way out"): open() says
- *           whether the box is showing, close() shuts it and saves nothing, opener() is the control that toggles it. Escape closes the top open box first (a box
+ *           whether the box is showing, close() shuts it and saves nothing, opener() is the control that toggles it; over:true marks a popup over the page, which answers Escape before every box under it. Escape closes the top open box first (a box
  *           opened later closes before the one under it), focus returns to the opener after the repaint, and a sheet on top (or a native confirm) answers its own Escape.
  * CALLED BY shop.html (ohost, supHost); any page with a host-drawn sheet
  * FLOW      UX-6 (12 Nov 2026): the shop's sheets were div+onclick, so a keyboard could not leave them. CBConfirm (accounts-shell) is a
@@ -160,7 +160,8 @@
   /** one Escape: the top open inline box closes, and nothing else does (a sheet or native confirm on top keeps its own Escape) */
   function onInlineKey(event) {
     if (event.key !== 'Escape' || event.defaultPrevented || openSheets.length || confirmIsOpen()) return;
-    var top = inlineExits.filter(function (spec) { return spec.open(); }).pop();
+    var open = inlineExits.filter(function (spec) { return spec.open(); });
+    var top = open.filter(function (spec) { return spec.over; }).pop() || open.pop(); /* a popup that lies OVER the page (spec.over: the Focus popup) answers before any box under it, so one Escape ends it */
     if (!top) return;
     event.preventDefault();
     top.close();
