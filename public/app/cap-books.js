@@ -200,6 +200,7 @@ function bkCss() {
     '.bktab tbody tr:nth-child(even){background:var(--zebra,color-mix(in srgb,var(--ink) 9%,var(--card)))}',
     '.bktab tr.bkentry td{border-top:1px solid var(--line);font-weight:600}',
     '#bk_body input[type=date].inp,#bk_body select.inp,#bk_body .supacts .inp{width:auto}',
+    '@media(max-width:700px){#bk_body .supacts{flex-wrap:wrap}}' /* ACC-471: the Trial balance line folds on a phone; on a laptop the page rule keeps it on one row */,
     /* the primary button of a pane's action row (Pay · Receive · Edit · Lock …) — once here, so accounts.html, crm.html and the app read the same */
     '.supacts button.supact-pri,#bk_body .supacts button.supact-pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,var(--on-accent))}',
     /* FW-33: a primary button the server greys (Close before the quarter ends) LOOKS grey: the filled accent never shows on a disabled one, and the sentence under it says why */
@@ -4425,7 +4426,7 @@ function bkTbLineLoaded() {
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
 function bkTbBarHTML(asOf, ok, shown, currency) {
   return (
-    '<div class="supacts" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:9px">' + (typeof bkTbPicksHTML === 'function' ? bkTbPicksHTML(asOf) : '') +
+    '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px">' + (typeof bkTbPicksHTML === 'function' ? bkTbPicksHTML(asOf) : '') +
     '<b class="tb-heading" role="heading" aria-level="2" data-testid="tb-heading" style="margin-inline-start:auto">' + esc(txf('Trial balance as at {d}', { d: bkDate(shown || asOf) })) + '</b>' + (currency ? '<span class="sub" data-testid="amounts-in" style="font-size:var(--fs-1)">' + esc(bkAmountsIn(currency)) + '</span>' : '') + '<span class="optchip" data-testid="tb-balanced" style="margin-inline-start:auto;' +
     (ok ? 'color:var(--ok-2);border-color:var(--ok-2)' : 'color:var(--warn-2);border-color:var(--warn-2)') +
     '">' +

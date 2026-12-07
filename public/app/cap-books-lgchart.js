@@ -31,6 +31,10 @@ function lgcRemember(open) {
 function bkLgChartButtonHTML() {
   return '<button data-cbsid="BKS028-B01"' + bkMountAttribute('BKS028') + ' type="button" class="cbl-tbtn" data-testid="lg-chart-toggle" aria-expanded="' + (LGCHART.open ? 'true' : 'false') + '" onclick="bkLgChartToggle()">' + esc(tx('Chart')) + '</button>';
 }
+/** Escape inside the open chart closes it (the way out of the Chart button) */
+function lgcEscape(event) {
+  if (event.key === 'Escape' && LGCHART.open) bkLgChartToggle();
+}
 /** the box above the entries (made once per opened ledger, empty and hidden until the person asks for the chart) */
 function lgcBox() {
   let box = document.getElementById('lg_chart');
@@ -40,6 +44,7 @@ function lgcBox() {
     box.id = 'lg_chart';
     box.setAttribute('data-testid', 'lg-chart');
     box.setAttribute('data-cbsid', 'BKS028-P01');
+    box.addEventListener('keydown', lgcEscape);
     entries.parentNode.insertBefore(box, entries);
   }
   return box;
