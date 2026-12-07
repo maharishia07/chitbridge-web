@@ -250,7 +250,6 @@
      */
     return Math.round(Math.abs(n - w) * 1000) / 1000 <= r.band ? w : n;
   }
-
   /**
    * ════════════════════════════════════════════════════════════════════════════════════════════════════════════
    *  ORDER MODELS — how a line is quantified. ONE registry, and every surface obeys it.
@@ -382,7 +381,6 @@
       }
     }
   };
-
   /** The declaration for a row — the item's own, falling back to the catalogue's, falling back to plain counting. */
   function declOf(ns, r) {
     var s = C[ns] || {},
@@ -419,7 +417,6 @@
     for (var index = 0; index < all.length; index++) if (all[index].type === 'line' && all[index].item_id === id) return all[index];
     return null;
   }
-
   function rowsOf(cat) {
     return typeof root.cbLineRows === 'function'
       ? root.cbLineRows(cat)
@@ -443,7 +440,6 @@
     var shop = (cat && cat.shop) || {};
     return [shop.bridge_id || shop.entity_id || '', ((cat && cat.items) || []).length].join('|');
   }
-
   /**
    * init — point a cart at a catalogue.
    *
@@ -993,6 +989,7 @@
     if (list.length < 2) return '';
     var a = accent(ns),
       sf = soft(ns);
+    /** one filter chip of the picker: label, count, and whether it is the pressed one */
     var chip = function (id, label, n, on) {
       return (
         '<button data-cbsid="SCR037-B01" type="button" class="cbpick-chip' +
@@ -1249,6 +1246,8 @@
   function open(ns) {
     if (!lines(ns)) return;
     C[ns].open = true;
+    C[ns].from = typeof document !== 'undefined' ? document.activeElement : null;
+    if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen(opt(ns, 'popupEl'), function () { close(ns); }, function () { return !!(C[ns] && C[ns].open); }); /* Escape closes it (ACC-466) */
     paintPopup(ns);
   }
   function close(ns) {
@@ -1257,6 +1256,7 @@
     s.open = false;
     var el = doc(opt(ns, 'popupEl'));
     if (el) el.className = opt(ns, 'popupClass', 'cbcart-ov');
+    if (s.from && s.from.isConnected) s.from.focus(); /* the focus goes back to the control that opened it */
   }
 
   /* ── rendering ───────────────────────────────────────────────────────────────────────────────────────────── */

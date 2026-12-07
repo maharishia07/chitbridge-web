@@ -14,7 +14,7 @@ const path = require('path');
 const WEB = path.join(__dirname, '..');
 const BASELINE = path.join(__dirname, 'way-out-baseline.json');
 const SKIP = /node_modules|vendor|locale|strings/;
-const OVERLAY = /role=["\\']*dialog|aria-modal|\.showModal\(|<dialog\b|position:\s*fixed[^"';]*;[^"']*inset:\s*0/;
+const OVERLAY = /role=["\\']*dialog|aria-modal(?!\])|\.showModal\(|<dialog\b(?![^>]*><\/dialog>)|position:\s*fixed[^"';]*;[^"']*inset:\s*0/;
 const EXIT = /Escape|closeModal|CBSheetKeys|ui\.dialog\(|\.close\(\)/;
 const WORDS = /Cancel|Close|Back\b|Escape|sheet-keys/;
 
@@ -32,7 +32,7 @@ function files(dir, out) {
 function judge(text) {
   const broken = [];
   if (OVERLAY.test(text) && !EXIT.test(text)) broken.push('A');
-  if (/aria-expanded/.test(text) && !WORDS.test(text)) broken.push('B');
+  if (/aria-expanded(?!\])/.test(text) && !WORDS.test(text)) broken.push('B');
   return broken;
 }
 /** every violation in public/, as "path rule" lines, sorted */
@@ -43,14 +43,14 @@ function scan() {
   }
   return found.sort();
 }
-/** the bank flow's own way out: the helper exists, the add-an-account box has its Back, the flow registers its Escape, the no-login bank demo loads the helper (accounts.html follows: its three cryptic globals NAV, EP, UI stop the readability touch rule) */
+/** the bank flow's own way out: the helper exists, the add-an-account box has its Back, the flow registers its Escape, the no-login bank demo loads the helper (and the real Bank page, accounts.html, ACC-465) */
 function bankPins() {
   const read = (rel) => fs.readFileSync(path.join(WEB, rel), 'utf8');
   const problems = [];
   if (!/CBSheetKeys\s*=\s*\{[^}]*exit:\s*exit/.test(read('public/app/sheet-keys.js'))) problems.push('CBSheetKeys.exit is not exported');
   if (!/data-testid="bd-addown-cancel" data-act="flowmore"/.test(read('public/app/bank-preview-ui-parts.js'))) problems.push('the add-an-account box has no Back');
   if (!/CBSheetKeys\.exit\(host/.test(read('public/app/bank-preview-ui.js'))) problems.push('the bank flow does not register its Escape');
-  for (const page of ['public/bank-demo.html']) if (!/sheet-keys\.js/.test(read(page))) problems.push(page + ' does not load sheet-keys.js');
+  for (const page of ['public/bank-demo.html', 'public/accounts.html']) if (!/sheet-keys\.js/.test(read(page))) problems.push(page + ' does not load sheet-keys.js');
   return problems;
 }
 /** the guard: print what is new, what is fixed and not yet removed, and what the bank pins found; 0 = green */

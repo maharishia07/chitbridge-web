@@ -29,7 +29,7 @@ of file each thing is; this says what already does the job.
 | 113 | `next` | `dayopen.js` | the next thing to do — |
 | 110 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 109 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
-| 107 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 108 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 104 | `again` | `signin-ui.js` |  |
 | 96 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 95 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
@@ -45,8 +45,8 @@ of file each thing is; this says what already does the job.
 | 89 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 89 | `register` | `regulation.js` | register(pack) → the pack — |
 | 86 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
+| 85 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 84 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
-| 82 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 81 | `host` | `chit-sheet.js` |  |
 | 80 | `record` | `access-events.js` |  |
 | 80 | `failed` | `service.js` | what every catch answers: |
@@ -143,6 +143,7 @@ of file each thing is; this says what already does the job.
 | 36 | `control` | `period-pick.js` | the control: |
 | 36 | `panel` | `sides.js` |  |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
+| 35 | `card` | `cap-shop.js` |  |
 | 35 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 35 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 35 | `head` | `list-ctl.js` |  |
@@ -150,7 +151,6 @@ of file each thing is; this says what already does the job.
 | 35 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
-| 34 | `card` | `cap-shop.js` |  |
 | 34 | `next` | `cap-stock.js` | the next level: |
 | 34 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 34 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
@@ -188,13 +188,13 @@ of file each thing is; this says what already does the job.
 | 29 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 28 | `figures` | `bank-demo.js` |  |
 | 28 | `held` | `books-grant-api.js` |  |
+| 28 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 28 | `later` | `home2.js` | adopt once on the next frame, however many changes ask for it |
 | 28 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 28 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 28 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 28 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
 | 27 | `start` | `app.html` |  |
-| 27 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 27 | `side` | `books-grant-reports.js` |  |
 | 27 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
 | 27 | `label` | `screen-id.js` |  |

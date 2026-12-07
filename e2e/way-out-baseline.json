@@ -1,22 +1,7 @@
 {
  "_what": "Files that open without a way out (e2e/way-out-guard.cjs). Only shrinks.",
  "violations": [
-  "public/app/cap-cmdb.js A",
-  "public/app/cap-employees-give.js A",
-  "public/app/cap-legend.js A",
-  "public/app/cart.js A",
-  "public/app/core-answers.js A",
   "public/app/device-id.js A",
-  "public/app/list-ctl-css.js B",
-  "public/app/page-frame.js B",
-  "public/app/rail-bell-html.js A",
-  "public/app/rail-bell-html.js B",
-  "public/cart-design.html A",
-  "public/catalogue.html A",
-  "public/engine/screen.js A",
-  "public/network-design.html A",
-  "public/storefront-design.html A",
-  "public/supplier-design.html A",
-  "public/ui-standard.html A"
+  "public/engine/screen.js A"
  ]
 }

@@ -7,7 +7,7 @@
  *
  * Reads the api's own list when a ../chitbridge-api checkout is beside this repo (lib/books-todo.js: every `screen: '...'`), else the fixture
  * below (the 15 screens on api develop, 2 Dec 2026; it only grows by a person adding the new one — this test then names it). Each screen must
- * resolve by the page's own rule: TODO_HOME, else TODO_SCREEN, else a NAV tab id. Removing the NAV fallback (or a TODO_HOME entry) fails here.
+ * resolve by the page's own rule: TODO_HOME, else TODO_SCREEN, else a MENU_VIEWS tab id. Removing the MENU_VIEWS fallback (or a TODO_HOME entry) fails here.
  */
 'use strict';
 const fs = require('fs');
@@ -23,12 +23,12 @@ const object = (name) => {
 };
 const TODO_SCREEN = object('TODO_SCREEN');
 const TODO_HOME = object('TODO_HOME');
-const nav = html.slice(html.indexOf('const NAV = ['), html.indexOf('const NAV_GROUPS'));
+const nav = html.slice(html.indexOf('const MENU_VIEWS = ['), html.indexOf('const NAV_GROUPS'));
 const tabs = [...nav.matchAll(/^\s*\['(\w+)',/gm)].map((found) => found[1]);
-assert.ok(tabs.length > 20 && tabs.indexOf('gstclose') >= 0 && tabs.indexOf('todo') >= 0, 'NAV tabs read (' + tabs.length + ')');
+assert.ok(tabs.length > 20 && tabs.indexOf('gstclose') >= 0 && tabs.indexOf('todo') >= 0, 'MENU_VIEWS tabs read (' + tabs.length + ')');
 
 const todoTab = html.slice(html.indexOf('function todoTab('), html.indexOf('/* an item the server could not check'));
-assert.ok(/NAV\.some\(/.test(todoTab), 'todoTab falls back to the NAV tab ids');
+assert.ok(/MENU_VIEWS\.some\(/.test(todoTab), 'todoTab falls back to the MENU_VIEWS tab ids');
 const go = html.slice(html.indexOf('function todoGo('), html.indexOf('function todoButton('));
 assert.ok(/TODO_HOME\[screen\]/.test(go) && /todoTab\(screen\)/.test(go), 'todoGo reads TODO_HOME then todoTab');
 

@@ -122,7 +122,7 @@
     return api('actionsList', { query: { state: 'accepted', delegated: 'true', since: since, limit: 100 } }).then(function (answer) {
       panel.posted = (answer && answer.actions) || [];
       if ((answer && answer.total) || panel.posted.length) { panel.notice = [root.CBBooksGrantWords.weekly(panel.posted, answer && answer.total, words)]; panel.seeThem = true; }
-    }, function () {});
+    }, function (failure) { panel.notice = [cbRefusalSaid(failure, words('Could not be read'))]; /* a failed read is said, with its code, never a quiet week */ });
   }
   /* ── the screen ── */
   /** the two view buttons, the one in use marked pressed */
