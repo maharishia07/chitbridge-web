@@ -44,6 +44,16 @@ var CBBooksDoc = (function () {
   function partiesOf(side) {
     return Object.keys(BK.dues || {}).map(function (id) { return BK.dues[id]; }).filter(function (item) { return item.side === side; });
   }
+  /** the customer the form was opened for (none from Receivables): who is listed and who is chosen */
+  function presetOf(party) {
+    return { party: party || null, chosenId: (party && party.id) || '' };
+  }
+  /** the pick-one list of parties: the dues list, plus the customer the form was opened for when nothing is owed by them (they are not in the dues list) */
+  function peopleOf(side, chosen) {
+    var people = partiesOf(side).map(function (item) { return { value: item.party_id, label: bkPartyLabel(item.party_id, item.name) }; });
+    if (chosen && !people.some(function (item) { return item.value === chosen.id; })) people.push({ value: chosen.id, label: bkPartyLabel(chosen.id, chosen.name) });
+    return people;
+  }
   /** the due day for a choice: none (their terms decide), the bill day, or the bill day plus N days (a calendar move of a day, no money) */
   function dueDay(choice, billDay) {
     if (choice === 'terms' || !billDay) return undefined;
@@ -70,9 +80,9 @@ var CBBooksDoc = (function () {
   /** the dialog body: five values and "More"; the tax value only where the pack lists rates, the account only for a bill */
   function bodyHTML(kind, info) {
     var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
-    var people = partiesOf(info.side).map(function (item) { return { value: item.party_id, label: bkPartyLabel(item.party_id, item.name) }; });
+    var people = peopleOf(info.side, held.party);
     return (
-      select('ACC002-U05', 'bd_party', info.party, '', [{ value: '', label: 'Pick one', words: true }].concat(people)) +
+      select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people)) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
       '<label for="bd_amount">' + esc(tx('Amount')) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) +
       (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes), held.taxes) : '') +
@@ -120,6 +130,12 @@ var CBBooksDoc = (function () {
     if (held.taxes.length && value('bd_tax') === '') return tx('Pick the tax first.');
     return '';
   }
+  /** after a save the list the form was opened from reads again: Collections and a customer's page have their own reader, the Receivables / Unpaid bills lists the tab reader */
+  function listReread(tab) {
+    if (tab === 'collections' && typeof finLoad === 'function') return finLoad(true);
+    if (tab === 'customer' && typeof crmRecordOpen === 'function' && typeof CRM !== 'undefined' && CRM.route) return crmRecordOpen(CRM.route);
+    if (typeof bkTab === 'function') bkTab(tab, true);
+  }
   /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   async function save() {
     var kind = held.kind;
@@ -134,7 +150,7 @@ var CBBooksDoc = (function () {
       held.saving = false;
       closeModal();
       toast(tx(kind === 'supplier_bill' ? 'Bill saved.' : 'Invoice saved.') + (reply && reply.entry_no ? ' ' + reply.entry_no : ''));
-      if (typeof bkTab === 'function') bkTab(held.tab, true);
+      listReread(held.tab);
     } catch (failure) {
       held.saving = false;
       var needs = failure && failure.needs;
@@ -154,7 +170,7 @@ var CBBooksDoc = (function () {
     });
   }
   /** open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) */
-  async function open(kind, listTab) {
+  async function open(kind, listTab, party) {
     if (typeof cbSelectReady === 'function') await cbSelectReady(); /* FIN-168: ui.select is there before the first pick-one list is drawn */
     var info = KINDS[kind];
     if (!info) return;
@@ -163,6 +179,7 @@ var CBBooksDoc = (function () {
       var post = read[0] && read[0].may && read[0].may.post;
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
+      Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));

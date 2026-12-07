@@ -5191,8 +5191,15 @@ async function bkRemindTarget(pid) {
   }
   return { chit_id: bill.against_ref, line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
+var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
+function bkRemindClose() {
+  closeModal();
+  var press = bkRemindBtnId && document.querySelector('[data-testid="' + bkRemindBtnId + '"]'); if (press) press.focus({ preventScroll: true });
+}
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('remind_thread', bkRemindClose, function () { return !!document.getElementById('remind_thread'); });
 /* start a reminder to one party by opening their chit thread */
 function bkRemind(pid, btn) {
+  bkRemindBtnId = (btn && btn.getAttribute && btn.getAttribute('data-testid')) || bkRemindBtnId;
   if (typeof CBThread === 'undefined' || !CBThread) {
     toast(tx('Could not open the reminder'));
     return;
@@ -5206,20 +5213,15 @@ function bkRemind(pid, btn) {
   );
 }
 /* open the reminder thread for one bill with the reminder words already written */
-function bkRemindOpen(t) {
-  var name = t.party || '';
+function bkRemindOpen(target) {
+  var name = target.party || '';
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
-  var late = !!(t.bill.due_date && t.bill.due_date < bkToday());
+  var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
   var text = txf(
     late
       ? 'Hello {name}, a reminder: bill {no} for {amt} was due on {date}. Please pay when you can.'
       : 'Hello {name}, a reminder: bill {no} for {amt} is due on {date}. Please pay by then.',
-    {
-      name: name,
-      no: t.bill.bill_no || '',
-      amt: bkMoney(t.bill.due_minor, t.currency),
-      date: bkDate(t.bill.due_date)
-    }
+    { name: name, no: target.bill.bill_no || '', amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
   );  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
@@ -5228,18 +5230,18 @@ function bkRemindOpen(t) {
     titleTestid: 'remind_title',
     body:
       '<div data-testid="remind_for" style="font-size:var(--fs-1);margin-bottom:8px">' +
-      esc((t.bill.bill_no || '') + ' · ' + bkMoney(t.bill.due_minor, t.currency) + ' · ' + bkDate(t.bill.due_date)) +
+      esc((target.bill.bill_no || '') + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
       '</div>' +
       '<div id="remind_thread" data-testid="remind_thread"></div>',
-    footerHtml: '<button data-cbsid="CMP005-B01"' + bkMountAttribute('CMP005') + ' onclick="closeModal()">' + tx('Close') + '</button>'
+    footerHtml: '<button data-cbsid="CMP005-B01"' + bkMountAttribute('CMP005') + ' onclick="bkRemindClose()">' + tx('Close') + '</button>'
   });
   CBThread.mount('remind_thread', {
-    chit_id: t.chit_id,
-    line_id: t.line_id || undefined,
-    actions: t.actions || undefined,
+    chit_id: target.chit_id,
+    line_id: target.line_id || undefined,
+    actions: target.actions || undefined,
     text: text,
     party: name,
-    no_channel: t.reach === false,
+    no_channel: target.reach === false,
     channel: 'external',
     thread_type: 'external',
     context: { host: 'dues', source: 'remind' }

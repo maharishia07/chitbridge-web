@@ -137,6 +137,7 @@ function crmChangeLine(e, word) {
   else label = word(field);
   return label + (e.old != null || e.new != null ? ': ' + show(e.old) + ' → ' + show(e.new) : '');
 }
+/** the entry the page's own grammar reads from one timeline row of the server's answer */
 function crmEntryFrom(e, i) {
   if (e && e.line != null && e.id != null) return e; // already the page's grammar (the design stand-in's) — accepted as is
   var at = e.at || '',
@@ -767,6 +768,11 @@ function crmPayButton(party) {
         '</button>'
   );
 }
+/** FIN-172: a customer's own page offers the ONE New sales invoice door (app/books-start.js), the form opening with this customer filled in; '' for a lead, a supplier-only party or a page without the books files */
+function crmInvoiceDoor(p, rec) {
+  if (!rec.customer || crmIsLead(p) || typeof CBBooksStart === 'undefined') return '';
+  return CBBooksStart.docDoor('sale_invoice', 'customer', { id: p.party_id, name: p.name });
+}
 function crmActionsHTML(p, rec) {
   if (!crmEdit()) return crmViewerActionsHTML(p, rec);
   var c = rec.contacts || {},
@@ -876,7 +882,7 @@ function crmActionsHTML(p, rec) {
     esc(tx('Actions')) +
     '" data-testid="crm-actions">' +
     primary +
-    inline.join('') +
+    inline.join('') + crmInvoiceDoor(p, rec) +
     '<button data-cbsid="CRM006-B16" type="button" class="act quiet" data-crm="rlog" data-testid="crm-act-log">' +
     icon('note') +
     esc(tx('Log')) +
