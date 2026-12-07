@@ -123,7 +123,6 @@ function bkshGuessAdd(key) {
     sure = CBBankPreviewUIAsks.sureOf(found.item, found.result);
   if (!sure) return { ok: false, line: true, why: tx('This line has changed, so it is not a sure match any more. Use the answers under it.') };
   if (typeof confirmAsk !== 'function') return { ok: false, line: true, why: tx('This starts after an update.') };
-  const money = (minor) => bkshAmountText(minor);
-  confirmAsk(tx('Add this line as guessed?'), '<p>' + bkbE(CBBankPreviewUIAsks.sureWords(sure, money)) + '</p>', tx('Add as guessed'), () => bkshGuessPost(key));
+  confirmAsk(tx('Add this line as guessed?'), '<p>' + bkbE(CBBankPreviewUIAsks.sureWords(sure, (minor) => fmtMoney({ amount_minor: minor, currency: bkCur() }))) + '</p>', tx('Add as guessed'), () => bkshGuessPost(key));
   return { ok: true };
 }

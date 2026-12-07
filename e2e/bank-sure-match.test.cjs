@@ -109,7 +109,7 @@ function setup() {
   const said = [], asked = [];
   let posts = 0, held = 'prev';
   const BKSH = { posting: false, ctl: { view: () => ({ items: [base()], results: {} }), only: (v) => (v === undefined ? held : (held = v)), postReady: async () => { posts++; await Promise.resolve(); return { added: 1, failed: 0, tried: 1 }; } } };
-  const sandbox = { BKSH, CBBankPreviewUIAsks: ASKS, tx: (s) => s, bkbE: (s) => s, bkshAmountText: (m) => String(m), bkshPaint: () => {}, bkshSay: (w, g) => said.push([w, g]), bkshNothingSent: () => false, bkshAfterPost: async () => {}, bkshAddedWords: () => '1 added', bkQuiet: () => {}, confirmAsk: (title, body, yes, onYes) => asked.push({ title, body, yes, onYes }) };
+  const sandbox = { BKSH, CBBankPreviewUIAsks: ASKS, tx: (s) => s, bkbE: (s) => s, fmtMoney: (o) => String(o.amount_minor), bkCur: () => 'AUD', bkshPaint: () => {}, bkshSay: (w, g) => said.push([w, g]), bkshNothingSent: () => false, bkshAfterPost: async () => {}, bkshAddedWords: () => '1 added', bkQuiet: () => {}, confirmAsk: (title, body, yes, onYes) => asked.push({ title, body, yes, onYes }) };
   vm.createContext(sandbox);
   vm.runInContext(src.slice(src.indexOf('/** the item of a key')) + ';this.add=bkshGuessAdd;', sandbox);
   assert.deepStrictEqual(sandbox.add('k1'), { ok: true });
