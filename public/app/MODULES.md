@@ -158,7 +158,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (168)
+## Shared (169)
 
 | file | loading | what it is |
 |---|---|---|
@@ -246,6 +246,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `device-id.js` | eager | device-id.js — CBDevice: THIS BROWSER'S DEVICE ID, AND X-Device-Id ON EVERY CALL TO THE API (K-SEC PR A, 2026-10-21) |
 | `edition.js` | — | · CARD 29-qa-test-tooling-ux-locale-and-design-system/editions |
 | `embed-host.js` | — | .html); CBEmbed.open is called in till.html only (Add a person: grep -n 'CBEmbed\.open' public) |
+| `focus-pop-frame.js` | — |  |
 | `focus-pop.js` | — |  |
 | `helpers.js` | eager | generic, dependency-free helpers (module 2 of the app split). Classic script, shared global scope. Loaded by /app.html AFTER core.js and BEFORE the ma |
 | `home2.js` | — | home2.js — CBHome2: the one-page Home (index.html, UX-127, Athi 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch |
@@ -395,4 +396,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*306 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*307 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
