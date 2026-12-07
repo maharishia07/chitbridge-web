@@ -253,6 +253,6 @@ function enPaidByField(field, controlId, value, wrap) {
 /** the two fields a server-driven sheet may ask beyond the plain ones: a pasted table (kind paste) and a day (kind day) */
 function enTypedField(field, controlId, value, onChange, wrap) {
   if (field.kind === 'paste')
-    return wrap('<textarea data-cbsid="SCR022-I07" data-testid="' + controlId + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + onChange + '">' + esc(value) + '</textarea>');
-  return wrap('<input data-cbsid="SCR022-I08" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
+    return wrap('<textarea data-cbsid="SCR022-I09" data-testid="' + controlId + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + onChange + '">' + esc(value) + '</textarea>');
+  return wrap('<input data-cbsid="SCR022-I10" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
 }
