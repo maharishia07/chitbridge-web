@@ -112,6 +112,9 @@ function setup() {
   assert.ok(!/api\(|fetch\(|client_ref|allocations|JSON\.stringify/.test(src.slice(src.indexOf('ACC-461 · ADD AS GUESSED')).replace(/\/\*[\s\S]*?\*\//g, '')), 'the quick add builds no post of its own');
   assert.ok(/BKSH\.ctl\.only\(key\)/.test(src) && /BKSH\.ctl\.postReady\(/.test(src) && /bkshAfterPost\(\)/.test(src) && /confirmAsk\(/.test(src), 'it asks, then calls the sheet\'s own only + postReady + follow-ups');
   const said = [], asked = [];
+  const sheetSrc = fs.readFileSync(pub('app/cap-bank-sheet.js'), 'utf8');
+  assert.ok(/guessAdd: bkbSeatNoPost\(\) \? undefined : \(key\) => bkshGuessAdd\(key\)/.test(sheetSrc), 'the Bank page row (a Ready line is not drawn in the sheet) gets the quick add unless the seat may not post');
+  ok('the Bank page row panel gets the quick add (ACC-483: the sheet draws only lines that need an answer)');
   let posts = 0, held = 'prev';
   const BKSH = { posting: false, ctl: { view: () => ({ items: [base()], results: {} }), only: (v) => (v === undefined ? held : (held = v)), postReady: async () => { posts++; await Promise.resolve(); return { added: 1, failed: 0, tried: 1 }; } } };
   const sandbox = { BKSH, CBBankPreviewUIAsks: ASKS, tx: (s) => s, bkbE: (s) => s, fmtMoney: (o) => String(o.amount_minor), bkCur: () => 'AUD', bkshPaint: () => {}, bkshSay: (w, g) => said.push([w, g]), bkshNothingSent: () => false, bkshAfterPost: async () => {}, bkshAddedWords: () => '1 added', bkQuiet: () => {}, confirmAsk: (title, body, yes, onYes) => asked.push({ title, body, yes, onYes }) };
