@@ -302,7 +302,7 @@ async function bkshAdd(btn) {
     bkshSay(said, !done.failed);
   } catch (failure) {
     bkQuiet('bank-sheet-add', failure);
-    bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
+    bkshSayAddFailed();
   }
   BKSH.posting = false;
   bkshPaint();

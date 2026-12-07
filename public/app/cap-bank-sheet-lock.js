@@ -90,6 +90,8 @@ async function bkshAfterPost() {
   /* the Bank view reads the books and the rail again and repaints: its band and its counts follow what was posted (B4) */
   BKSH.ctl.answer('ledger_read', Date.now()); /* projects again over the books just read */
 }
+/** the ONE sentence for an add that broke part-way (the Add press and the quick add say it alike) */
+const bkshSayAddFailed = () => bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
 /** the item of a key on the sheet's controller, with its result */
 function bkshGuessItem(key) {
   const model = BKSH.ctl ? BKSH.ctl.view() : { items: [], results: {} };
@@ -110,7 +112,7 @@ async function bkshGuessPost(key) {
     bkshSay(bkshAddedWords(done), !done.failed);
   } catch (failure) {
     bkQuiet('bank-sheet-guess-add', failure);
-    bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
+    bkshSayAddFailed();
   } finally {
     BKSH.ctl.only(before);
   }
