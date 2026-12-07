@@ -104,3 +104,11 @@ var CBBooksStart = (function () {
   return { docDoor: docDoorHTML, docOpen: docOpenSheet, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };
 })();
 (function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); })(); /* W-17: the invoice / bill form, loaded beside the doors */
+/** FIN-168: the form draws its pick-one lists with ui.select (app/ui-select.js); a page that did not load it (Receivables, accounts.html) threw "ui.select is not a function" on New sales invoice. This is the ONE place that loads it for every page the shell serves: once the page's own scripts are in (ui.js first), a missing ui.select is fetched. */
+(function () {
+  function loadSelect() {
+    if (typeof ui !== 'undefined' && ui.select) return;
+    var tag = document.createElement('script'); tag.src = '/app/ui-select.js'; document.head.appendChild(tag);
+  }
+  if (document.readyState === 'complete') loadSelect(); else window.addEventListener('load', loadSelect);
+})();
