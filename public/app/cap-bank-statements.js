@@ -293,6 +293,8 @@ function bankStmtToggle() {
   const press = document.querySelector('[data-testid="bank-stmts-toggle"]');
   if (press) press.focus({ preventScroll: true }); /* the paint drew a new button: the keyboard stays on Add statement (Enter closed the box, focus must not fall to the page) */
 }
+/** FIN-169: Escape closes the open Add statement form through the one helper (CBSheetKeys.exitWhen), by the same bankStmtToggle the button runs, so the focus lands back on the button; open = the toggle says aria-expanded true */
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankStmtToggle(); }, function () { return !!document.querySelector('[data-testid="bank-stmts-toggle"][aria-expanded="true"]') && !!document.getElementById('bks_label'); });
 
 /* ── the files: a CBList the SERVER pages (25 a page, newest first, searched by account, month or file name), then Read and Download ── */
 function bkstFilesHtml() {

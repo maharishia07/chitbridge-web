@@ -322,10 +322,16 @@
   function wayOut(host, state, pressing) {
     if (!root.CBSheetKeys || !root.CBSheetKeys.exit) return;
     var openKey = function () { return Object.keys(state.flow || {}).filter(function (key) { return state.flow[key].more; })[0]; };
+    var opener = function () { return host.querySelector('[data-act="flowmore"][aria-expanded]'); };
     root.CBSheetKeys.exit(host, {
       open: function () { return !!openKey(); },
       close: function () { pressing('flowmore', openKey()); },
-      opener: function () { return host.querySelector('[data-act="flowmore"][aria-expanded]'); }
+      opener: opener
+    });
+    /* FIN-170: the box's own Back button (a click) ends the same way the Escape does: the focus goes back to the opener, not the page body */
+    host.addEventListener('click', function (event) {
+      var back = event.target.closest && event.target.closest('[data-testid="bd-addown-cancel"]');
+      if (back) setTimeout(function () { var node = opener(); if (node && node.isConnected && node.focus) node.focus(); }, 0);
     });
   }
   /**
