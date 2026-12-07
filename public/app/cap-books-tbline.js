@@ -41,13 +41,13 @@ function bkTbDays(asOf) {
 /** the words of one day in the dropdown: "As at today, 7 Dec 2026" · "End of Nov 2026" (a month's last day) · "As at 14 Nov 2026" */
 function bkTbDayWords(day) {
   var last = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  if (day === bkToday()) return txf('As at today, {d}', { d: bkDate(day) });
+  if (day === bkToday()) return txf('Today, {d}', { d: bkDate(day) });
   return day === last ? txf('End of {m}', { m: bkDate(day.slice(0, 7) + '-01').replace(/^d+s/, '') }) : txf('As at {d}', { d: bkDate(day) });
 }
 /** a small select of the line: its code, its words, what it calls on change */
 function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
   return (
-    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
+    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:11.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
     options.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(chosen) ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('') + '</select>'
   );
 }
@@ -59,8 +59,8 @@ function bkTbPicksHTML(asOf) {
     arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
-    bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('Compare: nothing')], ['year', tx('Same time last year')]], comparing, 'compare') +
-    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('Show: all lines')], ['moved', tx('Only lines that moved')]], BK.tbShowOnly || 'all', 'only', comparing === 'year' ? '' : tx('Pick a comparison first: a line moved against the one you compare with'))
+    bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['year', tx('Vs last year')]], comparing, 'compare') +
+    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', comparing === 'year' ? '' : tx('Pick a comparison first: a line moved against the one you compare with'))
   );
 }
 /** Show: only the lines that moved against the comparison (the server's own change_minor, never worked out here); the rows hidden are counted, the totals stay the server's and include them */

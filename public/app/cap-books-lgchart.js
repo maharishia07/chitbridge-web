@@ -53,8 +53,10 @@ function lgcBox() {
 function lgcRead(code, from, to) {
   const key = code + '|' + from + '|' + to;
   if (!LGCHART.reads[key]) {
-    LGCHART.reads[key] = api('booksLedger', { params: { account: String(code) }, query: { from, to, limit: 1 } });
-    LGCHART.reads[key].catch(() => delete LGCHART.reads[key]); /* a failure is read again next time, never kept */
+    LGCHART.reads[key] = api('booksLedger', { params: { account: String(code) }, query: { from, to, limit: 1 } }).catch((failure) => {
+      delete LGCHART.reads[key]; /* a failure is read again next time, never kept */
+      throw failure; /* and said by the caller, through the one renderer */
+    });
   }
   return LGCHART.reads[key];
 }
@@ -137,7 +139,7 @@ async function lgcPaint(shown, keys, title) {
     shown.currency = months.currency || shown.currency;
     shown.view.setPoints(CBDraw.periodFill(keys, months.values, { first: lgcFirstKey(), last: today.slice(0, 7) }, (key, long) => (long ? lgcMonthWord(key) : lgcMonthWord(key).slice(0, 3))));
   } catch (failure) {
-    caption.textContent = cbRefusalSaid(failure, tx('This ledger could not be read.')); /* the api's code rides on the line */
+    caption.innerHTML = bkRefused(failure, 'This ledger could not be read.'); /* the one renderer (data-cb-error-code) */
     bkQuiet('ledger-chart', failure);
   }
 }

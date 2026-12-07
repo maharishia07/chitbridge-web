@@ -43,6 +43,6 @@ assert(/cap-books-lgchart\.js/.test(start), 'accounts-start.js loads the chart f
 /* the ui minimums this module owes (readability trace): theme and the 390 / 1366 widths come from the shared CBDraw kit and the tokens, contrast (a11y, AA) from the same tokens: no colour of its own;
    a read that fails says it in words (could not be read, with the api's code); every word goes through the string layer, tx(). The walk (the Ledgers page, 1366 and 390, dark and cream) is the SIT re-walk of W6-16..18, not run on a laptop. */
 assert(!/#[0-9a-fA-F]{3,6}\b/.test(chartSrc), 'no colour of its own: theme tokens only (dark and cream, contrast AA)');
-assert(/This ledger could not be read\./.test(chartSrc) && /cbRefusalSaid\(failure/.test(chartSrc), 'a failed read says could not be read, with the api code');
+assert(/This ledger could not be read\./.test(chartSrc) && /bkRefused\(failure/.test(chartSrc), 'a failed read says could not be read, with the api code');
 assert(/tx\('Chart'\)/.test(chartSrc) && /tx\('Last 13 months'\)/.test(chartSrc), 'the words go through the string layer tx()');
 console.log('  ok  Ledgers: number then whole name in the tree, names wrap, Chart wired into the head');

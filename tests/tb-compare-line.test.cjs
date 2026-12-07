@@ -42,5 +42,5 @@ console.log('  ok  Trial balance: one line in the one bar row; Compare and Show 
    every word goes through the string layer tx() (locale), a refused read says it in words through bkRefused. The walk is the SIT re-walk of W6-24..27, not run on a laptop. */
 const lineSource = fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'); /* public/app/cap-books-tbline.js */
 assert(!/#[0-9a-fA-F]{3,6}\b/.test(lineSource), 'no colour of its own: theme tokens only (cream and dark, contrast AA)');
-assert(/tx\('Same time last year'\)/.test(lineSource) && /tx\('Only lines that moved'\)/.test(lineSource), 'the words go through the string layer tx()');
+assert(/tx\('Vs last year'\)/.test(lineSource) && /tx\('Moved only'\)/.test(lineSource), 'the words go through the string layer tx()');
 console.log('  ok  Trial balance line: no colour of its own, words through tx()');
