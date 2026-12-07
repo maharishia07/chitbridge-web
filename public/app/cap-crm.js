@@ -268,8 +268,7 @@ function crmCustomerSec(party, rec, cust, single) {
       crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') +
       crmKV('Segment', crmSegmentWord(cust)) +
       crmKV('Groups', crmGroupTags(cust)) +
-      crmKV('Points', crmPointsBalance(rec)) +
-      (typeof CBBooksStart !== 'undefined' ? '<div style="margin-top:8px">' + CBBooksStart.docDoor('sale_invoice', 'customer', { id: party.party_id, name: party.name }) + '</div>' : ''), /* FIN-172: the ONE New sales invoice door, this customer filled in */
+      crmKV('Points', crmPointsBalance(rec)),
     single
   );
 }
@@ -1274,7 +1273,6 @@ function crmMiniChits(p) {
   });
   return CRM_MINI.chits[k];
 }
-/** the rows of one mini chit list (what the party peek shows for chits), as the list card draws them */
 function crmMiniChitRows(list, key) {
   var rows = [];
   if (list === null) rows.push('<div class="mc-r sub">' + esc(tx("Couldn't read the chits. Open the record.")) + '</div>');
