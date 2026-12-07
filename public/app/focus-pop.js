@@ -61,7 +61,7 @@
     wrap.innerHTML = '<div class="fp-box" role="dialog" aria-modal="true" data-pop="POP221" style="position:absolute">' +
       '<div class="fp-head"><span class="fp-t"></span><button type="button" data-cbsid="CMP069-B02"></button></div><div class="fp-body"></div></div>';
     frame.paint(wrap.querySelector('.fp-box'), rect);
-    frame.attach(wrap.querySelector('.fp-box'), wrap.querySelector('.fp-head'), title, rightEdge);
+    frame.attach(wrap.querySelector('.fp-box'), wrap.querySelector('.fp-head'), title, rightEdge, function (half) { wrap.querySelector('.fp-box').setAttribute('aria-modal', half ? 'false' : 'true'); /* at 50% the page behind is usable: not modal */ });
     var closeButton = wrap.querySelector('.fp-head button');
     closeButton.textContent = '× ' + translated('Close');
     closeButton.title = translated('Close') + ' (Esc)';

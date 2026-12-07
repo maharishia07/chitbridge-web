@@ -64,9 +64,9 @@
     return box.getAttribute('data-half') === '1';
   }
   /** the 50% state: a marker on the box and on its backdrop, which stops dimming and stops catching clicks */
-  function setHalf(box, half) {
+  function setHalf(box, half, onHalf) {
     box.setAttribute('data-half', half ? '1' : '0');
-    box.setAttribute('aria-modal', half ? 'false' : 'true');
+    if (onHalf) onHalf(!!half); /* the popup owner says what a 50% popup is to a screen reader (it is no longer modal) */
     if (box.parentNode && box.parentNode.classList) box.parentNode.classList.toggle('fp-half', !!half);
   }
   function rectOf(box) {
@@ -108,7 +108,7 @@
     });
   }
   /** the minimise button: 90% <-> 50% of the room, same page, same popup; the state is kept with the position */
-  function minimiser(head, box, key, roomWidth) {
+  function minimiser(head, box, key, roomWidth, onHalf) {
     var button = root.document.createElement('button');
     button.type = 'button';
     button.setAttribute('data-cbsid', 'CMP069-B05');
@@ -119,7 +119,7 @@
     button.addEventListener('click', function () {
       var room = roomOf(roomWidth), half = !halfOf(box), now = rectOf(box);
       var next = half ? { left: now.left, top: now.top, width: room.width * 0.5, height: room.height * 0.5 } : opening(room, 0);
-      setHalf(box, half);
+      setHalf(box, half, onHalf);
       button.setAttribute('aria-pressed', half ? 'true' : 'false');
       button.textContent = half ? '▢' : '▁';
       paint(box, clamp(next, room));
@@ -127,12 +127,12 @@
     });
     head.insertBefore(button, head.querySelector('button'));
   }
-  /** make `box` movable by `head` and resizable by a corner handle; `roomWidth()` says how wide the room is now */
-  function attach(box, head, key, roomWidth) {
+  /** make `box` movable by `head` and resizable by a corner handle; `roomWidth()` says how wide the room is now; `onHalf(half)` is told when the 50% state changes */
+  function attach(box, head, key, roomWidth, onHalf) {
     var move = function (rect, dx, dy) { return { left: rect.left + dx, top: rect.top + dy, width: rect.width, height: rect.height }; };
     var size = function (rect, dx, dy) { return { left: rect.left, top: rect.top, width: rect.width + dx, height: rect.height + dy }; };
     var start = recall(key);
-    setHalf(box, !!(start && start.half));
+    setHalf(box, !!(start && start.half), onHalf);
     head.tabIndex = 0;
     head.setAttribute('data-cbsid', 'CMP069-B04');
     head.title = (root.tx ? root.tx('Drag to move; arrow keys move it') : 'Drag to move; arrow keys move it');
@@ -149,7 +149,7 @@
     grip.setAttribute('aria-label', grip.title);
     grip.textContent = '◢';
     box.appendChild(grip);
-    minimiser(head, box, key, roomWidth);
+    minimiser(head, box, key, roomWidth, onHalf);
     drag(grip, box, key, roomWidth, size);
     keys(grip, box, key, roomWidth, size);
   }
