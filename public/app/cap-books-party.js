@@ -1,6 +1,6 @@
 /* app/cap-books-party.js — CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms), and the PICK CONTROLS that move between parties and periods (ACC-473). The party editor was split out of cap-books.js, code moved verbatim.
  * OWNS      the party editor: bkTaxSchemes · partyRowOf · partyTaxRowHTML · partyTaxAdd · partyEditOpen · partyTaxRows · partyDupCheck · partyEditSave and the TAX_SCHEMES list
- *           ACC-473 (walk 6 Dec 2026): cbPickWrap · cbPickStep (‹ [pick ▾] › around any select: the return's period) · cbPartyPickHtml · cbPartyPick · cbPartyFind (‹ [customer ▾] › on a party's ledger, owing most first) ·
+ *           ACC-473 (walk 6 Dec 2026): cbPickWrap · cbPickStep (‹ [pick ▾] › around any select: the return's period) · cbPartyPickHtml · cbPartyPick · cbPartyFind · cbPartyBest (‹ [customer ▾] › on a party's ledger, owing most first) ·
  *           cbBsChartMount · cbBsChartDay (the Balance sheet's net-assets line, what we own / owe as a choice; one /bs read per month end, the table's own read)
  * CALLED BY public/accounts.html, crm.html (script tag, after cap-books.js) · app.html CAP_WITH books; app.html's party rows call partyEditOpen at run time
  * ⭐ NO NEW SUM (ACC-473): the party list is the one Dues read (BK.dues); each chart point is a figure of the SAME /bs answer the table is read from; the picks only choose which figure is drawn. cap-period.js peReturnPeriodField and cap-books.js bkLgHead / bkBS call them.
@@ -214,8 +214,8 @@ async function partyEditSave(kind, partyId) {
   var node = function (id) {
     return String((document.getElementById(id) || {}).value || '').trim();
   };
-  var r = partyRowOf(kind, partyId) || {};
-  var listId = kind === 'supplier' ? r.supplier_list_id : r.customer_list_id;
+  var row = partyRowOf(kind, partyId) || {};
+  var listId = kind === 'supplier' ? row.supplier_list_id : row.customer_list_id;
   var lim = node('pe_limit'),
     days = node('pe_days');
   var body = {
@@ -241,12 +241,12 @@ async function partyEditSave(kind, partyId) {
   try {
     await api(kind === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: listId }, body: body });
     /* a party on both lists is one party: the words and tax ids it carries are written to the other list too (its credit terms are its own) */
-    if (r.also && r.also.id)
-      await api(r.also.kind === 'supplier' ? 'supPatch' : 'custGroup', {
-        params: { id: r.also.id },
+    if (row.also && row.also.id)
+      await api(row.also.kind === 'supplier' ? 'supPatch' : 'custGroup', {
+        params: { id: row.also.id },
         body: { legal_name: body.legal_name, nickname: body.nickname, state_code: body.state_code, tax_ids: body.tax_ids }
       });
-    Object.assign(r, body);
+    Object.assign(row, body);
     closeModal();
     toast(tx('Saved'));
     if (kind === 'supplier') {
@@ -318,11 +318,13 @@ function cbPartyPickHtml(partyId, control) {
 function cbPartyPick(partyId, control) {
   if (partyId) bkLtPickParty(partyId, control);
 }
-/** a name typed into Find: the party whose words match it exactly opens; anything else is left to be typed on */
+/** ACC-486: a name typed into Find (Enter or a pick from the list) opens the exact match, else the first party on the list (the order the box shows, the one the list highlights) whose words hold it; no match is left to be typed on */
 function cbPartyFind(input, control) {
   const typed = String(input.value || '').trim().toLowerCase(),
-    hit = Object.keys(BK.dues || {}).map((pid) => BK.dues[pid]).filter((row) => bkPartyLabel(row.party_id, row.name).toLowerCase() === typed)[0];
-  if (hit) cbPartyPick(hit.party_id, control);
+    held = (row) => bkPartyLabel(row.party_id, row.name).toLowerCase(),
+    rows = cbPartyList(document.getElementById('cb_party_pick').value, control),
+    hit = rows.filter((row) => held(row) === typed)[0] || rows.filter((row) => held(row).indexOf(typed) >= 0)[0];
+  if (typed && hit) cbPartyPick(hit.party_id, control);
 }
 
 /* ═══ ACC-473 · THE BALANCE SHEET'S CHART ═══ */
