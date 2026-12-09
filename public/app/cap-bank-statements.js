@@ -189,7 +189,8 @@ function bkstEmptyWords(data) {
 }
 /** the line said when the read failed: the other panel's refusal first, else this panel's own (the api's code rides on it); '' when nothing failed */
 function bkstFailedLine() {
-  if (typeof BKH !== 'undefined' && BKH.said) return BKH.said;
+  const said = (typeof BKH !== 'undefined' ? BKH : {}).said;
+  if (said) return said;
   return BKST.mode === 'error' ? BKST.said || tx('Could not read the statements kept.') : '';
 }
 /** one line: what the box holds, said as the gap the person should fix */
