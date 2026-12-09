@@ -9,11 +9,11 @@
  * RISK      plain
  */
 'use strict';
+var bkToldAt = {}; /* when each failed read was last said on the toast (said once in a while, never a stream) */
 /** a background read that FAILED (a row's detail, a count, a start day): logged, said ONCE in a while on the one toast with the api's code (cbRefusalSaid → data-cb-error-code), and the failed answer handed back so the row says "could not read", never a blank or a guessed empty. `words` is the screen's own sentence; `shape` the empty answer the caller keeps */
 function bkFailedRead(where, failure, words, shape) {
   bkQuiet(where, failure);
-  var told = (BK.toldAt = BK.toldAt || {});
-  if (Date.now() - (told[where] || 0) > 15000 && typeof toast === 'function') { told[where] = Date.now(); toast(cbRefusalSaid(failure, words)); }
+  if (Date.now() - (bkToldAt[where] || 0) > 15000 && typeof toast === 'function') { bkToldAt[where] = Date.now(); toast(cbRefusalSaid(failure, words)); }
   return Object.assign(shape || {}, { failed: true });
 }
 /**

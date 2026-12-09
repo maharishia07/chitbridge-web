@@ -95,7 +95,7 @@ async function finLoad(quiet) {
   try {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
-    finKeepDues(dues);
+    finKeepDues(FIN, dues);
     FIN.state = 'ready';
     FIN.err = null;
     ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
