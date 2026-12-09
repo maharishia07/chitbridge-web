@@ -30,7 +30,7 @@ const SAY = 'Your seat cannot open the bank statements. Ask the owner.'; /* UX-2
   const homeState = { signed: {}, known: false, blind: false }; /* cap-bank-home.js keeps it as BANK_HOME and publishes it as window.BKH */
   const cx2 = vm.createContext({ tx: (s) => s, cbRefusalSaid: (e, words) => words, bkhSignedRange: () => ({}), BKST: { mode: 'server', data: { accounts: [{ code: '1100', account_id: 'a1' }] }, fileTotal: 0 }, BANK_HOME: homeState, BKH: homeState, api: () => Promise.reject(log403) });
   vm.runInContext(fs.readFileSync('public/app/role-names.js', 'utf8'), cx2);
-  vm.runInContext(['bksCostBlind', 'bksCostBlindSay'].map((n) => line(store, n)).join('\n') + '\n' + liftFns('public/app/cap-bank-home.js', ['bankHomeSigned']) + '\n' + liftFns('public/app/cap-bank-statements.js', ['bkstFailedLine', 'bkstSummary']) + '\nthis.g = { bankHomeSigned, bkstSummary };', cx2);
+  vm.runInContext(['bksCostBlind', 'bksCostBlindSay', 'bksWhy'].map((n) => line(store, n)).join('\n') + '\n' + liftFns('public/app/cap-bank-home.js', ['bankHomeSigned']) + '\n' + liftFns('public/app/cap-bank-statements.js', ['bkstFailedLine', 'bkstSummary']) + '\nthis.g = { bankHomeSigned, bkstSummary };', cx2);
   await cx2.g.bankHomeSigned();
   ok(cx2.BKH.blind === true && cx2.BKH.known === false, 'bankHomeSigned records the 403 COST_BLIND (blind, not known)');
   ok(cx2.g.bkstSummary() === SAY, 'the Bank home Statements line says the sentence, not "Kept": ' + cx2.g.bkstSummary());
