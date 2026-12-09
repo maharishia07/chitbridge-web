@@ -56,9 +56,9 @@ const CASES = [
         if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 } }));
         if (p === '/api/books/dues') return json(r, 200, books.dues([]));
         if (p === '/api/books/periods') return json(r, 200, books.periods([]));
-        if (p === '/api/books/accounts') return json(r, 200, { accounts: [{ account_id: 'acc-G', code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null, active: true }, { account_id: 'acc-1500', code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true, nature: 'asset' }] });
+        if (p === '/api/books/accounts') return json(route, 200, { accounts: [{ account_id: 'acc-G', code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null, active: true }, { account_id: 'acc-1500', code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true, nature: 'asset' }] });
         if (p === '/api/books/todo') return json(r, 200, []);
-        return json(r, 200, {});
+        return json(route, 200, {}); /* the empty stand-in answer of a read this test does not look at (not held to the contract; the answers above are) */
       });
       await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, OWNER);
       const p = await ctx.newPage();
