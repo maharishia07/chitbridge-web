@@ -82,6 +82,14 @@ function finLate() {
   return !!FIN_LATE_TABS[finTab()] && !!window.CBLate && !window.CBLate.isReady();
 }
 
+/** keep one dues answer: the shared dues store, the currency (and the session's), and the party rows */
+function finKeepDues(dues) {
+  bkDuesStore(dues);
+  FIN.cur = (dues && dues.currency) || bkCur();
+  if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION)
+    SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
+  FIN.rows = finCollectRows(dues && dues.parties);
+}
 /** the Collections read: handed to the open tab's loader when there is one, else the customers' dues read into FIN (a late answer is dropped) */
 async function finLoad(quiet) {
   if (finLate() && (await finLeftWhileLate())) return; /* no await at all when nothing is late: the tab's load starts in the same tick */
@@ -95,11 +103,7 @@ async function finLoad(quiet) {
   try {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
-    bkDuesStore(dues);
-    FIN.cur = (dues && dues.currency) || bkCur();
-    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION)
-      SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
-    FIN.rows = finCollectRows(dues && dues.parties);
+    finKeepDues(dues);
     FIN.state = 'ready';
     FIN.err = null;
     ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
@@ -117,6 +121,13 @@ function finRetry() {
   finLoad();
 }
 
+/** a read the server refused for the whole page: the Ledger is off (404, M212) or the seat may not see it (403, who may is said); true when it was said here */
+function finRefusalSaid(failure, whoMay, title) {
+  if (failure && failure.status === 404) finOff();
+  else if (failure && failure.status === 403) finDenied(whoMay, title);
+  else return false;
+  return true;
+}
 /** M212 - the Ledger is off (books answer 404): one sentence and the owner's switch (CBLedger, the same words, confirm and call as CB Accounts and Settings);
  *  anyone else sees it greyed with whom to ask - the server refuses a non-owner anyway. Both tabs (Collections, Terms) land here. */
 function finOff() {
@@ -136,8 +147,8 @@ function finOff() {
     (owner ? '' : '<p data-testid="fin-off-why">' + esc(tx('Ask the owner to switch it on')) + '</p>') +
     '</div>';
   var switchOn = document.getElementById('fin_on');
-  /** the owner's Turn on button: asks, then switches the Ledger on */
   if (owner)
+    /** the owner's Turn on button: asks, then switches the Ledger on */
     switchOn.onclick = function () {
       CBLedger.run(true, {
         ask: confirmAsk,

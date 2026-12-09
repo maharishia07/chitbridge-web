@@ -769,6 +769,21 @@ function bankBandDetails(figures) {
   if (!figures || !BKB.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
 }
+/** the band's "Load another statement" button; none when the files are kept on the server (the trail's Back, cap-bank-home.js, is the way to the files and the other statements) */
+function bankBandChangeHtml() {
+  if (typeof BKST !== 'undefined' && BKST.mode === 'server') return '';
+  return '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>';
+}
+/** the band's right-hand actions: Wrong account? Change and Bank details; none for a read-only seat */
+function bankBandRightActHtml() {
+  if (bkbReadOnly()) return '';
+  return bkbWrongAccountButton('bank-wrong-account', 'Wrong account? Change') + '<button data-cbsid="BKS014-B27" type="button" class="act" data-testid="bank-details-open" onclick="bankDetailsOpen()">' + bkbE(tx('Bank details')) + '</button>';
+}
+/** the books' opening balance (minor units) at the statement's start when the server answered it, else null */
+function bankBooksOpeningMinor() {
+  const asAt = BKB.ledgerRaw && BKB.ledgerRaw.asat;
+  return asAt && asAt.ok ? asAt.opening_minor : null;
+}
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();
@@ -782,12 +797,12 @@ function bankBandCore() {
     tid: 'bank-finish', compact: true, skipOpening: !!bankOpeningFacts(),
     account: bkbAcctName() || BKB.stmtAcct,
     from: parsed.from, to: parsed.to, count: parsed.lines.length, currency: code,
-    change: typeof BKST !== 'undefined' && BKST.mode === 'server' ? '' /* the trail's Back (cap-bank-home.js) is the way to the files and the other statements */ : '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>',
-    rightAct: bkbReadOnly() ? '' : bkbWrongAccountButton('bank-wrong-account', 'Wrong account? Change') + '<button data-cbsid="BKS014-B27" type="button" class="act" data-testid="bank-details-open" onclick="bankDetailsOpen()">' + bkbE(tx('Bank details')) + '</button>',
+    change: bankBandChangeHtml(),
+    rightAct: bankBandRightActHtml(),
     actions: acts,
     right: CBBankBand.rightAccount({
       skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
-      booksOpening_minor: BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
+      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,

@@ -352,6 +352,18 @@ function crmRecordOpenFailed(node) {
     else node.innerHTML = '<div class="content">' + html + '</div>';
   }
 }
+/** the two reads behind a record: [the record, its timeline head]; a walk-in has neither; a refused timeline is said with its code and calls onTimelineFailed */
+function crmRecordReads(party, onTimelineFailed) {
+  if (party.kind === 'walk-in') return Promise.resolve([{}, null]);
+  return Promise.all([
+    api('crmParty', { params: { id: party.party_id } }),
+    api('crmTimeline', { params: { id: party.party_id }, query: { limit: 100 } }).catch(function (failure) {
+      cbRefusalSaid(failure, tx("Couldn't load the history.")); /* the history card says exactly this: the api's code rides on it */
+      onTimelineFailed();
+      return null;
+    })
+  ]);
+}
 async function crmRecordOpen(route) {
   var tok = ++CRMR.tok,
     node = document.getElementById('screen');
@@ -392,17 +404,9 @@ async function crmRecordOpen(route) {
     tlFailed = false;
   try {
     /* a walk-in is a phone that holds points, not a party: the API has no record of it (its party_id is null) - the row is all there is */
-    var got =
-      p.kind === 'walk-in'
-        ? [{}, null]
-        : await Promise.all([
-            api('crmParty', { params: { id: p.party_id } }),
-            api('crmTimeline', { params: { id: p.party_id }, query: { limit: 100 } }).catch(function (failure) {
-              cbRefusalSaid(failure, tx("Couldn't load the history.")); /* the history card says exactly this: the api's code rides on it */
-              tlFailed = true; /* R70: a history that could not be read is NOT an empty history: the card says so and offers Try again */
-              return null;
-            })
-          ]);
+    var got = await crmRecordReads(p, function () {
+      tlFailed = true; /* R70: a history that could not be read is NOT an empty history: the card says so and offers Try again */
+    });
     rec = got[0];
     head = got[1];
     crmMaySet(crmMayOf(rec)); /* the server's may/why for this login rides the record (W2-CRM) */

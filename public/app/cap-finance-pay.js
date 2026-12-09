@@ -90,14 +90,7 @@ async function fpLoad(quiet) {
     FP.state = 'ready';
   } catch (e) {
     if (generation !== FP.gen) return;
-    if (e && e.status === 404) {
-      finOff();
-      return;
-    } /* the Ledger is off for this shop (M212) */
-    if (e && e.status === 403) {
-      finDenied(FP_OWNER_ONLY, 'Payables');
-      return;
-    } /* the server said who may see it */
+    if (finRefusalSaid(e, FP_OWNER_ONLY, 'Payables')) return; /* Ledger off (M212), or the server said who may see it */
     FP.state = 'error';
     cbRefusalSaid(e, tx('Could not read what you owe.')); /* the list's error title: the api's code rides on it */
   }

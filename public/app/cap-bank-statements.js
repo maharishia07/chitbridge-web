@@ -187,12 +187,17 @@ function bkstEmptyWords(data) {
   const said = data && data.older ? txf('{n} older statements kept', { n: data.older }) : bkstSignedLine() ? tx('No statement file kept') : tx('Nothing kept yet');
   return said + bkstSignedLine();
 }
+/** the line said when the read failed: the other panel's refusal first, else this panel's own (the api's code rides on it); '' when nothing failed */
+function bkstFailedLine() {
+  if (typeof BKH !== 'undefined' && BKH.said) return BKH.said;
+  return BKST.mode === 'error' ? BKST.said || tx('Could not read the statements kept.') : '';
+}
 /** one line: what the box holds, said as the gap the person should fix */
 function bkstSummary() {
   if (BKST.mode === 'device') return tx('Starts after an update. Your statement is still read on this device.');
   if (BKST.mode === 'blind' || (typeof BKH !== 'undefined' && BKH.blind)) return bksCostBlindSay();
-  if (typeof BKH !== 'undefined' && BKH.said) return BKH.said;
-  if (BKST.mode === 'error') return BKST.said || tx('Could not read the statements kept.');
+  const failed = bkstFailedLine();
+  if (failed) return failed;
   const data = BKST.data;
   if (!data || !BKST.fileTotal) return bkstEmptyWords(data);
   const gaps = bkstMissing(data),

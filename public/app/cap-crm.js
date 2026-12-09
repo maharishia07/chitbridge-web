@@ -1718,6 +1718,7 @@ function crmFuBulk() {
   if (crmFuBulkMemo.said !== said) crmFuBulkMemo = { said: said, list: window.CBAssign ? CBAssign.bulk(crmAssignOpts()) : [] };
   return crmFuBulkMemo.list;
 }
+/** the follow-ups page's read: the follow-ups of the chosen scope into CRM.fu; a refusal is kept in CRM.fuErr and said with its code */
 async function crmFuLoad() {
   var g = ++CRM.loadGen;
   CRM.fuState = 'loading';

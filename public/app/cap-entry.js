@@ -172,10 +172,8 @@ function enReset(preset) {
   EN.after = enAfterOf(preset);
   EN.items = [];
 }
-async function enOpen(preset) {
-  var node = enDlg();
-  enReset(preset);
-  enPaint();
+/** show the entry sheet: the page stops scrolling behind it and the dialog opens (modal where the browser can) */
+function enShowDialog(node) {
   try {
     document.documentElement.style.overflow = 'hidden';
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
@@ -183,6 +181,13 @@ async function enOpen(preset) {
     if (node.showModal) { node.setAttribute('data-pop', 'POP120'); node.showModal(); }
     else node.setAttribute('open', '');
   }
+}
+/** open the entry sheet: reset, paint, show it, then read the events and accounts (a refusal is said, a preset kind starts straight away) */
+async function enOpen(preset) {
+  var node = enDlg();
+  enReset(preset);
+  enPaint();
+  enShowDialog(node);
   if (enSeatDenied()) return;
   try {
     var rr = await Promise.all([

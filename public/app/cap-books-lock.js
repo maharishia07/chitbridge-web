@@ -206,20 +206,19 @@ function bkLockWhyHTML(p, st, x, blocked, blockWhy) {
  */
 function bkLockRowsPaint() {
   var el = document.getElementById('lk_rows'),
-    L = BK.lk,
-    own = bkIsOwner();
+    isOwner = bkIsOwner();
   if (!el) return;
   if (typeof fxLockLine === 'function') fxLockLine();
   var foot = document.getElementById('lk_foot');
   var toLock = BK.lk && BK.lk.toLock; /* W4-13: the server's one count of months to lock, the same the year box and the practice list say */
-  if (foot) foot.textContent = (toLock == null ? '' : txn('{count} month to lock', '{count} months to lock', toLock) + '. ') + (!own ? '' : tx('A locked month opens again with a reason, asked when you press Open again. A closed month opens again only if it is the newest closed month: the owner gives a reason and it is logged.'));
+  if (foot) foot.textContent = (toLock == null ? '' : txn('{count} month to lock', '{count} months to lock', toLock) + '. ') + (!isOwner ? '' : tx('A locked month opens again with a reason, asked when you press Open again. A closed month opens again only if it is the newest closed month: the owner gives a reason and it is logged.'));
   var rows = bkMonths()
     .map(function (item, index) {
-      return bkLockRowHTML(item, index, own);
+      return bkLockRowHTML(item, index, isOwner);
     })
     .join('');
   el.innerHTML =
-    bkLockBarHTML(own) +
+    bkLockBarHTML(isOwner) +
     '<style>@media(max-width:620px){.lk-t thead{display:none}.lk-t,.lk-t tbody{display:block}.lk-t tr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}.lk-t td,.lk-t th{padding:0!important}.lk-t .lk-ent{display:none}.lk-t .lk-act{grid-column:1 / -1}.lk-t .lk-sales{text-align:right}}.lk-t button.lk-why{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;font:inherit!important;font-size:var(--fs-1)!important;font-weight:400!important;color:var(--grey)!important;text-align:left;cursor:pointer;display:inline-block;vertical-align:middle;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}@media(max-width:620px){.lk-t button.lk-why{display:block;margin:2px 0 0;max-width:100%}}.lk-t button.lk-why[aria-expanded=true]{white-space:normal;max-width:100%}.lk-who{color:var(--grey);font-size:var(--fs-1);font-weight:400}.lk-hist{font-size:var(--fs-1);color:var(--grey)}.lk-hist summary{cursor:pointer;display:inline-block}.lk-hist ul{margin:2px 0 0;padding-left:16px}.lk-box{max-height:calc(100vh - 405px);min-height:160px;overflow:auto}body:has(#acting-band) .lk-box{max-height:calc(100vh - 465px)}@media(max-width:620px){.lk-box{max-height:calc(100vh - 480px)}}.lk-t th{position:sticky;top:0;background:var(--surface,#fff);z-index:1}.lk-t td,.lk-t th{padding:3px 8px;text-align:left;vertical-align:middle}.lk-t .num{text-align:right}.lk-t button{padding:3px 10px;min-height:0}</style>' +
     '<div class="lk-box" data-testid="lk-box"><table class="tbl lk-t" data-testid="lk-table" style="width:100%;border-collapse:collapse;font-size:var(--fs-1)"><thead><tr><th>' +
     tx('Month') +

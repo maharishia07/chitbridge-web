@@ -29,7 +29,7 @@ function partyRowOf(kind, partyId) {
   });
 }
 /** one tax-id row of the edit sheet; the first keeps the ids the Ledger's own tests read (pe_scheme / pe_taxid) */
-function partyTaxRowHTML(kind, partyId, t, i) {
+function partyTaxRowHTML(kind, partyId, taxEntry, i) {
   var schemeId = i === 0 ? 'pe_scheme' : 'pe_scheme' + i,
     taxIdBoxId = i === 0 ? 'pe_taxid' : 'pe_taxid' + i;
   return (
@@ -40,9 +40,9 @@ function partyTaxRowHTML(kind, partyId, t, i) {
     '" style="width:auto" aria-label="' +
     esc(tx('Scheme')) +
     '">' +
-    bkTaxSchemes(t)
+    bkTaxSchemes(taxEntry)
       .map(function (item) {
-        return '<option' + (t.scheme === item ? ' selected' : '') + '>' + item + '</option>';
+        return '<option' + (taxEntry.scheme === item ? ' selected' : '') + '>' + item + '</option>';
       })
       .join('') +
     '</select>' +
@@ -51,7 +51,7 @@ function partyTaxRowHTML(kind, partyId, t, i) {
     '" data-testid="' +
     taxIdBoxId +
     '" value="' +
-    esc(t.value == null ? '' : t.value) +
+    esc(taxEntry.value == null ? '' : taxEntry.value) +
     '" aria-label="' +
     esc(tx('Tax id')) +
     '" style="width:100%" oninput="partyDupCheck(\'' +

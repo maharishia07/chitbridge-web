@@ -21,6 +21,15 @@
 var FR = { gen: 0, state: 'loading', err: null, code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
 var FR_SEE = 'Only the owner may see returns.';
 
+/** CX0: the pack's words reach this page too, so the session carries the country */
+function frKeepSessionCountry(code) {
+  if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code;
+}
+/** the shop's country code, upper case, from the "me" answer; null when it names none */
+function frCountryOf(reply) {
+  var shop = (reply && reply.entity) || reply || {};
+  return shop.country ? String(shop.country).toUpperCase() : null;
+}
 /** the Returns page's read: the shop's country and its tax pack (a late answer is dropped, an owner-only refusal is said in words) */
 async function frLoad(quiet) {
   var generation = ++FR.gen;
@@ -31,12 +40,11 @@ async function frLoad(quiet) {
   try {
     var reply = await api('me');
     if (generation !== FR.gen) return;
-    var shop = (reply && reply.entity) || reply || {},
-      code = shop.country ? String(shop.country).toUpperCase() : null;
+    var code = frCountryOf(reply);
     FR.code = code;
     FR.pack = code ? shopReg(code) : null;
     FR.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
-    if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code; /* CX0: the pack's words reach this page too */
+    frKeepSessionCountry(code);
     FR.state = 'ready';
     ftNav();
   } catch (failure) {

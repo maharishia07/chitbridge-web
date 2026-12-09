@@ -413,16 +413,16 @@ async function bkWaitReads() {
   var next = 0;
   async function worker() {
     while (next < todo.length) {
-      var w = todo[next++];
+      var waitingItem = todo[next++];
       try {
-        BK.wchit[w.chit_id] = await api('chit', { params: { id: w.chit_id } });
+        BK.wchit[waitingItem.chit_id] = await api('chit', { params: { id: waitingItem.chit_id } });
       } catch (failure) {
         bkFailedRead('waiting-bill', failure, tx('Could not read a bill that is waiting.'), {});
-        BK.wchit[w.chit_id] = false;
+        BK.wchit[waitingItem.chit_id] = false;
       }
       if (BK.tab === 'waiting') {
-        var wl = CBList.get('waiting');
-        if (wl) wl.refresh();
+        var waitingList = CBList.get('waiting');
+        if (waitingList) waitingList.refresh();
       }
     }
   }

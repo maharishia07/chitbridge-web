@@ -5023,8 +5023,8 @@ async function bkStmtRead(pid, list) {
     BK.stmt[pid] = bkFailedRead('statement', failure, tx('Could not read this party statement.'), { lines: [] });
   }
   delete BK.stmtBusy[pid];
-  var lst = CBList.get(list);
-  if (lst) lst.refresh();
+  var stmtList = CBList.get(list);
+  if (stmtList) stmtList.refresh();
 }
 /* the column list of the Dues grid (who, bills, oldest, amount owed) */
 function bkDuesCols(c) {
@@ -5189,10 +5189,10 @@ async function bkRemindTarget(pid) {
   try {
     var chitReply = await api('chit', { params: { id: bill.against_ref } });
     acts = chitReply && chitReply.actions;
-    var ls = ((chitReply && chitReply.live_set) || []).filter(function (e) {
+    var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) {
       return e && !e.removed && e.line_id;
     });
-    line = ls.length ? ls[0].line_id : null;
+    line = liveLines.length ? liveLines[0].line_id : null;
   } catch (failure) {
     bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
   }
