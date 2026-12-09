@@ -1,5 +1,6 @@
 /* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new (bankWarnings moved verbatim, filesize).
  * ALSO      the page's paint helpers moved here so cap-bank.js does not grow (file-size ratchet): bankPaintInstead (nothing to reconcile: no statement, or W-06 before the books start) · bankWarnHtml · bankBandActsHtml · bankBandTypeClosingHtml
+ * ALSO      the band's small pieces moved here too (cap-bank.js does not grow): bankBandChangeHtml · bankBandRightActHtml · bankBooksOpeningMinor
  * OWNS      bankOpeningRecord (W-53: Record the opening balance, one confirm, the existing POST /opening) · bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today) · bankWarnings (the warnings above a parsed statement, the later-note among them)
  * CALLED BY public/accounts.html (script tag, before cap-bank.js); cap-bank.js calls them at run time (bankOpeningFacts · bankOpeningHtml · bankPaint); its functions are global
  * FLOW      bankOpeningFacts → bankOpeningOffer → CBBankOpening.offerOf → the button in bankOpeningHtml → bankOpeningUse → OPENING.seed + bkTab('opening') (cap-opening.js obNew → obSeedApply: the owner balances and saves there)
@@ -10,6 +11,21 @@
  * ⭐ NOTHING IS POSTED WITHOUT THE OWNER'S CONFIRM (W-53). Review first only opens the existing Opening balances page with the bank ledger's Dr and the books' start day filled; its live Difference (the server's) and its Save are the only way a figure reaches the books.
  */
 'use strict';
+/** the band's "Load another statement" button; none when the files are kept on the server (the trail's Back, cap-bank-home.js, is the way to the files and the other statements) */
+function bankBandChangeHtml() {
+  if (typeof BKST !== 'undefined' && BKST.mode === 'server') return '';
+  return '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>';
+}
+/** the band's right-hand actions: Wrong account? Change and Bank details; none for a read-only seat */
+function bankBandRightActHtml() {
+  if (bkbReadOnly()) return '';
+  return bkbWrongAccountButton('bank-wrong-account', 'Wrong account? Change') + '<button data-cbsid="BKS014-B27" type="button" class="act" data-testid="bank-details-open" onclick="bankDetailsOpen()">' + bkbE(tx('Bank details')) + '</button>';
+}
+/** the books' opening balance (minor units) at the statement's start when the server answered it, else null */
+function bankBooksOpeningMinor() {
+  const asAt = BKB.ledgerRaw && BKB.ledgerRaw.asat;
+  return asAt && asAt.ok ? asAt.opening_minor : null;
+}
 /** the day the books start: the bank sheet's own read, else the Bank page's last read of it, else null */
 function booksStartOf() {
   return BKB.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;

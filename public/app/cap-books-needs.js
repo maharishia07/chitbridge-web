@@ -1,4 +1,5 @@
 /* app/cap-books-needs.js — CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / Payables with a chip for each reason, and the press that opens a party on its fix. Split out of cap-books.js, code moved verbatim; nothing is counted here, every count and amount is the server's (the sums stay in cap-books.js: bkNeedsSum, bkNeedRank).
+ * ALSO      bkFailedRead (a background read that failed: logged, said once on the toast with the api's code) moved here so cap-books.js does not grow (file-size ratchet); it is global and called at run time
  * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkNeedsHead · bkNeedsHeadPress · bkNeedOpen
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books.js; the Dues list calls it at run time) · app.html CAP_WITH books: books-needs; its functions are global
  * FLOW      the Dues read (BK.duesRaw.needs) → bkNeedsHead (the header line, each chip a filter) → bkNeedFilters (CBList) → a row's bkNeedChips → bkNeedOpen → the party on its Needs you tab
@@ -8,6 +9,13 @@
  * RISK      plain
  */
 'use strict';
+/** a background read that FAILED (a row's detail, a count, a start day): logged, said ONCE in a while on the one toast with the api's code (cbRefusalSaid → data-cb-error-code), and the failed answer handed back so the row says "could not read", never a blank or a guessed empty. `words` is the screen's own sentence; `shape` the empty answer the caller keeps */
+function bkFailedRead(where, failure, words, shape) {
+  bkQuiet(where, failure);
+  var told = (BK.toldAt = BK.toldAt || {});
+  if (Date.now() - (told[where] || 0) > 15000 && typeof toast === 'function') { told[where] = Date.now(); toast(cbRefusalSaid(failure, words)); }
+  return Object.assign(shape || {}, { failed: true });
+}
 /**
  * ⭐ W15-114 · WHO NEEDS YOU, AND WHY — the server's reasons (api lib/books-needs), in the shopkeeper's words. Nothing is counted here: a party row carries `needs { bills, <reason>: n, overdue_minor }`
  * and the answer carries the same by side. [word of a chip, the one action it offers]. A chip is a press: it opens that party on its Needs you tab, narrowed to that reason.

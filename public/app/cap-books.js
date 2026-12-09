@@ -179,16 +179,6 @@ function bkQuiet(where, failure, fallback) {
   if (typeof cbQuiet === 'function') cbQuiet('books:' + where, failure);
   return fallback;
 }
-/** a background read that FAILED (a row's detail, a count, a start day): logged, said ONCE in a while on the one toast with the api's code (cbRefusalSaid → data-cb-error-code), and the failed answer handed back so the row says "could not read", never a blank or a guessed empty. `words` is the screen's own sentence; `shape` the empty answer the caller keeps */
-function bkFailedRead(where, failure, words, shape) {
-  bkQuiet(where, failure);
-  BK.toldAt = BK.toldAt || {};
-  if (Date.now() - (BK.toldAt[where] || 0) > 15000 && typeof toast === 'function') {
-    BK.toldAt[where] = Date.now();
-    toast(cbRefusalSaid(failure, words));
-  }
-  return Object.assign(shape || {}, { failed: true });
-}
 /* the Ledgers head (#lg_out): its laptop and phone rules, apart so bkCss stays within its size */
 var LG_HEAD_CSS = [
     /* the Ledgers head on a laptop pane (#lg_out: list-ctl writes .cbl as .cbl:not(#_), id weight, so these name the id too): the title row and the tools row share ONE row (the tools sit at the right, folded to search · Filters · View · count), the column header is the second line */,
@@ -3039,9 +3029,7 @@ function bkEvidenceIngest(list) {
   if (!BK.ev)
     BK.ev = CBEvidence.use({
       raw: function (path) {
-        return fetch(CFG.API_BASE + path, { cache: 'no-store', headers: CBBooksActing.authHeaders() }).then(function (res) {
-          return res.ok ? res : cbRefusalRead(res, tx('Could not open that file.')).then(function (refusal) { throw refusal; }); /* the refusal's own code and words (cap-evidence says them) */
-        });
+        return fetch(CFG.API_BASE + path, { cache: 'no-store', headers: CBBooksActing.authHeaders() }).then(function (res) { return res.ok ? res : cbRefusalRead(res, tx('Could not open that file.')).then(function (refusal) { throw refusal; }); }); /* a refusal keeps its own code and words (cap-evidence says them) */
       },
       mayAttach: function () { return bkIsOwner() || bkIsBookkeeper(); } /* the server decides again (POST /api/books/evidence: the owner, an edit seat, or an adviser acting for a client; never an auditor) */,
       attach: bkAttachToEntry,
@@ -4359,8 +4347,7 @@ async function bkLedgers(body) {
     var rr = await Promise.all([
       api('booksAccounts'),
       bkBalances(bkRange('lg')).catch(function (failure) {
-        bkFailedRead('balances', failure, tx('Could not read the balances, so the tree shows no figures.'), {});
-        return null;
+        bkFailedRead('balances', failure, tx('Could not read the balances, so the tree shows no figures.'), {}); return null;
       }),
       booksDuesLoad(true)
     ]);
@@ -5189,9 +5176,7 @@ async function bkRemindTarget(pid) {
   try {
     var chitReply = await api('chit', { params: { id: bill.against_ref } });
     acts = chitReply && chitReply.actions;
-    var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) {
-      return e && !e.removed && e.line_id;
-    });
+    var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) { return e && !e.removed && e.line_id; });
     line = liveLines.length ? liveLines[0].line_id : null;
   } catch (failure) {
     bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});

@@ -8,7 +8,7 @@ function fn(name) {
   let d = 0;
   for (let k = text.indexOf('{', i); k < text.length; k++) { if (text[k] === '{') d++; else if (text[k] === '}' && --d === 0) return text.slice(i, k + 1); }
 }
-const cx = vm.createContext({ packWord: () => 'GST', txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), tx: (s) => s });
+const cx = vm.createContext({ BKSH: {}, packWord: () => 'GST', txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), tx: (s) => s });
 vm.runInContext(fn('bkshFirstWords') + fn('bkshTaxRegisteredFor'), cx);
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const said = { ok: true };
