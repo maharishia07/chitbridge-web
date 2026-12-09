@@ -367,7 +367,8 @@ async function bankRail() {
     const r = (await api('booksBankRail', { query: { from: BKB.from, to: BKB.to } })) || {};
     return { chits: r.rail_chits || [], parties: r.parties || [], books: r.books || { parties: [], open_items: [] }, may: r.may || {}, me: r.me || null, currency: r.currency || null };
   } catch (failure) {
-    return bkQuiet('bank-rail', failure, { chits: [], parties: [], may: {}, failed: true }); /* said on the page (failed), logged here; the lines still match the books */
+    bkQuiet('bank-rail', failure);
+    return { chits: [], parties: [], may: {}, failed: true, said: cbRefusalSaid(failure, tx('Could not read what parties told you. Lines are matched to your books only.')) }; /* said on the page (rail.said, with the api's code), logged here; the lines still match the books */
   }
 }
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */
@@ -781,12 +782,12 @@ function bankBandCore() {
     tid: 'bank-finish', compact: true, skipOpening: !!bankOpeningFacts(),
     account: bkbAcctName() || BKB.stmtAcct,
     from: parsed.from, to: parsed.to, count: parsed.lines.length, currency: code,
-    change: typeof BKST !== 'undefined' && BKST.mode === 'server' ? '' /* the trail's Back (cap-bank-home.js) is the way to the files and the other statements */ : '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>',
-    rightAct: bkbReadOnly() ? '' : bkbWrongAccountButton('bank-wrong-account', 'Wrong account? Change') + '<button data-cbsid="BKS014-B27" type="button" class="act" data-testid="bank-details-open" onclick="bankDetailsOpen()">' + bkbE(tx('Bank details')) + '</button>',
+    change: bankBandChangeHtml(),
+    rightAct: bankBandRightActHtml(),
     actions: acts,
     right: CBBankBand.rightAccount({
       skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
-      booksOpening_minor: BKB.ledgerRaw && BKB.ledgerRaw.asat && BKB.ledgerRaw.asat.ok ? BKB.ledgerRaw.asat.opening_minor : null, accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
+      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,

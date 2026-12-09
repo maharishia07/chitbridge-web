@@ -1,4 +1,5 @@
 /* app/cap-finance-tabs.js — CB Finance: which tab loads and mounts, and the wait for the late scripts. Split out of cap-finance.js (file-size ratchet, batch 1128), code moved verbatim.
+ * ALSO      the page's read helpers moved here so cap-finance.js does not grow (file-size ratchet): finRefusalSaid · finKeepDues
  * OWNS      the tab dispatch of the Finance page: finLeftWhileLate · finTabLoader · finMountWhenReady · finTabMounter
  * CALLED BY public/finance.html (script tag, after cap-finance.js); finLoad and finMount in cap-finance.js call these when they run, so load order is free
  * FLOW      finLoad / finMount → finTabLoader / finTabMounter (the tab's own file) → that tab's load or mount; a late tab first waits for CBLate
@@ -8,6 +9,19 @@
  * RISK      money
  */
 'use strict';
+/** a read the server refused for the whole page: the Ledger is off (404, M212) or the seat may not see it (403, who may is said); true when it was said here */
+function finRefusalSaid(failure, whoMay, title) {
+  if (failure && failure.status === 404) finOff();
+  else if (failure && failure.status === 403) finDenied(whoMay, title);
+  else return false;
+  return true;
+}
+/** keep one dues answer: the shared dues store, the currency, and the party rows (the caller carries the currency to the session) */
+function finKeepDues(state, dues) {
+  bkDuesStore(dues);
+  state.cur = (dues && dues.currency) || bkCur();
+  state.rows = finCollectRows(dues && dues.parties);
+}
 /** waits for the late scripts of a late tab (called only when one is late); true when the person left that tab while it waited (the load is then dropped) */
 async function finLeftWhileLate() {
   var startTab = finTab();

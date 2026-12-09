@@ -56,13 +56,14 @@ function enAskWords() {
 /* ── the server's journal ── */
 /* the app's api() refuses a second POST to the same route while one is out, so the page asks one preview at a time and the newest answer wins (EN.seq) */
 function enAsk(body) {
-  var go = function () {
-    return api('booksPreview', { body: body });
-  };
-  var queued = (EN.q || Promise.resolve()).then(go, go);
-  EN.q = queued.catch(function () {});
+  var queued = (EN.q || Promise.resolve()).then(function () { return enRead(body); }); /* EN.q never rejects (enSettled), so a failed ask never blocks the next one */
+  EN.q = enSettled(queued);
   return queued;
 }
+/** the one preview read (its failure goes to the asker: enPreview and enCheckDate paint it) */
+function enRead(body) { return api('booksPreview', { body: body }); }
+/** the queue only waits for a turn: the asker (enPreview, enCheckDate) paints the failure of its own ask */
+function enSettled(ask) { return ask.then(null, function () { return null; }); }
 /** the keys of this event's money boxes: the plain `amount` plus every field the server declares kind 'amount' (a pay run's gross, withheld, super) */
 function enMoneyKeys() {
   return ['amount'].concat((EN.ev.fields || []).filter(function (field) { return field.kind === 'amount' && field.key !== 'amount'; }).map(function (field) { return field.key; }));

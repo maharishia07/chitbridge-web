@@ -29,7 +29,7 @@ function partyRowOf(kind, partyId) {
   });
 }
 /** one tax-id row of the edit sheet; the first keeps the ids the Ledger's own tests read (pe_scheme / pe_taxid) */
-function partyTaxRowHTML(kind, partyId, t, i) {
+function partyTaxRowHTML(kind, partyId, taxEntry, i) {
   var schemeId = i === 0 ? 'pe_scheme' : 'pe_scheme' + i,
     taxIdBoxId = i === 0 ? 'pe_taxid' : 'pe_taxid' + i;
   return (
@@ -40,9 +40,9 @@ function partyTaxRowHTML(kind, partyId, t, i) {
     '" style="width:auto" aria-label="' +
     esc(tx('Scheme')) +
     '">' +
-    bkTaxSchemes(t)
+    bkTaxSchemes(taxEntry)
       .map(function (item) {
-        return '<option' + (t.scheme === item ? ' selected' : '') + '>' + item + '</option>';
+        return '<option' + (taxEntry.scheme === item ? ' selected' : '') + '>' + item + '</option>';
       })
       .join('') +
     '</select>' +
@@ -51,7 +51,7 @@ function partyTaxRowHTML(kind, partyId, t, i) {
     '" data-testid="' +
     taxIdBoxId +
     '" value="' +
-    esc(t.value == null ? '' : t.value) +
+    esc(taxEntry.value == null ? '' : taxEntry.value) +
     '" aria-label="' +
     esc(tx('Tax id')) +
     '" style="width:100%" oninput="partyDupCheck(\'' +
@@ -392,7 +392,7 @@ function cbBsChartMount(body) {
 async function cbBsChartDraw(slot) {
   if (!(window.CBDraw && window.CBDraw.periodMount) && window.CBLate) await window.CBLate.ready('overview');
   if (!(window.CBDraw && window.CBDraw.periodMount)) return bkQuiet('bs-chart', new Error('the chart helper did not load'));
-  try { await bkPeriodsLoad(); } catch (failure) { bkQuiet('bs-chart-start', failure); } /* the day the books start (BK.lk.booksStart); without it every month of the year is drawn */
+  try { await bkPeriodsLoad(); } catch (failure) { bkFailedRead('bs-chart-start', failure, tx('Could not read the months, so the chart starts at the first of the year.'), {}); } /* the day the books start (BK.lk.booksStart); without it every month of the year is drawn */
   const now = String(bkToday()).slice(0, 10),
     pick = '<select class="inp" id="bsc_what" data-cbsid="CMP041-S01" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
       BS_WHATS.map((item) => '<option value="' + item[0] + '"' + (item[0] === BS_CHART.what ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';

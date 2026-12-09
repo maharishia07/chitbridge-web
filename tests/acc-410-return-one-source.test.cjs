@@ -17,11 +17,11 @@ const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.lo
 \}
 `).exec(from || src); assert.ok(m, name + ' not found'); return m[0]; };
   const calls = [];
-  const ctx = { Object, String, Date, JSON, PE_RET: { q: {}, r: null }, peOwner: () => true, tx: (s) => s, bkQuiet: (w, f, fb) => fb, peReturnLoad: async () => ({ reloaded: true }),
+  const ctx = { Object, String, Date, JSON, PE_RET: { q: {}, r: null }, peOwner: () => true, tx: (s) => s, bkQuiet: (w, f, fb) => fb, bkFailedRead: (w, f, words, fb) => fb, peReturnLoad: async () => ({ reloaded: true }),
     api: async (name, o) => { calls.push([name, o && o.body]); return name === 'countrySetup' ? { country: { code: 'AE' }, currency: 'AED', fy_start_month: 1 } : {}; },
     peBusyDay0: null };
   vm.createContext(ctx);
-  vm.runInContext(grab('peSetupKeep', keep), ctx);
+  vm.runInContext(grab('peSetupPeriodKey', keep) + grab('peSetupKeep', keep), ctx);
   const staggers = { 1: { tax_year_end: 'Jan' }, 2: { tax_year_end: 'Feb' }, 3: { tax_year_end: 'Mar' }, 4: { monthly: true } };
   await ok('the owner\'s "Monthly" and Emirate Dubai are saved as the shop\'s setup answers (period = the monthly key, region)', async () => {
     const out = await ctx.peSetupKeep({ staggers }, 'monthly', 'Dubai');

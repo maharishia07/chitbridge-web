@@ -69,10 +69,10 @@ for (const part of PARTS) {
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   check(!/#[0-9a-fA-F]{3,8}\b/.test(code.replace(/var\(--[\w-]+,\s*#[0-9a-fA-F]{3,8}\)/g, '')), 'no hard-coded colour outside a token fallback (the cream and dark themes keep their contrast)');
   check(!/(?:^|[^-\w])(?:width|min-width)\s*:\s*(?:1[0-9]{3}|[5-9][0-9]{2})px/.test(code), 'no fixed width wider than a phone (1366 and 390 wide both fit)');
-  /* could not read, in words: a catch in a part tells the person (bkErr / bkWhy / toast / bkQuiet), it never swallows */
+  /* could not read, in words: a catch in a part tells the person (bkErr / bkWhy / toast / bkQuiet / bkFailedRead), it never swallows */
   const catches = [...code.matchAll(/catch\s*\(?[\w\s]*\)?\s*\{([^}]*)\}/g)].map((found) => found[1]);
   const spoken = catches.filter((body) => body.trim());
-  check(spoken.every((body) => /bkErr|bkWhy|peBad|toast|bkQuiet|cbQuiet|textContent|innerHTML|throw|return/.test(body)), 'every catch says what the person sees or logs it (' + spoken.length + ' catches)');
+  check(spoken.every((body) => /bkErr|bkWhy|peBad|toast|bkQuiet|bkFailedRead|cbRefusalSaid|cbQuiet|textContent|innerHTML|throw|return/.test(body)), 'every catch says what the person sees or logs it (' + spoken.length + ' catches)');
   const mainCode = names.map((name) => mainFns[name] || '').join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   /* once the split has landed, main's parent no longer holds the moved functions and main's count reads 0; the proof was this check run before the merge (as for 'moved, not rewritten' above), so after landing the count is the one frozen at the split: a NEW empty catch still fails */
   const mainEmpty = landed ? (EMPTY_CATCH_AT_SPLIT[path.basename(part.file)] || 0) : (mainCode.match(/catch\s*\(?[\w\s]*\)?\s*\{\s*\}/g) || []).length;

@@ -9,7 +9,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 'use strict';
-const BANK_HOME = { signed: {}, known: false, blind: false, noPush: false, deepDone: false };
+const BANK_HOME = { signed: {}, known: false, blind: false, said: '', noPush: false, deepDone: false };
 window.BKH = BANK_HOME; /* the name accounts.html and cap-bank-statements.js read */
 const bkhE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
 /** 'September 2026' for '2026-09', in the reader's language (a date helper, no money) */
@@ -33,6 +33,7 @@ async function bankHomeSigned() {
   const accounts = (BKST.data && BKST.data.accounts) || [],
     next = {};
   let known = true,
+    said = '',
     blind = false;
   await Promise.all(
     accounts.map(async (account) => {
@@ -41,6 +42,7 @@ async function bankHomeSigned() {
         next[account.account_id] = (log && log.statements) || [];
       } catch (failure) {
         known = false;
+        said = cbRefusalSaid(failure, bksWhy(failure) || tx('Could not read the sign-offs.'));
         if (bksCostBlind(failure)) blind = true; /* said once on the Bank home (cap-bank-statements.js bkstSummary), never a silent "Kept" */
       }
     })
@@ -48,6 +50,7 @@ async function bankHomeSigned() {
   BANK_HOME.signed = next;
   BANK_HOME.known = known && accounts.length > 0;
   BANK_HOME.blind = blind;
+  BANK_HOME.said = said; /* the failed read's own words (bkstSummary says them; the code rides on the line) */
 }
 /* ── the financial year: one year on screen (W15-100). Its first month and its name are the shop's own (the country pack through bkYearStart and bkFyName); how far back the stepper reaches is the pack's record-keeping years ── */
 const bkhPad = (n) => (n < 10 ? '0' : '') + n;

@@ -18,9 +18,18 @@
  */
 'use strict';
 
-var FR = { gen: 0, state: 'loading', code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
+var FR = { gen: 0, state: 'loading', err: null, code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
 var FR_SEE = 'Only the owner may see returns.';
 
+/** CX0: the pack's words reach this page too, so the session carries the country */
+function frKeepSessionCountry(code) {
+  if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code;
+}
+/** the shop's country code, upper case, from the "me" answer; null when it names none */
+function frCountryOf(reply) {
+  var shop = (reply && reply.entity) || reply || {};
+  return shop.country ? String(shop.country).toUpperCase() : null;
+}
 /** the Returns page's read: the shop's country and its tax pack (a late answer is dropped, an owner-only refusal is said in words) */
 async function frLoad(quiet) {
   var generation = ++FR.gen;
@@ -31,12 +40,11 @@ async function frLoad(quiet) {
   try {
     var reply = await api('me');
     if (generation !== FR.gen) return;
-    var shop = (reply && reply.entity) || reply || {},
-      code = shop.country ? String(shop.country).toUpperCase() : null;
+    var code = frCountryOf(reply);
     FR.code = code;
     FR.pack = code ? shopReg(code) : null;
     FR.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
-    if (code && typeof SESSION !== 'undefined' && SESSION) SESSION.country = code; /* CX0: the pack's words reach this page too */
+    frKeepSessionCountry(code);
     FR.state = 'ready';
     ftNav();
   } catch (failure) {
@@ -46,6 +54,9 @@ async function frLoad(quiet) {
       return;
     }
     FR.state = 'error';
+    FR.err = failure;
+    frPaintError(document.getElementById('screen'), failure); /* painted in place, with the api's code */
+    return;
   }
   frPaint();
 }
@@ -117,6 +128,12 @@ function frPaintUnregistered(node) {
   node.innerHTML = frCard('<h2 data-testid="fr-unregistered">' + esc(tx('No return to lodge')) + '</h2><p>' + esc(txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') })) + '</p>', 'fr-none-registered');
   return true;
 }
+/** the read failed: the ONE failure card (scrErr): the api's sentence, next step, Try again and data-cb-error-code */
+function frPaintError(node, failure) {
+  if (!node) return;
+  node.className = 'screen';
+  node.innerHTML = frCard(scrErr(failure, tx('your country'), 'frRetry()'), 'fr-error');
+}
 /** the Returns screen drawn from FR: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
 function frPaint() {
   var node = document.getElementById('screen');
@@ -127,17 +144,7 @@ function frPaint() {
     return;
   }
   if (FR.state === 'error') {
-    node.innerHTML = frCard(
-      '<h2>' +
-        esc(tx('Could not read your country')) +
-        '</h2><p>' +
-        esc(tx('Nothing was lost.')) +
-        '</p>' +
-        '<button data-cbsid="CMP009" type="button" class="act" data-testid="fr-retry" onclick="frRetry()">' +
-        esc(tx('Try again')) +
-        '</button>',
-      'fr-error'
-    );
+    frPaintError(node, FR.err);
     return;
   }
   if (!FR.code) {

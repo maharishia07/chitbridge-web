@@ -23,6 +23,7 @@ const PE_ACCR = [
   ['accrued_income', 'Earned, not yet received'],
   ['income_in_advance', 'Received in advance']
 ];
+/** the Repeating / Accruals page: the owner's two tabs (a seat that may not is told why), then the tab the person was on */
 async function peAccrualsView(body) {
   const refused = await CBMay.gate('accruals', 'GET /recurring', tx('Only the owner sees repeating entries and accruals')); if (refused) {
     body.innerHTML = peNoOwner(refused);
@@ -73,6 +74,7 @@ async function peEntryKinds() {
   PE.kinds = ((reply && reply.events) || []).filter((e) => e.preview !== false && !e.route && e.kind !== 'journal' && (e.fields || []).length);
   return PE.kinds;
 }
+/** the form fields the server lists for one repeating-entry kind */
 function peKindFields(kind) {
   const ev = (PE.kinds || []).filter((e) => e.kind === kind)[0];
   if (!ev) return '';
@@ -307,6 +309,7 @@ async function peAccrBody(node) {
     list = (t && t.items) || [];
   } catch (failure) {
     readFailed = failure; /* a failed read never says "nothing due" (EL-12 M8): the page says it could not read */
+    cbRefusalSaid(failure, tx('Could not read what is due to turn back. Try again.')); /* the line peBad paints below carries the api's code */
     if (typeof cbQuiet === 'function') cbQuiet('period:accruals-todo', failure);
   }
   const seen = {};

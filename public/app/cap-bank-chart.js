@@ -38,7 +38,6 @@ function bkcRead(account, from, to) {
   const key = account.code + '|' + from + '|' + to;
   if (!BANK_CHART.reads[key]) {
     BANK_CHART.reads[key] = CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: String(account.code) }, query: Object.assign({ from, to, limit }, after ? { after } : {}) }));
-    BANK_CHART.reads[key].catch(() => delete BANK_CHART.reads[key]); /* a failure is read again next time, never kept */
   }
   return BANK_CHART.reads[key];
 }
@@ -102,6 +101,7 @@ async function bkcFill(account, keys, view, token) {
   } catch (failure) {
     if (hero) hero.textContent = cbRefusalSaid(failure, tx('Could not read your books')); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
+    BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }
 }
 /** one account: the control line and the chart */

@@ -155,7 +155,7 @@ function bankList() {
   const askRight = bkbAskRight();
   const notices = [];
   if (BKB.rail && BKB.rail.failed)
-    notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: tx('Could not read what parties told you. Lines are matched to your books only.') });
+    notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: BKB.rail.said || tx('Could not read what parties told you. Lines are matched to your books only.') });
   BKB.ui = typeof bkshPageUi === 'function' ? bkshPageUi(host, bkbAnswered) : null; /* the answers painter, on this list's host (null until the controller has read the file) */
   BKB.lines = CBBankLines.mount(host, {
     key: 'bank',

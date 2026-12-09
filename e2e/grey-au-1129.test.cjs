@@ -29,7 +29,7 @@ assert.ok(/onclick="bkLockDo\('lock',3\)"/.test(ownerBar) && !/disabled/.test(ow
 assert.ok(!/This month is not over yet/.test(ownerBar), 'the other months repeat no sentence');
 /* a seat the server grants may but the screen does not call the owner: still greyed */
 assert.ok(/disabled/.test(lockCx(ok, {}).bar(false)));
-assert.ok(src('app/cap-books-lock.js').includes('bkLockBarHTML(own) +'), 'the bar is painted above the months');
+assert.ok(src('app/cap-books-lock.js').includes('bkLockBarHTML(isOwner) +'), 'the bar is painted above the months');
 
 /* ── BAS: not registered ── */
 const sentence = 'This shop is not registered for GST, so there is no BAS to lodge.';

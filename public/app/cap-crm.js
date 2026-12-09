@@ -1254,7 +1254,8 @@ function crmMiniChits(p) {
           });
           resolve(all.slice(0, 3));
         },
-        function () {
+        function (failure) {
+          toast(cbRefusalSaid(failure, tx('Could not read their latest messages.')));
           resolve(null);
         }
       )
@@ -1717,6 +1718,7 @@ function crmFuBulk() {
   if (crmFuBulkMemo.said !== said) crmFuBulkMemo = { said: said, list: window.CBAssign ? CBAssign.bulk(crmAssignOpts()) : [] };
   return crmFuBulkMemo.list;
 }
+/** the follow-ups page's read: the follow-ups of the chosen scope into CRM.fu; a refusal is kept in CRM.fuErr and said with its code */
 async function crmFuLoad() {
   var g = ++CRM.loadGen;
   CRM.fuState = 'loading';
@@ -1731,6 +1733,7 @@ async function crmFuLoad() {
   } catch (e) {
     CRM.fuState = e && e.status === 503 ? 'notyet' : 'error';
     CRM.fuErr = e;
+    cbRefusalSaid(e, crmErrWords(e, 'follow-ups').title); /* the list's error title: the api's code rides on it */
   }
   crmBarAction();
   crmFuRefresh();
