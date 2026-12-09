@@ -9,6 +9,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = process.env.OUT || path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs'); /* every answer the stand-in serves for a route in the api contract is checked (e2e/contract.cjs holds this) */
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const json = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -46,7 +47,8 @@ const CASES = [
       const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
       await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
       let hit = 0;
-      await ctx.route('**/api/**', (r) => {
+      await ctx.route('**/api/**', (route) => {
+        const r = C.wrap(route);
         const p = new URL(r.request().url()).pathname, m = r.request().method();
         if (c.block.test(p) && m === 'GET') { hit++; return json(r, 500, FORCED); }
         if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Eastlake Fresh', currency_code: 'AUD', ledger_on: true, country: 'AU' } });
@@ -74,6 +76,7 @@ const CASES = [
     }
   }
   await b.close(); srv.close();
+  ok(...C.finish());
   console.log(pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();
