@@ -96,6 +96,7 @@ async function finLoad(quiet) {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
     finKeepDues(FIN, dues);
+    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
     FIN.state = 'ready';
     FIN.err = null;
     ftNav(); /* the tabs' words again, now the language pack has had the boot to land */

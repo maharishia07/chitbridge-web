@@ -16,12 +16,10 @@ function finRefusalSaid(failure, whoMay, title) {
   else return false;
   return true;
 }
-/** keep one dues answer: the shared dues store, the currency (and the session's), and the party rows */
+/** keep one dues answer: the shared dues store, the currency, and the party rows (the caller carries the currency to the session) */
 function finKeepDues(state, dues) {
   bkDuesStore(dues);
   state.cur = (dues && dues.currency) || bkCur();
-  if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION)
-    SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
   state.rows = finCollectRows(dues && dues.parties);
 }
 /** waits for the late scripts of a late tab (called only when one is late); true when the person left that tab while it waited (the load is then dropped) */
