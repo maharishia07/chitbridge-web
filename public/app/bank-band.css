@@ -96,3 +96,8 @@
 .bkt-top{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .bkt-of{font-size:14px;font-weight:700;color:var(--ink,#1d1b16)}
 .bkt-foot{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0}
+#bkt_host .bd-table thead{display:none}
+#bkt_host .bd-table,#bkt_host .bd-table tbody{display:block;width:100%}
+#bkt_host .bd-table tr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:flex-start}
+#bkt_host .bd-table td{border:0;padding:2px 0}
+#bkt_host .bd-table td:last-child{flex:1 1 100%}
