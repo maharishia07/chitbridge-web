@@ -31,9 +31,9 @@ of file each thing is; this says what already does the job.
 | 114 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 110 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 104 | `again` | `signin-ui.js` |  |
+| 101 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 101 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 100 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 94 | `read` | `books-grant-asks.js` |  |
+| 95 | `read` | `books-grant-asks.js` |  |
 | 94 | `count` | `money-check.js` | the count /health reads |
 | 93 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 91 | `items` | `books-store.js` | PERF1: |
@@ -78,8 +78,8 @@ of file each thing is; this says what already does the job.
 | 63 | `name` | `role-names.js` | the one word for the role |
 | 61 | `statement` | `books-practice.js` | SPECBAL G2: |
 | 60 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
+| 59 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
-| 58 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 58 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 57 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
 | 56 | `shell` | `pick.js` |  |
@@ -89,10 +89,10 @@ of file each thing is; this says what already does the job.
 | 55 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
 | 54 | `sentence` | `one-person.js` |  |
+| 54 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 54 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 54 | `rate` | `convert.js` | A rate, with its evidence. |
 | 54 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
-| 53 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 53 | `hold` | `orders.js` |  |
 | 53 | `mine` | `crm.js` | `opt.removedOk`: |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
@@ -104,9 +104,9 @@ of file each thing is; this says what already does the job.
 | 49 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 49 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 48 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
+| 47 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 47 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 46 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
-| 46 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 46 | `opts` | `books-grant-filters.js` |  |
 | 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
@@ -171,7 +171,9 @@ of file each thing is; this says what already does the job.
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 33 | `post` | `books-manual.js` | POST /events — |
+| 32 | `figures` | `bank-demo.js` |  |
 | 32 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
+| 32 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 32 | `plan` | `books-missed-years.js` |  |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
@@ -179,7 +181,6 @@ of file each thing is; this says what already does the job.
 | 32 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 32 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 31 | `done` | `attach-ui.js` |  |
-| 31 | `figures` | `bank-demo.js` |  |
 | 31 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 31 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
@@ -188,7 +189,7 @@ of file each thing is; this says what already does the job.
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
 | 30 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 30 | `account` | `cap-settings.js` |  |
-| 30 | `later` | `focus-pop.js` | var observer = null, queued = false; |
+| 30 | `shows` | `edition.js` |  |
 | 30 | `label` | `screen-id.js` |  |
 | 30 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 30 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
@@ -196,7 +197,6 @@ of file each thing is; this says what already does the job.
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `side` | `books-grant-reports.js` |  |
 | 29 | `cblog` | `core.js` | const __cblog = []; |
-| 29 | `shows` | `edition.js` |  |
 | 29 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 29 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
