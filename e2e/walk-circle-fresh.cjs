@@ -525,6 +525,35 @@ W.run('circle-fresh', Object.assign(async (w) => {
     console.log('VALUES figures ' + HAND.length + ' · cells ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n' + lines.join('\n'));
     return { ok: bad === 0 && nr === 0, saw: 'figures ' + HAND.length + ' · cells checked ' + cells + ' · mismatches ' + bad + ' · not reached (script) ' + nr + ' · matrix on the results page, rows in e2e/shots/walk-circle-fresh-values.txt' };
   });
+  await screen('C22', 'Settings › Your identity: the copy icon sits on the value row (web #1124), no separate Copy row; shots at 1366 and 390', async () => {
+    const out = [];
+    await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3000);
+    let how = 'Home > Setup';
+    const setup = page.locator('[data-testid=ix2-foot-setup]').first();
+    if (await setup.count()) { await setup.click().catch(() => {}); await page.waitForTimeout(2500); } else how = 'no Setup link on Home';
+    const idLink = page.getByText(/^\s*Your identity\s*$/).first();
+    if (await idLink.count()) { await idLink.click().catch(() => {}); await page.waitForTimeout(2500); how += ' > Your identity'; }
+    else { how += ' (Your identity not found by clicking: opened /settings.html#/shop)'; findings.push('NAV: Settings › Your identity not found by clicking from Home › Setup'); await page.goto(BASE + '/settings.html#/shop'); await page.waitForTimeout(3000); const i2 = page.getByText(/Your identity/).first(); if (await i2.count()) await i2.click().catch(() => {}); await page.waitForTimeout(1500); }
+    await settle();
+    const check = async (w) => {
+      await page.setViewportSize({ width: w, height: w === 390 ? 844 : 800 }); await page.waitForTimeout(1200);
+      const shot = path.join(SHOTS, 'walk-circle-fresh-identity-' + w + '.png'); await page.screenshot({ path: shot });
+      const r = await page.evaluate(() => {
+        const vis = (e) => e.offsetParent !== null || e.getClientRects().length;
+        const nodes = Array.from(document.querySelectorAll('button,[role=button],a,[data-copy],[data-testid*=copy i],[aria-label*=copy i],[title*=copy i]')).filter(vis);
+        const copies = nodes.filter((e) => /copy/i.test((e.innerText || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '') + ' ' + (e.getAttribute('data-testid') || '')));
+        const info = copies.map((e) => { const row = e.closest('tr,li,.row,[class*=row],div') || e.parentElement; return { label: ((e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || '') + '').trim().slice(0, 20), textOnly: /^copy$/i.test((e.innerText || '').trim()), rowText: ((row && row.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 80), sameRowAsValue: !!(row && ((row.innerText || '').replace(/copy/ig, '').trim().length > 6)) }; });
+        return { n: copies.length, info };
+      });
+      const sep = r.info.filter((i) => i.textOnly && !i.sameRowAsValue);
+      out.push(w + ': ' + r.n + ' copy control(s)' + (r.n ? ' · ' + r.info.map((i) => '[' + i.label + (i.textOnly ? ' TEXT' : ' icon') + ' on row "' + i.rowText + '"]').join(' ') : '') + (sep.length ? ' · SEPARATE Copy row(s): ' + sep.length : '') + ' · shot ' + shot);
+      return r.n > 0 && sep.length === 0 && r.info.every((i) => i.sameRowAsValue);
+    };
+    const ok1 = await check(1366), ok2 = await check(390);
+    await page.setViewportSize({ width: 1366, height: 800 }).catch(() => {});
+    findings.push('C22 identity: ' + out.join(' || '));
+    return { ok: ok1 && ok2, saw: how + ' · ' + out.join(' || ') };
+  });
   if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
   { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000);
