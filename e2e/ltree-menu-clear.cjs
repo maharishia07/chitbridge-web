@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /* ltree-menu-clear.cjs — ACC-511 (walk run 16): at NO width may the Ledgers tree cover the app's menu, rail or full.
- * OWNS      the proof: at 800, 1024 (the walk panel docked beside the app) and 1366, with the tree open, with a ledger open, and with the menu words shown, every visible menu button is
- *           the element under its own centre; shots e2e/shots/ltree-menu-<width>-<state>.png
+ * OWNS      the proof: at 800, 1024 (the walk panel docked beside the app) and 1366, with the tree open, with a ledger open, and with the menu words shown, no visible menu button has the Ledgers pane (#bk_lt, the tree) under its centre (a button scrolled out of the menu's own box is not the tree's doing); shots e2e/shots/ltree-menu-<width>-<state>.png
  * CALLED BY by hand / a booked box: sh toolset/sit-box-run.sh <box> e2e <web-ref> e2e/ltree-menu-clear.cjs
  * FLOW      serve public/ (books-web.cjs stand-in api) → /accounts.html#ledgers → per width and state: hit-test each #side .nav-btn
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/list-control
@@ -28,7 +27,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
     await p.goto(web.url('/accounts.html#ledgers'));
     await p.waitForSelector('#lt_tree', { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(600);
-    const covered = () => p.evaluate(() => [].slice.call(document.querySelectorAll('#side .nav-btn')).filter((n) => n.getBoundingClientRect().width > 0 && n.getBoundingClientRect().height > 0).map((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (n === hit || n.contains(hit)) ? null : (n.getAttribute('data-testid') || n.textContent.trim()) + ' under ' + (hit && (hit.className || hit.tagName)); }).filter(Boolean));
+    const covered = () => p.evaluate(() => [].slice.call(document.querySelectorAll('#side .nav-btn')).filter((n) => n.getBoundingClientRect().width > 0 && n.getBoundingClientRect().height > 0).map((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !hit || !hit.closest('#bk_lt') ? null : (n.getAttribute('data-testid') || n.textContent.trim()) + ' under ' + (hit && (hit.className || hit.tagName)); }).filter(Boolean));
     const check = async (state) => { const c = await covered(); ok(c.length === 0, vw + ' · ' + state + ': no menu button is covered (' + c.join('; ') + ')'); await p.screenshot({ path: path.join(SHOTS, 'ltree-menu-' + vw + '-' + state + '.png') }); };
     await check('tree');
     await p.click('[data-testid="lg-acc-1400"]').catch(() => {}); await p.waitForTimeout(500);
