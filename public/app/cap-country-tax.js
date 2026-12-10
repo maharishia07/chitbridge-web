@@ -292,11 +292,14 @@ function csuDeregisterConfirm() {
 function csuTaxNeedsPick(e) {
   return e.registered === null && !!(CSU.open.tax || CSU.answered.tax);
 }
-/** CTRY-149: the save's warnings (AU cash basis with no stated ground, or sales over a limit not yet confirmed), each in the server's own words with its code on the line (data-cb-error-code); a warning never blocks the save */
+/** CTRY-149: the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over a limit not yet confirmed), each in the server's own words with its code on the line (data-cb-error-code); a warning never blocks the save */
 function csuWarningsHTML() {
-  return (CSU.warnings || [])
-    .map(function (w) {
-      return '<div class="hint" role="status" style="color:var(--warn-2)" data-testid="cs-warning" data-cb-error-code="' + esc(w.code) + '">' + esc(w.words) + '</div>';
+  var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
+    return ask.key === 'basis_ground';
+  })[0];
+  return ((question && question.warnings) || [])
+    .map(function (warning) {
+      return '<div class="hint" role="status" style="color:var(--warn-2)" data-testid="cs-warning" data-cb-error-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
     })
     .join('');
 }

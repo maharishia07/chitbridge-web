@@ -962,7 +962,7 @@ function csuSave() {
     edit = CSU.edit;
   if (!edit) return;
   var first = csuFirstSetup();
-  CSU.err = ''; CSU.warnings = [];
+  CSU.err = '';
   CSU.saved = false;
   /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
   if (csuTaxNeedsPick(edit)) {
@@ -992,7 +992,7 @@ function csuSave() {
       /* what the save says once it is done: the saved note, or the refusal in the shop's words */
       outcome: function (saved) {
         CSU.touched = false;
-        CSU.p = saved || CSU.p; CSU.warnings = (saved && saved.warnings) || []; /* CTRY-149: the server's warnings, said under the form (never a refusal) */
+        CSU.p = saved || CSU.p;
         if (saved && saved.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
