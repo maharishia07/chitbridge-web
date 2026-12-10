@@ -129,7 +129,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
       if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(1800); }
       const allWords = page.getByText(new RegExp('^\\s*All of ' + grp)).first();
-      if (await allWords.count()) { await allWords.scrollIntoViewIfNeeded().catch(() => {}); await allWords.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('Home group "All of ' + grp + '"'); }
+      if (await allWords.count()) { await allWords.scrollIntoViewIfNeeded().catch(() => {}); await allWords.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle();
+        if (!here()) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
+        if (here()) return finish('Home group "All of ' + grp + '"'); }
       if (await link().count()) { await link().click(); return finish('Home group link'); }
       const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
       if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
@@ -275,8 +277,6 @@ W.run('circle-fresh', Object.assign(async (w) => {
       picked.push(pick); const card = page.locator('button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await page.waitForTimeout(2200);
     }
     for (let extra = 0; extra < 3 && !(await saveBtn().count()); extra++) {
-      const box = page.locator('[data-testid^=bank-row-] input[type=text]:visible, [data-testid=bank-list] input[type=search]:visible, [data-testid=bank-list] input:not([type]):visible').first();
-      if (await box.count()) { await box.fill('bank'); await page.waitForTimeout(1500); const opt = page.locator('[role=option]:visible, li:visible, button:visible').filter({ hasText: /bank (fee|charge|cost)|fees?/i }).first(); if (await opt.count()) { picked.push((await opt.innerText()).split('\n')[0].trim()); await opt.click().catch(() => {}); await page.waitForTimeout(2000); continue; } }
       const next = (await cardNames()).find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Something else|Back|Cancel)/i.test(n));
       if (next) { picked.push(next); await page.locator('button:visible').filter({ hasText: next }).first().click().catch(() => {}); await page.waitForTimeout(2000); } else break;
     }
@@ -297,7 +297,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   await view('C12', 'Balance sheet', 'bs', 'Balance sheet', /Balance|assets|liabilit/i);
   await view('C13', 'GST / BAS return (Tax close & pay)', 'gstclose', 'Tax close & pay', /GST|BAS|return|period|tax/i);
   await view('C14', 'How we are doing (dashboard)', 'overview', 'How we are doing', /doing|sales|profit|week|month/i);
-  await view('C15', 'Receivables', 'receivables', 'Receivables', /Receivable|owed|customer|No one/i);
+  await view('C15', 'Receivables', 'receivables', 'Receivables', /Receivable|owe|customer|Nobody|New sales invoice/i);
 
   /* 16 ── a new customer (CRM, by its door), then Receivables › New sales invoice */
   await screen('C16', 'Open CRM, add a new customer; back in Accounts › Receivables press New sales invoice', async () => {
