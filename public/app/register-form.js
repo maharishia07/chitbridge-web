@@ -15,59 +15,6 @@
  */
 'use strict';
 var REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
-var REG_LIVE = []; /* the provider keys the api says are ready (GET /api/signin/providers, live:true), asked once per page */
-var REG_LIVE_ASKED = false;
-/** P1b: a person who came from "Register a new business" on the connect-or-register screen carries the provider ticket (this tab only): the form is prefilled from it and the account made here spends it */
-function regTicketOfTab() {
-  try {
-    var kept = window.sessionStorage.getItem('cb_sso_reg');
-    var held = kept ? JSON.parse(kept) : null;
-    return held && typeof held.ticket === 'string' && held.ticket ? held : null;
-  } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('register: the provider ticket kept by this tab could not be read, the form starts empty', failure);
-    return null;
-  }
-}
-/** the api address the registration form calls (the page's own CFG), '' when there is none */
-function regApiBase() {
-  return typeof CFG !== 'undefined' && CFG && CFG.API_BASE ? CFG.API_BASE : '';
-}
-/** the registration form asks the api once which providers are ready, and repaints when "Sign up with Google" may be a real button */
-function regAskProviders() {
-  if (REG_LIVE_ASKED || typeof CBSignin === 'undefined' || !CBSignin.provider || typeof CBSignin.provider.liveKeys !== 'function') return;
-  REG_LIVE_ASKED = true;
-  CBSignin.provider.liveKeys(regApiBase(), function (keys) {
-    REG_LIVE = keys;
-    if (REG.step === 'form') renderRegister();
-  });
-}
-/** a click on a live provider button: the browser goes to the provider (the same address the sign-in window uses) */
-function regProviderClicked(node) {
-  var key = node.getAttribute('data-provider');
-  var address = typeof CBSignin !== 'undefined' && CBSignin.providerStart ? CBSignin.providerStart({ apiBase: regApiBase() }, key) : '';
-  if (address) window.location.assign(address);
-}
-/** the provider's part of the registration form: { top: live provider button + "or" (or the line saying who we are signing up with), more: the greyed doors folded below, said } */
-function regProviderDoor(R) {
-  const here = typeof CBSignin !== 'undefined' ? CBSignin : null;
-  if (R.sso) {
-    const line = here && here.provider ? txf(here.provider.words.step.registering, { label: R.sso.label || '' }) : '';
-    return { top: '', more: '', said: '<p class="cbsi-said" data-testid="reg-sso-said">' + esc(line) + '</p>' };
-  }
-  const parts = here && here.soonParts ? here.soonParts('register', [], REG_LIVE) : { top: '', more: '' };
-  return { top: parts.top, more: parts.more, said: '' };
-}
-/** the ticket spent for the account this registration just proved (a failure is quiet: the business exists and Settings can connect the provider later) */
-async function regSpendTicket(reply) {
-  var held = regTicketOfTab();
-  if (!held || !reply || !reply.token) return;
-  try {
-    window.sessionStorage.removeItem('cb_sso_reg');
-    await fetch(regApiBase() + '/api/signin/provider/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + reply.token }, body: JSON.stringify({ ticket: held.ticket }) });
-  } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('register: the provider could not be connected to the new business, it can be added under Settings', failure);
-  }
-}
 var REG_AT = { host: null, onDone: null }; /* host · onDone: a small app's pane (CB Settings › New shop) — null = app.html's auth card at #root */
 /** the gate tick (SCR053-U01): the answer is kept and the form repaints, so Verify enables */
 function regAgreeChanged(checked) {
@@ -403,40 +350,6 @@ function renderRegister() {
   document.querySelectorAll('[data-testid="reg-screen"] [data-cbsi="provider"], #root [data-cbsi="provider"]').forEach(function (button) {
     button.onclick = function () { regProviderClicked(button); };
   });
-}
-/** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
-function regUserIdWhy(uid) {
-  if (uid.indexOf('@') >= 0) {
-    return 'A User ID cannot contain "@". That separator makes an employee sign-in — ravi@yourbusiness.';
-  }
-  if (uid.indexOf('.') >= 0) {
-    return 'A User ID cannot contain ".". That separator makes a network store — yourbusiness.clothing.';
-  }
-  if (uid.length < 8) {
-    return 'A User ID is at least 8 characters. "' + uid + '" is ' + uid.length + '.';
-  }
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(uid) || /-$/.test(uid)) {
-    /* ⚠ SAY WHICH CHARACTER. "letters, numbers and dashes" makes the person re-read their own typing to find
-       what offended; the first bad character is something we already know. */
-    var badch = (uid.match(/[^a-z0-9-]/) || [])[0];
-    return badch
-      ? badch === ' '
-        ? 'A User ID cannot contain a space. Use a dash instead — corner-hardware.'
-        : 'A User ID cannot contain "' + badch + '". Letters, numbers and dashes only — the rest are kept for internal use.'
-      : 'A User ID starts and ends with a letter or number — not a dash.';
-  }
-  return '';
-}
-/** the sign-up form's own checks: the sentence for the first thing wrong, or '' (business name, User ID, email address) — said before the round trip */
-function regFormWhy(shop, name, email) {
-  /* A-F-01: the shop's name prints on every bill and is the name everywhere — asked here, not left to the User ID */
-  if (shop.length < 2) return 'Type your business name (2 letters or more) — it prints on every bill.';
-  if (!name || !email) return 'A User ID and an email address are required.';
-  /* ⚠️ THE SAME RULE AS THE SERVER, SAID BEFORE THE ROUND TRIP — not INSTEAD of it. handleLib.checkRoot is the
-       authority (routes/entities.js refuses on its own); this only spares someone a wasted OTP request. It is
-       deliberately the same three sentences, so a person never sees two different explanations of one rule. */
-  /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
-  return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
 }
 /** the Country select's change: keep what was typed, then repaint */
 function regCountryPicked(code) {
