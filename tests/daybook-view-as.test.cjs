@@ -34,6 +34,11 @@ assert.strictEqual(V.dayFig({ dr: 500, cr: 500 }, 'NZD'), '5.00', 'the day headi
 assert.strictEqual(V.dayFig(null, 'NZD'), '', 'no server total: the page\'s own line stands');
 store['cb.db.viewas'] = 'B';
 assert.deepStrictEqual(Array.from(V.tableCols([{ key: 'date' }, { key: 'no' }, { key: 'party' }, { key: 'mark' }, { key: 'amount', pin: 'end' }], 'NZD'), (c) => c.key), ['date', 'mark', 'amount'], 'Words, List and Accounts: the flow keeps the date, the chips and the pinned amount; the gist line says the rest');
+['A', 'B', 'C', 'D'].forEach((m) => {
+  store['cb.db.viewas'] = m;
+  const shown = V.tableCols([{ key: 'date' }, { key: 'no' }, { key: 'mark' }, { key: 'amount', pin: 'end' }], 'NZD');
+  assert(shown.some((c) => (c.key === 'debit' && c.keep) || (c.key === 'amount' && c.pin === 'end')), 'View as ' + m + ': the entry amount is a column that is never left out for width');
+});
 delete store['cb.db.viewas'];
 assert.strictEqual(V.mode(), 'A', 'no choice yet on a wide screen = the Table (Athi 10 Dec: the Day book redesign)');
 assert.strictEqual(V.view(), 'grid', 'the Table is the list\'s grid');
