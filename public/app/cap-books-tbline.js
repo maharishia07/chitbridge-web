@@ -117,7 +117,7 @@ function bkTbMonthCells(row, reply, comparison, currency) {
 }
 /** the legend of the colours (shown with the 12 months only) */
 function bkTbLegend() {
-  return '<div class="sub" data-testid="tb-legend" style="font-size:var(--fs-1);margin-top:6px"><span style="color:var(--ok-2)">▲ ' + esc(tx('good for the business')) + '</span> · <span style="color:var(--red-i)">▼ ' + esc(tx('bad for the business')) + '</span> · <span style="color:var(--grey)">' + esc(tx('grey: it depends (GST, clearing, stock, owner)')) + '</span></div>';
+  return '<div class="sub" data-testid="tb-legend" style="font-size:var(--fs-1);margin-top:6px"><span style="color:var(--ok-2)">▲ ' + esc(tx('good for the business')) + '</span> · <span style="color:var(--red-i)">▼ ' + esc(tx('bad for the business')) + '</span> · <span style="color:var(--grey)">' + esc(tx('grey: it depends (tax, clearing, stock, owner)')) + '</span></div>';
 }
 /** the empty cells under the compare columns of the Total row: one per column the compare drew */
 function bkTbBlankCells(reply, comparison) {
