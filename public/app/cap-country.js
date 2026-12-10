@@ -1011,9 +1011,7 @@ function csuSave() {
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
-        try {
-          if (p && p.pack) SESSION.booksOn = false;
-        } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+        if (p && p.pack && typeof SESSION !== 'undefined') SESSION.booksOn = false; /* the books switch is read again after a new pack */
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
         else if (first) toast(tx('Country set.'));
