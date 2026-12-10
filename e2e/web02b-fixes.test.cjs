@@ -33,7 +33,7 @@ ok('books higher: "Your books show 12.40 more"');
 assert.strictEqual(Band.differenceWords(0, '0.00') + Band.differenceWords(null, '1') + Band.differenceWords(NaN, '1'), '');
 ok('no gap, or an unknown figure: no words');
 const real = src('app/cap-bank.js'), demo = src('app/bank-demo.js');
-assert(/CBBankBand\.differenceWords\(/.test(real) && /CBBankBand\.differenceWords\(/.test(demo));
+assert(/CBBankBand\.differenceWords\(/.test(real) && /CBBankBand\.reconDifference\(/.test(demo), 'D-1: the page reads differenceWords, the demo reads reconDifference (which calls it: tests/d1-bank-difference-one-helper.test.cjs)');
 ok('the real band and the demo both use the one helper');
 
 /* 2 · one count source, unknown is not agreement */
