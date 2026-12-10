@@ -640,42 +640,42 @@ function enFieldHTML(field) {
   return enFieldChoiceHTML(field, testId, value, on, wrap) || enFieldOtherHTML(field, testId, value, on, wrap);
 }
 /** a party, asset class, loan or choice field: a select of the options, else a plain box */
-function enChoiceFieldHTML(field, testId, value, on, wrap) {
+function enChoiceFieldHTML(field, tid, value, on, wrap) {
   var choices = enOptions(field);
-  return choices.length ? wrap(enSelect(testId, choices, value, on)) : wrap('<input data-cbsid="SCR022-I01" data-testid="' + testId + '" value="' + esc(value) + '" oninput="' + on + '">');
+  return choices.length ? wrap(enSelect(tid, choices, value, on)) : wrap('<input data-cbsid="SCR022-I01" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** the bank field: the server's options as a select, else the books' own cash and bank ledgers */
-function enBankFieldHTML(field, testId, value, on) {
+function enBankFieldHTML(field, tid, value, on) {
   return (
     '<label class="en-f"><span>' + esc(enFieldLabel(field)) + '</span>' +
-    (enOptions(field).length ? enSelect(testId, enOptions(field), value, on) : enLedgerSelect(testId, value, on, 'Cash & bank', testId)) +
+    (enOptions(field).length ? enSelect(tid, enOptions(field), value, on) : enLedgerSelect(tid, value, on, 'Cash & bank', tid)) +
     '</label>'
   );
 }
 /** the bank, party-like, amount, date and paid-by fields; '' for any other kind */
-function enFieldChoiceHTML(field, testId, value, on, wrap) {
-  if (field.kind === 'bank') return enBankFieldHTML(field, testId, value, on);
-  if (field.kind === 'party' || field.kind === 'asset_class' || field.kind === 'loan' || field.kind === 'choice') return enChoiceFieldHTML(field, testId, value, on, wrap);
-  if (field.kind === 'amount') return wrap(bkMoneyInput({ id: testId, text: value == null ? '' : String(value), on: on, extra: 'onchange="enCheckDate()"' }));
-  if (field.kind === 'date') return wrap(enDateInputHTML(testId, value)) + '<div id="en_dateref">' + enRefusalHTML(EN.dateRef) + '</div>';
-  if (field.kind === 'paid_by') return enPaidByField(field, testId, value, wrap);
+function enFieldChoiceHTML(field, tid, value, on, wrap) {
+  if (field.kind === 'bank') return enBankFieldHTML(field, tid, value, on);
+  if (field.kind === 'party' || field.kind === 'asset_class' || field.kind === 'loan' || field.kind === 'choice') return enChoiceFieldHTML(field, tid, value, on, wrap);
+  if (field.kind === 'amount') return wrap(bkMoneyInput({ id: tid, text: value == null ? '' : String(value), on: on, extra: 'onchange="enCheckDate()"' }));
+  if (field.kind === 'date') return wrap(enDateInputHTML(tid, value)) + '<div id="en_dateref">' + enRefusalHTML(EN.dateRef) + '</div>';
+  if (field.kind === 'paid_by') return enPaidByField(field, tid, value, wrap);
   return '';
 }
 /** the date box of a form: its value, and a pick re-checks the date against the server (a locked month is refused) */
-function enDateInputHTML(testId, value) {
-  return '<input data-cbsid="SCR022-I02" data-testid="' + testId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
+function enDateInputHTML(tid, value) {
+  return '<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
 }
 /** the typed, photo, lines and plain-text fields (the last is the default for any other kind) */
-function enFieldOtherHTML(field, testId, value, on, wrap) {
-  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, testId, value, on, wrap);
+function enFieldOtherHTML(field, tid, value, on, wrap) {
+  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, tid, value, on, wrap);
   if (field.kind === 'photo') {
     return (
-      wrap('<input data-cbsid="SCR022-I05" data-testid="' + testId + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
+      wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
       (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
     );
   }
   if (field.kind === 'lines') return enLinesField();
-  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + testId + '" value="' + esc(value) + '" oninput="' + on + '">');
+  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** a plain select from a list of options with the current value chosen */
 function enSelect(id, opts, chosen, onch) {
