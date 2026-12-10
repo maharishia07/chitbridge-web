@@ -157,6 +157,7 @@ var CBCopy = (function (root) {
     '.cbcopy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:32px;padding:0;border:1px solid var(--line,#d8d2c4);border-radius:8px;background:var(--card,#fff);color:var(--grey-3,var(--dim,#5e594d));cursor:pointer}' +
     '.cbcopy:hover{color:var(--ink,#2a2418)}.cbcopy:focus-visible{outline:2px solid var(--accent,#1f5f5b);outline-offset:2px}' +
     '.cbcopy-ok{display:none}.cbcopy[data-state=copied]{color:var(--ok-2,#1d7a3a);border-color:var(--ok-2,#1d7a3a)}.cbcopy[data-state=copied] .cbcopy-i{display:none}.cbcopy[data-state=copied] .cbcopy-ok{display:block}' +
+    '.cbcopy[data-empty]{display:none}' +
     '.cbcopy-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
     '@media (max-width:600px){.cbcopy{width:44px;height:44px;min-height:44px}}';
   var ICON =
@@ -222,12 +223,27 @@ var CBCopy = (function (root) {
     if (!(clip && clip.writeText)) return Promise.resolve(show(node, false));
     return clip.writeText(text).then(function () { return show(node, true); }, function () { return show(node, false); });
   }
+  /** the icon shows only when there is something to copy: an empty box (or a blank choice) has no icon. An icon with its own text (opts.text) always shows. Runs on typing, choosing, and after the page paints new fields. */
+  function sync(scope) {
+    var top = scope && scope.querySelectorAll ? scope : root.document;
+    if (!top) return;
+    [].forEach.call(top.querySelectorAll('.cbcopy'), function (node) {
+      var empty = node.getAttribute('data-copy') === null && !textOf(node).trim();
+      if (empty) node.setAttribute('data-empty', ''); else node.removeAttribute('data-empty');
+    });
+  }
   if (root.document && root.document.addEventListener) {
     mountStyle();
+    var sweep = function () { sync(root.document); };
+    ['input', 'change', 'focusin'].forEach(function (name) { root.document.addEventListener(name, sweep, true); });
+    if (root.MutationObserver && root.document.documentElement) {
+      var queued = false, later = root.requestAnimationFrame || root.setTimeout;
+      new root.MutationObserver(function () { if (queued) return; queued = true; later(function () { queued = false; sweep(); }); }).observe(root.document.documentElement, { childList: true, subtree: true });
+    }
     root.document.addEventListener('click', function (event) {
       var node = event.target && event.target.closest ? event.target.closest('.cbcopy') : null;
       if (node) press(node);
     });
   }
-  return { button: button, field: field, press: press, sentence: sentence };
+  return { button: button, field: field, press: press, sentence: sentence, sync: sync };
 })(typeof window !== 'undefined' ? window : this);

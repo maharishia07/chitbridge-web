@@ -55,4 +55,11 @@ ok('SET-96 identity: a label is plain text (vault-label), not the boxed name inp
   assert.ok(!/tx('Copy')|>Copy<|'Copied'/.test(shop), 'a Copy word button is back in cap-shop.js');
   assert.ok(/CBCopy.field(valueHtml/.test(shop));
 });
+ok('CBCopy: the icon is hidden while the value is empty (data-empty), for every user of the icon; an icon with its own text always shows', () => {
+  const sel = read('public/app/ui-select.js');
+  assert.ok(sel.includes('.cbcopy[data-empty]{display:none}'));
+  assert.ok(/function sync(scope)[^]*data-copy') === null && !textOf(node).trim()/.test(sel));
+  assert.ok(/['input', 'change', 'focusin']/.test(sel) && /MutationObserver/.test(sel));
+  assert.ok(/CBCopy.sync(document.getElementById('vaulthost'))/.test(read('public/app/cap-shop.js')));
+});
 console.log(n + ' passed');

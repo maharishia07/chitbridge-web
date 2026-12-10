@@ -793,6 +793,7 @@ var CBShop = (function () {
       .then(prefillIdentity)
       .then(function () {
         greyForActor(document.getElementById('vaulthost'));
+        CBCopy.sync(document.getElementById('vaulthost')); /* values the prefill set in code raise no event: the icons follow them now */
       });
   }
   /* ── WALK-REG 2026-10-16 R19: the fields save themselves (the pattern of Print setup, cap-print.js saveSoon): a changed field saves after a short pause,

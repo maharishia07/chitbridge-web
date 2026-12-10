@@ -48,6 +48,15 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       const idf = await p.evaluate(() => { const host = document.querySelector('[data-testid="shop-identity"]'); if (!host) return null; return { labels: host.querySelectorAll('[data-testid="vault-label"]').length, boxedNames: host.querySelectorAll('input[data-cbsid="ACC002-I03"]').length, copyIcons: host.querySelectorAll('.cbcopy').length, copyWords: [].slice.call(host.querySelectorAll('button')).filter((b) => /^(Copy|Copied)$/.test((b.textContent || '').trim())).length, values: host.querySelectorAll('[data-testid="vault-field"] input, [data-testid="vault-field"] select').length }; });
       console.log('  identity ' + JSON.stringify(idf));
       ok(!!idf && idf.labels > 0 && idf.boxedNames === 0, dev + ' · Your identity: each label is plain text, not a boxed field (' + JSON.stringify(idf) + ')');
+      const shownIcons = await p.evaluate(() => { const host = document.querySelector('[data-testid="shop-identity"]'); return [].slice.call(host.querySelectorAll('.cbcopy')).filter((b) => b.getBoundingClientRect().width > 0).length; });
+      const filled = await p.evaluate(() => [].slice.call(document.querySelectorAll('[data-testid="shop-identity"] [data-testid="vault-field"] input')).filter((i) => i.value.trim()).length);
+      ok(shownIcons === filled, dev + ' · Your identity: a Copy icon only where there is a value (' + shownIcons + ' icons, ' + filled + ' filled)');
+      if (idf && idf.values) {
+        await p.locator('[data-testid="shop-identity"] [data-testid="vault-field"] input').first().fill('Books Pty Ltd');
+        await p.waitForTimeout(200);
+        const after = await p.evaluate(() => [].slice.call(document.querySelectorAll('[data-testid="shop-identity"] .cbcopy')).filter((b) => b.getBoundingClientRect().width > 0).length);
+        ok(after === filled + 1, dev + ' · Your identity: typing a value brings its Copy icon (' + after + ' shown)');
+      }
       ok(!!idf && idf.copyWords === 0 && idf.copyIcons === idf.labels, dev + ' · Your identity: one inline Copy icon per value, no Copy button');
       await shot(p, 'identity-' + dev);
       await ctx.close();
@@ -83,7 +92,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       if (vw <= 700 && row) ok(row <= 96, dev + ' · Day book: a Words row is ' + row + ' px (limit 96)');
       if (vw <= 700) {
         /* a long narration is cut at two lines, shows "more", and opens whole on a tap (and closes on the next) */
-        const cut = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); if (!b) return null; b.textContent = 'Quarterly stock purchase from the wholesaler including freight, packing and the two cartons returned damaged on arrival that were credited later'; window.CBDayView.markCut(); const g = b.parentNode; const cs = getComputedStyle(b), gs = getComputedStyle(g); console.log('dbg ' + [cs.display, cs.webkitLineClamp, cs.whiteSpace, cs.overflow, cs.height, b.scrollHeight, gs.whiteSpace, gs.overflow, gs.width, b.getBoundingClientRect().width].join(' | ')); return { cutAttr: g.hasAttribute('data-cut'), h: Math.round(b.getBoundingClientRect().height) }; });
+        const cut = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); if (!b) return null; b.textContent = 'Quarterly stock purchase from the wholesaler including freight, packing and the two cartons returned damaged on arrival that were credited later'; window.CBDayView.markCut(); const g = b.parentNode; const cs = getComputedStyle(b), gs = getComputedStyle(g);  return { cutAttr: g.hasAttribute('data-cut'), h: Math.round(b.getBoundingClientRect().height) }; });
         ok(!!cut && cut.cutAttr, dev + ' · Day book: a long narration is clamped and carries "more" (' + JSON.stringify(cut) + ')');
         await p.locator('#bk_dvlist .cbl-clamp2').first().click();
         const opened = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); return { open: b.classList.contains('open'), h: Math.round(b.getBoundingClientRect().height) }; });
