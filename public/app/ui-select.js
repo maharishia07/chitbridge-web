@@ -177,7 +177,7 @@ var CBCopy = (function (root) {
   /** the style, once */
   function mountStyle() {
     var doc = root.document;
-    if (!doc || doc.getElementById('cbcopy-style')) return;
+    if (!doc || !doc.createElement || !doc.head || doc.getElementById('cbcopy-style')) return;
     var node = doc.createElement('style');
     node.id = 'cbcopy-style';
     node.textContent = STYLE;
@@ -222,7 +222,7 @@ var CBCopy = (function (root) {
     if (!(clip && clip.writeText)) return Promise.resolve(show(node, false));
     return clip.writeText(text).then(function () { return show(node, true); }, function () { return show(node, false); });
   }
-  if (root.document) {
+  if (root.document && root.document.addEventListener) {
     mountStyle();
     root.document.addEventListener('click', function (event) {
       var node = event.target && event.target.closest ? event.target.closest('.cbcopy') : null;
