@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * e2e/shots-ctry149-warnings.cjs - CTRY-149: the pictures of the cash-basis warnings, at 1366 and 390 wide. NOT a pass/fail gate beyond "the words are on the screen".
- * STAND-IN API: the engines AU pack 1.0.9 (the `eligibility` member that makes the server send `warnings`) is not released, so both answers are
- * stubbed with the api draft #1783 fake-pack shape: PUT /api/governance/country-setup answers `warnings: [{code, words}]`, and the BAS answer's `notes`
+ * STAND-IN API: the api (#1783, not merged) is not deployed here, so both answers are stubbed with its shape and the AU pack 1.0.9 words (engines v1.143.0): PUT /api/governance/country-setup answers `warnings: [{code, words}]`, and the BAS answer's `notes`
  * carry the same words (books-return-notes.notesOf). Nothing here proves the server side.
  *   shots: e2e/shots/ctry149-save-{1366,390}.png (Settings > Country after Save) · ctry149-bas-{1366,390}.png (BAS "How it was read" opened)
  *   node e2e/shots-ctry149-warnings.cjs
@@ -12,8 +11,8 @@ const fs = require('fs'), path = require('path'), Module = require('module');
 const W = require('./lib/walk.cjs');
 const J = (o) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
 const WARN = [
-  { code: 'cash_basis_ground_missing', words: 'Unconfirmed: you have chosen the cash basis but not said which rule lets you use it. Say which applies, and ask your accountant. Nothing is refused.' },
-  { code: 'cash_basis_limit', words: 'Unconfirmed: your sales look over the limit for this rule, and the limit is still being checked. Ask your accountant.' }
+  { code: 'cash_basis_ground_missing', words: 'No cash-basis ground is on file, or it is not one this pack knows. Pick the ground you rely on and ask your accountant.' },
+  { code: 'cash_basis_limit', words: 'Your recorded sales look over the limit for the ground you chose (small_business_entity), for both the previous year and this year. This is a warning, not a refusal: aggregated turnover includes connected entities we cannot see. Ask your accountant.' }
 ];
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
 /* the BAS stand-in of walk-returns.cjs (everything before its W.run), with the two warning sentences added to the answer's notes */
@@ -45,7 +44,7 @@ W.run('ctry149', async (w) => {
       await page.screenshot({ path: path.join(OUT, 'ctry149-save-' + vw + '.png') });
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       await ctx.close();
-      return { ok: lines.length === 2 && !!saved && !sideways && errs.length === 0 && /Unconfirmed/.test(lines[1]), saw: lines.join(' | ') + (sideways ? ' · SIDEWAYS SCROLL' : '') + (errs.length ? ' · ' + errs[0] : '') };
+      return { ok: lines.length === 2 && !!saved && !sideways && errs.length === 0 && /Ask your accountant/.test(lines[1]), saw: lines.join(' | ') + (sideways ? ' · SIDEWAYS SCROLL' : '') + (errs.length ? ' · ' + errs[0] : '') };
     });
     await w.step('B' + vw, 'Accounts > BAS: "How it was read" carries the same warning words as notes (' + vw + ')', async () => {
       const AU = await open(w, 'AU', 'Bondi Grocer', 'Australia/Sydney', { width: vw, height: vh });

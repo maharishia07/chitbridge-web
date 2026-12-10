@@ -28,12 +28,12 @@ function load(saveReply) {
   return { sb, host, outcomes };
 }
 (async () => {
-  const words = 'Unconfirmed: say why the cash basis may be used.';
-  let t = load(reply([{ code: 'cash_basis_ground_missing', words }, { code: 'cash_basis_limit', words: 'Unconfirmed: your sales look over the limit for this ground. Ask your accountant.' }]));
+  const words = 'No cash-basis ground is on file, or it is not one this pack knows. Pick the ground you rely on and ask your accountant.';
+  let t = load(reply([{ code: 'cash_basis_ground_missing', words }, { code: 'cash_basis_limit', words: 'Your recorded sales look over the limit for the ground you chose (small_business_entity), for both the previous year and this year. This is a warning, not a refusal: aggregated turnover includes connected entities we cannot see. Ask your accountant.' }]));
   ok(!/cs-warning/.test(t.host.innerHTML), 'before a save no warning is drawn');
   t.sb.csuSave(); await new Promise((r) => setTimeout(r, 20));
   const html = t.host.innerHTML;
-  ok(/data-testid="cs-warning" data-cb-error-code="cash_basis_ground_missing">Unconfirmed: say why/.test(html), 'the missing-ground warning is drawn in the server words with its code');
+  ok(/data-testid="cs-warning" data-cb-error-code="cash_basis_ground_missing">No cash-basis ground is on file/.test(html), 'the missing-ground warning is drawn in the server words with its code');
   ok(/data-cb-error-code="cash_basis_limit"/.test(html) && (html.match(/cs-warning/g) || []).length === 2, 'both warnings are drawn, one line each');
   ok(/data-testid="cs-saved"/.test(html), 'a warning does not stop the save: Saved is said as well');
   t = load(reply([]));
