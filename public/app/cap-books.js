@@ -4507,7 +4507,7 @@ function bkOpenLedger(code) {
    Leaders (docs/walks/LEADERS-REPORTS-2026-11-16.md): MYOB "Compare to" last year with $ and % change and "% Sale analysis"; QuickBooks "previous period / previous year"; Xero compares
    equal-length periods. Taken: a Last-year column with its change and a % of income, ANY range against the same range a year earlier, the Balance sheet's prior month AND prior year in one view,
    a line that opens below. ⭐ THE PAGE ADDS NOTHING: every figure, change and share is the server's (basis points, formatted here only). The period and the dates come from the pack's year. */
-var BK_PL = { preset: 'ytd', step: 0, from: '', to: '', compare: 'year' };
+var BK_PL = { preset: 'ytd', step: 0, from: '', to: '', compare: 'year', by: '' };
 var BK_BS = { kind: 'today', step: 0, asOf: '' };
 /** a carried change or share (basis points) as a short percent: "+25.0%" or "12.5%"; "—" when the server had nothing to compare with */
 function bkPct(bp, signed) {
@@ -4656,7 +4656,7 @@ function bkPlGroups(lines, currency, compare, from, to) {
       return (
         bkStRow('bk-grp', esc(head.label), []).replace('</tr>', '<td colspan="' + (compare ? 5 : 2) + '"></td></tr>') +
         accts.map(function (x) { return bkStRow(compare && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + bkDrillLink(x.code, x.name, 'pl', from, to, 'pl', tx('Profit and loss')) + (compare && x.change_over && bkExplainOn() ? '<span class="bk-ex" data-pl-ex="' + esc(bkExplainId(x.code, to)) + '" data-pl-exl="' + esc(String(x.name || x.code).replace(/[<>]/g, '').slice(0, 56) + ' · ' + String(to).slice(0, 10)) + '"></span>' : '') + '</span>', figs(x)); }).join('') +
-        bkStRow('bk-sub' + (compare && head.change_over ? ' bk-over' : ''), esc(tx('Total') + ' ' + head.label), figs(head))
+        (accts.length > 1 ? bkStRow('bk-sub' + (compare && head.change_over ? ' bk-over' : ''), esc(tx('Total') + ' ' + head.label), figs(head)) : '') /* P-11: one ledger under a head = one line, no second total */
       );
     })
     .join('');
@@ -4718,6 +4718,7 @@ function bkPlRangeHTML(reply, period, comparison, custom) {
 function bkPlQuery() {
   bkPlSeed();
   var query = { compare: BK_PL.compare };
+  if (BK_PL.by && BK_PL.preset !== 'custom') query.by = BK_PL.by; /* P-14: month / quarter columns (the api refuses a range across two years, so only a preset) */
   if (BK_PL.preset === 'custom') {
     query.from = BK_PL.from || bkDbPeriod('fy').from;
     query.to = BK_PL.to || bkToday();
@@ -4827,7 +4828,7 @@ async function bkPL(body) {
     var dates = custom
       ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_from" aria-label="' + esc(tx('From')) + '" value="' + esc(reply.from) + '" onchange="bkPlDates()"><span>→</span><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="pl_to" aria-label="' + esc(tx('To')) + '" value="' + esc(period.through || reply.to) + '" onchange="bkPlDates()">'
       : '';
-    var cmpSel = bkPlCompareHTML();
+    var cmpSel = bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
     var lead = bkPlLeadHTML(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
@@ -4844,6 +4845,7 @@ async function bkPL(body) {
       bkPlSectionTotal(reply, comparison, currency, 'expense', tx('Total expenses')) +
       bkPlProfitRow(reply, comparison, currency) +
       '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply));
+    if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -4924,8 +4926,8 @@ function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="C
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
 function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
 /** the closed month-by-month chart under the Balance sheet (cap-books-party.js), where that file is loaded */
-function bkBsChart(body) {
-  if (typeof cbBsChartMount === 'function') cbBsChartMount(body);
+function bkBsChart(body, reply) {
+  if (typeof cbBsChartMount === 'function') cbBsChartMount(body, reply);
 }
 /* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
@@ -4957,7 +4959,7 @@ async function bkBS(body) {
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
       '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
-    bkBsChart(body);
+    bkBsChart(body, reply);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
   }
@@ -5324,6 +5326,7 @@ function bkPbOf(pid, list) {
 /** what the bills read asks the server for one party: the tab, the why and band filters, the page and — off the Needs tab — the sort */
 function bkPbRequest(pid, question) {
   var request = { side: bkPartyKind(pid), tab: question.tab, why: question.why || undefined, band: question.band || undefined, page: question.page, limit: BK_PB_LIMIT };
+  if (request.side === 'customer') request.pattern = '1'; /* Journey 12: how this customer pays (the api's lib/books-pay-pattern; a supplier's is never asked) */
   if (question.tab === 'all' && question.paid) request.state = 'paid';
   if (question.tab !== 'needs') {
     request.sort = question.sort;
@@ -5478,6 +5481,7 @@ function bkPbStripHTML(pbState, answer, currency) {
   };
   var counts = answer.counts || {},
     on = pbState.q.tab;
+  var patternLine = typeof bkPayPatternOne === 'function' ? bkPayPatternOne(answer.pattern) : '';
   /* the three tabs, the server's counts: Needs you (the default) · Open · All; Paid is answer filter inside All */
   var tabs = BK_PB_TABS.map(function (item) {
     var n = counts[item[0]];
@@ -5590,7 +5594,7 @@ function bkPartyBillsHTML(pid, list, currency) {
     on === 'needs' && Number(counts.in_order) > 0
       ? '<div class="cbl-nstrip" data-b="in-order"><button type="button" class="cbl-nchip" data-cbsid="CMP033-B01" data-testid="bills-in-order" data-pb-act="tab" data-pb-val="open" onclick="bkPbPress(this)">✓ ' + esc(txn('{count} bill in order', '{count} bills in order', Number(counts.in_order))) + ' ▸</button></div>'
       : '';
-  return '<div data-pb="' + esc(pid) + '"' + (answer.stale ? ' aria-busy="true" style="opacity:.6"' : '') + '>' + bkPbStripHTML(pbState, answer, currency) + '<div class="bk-tabwrap">' + bkPbTableHTML(pid, pbState, answer, currency) + '</div>' + fold + bkPbPagerHTML(pid, pbState, answer) + '</div>';
+  return '<div data-pb="' + esc(pid) + '"' + (answer.stale ? ' aria-busy="true" style="opacity:.6"' : '') + '>' + patternLine + bkPbStripHTML(pbState, answer, currency) + '<div class="bk-tabwrap">' + bkPbTableHTML(pid, pbState, answer, currency) + '</div>' + fold + bkPbPagerHTML(pid, pbState, answer) + '</div>';
 }
 /** no terms = no due date: the link goes to the ONE terms editor (CB Finance › Terms) — never a second one here */
 function bkSetTermsLink(pid) {
@@ -5847,7 +5851,7 @@ function bkDuesSideFilter(onlySide) {
 async function bkDues(body, onlySide) {
   /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
   try {
-    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: more }); });
+    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more }); }); /* Journey 11: Receivables also asks how each customer pays */
     var currency = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
@@ -5880,6 +5884,7 @@ async function bkDues(body, onlySide) {
       },
       empty: { title: tx(onlySide === 'rcv' ? 'Nobody owes you money' : onlySide === 'pay' ? 'You owe nobody' : 'Nothing is due') }
     });
+    if (onlySide === 'rcv' && typeof bkPayPatternMount === 'function') bkPayPatternMount(body, reply);
   } catch (failure) {
     body.innerHTML = bkErr(failure);
   }

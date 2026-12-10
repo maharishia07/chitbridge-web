@@ -1,0 +1,67 @@
+/* cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, walk W6-35, 10 Dec 2026).
+ * ID        BKS029
+ * OWNER     cb-reports
+ * RISK      money
+ * CARD      16-finance/receivables-and-payables
+ * OWNS      the "Payment pattern" box on Receivables (one line per customer: owed now · usual days after due · a small line of days late per invoice, filled = paid, hollow = open · a tone chip) · the same line for one customer (bkPayPatternOne, the party page)
+ * CALLED BY cap-books.js (bkDues asks /dues?pattern=1 on the Receivables side and calls bkPayPatternMount) · cap-books-party.js (the customer page asks /party/:id/bills?pattern=1)
+ * FLOW      /dues?pattern=1 → each party's `pattern` { paid[], open[], usual_days, tone } → this file paints; nothing is worked out here
+ * ⭐ THE SERVER JUDGES AND ADDS: days late per invoice, the usual days and the tone word (on_time · drifting · well_beyond · no_history) are the api's (lib/books-pay-pattern: billBands for open bills, dueOf for the due day); the page branches on the tone CODE only and paints a word and a colour it maps from it. A customer with no paid invoice says so; no pattern is invented.
+ */
+'use strict';
+const PAYPAT_TONES = {
+  on_time: { word: 'pays on time', colour: 'var(--green,#1a7f37)' },
+  drifting: { word: 'drifting later', colour: 'var(--amber,#9a6700)' },
+  well_beyond: { word: 'well beyond their own pattern', colour: 'var(--red,#cf222e)' },
+  no_history: { word: 'no payment history yet', colour: 'var(--grey,#6b7280)' }
+};
+const PAYPAT_BOX = { w: 120, h: 26, pad: 4 };
+/** the small line of days late per invoice, oldest first: filled dot = paid, hollow = still open; a table-less picture with its words in aria-label (the caption beside it is the text) */
+function payPatternLine(pattern) {
+  const dots = (pattern.paid || []).map((bill) => ({ days: bill.days_late, open: false })).concat((pattern.open || []).filter((bill) => bill.days_late != null).map((bill) => ({ days: bill.days_late, open: true })));
+  if (!dots.length) return '';
+  const lows = Math.min(0, ...dots.map((dot) => dot.days)), highs = Math.max(1, ...dots.map((dot) => dot.days)), span = highs - lows || 1;
+  const x = (at) => PAYPAT_BOX.pad + (dots.length === 1 ? (PAYPAT_BOX.w - 2 * PAYPAT_BOX.pad) / 2 : (at * (PAYPAT_BOX.w - 2 * PAYPAT_BOX.pad)) / (dots.length - 1));
+  const y = (days) => PAYPAT_BOX.h - PAYPAT_BOX.pad - ((days - lows) / span) * (PAYPAT_BOX.h - 2 * PAYPAT_BOX.pad);
+  const path = dots.map((dot, at) => (at ? 'L' : 'M') + x(at).toFixed(1) + ' ' + y(dot.days).toFixed(1)).join(' ');
+  const colour = (PAYPAT_TONES[pattern.tone] || PAYPAT_TONES.no_history).colour;
+  return '<svg width="' + PAYPAT_BOX.w + '" height="' + PAYPAT_BOX.h + '" viewBox="0 0 ' + PAYPAT_BOX.w + ' ' + PAYPAT_BOX.h + '" role="img" aria-label="' + esc(tx('Days late per invoice')) + '"><path d="' + path + '" fill="none" stroke="' + colour + '" stroke-width="1.5"/>' +
+    dots.map((dot, at) => '<circle cx="' + x(at).toFixed(1) + '" cy="' + y(dot.days).toFixed(1) + '" r="3" fill="' + (dot.open ? 'var(--bg,#fff)' : colour) + '" stroke="' + colour + '"/>').join('') + '</svg>';
+}
+/** the words beside the line: the tone's word (never colour alone) and the usual days */
+function payPatternWords(pattern) {
+  const tone = PAYPAT_TONES[pattern.tone] || PAYPAT_TONES.no_history;
+  const usual = pattern.usual_days == null ? '' : ' · ' + txf('usually {n} days after the due date', { n: pattern.usual_days });
+  return '<span style="color:' + tone.colour + '" data-tone="' + esc(pattern.tone || 'no_history') + '">● ' + esc(tx(tone.word)) + '</span>' + esc(usual);
+}
+/** one customer's row: name, owed now, the words, the line */
+function payPatternRow(row, currency) {
+  const pattern = row.pattern || { tone: 'no_history', paid: [], open: [] };
+  return '<tr data-testid="pay-pattern-row-' + esc(row.party_id) + '"><td><button type="button" class="cbl-tbtn" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + esc(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button></td>' +
+    '<td class="num">' + esc(bkMoney(Math.abs(Number(row.balance_minor) || 0), currency)) + '</td><td>' + payPatternWords(pattern) + '</td><td>' + payPatternLine(pattern) + '</td></tr>';
+}
+/** the box under the Receivables list: every customer with something owed or a pattern, the one owing most first */
+function bkPayPatternHTML(parties, currency) {
+  const rows = (parties || []).filter((row) => row.side !== 'supplier' && row.pattern && (Number(row.balance_minor) > 0 || (row.pattern.paid || []).length)).sort((first, second) => Math.abs(Number(second.balance_minor) || 0) - Math.abs(Number(first.balance_minor) || 0));
+  if (!rows.length) return '';
+  return '<details open class="bk-pay-pattern" data-testid="pay-pattern" data-cbsid="BKS029-P01"><summary><b>' + esc(tx('Payment pattern')) + '</b> <span style="color:var(--grey)">' + esc(tx('How each customer pays: filled = paid, hollow = still open')) + '</span></summary>' +
+    '<div class="bk-scroll"><table class="bk-st"><thead><tr><th>' + esc(tx('Customer')) + '</th><th class="num">' + esc(tx('Owed now')) + '</th><th>' + esc(tx('Pattern')) + '</th><th>' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map((row) => payPatternRow(row, currency)).join('') + '</tbody></table></div></details>';
+}
+/** after the Receivables list is mounted: the box goes under it (Receivables side only; the payables side has no pattern) */
+function bkPayPatternMount(body, reply) {
+  if (!body || !reply) return;
+  const old = body.querySelector('[data-testid=pay-pattern]');
+  if (old) old.remove();
+  body.insertAdjacentHTML('beforeend', bkPayPatternHTML(reply.parties, reply.currency));
+}
+/** a name pressed: that customer's page (the Ledgers tab on the customer) */
+function bkPayPatternOpen(partyId) {
+  const control = Object.keys(BK_CTRL).filter((code) => BK_CTRL[code].side === 'rcv')[0];
+  bkTab('ledgers');
+  if (control) bkLtPickParty(partyId, control);
+}
+/** the customer page's line: this customer's pattern as one box (the api's /party/:id/bills?pattern=1 answer) */
+function bkPayPatternOne(pattern) {
+  if (!pattern) return '';
+  return '<div class="bk-pay-pattern" data-testid="pay-pattern-one" data-cbsid="BKS029-P02"><b>' + esc(tx('Payment pattern')) + '</b> ' + payPatternWords(pattern) + ' ' + payPatternLine(pattern) + '</div>';
+}

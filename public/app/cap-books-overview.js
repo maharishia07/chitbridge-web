@@ -132,7 +132,7 @@ function ovSalesByPeriod(deps) {
     points = MC.salesPoints(slots, want[0], deps);
   if (!ovHas(points)) return null;
   var title = ovTaxFree(want[2]);
-  return ovCard('sales', 'BKS026-P02', title, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
+  return ovCard('sales', 'BKS026-P02', title, ovChartSwitch('ov-sales', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx(title)), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
 }
 /** the top line: the lead figure (income, tax out; sales for a reader without costs), what it is, and its change on last year, all carried */
 function ovHeadline(a) {
@@ -219,6 +219,36 @@ function ovCard(tid, code, title, svg, legend, table, tableCode) {
     (legend ? '<p class="ov-n" data-testid="ov-pic-' + tid + '-legend">' + esc(legend) + '</p>' : '') + ovTable(table, tableCode, tid) + '</section>'
   );
 }
+/* ═══ Journey 07 (W6-30/34): Chart ▾ on the sales and profit pictures — the existing bars with last year (the default) · Line · Columns · Bars · Table, ONE shared drawer (CBDraw.series); the choice is remembered ═══ */
+const OV_VIEWS = [['withlast', 'Columns with last year'], ['line', 'Line'], ['columns', 'Columns'], ['bars', 'Bars'], ['table', 'Table']];
+const OV_VIEW_KEY = 'cb.ov.chartView';
+const OV_CHARTS = {};
+/** the picture's body for the chosen view: the card's own bars (with last year), or the shared drawer's svg, or nothing (Table: the figures sit in the card's table under it) */
+function ovChartBody(chart, view) {
+  if (view === 'withlast') return chart.bars;
+  if (view === 'table') return '';
+  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), { fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria });
+}
+/** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
+function ovChartSwitch(tid, points, barsHtml, aria) {
+  if (!barsHtml) return '';
+  var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, 'withlast') : 'withlast';
+  if (!OV_VIEWS.some(function (item) { return item[0] === view; })) view = 'withlast';
+  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria };
+  return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="BKS026-S03" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
+    OV_VIEWS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
+    '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
+}
+/** one listener for every picture's dropdown: the picked view is remembered and redrawn in place */
+function ovChartChange(event) {
+  var select = event.target,
+    host = select && select.closest ? select.closest('[data-ov-chart]') : null;
+  if (!host || !select.matches('[data-testid=ov-chart-type]')) return;
+  var chart = OV_CHARTS[host.getAttribute('data-ov-chart')];
+  if (!chart) return;
+  if (CBDraw.remember) CBDraw.remember(OV_VIEW_KEY, select.value);
+  host.querySelector('[data-ov-body]').innerHTML = ovChartBody(chart, select.value);
+}
 function ovHas(points) {
   return points.some(function (point) { return point.value !== null && point.value !== undefined; });
 }
@@ -228,7 +258,7 @@ function ovSalesCards(a) {
     months = MC.monthPoints(a.bars, deps),
     days = MC.weekdayPoints(a.weekdays, deps);
   return (
-    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
+    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(a.weekdays, deps), 'BKS026-B10')
   );
 }
@@ -236,7 +266,7 @@ function ovProfitCard(a) {
   if (!a.profit_by_month) return '';
   var deps = ovDeps(),
     points = MC.profitPoints(a.profit_by_month, deps);
-  return ovCard('profit', 'BKS026-P03', 'Profit by month', ovHas(points) ? CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }) : '', tx('Hatched = the month so far'), MC.monthTable(a.profit_by_month, 'profit_minor', deps, false), 'BKS026-B09');
+  return ovCard('profit', 'BKS026-P03', 'Profit by month', ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far'), MC.monthTable(a.profit_by_month, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {
@@ -282,6 +312,7 @@ function ovPaint() {
   else {
     var answer = OVERVIEW.answer;
     main.innerHTML = ovHeadline(answer) + ovTiles(answer) + ovPictures(answer);
+    if (!main.getAttribute('data-ov-chart-on')) { main.setAttribute('data-ov-chart-on', '1'); main.addEventListener('change', ovChartChange); } /* the Chart dropdowns of the pictures */
   }
 }
 window.addEventListener('resize', function () {
