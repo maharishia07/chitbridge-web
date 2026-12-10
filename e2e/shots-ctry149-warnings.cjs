@@ -32,7 +32,7 @@ W.run('ctry149', async (w) => {
       await ctx.addInitScript(() => { window._firmLandingDone = true; });
       await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
       await ctx.route('**/api/**', (r) => r.fulfill(J({ ok: true })));
-      await ctx.route('**/api/governance/country-setup', (r) => r.fulfill(J(r.request().method() === 'PUT' ? Object.assign({}, PROF, { warnings: WARN }) : PROF)));
+      await ctx.route('**/api/governance/country-setup', (r) => r.fulfill(J(r.request().method() === 'PUT' ? Object.assign({}, PROF, { asks: [{ key: 'basis_ground', label: 'Why the cash basis may be used', kind: 'choice', options: [{ value: 'small_business_entity', label: 'Small business entity' }], why: 'Say which rule lets the shop report on the cash basis.', warnings: WARN }] }) : PROF)));
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
       await page.goto(w.base + '/app.html#/login'); await page.waitForSelector('#root', { timeout: 15000 });
       await page.evaluate((s) => { localStorage.setItem('cb_sess', s); history.replaceState(null, '', '/app.html#/country'); }, W.session('Walk Owner', 'Walk Shop'));
