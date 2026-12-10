@@ -42,6 +42,13 @@ function bankDetailsOpen() {
     footerHtml: '<button data-cbsid="BKS014-B29" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B28" type="button" class="pri" data-testid="bank-details-save" onclick="bankDetailsSave()">' + bkbE(tx('Save')) + '</button>'
   });
 }
+/** why the branch code or last four digits is refused, in words, or '' when both are fine */
+function bankDetailsRefusal(branch, last4) {
+  if (last4 && !/^[0-9]{4}$/.test(last4)) return 'The last four digits of the account number are four digits.';
+  const rule = bkbBranchRule();
+  if (branch && rule && rule.pattern && !new RegExp(rule.pattern).test(branch)) return rule.hint ? 'The ' + rule.word + ' is ' + rule.hint + '.' : 'That branch code is not in the right form.';
+  return '';
+}
 /** the details dialog's Save: each field trimmed, a refusal in words, else stored for the account */
 function bankDetailsSave() {
   const bank = String(peVal('bk_dbank') || '').trim(),
@@ -49,9 +56,8 @@ function bankDetailsSave() {
     last4 = String(peVal('bk_dlast4') || '').trim(),
     out = bkbEl('bk_dout');
   const refuse = (words) => out && (out.innerHTML = '<div class="pe-bad" role="alert" data-testid="bank-details-bad">' + bkbE(tx(words)) + '</div>');
-  if (last4 && !/^[0-9]{4}$/.test(last4)) return refuse('The last four digits of the account number are four digits.');
-  const rule = bkbBranchRule();
-  if (branch && rule && rule.pattern && !new RegExp(rule.pattern).test(branch)) return refuse(rule.hint ? 'The ' + rule.word + ' is ' + rule.hint + '.' : 'That branch code is not in the right form.');
+  const refusal = bankDetailsRefusal(branch, last4);
+  if (refusal) return refuse(refusal);
   bkbSave('acctdetails:' + (BKB.stmtAcct || BKB.acct), { bank, branch, last4 });
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* the statement is checked again with the number */
   closeModal();

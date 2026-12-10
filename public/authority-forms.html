@@ -99,40 +99,42 @@ var TOK = null,
   _restored = false,
   ORDERS = null;
 /* K3: nobody knows a chit id - the shop's own recent orders (the existing chits reads: orders that came in, orders that went out) are PICKED, not typed. */
-function orderLabel(c) {
-  var sj = c.summary_json || {},
+function orderLabel(chit) {
+  var sj = chit.summary_json || {},
     v = billTotalOf(sj), /* ACC-206 D1: helpers.js, money.total first */
     cur = sj.currency_code;
-  var who =
-    c.sender_entity_display_name ||
-    (Array.isArray(c.all_recipients) && c.all_recipients[1] ? c.all_recipients[1].display_name || c.all_recipients[1].name : '') ||
+  var party =
+    chit.sender_entity_display_name ||
+    (Array.isArray(chit.all_recipients) && chit.all_recipients[1] ? chit.all_recipients[1].display_name || chit.all_recipients[1].name : '') ||
     '';
-  var d = String(c.created_at || '').slice(0, 10),
-    sub = c.manual_subject || c.auto_subject || 'Order';
+  var createdDay = String(chit.created_at || '').slice(0, 10),
+    subject = chit.manual_subject || chit.auto_subject || 'Order';
   var money = '';
   try {
     money = v != null ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(v) : '';
   } catch (e) {
     money = v != null ? String(v) : '';
   }
-  return [sub, who, money, d].filter(Boolean).join(' · ');
+  return [subject, party, money, createdDay].filter(Boolean).join(' · ');
 }
+/** Loads the orders once and keeps them. */
 async function ordersLoad() {
   if (ORDERS) return ORDERS;
-  var rs = await Promise.all(
+  var replies = await Promise.all(
     ['inbox', 'sent'].map(function (item) {
       return api('GET', '/api/chits/' + item + '?limit=20')
         .then(function (reply) {
           return (reply.status === 200 && reply.j && reply.j.chits) || [];
         })
-        .catch(function () {
+        .catch(function (failure) {
+          cbQuiet('forms: the ' + item + ' orders could not be read, none are listed', failure);
           return [];
         });
     })
   );
   var seen = {};
-  ORDERS = rs[0]
-    .concat(rs[1])
+  ORDERS = replies[0]
+    .concat(replies[1])
     .filter(function (item) {
       if (!item || !item.chit_id || seen[item.chit_id] || !/order/i.test(item.purpose || '')) return false;
       seen[item.chit_id] = 1;
@@ -144,25 +146,19 @@ async function ordersLoad() {
     .slice(0, 20);
   return ORDERS;
 }
-function orderSelect(id, cur, none) {
+/** A dropdown of orders with the current one chosen. */
+function orderSelect(id, current, none) {
   var list = ORDERS || [],
-    has =
-      !cur ||
+    found =
+      !current ||
       list.some(function (item) {
-        return item.chit_id === cur;
+        return item.chit_id === current;
       });
   return (
-    '<select data-cbsid="DOC001-S01" id="' +
-    id +
-    '" data-testid="' +
-    id +
-    '"><option value="">' +
-    esc(none) +
-    '</option>' +
-    (has ? '' : '<option value="' + esc(cur) + '" selected>The order it was drawn from</option>') +
-    list
+    '<select data-cbsid="DOC001-S01" id="' + id + '" data-testid="' + id + '"><option value="">' + esc(none) + '</option>' +
+    (found ? '' : '<option value="' + esc(current) + '" selected>The order it was drawn from</option>') + list
       .map(function (item) {
-        return '<option value="' + esc(item.chit_id) + '"' + (item.chit_id === cur ? ' selected' : '') + '>' + esc(orderLabel(item)) + '</option>';
+        return '<option value="' + esc(item.chit_id) + '"' + (item.chit_id === current ? ' selected' : '') + '>' + esc(orderLabel(item)) + '</option>';
       })
       .join('') +
     '</select>' +
@@ -171,15 +167,16 @@ function orderSelect(id, cur, none) {
       : '')
   );
 }
-function paintPill(s) {
+/** Paints the network status pill. */
+function paintPill(status) {
   var node = el('netpill');
   if (!node) return;
-  if (s.online) {
+  if (status.online) {
     node.className = 'netpill';
-    node.textContent = s.pending ? '● Online · syncing ' + s.pending : '● Online';
+    node.textContent = status.pending ? '● Online · syncing ' + status.pending : '● Online';
   } else {
     node.className = 'netpill off';
-    node.textContent = '⚠ Offline · ' + (s.pending ? s.pending + ' pending' : 'work saved locally');
+    node.textContent = '⚠ Offline · ' + (status.pending ? status.pending + ' pending' : 'work saved locally');
   }
 }
 function saveAF() {
@@ -188,15 +185,16 @@ function saveAF() {
 function el(id) {
   return document.getElementById(id);
 }
-async function api(m, p, body) {
-  var h = { 'Content-Type': 'application/json' };
-  if (TOK) h.Authorization = 'Bearer ' + TOK;
-  var reply = await fetch(API + p, { method: m, headers: h, body: body ? JSON.stringify(body) : undefined });
-  var j = null;
+/** One call to the api with the session token; the answer is its status and parsed body. */
+async function api(httpMethod, path, body) {
+  var requestHeaders = { 'Content-Type': 'application/json' };
+  if (TOK) requestHeaders.Authorization = 'Bearer ' + TOK;
+  var reply = await fetch(API + path, { method: httpMethod, headers: requestHeaders, body: body ? JSON.stringify(body) : undefined });
+  var parsed = null;
   try {
-    j = await reply.json();
-  } catch (e) {}
-  return { status: reply.status, j: j };
+    parsed = await reply.json();
+  } catch (failure) { cbQuiet('forms: the reply was not JSON, status words are used', failure); }
+  return { status: reply.status, j: parsed };
 }
 function rungChip(s) {
   var c = { documented: 'c-documented', declared: 'c-declared', derived: 'c-derived' }[s] || 'c-none';
@@ -212,6 +210,7 @@ function srcChip(s) {
 function loginView() {
   CBFrame.ended();
 }
+/** Starts the page: loads the forms or asks to sign in. */
 async function boot() {
   var reply = await api('GET', '/api/forms');
   if (reply.status === 401) {
@@ -225,7 +224,7 @@ async function boot() {
       var node = el('ctx');
       if (node) {
         CTX = (node.value || CTX || '').trim();
-        var h = node.parentNode;
+        var holder = node.parentNode;
         node.outerHTML = orderSelect('ctx', CTX, 'No order — fill from my data');
         node = el('ctx');
         if (node)
@@ -234,8 +233,9 @@ async function boot() {
           };
       }
     })
-    .catch(function () {});
+    .catch(function (failure) { cbQuiet('forms: the order pickers were not filled, they stay as drawn', failure); });
 }
+/** Paints the whole page. */
 function render() {
   var picker =
     '<div class="card noprint"><div class="note" style="margin-bottom:7px;font-weight:700">Pick a form</div>' +
@@ -255,8 +255,7 @@ function render() {
     }).join('') +
     '<label for="ctx">Draw from one of your orders (optional)</label>' +
     orderSelect('ctx', CTX, 'No order — fill from my data') +
-    '<div class="note" style="margin-top:4px">Pick an order to fill the buyer, invoice and value from it.</div>' +
-    '</div>';
+    '<div class="note" style="margin-top:4px">Pick an order to fill the buyer, invoice and value from it.</div>' + '</div>';
   el('app').innerHTML = picker + '<div id="work"></div>';
   if (SEL) resolve();
   var node = el('ctx');
@@ -273,14 +272,15 @@ document.addEventListener('keydown', function (ev) {
   if (!card || (ev.key !== 'Enter' && ev.key !== ' ')) return;
   ev.preventDefault(); pick(card.getAttribute('data-key')); on = document.querySelector('.formcard.on'); if (on) on.focus();
 });
+/** Chooses a form and clears the issued one. */
 function pick(k) {
   SEL = k;
   ISSUED = null;
   _restored = false;
-  var d = window.CBOffline && CBOffline.loadDraft('af.' + k);
-  if (d && (d.ctx || (d.manual && Object.keys(d.manual).length))) {
-    MANUAL = d.manual || {};
-    CTX = d.ctx || '';
+  var draft = window.CBOffline && CBOffline.loadDraft('af.' + k);
+  if (draft && (draft.ctx || (draft.manual && Object.keys(draft.manual).length))) {
+    MANUAL = draft.manual || {};
+    CTX = draft.ctx || '';
     _restored = true;
   } else {
     MANUAL = {};
@@ -288,6 +288,7 @@ function pick(k) {
   }
   render();
 }
+/** Resolves the typed context for the chosen form. */
 async function resolve() {
   CTX = ((el('ctx') || {}).value || CTX || '').trim();
   saveAF();
@@ -301,15 +302,16 @@ async function resolve() {
   RESOLVED = reply.j;
   drawForm();
 }
+/** Paints the chosen form's fields and the issue button. */
 function drawForm() {
-  var d = RESOLVED || {},
-    fields = d.fields || [];
+  var resolved = RESOLVED || {},
+    fields = resolved.fields || [];
   var restoredNote = _restored ? '<div class="restored">↩ Restored your unsaved draft &mdash; nothing was lost.</div>' : '';
   _restored = false;
-  var banner = d.ready
+  var banner = resolved.ready
     ? '<div class="banner ready">✓ Ready to issue &mdash; every required field is filled.</div>'
     : '<div class="banner notready">Missing required: ' +
-      ((d.unresolved_required || [])
+      ((resolved.unresolved_required || [])
         .map(function (item) {
           return esc(item.label);
         })
@@ -325,8 +327,7 @@ function drawForm() {
         ' ' +
         srcChip(item.source) +
         rungChip(item.rung) +
-        '</div>' +
-        '<input data-cbsid="DOC001-I01" class="' +
+        '</div>' + '<input data-cbsid="DOC001-I01" class="' +
         (missing ? 'miss' : '') +
         '" data-fid="' +
         esc(item.id) +
@@ -338,33 +339,31 @@ function drawForm() {
       );
     })
     .join('');
-  var prov = d.provenance
+  var prov = resolved.provenance
     ? '<div class="prov">Provenance: ' +
-      Object.keys(d.provenance)
+      Object.keys(resolved.provenance)
         .map(function (item) {
-          return d.provenance[item] + ' ' + esc(item);
+          return resolved.provenance[item] + ' ' + esc(item);
         })
         .join(' &middot; ') +
       ' &middot; ' +
-      ((d.completeness || {}).pct || 0) +
+      ((resolved.completeness || {}).pct || 0) +
       '% filled</div>'
     : '';
   el('work').innerHTML =
     '<div class="card noprint"><div class="row" style="justify-content:space-between"><b style="font-size:14px">' +
-    esc(d.title || SEL) +
+    esc(resolved.title || SEL) +
     '</b><span class="note">' +
-    esc(d.authority || '') +
+    esc(resolved.authority || '') +
     '</span></div>' +
     restoredNote +
     banner +
     rows +
     prov +
     '<div class="row" style="margin-top:12px"><button data-cbsid="DOC001-B01" class="ok" id="issueBtn" ' +
-    (d.ready ? '' : 'disabled') +
-    ' onclick="issue()">Issue &amp; freeze</button>' +
-    '<button data-cbsid="DOC001-B02" class="gh" onclick="resolve()">Re-fill</button></div>' +
-    '<div class="note" style="margin-top:8px">' +
-    esc(d.note || '') +
+    (resolved.ready ? '' : 'disabled') +
+    ' onclick="issue()">Issue &amp; freeze</button>' + '<button data-cbsid="DOC001-B02" class="gh" onclick="resolve()">Re-fill</button></div>' + '<div class="note" style="margin-top:8px">' +
+    esc(resolved.note || '') +
     '</div><div id="issueErr" class="err"></div></div>';
 }
 function edit(node) {
@@ -374,6 +373,7 @@ function edit(node) {
   else delete MANUAL[id];
   resolve();
 }
+/** Issues the form, unless offline. */
 async function issue() {
   if (window.CBOffline && !CBOffline.online()) {
     el('issueErr').innerHTML =
@@ -399,6 +399,7 @@ async function loadInstance(id) {
   }
   drawDoc(reply.j);
 }
+/** Paints the issued document. */
 function drawDoc(inst) {
   var fields = inst.fields || [];
   var body = fields
@@ -409,7 +410,7 @@ function drawDoc(inst) {
       return '<div class="drow"><div class="dk">' + esc(item.label) + '</div><div class="dv">' + esc(item.value) + '</div></div>';
     })
     .join('');
-  var sig = inst.signatory
+  var signatoryText = inst.signatory
     ? '<div class="sigline">' +
       esc(inst.signatory.name) +
       (inst.signatory.designation ? '<br><span style="color:#777">' + esc(inst.signatory.designation) + '</span>' : '') +
@@ -425,9 +426,8 @@ function drawDoc(inst) {
     '<div class="sig"><div>' +
     (inst.signed_at ? '<div class="note" style="color:#2f7a45;font-weight:700">Signed ' + esc(String(inst.signed_at).slice(0, 10)) + '</div>' : '') +
     '</div>' +
-    sig +
-    '</div>' +
-    '<div class="meta">Issued via Chit &amp; Bridge &middot; content hash ' +
+    signatoryText +
+    '</div>' + '<div class="meta">Issued via Chit &amp; Bridge &middot; content hash ' +
     esc(String(inst.content_hash || '').slice(0, 24)) +
     '… &middot; This is a self-prepared submission; verify at the issuing authority.</div></div>';
   var controls =
@@ -435,18 +435,14 @@ function drawDoc(inst) {
     (inst.signed_at ? ' &amp; signed' : '') +
     '.</div><div class="row">' +
     (inst.signed_at ? '' : '<button data-cbsid="DOC001-B03" class="pri" onclick="sign(\'' + inst.form_id + '\')">Sign (authorised signatory)</button>') +
-    '<button data-cbsid="DOC001-B04" class="gh" onclick="window.print()">Print / Save PDF</button>' +
-    '<button data-cbsid="DOC001-B05" class="gh" onclick="pick(\'' +
+    '<button data-cbsid="DOC001-B04" class="gh" onclick="window.print()">Print / Save PDF</button>' + '<button data-cbsid="DOC001-B05" class="gh" onclick="pick(\'' +
     SEL +
-    '\')">New form</button></div><div id="signErr" class="err"></div>' +
-    '<label style="margin-top:12px">Transfer on the rail — file onto a chit (per-copy)</label>' +
+    '\')">New form</button></div><div id="signErr" class="err"></div>' + '<label style="margin-top:12px">Transfer on the rail — file onto a chit (per-copy)</label>' +
     '<div class="row"><div style="flex:1;min-width:150px">' +
     orderSelect('attach_chit', CTX, 'Pick the order to file it on') +
-    '</div>' +
-    '<button data-cbsid="DOC001-B06" class="ok" onclick="attach(\'' +
+    '</div>' + '<button data-cbsid="DOC001-B06" class="ok" onclick="attach(\'' +
     inst.form_id +
-    '\')">File on rail</button></div>' +
-    '<div id="attachMsg" style="margin-top:6px"></div>' +
+    '\')">File on rail</button></div>' + '<div id="attachMsg" style="margin-top:6px"></div>' +
     '<div class="note" style="margin-top:4px">Files the frozen form as an attachment on that chit — every participant gets their own copy to view, verify at source, or dispute.</div></div>';
   el('work').innerHTML = controls + doc;
 }
@@ -458,14 +454,15 @@ async function sign(id) {
     el('signErr').textContent = (reply.j && (reply.j.message || reply.j.error)) || 'Sign failed (' + reply.status + ')';
   }
 }
+/** Attaches the issued form to a chit. */
 async function attach(id) {
-  var cid = ((el('attach_chit') || {}).value || '').trim();
-  if (!cid) {
+  var chitId = ((el('attach_chit') || {}).value || '').trim();
+  if (!chitId) {
     el('attachMsg').innerHTML = '<span class="err">Pick the order to file it on.</span>';
     return;
   }
   el('attachMsg').innerHTML = '<span class="note">Filing on the rail…</span>';
-  var reply = await api('POST', '/api/forms/instances/' + id + '/attach', { chit_id: cid });
+  var reply = await api('POST', '/api/forms/instances/' + id + '/attach', { chit_id: chitId });
   if (reply.status === 200) {
     el('attachMsg').innerHTML =
       '<span class="note" style="color:#2f7a45;font-weight:700">✓ Filed on the rail &mdash; attachment ' +

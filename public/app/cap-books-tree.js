@@ -111,29 +111,32 @@ function bkLtPrefKey() {
   var s = (typeof SESSION !== 'undefined' && SESSION) || {};
   return 'cb_lt.' + (s.entityId || s.entity || '') + '.' + (s.bridgeId || s.name || '');
 }
+/* apply a saved preferences object to the tree's state, keeping only well-formed parts */
+function bkLtPrefsApply(saved) {
+  if (saved.open && typeof saved.open === 'object') BK.lt.open = saved.open;
+  if (typeof saved.w === 'number') BK.lt.w = Math.max(240, Math.min(520, saved.w));
+  if (typeof saved.folded === 'boolean') BK.lt.folded = saved.folded;
+  if (saved.last && saved.last.code) BK.lt.last = saved.last;
+}
 /* read the ledger tree's saved preferences once from localStorage */
 function bkLtPrefsRead() {
   if (BK.lt.prefs) return;
   BK.lt.prefs = true;
-  var v = null;
+  var saved = null;
   try {
-    v = JSON.parse(localStorage.getItem(bkLtPrefKey()) || 'null');
+    saved = JSON.parse(localStorage.getItem(bkLtPrefKey()) || 'null');
   } catch (failure) {
     bkQuiet('ledger-prefs-read', failure);
   }
-  v = v || {};
-  if (v.open && typeof v.open === 'object') BK.lt.open = v.open;
-  if (typeof v.w === 'number') BK.lt.w = Math.max(240, Math.min(520, v.w));
-  if (typeof v.folded === 'boolean') BK.lt.folded = v.folded;
-  if (v.last && v.last.code) BK.lt.last = v.last;
+  bkLtPrefsApply(saved || {});
 }
 /** remembers on this device which ledger groups are open, the column widths, the folded groups and the last ledger picked */
 function bkLtPrefsSave() {
-  var s = BK.lt.sel;
+  var picked = BK.lt.sel;
   try {
     localStorage.setItem(
       bkLtPrefKey(),
-      JSON.stringify({ open: BK.lt.open, w: BK.lt.w, folded: BK.lt.folded, last: s ? { code: s.code, party: s.party || null } : BK.lt.last || null })
+      JSON.stringify({ open: BK.lt.open, w: BK.lt.w, folded: BK.lt.folded, last: picked ? { code: picked.code, party: picked.party || null } : BK.lt.last || null })
     );
   } catch (failure) {
     bkQuiet('ledger-prefs-write', failure);
@@ -156,72 +159,81 @@ function bkLtNarrow() {
 /* ── the tree: bands → groups → ledgers → parties, ONE line per node, the figure in one aligned column ── */
 function bkLtOpenNow(id, def) {
   if (String(BK.lt.tq || '').trim()) return true;
-  var v = BK.lt.open[id];
-  return v === undefined ? def : !!v;
+  var kept = BK.lt.open[id];
+  return kept === undefined ? def : !!kept;
 }
-function bkLtSet(id, v) {
-  BK.lt.open[id] = !!v;
+function bkLtSet(id, open) {
+  BK.lt.open[id] = !!open;
   bkLtPrefsSave();
 }
-function bkLtLedgerNode(a, parties) {
-  var d = !!BK_CTRL[a.code];
-  return { t: 'ledger', id: 'L:' + a.code, code: a.code, name: a.short || bkShort(null, a.name), full: a.name, ctrl: d, parties: parties || [] };
+function bkLtLedgerNode(acct, parties) {
+  return { t: 'ledger', id: 'L:' + acct.code, code: acct.code, name: acct.short || bkShort(null, acct.name), full: acct.name, ctrl: !!BK_CTRL[acct.code], parties: parties || [] };
+}
+/** the find box's test: true when no text is typed or the joined words contain it */
+function bkLtHit(query) {
+  return function () {
+    return !query || Array.prototype.slice.call(arguments).join(' ').toLowerCase().indexOf(query) >= 0;
+  };
+}
+/** one control ledger's party nodes */
+function bkLtPartyNodes(entry, list) {
+  return list.map(function (element) {
+    return {
+      t: 'party',
+      id: 'P:' + element.party_id,
+      party: element.party_id,
+      ctrl: entry.code,
+      name: bkShort(element, element.name),
+      full: bkPartyLabel(element.party_id, element.name),
+      fig: Number(element.balance_minor || 0),
+      ok: !!bkAgreedTo(element)
+    };
+  });
+}
+/** a band's control ledgers (always listed, with their parties) that the find box keeps */
+function bkLtCtrlKids(item, query, matches) {
+  var kids = [];
+  item.ctrl.forEach(function (entry) {
+    var all = bkLtParties(entry.code),
+      self = !query || String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name));
+    var matched = all.filter(function (element) {
+      return matches(element.party_no, element.name, bkShort(element, element.name));
+    });
+    if (query && !self && !matched.length) return;
+    kids.push(bkLtLedgerNode(entry, bkLtPartyNodes(entry, self && !matched.length ? all : matched)));
+  });
+  return kids;
+}
+/** a band's ledger groups that the find box and the activity switch keep */
+function bkLtGroupKids(item, query, matches) {
+  var kids = [];
+  item.groups.forEach(function (group, groupIndex) {
+    var list = group.accts.filter(function (entry) {
+      if (query) return String(entry.code).indexOf(query) === 0 || matches(entry.name, bkShort(entry, entry.name)); /* a search finds a hidden ledger too (W15-106) */
+      return bkLtShown(entry.code);
+    });
+    if (!list.length) return;
+    kids.push({
+      t: 'grp',
+      id: 'G:' + item.id + '/' + groupIndex,
+      name: tx(group.title),
+      tid: 'lt-group-' + group.title,
+      kids: list.map(function (entry) {
+        return bkLtLedgerNode(entry);
+      })
+    });
+  });
+  return kids;
 }
 /** the nodes the person sees — the find box filters them as they type (a code finds its ledger: "6010" finds Rent; a name finds a ledger or a party) */
 function bkLtNodes() {
-  var q = String(BK.lt.tq || '')
+  var query = String(BK.lt.tq || '')
       .trim()
       .toLowerCase(),
-    out = [];
-  var hit = function () {
-    return !q || Array.prototype.slice.call(arguments).join(' ').toLowerCase().indexOf(q) >= 0;
-  };
+    out = [],
+    matches = bkLtHit(query);
   (BK.lt.model || []).forEach(function (item) {
-    var kids = [],
-      index = 0;
-    item.ctrl.forEach(function (entry) {
-      var all = bkLtParties(entry.code),
-        self = !q || String(entry.code).indexOf(q) === 0 || hit(entry.name, bkShort(entry, entry.name));
-      var ps = all.filter(function (element) {
-        return hit(element.party_no, element.name, bkShort(element, element.name));
-      });
-      if (q && !self && !ps.length) return;
-      index++;
-      kids.push(
-        bkLtLedgerNode(
-          entry,
-          (self && !ps.length ? all : ps).map(function (element) {
-            return {
-              t: 'party',
-              id: 'P:' + element.party_id,
-              party: element.party_id,
-              ctrl: entry.code,
-              name: bkShort(element, element.name),
-              full: bkPartyLabel(element.party_id, element.name),
-              fig: Number(element.balance_minor || 0),
-              ok: !!bkAgreedTo(element)
-            };
-          })
-        )
-      );
-    });
-    item.groups.forEach(function (g, gi) {
-      var list = g.accts.filter(function (entry) {
-        if (q) return String(entry.code).indexOf(q) === 0 || hit(entry.name, bkShort(entry, entry.name)); /* a search finds a hidden ledger too (W15-106) */
-        return bkLtShown(entry.code);
-      });
-      if (!list.length) return;
-      index += list.length;
-      kids.push({
-        t: 'grp',
-        id: 'G:' + item.id + '/' + gi,
-        name: tx(g.title),
-        tid: 'lt-group-' + g.title,
-        kids: list.map(function (entry) {
-          return bkLtLedgerNode(entry);
-        })
-      });
-    });
+    var kids = bkLtCtrlKids(item, query, matches).concat(bkLtGroupKids(item, query, matches));
     if (kids.length) out.push({ t: 'band', id: 'B:' + item.id, name: tx(item.title), tid: 'lt-band-' + item.id, kids: kids });
   });
   return out;
@@ -282,98 +294,90 @@ function bkLtMark(s) {
   if (i < 0) return esc(s);
   return esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + text.length)) + '</mark>' + esc(s.slice(i + text.length));
 }
+/* the balance text on the right of one tree row (ctx.widest follows the widest figure) */
+function bkLtAmt(node, ctx) {
+  if (node.t === 'band' || node.t === 'grp') return ''; /* no counts on a folder: it said three things at once (W15-105) */
+  /* FABLE-1130-11: the open ledger keeps its balance in the tree like every other row (it used to go blank on a wide screen, the title row's Closing is another figure: the period's end, not the balance at the date) */
+  if (node.t === 'party') {
+    var text = node.fig ? bkDrCr(node.fig, BK.duesCur) : '—';
+    ctx.widest = Math.max(ctx.widest, text.length);
+    return (
+      '<span class="am' + (node.fig ? '' : ' nil') + '">' +
+      (node.ok ? '<span class="ck" aria-label="' + esc(tx('agreed')) + '" title="' + esc(tx('Agreed at the last month end')) + '">✓</span>' : '') +
+      esc(text) + '</span>'
+    );
+  }
+  var balance = bkLtBal(node.code);
+  var figure = /<span[^>]*>([^<]*)<\/span>/.exec(balance);
+  if (figure) ctx.widest = Math.max(ctx.widest, figure[1].length);
+  return balance;
+}
+/* the test id of one tree node */
+function bkLtNodeTid(node) {
+  return node.tid || (node.t === 'ledger' ? 'lg-acc-' + node.code : node.t === 'party' ? 'lg-party-' + node.party : '');
+}
+/* the button of one tree node: its level, open state, selection and balance */
+function bkLtNodeHTML(node, level, kids, open, ctx) {
+  return (
+    '<button data-cbsid="CMP043-K02"' + bkMountAttribute('CMP043') + ' type="button" class="tn ltn ' + node.t + (node.id === ctx.selId ? ' on' : '') +
+    '" role="treeitem" data-tn="' + esc(node.id) + '"' +
+    (node.t === 'party' ? ' data-ctrl="' + esc(node.ctrl) + '"' : '') +
+    ' aria-level="' + (level + 1) + '"' +
+    (kids ? ' aria-expanded="' + open + '"' : '') +
+    (node.t === 'ledger' || node.t === 'party' ? ' aria-selected="' + (node.id === ctx.selId) + '"' : '') +
+    ' tabindex="-1" data-testid="' + esc(bkLtNodeTid(node)) + '"' +
+    ' title="' + esc(node.full || node.name) + '"' +
+    ' style="--lvl:' + level + '"><span class="tw" aria-hidden="true">' + (kids ? (open ? '▾' : '▸') : '') + '</span><span class="nm">' + bkLtMark(node.name) + '</span>' +
+    bkLtAmt(node, ctx) + '</button>'
+  );
+}
+/* write one tree node into ctx.html and, when it is open, its children */
+function bkLtWalk(node, level, ctx) {
+  var kids = node.t === 'ledger' ? node.parties.length : (node.kids || []).length,
+    open = kids ? bkLtOpenNow(node.id, node.t === 'ledger' ? false : true) : false;
+  ctx.html += bkLtNodeHTML(node, level, kids, open, ctx);
+  if (kids && open)
+    (node.t === 'ledger' ? node.parties : node.kids).forEach(function (item) {
+      bkLtWalk(item, level + 1, ctx);
+    });
+}
+/** what the tree says when no node shows: no match for the find text (with a Clear button), or no ledgers yet */
+function bkLtEmptyHTML() {
+  var typed = String(BK.lt.tq || '').trim();
+  return (
+    '<div class="lt-empty">' + esc(typed ? txf('No ledger or party called “{q}”.', { q: String(BK.lt.tq).trim() }) : tx('No ledgers yet')) +
+    (typed ? '<br><button data-cbsid="CMP014-B01"' + bkMountAttribute('CMP014') + ' type="button" class="lt-btn" data-lt="clear" data-testid="lt-clear">' + esc(tx('Clear')) + '</button>' : '') +
+    '</div>'
+  );
+}
 /* the HTML of the ledger tree: bands, ledgers and parties with their balances */
 function bkLtTreeHTML() {
-  var sel = BK.lt.sel,
-    h = '',
-    c = BK.lt.bal && BK.lt.bal.cur,
-    widest = 6;
-  var selId = sel ? (sel.party ? 'P:' + sel.party : 'L:' + sel.code) : '';
-  /* the balance text on the right of one tree row */
-  function amt(n) {
-    if (n.t === 'band' || n.t === 'grp') return ''; /* no counts on a folder: it said three things at once (W15-105) */
-    /* FABLE-1130-11: the open ledger keeps its balance in the tree like every other row (it used to go blank on a wide screen, the title row's Closing is another figure: the period's end, not the balance at the date) */
-    if (n.t === 'party') {
-      var t = n.fig ? bkDrCr(n.fig, BK.duesCur) : '—';
-      widest = Math.max(widest, t.length);
-      return (
-        '<span class="am' +
-        (n.fig ? '' : ' nil') +
-        '">' +
-        (n.ok ? '<span class="ck" aria-label="' + esc(tx('agreed')) + '" title="' + esc(tx('Agreed at the last month end')) + '">✓</span>' : '') +
-        esc(t) +
-        '</span>'
-      );
-    }
-    var b = bkLtBal(n.code);
-    var m = /<span[^>]*>([^<]*)<\/span>/.exec(b);
-    if (m) widest = Math.max(widest, m[1].length);
-    return b;
-  }
-  /* write one tree node and, when it is open, its children */
-  function walk(n, lvl) {
-    var kids = n.t === 'ledger' ? n.parties.length : (n.kids || []).length,
-      open = kids ? bkLtOpenNow(n.id, n.t === 'ledger' ? false : true) : false;
-    var tid = n.tid || (n.t === 'ledger' ? 'lg-acc-' + n.code : n.t === 'party' ? 'lg-party-' + n.party : '');
-    h +=
-      '<button data-cbsid="CMP043-K02"' + bkMountAttribute('CMP043') + ' type="button" class="tn ltn ' +
-      n.t +
-      (n.id === selId ? ' on' : '') +
-      '" role="treeitem" data-tn="' +
-      esc(n.id) +
-      '"' +
-      (n.t === 'party' ? ' data-ctrl="' + esc(n.ctrl) + '"' : '') +
-      ' aria-level="' +
-      (lvl + 1) +
-      '"' +
-      (kids ? ' aria-expanded="' + open + '"' : '') +
-      (n.t === 'ledger' || n.t === 'party' ? ' aria-selected="' + (n.id === selId) + '"' : '') +
-      ' tabindex="-1" data-testid="' +
-      esc(tid) +
-      '"' +
-      ' title="' + esc(n.full || n.name) + '"' +
-      ' style="--lvl:' +
-      lvl +
-      '"><span class="tw" aria-hidden="true">' +
-      (kids ? (open ? '▾' : '▸') : '') +
-      '</span><span class="nm">' +
-      bkLtMark(n.name) +
-      '</span>' +
-      amt(n) +
-      '</button>';
-    if (kids && open)
-      (n.t === 'ledger' ? n.parties : n.kids).forEach(function (item) {
-        walk(item, lvl + 1);
-      });
-  }
+  var sel = BK.lt.sel;
+  var ctx = { html: '', widest: 6, selId: sel ? (sel.party ? 'P:' + sel.party : 'L:' + sel.code) : '' };
   bkLtNodes().forEach(function (item) {
-    walk(item, 0);
+    bkLtWalk(item, 0, ctx);
   });
-  BK.lt.amW = widest + 1;
-  return (
-    (h ||
-    '<div class="lt-empty">' +
-      esc(String(BK.lt.tq || '').trim() ? txf('No ledger or party called “{q}”.', { q: String(BK.lt.tq).trim() }) : tx('No ledgers yet')) +
-      (String(BK.lt.tq || '').trim()
-        ? '<br><button data-cbsid="CMP014-B01"' + bkMountAttribute('CMP014') + ' type="button" class="lt-btn" data-lt="clear" data-testid="lt-clear">' + esc(tx('Clear')) + '</button>'
-        : '') +
-      '</div>')
-  );
+  BK.lt.amW = ctx.widest + 1;
+  return ctx.html || bkLtEmptyHTML();
+}
+/* the tree row that keeps the keyboard focus: the asked one, else the row that holds it now */
+function bkLtKeepId(node, focusId) {
+  var active = document.activeElement;
+  return focusId || (active && node.contains(active) && active.getAttribute && active.getAttribute('data-tn'));
 }
 /* repaint the ledger tree and put the keyboard focus back where it was */
 function bkLtTreePaint(focusId) {
   var node = document.getElementById('lt_tree');
   if (!node) return;
-  var ae = document.activeElement,
-    keep = focusId || (ae && node.contains(ae) && ae.getAttribute && ae.getAttribute('data-tn'));
+  var keep = bkLtKeepId(node, focusId);
   node.innerHTML = bkLtTreeHTML();
   var head = document.getElementById('lt_head');
   if (head) head.innerHTML = bkLtHeadHTML(); /* outside the role=tree list: only tree items sit in it */
   node.style.setProperty('--am-w', (BK.lt.amW || 12) + 'ch');
   var all = node.querySelectorAll('.tn'),
-    f = (keep && node.querySelector('[data-tn="' + keep.replace(/"/g, '') + '"]')) || node.querySelector('.tn[aria-selected="true"]') || all[0];
-  if (f) f.tabIndex = 0;
-  if (focusId && f) f.focus();
+    target = (keep && node.querySelector('[data-tn="' + keep.replace(/"/g, '') + '"]')) || node.querySelector('.tn[aria-selected="true"]') || all[0];
+  if (target) target.tabIndex = 0;
+  if (focusId && target) target.focus();
 }
 /* move the keyboard focus to one tree row (roving tabindex) */
 function bkLtFocus(id) {
@@ -383,10 +387,10 @@ function bkLtFocus(id) {
   Array.prototype.forEach.call(all, function (x) {
     x.tabIndex = -1;
   });
-  var b = node.querySelector('[data-tn="' + id + '"]');
-  if (b) {
-    b.tabIndex = 0;
-    b.focus();
+  var row = node.querySelector('[data-tn="' + id + '"]');
+  if (row) {
+    row.tabIndex = 0;
+    row.focus();
   }
 }
 function bkLtTitle() {

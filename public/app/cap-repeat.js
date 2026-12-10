@@ -159,13 +159,11 @@ function rpHead() {
   node.innerHTML =
     '<div class="kv"><b data-testid="rp-due">' +
     esc(dueCount ? (typeof txn === 'function' ? txn('{count} run due', '{count} runs due', dueCount) : dueCount + ' due') : rpT('Nothing due today')) +
-    '</b>' +
-    '<span><button data-cbsid="FIN005-B02" type="button" class="act sm" data-testid="rp-run-due"' +
+    '</b>' + '<span><button data-cbsid="FIN005-B02" type="button" class="act sm" data-testid="rp-run-due"' +
     (dueCount ? '' : ' disabled aria-disabled="true" title="' + esc(rpT('Nothing is due.')) + '"') +
     ' onclick="rpSweep(this)">' +
     esc(rpT('Run what is due')) +
-    '</button>' +
-    ' <span id="rp_why" data-testid="rp-why" class="hint"' +
+    '</button>' + ' <span id="rp_why" data-testid="rp-why" class="hint"' +
     (RP.said ? ' data-tone="' + esc(RP.said.tone) + '"' : '') +
     '>' +
     esc(RP.said ? RP.said.text : '') +
@@ -182,6 +180,7 @@ function rpSweep(btn) {
       key: 'rp-sweep',
       out: 'rp_why',
       failed: rpT('Could not run them'),
+      /** The words said after a repeat run: how many ran and how many had problems. */
       outcome: function (reply) {
         var ranCount = ((reply && reply.ran) || []).length,
           problemCount = ((reply && reply.problems) || []).length;
@@ -415,8 +414,7 @@ function rpStepSchedule() {
       rpT('Every'),
       '<input data-cbsid="FIN005-I01" class="inp" id="rp_every" data-testid="rp-every" inputmode="numeric" value="' +
         esc(String(list.every)) +
-        '" style="width:70px" oninput="CBRepeat.read()"> ' +
-        '<select data-cbsid="FIN005-S01" class="inp" id="rp_unit" data-testid="rp-unit" onchange="CBRepeat.read()"><option value="daily"' +
+        '" style="width:70px" oninput="CBRepeat.read()"> ' + '<select data-cbsid="FIN005-S01" class="inp" id="rp_unit" data-testid="rp-unit" onchange="CBRepeat.read()"><option value="daily"' +
         selectedIf('daily') +
         '>' +
         esc(rpT('day(s)')) +
@@ -585,6 +583,7 @@ function rpStart(chitId, model) {
     onCancel: function () {
       closeModal();
     },
+    /** Sends the repeat run and paints the result. */
     onSend: function () {
       var btn = document.querySelector('[data-testid="rp-send"]');
       return CBAction.run(

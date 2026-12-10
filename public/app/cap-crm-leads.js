@@ -33,6 +33,10 @@ function crmLeadWords(e) {
   var code = e && e.data && e.data.code;
   if (e && e.status === 503) return tx(CRM_LEADS_WAIT);
   if (e && e.status === 403) return crmViewWhy(); /* the server's level gate (lib/access) — the sentence, never "Try again" (WX-L2C) */
+  return crmLeadCodeWords(code);
+}
+/** the words for a lead write refused with a named code (a clash, a bad phone or name, already a customer), else try again */
+function crmLeadCodeWords(code) {
   if (code === 'EXISTS') return tx('That name is already on your list.');
   if (code === 'BAD_PHONE') return tx('That phone number does not look right.');
   if (code === 'BAD_NAME') return tx('Give the lead a name.');
@@ -40,13 +44,25 @@ function crmLeadWords(e) {
   return tx("Couldn't save that. Try again.");
 }
 
-/* ═══ THE READ — leads only; kept beside CRM.rows, never inside it (the Parties list stays clean) ═══════════════════ */
-async function crmLeadsLoad(quiet) {
-  var generation = ++LEADS.gen;
+/** a failed leads read: keep showing what was loaded, else the error state */
+function crmLeadsLoadFailed(failure) {
+  if (LEADS.loaded) LEADS.state = 'ready';
+  else {
+    LEADS.state = 'error';
+    LEADS.err = failure;
+  }
+}
+/** a read begins: show 'loading' unless it is a quiet re-read of rows already loaded */
+function crmLeadsLoading(quiet) {
   if (!quiet || !LEADS.loaded) {
     LEADS.state = 'loading';
     crmLeadsRefresh();
   }
+}
+/* ═══ THE READ — leads only; kept beside CRM.rows, never inside it (the Parties list stays clean) ═══════════════════ */
+async function crmLeadsLoad(quiet) {
+  var generation = ++LEADS.gen;
+  crmLeadsLoading(quiet);
   try {
     var reply = await crmPartiesAll(api, { view: 'leads' });
     if (generation !== LEADS.gen) return;
@@ -60,12 +76,12 @@ async function crmLeadsLoad(quiet) {
     LEADS.err = null;
   } catch (e) {
     if (generation !== LEADS.gen) return;
-    if (LEADS.loaded) LEADS.state = 'ready';
-    else {
-      LEADS.state = 'error';
-      LEADS.err = e;
-    }
+    crmLeadsLoadFailed(e);
   }
+  crmLeadsRepaint();
+}
+/** after a leads read: the nav, the list and, on the Leads screen, the bar */
+function crmLeadsRepaint() {
   crmNav(CRM.route && CRM.route.nav);
   crmLeadsRefresh();
   if (CRM.route && CRM.route.view === 'leads') crmLeadsBar(); /* Add lead · Import grey WITH the sentence once the read says b297 has not run */
@@ -92,68 +108,16 @@ async function crmLeadsEnsure() {
 /* ═══ THE LEADS TAB ═════════════════════════════════════════════════════════════════════════════════════════════ */
 function crmLeadCols() {
   return [
+    { key: 'party', label: 'Lead', prio: 1, w: 270, sort: 'name', html: true, cell: crmPartyCell, value: function (party) { return partyNameOf(party); } },
     {
-      key: 'party',
-      label: 'Lead',
-      prio: 1,
-      w: 270,
-      sort: 'name',
-      html: true,
-      cell: crmPartyCell,
-      value: function (party) {
-        return partyNameOf(party);
-      }
+      key: 'stage', label: 'Stage', prio: 2, w: 150, sort: 'stage', hfilter: 'stage', html: true,
+      cell: function (party) { return crmStageChip(party.lead) || '<span class="sub">—</span>'; },
+      tid: function (party) { return 'crm-lead-stage-' + crmKey(party); },
+      value: function (party) { return party.lead ? party.lead.stage : ''; }
     },
-    {
-      key: 'stage',
-      label: 'Stage',
-      prio: 2,
-      w: 150,
-      sort: 'stage',
-      hfilter: 'stage',
-      html: true,
-      cell: function (party) {
-        return crmStageChip(party.lead) || '<span class="sub">—</span>';
-      },
-      tid: function (party) {
-        return 'crm-lead-stage-' + crmKey(party);
-      },
-      value: function (party) {
-        return party.lead ? party.lead.stage : '';
-      }
-    },
-    {
-      key: 'phone',
-      label: 'Phone',
-      prio: 3,
-      w: 170,
-      cell: function (party) {
-        return party.phone || party.otp_contact || '—';
-      }
-    },
-    {
-      key: 'next',
-      label: 'Next follow-up',
-      prio: 4,
-      w: 170,
-      sort: 'next',
-      html: true,
-      cell: crmFuCell,
-      value: function (party) {
-        return party.next_followup_at || '9999';
-      }
-    },
-    {
-      key: 'last',
-      label: 'Last activity',
-      prio: 5,
-      w: 190,
-      html: true,
-      cell: crmLastCell,
-      value: function (party) {
-        return party.last_at || '';
-      }
-    }
+    { key: 'phone', label: 'Phone', prio: 3, w: 170, cell: function (party) { return party.phone || party.otp_contact || '—'; } },
+    { key: 'next', label: 'Next follow-up', prio: 4, w: 170, sort: 'next', html: true, cell: crmFuCell, value: function (party) { return party.next_followup_at || '9999'; } },
+    { key: 'last', label: 'Last activity', prio: 5, w: 190, html: true, cell: crmLastCell, value: function (party) { return party.last_at || ''; } }
   ];
 }
 /** the "+ Add lead" button: greyed with the server's sentence when view-only, disabled until the lead stages are migrated */
@@ -205,32 +169,24 @@ function crmLeadSorts() {
     }
   ];
 }
-/** paint the Leads tab: the bar, then a CBList mount of the lead rows (loaded once, repainted on a stage move) */
-function crmLeads(frame) {
-  crmLeadsBar();
-  var node = document.getElementById('screen');
-  node.className = 'screen flush';
-  node.innerHTML = '<div id="crm_leads" data-testid="crm-leads"></div>';
-  if (LEADS.api && LEADS.api.destroy) {
-    try {
-      LEADS.api.destroy();
-    } catch (failure) {
-      // the old list is replaced right below, so a failed tear-down only leaves stale listeners; say so and carry on
-      if (typeof cblog === 'function') cblog('warn', 'crm leads: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
-    }
+/** drops the old leads list, if any (a failed tear-down only leaves stale listeners; said, and carried on) */
+function crmLeadsTeardown() {
+  if (!(LEADS.api && LEADS.api.destroy)) return;
+  try {
+    LEADS.api.destroy();
+  } catch (failure) {
+    // the old list is replaced right after, so a failed tear-down only leaves stale listeners; say so and carry on
+    if (typeof cblog === 'function') cblog('warn', 'crm leads: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
   }
-  LEADS.api = CBList.mount(document.getElementById('crm_leads'), {
+}
+/** the CBList options of the Leads tab: the lead rows, their columns, the head notice while the stages are not migrated, search, filters and sorts */
+function crmLeadsListOptions() {
+  return {
     key: 'crm-leads',
     t: tx,
-    rows: function () {
-      return LEADS.rows;
-    },
-    id: function (party) {
-      return party.party_id;
-    },
-    rowTid: function (party) {
-      return 'crm-lead-' + crmKey(party);
-    },
+    rows: function () { return LEADS.rows; },
+    id: function (party) { return party.party_id; },
+    rowTid: function (party) { return 'crm-lead-' + crmKey(party); },
     columns: crmLeadCols,
     defaultCols: ['party', 'stage', 'phone', 'next'],
     cardMax: 3,
@@ -238,29 +194,28 @@ function crmLeads(frame) {
     head: function () {
       return { title: tx('Leads'), notices: LEADS.state === 'ready' && !LEADS.ready ? [{ text: tx(CRM_LEADS_WAIT), cls: 'warn', tid: 'crm-leads-wait' }] : [] };
     },
-    state: function () {
-      return LEADS.state;
-    },
-    error: function () {
-      return crmErrWords(LEADS.err, 'your leads');
-    },
-    onRetry: function () {
-      crmLeadsLoad();
-    },
+    state: function () { return LEADS.state; },
+    error: function () { return crmErrWords(LEADS.err, 'your leads'); },
+    onRetry: function () { crmLeadsLoad(); },
     empty: {
       title: tx(LEADS.ready ? 'No leads yet' : CRM_LEADS_WAIT),
       sub: tx(LEADS.ready ? 'People you have not traded with yet. Use + Add lead.' : 'Nothing is lost.')
     },
-    search: function (party) {
-      return [party.display_name, party.party_no, party.phone, party.otp_contact].join(' ');
-    },
+    search: function (party) { return [party.display_name, party.party_no, party.phone, party.otp_contact].join(' '); },
     searchHint: tx('Name or phone'),
     filters: crmLeadFilters(),
     sorts: crmLeadSorts(),
-    onOpen: function (party) {
-      crmGo('#/party/' + encodeURIComponent(crmKey(party)));
-    }
-  });
+    onOpen: function (party) { crmGo('#/party/' + encodeURIComponent(crmKey(party))); }
+  };
+}
+/** paint the Leads tab: the bar, then a CBList mount of the lead rows (loaded once, repainted on a stage move) */
+function crmLeads(frame) {
+  crmLeadsBar();
+  var node = document.getElementById('screen');
+  node.className = 'screen flush';
+  node.innerHTML = '<div id="crm_leads" data-testid="crm-leads"></div>';
+  crmLeadsTeardown();
+  LEADS.api = CBList.mount(document.getElementById('crm_leads'), crmLeadsListOptions());
   if (frame) return;
   crmLeadsLoad(LEADS.loaded);
 }
@@ -460,54 +415,42 @@ var LIMP_GUESS = {
 var LIMP_WILL = { add: 'Will add', merge: 'Will merge', skip: 'Will skip' };
 var LIMP_CAP = 'Import up to 500 leads at a time. Split the file.';
 
+/** closes the cell being read, then the row (a row of only blank cells is dropped) */
+function crmCsvEnd(state) {
+  state.row.push(state.cell);
+  if (state.row.some(function (x) { return String(x).trim(); })) state.rows.push(state.row);
+  state.row = [];
+  state.cell = '';
+}
+/** one character inside quotes: a doubled quote is a literal quote, a single one closes the quotes; returns the index to carry on from */
+function crmCsvQuoted(state, source, index) {
+  var char = source.charAt(index);
+  if (char !== '"') state.cell += char;
+  else if (source.charAt(index + 1) === '"') {
+    state.cell += '"';
+    return index + 1;
+  } else state.inQuotes = false;
+  return index;
+}
+/** one character outside quotes: a quote opens, a comma ends the cell, a newline ends the row, a CR is ignored */
+function crmCsvPlain(state, char) {
+  if (char === '"') state.inQuotes = true;
+  else if (char === ',') {
+    state.row.push(state.cell);
+    state.cell = '';
+  } else if (char === '\n') crmCsvEnd(state);
+  else if (char !== '\r') state.cell += char;
+}
 /** a CSV's cells (RFC 4180: quotes, doubled quotes, commas and newlines inside quotes, CRLF, a BOM) → rows of strings; blank lines dropped */
 function crmCsvRows(text) {
-  var rows = [],
-    row = [],
-    cell = '',
-    inQuotes = false,
+  var state = { rows: [], row: [], cell: '', inQuotes: false },
     source = String(text || '').replace(/^﻿/, '');
-  /* close the cell being read, then the row */
-  var end = function () {
-    row.push(cell);
-    if (
-      row.some(function (x) {
-        return String(x).trim();
-      })
-    )
-      rows.push(row);
-    row = [];
-    cell = '';
-  };
   for (var index = 0; index < source.length; index++) {
-    var char = source.charAt(index);
-    if (inQuotes) {
-      if (char === '"') {
-        if (source.charAt(index + 1) === '"') {
-          cell += '"';
-          index++;
-        } else inQuotes = false;
-      } else cell += char;
-      continue;
-    }
-    if (char === '"') {
-      inQuotes = true;
-      continue;
-    }
-    if (char === ',') {
-      row.push(cell);
-      cell = '';
-      continue;
-    }
-    if (char === '\r') continue;
-    if (char === '\n') {
-      end();
-      continue;
-    }
-    cell += char;
+    if (state.inQuotes) index = crmCsvQuoted(state, source, index);
+    else crmCsvPlain(state, source.charAt(index));
   }
-  end();
-  return rows;
+  crmCsvEnd(state);
+  return state.rows;
 }
 /** the header each field is most likely under — a guess the person confirms on Columns */
 function crmImportGuess(head) {
@@ -581,6 +524,31 @@ function crmLeadImportBtn() {
     (blocked ? ' disabled title="' + esc(tx(CRM_LEADS_WAIT)) + '"' : '') + '>' + esc(tx('Import')) + '</button>'
   );
 }
+/** the options of the import's stepped flow: its three steps, where each part draws, the guard, and the Check / Import buttons */
+function crmImportFlowOptions() {
+  return {
+    steps: [
+      { k: 'file', n: tx('File'), t: tx('A .csv with a header row') },
+      { k: 'map', n: tx('Columns'), t: tx('Which column is which') },
+      { k: 'check', n: tx('Check'), t: tx('What will happen') }
+    ],
+    railEl: 'crm_imp_rail',
+    bodyEl: 'crm_imp_body',
+    footEl: 'crm_imp_foot',
+    subEl: 'crm_imp_sub',
+    render: crmImportStep,
+    guard: crmImportGuard,
+    nextLabel: function (stepKey) { return stepKey === 'map' ? tx('Check →') : null; },
+    sendLabel: function () { return tx('Import'); },
+    cancelLabel: tx('Cancel'),
+    onCancel: closeModal,
+    onSend: crmImportSend,
+    onStep: function (stepKey) { if (stepKey === 'check') crmImportPlan(); },
+    nextTestid: 'crm-import-next',
+    sendTestid: 'crm-import-go',
+    backTestid: 'crm-import-back'
+  };
+}
 /** open the Import-from-CSV flow (file → columns → check, then Import) as a stepped sheet */
 function crmImportOpen() {
   if (LEADS.loaded && !LEADS.ready) {
@@ -598,75 +566,13 @@ function crmImportOpen() {
     body: '<div id="crm_imp_rail"></div><div id="crm_imp_body"></div>',
     footerHtml: ''
   });
-  LIMP.flow = CBSteps.create({
-    steps: [
-      { k: 'file', n: tx('File'), t: tx('A .csv with a header row') },
-      { k: 'map', n: tx('Columns'), t: tx('Which column is which') },
-      { k: 'check', n: tx('Check'), t: tx('What will happen') }
-    ],
-    railEl: 'crm_imp_rail',
-    bodyEl: 'crm_imp_body',
-    footEl: 'crm_imp_foot',
-    subEl: 'crm_imp_sub',
-    render: crmImportStep,
-    guard: crmImportGuard,
-    nextLabel: function (stepKey) {
-      return stepKey === 'map' ? tx('Check →') : null;
-    },
-    sendLabel: function () {
-      return tx('Import');
-    },
-    cancelLabel: tx('Cancel'),
-    onCancel: closeModal,
-    onSend: crmImportSend,
-    onStep: function (stepKey) {
-      if (stepKey === 'check') crmImportPlan();
-    },
-    nextTestid: 'crm-import-next',
-    sendTestid: 'crm-import-go',
-    backTestid: 'crm-import-back'
-  });
+  LIMP.flow = CBSteps.create(crmImportFlowOptions());
   LIMP.flow.paint();
 }
 /** the HTML of one import step: file, map or check */
 function crmImportStep(stepKey) {
-  if (stepKey === 'file') {
-    var rowCount = LIMP.rows.length;
-    return (
-      '<label>' +
-      esc(tx('CSV file')) +
-      '<input data-cbsid="CRM004-I03" class="inp" type="file" accept=".csv,text/csv" data-testid="crm-import-file" onchange="crmImportPick(this)"></label>' +
-      '<div class="hint" role="status" data-testid="crm-import-filemsg">' +
-      (LIMP.name
-        ? esc(LIMP.name) + ' · ' + esc(crmPlural(rowCount, 'row', 'rows')) + (rowCount > 500 ? ' · ' + esc(tx(LIMP_CAP)) : '')
-        : esc(tx('Name and phone columns, one lead per row.'))) +
-      '</div>'
-    );
-  }
-  if (stepKey === 'map') {
-    return LIMP_FIELDS.map(function (item) {
-      var key = item[0],
-        chosen = LIMP.map[key];
-      return (
-        '<label>' +
-        esc(tx(item[1])) +
-        (key === 'name' ? ' *' : '') +
-        '<select data-cbsid="CRM004-S02" class="inp" data-testid="crm-import-map-' +
-        key +
-        '" onchange="crmImportMap(\'' +
-        key +
-        '\', this.value)"><option value="">' +
-        esc(tx('Not in the file')) +
-        '</option>' +
-        LIMP.head
-          .map(function (entry, index) {
-            return '<option value="' + index + '"' + (chosen === index ? ' selected' : '') + '>' + esc(entry || tx('Column') + ' ' + (index + 1)) + '</option>';
-          })
-          .join('') +
-        '</select></label>'
-      );
-    }).join('');
-  }
+  if (stepKey === 'file') return crmImportFileHTML();
+  if (stepKey === 'map') return crmImportMapHTML();
   if (stepKey === 'check') return '<div id="crm_imp_prev" data-testid="crm-import-preview"></div>';
   return '';
 }
@@ -745,78 +651,18 @@ async function crmImportPlan() {
   crmImportList(el, 'crm-import-preview', LIMP.plan.rows || [], true);
   LIMP.flow.paintFoot();
 }
+/** the import preview's "Will" tag: what the file does with this row (add, merge, skip) → html */
+function crmImportWillCell(row) {
+  return '<span class="tag' + (row.outcome === 'add' ? ' on' : row.outcome === 'merge' ? ' local' : '') + '" data-will="' + esc(row.outcome) + '">' + esc(tx(LIMP_WILL[row.outcome] || row.outcome)) + '</span>';
+}
 /** the import list's columns: name · (will, in the preview only) · why · row · phone — a narrow card keeps the name, the verdict and its reason */
 function crmImportColumns(preview) {
   /* in the sheet the list is a narrow card: the name, the verdict and its reason stay; the row number and the phone are named in the chooser */
-  var cols = [
-    {
-      key: 'name',
-      label: 'Name',
-      prio: 1,
-      w: 180,
-      cell: function (row) {
-        return row.name || '—';
-      },
-      value: function (row) {
-        return row.name || '';
-      }
-    }
-  ];
-  if (preview)
-    cols.push({
-      key: 'will',
-      label: 'Will',
-      prio: 1,
-      w: 110,
-      html: true,
-      hfilter: 'will',
-      /** the import preview's "Will" tag: what the file does with this row (add, merge, skip) → html */
-      cell: function (row) {
-        return (
-          '<span class="tag' +
-          (row.outcome === 'add' ? ' on' : row.outcome === 'merge' ? ' local' : '') +
-          '" data-will="' +
-          esc(row.outcome) +
-          '">' +
-          esc(tx(LIMP_WILL[row.outcome] || row.outcome)) +
-          '</span>'
-        );
-      },
-      value: function (row) {
-        return row.outcome;
-      }
-    });
-  cols.push({
-    key: 'why',
-    label: 'Why',
-    prio: 1,
-    w: 200,
-    cell: function (row) {
-      return row.why || '';
-    }
-  });
-  cols.push({
-    key: 'row',
-    label: 'Row',
-    prio: 3,
-    w: 64,
-    sort: 'row',
-    cell: function (row) {
-      return String(row.row);
-    },
-    value: function (row) {
-      return row.row;
-    }
-  });
-  cols.push({
-    key: 'phone',
-    label: 'Phone',
-    prio: 4,
-    w: 140,
-    cell: function (row) {
-      return row.phone || '—';
-    }
-  });
+  var cols = [{ key: 'name', label: 'Name', prio: 1, w: 180, cell: function (row) { return row.name || '—'; }, value: function (row) { return row.name || ''; } }];
+  if (preview) cols.push({ key: 'will', label: 'Will', prio: 1, w: 110, html: true, hfilter: 'will', cell: crmImportWillCell, value: function (row) { return row.outcome; } });
+  cols.push({ key: 'why', label: 'Why', prio: 1, w: 200, cell: function (row) { return row.why || ''; } });
+  cols.push({ key: 'row', label: 'Row', prio: 3, w: 64, sort: 'row', cell: function (row) { return String(row.row); }, value: function (row) { return row.row; } });
+  cols.push({ key: 'phone', label: 'Phone', prio: 4, w: 140, cell: function (row) { return row.phone || '—'; } });
   return cols;
 }
 /** replace the old import list: tear it down first (a failed tear-down only leaves stale listeners, said and carried on) */
@@ -825,6 +671,15 @@ function crmImportClose() {
   try { LIMP.prev.destroy(); } catch (failure) {
       if (typeof cblog === 'function') cblog('warn', 'crm import: the old list could not be torn down — ' + ((failure && failure.message) || 'no answer'));
   }
+}
+/** the "Will" filter of the import preview (add, merge, skip); none for the skipped list */
+function crmImportFilters(preview) {
+  if (!preview) return [];
+  return [{
+    key: 'will', label: tx('Will'), all: tx('All rows'),
+    options: ['add', 'merge', 'skip'].map(function (item) { return { v: item, label: tx(LIMP_WILL[item]) }; }),
+    match: function (row, value) { return row.outcome === value; }
+  }];
 }
 /** the preview (will add · will merge · will skip + why) and the skipped list after the import: ONE list unit, CBList — its ⬇ is the CSV download */
 function crmImportList(el, key, rows, preview) {
@@ -835,59 +690,23 @@ function crmImportList(el, key, rows, preview) {
   LIMP.prev = CBList.mount(el, {
     key: key, foldHead: false /* the skipped rows' Download CSV is that outcome's action: it stays in plain sight */,
     t: tx,
-    rows: function () {
-      return rows;
-    },
-    id: function (row) {
-      return row.row;
-    },
-    rowTid: function (row) {
-      return testIdPrefix + row.row;
-    },
-    columns: function () {
-      return cols;
-    },
-    defaultCols: cols.map(function (item) {
-      return item.key;
-    }),
+    rows: function () { return rows; },
+    id: function (row) { return row.row; },
+    rowTid: function (row) { return testIdPrefix + row.row; },
+    columns: function () { return cols; },
+    defaultCols: cols.map(function (item) { return item.key; }),
     cardMax: preview ? 4 : 3,
     fill: false,
     /* the counts are a plain chip (a notice is amber — advisory — and these are facts); the step's own line already says "What will happen" */
     head: function () {
       return { title: preview ? '' : tx('Skipped rows'), chips: preview && plan ? [{ text: crmImportCounts(plan), tid: 'crm-import-counts' }] : [] };
     },
-    state: function () {
-      return 'ready';
-    },
+    state: function () { return 'ready'; },
     empty: { title: preview ? tx('Nothing to check') : tx('Nothing skipped'), sub: '' },
-    search: function (row) {
-      return [row.name, row.phone, row.why].join(' ');
-    },
+    search: function (row) { return [row.name, row.phone, row.why].join(' '); },
     searchHint: tx('Name or phone'),
-    filters: preview
-      ? [
-          {
-            key: 'will',
-            label: tx('Will'),
-            all: tx('All rows'),
-            options: ['add', 'merge', 'skip'].map(function (item) {
-              return { v: item, label: tx(LIMP_WILL[item]) };
-            }),
-            match: function (row, value) {
-              return row.outcome === value;
-            }
-          }
-        ]
-      : [],
-    sorts: [
-      {
-        key: 'row',
-        label: tx('Row'),
-        cmp: function (left, right) {
-          return left.row - right.row;
-        }
-      }
-    ]
+    filters: crmImportFilters(preview),
+    sorts: [{ key: 'row', label: tx('Row'), cmp: function (left, right) { return left.row - right.row; } }]
   });
 }
 /** send the mapped rows to the server in one CBAction and show the outcome */

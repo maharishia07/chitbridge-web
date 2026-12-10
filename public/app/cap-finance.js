@@ -386,6 +386,7 @@ function finMount(frame) {
     defaultCols: ['party', 'due', 'age', 'limit', 'interest', 'last'],
     cardMax: 4,
     fill: false,
+    /** The page head: the unbilled-work notice and its words. */
     head: function () {
       var said = finUnbilledWords(FIN.unbilled);
       return {

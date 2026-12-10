@@ -132,6 +132,7 @@ function fcWhereHtml() {
 function fcPaintTop() {
   var el = document.getElementById('fc_top');
   if (!el) return;
+  /** One tab button for a look-ahead window of that many days. */
   var pill = function (days) {
     return (
       '<button data-cbsid="FIN003-B01" type="button" class="tab" aria-pressed="' +
@@ -349,6 +350,7 @@ function fcCols() {
       prio: 5,
       w: 320,
       html: true,
+      /** One calendar cell: the items due that day. */
       cell: function (dayRow) {
         return dayRow.items.length
           ? esc(

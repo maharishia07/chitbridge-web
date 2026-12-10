@@ -32,6 +32,12 @@ function enFieldLabel(field) {
           k
       );
 }
+/** the preview's party line: books-manual preview names it `party` (the id) and its golden type is personal */
+function enPartyLine() {
+  return ((EN.pv && EN.pv.lines) || []).filter(function (line) {
+    return (line.party || line.party_id || line.type === 'personal') && Number(line.dr_minor) > 0;
+  })[0];
+}
 /**
  * R106: the question before a debit note is saved — the party line of the SERVER's preview (its dr_minor is the note's ₹; never summed here), the bill
  * and the supplier as the row names them. null when this event does not ask.
@@ -39,15 +45,12 @@ function enFieldLabel(field) {
 function enAskWords() {
   var question = EN.ev && EN_ASK[EN.ev.kind];
   if (!question) return null;
-  /* the preview's party line: books-manual preview names it `party` (the id) and its golden type is personal */
-  var partyLine = ((EN.pv && EN.pv.lines) || []).filter(function (line) {
-    return (line.party || line.party_id || line.type === 'personal') && Number(line.dr_minor) > 0;
-  })[0];
+  var partyLine = enPartyLine();
   var amount = partyLine ? bkMoney(partyLine.dr_minor, EN.pv.currency) : tx('this difference'),
-    supplierName = typeof bkPartyLabel === 'function' ? bkPartyLabel(EN.v.supplier || EN.v.party, '') : '';
+    supplierName = (typeof bkPartyLabel === 'function' ? bkPartyLabel(EN.v.supplier || EN.v.party, '') : '') || tx('the supplier');
   return {
-    title: txf(question.title, { amt: amount, ref: EN.v.against_ref || '', who: supplierName || tx('the supplier') }),
-    body: esc(txf(question.body, { amt: amount, who: supplierName || tx('the supplier') })),
+    title: txf(question.title, { amt: amount, ref: EN.v.against_ref || '', who: supplierName }),
+    body: esc(txf(question.body, { amt: amount, who: supplierName })),
     yes: tx(question.yes),
     danger: false
   };
@@ -132,16 +135,16 @@ function enSeen(reply) {
 }
 /** ask the server to preview the journal for the typed fields; a later call supersedes an earlier one */
 async function enPreview() {
-  var seq = ++EN.seq;
+  var ticket = ++EN.seq;
   EN.pvBusy = true;
   EN.err = null;
   enPaint2();
   try {
     var seen = await enAsk(enBody());
-    if (seq !== EN.seq) return;
+    if (ticket !== EN.seq) return;
     EN.pv = enSeen(seen);
   } catch (e) {
-    if (seq !== EN.seq) return;
+    if (ticket !== EN.seq) return;
     EN.pv = {
       balanced: false,
       refusals: [{ code: 'READ', message: bkWhy(e, tx('Could not check this entry')), fix: { label: tx('Try again'), retry: true } }],
@@ -161,17 +164,17 @@ function enPaint2() {
 }
 /* a locked month is refused the moment the date is picked: the server's answer, shown under the date */
 async function enCheckDate() {
-  var seq = ++EN.seq,
-    d = EN.v.date;
+  var ticket = ++EN.seq,
+    typedDate = EN.v.date;
   EN.dateRef = null;
-  if (!EN.ev || !d) return;
+  if (!EN.ev || !typedDate) return;
   /* the server has no date-only question: it is asked with what is filled in so far, and only its "month is locked" answer is read here */
   try {
     var r = await enAsk(enBody());
-    if (seq !== EN.seq) return;
+    if (ticket !== EN.seq) return;
     EN.dateRef = r && r.code === 'PERIOD_LOCKED' ? enWords(r.refusals, r.code).slice(0, 1) : [];
   } catch (e) {
-    if (seq !== EN.seq) return;
+    if (ticket !== EN.seq) return;
     EN.dateRef = [{ code: 'READ', message: bkWhy(e, tx('Could not check this date')), fix: { label: tx('Try again'), retry: true } }];
   }
   var el = document.getElementById('en_dateref');
@@ -180,10 +183,10 @@ async function enCheckDate() {
   if (node) node.disabled = !enStepReady(EN.step);
 }
 /** run the fix a warning or refusal offers (retry, go to a step or field) */
-function enFixGo(i, w) {
-  var list = w === 'date' ? EN.dateRef : EN.pv && EN.pv[w];
-  var x = list && list[i];
-  var node = (x && x.fix) || {};
+function enFixGo(index, listKey) {
+  var list = listKey === 'date' ? EN.dateRef : EN.pv && EN.pv[listKey];
+  var item = list && list[index];
+  var node = (item && item.fix) || {};
   if (node.retry) {
     if (EN.step === 4) return enPreview();
     return enCheckDate();
@@ -191,14 +194,16 @@ function enFixGo(i, w) {
   EN.pv = null;
   EN.step = Number(node.step || 3);
   enPaint();
-  if (node.focus) {
-    var el = document.querySelector('[data-testid="en-f-' + node.focus + '"]');
-    if (el) el.focus();
-  }
+  if (node.focus) enFocusField(node.focus);
+}
+/** puts the cursor in the form box a fix points at, when it is on the sheet */
+function enFocusField(key) {
+  var box = document.querySelector('[data-testid="en-f-' + key + '"]');
+  if (box) box.focus();
 }
 /* every refusal and every warning carries a button that takes the person to the fix */
-function enRefusalHTML(list, w) {
-  w = w || 'date';
+function enRefusalHTML(list, listKey) {
+  listKey = listKey || 'date';
   return (list || [])
     .map(function (x, index) {
       return (
@@ -211,7 +216,7 @@ function enRefusalHTML(list, w) {
         '" onclick="enFixGo(' +
         index +
         ",'" +
-        w +
+        listKey +
         '\')">' +
         esc((x.fix && x.fix.label) || tx('Change it')) +
         '</button></div>'

@@ -13,7 +13,7 @@
  */
 (function (root) {
   'use strict';
-  var _e = function (s) {
+  var escapeHtml = function (s) {
     return root.esc(s);
   }; /* the ONE escaper (app/helpers.js esc), loaded by every host before this file — never a copy */
   var WORD = { gallery: 'Gallery', menu: 'Menu', specs: 'Specs', booking: 'Booking' };
@@ -21,35 +21,35 @@
     if (root.CBPreviewKey) root.CBPreviewKey.hand(o.shopId); /* the preview frame reads only this hand-off key (CUSTOMER-DELINK) */
     return (o.origin || '') + '/shop.html?s=' + encodeURIComponent(o.shopId) + '&preview=1&showcase=' + encodeURIComponent(name);
   }
-  function html(o) {
-    o = o || {};
-    var SC = root.CBShowcase;
-    if (!SC) return '';
-    var t =
-      typeof o.t === 'function'
-        ? o.t
+  function html(options) {
+    options = options || {};
+    var showcase = root.CBShowcase;
+    if (!showcase) return '';
+    var translate =
+      typeof options.t === 'function'
+        ? options.t
         : function (s) {
             return s;
           };
-    var cur = o.current && SC.TEMPLATES[o.current] ? o.current : SC.DEFAULT,
-      why = o.why || '';
-    var btn = Object.keys(SC.TEMPLATES)
+    var chosen = options.current && showcase.TEMPLATES[options.current] ? options.current : showcase.DEFAULT,
+      reason = options.why || '';
+    var btn = Object.keys(showcase.TEMPLATES)
       .map(function (item) {
-        var tp = SC.TEMPLATES[item],
-          on = item === cur;
+        var templateDef = showcase.TEMPLATES[item],
+          on = item === chosen;
         return (
           '<button data-cbsid="SCR061-B01" type="button" class="' +
-          _e(on ? o.clsOn || 'btn primary' : o.cls || 'btn') +
+          escapeHtml(on ? options.clsOn || 'btn primary' : options.cls || 'btn') +
           '" data-testid="sc-pick" data-name="' +
-          _e(item) +
+          escapeHtml(item) +
           '" data-sc-pick="' +
-          _e(item) +
+          escapeHtml(item) +
           '" aria-pressed="' +
           on +
           '"' +
-          (why ? ' disabled aria-disabled="true" title="' + _e(why) + '"' : '') +
+          (reason ? ' disabled aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') +
           '>' +
-          _e(t(tp.vertical.charAt(0).toUpperCase() + tp.vertical.slice(1)) + ' · ' + t(WORD[tp.template] || tp.template)) +
+          escapeHtml(translate(templateDef.vertical.charAt(0).toUpperCase() + templateDef.vertical.slice(1)) + ' · ' + translate(WORD[templateDef.template] || templateDef.template)) +
           (on ? ' ✓' : '') +
           '</button>'
         );
@@ -57,16 +57,16 @@
       .join(' ');
     return (
       '<div class="sc-picks" data-testid="sc-picks" data-current="' +
-      _e(cur) +
+      escapeHtml(chosen) +
       '">' +
       btn +
       '</div>' +
-      (why ? '<div class="hint" data-testid="sc-pick-why">' + _e(why) + '</div>' : '') +
-      (o.shopId
+      (reason ? '<div class="hint" data-testid="sc-pick-why">' + escapeHtml(reason) + '</div>' : '') +
+      (options.shopId
         ? '<iframe title="' +
-          _e(t('Preview')) +
+          escapeHtml(translate('Preview')) +
           '" data-testid="sc-preview" src="' +
-          _e(previewUrl(o, cur)) +
+          escapeHtml(previewUrl(options, chosen)) +
           '" class="sc-frame" style="width:100%;max-width:390px;height:560px;border:1px solid var(--line,#e6dcc6);border-radius:12px;margin-top:10px;background:var(--card,#fffdf8)"></iframe>'
         : '')
     );

@@ -424,9 +424,9 @@ function closeModal() {
     finLoad(true);
   }
   if (FIN.back) {
-    const f = FIN.back;
+    const backPath = FIN.back;
     FIN.back = null;
-    setTimeout(f, 0);
+    setTimeout(backPath, 0);
   }
 }
 $('fin_sheet').addEventListener('cancel', (e) => {
@@ -477,6 +477,7 @@ function finCard(html, bad) {
   $('screen').className = 'screen';
   $('screen').innerHTML = `<div class="card${bad ? ' bad' : ''}" data-testid="fin-card">${html}</div>`;
 }
+/** Clears the session and shows the signed-out screen. */
 function signedOut(reason) {
   SESS = null;
   MINE = null;
@@ -493,9 +494,10 @@ function signedOut(reason) {
     }
   });
 }
-function closeFirst(r) {
+/** Closes the first-run card. */
+function closeFirst(traces) {
   finCard(
-    r.others
+    traces.others
       .map(
         (item, index) => `<h2 data-testid="close-first">${esc(CBOnePerson.sentence(item))}</h2>
       <button data-cbsid="FIN001-B02" type="button" class="act" data-testid="close-first-go" data-i="${index}">${esc(CBOnePerson.buttonLabel(item))}</button>`
@@ -503,19 +505,17 @@ function closeFirst(r) {
       .join(''),
     true
   );
-  $('screen')
-    .querySelectorAll('[data-testid="close-first-go"]')
-    .forEach((item) => {
-      item.onclick = () => {
-        $('screen')
-          .querySelectorAll('button')
-          .forEach((shown) => {
-            shown.disabled = true;
-          });
-        item.textContent = 'Signing it out…';
-        CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
-      };
-    });
+  $('screen').querySelectorAll('[data-testid="close-first-go"]').forEach((item) => {
+    item.onclick = () => {
+      $('screen')
+        .querySelectorAll('button')
+        .forEach((shown) => {
+          shown.disabled = true;
+        });
+      item.textContent = 'Signing it out…';
+      CBOnePerson.clearOut(traces.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
+    };
+  });
 }
 
 /* ═══ START ═══ */

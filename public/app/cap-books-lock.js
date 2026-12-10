@@ -23,7 +23,7 @@ async function bkLockView(body) {
     body.innerHTML = bkErr(e);
     return;
   }
-  var own = bkIsOwner();
+  var ownerSeat = bkIsOwner();
   body.innerHTML =
     '<div style="display:flex;flex-direction:column;gap:8px;max-width:900px">' +
     '<label style="max-width:420px">' +

@@ -186,7 +186,6 @@ function bkbModeOf(accts, code) {
   const a = (accts || []).filter((x) => String(x.code) === String(code))[0];
   return a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null;
 }
-
 /* ── the file: read and hashed on this device ── */
 async function bkbHash(text) {
   try {
@@ -200,7 +199,6 @@ async function bkbHash(text) {
     return ('00000000' + (hash >>> 0).toString(16)).slice(-8).repeat(8);
   }
 }
-
 /** the banks the shop's COUNTRY pack knows (pack.bank.presets), never another country's list (I6: an Australian shop was offered the Indian banks); none when no country is stated */
 function bkbPresets() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
@@ -266,7 +264,6 @@ function bankRestore() {
   bankTake(kept.text, kept.name || '', true).catch((failure) => bkQuiet('bank-restore', failure));
   return true;
 }
-
 /** a statement file chosen: read as text, then handed to bankTake with its name */
 async function bankPick(input) {
   const file = input.files && input.files[0];
@@ -324,7 +321,6 @@ function bankFileAccountNote() {
   if (!said || !out || (ours && (ours.includes(said) || said.includes(ours)))) return;
   out.innerHTML = '<div class="pe-warn" data-testid="bank-file-account">' + bkbE(txf('The file is for account {a}. Check it is the one you picked: {b}.', { a: String(BKB.parsed.account), b: ledger.name || BKB.acct })) + '</div>';
 }
-
 /** RW2-01: the books' side of a statement is every ledger line dated in the statement's PERIOD, not only between its first and last line (Xero/MYOB list the period's book lines against the statement; a rent paid on the 3rd is "not on the statement", never absent).
  *  The period is the kept file's own (period_from..period_to) when the page knows it, else the whole calendar month(s) of the first and last line; it never narrows the lines' own span. Pure: days in ('YYYY-MM-DD'), { from, to } out. */
 function bkbLedgerWindow(from, to, kept) {
@@ -516,7 +512,6 @@ function bankExplain() {
   /* the Home count: what needs a person, from the last statement read on this device */
   if (typeof bkshTodo !== 'function') bkbSave('todo', { n: explained.counts.needs_you, acct: BKB.acct, to: BKB.to }); /* FW-36: ONE writer of the Home count — the statement screen's own (bkshTodo, "Needs you n"); two definitions made the banner read 1, then 2 */
 }
-
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BKB.accts || []).filter((item) => String(item.code) === String(BKB.stmtAcct || BKB.acct))[0] || {}).name || '';
 /** the Bank Reconciliation Statement: the books' balance is the API's ledger closing figure; the bank's is the statement's (or typed); the engine states the difference */
@@ -637,25 +632,36 @@ document.addEventListener('click', (event) => {
     bkbEl('bk_more').setAttribute('aria-expanded', 'false');
   }
 });
-
+/** a read-only seat: the band watches the page so the owner's words read as the books' words */
+function bankPaintWatch(res) {
+  if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words (bank-band.js seatWords) */
+}
+/** why the as-at figure could not be read, or nothing */
+function bankAsatWhyHtml() {
+  return BKB.asatWhy ? '<div class="pe-bad" role="alert" data-testid="bank-asat-why">' + bkbE(BKB.asatWhy) + '</div>' : '';
+}
+/** the Back / Print buttons, the sign-off panel and the BRS slot shown under the band on the sign-off tab */
+function bankBrsShellHtml() {
+  return '<div class="supacts"><button data-cbsid="BKS014-B22" type="button" class="act" data-testid="bank-tab-lines" onclick="BKB.tab=\'lines\';bankPaint()">← ' +
+    bkbE(tx('Back to the lines')) + '</button><button data-cbsid="BKS014-B25" type="button" class="act" data-testid="bank-brs-print" onclick="bankBrsPrint()">' + bkbE(tx('Print or save as PDF')) + '</button></div>' + bankStorePanel() + '<div id="bk_brs" data-testid="bank-brs"></div>';
+}
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
   const res = bkbEl('bk_res');
   if (!res) return;
-  if (bkbReadOnly() && typeof CBBankBand !== 'undefined' && CBBankBand.watch) CBBankBand.watch(document.querySelector('.pe-bank') || res); /* R8-14: the auditor reads the owner's words as the books' words (bank-band.js seatWords) */
+  bankPaintWatch(res);
   const parsed = BKB.parsed;
   if (bankPaintInstead(res, parsed)) return;
   const warn = bankWarnHtml(parsed);
   const lines = BKB.tab !== 'brs';
   res.innerHTML =
     warn +
-    (BKB.asatWhy ? '<div class="pe-bad" role="alert" data-testid="bank-asat-why">' + bkbE(BKB.asatWhy) + '</div>' : '') +
+    bankAsatWhyHtml() +
     bankOpeningHtml() +
     '<div id="bk_bandslot">' + bankFinish() + '</div>' +
     (lines
       ? '<div id="bkl_bank" data-testid="bank-list"></div>'
-      : '<div class="supacts"><button data-cbsid="BKS014-B22" type="button" class="act" data-testid="bank-tab-lines" onclick="BKB.tab=\'lines\';bankPaint()">← ' +
-        bkbE(tx('Back to the lines')) + '</button><button data-cbsid="BKS014-B25" type="button" class="act" data-testid="bank-brs-print" onclick="bankBrsPrint()">' + bkbE(tx('Print or save as PDF')) + '</button></div>' + bankStorePanel() + '<div id="bk_brs" data-testid="bank-brs"></div>');
+      : bankBrsShellHtml());
   const line = bkbEl('bk_line');
   if (line) line.innerHTML = bankLineHtml();
   if (typeof bankHomeEnter === 'function') bankHomeEnter(); /* the lines are on screen: the view is 'lines' and the browser's Back has the home to go to */
@@ -664,7 +670,6 @@ function bankPaint() {
   else bankBrsPaint();
   if (typeof bankStmtPaint === 'function') bankStmtPaint(); /* a statement is on screen: the Statements box folds to its one line (it may have opened before the kept statement came back) */
 }
-
 /** the words of the band, ONE truth: the statement's figure and the books' figure (both carried: the engine's BRS reads them), the gap between them and what it is made of, and what nobody explained.
  *  Nothing is worked out twice: the gap is the two carried figures set side by side (as the Add sheet does), the unexplained is the BRS's own difference. */
 function bankFigures() {
@@ -746,7 +751,6 @@ function bankPrimaryGreyed(no) {
 function bankAddButton(state, label) {
   return '<button data-cbsid="BKS014-B18" type="button" class="pri bk-primary" data-testid="bank-sheet-open"' + state + '>' + bkbE(label) + '</button>';
 }
-
 /** the statement signed off just before this one (the log's newest period that ended before this one starts): { to, by }, or null when there is none (continuity: the engine's check words a gap or an overlap) */
 function bkbPreviousStatement() {
   const from = BKB.parsed && BKB.parsed.from,
@@ -806,7 +810,6 @@ const BKB_BRS_ITEMS = [
   ['Credits by the bank not in your books', 'bank_credits_not_in_books'],
   ['Debits by the bank not in your books', 'bank_debits_not_in_books']
 ];
-
 /** ＋ Entry with the engine's suggestion filled in; the owner confirms in its preview, and the entry is posted through the API */
 /** B5-07: an entry opened from a line belongs to the account the statement was read for */
 function bankAddBound(row) {
@@ -838,7 +841,6 @@ function bankTodoItem() {
     action: { screen: 'bank', label: tx('Open Bank') }
   };
 }
-
 /** the statement's own rows of the reconciliation, one line each (the engine's labels and figures) */
 function bkbBrsRows(statement) {
   return statement.rows

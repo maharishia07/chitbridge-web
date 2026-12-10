@@ -213,39 +213,20 @@ function crmEntryLine(e) {
   var text = String(e.line || '');
   return /^(call|visit|whatsapp|note)$/.test(e.kind) && text.length > CRM_LONG ? text.slice(0, Math.max(text.lastIndexOf(' ', CRM_LONG), 40)) + '…' : text;
 }
+/** the "what" cell of one timeline row: kind icon, headline and state */
 function crmEntryWhat(e) {
   var k = CRM_KIND[e.kind] || CRM_KIND.note,
     tone = (e.state && e.state.tone) || k[1] || '';
   var unread = e.thread && e.thread.unread;
   return (
-    '<div class="entry' +
-    (e.theirs ? ' theirs' : '') +
-    '" data-testid="crm-entry-' +
-    esc(e.id) +
-    '" data-kind="' +
-    esc(e.kind) +
-    '"><span class="mk ' +
-    esc(tone) +
-    '" title="' +
-    esc(tx(k[2])) +
-    '">' +
-    crmIcon(k[0]) +
-    '<span class="sr-only">' +
-    esc(tx(k[2])) +
-    '</span></span>' +
-    '<span class="tx"><span' +
-    (unread ? ' class="unread-line"' : '') +
-    '>' +
-    (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') +
-    esc(crmEntryLine(e)) +
-    '</span>' +
+    '<div class="entry' + (e.theirs ? ' theirs' : '') + '" data-testid="crm-entry-' + esc(e.id) + '" data-kind="' + esc(e.kind) +
+    '"><span class="mk ' + esc(tone) + '" title="' + esc(tx(k[2])) + '">' + crmIcon(k[0]) + '<span class="sr-only">' + esc(tx(k[2])) +
+    '</span></span>' + '<span class="tx"><span' + (unread ? ' class="unread-line"' : '') + '>' +
+    (unread ? '<span class="udot" title="' + esc(tx('Unread')) + '"></span> ' : '') + esc(crmEntryLine(e)) + '</span>' +
     (e.kind === 'message_internal' ? '<span class="tagi">' + esc(tx('internal')) + '</span>' : '') +
-    (e.thread && e.thread.count > 1 ? ' <span class="sub">+' + (e.thread.count - 1) + ' ' + esc(tx('more')) + '</span>' : '') +
-    '<span class="by">' +
-    (e.theirs ? '<span style="color:var(--blue-i)">↙</span> ' : '') +
-    esc(e.by || '') +
-    (e.direction ? (e.by ? ' · ' : '') + esc(tx(e.direction === 'in' ? 'incoming' : 'outgoing')) : '') +
-    '</span></span></div>'
+    (e.thread && e.thread.count > 1 ? ' <span class="sub">+' + (e.thread.count - 1) + ' ' + esc(tx('more')) + '</span>' : '') + '<span class="by">' +
+    (e.theirs ? '<span style="color:var(--blue-i)">↙</span> ' : '') + esc(e.by || '') +
+    (e.direction ? (e.by ? ' · ' : '') + esc(tx(e.direction === 'in' ? 'incoming' : 'outgoing')) : '') + '</span></span></div>'
   ); /* never a lone "· out" (ai-eye E-16/E-20) */
 }
 function crmEntryState(e) {
@@ -256,6 +237,7 @@ function crmEntryState(e) {
     h += ' <button data-cbsid="CRM006-B01" type="button" class="crm-mini" data-crm="fixaddr" data-testid="crm-fix-' + esc(e.id) + '">' + esc(tx(e.fix)) + '</button>';
   return h || '<span class="sub">—</span>';
 }
+/** the column set of the record timeline list */
 function crmTlCols() {
   return [
     {
@@ -364,6 +346,7 @@ function crmRecordReads(party, onTimelineFailed) {
     })
   ]);
 }
+/** open the party record screen for a route, loading the CRM list first when needed */
 async function crmRecordOpen(route) {
   var tok = ++CRMR.tok,
     node = document.getElementById('screen');
@@ -493,6 +476,7 @@ function crmHeaderHTML(p) {
     '</div></div>'
   ); /* a lead with nothing due is not "Settled": nothing was ever due (WX-L2C) */
 }
+/** the identity block of a record: names, ids and where the party came from */
 function crmIdentityHTML(p, rec) {
   if (p.kind === 'walk-in')
     return (
@@ -504,6 +488,7 @@ function crmIdentityHTML(p, rec) {
     );
   var on = !!p.on_chitbridge,
     minted = p.kind === 'local' || !p.bridge_id;
+  /** one label/value cell of the identity block */
   var cell = function (k, v, none, tid) {
     return (
       '<div class="c"><div class="k">' +
@@ -558,6 +543,7 @@ function crmNextHTML(p, rec) {
   var items = [],
     ed = crmEdit(),
     key = esc(crmKey(p));
+  /** one action button of the next-step strip, a plain label when the viewer cannot edit */
   var btn = function (a, label, pri, extra, tid) {
     return ed
       ? '<button data-cbsid="CRM006-B02" type="button" class="act sm' +
@@ -697,6 +683,7 @@ function crmViewerActionsHTML(p, rec) {
     phone = (c.phones || [])[0],
     why = crmViewWhy(),
     list = [];
+  /** a disabled action button shown to a viewer who may not edit */
   var off = function (k, tid, label, cls) {
     return (
       '<button data-cbsid="CRM006-B03" type="button" class="act ghost' +
@@ -778,6 +765,7 @@ function crmInvoiceDoor(p, rec) {
   if (!rec.customer || crmIsLead(p) || typeof CBBooksStart === 'undefined') return '';
   return CBBooksStart.docDoor('sale_invoice', 'customer', { id: p.party_id, name: p.name });
 }
+/** the action row of a record for an editor: call, mail and the edit buttons */
 function crmActionsHTML(p, rec) {
   if (!crmEdit()) return crmViewerActionsHTML(p, rec);
   var c = rec.contacts || {},
@@ -800,6 +788,7 @@ function crmActionsHTML(p, rec) {
     icon('mail') +
     esc(tx('Mail')) +
     '</a>';
+  /** the call button: a tel link styled primary or secondary */
   var callBtn = function (pri) {
     return (
       '<a class="act' +
@@ -923,6 +912,7 @@ function crmTaxMissing(p, R, cu, su) {
     ? '<div class="hint" data-testid="crm-tax-missing"><b>' + esc(miss.join(' \u00b7 ')) + '</b> \u2014 ' + esc(where.join(' ')) + '</div>'
     : '';
 }
+/** one collapsible section of the record with its title and one-line fact */
 function crmSec(id, title, fact, body, open) {
   return (
     '<details class="rsec" data-testid="crm-sec-' +
@@ -943,6 +933,7 @@ function crmSec(id, title, fact, body, open) {
 function crmKV(l, v) {
   return v == null || v === '' ? '' : '<div class="kv"><b>' + esc(tx(l)) + '</b><span>' + v + '</span></div>';
 }
+/** paint the whole party record screen from the party and its record */
 function crmRecordPaint(p, rec) {
   var R = Object.assign({}, p, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) });
   R.unbilled = R.billFacts.unbilled;
@@ -1118,7 +1109,7 @@ function crmRecordPaint(p, rec) {
     if (CRMR.headApi) {
       try {
         CRMR.headApi.destroy();
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+      } catch (_) { cbQuiet('crmRecordPaint.destroy', _); }
     }
     CRMR.headApi = CBList.mount(head, Object.assign({
       key: 'crm-tl-head',
@@ -1146,6 +1137,7 @@ function crmRecordPaint(p, rec) {
   if (led) led.innerHTML = partyBooksHTML(cu ? 'customer' : 'supplier', p.party_id, crmLedgerRow(p, rec), true);
   var rwSec = document.querySelector('[data-testid="crm-sec-rewards"]');
   if (rwSec && typeof CBRewardsPane !== 'undefined') {
+    /** load the rewards pane once, the first time its section is opened */
     var rwOnce = function () {
       if (rwSec.open && !rwSec.getAttribute('data-read')) {
         rwSec.setAttribute('data-read', '1');
@@ -1235,6 +1227,7 @@ function crmLedgerRepaint(pid) {
   var led = document.getElementById('crm_ledger');
   if (led) led.innerHTML = partyBooksHTML(rec.customer ? 'customer' : 'supplier', pid, crmLedgerRow(p, rec), true);
 }
+/** shape the record into the row the ledger helper expects */
 function crmLedgerRow(p, rec) {
   var side = rec.customer || rec.supplier || {};
   return {
@@ -1249,6 +1242,7 @@ function crmLedgerRow(p, rec) {
 
 /* ── the party edit: cap-books.js's own sheet (partyEditOpen), fed the record's ids and terms; the CRM list is its one source ── */
 function crmEditPrep(p, rec) {
+  /** fill one side (customer or supplier) of the edit state from the record list */
   var set = function (list, idKey, kind, side, listId) {
     var row = list.filter(function (item) {
       return item[idKey] === p.party_id;
@@ -1289,6 +1283,7 @@ function crmPaySide(p, rec) {
   if (rec.customer && rec.supplier) return p.balance_minor > 0 ? 'customer' : 'supplier';
   return rec.customer ? 'customer' : 'supplier';
 }
+/** handle every click on the record screen, routing by the data-crm action */
 function crmRecordClick(a, node, ev) {
   var p = CRMR.p,
     rec = CRMR.rec || {},
@@ -1400,6 +1395,7 @@ function crmMessage(p, rec) {
   if (th) return openChitSheet(th.chit_id);
   toast(tx('No messages with them yet.'));
 }
+/** save the party GSTIN as read from their own GST profile */
 async function crmGstinTheirs(p, rec) {
   var side = rec.customer || rec.supplier,
     kind = rec.customer ? 'customer' : 'supplier';
@@ -1415,6 +1411,7 @@ async function crmGstinTheirs(p, rec) {
     toast((e && e.message) || tx("Couldn't save that. Try again."));
   }
 }
+/** switch the ledger on for this shop through the shared ledger helper */
 function crmLedgerOn() {
   CBLedger.run(true, {
     ask: confirmAsk,
@@ -1433,6 +1430,7 @@ function crmLedgerOn() {
     }
   });
 }
+/** turn a phone-only party into a local customer and move to its record */
 async function crmWalkin(p) {
   try {
     /* the CRM's own door: the phone becomes a local customer and its points move to them (the API names them "Customer 0021" until the shop says otherwise) */
@@ -1447,6 +1445,7 @@ async function crmWalkin(p) {
     toast((e && e.message) || tx("Couldn't add that. Try again."));
   }
 }
+/** add the other role (customer or supplier) to the same party */
 async function crmAlsoRole(p, rec) {
   var toSup = p.roles[0] === 'customer';
   try {

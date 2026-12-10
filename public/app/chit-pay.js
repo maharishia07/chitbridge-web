@@ -38,6 +38,7 @@ function chitPayBody(form, acknowledge) {
   if (acknowledge && acknowledge.length) body.acknowledge = acknowledge;
   return body;
 }
+/** Submits the pay form for a chit, with the user's acknowledgement. */
 async function chitPaySubmit(id, form, acknowledge) {
   form = form || readPayForm();
   try {

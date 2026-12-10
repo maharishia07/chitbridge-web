@@ -74,77 +74,65 @@ function partyTaxAdd(kind, partyId) {
 function newBillsNote() {
   return ' <span class="hint" data-testid="terms-new-bills-note">' + tx('applies to new bills') + '</span>';
 }
-/** the party's edit sheet: its fields, one row per tax id, the duplicate check and the save, drawn into the sheet the page opens */
-function partyEditOpen(kind, partyId) {
-  var r = partyRowOf(kind, partyId) || {};
-  var taxes = r.tax_ids && r.tax_ids.length ? r.tax_ids : [{}];
-  var inp = function (id, v, ph, extra) {
-    return (
-      '<input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="' +
-      id +
-      '" data-testid="' +
-      id +
-      '" value="' +
-      esc(v == null ? '' : v) +
-      '" placeholder="' +
-      esc(ph || '') +
-      '" style="width:100%" ' +
-      (extra || '') +
-      '>'
-    );
-  };
+/** one text input of the party sheet (id doubles as its test id); a null value shows empty */
+function partyInp(id, value, placeholder, extra) {
+  return (
+    '<input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="' + id + '" data-testid="' + id + '" value="' + esc(value == null ? '' : value) + '" placeholder="' + esc(placeholder || '') + '" style="width:100%" ' + (extra || '') + '>'
+  );
+}
+/** the phone and e-mail row of the party sheet, only for a minted (local) party that has contacts */
+function partyContactHTML(row) {
   /* a minted (local) party has no profile of its own: the shop holds its phone and e-mail, so the sheet edits them (a party on ChitBridge keeps its own) */
-  var contact = r.contacts
+  return row.contacts
     ? '<div style="display:flex;gap:8px"><label style="flex:1">' +
       tx('Phone') +
-      inp('pe_phone', r.contacts.phone, '', 'inputmode="tel"') +
+      partyInp('pe_phone', row.contacts.phone, '', 'inputmode="tel"') +
       '</label><label style="flex:1">' +
       tx('E-mail') +
-      inp('pe_email', r.contacts.email, '', 'inputmode="email"') +
+      partyInp('pe_email', row.contacts.email, '', 'inputmode="email"') +
       '</label></div>'
-    : '';  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+    : '';
+}
+/** the Tax ids block of the party sheet: one row per tax id and the Add button */
+function partyTaxesHTML(kind, partyId, taxes) {
+  return (
+    '<div><div style="font-weight:600;margin-bottom:4px">' + tx('Tax ids') + '</div><div id="pe_taxes" style="display:flex;flex-direction:column;gap:6px">' +
+    taxes.map(function (item, index) { return partyTaxRowHTML(kind, partyId, item, index); }).join('') +
+    '</div>' +
+    '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" data-testid="pe_taxadd" style="margin-top:6px" onclick="partyTaxAdd(\'' + kind + "','" + escJs(partyId) + '\')">+ ' + tx('Add a tax id') + '</button></div>'
+  );
+}
+/** the credit days and credit limit row of the party sheet */
+function partyCreditHTML(row) {
+  return (
+    '<div style="display:flex;gap:8px"><label style="flex:1">' + tx('Credit days') + newBillsNote() + partyInp('pe_days', row.credit_days, '30', 'inputmode="numeric"') + '</label>' +
+    '<label style="flex:1">' + tx('Credit limit') + bkMoneyInput({ id: 'pe_limit', minor: row.credit_limit_minor != null ? row.credit_limit_minor : null, ph: '' }) + '</label></div>'
+  );
+}
+/** the body of the party sheet: names, contact, one row per tax id, credit terms and (where the tax turns on it) the state code */
+function partyEditBodyHTML(kind, partyId, row, taxes) {
+  return (
+    '<label>' + tx('Legal name') + partyInp('pe_legal', row.legal_name, tx('as on their tax registration')) + '</label>' +
+    '<label>' + tx('Nickname') + partyInp('pe_nick', row.nickname, tx('what you call them')) + '</label>' +
+    partyContactHTML(row) +
+    partyTaxesHTML(kind, partyId, taxes) +
+    '<div id="pe_dup" data-testid="pe_dup" style="font-size:var(--fs-1);color:var(--warn-2)"></div>' +
+    partyCreditHTML(row) +
+    (typeof packSplitsByState !== 'function' || packSplitsByState()
+      ? '<label>' + tx('State code') + partyInp('pe_state', row.state_code, '33') + '</label>'
+      : '') /* CX0: a state only where the tax turns on it (India) */ +
+    ''
+  );
+}
+/** the party's edit sheet: its fields, one row per tax id, the duplicate check and the save, drawn into the sheet the page opens */
+function partyEditOpen(kind, partyId) {
+  var row = partyRowOf(kind, partyId) || {};
+  var taxes = row.tax_ids && row.tax_ids.length ? row.tax_ids : [{}];
+  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(2), pop: 'POP089', bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    titleText: tx('Party') + ' · ' + partyNameOf(r),
-    body:
-      '<label>' +
-      tx('Legal name') +
-      inp('pe_legal', r.legal_name, tx('as on their tax registration')) +
-      '</label>' +
-      '<label>' +
-      tx('Nickname') +
-      inp('pe_nick', r.nickname, tx('what you call them')) +
-      '</label>' +
-      contact +
-      '<div><div style="font-weight:600;margin-bottom:4px">' +
-      tx('Tax ids') +
-      '</div><div id="pe_taxes" style="display:flex;flex-direction:column;gap:6px">' +
-      taxes
-        .map(function (item, index) {
-          return partyTaxRowHTML(kind, partyId, item, index);
-        })
-        .join('') +
-      '</div>' +
-      '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" data-testid="pe_taxadd" style="margin-top:6px" onclick="partyTaxAdd(\'' +
-      kind +
-      "','" +
-      escJs(partyId) +
-      '\')">+ ' +
-      tx('Add a tax id') +
-      '</button></div>' +
-      '<div id="pe_dup" data-testid="pe_dup" style="font-size:var(--fs-1);color:var(--warn-2)"></div>' +
-      '<div style="display:flex;gap:8px"><label style="flex:1">' +
-      tx('Credit days') + newBillsNote() +
-      inp('pe_days', r.credit_days, '30', 'inputmode="numeric"') +
-      '</label>' +
-      '<label style="flex:1">' +
-      tx('Credit limit') +
-      bkMoneyInput({ id: 'pe_limit', minor: r.credit_limit_minor != null ? r.credit_limit_minor : null, ph: '' }) +
-      '</label></div>' +
-      (typeof packSplitsByState !== 'function' || packSplitsByState()
-        ? '<label>' + tx('State code') + inp('pe_state', r.state_code, '33') + '</label>'
-        : '') /* CX0: a state only where the tax turns on it (India) */ +
-      '',
+    titleText: tx('Party') + ' · ' + partyNameOf(row),
+    body: partyEditBodyHTML(kind, partyId, row, taxes),
     footerHtml:
       '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' +
       tx('Cancel') +
@@ -209,33 +197,49 @@ function partyDupCheck(kind, partyId) {
   });
   box.textContent = clash ? txf('{name} already has this {scheme}', { name: clash.name || '', scheme: hitScheme }) : '';
 }
-/* save the party edit form: send only what changed, then repaint the party record */
-async function partyEditSave(kind, partyId) {
-  var node = function (id) {
-    return String((document.getElementById(id) || {}).value || '').trim();
-  };
-  var row = partyRowOf(kind, partyId) || {};
-  var listId = kind === 'supplier' ? row.supplier_list_id : row.customer_list_id;
-  var lim = node('pe_limit'),
-    days = node('pe_days');
+/** the trimmed text of one field of the party sheet ('' when it is not there) */
+function partyFieldText(id) {
+  return String((document.getElementById(id) || {}).value || '').trim();
+}
+/** reads the party sheet into the body the api takes (phone and e-mail only when the sheet shows them) */
+function partyEditBody() {
+  var limitText = partyFieldText('pe_limit'),
+    days = partyFieldText('pe_days');
   var body = {
-    legal_name: node('pe_legal') || null,
-    nickname: node('pe_nick') || null,
-    state_code: node('pe_state') || null,
+    legal_name: partyFieldText('pe_legal') || null,
+    nickname: partyFieldText('pe_nick') || null,
+    state_code: partyFieldText('pe_state') || null,
     credit_days: days === '' ? null : parseInt(days, 10),
-    credit_limit_minor: lim === '' ? null : bkMoneyMinor(lim),
+    credit_limit_minor: limitText === '' ? null : bkMoneyMinor(limitText),
     tax_ids: partyTaxRows()
   };
   if (document.getElementById('pe_phone')) {
-    body.phone = node('pe_phone') || null;
-    body.email = node('pe_email') || null;
+    body.phone = partyFieldText('pe_phone') || null;
+    body.email = partyFieldText('pe_email') || null;
   }
-  if (body.credit_days != null && !(body.credit_days >= 0)) {
-    toast(tx('Credit days: a whole number'));
-    return;
-  }
-  if (body.credit_limit_minor != null && !(body.credit_limit_minor >= 0)) {
-    toast(tx('Credit limit: an amount'));
+  return body;
+}
+/** what is wrong with the credit terms in the body, said in words, or '' when they are fine */
+function partyEditRefusal(body) {
+  if (body.credit_days != null && !(body.credit_days >= 0)) return tx('Credit days: a whole number');
+  if (body.credit_limit_minor != null && !(body.credit_limit_minor >= 0)) return tx('Credit limit: an amount');
+  return '';
+}
+/** after a saved party edit: repaint the open record and tell CB CRM to re-read */
+function partyEditAfter(kind, partyId) {
+  if (kind === 'supplier') {
+    if (typeof paintSupSlide === 'function') paintSupSlide();
+  } else if (typeof paintCustDetail === 'function') paintCustDetail();
+  if (typeof crmAfterEdit === 'function') crmAfterEdit(kind, partyId); /* CB CRM re-reads its list and the record */
+}
+/* save the party edit form: send only what changed, then repaint the party record */
+async function partyEditSave(kind, partyId) {
+  var row = partyRowOf(kind, partyId) || {};
+  var listId = kind === 'supplier' ? row.supplier_list_id : row.customer_list_id;
+  var body = partyEditBody();
+  var refusal = partyEditRefusal(body);
+  if (refusal) {
+    toast(refusal);
     return;
   }
   try {
@@ -249,10 +253,7 @@ async function partyEditSave(kind, partyId) {
     Object.assign(row, body);
     closeModal();
     toast(tx('Saved'));
-    if (kind === 'supplier') {
-      if (typeof paintSupSlide === 'function') paintSupSlide();
-    } else if (typeof paintCustDetail === 'function') paintCustDetail();
-    if (typeof crmAfterEdit === 'function') crmAfterEdit(kind, partyId); /* CB CRM re-reads its list and the record */
+    partyEditAfter(kind, partyId);
   } catch (e) {
     /* the server's own duplicate check (409 DUPLICATE_PARTY) says the same as the warning, with authority */
     var box = document.getElementById('pe_dup');
