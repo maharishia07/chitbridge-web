@@ -102,7 +102,7 @@ assert(!/total_payable|gstPayable|taxReturn/.test(ovSrc), 'the Dashboard compute
 /* 10. P-12 second level: a ledger figure in a column opens THAT column's own entries (the page's one drill) */
 pl.escJs = (v) => String(v);
 const drill = pl.plcDrillCell(600, { code: '4010' }, { from: '2026-08-01', to: '2026-08-31' }, 'AUD');
-assert(/bkDrillToggle\(this,'4010','2026-08-01','2026-08-31','pl'/.test(drill), 'the drill reads the column's own first and last day');
+assert(/bkDrillToggle\(this,'4010','2026-08-01','2026-08-31','pl'/.test(drill), 'the drill reads the own first and last day of the column');
 assert(!/bkDrillToggle/.test(pl.plcDrillCell(0, { code: '4010' }, { from: 'a', to: 'b' }, 'AUD')), 'a column with nothing is plain');
 /* 11. P-10: a picture's title states its message from the api's own change; no change carried = the plain title */
 const ov = Object.assign({}, base, { OV_SAME: { ytd: 'the same dates last year' }, OVERVIEW: { answer: { period: { word: 'ytd' } } }, CBUiMoney: { percentText: (bp) => (bp / 100) + '%' } });
