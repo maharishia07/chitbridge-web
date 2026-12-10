@@ -170,17 +170,17 @@ function ovNote() {
 function ovHeldNote(toPay) {
   return toPay && Number(toPay.held_minor) > 0 ? esc(tx('includes')) + ' ' + esc(ovMoney(Number(toPay.held_minor))) + ' ' + esc(tx('held in dispute')) : '';
 }
-/** W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
-function ovGstTile(cash) {
-  var gst = cash && cash.gst;
-  if (!gst || typeof gst.payable_minor !== 'number') return '';
-  var word = tx(gst.short || 'Tax') + ' ' + tx('owed'),
-    note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
-  var gstLine = typeof gst.gst_minor === 'number' ? esc(tx('GST 1A − 1B') + ' ' + ovMoney(gst.gst_minor)) : ''; /* a BAS: the return's own GST beside its total (the api's gst_minor) */
-  return ovTile('gst', word, gst.payable_minor, ovNote(note, gstLine), '#returns');
-}
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
+  /* W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
+  var gstTile = function (cash) {
+    var gst = cash && cash.gst;
+    if (!gst || typeof gst.payable_minor !== 'number') return '';
+    var word = tx(gst.short || 'Tax') + ' ' + tx('owed'),
+      note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
+    var gstLine = typeof gst.gst_minor === 'number' ? esc(tx('GST 1A − 1B') + ' ' + ovMoney(gst.gst_minor)) : ''; /* a BAS: the return's own GST beside its total (the api's gst_minor) */
+    return ovTile('gst', word, gst.payable_minor, ovNote(note, gstLine), '#returns');
+  };
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
@@ -189,7 +189,7 @@ function ovTiles(answer) {
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
     answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : '',
-    ovGstTile(cash)
+    gstTile(cash)
   ];
   if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashNote(cash, answer.as_at, ovDeps())) + '</span></a>');
   return '<div class="ov-tiles">' + tiles.join('') + '</div>';
