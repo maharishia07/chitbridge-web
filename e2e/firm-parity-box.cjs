@@ -10,7 +10,7 @@ const BASE = (process.argv.find((a) => a.startsWith('--base=')) || '').slice(7) 
 const OWNER = process.env.OWNER_HANDLE || 'harbour-plumbing-au', FIRM = process.env.FIRM_HANDLE || 'bayside-books-au';
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const DEV = 'parity-' + '0123456789abcdef0123456789abcdef';
-const TABS = [['Bank', 'bank'], ['Day book', 'daybook'], ['Ledgers', 'ledgers'], ['Trial balance', 'tb'], ['Profit and loss', 'pl'], ['Balance sheet', 'bs'], ['How we are doing', 'overview'], ['Receivables', 'receivables'], ['Payables', 'payables'], ['BAS', 'gstclose']];
+const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
 const ymd = (off) => { const d = new Date(Date.now() + off * 864e5 + 5.5 * 36e5); return d.toISOString().slice(2, 10).replace(/-/g, ''); };
 async function call(m, p, t, b) { const r = await fetch(BASE + p, { method: m, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': DEV }, t ? { authorization: 'Bearer ' + t } : {}), body: b ? JSON.stringify(b) : undefined }); const x = await r.text(); let j; try { j = JSON.parse(x); } catch (_) { j = x; } return { status: r.status, body: j }; }
 async function login(h) {
@@ -28,13 +28,19 @@ async function seeded(browser, token, name, vp) {
   page.on('response', (r) => { if (r.status() >= 400) page.__bad.push(r.status() + ' ' + r.url().replace(BASE, '').slice(0, 80)); });
   return { ctx, page };
 }
-async function readTab(page, label, id, who, w) {
-  await page.evaluate((i) => { const b = document.querySelector('[data-testid="acc-nav-' + i + '"]'); if (b) b.click(); }, id).catch(() => {});
+async function readTab(page, label, id, who, w, firmLabel) {
+  if (who === 'owner') await page.evaluate((i) => { const b = document.querySelector('[data-testid="acc-nav-' + i + '"]'); if (b) b.click(); }, id).catch(() => {});
+  else {
+    if (!firmLabel) return { text: '', figs: [], shot: 'none', none: true, period: '' };
+    const chip = page.locator('button:visible').filter({ hasText: new RegExp('^\\s*' + firmLabel + '\\s*$') }).first();
+    if (await chip.count()) await chip.click().catch(() => {}); else return { text: '', figs: [], shot: 'none', none: true, period: '', missing: firmLabel };
+  }
   await page.waitForTimeout(3500);
   await page.waitForFunction(() => !/^\s*(Skip to content\s*)?Loading/i.test((document.getElementById('content') || document.body).innerText), null, { timeout: 15000 }).catch(() => {});
   const text = await page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const shot = 'parity-' + w + '-' + who + '-' + id + '.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {});
-  return { text, figs: money(text), shot };
+  const period = await page.evaluate(() => Array.from(document.querySelectorAll('select')).filter((e) => e.offsetParent).map((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean).join(' | ')).catch(() => '');
+  return { text, figs: money(text), shot, period };
 }
 (async () => {
   const ownerTok = await login(OWNER), firmTok = await login(FIRM);
@@ -58,12 +64,13 @@ async function readTab(page, label, id, who, w) {
     await f.page.waitForSelector('#content', { timeout: 30000 }).catch(() => {});
     const bannerTxt = await f.page.evaluate(() => (document.querySelector('#ba_band, .ba-band') || {}).innerText || '').catch(() => '');
     say('PARITY ' + w + ' firm banner: ' + String(bannerTxt).replace(/\s+/g, ' ').slice(0, 120));
-    for (const [label, id] of TABS) {
-      const frm = await readTab(f.page, label, id, 'firm', w), ow = own[id];
+    for (const [label, id, firmLabel] of TABS) {
+      const frm = await readTab(f.page, label, id, 'firm', w, firmLabel), ow = own[id];
+      if (frm.none) { result.push({ w, label, eq: false, none: true }); say('NO-FIRM-TAB ' + w + ' ' + label + ' · the firm workspace has no tab for it' + (frm.missing ? ' (chip "' + frm.missing + '" not found)' : '') + ' · owner shot ' + ow.shot); continue; }
       const onlyO = ow.figs.filter((x) => !frm.figs.includes(x)), onlyF = frm.figs.filter((x) => !ow.figs.includes(x));
       const eq = onlyO.length === 0 && onlyF.length === 0 && ow.figs.length > 0;
       result.push({ w, label, eq });
-      say((eq ? 'EQUAL ' : (ow.figs.length === 0 && frm.figs.length === 0 ? 'NO-FIGURES ' : 'DIFF ')) + w + ' ' + label + ' · owner ' + ow.figs.length + ' figs, firm ' + frm.figs.length + ' figs · only owner [' + onlyO.slice(0, 10).join(', ') + '] · only firm [' + onlyF.slice(0, 10).join(', ') + '] · shots ' + ow.shot + ' / ' + frm.shot);
+      say((eq ? 'EQUAL ' : (ow.figs.length === 0 && frm.figs.length === 0 ? 'NO-FIGURES ' : 'DIFF ')) + w + ' ' + label + ' · owner ' + ow.figs.length + ' figs, firm ' + frm.figs.length + ' figs · only owner [' + onlyO.slice(0, 10).join(', ') + '] · only firm [' + onlyF.slice(0, 10).join(', ') + '] · periods owner [' + ow.period + '] firm [' + frm.period + '] · shots ' + ow.shot + ' / ' + frm.shot);
     }
     await f.ctx.close();
   }
