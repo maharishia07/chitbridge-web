@@ -81,3 +81,17 @@
 .bb-dir{font-weight:600}
 /* W-35: at ~1440 px the currency note overprinted "n of m in your books": the progress never shrinks under its own note, the currency may wrap, so the gorow wraps instead of overlapping */
 .bb-row2 .bb-progress{flex:1 0 auto;min-width:max-content}.bb-row2 .bb-cur{white-space:normal}
+
+/* ACC-509 option A: the two screens (cap-bank-traverse.js): a summary card and ONE line at a time. Tokens only. */
+.bkt-sum{display:flex;flex-direction:column;gap:8px;padding:14px 16px}
+.bkt-name{margin:0;font-size:20px;line-height:1.2;font-weight:700;color:var(--ink,#1d1b16)}
+.bkt-period{font-size:14px;color:var(--ink,#1d1b16)}
+.bkt-big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink,#1d1b16)}
+.bkt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bkt-chip{border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--green-t,#e8f4ed);color:var(--green-d,#0d4a2b)}
+.bkt-say{margin:2px 0;font-size:15px;font-weight:700;color:var(--ink,#1d1b16)}
+.bkt-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.bkt-details{display:flex;flex-direction:column;gap:4px;padding-top:6px;border-top:1px solid var(--line,#ddd6c6)}
+.bkt-top{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.bkt-of{font-size:14px;font-weight:700;color:var(--ink,#1d1b16)}
+.bkt-foot{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;position:sticky;bottom:0;background:var(--bg,#fff);padding:8px 0}
