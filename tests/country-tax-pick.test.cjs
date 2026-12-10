@@ -76,6 +76,12 @@ t = load({ registered: null });
 t.sb.csuSet('registered', 'no');
 ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && !/cs-tax-since-skip/.test(t.host.innerHTML) && /Not registered/.test(t.host.innerHTML), 'W-44: an unregistered shop is never asked the day; the row closes');
 const waitFor = (p) => p.then(() => 1, () => 0);
+/* after a LATER save ("Saved ✓") the page offers the way on, one button to Home where Start here ticks this step and marks the next (the first setup moves on by itself) */
+t = load({ registered: null });
+t.sb.CSU.p.done = true; t.sb.CSU.saved = true; t.sb.renderCountrySetup();
+ok(/data-testid="cs-saved"[\s\S]*data-testid="cs-next" href="\/"/.test(t.host.innerHTML), 'Saved: a "Next step" button to Home follows the saved note');
+t.sb.CSU.saved = false; t.sb.renderCountrySetup();
+ok(!/cs-next/.test(t.host.innerHTML), 'no Next step before a save');
 /* SET-95: replacing the pane removes the focused field and its blur → change repaints INSIDE the first innerHTML ("The node to be removed is no longer a child"). One render at a time: a render asked for during one is held and painted once after it. GUARD: undo onePaint (renderCountrySetup) and the setter sees depth 2: red. */
 t = load({ registered: null });
 let depth = 0, deepest = 0, fired = false;

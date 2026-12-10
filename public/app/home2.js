@@ -295,7 +295,7 @@
   function firstRunHTML(home) {
     var all = root.CBHome2First.states(home), next = all.next && all.next.step, href = function (step) { return esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route); };
     var steps = all.rows.map(function (row, index) {
-      return '<a href="' + href(row.step) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + row.step.id + '"' + (row.done ? ' class="done" data-done="1"' : '') + '><i>' + (row.done ? '✓' : index + 1) + '</i>' + esc(sayText(row.step.words)) + '</a>';
+      return '<a href="' + href(row.step) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + row.step.id + '"' + (row.done ? ' class="done" data-done="1"' : row === all.next ? ' class="next"' : '') + '><i>' + (row.done ? '✓' : index + 1) + '</i>' + esc(sayText(row.step.words)) + '</a>';
     });
     var nextHTML = next ? '<a class="df-next" href="' + href(next) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
     return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>' + nextHTML;

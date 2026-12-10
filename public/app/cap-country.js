@@ -61,12 +61,12 @@ function csuPackOf(code) {
 function csuCountryName(code, list) {
   if (!code) return '';
   /* STD2 (additive): `list` = another holder of the server's pack rows (the register panel's REG.spin.countries) — the one name reader, never a copy */
-  var pk = null;
+  var found = null;
   if (Array.isArray(list)) {
     for (var index = 0; index < list.length; index++)
-      if (list[index] && String(list[index].code).toUpperCase() === String(code).toUpperCase()) pk = list[index];
-  } else pk = csuPackOf(code);
-  if (pk && pk.name) return pk.name;
+      if (list[index] && String(list[index].code).toUpperCase() === String(code).toUpperCase()) found = list[index];
+  } else found = csuPackOf(code);
+  if (found && found.name) return found.name;
   try {
     var R = window.CBLocale && CBLocale.REGIONS;
     if (R && R[code] && R[code].name) return R[code].name;
@@ -881,7 +881,8 @@ function csuBodyHTML(e, answer) {
       (CSU.saved
         ? ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
           esc(tx('Saved ✓')) +
-          '</span>'
+          '</span>' +
+          (CSU.host ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
         : '');
   return (
     '<div class="body">' +
