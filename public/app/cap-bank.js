@@ -58,7 +58,7 @@ const BKB_GROUPS = [
   { key: 'books', label: 'Not in your books', states: ['bank-only', 'check', 'suggested', 'told', 'asked'] },
   { key: 'matched', label: 'In your books', states: ['settled', 'matched', 'accepted'] },
   { key: 'bank', label: 'Not on the statement', states: ['missing', 'told-only'] },
-  { key: 'opening', label: 'In your opening balance', states: [] } /* ACC-510: a bank-only line dated before the books start (bankBeforeStart) */
+  { key: 'opening', label: 'In your opening balance', states: [] } /* ACC-510: a bank-only or suggested line (no ledger candidate) dated before the books start (bankBeforeStart) */
 ];
 /** the group a row's state belongs to; a state nobody listed lands in "Missing in your books", where a person looks at it */
 const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(status) >= 0)[0] || BKB_GROUPS[0]).key;
@@ -587,7 +587,7 @@ const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
   if (one && one.state === 'in_books') return 'matched';
-  return group === 'books' && item.status === 'bank-only' && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
+  return group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
