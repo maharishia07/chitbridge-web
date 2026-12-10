@@ -149,6 +149,12 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
       if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
     }
+    try {
+      const dump = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => /^\s*All of /.test((e.childNodes[0] && e.childNodes[0].nodeValue) || '') || /^\s*All of /.test(e.textContent || '') && e.children.length === 0).slice(0, 4).map((e) => ({ tag: e.tagName, role: e.getAttribute('role'), href: e.getAttribute('href'), target: e.getAttribute('target'), onclick: !!e.getAttribute('onclick'), cls: e.className, dataSheet: e.getAttribute('data-sheet'), hidden: e.hidden, visible: !!e.offsetParent, text: (e.textContent || '').trim().slice(0, 40), parent: e.parentElement && e.parentElement.className })));
+      findings.push('DOM DUMP of the All-of element(s): ' + JSON.stringify(dump));
+      findings.push('DOM DUMP popups seen this run: ' + (w.ctx.pages().length) + ' page(s); dialogs open: ' + (await page.locator('dialog[open]').count()));
+      await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-openapp-fail.png') }).catch(() => {});
+    } catch (_) {}
     const seen = await page.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.offsetParent).map((a) => a.getAttribute('href')).slice(0, 14).join(' '));
     throw new Error('no way found to open ' + hrefPart + ' by clicking; on ' + page.url().replace(BASE, '') + '; visible links: ' + seen);
   };
@@ -344,7 +350,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
     if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
-    await page.getByTestId('doc-amount').fill('220.00'); await page.waitForTimeout(400);
+    { const abn = page.getByLabel(/supplier number|ABN/i).first(); if (await abn.isVisible().catch(() => false)) { await abn.fill('51824753556'); findings.push('NOTE (APP clarity): the bill form asks for the supplier ABN on the bill itself, not on the supplier card the walk had just made'); } } await page.getByTestId('doc-amount').fill('220.00'); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
     const said = await txt('[data-testid=doc-said]'); const b = await body();
     made.bill = !said;
@@ -393,6 +399,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
     for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await openApp('crm.html', /CRM|Customers|Parties/i); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
     try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); SEEN['Finance cash'] = await readHere(); } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     let cells = 0, bad = 0, nr = 0; const lines = [];
+    const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
+    for (const h of HAND) if (NEEDS[h.id] && !made[NEEDS[h.id]]) { nr++; findings.push('VALUES ' + h.id + ' (' + h.what + ' = ' + h.v + ') not reached (script): ' + STEP[NEEDS[h.id]] + ' did not run or did not finish in this run'); }
     const cell = (h, sc) => { const r = SEEN[sc]; if (!h.on.includes(sc)) return { t: (r && r.amounts && r.amounts.includes(h.v)) ? h.v + ' (shown, not required)' : '·', k: '' }; cells++; if (!r || r.err) { nr++; return { t: 'n/r: ' + ((r && r.err) || 'not read'), k: 'nr' }; } if (r.amounts.includes(h.v)) return { t: h.v + ' ✓', k: 'ok' }; bad++; return { t: 'not shown ✗ (screen has ' + r.amounts.slice(0, 4).join(', ') + ')', k: 'bad' }; };
     const grid = HAND.map((h) => ({ h, row: SCREENS.map((sc) => cell(h, sc)) }));
     for (const g of grid) for (let i = 0; i < SCREENS.length; i++) if (g.row[i].k === 'bad') findings.push('VALUES ' + g.h.id + ' (' + g.h.what + ' = ' + g.h.v + ') not on ' + SCREENS[i] + ' — APP unless the screenshot shows the screen was not the one named (then SCRIPT); screen amounts: ' + (SEEN[SCREENS[i]].amounts || []).slice(0, 6).join(', '));
