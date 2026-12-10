@@ -892,7 +892,7 @@ function csuBodyHTML(e, answer) {
     '</div>' +
     (noPack ? '<div class="hint" data-testid="cs-nopack" style="color:var(--warn-2)">' + esc(answer.pack.why) + '</div>' : '') +
     (CSU.readErr ? '<div class="hint" data-testid="cs-readerr">' + esc(tx('Saved values not read — showing this device’s.')) + '</div>' : '') +
-    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') +
+    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML() +
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
     /* CPS1: the Country Standard — what a country pack carries and what each pack still lacks (standards.html opens on that row's search) */
@@ -962,7 +962,7 @@ function csuSave() {
     e = CSU.edit;
   if (!e) return;
   var first = csuFirstSetup();
-  CSU.err = '';
+  CSU.err = ''; CSU.warnings = [];
   CSU.saved = false;
   /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
   if (csuTaxNeedsPick(e)) {
@@ -992,7 +992,7 @@ function csuSave() {
       /* what the save says once it is done: the saved note, or the refusal in the shop's words */
       outcome: function (p) {
         CSU.touched = false;
-        CSU.p = p || CSU.p;
+        CSU.p = p || CSU.p; CSU.warnings = (p && p.warnings) || []; /* CTRY-149: the server's warnings, said under the form (never a refusal) */
         if (p && p.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
