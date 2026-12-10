@@ -229,11 +229,15 @@ function ovChartBody(chart, view) {
   if (view === 'table') return '';
   return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), { fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria });
 }
+/** the remembered view, or the default when none or one this page no longer offers */
+function ovChartView() {
+  var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, 'withlast') : 'withlast';
+  return OV_VIEWS.some(function (item) { return item[0] === view; }) ? view : 'withlast';
+}
 /** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
 function ovChartSwitch(tid, points, barsHtml, aria) {
   if (!barsHtml) return '';
-  var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, 'withlast') : 'withlast';
-  if (!OV_VIEWS.some(function (item) { return item[0] === view; })) view = 'withlast';
+  var view = ovChartView();
   OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria };
   return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="BKS026-S03" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
     OV_VIEWS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
