@@ -20,7 +20,6 @@
   var doc = root.document;
   var marks = [], stack = [], resolvers = [], busy = false;
   var POPUP_STYLES = '.fp-btn{position:fixed;z-index:40;display:none;opacity:.7}.fp-btn:hover,.fp-btn:focus-visible{opacity:1}' +
-    '[data-focus]::before{content:"";float:inline-end;width:40px;height:32px}' + /* the Focus button has its own corner slot: the first line of the box flows beside it, never under it */
     '.fp-btn,.fp-head button{margin-inline-start:auto;flex:none;min-height:32px;padding:3px 10px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:var(--blue,#0b5cad);font:inherit;font-weight:600;cursor:pointer}' +
     '.fp-grip{position:absolute;inset-block-end:2px;inset-inline-end:2px;min-width:24px;min-height:24px;padding:0;border:0;background:transparent;color:var(--grey,#5B5B5B);cursor:nwse-resize;touch-action:none;line-height:1}' +
     '.fp-wrap.fp-half{background:transparent;pointer-events:none}.fp-wrap.fp-half .fp-box{pointer-events:auto}' +
@@ -167,8 +166,8 @@
     buttons = buttons.filter(function (entry) {
       var box = entry.box, rect = box.isConnected && box.hasAttribute('data-focus') ? box.getBoundingClientRect() : null;
       if (!rect) { entry.button.remove(); return false; }
-      var left = Math.min(rect.right, root.innerWidth) - 40, top = Math.max(rect.top, 0) + 4;
-      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left - 2, top + 2);
+      var left = Math.min(rect.right, root.innerWidth) - 40, top = rect.top >= 90 ? rect.top - 34 : Math.max(rect.top, 0) + 4; /* the corner slot: above the box (the title line's empty end) when there is room, else inside it */
+      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left + 30, Math.max(rect.top, 0) + 6);
       entry.button.style.display = shows ? 'block' : 'none';
       entry.button.style.left = left + 'px';
       entry.button.style.top = top + 'px';
