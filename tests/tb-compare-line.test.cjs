@@ -20,7 +20,7 @@ assert(bar.includes('data-testid="tb-step-earlier"') && bar.includes('data-testi
 ['BKS004-S01', 'BKS004-S02', 'BKS004-S03', 'BKS004-B03', 'BKS004-B04'].forEach((code) => assert(bar.includes('data-cbsid="' + code + '"'), code + ' is on its control'));
 assert(!/type="date"/.test(bar) && !/tb-pick-/.test(bar), 'the date box, Show and the two picks are gone (W6-24)');
 const compareOptions = (/id="tb_compare"[\s\S]*?<\/select>/.exec(bar) || [''])[0];
-assert.strictEqual((compareOptions.match(/<option/g) || []).length, 5, 'Compare offers what the server serves: nothing · month before · last year · 12-month trend · 12 months side by side');
+assert.strictEqual((compareOptions.match(/<option/g) || []).length, 6, 'Compare offers what the server serves: nothing · month before · last year · 12-month trend · 12 months side by side · 4 quarters');
 ctx.BK.tbCmp = 'none';
 assert(/id="tb_only"[^>]*disabled/.test(ctx.bkTbBarHTML('2026-12-07', true, '2026-12-07', 'NZD')), 'with nothing to compare, "moved" is greyed with its sentence');
 ctx.BK.tbCmp = 'year';

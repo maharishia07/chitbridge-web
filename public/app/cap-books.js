@@ -4469,7 +4469,7 @@ async function bkTB(body) {
     var reply = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } });
     var currency = reply && reply.currency;
     var comparison = BK.tbCmp !== 'none' && reply && reply.compare; /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
-    var monthly = !!comparison && comparison.how === 'months'; var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
+    var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
     var rows = moved.rows
       .map(function (row) {
         return bkTbRowHTML(row, reply, monthly ? null : comparison, currency, asOf, monthly ? bkTbMonthCells(row, reply, comparison, currency) : '');

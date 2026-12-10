@@ -11,10 +11,12 @@
  */
 'use strict';
 /** ACC-471/W6-24: Compare's five choices -> the word the server's ?compare= takes. The page asks; the server answers every figure. */
-var BK_TB_KINDS = { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12' };
+var BK_TB_KINDS = { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' };
 function bkTbKind() { return BK_TB_KINDS[BK.tbCmp] || 'last_year'; }
 /** one earlier day (month before, last year) draws Last year / Change / %; the 12 months draw their own columns */
 function bkTbOneDay(comparison) { return !!comparison && (comparison.how === 'year' || comparison.how === 'month'); }
+/** the compares that draw one column per series entry (the months, the quarters) rather than Last year / Change / % */
+function bkTbMonthly(comparison) { return !!comparison && (comparison.how === 'months' || comparison.how === 'quarters'); }
 /** a control of the line changed: the day, the compare or the show choice goes into the ONE state (BK) BEFORE the tab repaints, because bkTab replaces the box and bkTB would otherwise find no box and fall back to today */
 function bkTbSet(which, value) {
   if (which === 'day') BK.tbDay = value || BK.tbDay;
@@ -64,7 +66,7 @@ function bkTbPicksHTML(asOf) {
     '<span class="tb-line" data-testid="tb-line" style="display:flex;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
-    bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['month', tx('Vs month before')], ['year', tx('Vs last year')], ['trend', tx('12-month trend')], ['side', tx('12 months side by side')]], comparing, 'compare') +
+    bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['month', tx('Vs month before')], ['year', tx('Vs last year')], ['trend', tx('12-month trend')], ['side', tx('12 months side by side')], ['quarters', tx('4 quarters side by side')]], comparing, 'compare') +
     bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', (comparing === 'year' || comparing === 'month') ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + '</span>'
   );
 }
@@ -99,7 +101,7 @@ function bkTbArrow(row) {
 function bkTbExtraHeads(reply, comparison) {
   if (!comparison) return [];
   if (comparison.how === 'months' && BK.tbCmp === 'trend') return [{ t: tx('12 months') }, { t: '' }];
-  if (comparison.how === 'months') {
+  if (bkTbMonthly(comparison)) {
     var names = typeof monthNames === 'function' ? monthNames('short') : [];
     return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)), num: 1 }; });
   }
@@ -127,5 +129,5 @@ function bkTbBlankCells(reply, comparison) {
 /** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months */
 function bkTbFoot(reply, comparison, currency) {
   if (!comparison) return '';
-  return comparison.how === 'months' ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
+  return bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
 }
