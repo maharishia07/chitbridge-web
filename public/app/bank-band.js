@@ -301,6 +301,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

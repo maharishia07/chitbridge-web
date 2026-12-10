@@ -4,6 +4,8 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+/* ACC-509 option A: a statement opens on the summary; the walks that read its lines press "See all lines" first */
+const seeAll = async (page) => { await page.waitForSelector('[data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await page.locator('[data-testid="bank-summary-all"]').count()) await page.click('[data-testid="bank-summary-all"]'); await page.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); };
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -82,9 +84,9 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
   let prefill = null;
   const load = async (p) => {
     await p.setInputFiles('[data-testid="bank-file"]', { name: 'Harbour-Oct2026.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
-    await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+    await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
     if (await p.locator('[data-testid="bank-currency"]').count()) { prefill = await p.inputValue('[data-testid="bank-currency"]'); await p.click('[data-testid="bank-currency-go"]'); }
-    await p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+    await seeAll(p);
     await p.waitForTimeout(400);
   };
 
@@ -128,7 +130,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(m.bottom >= m.vh - 20 && m.listH >= (vp.width > 700 ? 330 : 200 /* was 240, then 230: AD-F-02's greyed sentence under the primary takes a line on a phone (238 px measured), and web #892's statement totals line (Money in · Money out, FIG-r02/r03) takes one more (213 px measured); still 3+ rows and the list ends at the bottom edge */), tag + ': the lines list fills the screen (' + m.listH + ' px, ends at ' + m.bottom + ' of ' + m.vh + ')');
     /* CHANGED ON PURPOSE (W15-18): the band now carries Wrong account? Change as well as the file line's Load another statement, the primary and More: four, not three (still 17 before FIN-27) */
     /* CHANGED ON PURPOSE (W15-84): a statement's lines wear the trail's Back (← Bank); where the Statements box is not ready the picker's Load another statement stays beside it: five, not four */
-    ok(m.above <= 5, tag + ': ' + m.above + ' controls above the list besides its own toolbar and its chips (was 17 in all)');
+    ok(m.above <= 6, tag + ': ' + m.above + ' controls above the list besides its own toolbar and its chips (was 17 in all; 6 since ACC-509: the "← Summary" link is the way back to screen 1)');
     /* Fiori density (Athi 15 Nov): rows about 32 px, the head one line; at least 12 statement lines show at 1366x768 with no page scroll */
     const rowsShown = await p.evaluate(() => { const l = document.querySelector('[data-testid="bank-list"] .cbl-list'), lr = l.getBoundingClientRect(); return [...l.querySelectorAll('[data-row]')].filter((n) => { const r = n.getBoundingClientRect(); return r.top >= lr.top - 1 && r.bottom <= lr.bottom + 1; }).length; });
     console.log('  ROWS-VISIBLE ' + tag + ' ' + rowsShown);
