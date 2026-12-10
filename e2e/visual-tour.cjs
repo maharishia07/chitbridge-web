@@ -351,7 +351,7 @@ async function main() {
         const greyed = await page.locator('[data-testid="reg-submit"]').isDisabled().catch(() => null);
         await screenState('/settings.html#/new', 'register-4-agree-gate', { kind: 'form', validation: greyed ? 'Verify greyed until the agreement is ticked' : 'Verify NOT greyed before the agreement' });
         await page.check('[data-testid="reg-agree"]').catch(() => {});
-        await page.fill('[data-testid="reg-otp"]', code); await page.click('[data-testid="reg-submit"]').catch(() => {}); await page.click('[data-testid="reg-second-later"]', { timeout: 4000 }).catch(() => {}); /* C10: the second-contact stop, skipped for the tour */
+        await page.fill('[data-testid="reg-otp"]', code); await page.click('[data-testid="reg-submit"]').catch(() => {}); await page.click('[data-testid="reg-second-later"]', { timeout: 4000 }).catch(() => {}); await page.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: the second-contact stop, skipped for the tour */
         await page.waitForTimeout(3000);
         const inNow = await page.evaluate(() => !!localStorage.getItem('cb_sess')).catch(() => false);
         await screenState(page.url().replace(BASE, ''), 'register-5-done', { kind: 'form', completed: inNow, validation: inNow ? 'registered and signed in' : 'NOT signed in after the local code' });

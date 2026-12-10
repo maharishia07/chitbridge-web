@@ -50,7 +50,7 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  const open=await p.evaluate(()=>document.getElementById('r_go').disabled);
  console.log('          · after agreeing, disabled = '+open+(open?'  ✗':'  OK'));
  await p.click('[data-testid="reg-submit"]');
- await p.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await p.click('[data-testid="reg-second-later"]'); /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
+ await p.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await p.click('[data-testid="reg-second-later"]'); await p.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
  await p.waitForFunction(()=>location.hash.indexOf('country')>=0 || location.hash.indexOf('app')>=0 || document.querySelector('[data-testid="reg-tocounter"]'),null,{timeout:8000});
  /* ⭐ CS1: a NEW shop lands on Country setup, prefilled from the time zone with its source */
  await p.waitForSelector('[data-testid="cs-rows"]',{timeout:8000});
