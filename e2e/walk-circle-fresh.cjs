@@ -557,11 +557,11 @@ W.run('circle-fresh', Object.assign(async (w) => {
     { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - 22 + 12.5 + 330).toFixed(2), on: made.statement ? ['Bank'] : [] },
     { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: made.statement ? ['Bank'] : [] },
     { id: 'F3', what: 'bank fee entry total (Dr fees 20.00 + Dr GST paid 2.00 = Cr bank 22.00)', v: (22).toFixed(2), on: made.fee ? ['Day book'] : [] },
-    { id: 'F3b', what: 'GST paid on the fee (22.00 / 11)', v: (2).toFixed(2), on: made.fee ? ['Trial balance'] : [] },
+    { id: 'F3b', what: 'GST paid, one account 2210 at the end: fee 22.00 / 11 = 2.00 plus the bill 220.00 / 11 = 20.00', v: (22).toFixed(2), on: made.fee && made.bill ? ['Trial balance'] : [] },
     { id: 'F9', what: 'bank account 1500 after the fee (5,000.00 - 22.00)', v: (5000 - 22).toFixed(2), on: made.fee && made.opening ? ['Trial balance'] : [] },
     { id: 'F4', what: 'invoice to Example Customer (GST incl.)', v: (330).toFixed(2), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
     { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier'] : [] },
-    { id: 'F8', what: 'cash position after the invoice and the bill (330.00 - 220.00)', v: (330 - 220 + (made.opening ? 5000 : 0)).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
+    { id: 'F8', what: 'cash position after the invoice and the bill (330.00 - 220.00)', v: (330 - 220 + (made.opening ? 5000 : 0) - (made.fee ? 22 : 0)).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
     { id: 'F6', what: 'GST in the invoice (330/11)', v: (330 / 11).toFixed(2), on: [] },
     { id: 'F7', what: 'GST in the bill (220/11)', v: (220 / 11).toFixed(2), on: [] }
   ];
