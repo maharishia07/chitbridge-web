@@ -33,9 +33,9 @@ of file each thing is; this says what already does the job.
 | 104 | `again` | `signin-ui.js` |  |
 | 99 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 95 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
-| 93 | `count` | `money-check.js` | the count /health reads |
-| 93 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
+| 94 | `count` | `money-check.js` | the count /health reads |
 | 92 | `read` | `books-grant-asks.js` |  |
+| 92 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 91 | `items` | `books-store.js` | PERF1: |
 | 91 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 91 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
