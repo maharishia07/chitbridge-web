@@ -125,7 +125,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const sw = page.locator('header button:visible, [class*=top] button:visible, [class*=bar] button:visible').filter({ hasText: /Accounts|CRM|Finance|Customers|Settings|Counter/ }).first();
     if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(800); if (await link().count()) { await link().click(); return finish('switcher link'); } const item = page.locator('[role=menuitem]:visible, [role=option]:visible, li:visible, a:visible, button:visible').filter({ hasText: words }).first(); if (await item.count()) { await item.click(); await page.waitForTimeout(1500); if (here() || await link().count() === 0) return finish('switcher'); } await page.keyboard.press('Escape').catch(() => {}); }
     /* Home: the area groups (Sell · Customers · Buy & stock · Money ...) open, the app's own links sit inside */
-    const home = page.locator('button:visible, a:visible').filter({ hasText: /^s*⌂?s*Homes*$/ }).first();
+    const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
     if (await home.count()) {
       await home.click(); await page.waitForTimeout(1800); await settle();
       const grp = /crm/.test(hrefPart) ? 'Customers' : /finance/.test(hrefPart) ? 'Money' : /accounts/.test(hrefPart) ? 'Money' : 'Customers';
@@ -134,7 +134,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const allWords = page.getByText(new RegExp('^\\s*All of ' + grp)).first();
       if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); const popup = w.ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null); await allWords.click({ timeout: 8000 }).catch(() => {}); const np = await popup; if (np) { await np.waitForLoadState('domcontentloaded').catch(() => {}); const u = np.url(); await np.close().catch(() => {}); if (u && u !== 'about:blank') { findings.push('NOTE: the Home door All of ' + grp + ' opened a NEW TAB (' + u.replace(BASE, '') + '); followed in this tab'); await page.goto(u); } } await page.waitForTimeout(2500); await settle();
         if (!here()) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
-        if (here()) return finish('Home group "All of ' + grp + '"'); }
+        if (here()) return finish('Home group "All of ' + grp + '"');
+        const dlg = page.locator('dialog[open]').first();
+        if (await dlg.count()) {
+          const cards = await dlg.evaluate((d) => [...d.querySelectorAll('.cbsh-box,.cbsh-sc,a[href]')].map((c) => (c.tagName + ':' + (c.getAttribute('href') || '') + ':' + (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50))).slice(0, 20));
+          findings.push('SHEET of All of ' + grp + ' holds: ' + cards.join(' | '));
+          const inSheet = dlg.locator('a[href*="' + hrefPart + '"]:visible').first();
+          if (await inSheet.count()) { await inSheet.click(); return finish('sheet link'); }
+          const card = dlg.locator('.cbsh-box:visible, .cbsh-sc:visible, a:visible, button:visible').filter({ hasText: words }).first();
+          if (await card.count()) { await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('sheet card'); const inner = page.locator('a[href*="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('sheet card then link'); } }
+        } }
       if (await link().count()) { await link().click(); return finish('Home group link'); }
       const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
       if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
