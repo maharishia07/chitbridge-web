@@ -142,7 +142,8 @@
           ['SET006', 'policy', 'Policy'],
           ['SET007', 'plan', 'Plan & usage'],
           ['SET008', 'account', 'Account'] /* SET008: T3-P4-ACCOUNT */,
-          ['SET009', 'print', 'Print setup', "what prints on the bill — the bill's signature, previewed live (SET-WALK1 W27)"]
+          ['SET009', 'print', 'Print setup', "what prints on the bill — the bill's signature, previewed live (SET-WALK1 W27)"],
+          ['SET010', 'identity', 'Your identity', 'the Your business page opened on its identity block (SET-96)']
         ]
       },
       /* T3-OPS (INT6c): CB Operations — Stock + Suppliers */

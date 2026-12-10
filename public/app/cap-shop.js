@@ -784,6 +784,7 @@ var CBShop = (function () {
       node.addEventListener('change', onChange);
     }
     greyForActor(node);
+    if (H.focus === 'identity') { var identityHead = node.querySelector('[data-testid="shop-forms-title"]'); if (identityHead && identityHead.scrollIntoView) identityHead.scrollIntoView(); }
     loadVault()
       .then(prefillIdentity)
       .then(function () {
@@ -926,6 +927,7 @@ var CBShop = (function () {
   function mount(host, o) {
     H.host = host;
     H.me = (o && o.me) || null;
+    H.focus = (o && o.focus) || ''; /* SET-96: the menu's Your identity opens this page on its identity block */
     if (H.me) {
       shopCountry(H.me);
       paint();

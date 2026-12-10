@@ -311,6 +311,7 @@
   function doFirst(home) {
     if (!home.df) return; /* the host was replaced (a signed-out row over Home, ?cleaned=1): nothing to paint into */
     var allCards = pillarCards(home), doors = doorsOf(home, allCards);
+    root.CBHome2First.learn(home, later); /* ACC-513: the bank step's tick comes from the Bank card's own facts */
     var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length && !!root.CBHome2First.states(home).next; /* every step done = the card hides */
     home.host.classList.toggle('first', firstRun);
     var html = firstRun ? firstRunHTML(home) : !doors.length ? '<span class="df-t q">' + esc(sayText('Nothing needs you')) + '</span>' : doorsHTML(home, doors);
