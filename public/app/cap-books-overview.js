@@ -176,7 +176,8 @@ function ovGstTile(cash) {
   if (!gst || typeof gst.payable_minor !== 'number') return '';
   var word = tx(gst.short || 'Tax') + ' ' + tx('owed'),
     note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
-  return ovTile('gst', word, gst.payable_minor, ovNote(note), '#returns');
+  var gstLine = typeof gst.gst_minor === 'number' ? esc(tx('GST 1A − 1B') + ' ' + ovMoney(gst.gst_minor)) : ''; /* a BAS: the return's own GST beside its total (the api's gst_minor) */
+  return ovTile('gst', word, gst.payable_minor, ovNote(note, gstLine), '#returns');
 }
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
