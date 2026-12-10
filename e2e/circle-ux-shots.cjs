@@ -45,6 +45,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       ok(!!head && head.t >= 0 && head.t < vh, dev + ' · Settings › Your identity: its heading is in view (top ' + (head && head.t) + ' of ' + vh + ')');
       const named = await p.evaluate(() => [].slice.call(document.querySelectorAll('a,button,[role=tab],li')).some((e) => (e.textContent || '').trim() === 'Your identity'));
       ok(named, dev + ' · Settings menu names "Your identity"');
+      const idf = await p.evaluate(() => { const host = document.querySelector('[data-testid="shop-identity"]'); if (!host) return null; return { labels: host.querySelectorAll('[data-testid="vault-label"]').length, boxedNames: host.querySelectorAll('input[data-cbsid="ACC002-I03"]').length, copyIcons: host.querySelectorAll('.cbcopy').length, copyWords: [].slice.call(host.querySelectorAll('button')).filter((b) => /^(Copy|Copied)$/.test((b.textContent || '').trim())).length, values: host.querySelectorAll('[data-testid="vault-field"] input, [data-testid="vault-field"] select').length }; });
+      console.log('  identity ' + JSON.stringify(idf));
+      ok(!!idf && idf.labels > 0 && idf.boxedNames === 0, dev + ' · Your identity: each label is plain text, not a boxed field (' + JSON.stringify(idf) + ')');
+      ok(!!idf && idf.copyWords === 0 && idf.copyIcons === idf.labels, dev + ' · Your identity: one inline Copy icon per value, no Copy button');
       await shot(p, 'identity-' + dev);
       await ctx.close();
     }

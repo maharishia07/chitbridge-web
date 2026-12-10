@@ -18,11 +18,11 @@
   #bk_dvlist .cbl-lines .cbl-lflow { flex: 1 1 0; order: 0; min-width: 0; flex-wrap: nowrap; align-items: center; }
   #bk_dvlist .cbl-lines .cbl-lflow > span::after { content: none !important; }
   #bk_dvlist .cbl-lines .cbl-lflow > span { margin-inline-end: 6px; }
-  #bk_dvlist .cbl-lines .cbl-lgist { white-space: normal; overflow: visible; text-overflow: clip; }
+  #bk_dvlist .cbl-lines .cbl-lgist { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
   #bk_dvlist .cbl-lines .cbl-lamt { order: 1; margin-inline-start: 0; }
   #bk_dvlist .cbl-lrec { padding-top: 4px; padding-bottom: 4px; }
   #bk_dvlist .cbl-lines .cbl-lgist { padding-top: 0; margin-top: 0; }
-  #bk_dvlist .cbl-clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
-  #bk_dvlist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  #bk_dvlist .cbl-lines .cbl-lgist .cbl-clamp2 { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; cursor: pointer; }
+  #bk_dvlist .cbl-lines .cbl-lgist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible !important; }
   #bk_dvlist .cbl-lgist[data-cut]::after { content: attr(data-more) " ›"; display: block; font-size: var(--fs-1); color: var(--grey); }
 }

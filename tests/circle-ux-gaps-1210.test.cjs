@@ -49,4 +49,10 @@ ok('onClickMore: a line that fits is not a target (the row opens as before)', ()
 ok('onClickMore is the FIRST step of the click chain', () => {
   assert.ok(/steps = \[onClickMore, onClickRow,/.test(click));
 });
+const shop = read('public/app/cap-shop.js');
+ok('SET-96 identity: a label is plain text (vault-label), not the boxed name input, on the identity-only card; no hand-written Copy word', () => {
+  assert.ok(/vaultPlain() && row.name)s*return '<div data-testid="vault-field"[^]*?data-testid="vault-label"/.test(shop));
+  assert.ok(!/tx('Copy')|>Copy<|'Copied'/.test(shop), 'a Copy word button is back in cap-shop.js');
+  assert.ok(/CBCopy.field(valueHtml/.test(shop));
+});
 console.log(n + ' passed');
