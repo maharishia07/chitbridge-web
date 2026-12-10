@@ -82,8 +82,8 @@
     var chosen = mode();
     if (chosen === 'D') return root.esc(gist(entry, currency, base));
     var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '', small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
-    if (chosen === 'C') return '<b data-testid="db-reason">' + root.esc(reason) + '</b>';
-    return '<b data-testid="db-reason">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : ''));
+    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>';
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : ''));
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
@@ -119,15 +119,34 @@
       box.textContent = '';
     }
   }
+  /** a narration the phone's two-line clamp cut gets "more" under it (data-cut on its line; the list's own tap handler, list-ctl-click.js onClickMore, opens it whole). Rows are drawn by CBList, so the page watches its list and marks after each paint. */
+  var watching = false;
+  function markCut() {
+    var more = root.tx('more');
+    [].forEach.call(root.document.querySelectorAll('#bk_dvlist .cbl-clamp2'), function (line) {
+      var cut = !line.classList.contains('open') && line.scrollHeight > line.clientHeight + 1, gist = line.parentNode;
+      if (!gist || !gist.setAttribute) return;
+      if (cut) { gist.setAttribute('data-cut', ''); gist.setAttribute('data-more', more); } else gist.removeAttribute('data-cut');
+    });
+  }
+  function watch() {
+    if (watching || !root.MutationObserver || !root.document.body) return;
+    watching = true;
+    var queued = false, later = root.requestAnimationFrame || root.setTimeout;
+    var run = function () { if (queued) return; queued = true; later(function () { queued = false; markCut(); }); };
+    new root.MutationObserver(run).observe(root.document.body, { childList: true, subtree: true });
+    root.addEventListener('resize', run);
+  }
   /** the two controls and the strip, drawn once above the list */
   function mount(host) {
     if (!host || !root.BK || !root.BK.dv) return;
     sheet();
+    watch();
     state.ledger = '';
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
       select('db_ledger', 'CMP041-S01', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
-      '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span><span class="sub" data-testid="db-amounts-in">' + root.esc(root.txf('amounts in {c}', { c: root.bkCur(root.BK.dv.r.currency) })) + '</span></span>';
+      '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
     host.querySelector('#db_viewas').onchange = function (event) { setMode(event.target.value); };
     host.querySelector('#db_ledger').onchange = function (event) {
       state.ledger = event.target.value;
@@ -135,5 +154,5 @@
       strip(host);
     };
   }
-  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, view: view, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, view: view, markCut: markCut, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

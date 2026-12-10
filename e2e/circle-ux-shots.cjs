@@ -57,6 +57,10 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       console.log('  tree ' + JSON.stringify(tree) + ' menu ' + JSON.stringify(menu));
       const onMenu = await p.evaluate(() => { const m = document.querySelector('[data-testid="acc-nav-todo"]') || document.querySelector('[data-testid="acc-nav-daybook"]'); if (!m) return 'no menu'; const r = m.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && (m === hit || m.contains(hit)); });
       ok(onMenu === true || (vw <= 700 && onMenu === 'no menu'), dev + ' · Ledgers: the menu entry is the element under its own centre (tree covers it? ' + onMenu + ')');
+      if (vw > 1100) {
+        const words = await p.evaluate(() => [].slice.call(document.querySelectorAll('#side .nav-btn .label')).filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent.trim()));
+        ok(['To do', 'Day book', 'Bank'].every((w) => words.indexOf(w) >= 0), dev + ' · Ledgers: the menu still shows its words (' + words.slice(0, 6).join(', ') + ')');
+      }
       await shot(p, 'ledgers-' + dev);
       await ctx.close();
     }
@@ -67,10 +71,20 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       await p.waitForTimeout(500);
       const amounts = await box(p, '[data-testid="db-amounts-in"]'), back = await box(p, '[data-testid="db-step-back"]'), next = await box(p, '[data-testid="db-step-next"]'), add = await box(p, '[data-testid="db-add"]');
       console.log('  amounts ' + JSON.stringify(amounts) + ' back ' + JSON.stringify(back) + ' next ' + JSON.stringify(next) + ' add ' + JSON.stringify(add));
+      if (vw <= 700 && amounts && back) ok(Math.abs(amounts.t + amounts.h / 2 - (back.t + back.h / 2)) <= 12 && amounts.l < back.l, dev + ' · Day book: "amounts in" is on the stepper row, at its start');
       if (vw <= 700 && back && next && add) ok(Math.abs(back.t - next.t) <= 4 && Math.abs(back.t - add.t) <= 4, dev + ' · Day book: ‹ › + Entry share one row');
       const row = await p.evaluate(() => { const r = document.querySelector('#bk_dvlist .cbl-lrec'); return r ? Math.round(r.getBoundingClientRect().height) : null; });
       console.log('  first Words row height ' + row);
       if (vw <= 700 && row) ok(row <= 96, dev + ' · Day book: a Words row is ' + row + ' px (limit 96)');
+      if (vw <= 700) {
+        /* a long narration is cut at two lines, shows "more", and opens whole on a tap (and closes on the next) */
+        const cut = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); if (!b) return null; b.textContent = 'Quarterly stock purchase from the wholesaler including freight, packing and the two cartons returned damaged on arrival that were credited later'; window.CBDayView.markCut(); const g = b.parentNode; return { cutAttr: g.hasAttribute('data-cut'), h: Math.round(b.getBoundingClientRect().height) }; });
+        ok(!!cut && cut.cutAttr, dev + ' · Day book: a long narration is clamped and carries "more" (' + JSON.stringify(cut) + ')');
+        await p.locator('#bk_dvlist .cbl-clamp2').first().click();
+        const opened = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); return { open: b.classList.contains('open'), h: Math.round(b.getBoundingClientRect().height) }; });
+        ok(opened.open && cut && opened.h > cut.h, dev + ' · Day book: a tap on the narration opens it whole (' + cut.h + ' px -> ' + opened.h + ' px)');
+        await shot(p, 'daybook-more-' + dev);
+      }
       await shot(p, 'daybook-' + dev);
       await ctx.close();
     }
