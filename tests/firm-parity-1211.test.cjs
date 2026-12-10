@@ -27,7 +27,7 @@ ok('owner and firm callers read the one helper, no copy', () => {
   assert.ok(!/\.cr \+= /.test(books), 'cap-books.js keeps a copy of the gist merge');
   assert.ok(/root\.dayBookCountedAs\(entry/.test(view));
   assert.ok(!/txf\('Counted as/.test(view), 'cap-daybook-view.js keeps its own sentence');
-  assert.ok(/gist: report\.k === 'daybook' \? daybookGist/.test(list) && /root\.dayBookCountedAs\(entry/.test(list));
+  assert.ok(/gist: daybookGist/.test(list) && /root\.dayBookCountedAs\(entry/.test(list));
   assert.ok(/packWord\('taxName', answer\.country\)/.test(list), "the firm reads the tax word of the CLIENT's country (box finding: Tax instead of GST)");
 });
 ok('Ledgers door beside the other doors (button and phone line)', () => {
@@ -36,7 +36,7 @@ ok('Ledgers door beside the other doors (button and phone line)', () => {
   assert.ok(/bv_ledgers: function \(\) \{ openDoor\('ledgers'\)/.test(v), 'the button is wired when drawn (wireDoorButtons)');
 });
 ok('the firm Day book draws as the owner phone lines (view lines) so the gist shows', () => {
-  assert.ok(/view: report\.k === 'daybook' && grantKit\.phone\(\) \? 'lines'/.test(read('books-grant-list.js')) && /grantKit\.phone = phone/.test(read('books-grant-view.js')));
+  assert.ok(/view: grantKit\.phone\(\) \? 'lines'/.test(read('books-grant-list.js')) && /grantKit\.phone = phone/.test(read('books-grant-view.js')));
 });
 ok('requests list opens the rows waiting for me', () => {
   const a = read('books-grant-asks.js');

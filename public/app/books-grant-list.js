@@ -256,14 +256,16 @@
     var answer = grantKit.viewState.answer || {};
     return root.dayBookCountedAs(entry, function (minor) { return root.CBBooksActing.figure(minor, answer.currency); }, typeof root.packWord === 'function' ? root.packWord('taxName', answer.country) : '' /* the CLIENT's country, not the firm's page */);
   }
+  /** the Day book only: the owner's phone look (lines, each with its gist), from the ONE helper (day-book-kind.js) */
+  function daybookLook(report) {
+    return report.k === 'daybook' ? { view: grantKit.phone() ? 'lines' : undefined, gist: daybookGist } : {};
+  }
   /** the list's configuration for one report: its columns, search, drill and empty state */
   var SEARCH_FROM = 10;
   var BAR_FROM = 12;
   function listConfig(report, rows) {
-    return {
+    return Object.assign(daybookLook(report), {
       key: 'books-grant-' + report.k,
-      view: report.k === 'daybook' && grantKit.phone() ? 'lines' : undefined /* the owner's phone Day book reads as lines, each with its gist */,
-      gist: report.k === 'daybook' ? daybookGist : undefined /* the owner's phone card sentence, from the ONE helper (day-book-kind.js) */,
       /* R4 17 Nov: no first sort. The Day book opens in the book's own order (day, then number: the api's order); the risk-first order opened it with the three after-period-end entries of June 2026 above July 2025 and, at 1366, the Risk column is not even in view to explain why. Most risks first is one press on Risk (kept for the reader), or the Risk filters below */
       csv: false /* read only: no copy of the books leaves this screen */,
       tools: { search: rows.length >= SEARCH_FROM, bar: rows.length > BAR_FROM } /* W19: a short list is read at a glance; no search box under ten rows, no tools bar up to twelve (T6: first data by 20% / 30%) */,
@@ -289,6 +291,6 @@
       rowClass: function (row) { return row.change_over ? 'bv-over' : ''; },
       onOpen: rowOpener(report),
       empty: (report.k === 'periods' ? noMonthEnded() : report.k === 'daybook' && grantKit.viewState.since ? { title: grantKit.words('Nothing has changed since your last check'), body: grantKit.words('No entries were posted since then.') } : { title: grantKit.words('Nothing to show here'), body: grantKit.words(grantKit.viewState.day || !grantKit.viewState.range ? 'These books have no entries for this day.' : 'These books have no entries in this period.') })
-    };
+    });
   }
 })(typeof window !== 'undefined' ? window : globalThis);
