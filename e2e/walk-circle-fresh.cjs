@@ -415,6 +415,10 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
     await save.click(); await page.waitForTimeout(4500);
+    let finalPressed = '';
+    { const fin = page.locator('button:visible:not([disabled])').filter({ hasText: /^\s*Add (this|\d+) lines?( to your books)?\s*$/ }).first();
+      if (await fin.count()) { finalPressed = (await fin.innerText()).replace(/\s+/g, ' ').trim(); await snap('c07-final-add'); await fin.click().catch(() => {}); await page.waitForTimeout(5000); await snap('c07-after-final-add'); findings.push('C07: second press in the Add to your books sheet: "' + finalPressed + '"'); }
+      const still = await page.locator('button:visible').filter({ hasText: /^\s*Add this line to your books/ }).count(); if (still) { findings.push('C07: the sheet still shows its final Add button after pressing it'); return { ok: false, saw: 'final Add pressed but the sheet is still open' }; } }
     made.fee = true;
     return { ok: true, saw: 'picked ' + JSON.stringify(picked) + ', saved · list now: ' + (await body()).slice(0, 120) };
   });
