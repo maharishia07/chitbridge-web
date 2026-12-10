@@ -123,6 +123,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const v = await q.inputValue().catch(() => '');
     if (v !== name) { findings.push('APP? CRM add box: typed "' + name + '" by fill, the box reads "' + v + '"'); await q.fill(''); await q.pressSequentially(name, { delay: 40 }); await page.waitForTimeout(1200); findings.push('CRM add box typed key by key: reads "' + (await q.inputValue().catch(() => '')) + '"'); }
     else findings.push('CRM add box typed "' + name + '": reads back the same');
+    await q.fill(''); await q.pressSequentially('sSnk/ s s', { delay: 60 }); await page.waitForTimeout(800); findings.push('KEY PROBE in the CRM add box: typed "sSnk/ s s" key by key, the box reads "' + (await q.inputValue().catch(() => '')) + '"');
+    await q.fill(name); await page.waitForTimeout(800);
   };
   const menu = async (id, label) => {
     const tree = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
