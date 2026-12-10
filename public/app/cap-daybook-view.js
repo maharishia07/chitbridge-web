@@ -74,7 +74,7 @@
     var chosen = mode(), parts = root.bkDvGist(entry);
     if (chosen === 'D' || chosen === 'A' || !parts.length) return base(entry, currency); /* A draws through html() (the row template); its text stays today's line */
     if (chosen === 'C') return parts[0].name;
-    if (chosen === 'B') return root.txf('Counted as {a} {m} {s}', { a: parts[0].name, m: root.bkMoney(parts[0].amt, currency), s: root.tx(parts[0].cr > 0 ? 'Cr' : 'Dr') });
+    if (chosen === 'B') return root.dayBookCountedAs(entry, function (minor) { return root.bkMoney(minor, currency); }, typeof root.packWord === 'function' ? root.packWord('taxName') : '');
     return parts.map(function (item) { return item.name; }).join(' · ');
   }
   /** the gist line as trusted markup for CBList's gistHtml: A is the reason BIG, then small: A the account it is counted as, B the words (counted as, amount, side), C nothing, D today's line (P-08) */

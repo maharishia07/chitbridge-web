@@ -15,6 +15,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/day-book-kind.js', 'utf8') + '\n;this.dayBookCountedAs = dayBookCountedAs;', ctx); /* the ONE sentence (day-book-kind.js) the B mode and the firm card share */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8'), ctx);
 const V = ctx.CBDayView;
 const entry = { lines: [{ code: '4010', name: 'Sales', cr_minor: 100 }, { code: '1010', name: 'Bank', dr_minor: 100 }] };
