@@ -423,6 +423,7 @@
   .row2{display:flex;gap:10px}.row2>div{flex:1}
   .btn{width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;font-size:var(--fs-3);margin-top:16px;background:var(--chrome);color:var(--chrome-on)}
   .btn.gold{background:linear-gradient(90deg,var(--gold),var(--gold-d,#b8945a));color:var(--on-gold)}
+  .btn.quiet{background:transparent;color:var(--ink);border:1px solid var(--line)}
   .btn:disabled{opacity:.5}
   .swap{text-align:center;font-size:var(--fs-2);color:var(--grey);margin-top:14px}.swap a{color:var(--blue);font-weight:700;cursor:pointer}
   .hint{font-size:var(--fs-1);color:var(--warn-3);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:9px;padding:9px 11px;margin-top:12px;line-height:1.5}
@@ -2215,6 +2216,7 @@ function matchLibrary(question, contextKey) {
 /* Capability/feature LEGEND — the 🔑 map of "what we serve". Content + render live in app/cap-legend.js (lazy,
    loaded on first 🔑 — it's rarely opened, so it dogfoods the on-demand principle). Core keeps only the gated stub. */
 let _legendOpen = false;
+/** open the screen-code legend, or close it when it is already open */
 function openLegend() {
   if (_legendOpen) {
     closeLegend();
@@ -3171,6 +3173,7 @@ function _screenChain() {
   });
   return chain.join(',');
 }
+/** the screen the person is on, for the assist box */
 function curScreen() {
   try {
     if (_assistCtx) return _assistCtx;
