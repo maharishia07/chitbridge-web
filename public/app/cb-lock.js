@@ -316,6 +316,11 @@
       lockState.typed = lockState.typed.slice(0, -1);
       return paint();
     }
+    if (event.key === 'Escape') {
+      event.preventDefault(); /* a lock is not dismissed: Escape only clears what was typed; the way out is "Forgot your PIN? Sign out" */
+      lockState.typed = '';
+      return paint();
+    }
     if (event.key === 'Tab') trapTab(event);
   }
   /** a phone keyboard that sends input events instead of keys */
