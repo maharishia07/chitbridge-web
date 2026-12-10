@@ -1067,7 +1067,10 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var n = needsCount(I),
       on = needsOn(I),
       k = esc(I.key),
-      clear = n === 0 && !on;
+      clear = n === 0 && !on,
+      quiet = typeof spec.quiet === 'function' ? safe(spec.quiet, '') : '',
+      tail = quiet ? '<span class="cbl-needs-quiet" data-testid="cbl-needs-quiet-' + k + '" style="color:var(--grey)">' + esc(quiet) + '</span>' : ''; /* spec.quiet: a muted note kept APART from the count (what is shown but never an ask); spec.hideClear: no "All clear" button when nothing asks */
+    if (clear && spec.hideClear) return tail;
     var html =
       '<button type="button" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' class="cbl-tbtn cbl-needs' + (clear ? ' clear' : '') + (on ? ' on' : '') + '" data-cbl-needs aria-pressed="' + on + '"' + (clear ? ' aria-disabled="true"' : '') +
       ' data-testid="cbl-needs-' + k + '" title="' + esc(T(I, 'Show only what needs you')) + '">' +
@@ -1081,7 +1084,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
         '<button type="button" data-cbsid="CMP037-B07"' + mountAttribute('CMP037') + ' class="cbl-tbtn cbl-needs-next" data-cbl-needs-next data-testid="cbl-needs-next-' + k + '"' + (left ? '' : ' disabled') + '>' + esc(T(I, 'Next')) + ' ›</button>' +
         '<span class="cbl-needs-prog" data-testid="cbl-needs-prog-' + k + '" aria-live="polite">' + esc(T(I, '{n} of {m} done', { n: done, m: total })) + '</span>';
     }
-    return html;
+    return html + tail;
   }
   function fopts(f) {
     return (typeof f.options === 'function' ? f.options() || [] : f.options || []).map(function (x) {

@@ -44,16 +44,14 @@
     var initials = who.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase(); }).slice(0, 2).join('') || '·';
     return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(initials) + '</span>';
   }
-  /** the entry's two sides, the ONE place the Table reads them (the api's per-entry total replaces this sum) */
-  function sides(entry) { return root.bkDvSides(entry); }
   /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
   function tableCols(cols, currency) {
-    var money = function (key, label, side) {
-      return { key: key, label: label, prio: 1, num: true, html: true, w: 130, cell: function (e) { var n = sides(e)[side]; return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n ? plain(n, currency) : '') + '</span>'; } };
+    var money = function (key, label) {
+      return { key: key, label: label, prio: 1, num: true, html: true, w: 130, cell: function (e) { var n = root.bkDvTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
     var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e); } };
     var at = cols.map(function (c) { return c.key; }).indexOf('date') + 1;
-    return cols.slice(0, at).concat([desc, money('debit', root.tx('Debit'), 'dr'), money('credit', root.tx('Credit'), 'cr')], cols.slice(at));
+    return cols.slice(0, at).concat([desc, money('debit', root.tx('Debit')), money('credit', root.tx('Credit'))], cols.slice(at));
   }
   /** the five columns the Table opens with: Date · Description · Debit · Credit · Mark (the mark, evidence and saved chips, whichever the seat has) */
   function defaultCols(cols) {
