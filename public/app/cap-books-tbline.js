@@ -53,7 +53,7 @@ function bkTbDayWords(day) {
 /** a small select of the line: its code, its words, what it calls on change */
 function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
   return (
-    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:8.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
+    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:8.5em;min-width:5.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
     options.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(chosen) ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('') + '</select>'
   );
 }
@@ -62,7 +62,7 @@ function bkTbPicksHTML(asOf) {
   var comparing = BK.tbCmp || 'year',
     arrow = function (dir, code, mark, word) { return '<button data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' type="button" class="btn sm" data-testid="tb-step-' + (dir < 0 ? 'earlier' : 'later') + '" aria-label="' + esc(tx(word)) + '" onclick="bkTbStep(' + dir + ')">' + mark + '</button>'; };
   return (
-    '<span class="tb-line" data-testid="tb-line" style="display:flex;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
+    '<span class="tb-line" data-testid="tb-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
     bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['month', tx('Vs month before')], ['year', tx('Vs last year')], ['trend', tx('12-month trend')], ['side', tx('12 months')], ['quarters', tx('4 quarters')]], comparing, 'compare') +

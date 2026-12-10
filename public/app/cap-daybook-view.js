@@ -55,7 +55,7 @@
     return Object.keys(seen).sort().map(function (code) { return [code, seen[code]]; });
   }
   function select(id, code, label, options, chosen) {
-    return '<select class="inp sm" id="' + id + '" data-cbsid="' + code + '"' + root.bkMountAttribute('CMP041') + ' data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + root.esc(label) + '" style="max-width:14em">' +
+    return '<select class="inp sm" id="' + id + '" data-cbsid="' + code + '"' + root.bkMountAttribute('CMP041') + ' data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + root.esc(label) + '" style="max-width:min(22em,100%)">' +
       options.map(function (item) { return '<option value="' + root.esc(item[0]) + '"' + (item[0] === chosen ? ' selected' : '') + '>' + root.esc(item[1]) + '</option>'; }).join('') + '</select>';
   }
   /** the strip under the switch: the server's closing balance of the picked ledger over the range (one read), or nothing */
