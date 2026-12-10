@@ -335,7 +335,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
     const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
-    const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add$|Post|Done)/ }).first();
+    const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const names = [], picked = [];
     for (let round = 0; round < 5 && !(await saveBtn().count()); round++) {
       const here = await cardNames(); names.push(here.join(' | '));
@@ -378,7 +378,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       if (await am.count()) { await am.scrollIntoViewIfNeeded().catch(() => {}); await am.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-add-missing'); picked.push('Add missing'); findings.push('C07 after Add missing, buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button, [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60).slice(0, 30).join(' | ')))); }
     }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if ((await more.count()) && !/Press the Add button/.test(await body())) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
-    const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add$|Post|Done)/ }).first();
+    const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const domDump = async (tag) => {
       const d = await page.evaluate(() => {
         const vis = (e) => e.offsetParent !== null;
@@ -398,7 +398,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await domDump('before-banner');
     if (!(await save.count())) {
       const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
-      if (await rec.count()) { findings.push('C07: Add not enabled; banner present, pressing "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '" as an owner would'); await rec.click().catch(() => {}); await page.waitForTimeout(4000); await domDump('after-banner'); }
+      if (await rec.count()) { findings.push('C07: Add not enabled; banner present, pressing "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '" as an owner would'); await rec.click().catch(() => {}); await page.waitForTimeout(1500); { const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) { findings.push('C07: confirm dialog pressed (confirm-ok)'); await ok.click().catch(() => {}); } } await page.waitForTimeout(4000); await domDump('after-banner'); }
     }
     findings.push('C07 enabled buttons before save: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/s+/g, ' ').trim().slice(0, 40)).filter(Boolean).join(' | '))));
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
