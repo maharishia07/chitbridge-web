@@ -78,7 +78,7 @@ W.run('marks', async (w) => {
     if (p === '/api/books/daybook') {
       if (h['x-books-for']) S.daybookQueries.push(new URL(q.url()).search);
       const ex = example('GET /api/books/daybook');
-      return J(r, 200, Object.assign(ex, { currency: 'INR', entries: [0, 1, 2].map((n) => Object.assign({}, ex.entries[0], entry(n), { mark: mark(E[n], h) })), count: 3, mark_actions: acts(h), mark_vocabulary: VOC }));
+      return J(r, 200, Object.assign(ex, { currency: 'INR', needs: 1, entries: [0, 1, 2].map((n) => Object.assign({}, ex.entries[0], entry(n), { mark: mark(E[n], h) })), count: 3, mark_actions: acts(h), mark_vocabulary: VOC }));
     }
     if (p === '/api/books/periods' && h['x-books-for']) return J(r, 200, { under_review: { fy: '2026-27', from: '2026-04-01', to: '2027-03-31' }, years: [], periods: [{ fiscal_year: '2026-27', period: 4, start_date: '2026-10-01', end_date: '2026-10-31', status: 'open', entries: 3, sales_minor: 370200 }, { fiscal_year: '2026-27', period: 5, start_date: '2026-11-01', end_date: '2026-11-30', status: 'open', entries: 1, sales_minor: 99900 }, { fiscal_year: '2026-27', period: 6, start_date: '2026-12-01', end_date: '2026-12-31', status: 'open', entries: 0, sales_minor: 0 }, { fiscal_year: '2098-99', period: 7, start_date: '2099-01-01', end_date: '2099-01-31', status: 'open', entries: 0, sales_minor: 0 }] }); /* the real shape: period is the fiscal month number, the dates are the range; the latest month is EMPTY */
     if (/^\/api\/books\/(trial-balance|pl|bs|dues|periods)$/.test(p) && h['x-books-for']) { const ex = example('GET ' + p); return J(r, 200, Object.assign(ex, { entries: [], parties: [], periods: [] })); }
