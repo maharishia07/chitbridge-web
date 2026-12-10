@@ -3,7 +3,7 @@
    of customers (Receivables and the customer page), the Balance sheet's per-heading chart choice (P-14), and the Dashboard's Chart dropdown. Every figure is the api's: nothing is added here.
    Each check fails when its element is taken out. */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
-const read = (file) => fs.readFileSync(__dirname + '/../public/app/' + file, 'utf8');
+const read = (file) => fs.readFileSync(__dirname + '/../' + file, 'utf8');
 /* modules under test: public/app/cap-books-plcols.js · public/app/cap-books-paypattern.js · public/app/cap-books-party.js · public/app/cap-books-overview.js · public/app/cap-books.js
    Layer minimums (DISCIPLINES 7): the theme check below is real (tokens only, so cream and dark themes follow; 1366 and 390 widths and AA contrast are NOT proven here: they wait for the SIT walk of this PR, said plainly);
    the could-not-read words are checked (the chart helper missing is said in words, never a blank box); every word goes through tx() (the string layer: locale follows the shop). */
@@ -14,7 +14,7 @@ const base = { Date, window: {}, esc: String, tx: (v) => v, txf: (v, o) => v.rep
 /* 1. P&L columns */
 const pl = Object.assign({}, base);
 vm.createContext(pl);
-vm.runInContext(strip(read('cap-books-plcols.js')), pl);
+vm.runInContext(strip(read('public/app/cap-books-plcols.js')), pl);
 const reply = { by: 'month', currency: 'AUD', total_income_minor: 900, total_expense_minor: 400, profit_minor: 500,
   columns: [{ from: '2026-07-01', to: '2026-07-31', income_minor: 600, expense_minor: 100, profit_minor: 500 }, { from: '2026-08-01', to: '2026-08-31', income_minor: 300, expense_minor: 300, profit_minor: 0 }],
   by_line: { income: [{ label: 'Sales', amount_minor: 900, columns_minor: [600, 300], accounts: [{ name: 'Sales', amount_minor: 900, columns_minor: [600, 300] }] }],
@@ -40,7 +40,7 @@ assert.strictEqual(rows2[0].cells.length, 2, 'with income the share column stays
 /* 3. payment pattern */
 const pp = Object.assign({}, base);
 vm.createContext(pp);
-vm.runInContext(strip(read('cap-books-paypattern.js')), pp);
+vm.runInContext(strip(read('public/app/cap-books-paypattern.js')), pp);
 const rata = { party_id: 'p1', name: 'Rata Accounting', side: 'customer', balance_minor: 5000, pattern: { tone: 'drifting', usual_days: 9, paid: [{ days_late: 2 }, { days_late: 12 }], open: [{ days_late: 20 }] } };
 const nobody = { party_id: 'p2', name: 'Kowhai Cafe', side: 'customer', balance_minor: 3000, pattern: { tone: 'no_history', usual_days: null, paid: [], open: [] } };
 const box = pp.bkPayPatternHTML([nobody, rata], 'NZD');
@@ -52,17 +52,17 @@ assert.strictEqual(pp.bkPayPatternHTML([Object.assign({}, rata, { side: 'supplie
 assert(/pay-pattern-one/.test(pp.bkPayPatternOne(rata.pattern)) && pp.bkPayPatternOne(null) === '', 'the customer page line');
 
 /* 4. wiring: the pages ask the api for each */
-const books = read('cap-books.js');
+const books = read('public/app/cap-books.js');
 assert(/query\.by = BK_PL\.by/.test(books), 'the P&L asks ?by=');
 assert(/pattern: '1'/.test(books) && /request\.pattern = '1'/.test(books), 'Receivables and the customer page ask ?pattern=1');
 assert(/bkPayPatternMount\(body, reply\)/.test(books) && /bkPlColsPaint\(body, reply, currency\)/.test(books), 'the boxes are painted');
 assert(/accts\.length > 1 \? bkStRow\('bk-sub'/.test(books), 'one total line for a one-ledger head');
-assert(/cap-books-plcols\.js/.test(read('accounts-start.js')) && /cap-books-paypattern\.js/.test(read('accounts-start.js')), 'the modules are loaded');
+assert(/cap-books-plcols\.js/.test(read('public/app/accounts-start.js')) && /cap-books-paypattern\.js/.test(read('public/app/accounts-start.js')), 'the modules are loaded');
 
 /* 5. Balance sheet: a heading is a choice beside the three totals (P-14) */
 const bs = Object.assign({}, base, { BS_FIGURE: {} });
 vm.createContext(bs);
-const bsSrc = read('cap-books-party.js'), from = bsSrc.indexOf('const BS_WHATS'), to = bsSrc.indexOf('/** the last day of a month');
+const bsSrc = read('public/app/cap-books-party.js'), from = bsSrc.indexOf('const BS_WHATS'), to = bsSrc.indexOf('/** the last day of a month');
 vm.runInContext(strip(bsSrc.slice(from, to)).replace(/var BS_FIGURE = .*/, "var BS_FIGURE = { net: 'net_assets_minor', own: 'total_assets_minor', owe: 'total_liabilities_minor' };"), bs);
 const sheet = { net_assets_minor: 70, groups: { assets: [{ code: '1100', name: 'Bank', amount_minor: 100 }], liabilities: [{ code: '2100', name: 'Suppliers', amount_minor: 30 }], equity: [] } };
 assert.deepStrictEqual(bs.cbBsHeadChoices(sheet), [['head:assets:1100', 'Bank'], ['head:liabilities:2100', 'Suppliers']], 'the headings of the open sheet');
@@ -71,11 +71,11 @@ assert.strictEqual(bs.cbBsFigureOf(sheet, 'head:assets:9999'), 0, 'a heading the
 assert.strictEqual(bs.cbBsFigureOf(sheet, 'net'), 70, 'the totals are unchanged');
 
 /* 6. Dashboard: the Chart dropdown */
-const ovSrc = read('cap-books-overview.js');
+const ovSrc = read('public/app/cap-books-overview.js');
 assert(/OV_VIEWS = \[\['withlast'/.test(ovSrc) && /ovChartSwitch\('ov-sales'/.test(ovSrc) && /ovChartSwitch\('ov-profit'/.test(ovSrc), 'sales and profit pictures carry the Chart dropdown');
 assert(/CBDraw\.series\(view/.test(ovSrc) && !/CBDraw\.hbars\(.*ovChartSwitch/.test(ovSrc), 'the other views are drawn by the ONE shared drawer');
 /* 7. theme: every colour in the two new modules is a token with a fallback, never a bare hex (cream and dark themes follow) */
-['cap-books-plcols.js', 'cap-books-paypattern.js'].forEach((file) => {
+['public/app/cap-books-plcols.js', 'public/app/cap-books-paypattern.js'].forEach((file) => {
   const src = read(file).replace(/var\(--[a-z-]+,#[0-9a-fA-F]{3,6}\)/g, '');
   assert(!/#[0-9a-fA-F]{3,6}/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), file + ': a bare hex colour (not theme-safe)');
 });
@@ -83,7 +83,7 @@ assert(/CBDraw\.series\(view/.test(ovSrc) && !/CBDraw\.hbars\(.*ovChartSwitch/.t
 const quiet = [];
 const plNoChart = Object.assign({}, base, { bkQuiet: (name, failure) => quiet.push([name, String(failure.message)]), document: { createElement: () => ({ setAttribute() {}, innerHTML: '' }) } });
 vm.createContext(plNoChart);
-vm.runInContext(strip(read('cap-books-plcols.js')), plNoChart);
+vm.runInContext(strip(read('public/app/cap-books-plcols.js')), plNoChart);
 plNoChart.plcChartMount({ appendChild() {} }, reply, reply.columns, 'AUD');
 assert.deepStrictEqual(quiet, [['pl-chart', 'the chart helper did not load']], 'the helper missing is logged in words');
 console.log('journey-1210-reports: ok');
