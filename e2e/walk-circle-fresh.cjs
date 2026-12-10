@@ -19,7 +19,8 @@ PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CH
 const W = require('./lib/walk.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
-const DIAG = process.argv.includes('--diag');
+const DIAG = process.argv.includes('--diag'), READY = process.argv.includes('--ready-shop');   /* --ready-shop: register + country + books on (start 1 July) through the app's own api routes, the browser opens signed in and walks C05-C20 */
+const SHOW_FROM = Number((/^C?(\d+)$/.exec(arg('show-from', '')) || [])[1] || 0);   /* --show-from=C07: steps before it run quick (no looking time), from it on the panel's Speed applies (default 10 s) */
 const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
 const hhmm = new Date().toTimeString().slice(0, 5).replace(':', '');
 const HANDLE = 'circlewalk-' + hhmm, EMAIL = HANDLE + '@test.chitbridge', BIZ = 'Harbour Walk Cafe Pty Ltd - demo';
@@ -59,7 +60,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
   const dock = async () => {
     try {
-      await page.evaluate((dwellMs) => { try { if (!localStorage.walk_speed_ms) localStorage.walk_speed_ms = String(dwellMs); } catch (_) {} try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } }, DWELL || 30000);
+      await page.evaluate((dwellMs) => { try { if (!localStorage.walk_speed_ms) localStorage.walk_speed_ms = String(dwellMs); } catch (_) {} try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } }, SHOW_FROM ? 10000 : (DWELL || 30000));
       if (!(await page.evaluate(() => !!document.getElementById('walkpanel') || !document.body))) { await page.evaluate(PANEL_CODE); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) Object.assign(p.style, { left: '75vw', top: '0', width: '25vw', height: '100vh', right: 'auto', bottom: 'auto', borderRadius: '0' }); }); }
     } catch (_) { /* navigating - the next call docks it */ }
   };
@@ -69,6 +70,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
   let n = 0;
   async function screen(id, text, fn, allow) {
+    if (READY && Number(id.slice(1)) < 5) return;   /* --ready-shop: C01-C04 were done by api */
     W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
     await say('Step ' + n + ' · ' + id + '\n' + text);
     await w.step(id, text, async () => {
@@ -85,13 +87,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const ok = !!(r && r.ok) && !why.length;
       if (!ok) findings.push(id + ': ' + [r && !r.ok ? 'not as expected: ' + r.saw : '', why.join('; ')].filter(Boolean).join(' — '));
       const saw = (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '');
-      await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL ? '\n(looking time: the Speed selector above)' : ''));
-      if (W.SHOW && DWELL) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } }
+      await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM) ? '\n(looking time: the Speed selector above)' : ''));
+      if (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM)) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } }
       return { ok, saw };
     });
   }
 
   /** click through the app, never by URL: the Accounts left menu (by its id, else its words) */
+  const menuByScript = [];   /* menu items the person could not click because the ledger tree covered them (ACC-511): pressed through the page's own onclick */
   const menu = async (id, label) => {
     const tree = page.locator('button:visible').filter({ hasText: /^s*[⟨<]s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
@@ -102,7 +105,10 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const k = await heads.count();
       for (let i = 0; i < k && !(await shown()); i++) { await heads.nth(i).click().catch(() => {}); await page.waitForTimeout(500); }
     }
-    if (await byId.isVisible().catch(() => false)) await byId.click(); else await byText.click({ timeout: 8000 });
+    const target = (await byId.isVisible().catch(() => false)) ? byId : byText;
+    try { await target.click({ timeout: 5000 }); }
+    catch (_) { const t2 = page.locator('button:visible').filter({ hasText: /^s*[⟨<]s*$/ }).first(); if (await t2.count()) { await t2.click().catch(() => {}); await page.waitForTimeout(800); }
+      try { await target.click({ timeout: 5000 }); } catch (e2) { await target.evaluate((el) => el.click()); menuByScript.push(id); } }
     await page.waitForTimeout(600); await settle();
   };
   /** another app (CRM, Finance) the way a person goes: a link to it on the page, else the app switcher in the top bar, else Home then its tile; says which door */
@@ -132,6 +138,20 @@ W.run('circle-fresh', Object.assign(async (w) => {
     throw new Error('no way found to open ' + hrefPart + ' by clicking; on ' + page.url().replace(BASE, '') + '; visible links: ' + seen);
   };
 
+  if (READY) {   /* the shop is made by the same routes the pages call, with the one device id the browser will carry (else 401 DEVICE_MISMATCH) */
+    process.env.VIDEO_BOX = BOX; process.env.CB_DEVICE_ID = 'cwdev-' + HANDLE + '-' + hhmm;
+    const L = require('C:/dev/toolset/sitfull/lib.cjs'), line = (k, r) => { console.log('SETUP ' + k + ' -> ' + (r && r.status) + ' ' + JSON.stringify(r && r.body).slice(0, 200)); return r; };
+    line('register', await L.raw(BOX, 'POST', '/api/entities/register', null, { email: EMAIL, user_id: HANDLE, display_name: BIZ, context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
+    const c = await L.signIn(BOX, EMAIL);
+    line('country-setup', await c.put('/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '00000000019', scheme: 'regular' }, particulars: { basis: 'cash', period: 'quarterly' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
+    line('books/enable start_date 2026-07-01', await c.post('/api/books/enable', { start_date: '2026-07-01' }));
+    const bf = line('books/backfill (ACC-512: did 1 July take?)', await c.get('/api/books/backfill'));
+    const me = (await c.get('/api/entities/me')).body.entity || {};
+    findings.push('SETUP: books start through the api = ' + JSON.stringify((bf.body || {}).start_day) + ' (sent 2026-07-01)');
+    const sess = JSON.stringify({ token: c.token, role: 'entity', name: me.display_name || BIZ, entity: me.display_name || BIZ, bridgeId: me.bridge_id || null, shop: 'open' });
+    await w.ctx.addInitScript(([dev, ss]) => { try { localStorage.setItem('cb_device_id', dev); localStorage.setItem('cb_sess', ss); } catch (_) {} }, [process.env.CB_DEVICE_ID, sess]);
+    await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 30000 }); await settle(); await dock();
+  }
   /* 1 ── THE INDEX PAGE, then Register as a new owner would */
   await screen('C01', 'Open the site Index page, press Register / Start, register "' + BIZ + '" (AU) as ' + EMAIL + ' -> verify', async () => {
     await page.goto(BASE + '/'); await page.waitForTimeout(2500); await dock();
@@ -205,10 +225,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (await tile.count()) { await tile.click(); await page.waitForTimeout(2000); }
     else { how = 'no Start-here tile; Accounts door'; await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); }
     const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
+    await page.evaluate(() => { window.__clicks = []; document.addEventListener('click', (e) => { window.__clicks.push((e.target && e.target.tagName) + ' ' + ((e.target && (e.target.innerText || e.target.id)) || '').slice(0, 30)); }, true); }).catch(() => {});
+    const apiBefore = W_.bad.length, consBefore = W_.cons.length;
     if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
     const dateBox = page.locator('[data-testid=ledger-start-date], #' + 'bk_start_day, input[type=date]:visible').first();
     let opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-    for (let again = 0; !opened && again < 2; again++) { /* the button can be pressed before the page is ready (3 runs in 4 opened first time): press it again */ await settle(); const b2 = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first(); if (!(await b2.count())) break; await b2.click().catch(() => {}); how += ' · pressed Switch on again'; opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false); }
+    for (let again = 0; !opened && again < 2; again++) { /* the button can be pressed before the page is ready (3 runs in 4 opened first time): press it again */
+      const cap = await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Switch on$/.test(x.innerText.trim()) && x.offsetParent); if (!b) return 'button gone; clicks seen: ' + JSON.stringify(window.__clicks || []); const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return 'button disabled=' + b.disabled + ' aria-disabled=' + b.getAttribute('aria-disabled') + ' box=' + Math.round(r.x) + ',' + Math.round(r.y) + ' topmost=' + (top ? top.tagName + ' ' + (top.innerText || top.id || '').slice(0, 30) : 'none') + ' covered=' + (top !== b && !b.contains(top)) + ' clicks seen=' + JSON.stringify(window.__clicks || []) + ' dialogs=' + document.querySelectorAll('[role=dialog],dialog,.modal,.sheet').length; });
+      const failShot = path.join(SHOTS, 'walk-circle-fresh-switchon-nodialog-' + again + '.png'); await page.screenshot({ path: failShot }).catch(() => {});
+      const note = 'C03 FAILED PRESS #' + (again + 1) + ': ' + cap + ' · api since press: ' + JSON.stringify(W_.bad.slice(apiBefore)) + ' · console since press: ' + JSON.stringify(W_.cons.slice(consBefore)) + ' · shot ' + failShot; findings.push(note); how += ' · ' + note.slice(0, 260);
+      await settle(); const b2 = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first(); if (!(await b2.count())) break; await b2.click().catch(() => {}); how += ' · pressed Switch on again'; opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false); }
     if (await dateBox.count()) { const pre = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? ['tag=' + e.tagName, 'type=' + e.type, 'value=[' + e.value + ']', 'min=' + e.min, 'max=' + e.max, 'placeholder=' + e.placeholder, 'text=' + (e.innerText || '').slice(0, 40)].join(' ') : 'no box'; }); console.log('DIALOG DATE BOX before typing: ' + pre); how += ' · date box was: ' + pre; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-switchon-dialog.png') }).catch(() => {});
       await dateBox.fill('2026-07-01').catch(async () => { await dateBox.click(); await page.keyboard.type('01/07/2026'); }); await page.waitForTimeout(600); how += ' · start date 1 July 2026'; }
     const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog') || await page.evaluate(() => { const d = document.querySelector('[data-testid=ledger-start-date]'); const c = d && d.closest('div[class],section,form'); return c ? c.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
@@ -240,10 +266,10 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
     /* the answer flow opens "Pick one." cards: the bank fee answer, else the first card that is not a transfer */
-    const cards = page.locator('[data-testid^=bank-row-] button:visible, [data-testid=bank-list] button:visible').filter({ hasText: /fee|charge|bank cost|expense/i });
-    const names = await page.locator('[data-testid^=bank-row-] button:visible').evaluateAll((b) => b.map((x) => x.innerText.split("\n")[0].trim()).filter(Boolean).slice(0, 12)).catch(() => []);
+    const names = await page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter(Boolean); });
     let picked = '';
-    if (await cards.count()) { picked = (await cards.first().innerText()).split("\n")[0].trim(); await cards.first().click(); await page.waitForTimeout(2200); }
+    const want = names.find((n) => /fee|charge|cost|expense|bank/i.test(n)) || '';
+    if (want) { const card = page.locator('button:visible').filter({ hasText: want }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); picked = want; await card.click(); await page.waitForTimeout(2200); }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
@@ -310,6 +336,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: b.length > 40 && /cash|due|owed|collect/i.test(b), saw: b.slice(0, 200) };
   });
 
+  if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
   const secs = Math.round((Date.now() - t0) / 1000);
   fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-findings.txt'), 'seat ' + EMAIL + ' · ' + secs + ' s\n' + findings.join('\n') + '\n');
   console.log('total ' + secs + ' s · findings ' + findings.length + (findings.length ? '\n' + findings.join('\n') : ''));
