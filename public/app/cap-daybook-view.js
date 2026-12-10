@@ -55,7 +55,7 @@
     return Object.keys(seen).sort().map(function (code) { return [code, seen[code]]; });
   }
   function select(id, code, label, options, chosen) {
-    return '<select class="inp sm" id="' + id + '" data-cbsid="' + code + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + root.esc(label) + '" style="max-width:14em">' +
+    return '<select class="inp sm" id="' + id + '" data-cbsid="' + code + '"' + root.bkMountAttribute('CMP041') + ' data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + root.esc(label) + '" style="max-width:14em">' +
       options.map(function (item) { return '<option value="' + root.esc(item[0]) + '"' + (item[0] === chosen ? ' selected' : '') + '>' + root.esc(item[1]) + '</option>'; }).join('') + '</select>';
   }
   /** the strip under the switch: the server's closing balance of the picked ledger over the range (one read), or nothing */
@@ -79,8 +79,8 @@
     if (!host || !root.BK || !root.BK.dv) return;
     state.ledger = '';
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + root.esc(root.tx('View as')) + ' ' +
-      select('db_viewas', 'BKS002-S11', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
-      select('db_ledger', 'BKS002-S12', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
+      select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
+      select('db_ledger', 'CMP041-S01', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
     host.querySelector('#db_viewas').onchange = function (event) { setMode(event.target.value); };
     host.querySelector('#db_ledger').onchange = function (event) {

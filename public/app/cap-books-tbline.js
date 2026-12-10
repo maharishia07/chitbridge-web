@@ -131,12 +131,12 @@ function bkTbFoot(reply, comparison, currency) {
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
 /** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */
 function bkTbExportHTML() {
-  return '<select data-cbsid="BKS004-S04"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:9em" id="tb_export" data-testid="tb-export" aria-label="' + esc(tx('Export')) + '" onchange="bkTbExport(this)">' +
+  return '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm" style="max-width:9em" id="tb_export" data-testid="tb-export" aria-label="' + esc(tx('Export')) + '" onchange="bkTbExport(this)">' +
     '<option value="">' + esc(tx('Export')) + '</option><option value="csv">' + esc(tx('CSV file (Excel opens it)')) + '</option><option value="pdf">' + esc(tx('Print or save as PDF')) + '</option></select>';
 }
 /** one cell of a money column: the server's minor units as plain decimals (never a currency symbol, so a spreadsheet reads a number) */
 function bkTbCsvMoney(minor, currency) {
-  return minor == null ? '' : (Number(minor) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency));
+  return minor == null ? '' : (Number(minor) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency)); /* csv-ok */
 }
 /** the trial balance on screen as CSV text: code, ledger, debit, credit, then what the compare drew (the server's own figures) */
 function bkTbCsv(reply) {

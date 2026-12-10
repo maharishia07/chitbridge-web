@@ -8,7 +8,7 @@ const calls = [];
 const ctx = {
   console, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
   BK: { dv: { range: { from: '2026-04-01', to: '2026-12-10' }, r: { entries: [] }, api: { refresh: () => { ctx.refreshed++; } } } }, refreshed: 0,
-  esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
+  esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', bkMountAttribute: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
   bkQuiet: () => {},
   bkDvGist: (e) => (e.lines || []).map((l) => ({ name: l.name, amt: l.cr_minor || l.dr_minor, cr: l.cr_minor ? 1 : -1 })),
   api: async (name, o) => { calls.push([name, o]); return { account: { name: 'Rent' }, closing_minor: 4200, currency: 'NZD' }; }
@@ -43,7 +43,7 @@ assert.strictEqual(V.rows([entry, other]).length, 2, 'no ledger picked: every en
 const host = { innerHTML: '', _q: {}, querySelector(sel) { return this._q[sel] || (this._q[sel] = { textContent: '' }); } };
 ctx.BK.dv.r.entries = [entry, other];
 V.mount(host);
-assert(/id="db_viewas"/.test(host.innerHTML) && /id="db_ledger"/.test(host.innerHTML) && /BKS002-S11/.test(host.innerHTML), 'both controls, with codes');
+assert(/id="db_viewas"/.test(host.innerHTML) && /id="db_ledger"/.test(host.innerHTML) && /CMP041-S01/.test(host.innerHTML), 'both controls, with codes');
 host._q['#db_ledger'].onchange({ target: { value: '5010' } });
 setTimeout(() => {
   assert.deepStrictEqual(V.rows([entry, other]).map((e) => e.lines[0].code), ['5010'], 'the filter keeps the entries that touch it');
