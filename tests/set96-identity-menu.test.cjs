@@ -23,4 +23,7 @@ ok('the page honours the focus: the identity heading is scrolled into view', () 
   assert.ok(shop.includes("H.focus = (o && o.focus) || ''"));
   assert.ok(/H\.focus === 'identity'[\s\S]{0,200}shop-forms-title[\s\S]{0,120}scrollIntoView/.test(shop));
 });
+ok('the screen-id registry carries the row (every frame section has a code)', () => {
+  assert.ok(/['SETd+', 'identity', 'Your identity'/.test(read('public/app/screen-id.js')));
+});
 console.log(n + ' passed');
