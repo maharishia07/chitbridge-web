@@ -136,13 +136,13 @@
           ['SET001', 'shop', 'Your business'],
           ['SET002', 'country', 'Country'],
           ['SET003', 'new', 'New shop', 'the sign-in window › New shop? Register'],
-          /* T3-SETTINGS (INT6c): the four CB Settings sections */
           ['SET004', 'counters', 'Counters'],
           ['SET005', 'connectors', 'Connectors'],
           ['SET006', 'policy', 'Policy'],
           ['SET007', 'plan', 'Plan & usage'],
           ['SET008', 'account', 'Account'] /* SET008: T3-P4-ACCOUNT */,
-          ['SET009', 'print', 'Print setup', "what prints on the bill — the bill's signature, previewed live (SET-WALK1 W27)"]
+          ['SET009', 'print', 'Print setup', "what prints on the bill — the bill's signature, previewed live (SET-WALK1 W27)"],
+          ['SET010', 'identity', 'Your identity', 'the Your business page opened on its identity block (SET-96)']
         ]
       },
       /* T3-OPS (INT6c): CB Operations — Stock + Suppliers */
@@ -288,25 +288,25 @@
     BYCODE = {};
   DECLARED.apps.forEach(function (item) {
     BYAPP[item.app] = {};
-    item.rows.forEach(function (r) {
+    item.rows.forEach(function (entry) {
       var line = {
-        code: r[0],
-        key: r[1],
-        screen: r[2],
+        code: entry[0],
+        key: entry[1],
+        screen: entry[2],
         app: item.app,
         appName: item.name,
         page: item.page,
-        kind: r[1] ? 'tab' : 'page',
+        kind: entry[1] ? 'tab' : 'page',
         group: item.name,
-        path: item.name + ' › ' + r[2],
-        reach: r[3] || (r[1] ? item.page + (item.hash ? '#' + (item.app === 'accounts' ? '' : '/') + r[1] : '') + ' · ' + item.name + ' › ' + r[2] : item.page),
+        path: item.name + ' › ' + entry[2],
+        reach: entry[3] || (entry[1] ? item.page + (item.hash ? '#' + (item.app === 'accounts' ? '' : '/') + entry[1] : '') + ' · ' + item.name + ' › ' + entry[2] : item.page),
         nav: null,
         since: DECLARED.since,
         declared: true
       };
       ROWS.push(line);
       BYCODE[line.code] = line;
-      BYAPP[item.app][r[1] || ''] = line.code;
+      BYAPP[item.app][entry[1] || ''] = line.code;
     });
   });
   DECLARED.sheets.forEach(function (item) {
@@ -501,11 +501,11 @@
 
   /* a tap copies the code; the chip says so for a moment. A browser that refuses the clipboard: the code stays on screen to read. */
   function copied(node, ok) {
-    var n = node.querySelector('.cbsid-c');
-    if (!n) return; /* said on the CODE: it is the part every width shows (a phone and a list's title row hide the name) */
+    var codeNode = node.querySelector('.cbsid-c');
+    if (!codeNode) return; /* said on the CODE: it is the part every width shows (a phone and a list's title row hide the name) */
     /* W9: the chip says WHAT was copied and what to do with it, not a bare "Copied" — on the chip for a moment, and as a toast where the page has one */
-    var was = n.textContent;
-    n.textContent = T(ok ? 'Copied' : 'Not copied');
+    var was = codeNode.textContent;
+    codeNode.textContent = T(ok ? 'Copied' : 'Not copied');
     node.setAttribute('data-copied', ok ? '1' : '0');
     var said = T(
       ok ? 'Screen code copied — paste it when you report a problem' : 'Not copied — read the code off the chip and type it when you report a problem'
@@ -519,7 +519,7 @@
       }
     }
     setTimeout(function () {
-      n.textContent = was;
+      codeNode.textContent = was;
       node.removeAttribute('data-copied');
       node.removeAttribute('data-copied-says');
     }, 1400);
