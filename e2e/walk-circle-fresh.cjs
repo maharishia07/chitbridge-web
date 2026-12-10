@@ -106,6 +106,17 @@ W.run('circle-fresh', Object.assign(async (w) => {
     findings.push('REACH ' + label + ': ' + line.slice(0, 1400)); REACH.push({ label, rows });
     return rows;
   };
+  const goApp = async (href, pillar) => {
+    await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500);
+    const p1 = await page.evaluate((p) => { const e = Array.from(document.querySelectorAll('[aria-expanded]')).find((x) => (x.innerText || '').indexOf(p) >= 0); if (!e) return false; if (e.getAttribute('aria-expanded') !== 'true') e.click(); return true; }, pillar);
+    if (!p1) { findings.push('NAV: Home has no pillar row "' + pillar + '" (looked for [aria-expanded] holding it)'); return ''; }
+    await page.waitForTimeout(2500); await snap('goapp-' + pillar);
+    const find = () => page.evaluate((hh) => { const a = Array.from(document.querySelectorAll('a[href]')).find((x) => x.getAttribute('href') === hh && x.getBoundingClientRect().width > 0); if (a) { a.click(); return true; } return false; }, href);
+    let ok = await find(), via = 'pillar ' + pillar + ' > tile';
+    if (!ok) { await page.evaluate(() => { Array.from(document.querySelectorAll('button, a, summary, [role="button"]')).filter((e) => /^(Coming|All of)/.test((e.innerText || '').trim())).forEach((e) => e.click()); }); await page.waitForTimeout(2500); await snap('goapp-' + pillar + '-all'); ok = await find(); via = 'pillar ' + pillar + ' > All of / Coming > tile'; }
+    if (!ok) { findings.push('NAV: after opening ' + pillar + ' and its All of / Coming buttons no visible a[href="' + href + '"] on Home'); return ''; }
+    await page.waitForTimeout(2500); await settle(); return via;
+  };
   const menu = async (id, label) => {
     const tree = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
@@ -128,6 +139,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const finish = async (how) => { await page.waitForTimeout(1200); await settle(); return how; };
     const link = () => page.locator('a[href*="' + hrefPart + '"]:visible').first();
     if (here()) return 'already there';
+    { const pil = /crm/.test(hrefPart) ? 'Customers' : 'Money'; try { const how = await goApp(hrefPart, pil); if (how && here()) return how; } catch (e) { findings.push('NAV goApp error: ' + String(e.message).slice(0, 100)); } }
     if (await link().count()) { await link().click(); return finish('link'); }
     /* the app switcher in the top bar (the button that names the app you are in) */
     const sw = page.locator('header button:visible, [class*=top] button:visible, [class*=bar] button:visible').filter({ hasText: /Accounts|CRM|Finance|Customers|Settings|Counter/ }).first();
@@ -318,6 +330,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const next = (await cardNames()).find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Something else|Back|Cancel)/i.test(n));
       if (next) { picked.push(next); await page.locator('button:visible').filter({ hasText: next }).first().click().catch(() => {}); await page.waitForTimeout(2000); } else break;
     }
+    for (let q2 = 0; q2 < 3 && !(await saveBtn().count()); q2++) {
+      const btns = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^=bank-row-] button, [data-testid=bank-list] button, [data-testid=bank-list] [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 90));
+      findings.push('C07 round ' + q2 + ' buttons: ' + btns.slice(0, 24).join(' | '));
+      const want = btns.find((t) => /bank fee|fee|charge|bank cost|expense|cost/i.test(t) && !/something else|speak|^back|cancel/i.test(t)) || btns.find((t) => /^(I paid|Money paid|A payment|I bought|A purchase)/i.test(t));
+      if (!want) break;
+      picked.push(want); await page.locator('button:visible').filter({ hasText: want }).first().click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-q2-' + q2);
+    }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
@@ -387,12 +406,17 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return page.evaluate(async ({ kind }) => {
       const sale = kind === 'sale_invoice', name = sale ? 'Example Customer Pty Ltd' : 'Example Supplies Pty Ltd', out = {};
       try {
-        let id = '';
-        try { const added = await api(sale ? 'custAdd' : 'supAdd', { body: { name } }); const m = (added && (added.customer || added.supplier)) || added || {}; id = m.customer_list_id || m.supplier_list_id || m.id || m.party_id || ''; out.added = JSON.stringify(m).slice(0, 140); } catch (e) { out.addErr = String(e && e.message || e).slice(0, 120); }
-        if (!id) { const found = await api('crmParties', { query: { q: name, limit: 4 } }); const rows = (found && (found.parties || found.items || found.rows)) || []; const p = rows[0] || {}; id = p.customer_list_id || p.supplier_list_id || p.id || p.party_id || ''; out.found = JSON.stringify(p).slice(0, 140); }
+        let id = ''; out.identity = ''; out.partyId = ''; out.entity = '';
+        try { const added = await api(sale ? 'custAdd' : 'supAdd', { body: { name } }); const m = (added && (added.customer || added.supplier)) || added || {}; id = m.customer_list_id || m.supplier_list_id || m.id || m.party_id || ''; out.identity = m.customer_identity_id || ''; out.partyId = m.party_id || ''; out.entity = m.supplier_entity_id || ''; out.added = JSON.stringify(m).slice(0, 140); } catch (e) { out.addErr = String(e && e.message || e).slice(0, 120); }
+        if (!id) { const found = await api('crmParties', { query: { q: name, limit: 4 } }); const rows = (found && (found.parties || found.items || found.rows)) || []; const p = rows[0] || {}; id = p.customer_list_id || p.supplier_list_id || p.id || p.party_id || ''; out.partyId = p.party_id || out.partyId; out.identity = p.customer_identity_id || out.identity; out.found = JSON.stringify(p).slice(0, 140); }
         const body = { event: kind, client_ref: 'cwapi-' + kind + '-' + Date.now(), date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', lines: [{ name: sale ? 'Services' : 'Supplies', qty: 1, unit_price: sale ? 330 : 220, gst_rate: 10 }] };
-        body[sale ? 'customer' : 'supplier'] = id; if (!sale) body.supplier_gstin = '51824753556';
-        const r = await api('booksEventPost', { body }); out.ok = true; out.reply = JSON.stringify(r).slice(0, 160);
+        const ids = [...new Set([id, out.identity, out.partyId, out.entity].filter(Boolean))]; out.tried = [];
+        for (const pid of ids) for (const cls of (sale ? [''] : ['', 'purchases', 'cogs', 'expenses', 'general_expense'])) {
+          const b = JSON.parse(JSON.stringify(body)); b.client_ref = body.client_ref + '-' + out.tried.length; b[sale ? 'customer' : 'supplier'] = pid; if (!sale) { b.supplier_gstin = '51824753556'; if (cls) b.class = cls; }
+          try { const r = await api('booksEventPost', { body: b }); out.ok = true; out.reply = JSON.stringify(r).slice(0, 160); out.used = String(pid).slice(0, 8) + '/' + (cls || '-'); return out; }
+          catch (e) { out.tried.push(String(pid).slice(0, 8) + '/' + (cls || '-') + ': ' + String((e && (e.detail || e.message || e.code)) || JSON.stringify(e)).slice(0, 110)); }
+        }
+        out.err = 'every try refused';
       } catch (e) { out.err = String((e && (e.message || e.detail)) || e).slice(0, 220); }
       return out;
     }, { kind });
