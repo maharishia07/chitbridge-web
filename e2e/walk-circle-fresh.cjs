@@ -125,11 +125,11 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const home = page.locator('button:visible, a:visible').filter({ hasText: /^s*⌂?s*Homes*$/ }).first();
     if (await home.count()) {
       await home.click(); await page.waitForTimeout(1800); await settle();
-      for (const grp of ['Customers', 'Money', 'Sell', 'Buy & stock', 'People & work']) {
-        if (await link().count()) break;
-        const g = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\s*' + grp.replace('&', '\&') + '\s*$') }).first();
-        if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(700); }
-      }
+      const grp = /crm/.test(hrefPart) ? 'Customers' : /finance/.test(hrefPart) ? 'Money' : /accounts/.test(hrefPart) ? 'Money' : 'Customers';
+      const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
+      if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(900); }
+      const all = page.locator('a:visible, button:visible, [role=link]:visible, [role=button]:visible, div:visible, span:visible').filter({ hasText: new RegExp('^\\s*All of ' + grp) }).last();
+      if (await all.count()) { await all.click().catch(() => {}); await page.waitForTimeout(2200); await settle(); if (here()) return finish('Home group "All of ' + grp + '"'); }
       if (await link().count()) { await link().click(); return finish('Home group link'); }
       const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
       if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
@@ -265,17 +265,21 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
-    /* the answer flow opens "Pick one." cards: the bank fee answer, else the first card that is not a transfer */
-    const names = await page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter(Boolean); });
-    let picked = '';
-    const want = names.find((n) => /fee|charge|cost|expense|bank/i.test(n)) || '';
-    if (want) { const card = page.locator('button:visible').filter({ hasText: want }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); picked = want; await card.click(); await page.waitForTimeout(2200); }
+    const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
+    const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
+    const names = [], picked = [];
+    for (let round = 0; round < 5 && !(await saveBtn().count()); round++) {
+      const here = await cardNames(); names.push(here.join(' | '));
+      const pick = here.find((n) => /fee|charge|cost/i.test(n)) || here.find((n) => /something else|other/i.test(n)) || here.find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Back|Cancel)/i.test(n));
+      if (!pick) break;
+      picked.push(pick); const card = page.locator('button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await page.waitForTimeout(2200);
+    }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
-    if (!(await save.count())) return { ok: false, saw: 'picked "' + picked + '" but no enabled save; cards seen: ' + names.join(' | ') + ' · list: ' + said };
+    if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · list: ' + said };
     await save.click(); await page.waitForTimeout(4500);
-    return { ok: true, saw: 'picked "' + picked + '", saved · list now: ' + (await body()).slice(0, 120) };
+    return { ok: true, saw: 'picked ' + JSON.stringify(picked) + ', saved · list now: ' + (await body()).slice(0, 120) };
   });
 
   /* 8 ── THE BOOKS VIEWS, by the left menu */
