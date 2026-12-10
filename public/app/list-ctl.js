@@ -165,6 +165,7 @@
       refresh: function (x) {
         return refresh(inst, x);
       },
+      /** take the list down: tear its parts down, then paint the box again */
       destroy: function () {
         teardown(inst);
         INST = INST.filter(function (y) {
@@ -2458,12 +2459,17 @@ ctx.pin = cols.filter(function (item) {
   }
   /** lineHTML, step 3 of 5 (part 3, lines 2545-2550 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep3(inst, it, cols, zb, ctx) {
-    ctx.gist = ctx.o.gist
+    ctx.gist = ctx.o.gist || ctx.o.gistHtml
       ? safe(function () {
-          return ctx.o.gist(ctx.row);
+          return ctx.o.gistHtml ? ctx.o.gistHtml(ctx.row) : ctx.o.gist(ctx.row); /* gistHtml: an optional row template, trusted markup the caller has already escaped (Day book View as A) */
         }, '')
       : '';
     ctx.lead = leadOn(inst) ? '<span class="cbl-lead" style="padding:0 8px 0 0">' + leadCell(inst, ctx.row, ctx.id) + '</span>' : '';
+  }
+  /** the gist line under a record: its text escaped, or the caller's own markup when it gave a row template (gistHtml) */
+  function gistCellHTML(ctx) {
+    var tid = ctx.o.gistTid ? ' data-testid="' + esc(ctx.o.gistTid(ctx.row)) + '"' : '';
+    return ctx.gist ? '<div class="cbl-lgist" role="gridcell"' + tid + '>' + (ctx.o.gistHtml ? ctx.gist : esc(ctx.gist)) + '</div>' : '';
   }
   /** lineHTML, step 4 of 5 (part 4, lines 2551-2571 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep4(inst, entry, cols, zebra, ctx) {
@@ -2485,13 +2491,14 @@ ctx.pin = cols.filter(function (item) {
       '</span>' +
       (ctx.pin ? '<span class="cbl-lamt">' + cellOf(inst, ctx.pin, ctx.row) + '</span>' : '') +
       '</div>' +
-      (ctx.gist ? '<div class="cbl-lgist" role="gridcell"' + (ctx.o.gistTid ? ' data-testid="' + esc(ctx.o.gistTid(ctx.row)) + '"' : '') + '>' + esc(ctx.gist) + '</div>' : '') +
+      gistCellHTML(ctx) +
       '</div>';
   }
   /** lineHTML, step 5 of 5 (part 5, lines 2572-2572 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep5(inst, it, cols, zb, ctx) {
     if (ctx.open) ctx.out += nextHTML(inst, ctx.row, ctx.id);
   }
+  /** one record of the Lines view: its flow line, its amount and the gist under it (the five steps above build it) */
   function lineHTML(I, it, cols, zb) {
   var ctx = {},
     steps = [lineHTMLStep1, lineHTMLStep2, lineHTMLStep3, lineHTMLStep4, lineHTMLStep5];

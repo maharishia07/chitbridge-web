@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (138)
+## Capabilities (139)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -83,6 +83,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-crm-record.js` | — | cap-crm-record.js — CB CRM: ONE party's record, its timeline, the Log sheet, the Next block, and the party edit |
 | `cap-crm-timeline.js` | — | cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab) |
 | `cap-crm.js` | — | cap-crm.js — CB CRM: the parties list (home), follow-ups, Add party, and the plumbing every CRM screen shares |
+| `cap-daybook-view.js` | — | cap-daybook-view.js — the DAY BOOK's "View as" switch and its ledger filter (ACC-464, BKS002; 5 Dec 2026 decision P-08: all four formats behind one re |
 | `cap-definitions-words.js` | — |  |
 | `cap-definitions.js` | lazy · definitions | DEFINITIONS · the shelf a catalogue takes things off. (lazy capability) |
 | `cap-dispute.js` | lazy · disputes | the DISPUTE capability (the USP), lazy-loaded via ensureCap('dispute') |
@@ -398,4 +399,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*307 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*308 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

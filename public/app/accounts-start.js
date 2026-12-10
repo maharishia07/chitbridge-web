@@ -62,7 +62,7 @@ function moneyClosed() {
 }
 /** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself, and cap-books-lgchart.js is the Ledgers page's chart (ACC-470); loaded here so accounts.html needs no new tag */
 function loadFocusPopups() {
-  ['/app/cap-books-focus.js', '/app/cap-books-lgchart.js', '/app/cap-books-plcols.js', '/app/cap-books-paypattern.js'].forEach((src) => {
+  ['/app/cap-books-focus.js', '/app/cap-books-lgchart.js', '/app/cap-books-plcols.js', '/app/cap-books-paypattern.js', '/app/cap-daybook-view.js'].forEach((src) => {
     const node = document.createElement('script');
     node.src = src;
     document.head.appendChild(node);
