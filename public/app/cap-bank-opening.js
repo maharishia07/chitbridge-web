@@ -217,6 +217,13 @@ function bankTraverseReset() {
 function bankTraverseKeys() {
   return typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshToAddItems(BKSH.ctl.view()).map((item) => item.key) : [];
 }
+/** the ONE read of the statement into the sheet's controller. ACC-518: answers kept across a re-read (the opening recorded, bankOpeningRecorded) go back onto the new controller, once */
+function bkshLoadStatement() {
+  const said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+  if (BKSH.carried && BKSH.ctl.adopt) BKSH.ctl.adopt(BKSH.carried);
+  BKSH.carried = null;
+  return said;
+}
 /** ACC-518: the blocker for the shared row painter (cfg.addBlocker): its words and the Record button; null when nothing holds Add */
 function bankRowBlocker() {
   const blocker = bankAddBlocker();

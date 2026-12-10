@@ -437,13 +437,6 @@ function bkshTodo() {
   const count = bkshCounts();
   bkbSave('todo', { n: count.needs, acct: bkshBook().acct, to: bkshBook().to });
 }
-/** the ONE read of the statement into the sheet's controller. ACC-518: answers kept across a re-read (the opening recorded, bankOpeningRecorded) go back onto the new controller, once */
-function bkshLoadStatement() {
-  const said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
-  if (BKSH.carried && BKSH.ctl.adopt) BKSH.ctl.adopt(BKSH.carried);
-  BKSH.carried = null;
-  return said;
-}
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {
   const parsed = bkshBook().parsed;

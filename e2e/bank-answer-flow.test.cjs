@@ -137,7 +137,7 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   held.fields['kindacct-transfer|r1'] = 'savings';
   held.press('kind', 'r1', { 'data-kind': 'transfer', 'data-pick': '1' });
   const html = held.host.innerHTML;
-  assert.ok(/data-step="3"/.test(html) && /First record the opening balance (A$5,000.00)/.test(html) && /bank-row-record/.test(html), 'the row names the blocker and carries its button');
+  assert.ok(/data-step="3"/.test(html) && html.includes('First record the opening balance (A$5,000.00)') && /bank-row-record/.test(html), 'the row names the blocker and carries its button');
   assert.ok(!/Press the Add button|It is ready/.test(html), 'a held Add is never described as ready');
   ok('ACC-518: ready row + unanswered opening question names the blocker, not Add');
 }

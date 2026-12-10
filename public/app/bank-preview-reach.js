@@ -70,7 +70,18 @@
     ['resolved', 'resolveRefusal', 'supplier', 'heads'].forEach(function (name) { delete preview[name][key]; });
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
   }
-  var reachKit = { takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
+  /** ACC-518: the per-line answer maps (the person's own words about a line, keyed by the line's ref: fingerprint + occurrence, so a ref survives other lines being left out); the statement-wide answers are read again, never carried */
+  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
+  function carryAnswers(preview) {
+    var kept = {};
+    LINE_ANSWERS.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
+    return kept;
+  }
+  /** ACC-518: put carried answers back (never over one given since); the caller projects again */
+  function adoptAnswers(preview, kept) {
+    if (kept) LINE_ANSWERS.forEach(function (name) { preview[name] = Object.assign({}, kept[name], preview[name]); });
+  }
+  var reachKit = { carryAnswers: carryAnswers, adoptAnswers: adoptAnswers, takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
   root.CBBankPreviewReach = reachKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = reachKit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
