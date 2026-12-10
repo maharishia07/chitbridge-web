@@ -46,15 +46,15 @@ assert.strictEqual(V.gist(entry, 'NZD', base), 'TODAY', 'D is the page\'s own li
 store['cb.db.viewas'] = 'A';
 assert.strictEqual(V.gist(entry, 'NZD', base), 'TODAY', 'A draws through html(); its text stays today\'s line');
 const rich = V.html(Object.assign({ narration: 'Coffee beans' }, entry), 'NZD', base);
-assert(rich.includes('<b data-testid="db-reason">Coffee beans</b>'), 'A: the reason BIG');
+assert(rich.includes('<b data-testid="db-reason" class="cbl-clamp2">Coffee beans</b>'), 'A: the reason BIG');
 assert(rich.includes('<small data-testid="db-class"') && rich.includes('>Sales</small>'), 'A: the classification small');
 assert(V.html(Object.assign({ narration: '<i>x' }, entry), 'NZD', base).includes('&lt;i&gt;x'), 'the reason is escaped');
 store['cb.db.viewas'] = 'C';
 assert.strictEqual(V.gist(entry, 'NZD', base), 'Sales', 'C: the counted-as account alone');
-assert.strictEqual(V.html(Object.assign({ narration: 'Coffee' }, entry), 'NZD', base), '<b data-testid="db-reason">Coffee</b>', 'C: the reason alone, through the row template');
+assert.strictEqual(V.html(Object.assign({ narration: 'Coffee' }, entry), 'NZD', base), '<b data-testid="db-reason" class="cbl-clamp2">Coffee</b>', 'C: the reason alone, through the row template');
 store['cb.db.viewas'] = 'B';
 assert(/Counted as Sales M100 Cr/.test(V.gist(entry, 'NZD', base)), 'B: one sentence');
-assert(/<b data-testid="db-reason">Coffee<\/b> <small data-testid="db-words"[^>]*>Counted as Sales M100 Cr<\/small>/.test(V.html(Object.assign({ narration: 'Coffee' }, entry), 'NZD', base)), 'B: the reason big, the words small, through the row template');
+assert(/<b data-testid="db-reason" class="cbl-clamp2">Coffee<\/b> <small data-testid="db-words"[^>]*>Counted as Sales M100 Cr<\/small>/.test(V.html(Object.assign({ narration: 'Coffee' }, entry), 'NZD', base)), 'B: the reason big, the words small, through the row template');
 store['cb.db.viewas'] = 'X';
 assert.strictEqual(V.mode(), 'A', 'an unknown saved word is no choice');
 // the Ledger filter: rows touch the account; the options are the accounts present
