@@ -133,7 +133,7 @@ function bkTbBlankCells(reply, comparison) {
 /** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months, then the Export box */
 function bkTbFoot(reply, comparison, currency) {
   var note = !comparison ? '' : bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
-  return note + '<div style="margin-top:6px">' + bkTbExportHTML() + '</div>'; /* Export sits UNDER the table, so the first data row stays within 20% / 30% of the screen (W19) */
+  return '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
 }
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
 /** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */
