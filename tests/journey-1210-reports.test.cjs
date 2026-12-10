@@ -98,7 +98,7 @@ vm.runInContext(strip(read('public/app/cap-books-plcols.js')), plNoChart);
 plNoChart.plcChartMount({ appendChild() {} }, reply, reply.columns, 'AUD');
 assert.deepStrictEqual(quiet, [['pl-chart', 'the chart helper did not load']], 'the helper missing is logged in words');
 /* 9. GST owed (W6-31): the tile paints the api's cash.gst as it is; nothing is worked out, nothing when the api sent none */
-assert(/function ovGstTile\(cash\)/.test(ovSrc) && /gst\.payable_minor/.test(ovSrc) && /ovGstTile\(cash\)/.test(ovSrc), 'the Dashboard has the tax tile');
+assert(/var gstTile = function \(cash\)/.test(ovSrc) && /gst\.payable_minor/.test(ovSrc) && /gstTile\(cash\)/.test(ovSrc), 'the Dashboard has the tax tile');
 assert(/typeof gst\.gst_minor === 'number'/.test(ovSrc) && /GST 1A − 1B/.test(ovSrc), 'AU: the GST 1A - 1B line comes from the api gst_minor, never worked out here');
 assert(!/total_payable|gstPayable|taxReturn/.test(ovSrc), 'the Dashboard computes no tax figure');
 /* 10. P-12 second level: a ledger figure in a column opens THAT column's own entries (the page's one drill) */
