@@ -27,7 +27,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       const tok = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x';
       localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: 'Books Shop' })); } catch (_) {} });
     const p = await ctx.newPage();
-    p.on('pageerror', (e) => errs.push(String(e.message)));
+    p.on('console', (m) => { if (/^dbg/.test(m.text())) console.log('  ' + m.text()); }); p.on('pageerror', (e) => errs.push(String(e.message)));
     await p.goto(web.url(hash));
     return { ctx, p };
   };
@@ -79,7 +79,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       if (vw <= 700 && row) ok(row <= 96, dev + ' · Day book: a Words row is ' + row + ' px (limit 96)');
       if (vw <= 700) {
         /* a long narration is cut at two lines, shows "more", and opens whole on a tap (and closes on the next) */
-        const cut = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); if (!b) return null; b.textContent = 'Quarterly stock purchase from the wholesaler including freight, packing and the two cartons returned damaged on arrival that were credited later'; window.CBDayView.markCut(); const g = b.parentNode; return { cutAttr: g.hasAttribute('data-cut'), h: Math.round(b.getBoundingClientRect().height) }; });
+        const cut = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); if (!b) return null; b.textContent = 'Quarterly stock purchase from the wholesaler including freight, packing and the two cartons returned damaged on arrival that were credited later'; window.CBDayView.markCut(); const g = b.parentNode; const cs = getComputedStyle(b), gs = getComputedStyle(g); console.log('dbg ' + [cs.display, cs.webkitLineClamp, cs.whiteSpace, cs.overflow, cs.height, b.scrollHeight, gs.whiteSpace, gs.overflow, gs.width, b.getBoundingClientRect().width].join(' | ')); return { cutAttr: g.hasAttribute('data-cut'), h: Math.round(b.getBoundingClientRect().height) }; });
         ok(!!cut && cut.cutAttr, dev + ' · Day book: a long narration is clamped and carries "more" (' + JSON.stringify(cut) + ')');
         await p.locator('#bk_dvlist .cbl-clamp2').first().click();
         const opened = await p.evaluate(() => { const b = document.querySelector('#bk_dvlist .cbl-clamp2'); return { open: b.classList.contains('open'), h: Math.round(b.getBoundingClientRect().height) }; });
