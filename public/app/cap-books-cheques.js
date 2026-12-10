@@ -79,7 +79,7 @@ function bkChequeFilters() {
   }];
 }
 /* a cheque's next level: the party's bills (the statement route, read once on the first open) */
-function bkChequeNext(cheque) {
+function bkChequeBillsNext(cheque) {
   return (
     '<div data-testid="chq-next-' + esc(cheque.payment_id) + '"><div style="color:var(--grey);font-size:var(--fs-1);text-transform:uppercase;padding:2px 0">' + esc(tx('Bills')) + '</div>' +
     (cheque.party_id ? bkPartyBillsHTML(cheque.party_id, 'cheques', cheque.currency || BK.duesCur) : '') + '</div>'
@@ -100,7 +100,7 @@ async function bkChequesView(body) {
       search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, (Number(c.amount_minor || 0) / Math.pow(10, bkDec(c.currency))).toFixed(bkDec(c.currency))].join(' '); },
       sorts: bkChequeSorts(),
       filters: bkChequeFilters(),
-      next: bkChequeNext,
+      next: bkChequeBillsNext,
       empty: { title: tx('No cheques held') }
     });
   } catch (e) {

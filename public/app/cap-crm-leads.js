@@ -569,6 +569,45 @@ function crmImportOpen() {
   LIMP.flow = CBSteps.create(crmImportFlowOptions());
   LIMP.flow.paint();
 }
+/** the file step: the CSV picker and its one-line message */
+function crmImportFileHTML() {
+  var rowCount = LIMP.rows.length;
+  return (
+    '<label>' +
+    esc(tx('CSV file')) +
+    '<input data-cbsid="CRM004-I03" class="inp" type="file" accept=".csv,text/csv" data-testid="crm-import-file" onchange="crmImportPick(this)"></label>' +
+    '<div class="hint" role="status" data-testid="crm-import-filemsg">' +
+    (LIMP.name
+      ? esc(LIMP.name) + ' · ' + esc(crmPlural(rowCount, 'row', 'rows')) + (rowCount > 500 ? ' · ' + esc(tx(LIMP_CAP)) : '')
+      : esc(tx('Name and phone columns, one lead per row.'))) +
+    '</div>'
+  );
+}
+/** the map step: one column chooser per lead field */
+function crmImportMapHTML() {
+  return LIMP_FIELDS.map(function (item) {
+    var key = item[0],
+      chosen = LIMP.map[key];
+    return (
+      '<label>' +
+      esc(tx(item[1])) +
+      (key === 'name' ? ' *' : '') +
+      '<select data-cbsid="CRM004-S02" class="inp" data-testid="crm-import-map-' +
+      key +
+      '" onchange="crmImportMap(\'' +
+      key +
+      '\', this.value)"><option value="">' +
+      esc(tx('Not in the file')) +
+      '</option>' +
+      LIMP.head
+        .map(function (entry, index) {
+          return '<option value="' + index + '"' + (chosen === index ? ' selected' : '') + '>' + esc(entry || tx('Column') + ' ' + (index + 1)) + '</option>';
+        })
+        .join('') +
+      '</select></label>'
+    );
+  }).join('');
+}
 /** the HTML of one import step: file, map or check */
 function crmImportStep(stepKey) {
   if (stepKey === 'file') return crmImportFileHTML();
