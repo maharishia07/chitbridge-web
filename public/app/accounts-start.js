@@ -56,7 +56,7 @@ function todoCheckWaiting() {
 }
 function todoNoneHtml(booksOn) {
   if (booksOn === false) return '<div class="todo-ok off" data-testid="todo-not-started">⏳ ' + esc(tx('Not started yet · switch on')) + ' <button data-cbsid="BKS001-B07" type="button" class="act" data-testid="todo-switch-on">' + esc(tx('Switch on')) + '</button></div>';
-  setTimeout(todoCheckWaiting, 0);
+  if (typeof setTimeout === 'function' && typeof api === 'function') setTimeout(todoCheckWaiting, 0); /* a page with no timers or no api (a unit sandbox) just keeps the line */
   return '<div class="todo-ok" data-testid="todo-none">✓ ' + esc(tx('Books up to date')) + '</div>';
 }
 /** UX-221 (C3): a seat that /me says may not read the shop's money (Counter staff) is shown ONE sentence and the way back, never the owner's menu of pages that only refuse. The api still refuses every route by its own gate. true = said */
