@@ -327,7 +327,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   }, [/books-start|before/i]);
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
     for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
-      const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See all \d+ lines|Answer|Start|Review|Go through|Next line|Details)\b/ }).first();
+      const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*See all \d+ lines/ }).first();
       findings.push('C07 summary buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 50).slice(0, 14).join(' | '))));
       if (!(await btn.count())) break; await btn.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-open-lines-' + go);
     }
@@ -353,6 +353,17 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const want = btns.find((t) => /bank fee|fee|charge|bank cost|expense|cost/i.test(t) && !/something else|speak|^back|cancel/i.test(t)) || btns.find((t) => /^(I paid|Money paid|A payment|I bought|A purchase)/i.test(t));
       if (!want) break;
       picked.push(want); await page.locator('button:visible').filter({ hasText: want }).first().click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-q2-' + q2);
+    }
+    if (!(await saveBtn().count())) {
+      const nm = page.locator('button:visible').filter({ hasText: /^\s*Name the party or account yourself/ }).first();
+      if (await nm.count()) {
+        await nm.scrollIntoViewIfNeeded().catch(() => {}); await nm.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c07-name-open');
+        const box = page.locator('input:visible[placeholder*="ame" i], input:visible[placeholder*="ccount" i], input:visible[placeholder*="earch" i]').last();
+        if (await box.count()) { await box.fill('bank').catch(() => {}); await page.waitForTimeout(1800); await snap('c07-name-typed'); }
+        findings.push('C07 after typing bank, options: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('[role=option],li,button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 70).slice(0, 30).join(' | '))));
+        const opt = page.locator('[role=option]:visible, li:visible, button:visible').filter({ hasText: /bank (fees?|charges?)|fees? (and|&) charges/i }).first();
+        if (await opt.count()) { await opt.click().catch(() => {}); picked.push('Bank fees'); await page.waitForTimeout(2200); await snap('c07-option'); }
+      }
     }
     if (!(await saveBtn().count())) {
       const am = page.locator('button:visible').filter({ hasText: /^\s*Add missing/ }).first();
