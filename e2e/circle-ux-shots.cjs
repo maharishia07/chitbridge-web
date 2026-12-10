@@ -75,6 +75,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
         ok(['To do', 'Day book', 'Bank'].every((w) => words.indexOf(w) >= 0), dev + ' · Ledgers: the menu still shows its words (' + words.slice(0, 6).join(', ') + ')');
       }
       await shot(p, 'ledgers-' + dev);
+      /* an open ledger: every control of its toolbar is the element under its own centre (a squeezed pane once let the toolbar cover Filters) */
+      await p.click('[data-testid="lg-acc-1400"]').catch(() => {});
+      await p.waitForTimeout(600);
+      const cover = await p.evaluate(() => [].slice.call(document.querySelectorAll('#bk_lt .cbl-tools button, #bk_lt .cbl-title button')).filter((b) => b.getBoundingClientRect().width > 0).map((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b === hit || b.contains(hit)) ? null : (b.getAttribute('data-testid') || b.textContent.trim()).slice(0, 30) + ' under ' + (hit && (hit.className || hit.tagName)); }).filter(Boolean));
+      ok(cover.length === 0, dev + ' · Ledgers open: no toolbar control is covered (' + cover.join('; ') + ')');
+      await shot(p, 'ledgers-open-' + dev);
       await ctx.close();
     }
     /* Day book: the toolbar shares a band; a Words row is short; a clamped narration opens on a tap */

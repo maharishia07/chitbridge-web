@@ -127,7 +127,7 @@ const walk = async (w) => {
   });
   await w.step('A9', 'W25 · change the legal name → Save → ONE PUT carrying the version and a merge-patch of that row only (identity|, t:legal_name), nothing else', async () => {
     const before = puts().length;
-    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(1);   /* WALK-REG 2026-10-16: no section label input on Your shop — the legal-name row's NAME, then its VALUE */
+    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(0);   /* SET-96: a label is plain text now, so the first input is the legal-name VALUE */
     await inp.fill('Austore One Pty Ltd (new)'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: the field saves itself on change (no Save button) */
     const put = puts().slice(before)[0], b = (put && put.body) || {};
     const sec = b.patch && b.patch.sections && b.patch.sections['identity|'], rows = sec && sec.rows ? Object.keys(sec.rows) : [];
@@ -135,10 +135,10 @@ const walk = async (w) => {
   });
   await w.step('A10', 'W25 · the server says 409 (another screen saved first) → "Changed since you opened it — reload?" painted with a Reload button; Reload re-reads the vault', async () => {
     S.conflict = true;
-    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(1); await inp.fill('Austore Two'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: autosave on change */
+    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(0); await inp.fill('Austore Two'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: autosave on change */
     const said = await txt('[data-testid="vault-conflict"]'), btn = await has('[data-testid="vault-reload"]');
     await page.click('[data-testid="vault-reload"]'); await page.waitForTimeout(500);
-    const after = await page.locator('[data-testid="vault-only-identity"] input').nth(1).inputValue();
+    const after = await page.locator('[data-testid="vault-only-identity"] input').nth(0).inputValue();
     return { ok: /Changed since you opened it/.test(said) && btn && /Austore One Pty Ltd/.test(after), saw: '"' + said + '" · reload ' + btn + ' · now "' + after + '"' };
   });
   await w.step('A11', 'W14b · a shop with NO identity section opens one prefilled from the shop\'s own details (the address, the ABN) — nothing saved until Save', async () => {
