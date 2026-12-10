@@ -99,7 +99,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /** click through the app, never by URL: the Accounts left menu (by its id, else its words) */
   const menuByScript = [];   /* menu items the person could not click because the ledger tree covered them (ACC-511): pressed through the page's own onclick */
   const menu = async (id, label) => {
-    const tree = page.locator('button:visible').filter({ hasText: /^s*[⟨<]s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
+    const tree = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
     const byText = page.locator('.nav-btn, nav button').filter({ hasText: new RegExp('^\\s*' + label + '\\s*$', 'i') }).first();
     const shown = async () => (await byId.isVisible().catch(() => false)) || (await byText.isVisible().catch(() => false));
@@ -110,7 +110,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     }
     const target = (await byId.isVisible().catch(() => false)) ? byId : byText;
     try { await target.click({ timeout: 5000 }); }
-    catch (_) { const t2 = page.locator('button:visible').filter({ hasText: /^s*[⟨<]s*$/ }).first(); if (await t2.count()) { await t2.click().catch(() => {}); await page.waitForTimeout(800); }
+    catch (_) { const t2 = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await t2.count()) { await t2.click().catch(() => {}); await page.waitForTimeout(800); }
       try { await target.click({ timeout: 5000 }); } catch (e2) { await target.evaluate((el) => el.click()); menuByScript.push(id); } }
     await page.waitForTimeout(600); await settle();
   };
@@ -132,6 +132,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
       if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(1800); }
       await page.getByText(new RegExp('^\s*All of ' + grp)).first().waitFor({ timeout: 8000 }).catch(() => {});
+      { const panelText = await page.evaluate(() => [...document.querySelectorAll('.ix-panel:not([hidden])')].map((p) => (p.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260)).join(' || ')); findings.push('PANEL of ' + grp + ' (open): ' + panelText);
+        const pl = page.locator('.ix-panel:not([hidden]) a:visible, .ix-panel:not([hidden]) .cbsh-box:visible, .ix-panel:not([hidden]) .cbsh-sc:visible').filter({ hasText: words }).first();
+        if (await pl.count()) { await pl.click({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('Home panel card'); const inner = page.locator('a[href$="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('Home panel card then link'); } } }
       const allWords = page.getByText(new RegExp('^\\s*All of ' + grp)).first();
       if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); const popup = w.ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null); await allWords.click({ timeout: 8000 }).catch(() => {}); const np = await popup; if (np) { await np.waitForLoadState('domcontentloaded').catch(() => {}); const u = np.url(); await np.close().catch(() => {}); if (u && u !== 'about:blank') { findings.push('NOTE: the Home door All of ' + grp + ' opened a NEW TAB (' + u.replace(BASE, '') + '); followed in this tab'); await page.goto(u); } } await page.waitForTimeout(2500); await settle();
         if (!here() && !(await page.locator('dialog[open]').count())) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
@@ -140,7 +143,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
         if (await dlg.count()) {
           const cards = await dlg.evaluate((d) => [...d.querySelectorAll('.cbsh-box,.cbsh-sc,a[href]')].map((c) => (c.tagName + ':' + (c.getAttribute('href') || '') + ':' + (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50))).slice(0, 20));
           findings.push('SHEET of All of ' + grp + ' holds: ' + cards.join(' | '));
-          const inSheet = dlg.locator('a[href*="' + hrefPart + '"]:visible').first();
+          const inSheet = (await dlg.locator('a[href$="' + hrefPart + '"]:visible').count()) ? dlg.locator('a[href$="' + hrefPart + '"]:visible').first() : dlg.locator('a[href*="' + hrefPart + '"]:visible').first();
           if (await inSheet.count()) { await inSheet.click(); return finish('sheet link'); }
           const card = dlg.locator('.cbsh-box:visible, .cbsh-sc:visible, a:visible, button:visible').filter({ hasText: words }).first();
           if (await card.count()) { await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('sheet card'); const inner = page.locator('a[href*="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('sheet card then link'); } }
@@ -310,7 +313,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   });
 
   /* 8 ── THE BOOKS VIEWS, by the left menu */
-  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { await menu(mid, mlabel); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
+  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { if (!/accounts\.html/.test(page.url())) { await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); } await menu(mid, mlabel); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
   await view('C08', 'Day book (View as)', 'daybook', 'Day book', /Day ?book|entries|Nothing/i);
   await view('C09', 'Ledgers', 'ledgers', 'Ledgers', /Ledger|account/i);
   await view('C10', 'Trial balance', 'tb', 'Trial balance', /Trial|debit|credit|Total/i);
@@ -350,9 +353,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
     if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
-    { const abn = page.getByLabel(/supplier number|ABN/i).first(); if (await abn.isVisible().catch(() => false)) { await abn.fill('51824753556'); findings.push('NOTE (APP clarity): the bill form asks for the supplier ABN on the bill itself, not on the supplier card the walk had just made'); } } await page.getByTestId('doc-amount').fill('220.00'); await page.waitForTimeout(400);
+    await page.getByTestId('doc-amount').fill('220.00'); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
-    const said = await txt('[data-testid=doc-said]'); const b = await body();
+    let said = await txt('[data-testid=doc-said]'); let b = await body();
+    if (/ABN/i.test(said || '')) {
+      findings.push('APP (supplier ABN): the bill says "' + String(said).slice(0, 110) + '" although the supplier was just made in CRM; leaders ask it once on the supplier');
+      const inputs = await page.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || '') + '|' + e.id + '|' + (e.getAttribute('placeholder') || '') + '|' + (e.getAttribute('aria-label') || '')).slice(0, 14));
+      findings.push('BILL FORM inputs (testid|id|placeholder|aria): ' + inputs.join(' ; '));
+      const abn = page.locator('input[data-testid*="abn" i], input[id*="abn" i], input[data-testid*="tax" i], input[id*="tax" i], input[data-testid*="number" i], input[id*="number" i], input[placeholder*="ABN" i], input[aria-label*="number" i], input[aria-label*="ABN" i]').first();
+      if (await abn.count()) { await abn.fill('51824753556').catch(() => {}); await page.waitForTimeout(500); await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000); said = await txt('[data-testid=doc-said]'); b = await body(); }
+    }
     made.bill = !said;
     return { ok: !said && /Example Supplies|220/.test(b), saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
