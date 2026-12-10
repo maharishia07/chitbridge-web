@@ -16,7 +16,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const S = standIn(), web = await serve(PUBLIC), b = await chromium.launch();
-  for (const vw of [800, 1024, 1366]) {
+  /* [width, docked]: docked = the walk panel's 75% column (toolset/walk-mocks/walk-panel.js dock: html and body 75vw, overflow auto, transform translateZ(0)) on a 1366 window = a 1024 app under 1366 media queries */
+  for (const [vw, docked] of [[800, false], [1024, false], [1366, false], [1366, true]]) {
     const ctx = await b.newContext({ viewport: { width: vw, height: 800 }, locale: 'en-AU', serviceWorkers: 'block' });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/**', (r) => route(S, r));
@@ -25,10 +26,11 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       localStorage.setItem('cb_sess', JSON.stringify({ token: b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x', role: 'entity', name: 'Books Shop' })); } catch (_) {} });
     const p = await ctx.newPage();
     await p.goto(web.url('/accounts.html#ledgers'));
+    if (docked) await p.addStyleTag({ content: 'html{width:75vw!important}body{width:75vw!important;height:100vh!important;overflow:auto!important;transform:translateZ(0)!important}' });
     await p.waitForSelector('#lt_tree', { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(600);
     const covered = () => p.evaluate(() => [].slice.call(document.querySelectorAll('#side .nav-btn')).filter((n) => n.getBoundingClientRect().width > 0 && n.getBoundingClientRect().height > 0).map((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !hit || !hit.closest('#bk_lt') ? null : (n.getAttribute('data-testid') || n.textContent.trim()) + ' under ' + (hit && (hit.className || hit.tagName)); }).filter(Boolean));
-    const check = async (state) => { const c = await covered(); ok(c.length === 0, vw + ' · ' + state + ': no menu button is covered (' + c.join('; ') + ')'); await p.screenshot({ path: path.join(SHOTS, 'ltree-menu-' + vw + '-' + state + '.png') }); };
+    const check = async (state) => { const c = await covered(); ok(c.length === 0, vw + (docked ? ' docked' : '') + ' · ' + state + ': no menu button is covered (' + c.join('; ') + ')'); await p.screenshot({ path: path.join(SHOTS, 'ltree-menu-' + vw + (docked ? 'd' : '') + '-' + state + '.png') }); };
     await check('tree');
     await p.click('[data-testid="lg-acc-1400"]').catch(() => {}); await p.waitForTimeout(500);
     await check('ledger-open');
