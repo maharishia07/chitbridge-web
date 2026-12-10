@@ -53,9 +53,18 @@ function plcTable(reply, columns, currency) {
 function plcPoints(reply, columns) {
   return columns.map((column) => ({ key: String(column.from).slice(0, 7) + (reply.by === 'quarter' ? '-q' : ''), label: plcHeading(column, reply.by), value: column[PLCOLS.show], reason: null, title: plcHeading(column, reply.by) }));
 }
+/** J-08: with the columns chart under the table the page scrolls as a whole (the table keeps its own height and the chart its own: never squashed into a strip, never over the rows); the rules are put in once */
+function plcPageStyle() {
+  if (document.getElementById('plc-style')) return;
+  const style = document.createElement('style');
+  style.id = 'plc-style';
+  style.textContent = '#bk_body:has([data-testid=pl-cols-chart]){overflow:auto}#bk_body:has([data-testid=pl-cols-chart])>.bk-scroll{flex:0 0 auto}[data-testid=pl-cols-chart]{flex:0 0 auto;min-width:0}';
+  document.head.appendChild(style);
+}
 /** the box under the table: Show ▾ (profit · income · expenses) and the one chart (type dropdown inside) */
 function plcChartMount(body, reply, columns, currency) {
   if (!(window.CBDraw && window.CBDraw.seriesMount)) return bkQuiet('pl-chart', new Error('the chart helper did not load'));
+  plcPageStyle();
   const slot = document.createElement('div');
   slot.setAttribute('data-testid', 'pl-cols-chart');
   slot.style.cssText = 'width:100%;margin:8px 0';

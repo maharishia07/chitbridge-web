@@ -442,3 +442,25 @@ async function cbBsChartDraw(slot) {
   });
   slot.querySelector('#bsc_what').addEventListener('change', (event) => { BS_CHART.what = BS_WHATS.concat(BS_CHART.heads).some((item) => item[0] === event.target.value) ? event.target.value : 'net'; redraw(); });
 }
+/** the words under the strip: what is still owed on these bills and what sits on account (the server's owed_minor / on_account_minor) */
+function bkPbOnAccountHTML(answer, currency) {
+  /* net-gross sweep #3: the row above says the party's balance (bills less every receipt); the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor): balance = still owed less on account */
+  var owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : '';
+  var onAccount = Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : '';
+  return onAccount;
+}
+
+/** Journey 12: the customer's payment-pattern line over the bills, where cap-books-paypattern.js is loaded; '' otherwise */
+function bkPbPatternLine(answer) {
+  return typeof bkPayPatternOne === 'function' ? bkPayPatternOne(answer.pattern) : '';
+}
+
+/** Journey 11: the Receivables list also asks how each customer pays (the api's ?pattern=1; the payables side never) */
+function bkDuesAsk(onlySide, more) {
+  return onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more;
+}
+
+/** Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
+function bkDuesPattern(body, reply, onlySide) {
+  if (onlySide === 'rcv' && typeof bkPayPatternMount === 'function') bkPayPatternMount(body, reply);
+}

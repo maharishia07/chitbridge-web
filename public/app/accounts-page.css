@@ -152,11 +152,6 @@ body:has(.bk-scroll,.ov-pics) .main{display:flex;flex-direction:column;overflow:
 body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom:8px}
 .content>#bk_body:has(>.bk-scroll){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
 #bk_body>.bk-scroll{flex:1 1 auto}
-/* J-08: with the columns chart under the table, the page scrolls as a whole: the table keeps its own height and the chart its own (never squashed into a strip, never overlapping the rows) */
-#bk_body:has([data-testid=pl-cols-chart]){overflow:auto}
-#bk_body:has([data-testid=pl-cols-chart])>.bk-scroll{flex:0 0 auto}
-[data-testid=pl-cols-chart]{flex:0 0 auto;min-width:0}
-[data-testid=pl-cols-chart] [data-plc-view]{flex:1 1 320px;min-width:0}
 /* How we are doing: the headline and tiles keep their height, the pictures take the rest and scroll inside - the page itself never does */
 .content>#bk_body:has(.ov-pics){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #bk_body .ov,#bk_body #ov_main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}

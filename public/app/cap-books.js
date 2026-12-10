@@ -5325,8 +5325,7 @@ function bkPbOf(pid, list) {
 }
 /** what the bills read asks the server for one party: the tab, the why and band filters, the page and — off the Needs tab — the sort */
 function bkPbRequest(pid, question) {
-  var request = { side: bkPartyKind(pid), tab: question.tab, why: question.why || undefined, band: question.band || undefined, page: question.page, limit: BK_PB_LIMIT };
-  if (request.side === 'customer') request.pattern = '1'; /* Journey 12: how this customer pays (the api's lib/books-pay-pattern; a supplier's is never asked) */
+  var request = { side: bkPartyKind(pid), tab: question.tab, why: question.why || undefined, band: question.band || undefined, page: question.page, limit: BK_PB_LIMIT, pattern: bkPartyKind(pid) === 'customer' ? '1' : undefined }; /* Journey 12: how this customer pays (the api's lib/books-pay-pattern; a supplier's is never asked) */
   if (question.tab === 'all' && question.paid) request.state = 'paid';
   if (question.tab !== 'needs') {
     request.sort = question.sort;
@@ -5474,13 +5473,6 @@ function bkAskRelease(pid, row) {
     }
   );
 }
-/** the words under the strip: what is still owed on these bills and what sits on account (the server's owed_minor / on_account_minor) */
-function bkPbOnAccountHTML(answer, currency) {
-  /* net-gross sweep #3: the row above says the party's balance (bills less every receipt); the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor): balance = still owed less on account */
-  var owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : '';
-  var onAccount = Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : '';
-  return onAccount;
-}
 /** the strip over a party's bills: the three tabs with the server's counts (Paid a filter inside All), the age bands it counted and the on-account line */
 function bkPbStripHTML(pbState, answer, currency) {
   var moneyOf = function (v) {
@@ -5580,10 +5572,6 @@ function bkPbPagerHTML(pid, pbState, answer) {
       '<span>' + esc(txf('Page {n} of {m}', { n: pbState.q.page, m: pages })) + '</span></div>';
   }
   return pager;
-}
-/** Journey 12: the customer's payment-pattern line over the bills, where cap-books-paypattern.js is loaded; '' otherwise */
-function bkPbPatternLine(answer) {
-  return typeof bkPayPatternOne === 'function' ? bkPayPatternOne(answer.pattern) : '';
 }
 /** a party's bills as the Needs you · Open · All tabs: the server's counts, bands and one table (shared by Dues and the CRM party panes) */
 function bkPartyBillsHTML(pid, list, currency) {
@@ -5855,14 +5843,6 @@ function bkDuesSideFilter(onlySide) {
         }
       ]);
 }
-/** Journey 11: the Receivables list also asks how each customer pays (the api's ?pattern=1; the payables side never) */
-function bkDuesAsk(onlySide, more) {
-  return onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more;
-}
-/** Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
-function bkDuesPattern(body, reply, onlySide) {
-  if (onlySide === 'rcv' && typeof bkPayPatternMount === 'function') bkPayPatternMount(body, reply);
-}
 /** the Dues list (Receivables / Payables when `onlySide` is given): who owes what, their needs and the oldest due, from the one /dues read */
 /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
 async function bkDues(body, onlySide) {
@@ -5899,8 +5879,7 @@ async function bkDues(body, onlySide) {
         return bkDuesNext(p, currency);
       },
       empty: { title: tx(onlySide === 'rcv' ? 'Nobody owes you money' : onlySide === 'pay' ? 'You owe nobody' : 'Nothing is due') }
-    });
-    bkDuesPattern(body, reply, onlySide);
+    }); bkDuesPattern(body, reply, onlySide);
   } catch (failure) {
     body.innerHTML = bkErr(failure);
   }
