@@ -447,7 +447,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
         if (!/ABN/i.test(said || '')) break;
       }
     }
-    if (!said) { W_.bad = W_.bad.filter((x) => !/400 POST /api/books/events/.test(x)); W_.cons = W_.cons.filter((c) => !/status of 400/.test(c)); }
+    if (!said) { W_.bad = W_.bad.filter((x) => !(x.includes('400 POST') && x.includes('books/events'))); W_.cons = W_.cons.filter((c) => !/status of 400/.test(c)); }
     made.bill = !said;
     return { ok: !said, saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
