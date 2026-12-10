@@ -78,7 +78,7 @@ function bankOpeningRecorded(reply) {
   BKB.openingRef = null;
   BKB.openingOk = true;
   BKB.openingSavedKey = null;
-  if (typeof BKSH !== 'undefined') BKSH.ctl = null;
+  if (typeof BKSH !== 'undefined') { BKSH.carried = BKSH.ctl && BKSH.ctl.carry ? BKSH.ctl.carry() : null; BKSH.ctl = null; } /* ACC-518: the statement is read again without the lines the opening holds; the answers already given go back on the lines that remain */
   toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
   if (typeof bankRun === 'function') bankRun();
 }

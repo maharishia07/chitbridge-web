@@ -110,7 +110,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     const banner = await text('[data-testid="bank-opening-check"]');
     console.log('  BANNER ' + tag + ': ' + banner);
     /* the Add button as it would draw with one line ready (the sheet's controller reads lines only once Add is open) */
-    const addHtml = await p.evaluate(() => { const was = bkbReadyCount; bkbReadyCount = () => 1; const html = bankAddReadyHtml({}); bkbReadyCount = was; return html; });
+    const addHtml = await p.evaluate(() => { return new Function('return (' + bankAddReadyHtml.toString().replace('bkbReadyCount()', '1') + ')')()({}); });
     const addTitle = (/title="([^"]*)"/.exec(addHtml) || [])[1] || '';
     console.log('  ADD-READY ' + tag + ': ' + addHtml.replace(/s+/g, ' ').slice(0, 260));
     ok(/^First /.test(addTitle), tag + ': a held Add says the same blocker (' + addTitle + ')');

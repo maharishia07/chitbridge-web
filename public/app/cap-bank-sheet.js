@@ -425,7 +425,7 @@ async function bkshPrime() {
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
     BKSH.ctl = bkshController();
     BKSH.key = bkshKey();
-    BKSH.said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+    BKSH.said = bkshLoadStatement();
   } else BKSH.ctl.answer('ledger_read', Date.now());
   BKSH.pairSig = bkshPairSig(); /* the baseline the page follows from */
   BKSH.refs = null;
@@ -436,6 +436,13 @@ function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bkshCounts();
   bkbSave('todo', { n: count.needs, acct: bkshBook().acct, to: bkshBook().to });
+}
+/** the ONE read of the statement into the sheet's controller. ACC-518: answers kept across a re-read (the opening recorded, bankOpeningRecorded) go back onto the new controller, once */
+function bkshLoadStatement() {
+  const said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+  if (BKSH.carried && BKSH.ctl.adopt) BKSH.ctl.adopt(BKSH.carried);
+  BKSH.carried = null;
+  return said;
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {
@@ -493,7 +500,7 @@ async function bankSheetOpen(row) {
     say: (words) => { bkshSay(words, false); }, changed: () => { bkshPaint(); bkshPageFollows(); }
   });
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the books may have moved since: project again, keep every answer */
-  else BKSH.said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+  else BKSH.said = bkshLoadStatement();
   BKSH.pairSig = bkshPairSig();
   bkshSay(bkshFirstWords(BKSH.said || { ok: true }, BKSH.taxRegistered), false);
   bkshPaint();

@@ -266,6 +266,20 @@
     }
     return { ok: true, count: read.parsed.lines.length, warnings: read.parsed.warnings || [] };
   }
+  /** the per-line answer maps (the person's own words about a line, keyed by the line's content ref); the statement-wide ones (preview.answers) are read again, never carried */
+  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
+  /** ACC-518: a copy of the per-line answers, to hand to adopt() after the statement is read again; the lines' refs are fingerprint + occurrence, so they survive lines being left out */
+  function carryAnswers(preview) {
+    var kept = {};
+    LINE_ANSWERS.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
+    return kept;
+  }
+  /** ACC-518: restore carried answers (never over an answer already given since), then project again so the lines read them */
+  function adoptAnswers(opts, preview, kept) {
+    if (!kept) return;
+    LINE_ANSWERS.forEach(function (name) { preview[name] = Object.assign({}, kept[name], preview[name]); });
+    projectAgain(opts, preview);
+  }
   /** a new party needs a name; an existing party can be picked from the did-you-mean. The books are not touched. */
   function editParty(opts, preview, key, edit) {
     var picked = edit && edit.status === 'existing';
@@ -431,6 +445,8 @@
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },
+      carry: function () { return carryAnswers(preview); } /* ACC-518: the owner's answers by line ref, kept when the host reads the statement again (the opening recorded) */,
+      adopt: function (kept) { adoptAnswers(opts, preview, kept); } /* ACC-518: put those answers back on the lines that are still on the statement */,
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
