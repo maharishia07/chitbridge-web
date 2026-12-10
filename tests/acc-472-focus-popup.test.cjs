@@ -20,6 +20,9 @@ ok('Escape goes through the one exit and closes the top popup only', () => {
   assert.ok(pop.includes('CBSheetKeys.exit('));
   assert.ok(/function close\(\) \{\s*var top = stack\.pop\(\)/.test(pop));
 });
+ok('W6-20: the statements of Journey B open large too (P&L, Balance sheet, How we are doing, Receivables, Payables, Dues)', () => {
+  for (const title of ['Profit and loss', 'Balance sheet', 'How we are doing', 'Receivables', 'Payables', 'Dues']) assert.ok(books.includes("'" + title + "'"), title);
+});
 ok('an item pressed inside a popup opens a new popup on top, offset', () => {
   assert.ok(read('public/app/focus-pop-frame.js').includes('level * NEST_STEP'));
   assert.ok(pop.includes('zIndex = 5000 + level'));

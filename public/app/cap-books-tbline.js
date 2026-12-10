@@ -3,13 +3,18 @@
  * OWNER     cb-accounting
  * RISK      money
  * CARD      14-accounting/books
- * OWNS      ‹ [As at today / end of each month ▾] › · Compare ▾ (nothing · same time last year) · Show ▾ (all lines · only lines that moved): the controls inside the Trial balance's existing bar row (W19: the first data row stays within 20% / 30%)
+ * OWNS      ‹ [As at today / end of each month ▾] › · Compare ▾ (nothing · month before · same time last year · 12-month trend · 12 months side by side) · Show ▾ (all lines · only lines that moved): the controls inside the Trial balance's existing bar row (W19: the first data row stays within 20% / 30%)
  * CALLED BY cap-books.js (bkTB loads this file once through bkTbLineLoaded; bkTbBarHTML and bkTB call its functions); tests/tb-date-typed.test.cjs · tests/tb-heading-asat.test.cjs · tests/tb-compare-line.test.cjs
  * FLOW      a control changes → bkTbSet puts the choice in BK (the day in BK.tbDay) → bkTab('tb') repaints → bkTB reads the server's trial balance for that day and draws the columns the choice asks for
  * ⭐ NOTHING IS WORKED OUT HERE: Compare is the server's own `compare` (prior_net_minor, change_minor); "only lines that moved" filters on the server's change_minor and counts what it hides; the totals are the server's and include them.
- *   The other comparisons of the mock (month before, 12-month trend, 12 months side by side) and the colour by account context need api fields that are not served yet (backlog ACC-471), so they are not offered.
+ *   The 12-month trend and the side-by-side months read the server's months_minor / series; the colour reads rise_good (ACC-471 api, on develop).
  */
 'use strict';
+/** ACC-471/W6-24: Compare's five choices -> the word the server's ?compare= takes. The page asks; the server answers every figure. */
+var BK_TB_KINDS = { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12' };
+function bkTbKind() { return BK_TB_KINDS[BK.tbCmp] || 'last_year'; }
+/** one earlier day (month before, last year) draws Last year / Change / %; the 12 months draw their own columns */
+function bkTbOneDay(comparison) { return !!comparison && (comparison.how === 'year' || comparison.how === 'month'); }
 /** a control of the line changed: the day, the compare or the show choice goes into the ONE state (BK) BEFORE the tab repaints, because bkTab replaces the box and bkTB would otherwise find no box and fall back to today */
 function bkTbSet(which, value) {
   if (which === 'day') BK.tbDay = value || BK.tbDay;
@@ -59,8 +64,8 @@ function bkTbPicksHTML(asOf) {
     '<span class="tb-line" data-testid="tb-line" style="display:flex;gap:6px;align-items:center;min-width:0">' + arrow(-1, 'BKS004-B03', '‹', 'Earlier') +
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
-    bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['year', tx('Vs last year')]], comparing, 'compare') +
-    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', comparing === 'year' ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + '</span>'
+    bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['month', tx('Vs month before')], ['year', tx('Vs last year')], ['trend', tx('12-month trend')], ['side', tx('12 months side by side')]], comparing, 'compare') +
+    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', (comparing === 'year' || comparing === 'month') ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + '</span>'
   );
 }
 /** Show: only the lines that moved against the comparison (the server's own change_minor, never worked out here); the rows hidden are counted, the totals stay the server's and include them */
@@ -69,4 +74,58 @@ function bkTbMoved(reply, comparison) {
   if (!comparison || BK.tbShowOnly !== 'moved') return { rows: all, hidden: 0 };
   var kept = all.filter(function (row) { return Number(row.change_minor || 0) !== 0; });
   return { rows: kept, hidden: all.length - kept.length };
+}
+
+/* ── the 12 months (W6-24) and the colour by CONTEXT (W6-27): the server's months_minor (net per month, oldest first, null before the books) and rise_good (+1 a rise is good, -1 bad, 0 depends) ── */
+/** a line's direction over the series on its OWN side (debit side +, credit side -): +1 grew, -1 shrank, 0 flat / unknown. Only compares the server's two figures; no money is added. */
+function bkTbDirection(row) {
+  var list = (row.months_minor || []).filter(function (value) { return value != null; }), side = Number(row.dr_minor) > 0 ? 1 : Number(row.cr_minor) > 0 ? -1 : 0;
+  if (list.length < 2 || !side) return 0;
+  var first = Number(list[0]), last = Number(list[list.length - 1]), up = last > first ? 1 : last < first ? -1 : 0;
+  return up * side;
+}
+/** the context colour of a line: ok / red only where the server says a rise is clear (rise_good), grey where it depends */
+function bkTbTone(row) {
+  var good = Number(row.rise_good), dir = bkTbDirection(row);
+  if (!good || !dir) return 'var(--grey)';
+  return good * dir > 0 ? 'var(--ok-2)' : 'var(--red-i)';
+}
+/** the arrow that goes with the colour (never colour alone) */
+function bkTbArrow(row) {
+  var dir = bkTbDirection(row);
+  return dir > 0 ? '▲' : dir < 0 ? '▼' : '–';
+}
+/** the column heads after Credit for the chosen compare */
+function bkTbExtraHeads(reply, comparison) {
+  if (!comparison) return [];
+  if (comparison.how === 'months' && BK.tbCmp === 'trend') return [{ t: tx('12 months') }, { t: '' }];
+  if (comparison.how === 'months') {
+    var names = typeof monthNames === 'function' ? monthNames('short') : [];
+    return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)), num: 1 }; });
+  }
+  return [{ t: tx(comparison.how === 'month' ? 'Month before' : 'Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }];
+}
+/** the cells of one row for the 12 months: trend = one line (low to high) and the arrow; side = one figure per month */
+function bkTbMonthCells(row, reply, comparison, currency) {
+  var months = row.months_minor || [], tone = bkTbTone(row);
+  if (BK.tbCmp === 'trend') {
+    var line = window.CBDraw && CBDraw.spark ? CBDraw.spark(months, { width: 120, height: 22, stroke: tone, aria: row.name, tid: 'tb-trend-' + row.code }) : '';
+    return '<td data-testid="tb-trend" style="color:' + tone + '">' + line + '</td><td data-testid="tb-trend-arrow" style="color:' + tone + '" aria-label="' + esc(tx('Direction')) + '">' + bkTbArrow(row) + '</td>';
+  }
+  return (reply.series || []).map(function (day, at) {
+    return '<td class="num" style="color:' + tone + '">' + (months[at] == null ? bkFig(null, currency) : esc(bkDrCr(months[at], currency))) + '</td>';
+  }).join('');
+}
+/** the legend of the colours (shown with the 12 months only) */
+function bkTbLegend() {
+  return '<div class="sub" data-testid="tb-legend" style="font-size:var(--fs-1);margin-top:6px"><span style="color:var(--ok-2)">▲ ' + esc(tx('good for the business')) + '</span> · <span style="color:var(--red-i)">▼ ' + esc(tx('bad for the business')) + '</span> · <span style="color:var(--grey)">' + esc(tx('grey: it depends (GST, clearing, stock, owner)')) + '</span></div>';
+}
+/** the empty cells under the compare columns of the Total row: one per column the compare drew */
+function bkTbBlankCells(reply, comparison) {
+  return bkTbExtraHeads(reply, comparison).map(function () { return '<td></td>'; }).join('');
+}
+/** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months */
+function bkTbFoot(reply, comparison, currency) {
+  if (!comparison) return '';
+  return comparison.how === 'months' ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
 }

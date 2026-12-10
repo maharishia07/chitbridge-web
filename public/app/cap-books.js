@@ -4390,7 +4390,7 @@ function bkTbBankOptions(reply, asOf) {
 /** one trial-balance row: code · ledger (a link that opens its lines) · Dr · Cr, and with a comparison last year · change · % (a row over the rule is marked) */
 /** W-22: the one currency line over a statement ("All amounts in Australian dollars (AUD)"), the Bank band's own words (bank-band.js currencyLine) */
 function bkAmountsIn(code) { return code ? (window.CBBankBand ? window.CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) : ''; } /* plain words, said inside the bars: never a row of its own that pushes the first data row down (W19) */
-function bkTbRowHTML(row, reply, compare, currency, asOf) {
+function bkTbRowHTML(row, reply, compare, currency, asOf, monthCells) {
   var changed = compare && window.CBTbChange ? window.CBTbChange.read(row) : row; /* F3: Change and % on the account's own side, the one helper the auditor's books view uses (tb-change.js) */
   return (
     '<tr' + (compare && row.change_over ? ' class="bk-over"' : '') + '><td class="mono">' +
@@ -4404,7 +4404,7 @@ function bkTbRowHTML(row, reply, compare, currency, asOf) {
     (row.cr_minor ? esc(bkMoney(row.cr_minor, currency)) : '') +
     '</td>' +
     (compare ? '<td class="num" data-testid="tb-prior">' + (row.prior_net_minor == null ? bkFig(null, currency) : esc(bkDrCr(row.prior_net_minor, currency))) + '</td><td class="num">' + bkChange(changed.change_minor, row.change_over, currency, 'BKS004-P02', changed.side) + '</td><td class="num">' + bkPct(changed.change_bp, true) + '</td>' : '') +
-    '</tr>'
+    (monthCells || '') + '</tr>'
   );
 }
 /** the day before an ISO day (the year end that precedes a year start) */
@@ -4442,7 +4442,7 @@ function bkTbTotalRowHTML(reply, currency, comparison, hidden) {
       esc(bkMoney(reply.total_dr_minor, currency)) +
       '</b></td><td class="num" data-testid="tb-cr"><b>' +
       esc(bkMoney(reply.total_cr_minor, currency)) +
-      '</b></td>' + (comparison ? '<td></td><td></td><td></td>' : '') + '</tr>'
+      '</b></td>' + bkTbBlankCells(reply, comparison) + '</tr>'
   );
 }
 /** ONEP-2: the day the trial balance opens at when the address carries one (to=YYYY-MM-DD, the firm's door and the Bank way back): read ONCE per page, a bad or empty value is no pick (today stays). Owner and seat call this same function */
@@ -4466,13 +4466,14 @@ async function bkTB(body) {
   BK.tbDay = '';
   await bkTbLineLoaded();
   try {
-    var reply = await api('booksTB', { query: { asOf: asOf } });
+    var reply = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } });
     var currency = reply && reply.currency;
     var comparison = BK.tbCmp !== 'none' && reply && reply.compare; /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
-    var moved = typeof bkTbMoved === 'function' ? bkTbMoved(reply, comparison) : { rows: (reply && reply.rows) || [], hidden: 0 };
+    var monthly = !!comparison && comparison.how === 'months'; /* the 12 months draw their own columns (cap-books-tbline.js); one earlier day draws Last year / Change / % */
+    var moved = bkTbMoved(reply, comparison); /* the line's file was awaited above */
     var rows = moved.rows
       .map(function (row) {
-        return bkTbRowHTML(row, reply, comparison, currency, asOf);
+        return bkTbRowHTML(row, reply, monthly ? null : comparison, currency, asOf, monthly ? bkTbMonthCells(row, reply, comparison, currency) : '');
       })
       .join('');
     var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
@@ -4481,11 +4482,11 @@ async function bkTB(body) {
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
       (window.CBBankTbLine && reply.bank ? CBBankTbLine.html(reply.bank, bkTbBankOptions(reply, asOf)) : '') +
       bkTable(
-        [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(comparison ? [{ t: tx('Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }] : []),
+        [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(bkTbExtraHeads(reply, comparison)),
         rows, bkTbTotalRowHTML(reply, currency, comparison, moved.hidden),
         'bk-tbm'
       ) +
-      (comparison ? bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note') : ''); /* the note sits UNDER the list: the first data row stays where it was */
+      bkTbFoot(reply, comparison, currency); /* the note sits UNDER the list: the first data row stays where it was */
     if (window.CBBankTbLine && reply.bank) CBBankTbLine.wire(body, reply.bank, bkTbBankOptions(reply, asOf));
   } catch (failure) {
     body.innerHTML = bkRefused(failure, 'Trial balance');
