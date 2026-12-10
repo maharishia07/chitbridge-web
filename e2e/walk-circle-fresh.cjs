@@ -556,7 +556,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const HAND = [   /* id, what, hand value (the statement lines are in statementFile(); invoice 330.00 and bill 220.00 are typed in C16 / C18), computed here, from inputs only */
     { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - 22 + 12.5 + 330).toFixed(2), on: made.statement ? ['Bank'] : [] },
     { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: made.statement ? ['Bank'] : [] },
-    { id: 'F3', what: 'bank fee line', v: (22).toFixed(2), on: made.fee ? ['Bank', 'Day book', 'Trial balance'] : [] },
+    { id: 'F3', what: 'bank fee entry total (Dr fees 20.00 + Dr GST paid 2.00 = Cr bank 22.00)', v: (22).toFixed(2), on: made.fee ? ['Day book'] : [] },
+    { id: 'F3b', what: 'GST paid on the fee (22.00 / 11)', v: (2).toFixed(2), on: made.fee ? ['Trial balance'] : [] },
+    { id: 'F9', what: 'bank account 1500 after the fee (5,000.00 - 22.00)', v: (5000 - 22).toFixed(2), on: made.fee && made.opening ? ['Trial balance'] : [] },
     { id: 'F4', what: 'invoice to Example Customer (GST incl.)', v: (330).toFixed(2), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
     { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier'] : [] },
     { id: 'F8', what: 'cash position after the invoice and the bill (330.00 - 220.00)', v: (330 - 220 + (made.opening ? 5000 : 0)).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
@@ -579,7 +581,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); { const t = await page.evaluate(() => document.body.innerText.replace(/[ 	]+/g, ' ').trim()).catch(() => ''); SEEN['Finance cash'] = { amounts: moneyOf(t), text: t.slice(0, 200) }; } } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     let cells = 0, bad = 0, nr = 0; const lines = [];
     for (const sc of SCREENS) if (!SEEN[sc] || SEEN[sc].err) findings.push('VALUES screen not read: ' + sc + ' · ' + ((SEEN[sc] && SEEN[sc].err) || 'never visited'));
-    const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill', F8: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
+    const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F3b: 'fee', F9: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill', F8: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
     for (const h of HAND) if (NEEDS[h.id] && !made[NEEDS[h.id]]) { nr++; findings.push('VALUES ' + h.id + ' (' + h.what + ' = ' + h.v + ') not reached (script): ' + STEP[NEEDS[h.id]] + ' did not run or did not finish in this run'); }
     const cell = (h, sc) => { const r = SEEN[sc]; if (!h.on.includes(sc)) return { t: (r && r.amounts && r.amounts.includes(h.v)) ? h.v + ' (shown, not required)' : '·', k: '' }; cells++; if (!r || r.err) { nr++; return { t: 'n/r: ' + ((r && r.err) || 'not read'), k: 'nr' }; } if (r.amounts.includes(h.v)) return { t: h.v + ' ✓', k: 'ok' }; bad++; return { t: 'not shown ✗ (screen has ' + r.amounts.slice(0, 4).join(', ') + ')', k: 'bad' }; };
     const grid = HAND.map((h) => ({ h, row: SCREENS.map((sc) => cell(h, sc)) }));
