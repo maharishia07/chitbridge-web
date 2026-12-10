@@ -182,6 +182,11 @@
     if (typeof bankMinusBooks !== 'number' || !isFinite(bankMinusBooks) || bankMinusBooks === 0 || !amountText) return '';
     return sayText(bankMinusBooks > 0 ? 'The bank shows' : 'Your books show') + ' ' + amountText + ' ' + sayText('more');
   }
+  /** D-1 (walk round 4): the demo's Difference, ONE helper for the band and the report: { amount: the unsigned gap as written, words: who shows more } from a reconciliation's three carried figures (closing_statement, closing_books_before, difference_before); minorOf reads a carried figure, amountText writes one */
+  function reconDifference(recon, minorOf, amountText) {
+    var amount = amountText(recon.difference_before).replace(/^-/, '');
+    return { amount: amount, words: differenceWords(minorOf(recon.closing_statement) - minorOf(recon.closing_books_before), amount) };
+  }
   /** the bar of lines already in the books, or '' when the statement has no lines */
   function progressHtml(fact, prefix) {
     return fact.total
@@ -301,6 +306,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, reconDifference: reconDifference, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

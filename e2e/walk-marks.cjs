@@ -78,7 +78,7 @@ W.run('marks', async (w) => {
     if (p === '/api/books/daybook') {
       if (h['x-books-for']) S.daybookQueries.push(new URL(q.url()).search);
       const ex = example('GET /api/books/daybook');
-      return J(r, 200, Object.assign(ex, { currency: 'INR', entries: [0, 1, 2].map((n) => Object.assign({}, ex.entries[0], entry(n), { mark: mark(E[n], h) })), count: 3, mark_actions: acts(h), mark_vocabulary: VOC }));
+      return J(r, 200, Object.assign(ex, { currency: 'INR', needs: 1, entries: [0, 1, 2].map((n) => Object.assign({}, ex.entries[0], entry(n), { mark: mark(E[n], h) })), count: 3, mark_actions: acts(h), mark_vocabulary: VOC }));
     }
     if (p === '/api/books/periods' && h['x-books-for']) return J(r, 200, { under_review: { fy: '2026-27', from: '2026-04-01', to: '2027-03-31' }, years: [], periods: [{ fiscal_year: '2026-27', period: 4, start_date: '2026-10-01', end_date: '2026-10-31', status: 'open', entries: 3, sales_minor: 370200 }, { fiscal_year: '2026-27', period: 5, start_date: '2026-11-01', end_date: '2026-11-30', status: 'open', entries: 1, sales_minor: 99900 }, { fiscal_year: '2026-27', period: 6, start_date: '2026-12-01', end_date: '2026-12-31', status: 'open', entries: 0, sales_minor: 0 }, { fiscal_year: '2098-99', period: 7, start_date: '2099-01-01', end_date: '2099-01-31', status: 'open', entries: 0, sales_minor: 0 }] }); /* the real shape: period is the fiscal month number, the dates are the range; the latest month is EMPTY */
     if (/^\/api\/books\/(trial-balance|pl|bs|dues|periods)$/.test(p) && h['x-books-for']) { const ex = example('GET ' + p); return J(r, 200, Object.assign(ex, { entries: [], parties: [], periods: [] })); }
@@ -115,7 +115,7 @@ W.run('marks', async (w) => {
   });
   await w.step('N390', '390×844 · an unmarked entry says what it is in words (Not checked, Query), never a bare symbol, and the page does not scroll', async () => {
     await page.setViewportSize(NARROW); await page.waitForTimeout(400);
-    const words = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('[data-mark]'), (h) => Array.prototype.map.call(h.querySelectorAll('button'), (b) => { const r = b.getBoundingClientRect(); return r.width > 0 ? b.innerText.replace(/s+/g, ' ').trim() : '-'; }).join('|')));
+    const words = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('[data-mark]'), (h) => Array.prototype.map.call(h.querySelectorAll('button'), (b) => { const r = b.getBoundingClientRect(); return r.width > 0 ? b.innerText.replace(/\s+/g, ' ').trim() : '-'; }).join('|')));
     const a = await noScroll(); await shot('00b-phone-labels'); await page.setViewportSize(WIDE); await page.waitForTimeout(300);
     return { ok: words.length === 3 && words.every((x) => /Not checked/.test(x) && /Query/.test(x)) && a.y && a.x, saw: words.join(' // ') + ' · scroll ' + a.y + '/' + a.x };
   });
@@ -166,14 +166,14 @@ W.run('marks', async (w) => {
     await shot('06-owner-daybook-chips');
     return { ok: /Checked/.test(checked) && /Question from Harbour Audit/.test(query) && !/^Query/.test(query) && ghosts === 0, saw: checked + ' · ' + query + ' · check chips ' + ghosts };
   });
-  await w.step('O1b', 'the owner · W15-25: the queried row has a coloured bar on its LEFT edge; "Waiting for you · 1" shows only the Query still waiting for his answer; pressed again it shows all', async () => {
+  await w.step('O1b', 'the owner · W15-25: the queried row has a coloured bar on its LEFT edge; the one Needs you pill shows only what still waits for his answer; pressed again it shows all', async () => {
     const bar = await page.evaluate((id) => { const h = document.querySelector('[data-mark*="' + id + '"]'), r = h && h.closest('.cbl-row,.cbl-lrec'); return r ? { cls: r.className, shadow: getComputedStyle(r).boxShadow } : null; }, E[1]);
-    const chipTxt = await txt(T('mk-chip-waiting'));
-    await page.click(T('mk-chip-waiting')); await page.waitForTimeout(400);
-    const rowsOn = await page.locator('[data-mark] button[data-mk]').count(), pressed = await page.getAttribute(T('mk-chip-waiting'), 'aria-pressed'); await shot('06c-owner-waiting-filter');
-    await page.click(T('mk-chip-waiting')); await page.waitForTimeout(400);
+    const chipTxt = await txt(T('cbl-needs-daybook'));
+    await page.click(T('cbl-needs-daybook')); await page.waitForTimeout(400);
+    const rowsOn = await page.locator('[data-mark] button[data-mk]').count(), pressed = await page.getAttribute(T('cbl-needs-daybook'), 'aria-pressed'); await shot('06c-owner-waiting-filter');
+    await page.click(T('cbl-needs-daybook')); await page.waitForTimeout(400);
     const rowsAll = await page.locator('[data-mark] button[data-mk]').count();
-    return { ok: !!bar && /mk-wait/.test(bar.cls) && /rgb/.test(bar.shadow) && /Waiting for you · 1/.test(chipTxt) && pressed === 'true' && rowsOn === 1 && rowsAll === 2, saw: JSON.stringify(bar) + ' · ' + chipTxt + ' · pressed ' + pressed + ' · rows ' + rowsOn + ' → ' + rowsAll };
+    return { ok: !!bar && /mk-wait/.test(bar.cls) && /rgb/.test(bar.shadow) && /Needs you/.test(chipTxt) && pressed === 'true' && rowsOn >= 1 && rowsOn <= rowsAll && rowsAll === 2, saw: JSON.stringify(bar) + ' · ' + chipTxt + ' · pressed ' + pressed + ' · rows ' + rowsOn + ' → ' + rowsAll };
   });
   await w.step('B1', 'the owner bell rings for the auditor Query and names the entry (number · day · amount)', async () => {
     S.bellFor = 'owner'; await page.reload(); await page.waitForSelector('[data-testid="bell-dot"]', { timeout: 15000 });

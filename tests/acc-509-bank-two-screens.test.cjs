@@ -1,6 +1,6 @@
 /* tests/acc-509-bank-two-screens.test.cjs — ACC-509 option A (10 Dec 2026): the Bank page opens on ONE summary (opens → closes, the status, ONE sentence, ONE button, Details, See all lines) and answers ONE line at a time.
  * HAND-COMPUTED  the finding's shop: books start 10 Dec, 5 lines dated 3-7 Dec (net -229.50), statement A$5,000.00 → A$4,770.50.
- *   Before the books start: the sentence is "Nothing to answer. These 5 lines are before your books start (10 Dec), so they belong in your opening balance.", the one button is "Record A$4,770.50 as the opening balance", no "to go".
+ *   Before the books start: the sentence is "Nothing to answer. These 5 lines are before your books start (10 Dec), so they belong in your opening balance.", the one button is "First record the opening balance (A$4,770.50)" (ACC-518: the blocker's words), no "to go".
  *   In the period with 3 of 5 still to answer: "3 of 5 lines to answer." and the button "Answer the lines".
  *   "See all 5 lines" gives back the list: bankTraversePaint answers false when the screen is 'all'.
  * OWNS the proof of bankSummaryHtml · bankTraversePaint · bankTraverseKeys (cap-bank-opening.js) and that the page asks them from bankPaintInstead.   CARD 16-finance/bank-reconciliation */
@@ -29,7 +29,7 @@ ok('before the books start: one sentence, one Record button, nothing "to go"', (
   const ctx = world({ bkbCount: (key) => (key === 'books' ? 0 : 0), bankOpeningFacts: () => ({ offer: { minor: 477050, figure: 'A$4,770.50', start: '10 Dec' } }) });
   const html = ctx.api.bankSummaryHtml(ctx.bankFigures());
   assert.ok(/Nothing to answer\. These 5 lines are before your books start/.test(html));
-  assert.ok(/Record A\$4,770\.50 as the opening balance/.test(html) && /data-testid="bank-summary-record"/.test(html));
+  assert.ok(/First record the opening balance \(A\$4,770\.50\)/.test(html) && /data-testid="bank-summary-record"/.test(html));
   assert.ok(!/to go|Unexplained/.test(html));
   assert.ok(/A\$5,000\.00 → A\$4,770\.50/.test(html), 'opens → closes');
   assert.strictEqual((html.match(/class="pri"/g) || []).length, 1, 'ONE primary button');

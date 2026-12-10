@@ -345,10 +345,16 @@
       '<div class="bd-flow-field"><select data-cbsid="BKS017-S14" class="bd-inp" aria-label="Sale paid back" data-act="refundsale" data-key="' + key + '"><option value="">Not sure / no sale</option>' + sales + '</select></div>' +
       '<div class="bd-flow-go"><button data-cbsid="BKS017-B46" type="button" class="bd-btn bd-go" data-act="refunduse" data-key="' + key + '">Next</button> ' + back + '</div></div>';
   }
+  /** ACC-518: under a ready line, the one sentence: the host's blocker (cfg.addBlocker → { words, html }, the SAME words the Add button and the summary say) with its button, else the pointer to the Add button; a held Add is never called ready */
+  function blockedOrBelow(ctx) {
+    var held = ctx.cfg.addBlocker ? ctx.cfg.addBlocker() : null;
+    if (!held) return '<p class="bd-flow-sub">' + ctx.escapeHtml(inWords(ADD_BELOW)) + '</p>';
+    return '<p class="bd-flow-sub" data-testid="bd-flow-blocked">' + ctx.escapeHtml(held.words) + '</p>' + (held.html || '');
+  }
   /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
   function flowStepThree(ctx, item) {
     return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">Ready to add</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
-      '<p class="bd-flow-sub">' + ctx.escapeHtml(inWords(ADD_BELOW)) + '</p>' + ctx.sayBox(item) +
+      blockedOrBelow(ctx) + ctx.sayBox(item) +
       '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
   }
   /** the step before an answer is picked: step 1, "Something else…", or the last resort behind it */

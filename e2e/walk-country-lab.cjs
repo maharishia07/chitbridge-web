@@ -351,7 +351,7 @@ const walk = async (w) => {
     await pick(page, 'to', 'JP');
     const b = await text(page, '[data-testid="cl-what"]');
     const n = await page.evaluate(() => CBRegulation.list().length);
-    const words = (s) => s.split(/s+/).filter(Boolean).length;
+    const words = (s) => s.split(/\s+/).filter(Boolean).length;
     const ok = /^Side by side: India with Australia./.test(a) && /^Side by side: India with Japan./.test(b) && new RegExp('any of the ' + n + ' packs on either side').test(b) && words(b) <= 16;
     await pick(page, 'to', 'AU');
     return { ok, saw: '"' + a + '" → "' + b + '"' };

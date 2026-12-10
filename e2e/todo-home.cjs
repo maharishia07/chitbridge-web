@@ -53,6 +53,7 @@ const SEVERAL = [
       const u = new URL(r.request().url()), p = u.pathname; S.calls.push(r.request().method() + ' ' + p);
       if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR' } });
       if (p === '/api/books/health') return J(r, 200, books.health());
+      if (p === '/api/books/daybook') return J(r, 200, books.daybook([])); /* the To do line asks the one nothing_waiting (?waiting=1) */
       if (p === '/api/books/todo') return S.status ? J(r, S.status, { error: 'internal detail that must never reach the screen' }) : (S.rawTodo ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(S.todo) }) /* the page's defensive per-item 503 is not an API shape: not held to the contract */ : J(r, 200, S.todo.map((x) => Object.assign({ items: [] }, x))));
       if (p === '/api/books/periods') return J(r, 200, books.periods([]));
       /* A1: this shop is India's - the contract's rail answer (the returns screen says the GST return is made from the bills, not from these books) */

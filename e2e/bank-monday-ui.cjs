@@ -212,7 +212,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     await w.p.screenshot({ path: path.join(ASHOTS, 'bank-laptop-wrong-account.png') });
     await w.p.click('[data-testid="bank-opening-go"]');
     /* AD-F-02: with no line ready the primary stays greyed, with ITS sentence; the hold is lifted when that sentence is no longer the opening question */
-    ok(!/Answer the question above first/.test(await w.p.locator('[data-testid="bank-sheet-open"]').getAttribute('title') || '') && await w.p.locator('[data-testid="bank-opening-check"]').count() === 0, 'wrong account: "It is right, go on" lifts the hold');
+    ok(!/First record the opening balance|First confirm this is the right bank account/.test(await w.p.locator('[data-testid="bank-sheet-open"]').getAttribute('title') || '') && await w.p.locator('[data-testid="bank-opening-check"]').count() === 0, 'wrong account: "It is right, go on" lifts the hold');
     await w.ctx.close();
     globalThis.__opening = null;
   }

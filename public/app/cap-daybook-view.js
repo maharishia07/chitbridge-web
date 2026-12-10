@@ -14,15 +14,60 @@
   var KEY = 'cb.db.viewas',
     MODES = [['A', 'Table'], ['B', 'Words'], ['C', 'List'], ['D', 'Accounts']],
     state = { ledger: '' };
-  /** the remembered mode (this device); D, today's line, until a person picks another */
+  /** the remembered mode (this device); until a person picks one: A, the Table, on a wide screen, B, the Words, on a phone (Athi 10 Dec, daybook redesign) */
   function mode() {
     var saved = '';
     try { saved = root.localStorage.getItem(KEY) || ''; } catch (failure) { root.console.warn('day book view: the saved choice could not be read', failure); }
-    return MODES.some(function (item) { return item[0] === saved; }) ? saved : 'D';
+    return MODES.some(function (item) { return item[0] === saved; }) ? saved : (phone() ? 'B' : 'A');
   }
+  function phone() { return !!(root.matchMedia && root.matchMedia('(max-width: 700px)').matches); }
+  /** the list's own view for the mode: the Table is CBList's grid, the others read as lines under the gist row */
+  function view() { return mode() === 'A' ? 'grid' : 'lines'; }
   function setMode(value) {
-    try { root.localStorage.setItem(KEY, value); } catch (failure) { root.console.warn('day book view: the choice could not be saved', failure); }
-    if (root.BK && root.BK.dv && root.BK.dv.api) root.BK.dv.api.refresh();
+    try { root.localStorage.setItem(KEY, value); root.localStorage.removeItem('cblist.daybook'); } catch (failure) { root.console.warn('day book view: the choice could not be saved', failure); }
+    if (root.bkTab) root.bkTab('daybook', true);
+  }
+  /** an amount without its currency symbol: the header says the one symbol, the figures are tabular and right-aligned */
+  function plain(minor, currency) {
+    var dec = root.bkDec(currency);
+    return root.CBLocale.number(Number(minor || 0) / Math.pow(10, dec), { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  /** the reason for an entry, big: the narration, else the party, else the account it is counted as */
+  function reason(entry) {
+    var parts = root.bkDvGist(entry);
+    return entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '';
+  }
+  /** the person chip, only when the maker is not the owner (ACC-501): initials, the full words on hover; the api's posted_by only */
+  function madeBy(entry) {
+    var words = root.bkPostedByText ? root.bkPostedByText(entry) : '', who = (entry.posted_by && entry.posted_by.name) || '';
+    if (!words) return '';
+    var initials = who.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase(); }).slice(0, 2).join('') || '·';
+    return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(initials) + '</span>';
+  }
+  /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
+  function tableCols(cols, currency) {
+    if (mode() !== 'A') return cols.filter(function (c) { return c.key === 'date' || c.pin === 'end' || c.key === 'mark' || c.key === 'evidence' || c.key === 'flag'; }); /* Words, List and Accounts read the entry from the gist line: the flow keeps the date, the chips and the pinned amount */
+    var amount = function (key, label) {
+      return { key: key, label: label, prio: 1, num: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.bkDvTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
+    };
+    var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e); } };
+    cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240 }) : c; }); /* Debit and Credit say the amount: no third copy, and the date keeps its room */
+    var at = cols.map(function (c) { return c.key; }).indexOf('date') + 1;
+    return cols.slice(0, at).concat([desc, amount('debit', root.tx('Debit')), amount('credit', root.tx('Credit'))], cols.slice(at));
+  }
+  /** the five columns the Table opens with: Date · Description · Debit · Credit · Mark (the mark, evidence and saved chips, whichever the seat has) */
+  function defaultCols(cols) {
+    var keep = { date: 1, desc: 1, debit: 1, credit: 1, mark: 1, evidence: 1, flag: 1 };
+    return cols.filter(function (c) { return keep[c.key]; }).map(function (c) { return c.key; });
+  }
+  /** a day's heading: the date and ONE total (the server's Dr of the day); '' when the server sent none, so the page's own line stands */
+  function dayFig(drcr, currency) { return drcr ? plain(drcr.dr, currency) : ''; }
+  /** the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other files */
+  function sheet() {
+    if (!root.document || root.document.getElementById('dbv-css')) return;
+    var link = root.document.createElement('link');
+    link.id = 'dbv-css'; link.rel = 'stylesheet'; link.href = '/app/cap-daybook.css';
+    root.document.head.appendChild(link);
   }
   /** the gist line of one entry in the chosen mode; `base` is the page's own D line */
   function gist(entry, currency, base) {
@@ -37,8 +82,8 @@
     var chosen = mode();
     if (chosen === 'D') return root.esc(gist(entry, currency, base));
     var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '', small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
-    if (chosen === 'C') return '<b data-testid="db-reason">' + root.esc(reason) + '</b>';
-    return '<b data-testid="db-reason">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : ''));
+    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>';
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : ''));
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
@@ -74,11 +119,42 @@
       box.textContent = '';
     }
   }
+  /** a narration the phone's two-line clamp cut gets "more" under it (data-cut on its line; the list's own tap handler, list-ctl-click.js onClickMore, opens it whole). Rows are drawn by CBList, so the page watches its list and marks after each paint. */
+  var watching = false;
+  function markCut() {
+    var more = root.tx('more');
+    [].forEach.call(root.document.querySelectorAll('#bk_dvlist .cbl-clamp2'), function (line) {
+      var cut = !line.classList.contains('open') && line.scrollHeight > line.clientHeight + 1, gist = line.parentNode;
+      if (!gist || !gist.setAttribute) return;
+      if (cut) { gist.setAttribute('data-cut', ''); gist.setAttribute('data-more', more); } else gist.removeAttribute('data-cut');
+    });
+  }
+  /** a tap on a cut narration opens it whole, the next closes it; the row itself does not open (the capture listener ends the click before the list's own handler). A line that fits is not a target. */
+  function onTap(event) {
+    var cut = event.target && event.target.closest ? event.target.closest('#bk_dvlist .cbl-clamp2') : null;
+    if (!cut) return;
+    var open = cut.classList.contains('open');
+    if (!open && cut.scrollHeight <= cut.clientHeight + 1) return;
+    event.stopPropagation();
+    cut.classList.toggle('open', !open);
+    markCut();
+  }
+  function watch() {
+    if (watching || !root.MutationObserver || !root.document.body) return;
+    watching = true;
+    root.document.addEventListener('click', onTap, true);
+    var queued = false, later = root.requestAnimationFrame || root.setTimeout;
+    var run = function () { if (queued) return; queued = true; later(function () { queued = false; markCut(); }); };
+    new root.MutationObserver(run).observe(root.document.body, { childList: true, subtree: true });
+    root.addEventListener('resize', run);
+  }
   /** the two controls and the strip, drawn once above the list */
   function mount(host) {
     if (!host || !root.BK || !root.BK.dv) return;
+    sheet();
+    watch();
     state.ledger = '';
-    host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + root.esc(root.tx('View as')) + ' ' +
+    host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
       select('db_ledger', 'CMP041-S01', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
@@ -89,5 +165,5 @@
       strip(host);
     };
   }
-  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

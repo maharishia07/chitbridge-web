@@ -605,14 +605,16 @@ jobs:
           node tests/acc342-todo-no-action.test.cjs
           node tests/shop-bookkeeper.test.cjs
           node tests/p2-seat-rule.test.cjs
-          node tests/evidence-one-count.test.cjs
+          node tests/daybook-no-day-sales.test.cjs
+          node tests/daybook-view-as.test.cjs
+          node tests/todo-nothing-waiting.test.cjs
+          node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
           node tests/circle-small-1210.test.cjs
           node tests/ui-copy-inline.test.cjs
           node tests/aw17-need-rules.test.cjs
           node tests/aw16-aw19-text-cut.test.cjs
-          node tests/fw2-13-needs-unknown.test.cjs
           node tests/w22-w23-tb-lines.test.cjs
           node tests/nw14-opening-saved-day.test.cjs
           node tests/nw01-statement-accept.test.cjs

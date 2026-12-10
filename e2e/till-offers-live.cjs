@@ -70,7 +70,7 @@ const offer = (id, item, percent) => ({ id, kind: 'percent_off', label: percent 
   await p.waitForFunction(() => !!BELL && BELL.readyState === 1, null, { timeout: 10000 });
   const offersNow = () => p.evaluate(() => (S.offers || []).map((o) => o.id));
   const pill = () => p.evaluate(() => { const e = document.getElementById('offerpill'); return e && !e.hidden ? e.textContent : ''; });
-  const total = () => p.evaluate(() => ((document.querySelector('[data-testid="till-total"]') || {}).textContent || '').replace(/s+/g, ' ').trim());
+  const total = () => p.evaluate(() => ((document.querySelector('[data-testid="till-total"]') || {}).textContent || '').replace(/\s+/g, ' ').trim());
   const addDosa = async () => { await p.fill('#q', 'DOSA'); await p.waitForSelector('[data-testid="till-add-0"]', { timeout: 20000 }); await p.click('[data-testid="till-add-0"]'); };
 
   console.log('\n-- 1 - between bills: a live offer is read at once, and prices the next bill --');
