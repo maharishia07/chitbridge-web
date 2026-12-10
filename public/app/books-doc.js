@@ -1,7 +1,7 @@
 /* app/books-doc.js — ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, Athi 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup with a smart default inline").
  * OWNS      CBBooksDoc.open(kind, tab): one dialog with the party, the day, what for, the amount and the tax, each a value that shows its current answer; the rest behind "More"; ONE main action (Save invoice / Save bill)
  * CALLED BY app/books-start.js docOpenSheet (the New sales invoice / New bill doors on Receivables, Payables and Unpaid bills)
- * FLOW      open -> GET /api/books/events (the tax choices of the pack, the expense accounts) + the party list -> ui.dialog -> Save -> POST /api/books/events { event: sale_invoice | supplier_bill, client_ref, lines[] } -> the list it was opened from reads again
+ * FLOW      open -> GET /api/books/events (the tax choices of the pack, the expense accounts) + the shop's whole party list (crmPartiesAll, ACC-493) + the dues -> ui.dialog -> Save -> POST /api/books/events { event: sale_invoice | supplier_bill, client_ref, lines[] } -> the list it was opened from reads again
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
  * ID        ACC002
  * OWNER     cb-accounting
@@ -48,11 +48,29 @@ var CBBooksDoc = (function () {
   function presetOf(party) {
     return { party: party || null, chosenId: (party && party.id) || '' };
   }
-  /** the pick-one list of parties: the dues list, plus the customer the form was opened for when nothing is owed by them (they are not in the dues list) */
-  function peopleOf(side, chosen) {
-    var people = partiesOf(side).map(function (item) { return { value: item.party_id, label: bkPartyLabel(item.party_id, item.name) }; });
-    if (chosen && !people.some(function (item) { return item.value === chosen.id; })) people.push({ value: chosen.id, label: bkPartyLabel(chosen.id, chosen.name) });
-    return people;
+  /** ACC-493: the shop's parties of this side from the ONE party list (CRM's reader, crmPartiesAll): a customer or supplier who owes nothing is still on file and still pickable; walk-ins are not parties to invoice */
+  function onFileOf(side, everyone) {
+    return (everyone || []).filter(function (item) { return item.roles && item.roles[side] && item.kind !== 'walk-in' && item.party_id; });
+  }
+  /** the pick-one list of parties: EVERY party of the side on file (so the first bill or invoice can be keyed), plus the dues list (the same parties, with what they owe) and the customer the form was opened for; named once each, in name order */
+  function peopleOf(side, chosen, everyone) {
+    var seen = {}, people = [];
+    function add(id, name) { if (id && !seen[id]) { seen[id] = true; people.push({ value: id, label: bkPartyLabel(id, name) }); } }
+    partiesOf(side).forEach(function (item) { add(item.party_id, item.name); });
+    onFileOf(side, everyone).forEach(function (item) { add(item.party_id, item.name); });
+    if (chosen) add(chosen.id, chosen.name);
+    return people.sort(function (first, second) { return String(first.label).localeCompare(String(second.label)); });
+  }
+  /** the whole party list for the pick-one (one read through crmPartiesAll, every page); a failed read leaves the dues list alone, never an empty claim */
+  async function everyoneRead() {
+    if (typeof crmPartiesAll !== 'function') return [];
+    try {
+      var reply = await crmPartiesAll(api);
+      return (reply && reply.parties) || [];
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('books-doc: the party list could not be read, the dues list is used', failure);
+      return [];
+    }
   }
   /** the due day for a choice: none (their terms decide), the bill day, or the bill day plus N days (a calendar move of a day, no money) */
   function dueDay(choice, billDay) {
@@ -80,7 +98,7 @@ var CBBooksDoc = (function () {
   /** the dialog body: five values and "More"; the tax value only where the pack lists rates, the account only for a bill */
   function bodyHTML(kind, info) {
     var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
-    var people = peopleOf(info.side, held.party);
+    var people = peopleOf(info.side, held.party, held.everyone);
     return (
       select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people)) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
@@ -175,15 +193,16 @@ var CBBooksDoc = (function () {
     var info = KINDS[kind];
     if (!info) return;
     try {
-      var read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null]);
+      var read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null, everyoneRead()]);
       var post = read[0] && read[0].may && read[0].may.post;
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
+      held.everyone = read[2];
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));
     }
   }
-  return { open: open, taxChoicesOf: taxChoicesOf, defaultRate: defaultRate, defaultAccount: defaultAccount, dueDay: dueDay };
+  return { open: open, peopleOf: peopleOf, taxChoicesOf: taxChoicesOf, defaultRate: defaultRate, defaultAccount: defaultAccount, dueDay: dueDay };
 })();

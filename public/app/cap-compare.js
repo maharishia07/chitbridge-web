@@ -564,7 +564,7 @@ function cmpLoadRender(k) {
     });
     var date = function (id, key) {
       return (
-        '<input data-cbsid="BKS007-I01" class="inp" type="date" id="' +
+        '<input data-cbsid="BKS007-I01" class="inp" type="date" data-cbdate id="' +
         id +
         '" data-testid="' +
         id +
@@ -650,6 +650,7 @@ function cmpLoadRender(k) {
     '</div>'
   );
 }
+/** why Load their figures is not ready yet, as a sentence, or null when the form is complete */
 function cmpLoadGuard(k) {
   var L = CMP.ld;
   if (!L) return null;
@@ -693,6 +694,7 @@ function cmpLoadRefresh() {
     CMP.st.paintFoot();
   }
 }
+/** one field of the load form kept as text (the Add box closes when the field is 'add'); the form repaints after */
 function cmpLoadSet(k, v, quiet) {
   var L = CMP.ld;
   if (!L) return;

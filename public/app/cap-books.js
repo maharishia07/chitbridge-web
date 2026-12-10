@@ -528,18 +528,18 @@ async function booksDuesLoad(force) {
 }
 /** the row chip: what this party owes you (or you them), and the oldest due date */
 function partyDueChipHTML(partyId, opts) {
-  var d = BK.dues && BK.dues[partyId];
-  if (!d) return '';
-  var no = opts && opts.noNo ? '' : esc(d.party_no || '') + ' · '; /* CB CRM names the party in the same row: its number is not said twice */
-  var b = Number(d.balance_minor || 0);
-  if (!b) return '<span class="optchip" data-testid="party-due-' + esc(partyId) + '" style="color:var(--grey)">' + no + tx('settled') + '</span>';
-  var owes = b > 0;
+  var owing = BK.dues && BK.dues[partyId];
+  if (!owing) return '';
+  var no = opts && opts.noNo ? '' : esc(owing.party_no || '') + ' · '; /* CB CRM names the party in the same row: its number is not said twice */
+  var balance = Number(owing.balance_minor || 0);
+  if (!balance) return '<span class="optchip" data-testid="party-due-' + esc(partyId) + '" style="color:var(--grey)">' + no + tx('settled') + '</span>';
+  var owes = balance > 0;
   return (
     '<span class="optchip" data-testid="party-due-' +
     esc(partyId) +
     '" title="' +
     esc(owes ? tx('They owe you') : tx('You owe them')) +
-    (d.oldest_due ? ' · ' + esc(tx('oldest due')) + ' ' + esc(bkDate(d.oldest_due)) : '') +
+    (owing.oldest_due ? ' · ' + esc(tx('oldest due')) + ' ' + esc(bkDate(owing.oldest_due)) : '') +
     '"' +
     ' style="' +
     (owes
@@ -547,7 +547,7 @@ function partyDueChipHTML(partyId, opts) {
       : 'background:var(--blue-tint);color:var(--blue-d);border-color:var(--blue-d)') +
     '">' +
     no +
-    esc(bkOwes(b, BK.duesCur)) +
+    esc(bkOwes(balance, BK.duesCur)) +
     '</span>'
   );
 }
@@ -5894,9 +5894,9 @@ function bkFyPack() {
 }
 /* N4 (NEUTRAL-CORE): the month the shop's year starts - the books setting (BK.year.start_month), else its pack's; no April of our own. Before either has arrived (the books open only after the server's gate) the calendar year (1) stands in, as a shape not a statement */
 function bkYearStart() {
-  var r = bkFyPack(),
-    m = Number(BK.year && BK.year.start_month) || (r && r.fiscalYear && r.fiscalYear.startMonth);
-  return m >= 1 && m <= 12 ? m : 1;
+  var pack = bkFyPack(), month = Number(BK.year && BK.year.start_month) || (pack && pack.fiscalYear && pack.fiscalYear.startMonth);
+  if (!(month >= 1 && month <= 12) && typeof cbQuiet === 'function') cbQuiet('books: no year start from the server or the pack yet, the calendar year stands in as a shape', new Error('year start unknown'));
+  return month >= 1 && month <= 12 ? month : 1;
 }
 function bkFyStartYear(date) {
   return date.getMonth() + 1 >= bkYearStart() ? date.getFullYear() : date.getFullYear() - 1;
