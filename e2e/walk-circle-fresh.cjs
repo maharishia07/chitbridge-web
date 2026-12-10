@@ -379,6 +379,27 @@ W.run('circle-fresh', Object.assign(async (w) => {
     }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if ((await more.count()) && !/Press the Add button/.test(await body())) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add$|Post|Done)/ }).first();
+    const domDump = async (tag) => {
+      const d = await page.evaluate(() => {
+        const vis = (e) => e.offsetParent !== null;
+        const btns = Array.from(document.querySelectorAll('button,[role=button],a')).filter(vis).map((e) => (e.getAttribute('data-testid') || '-') + '|' + (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50) + '|disabled=' + (e.disabled === true || e.getAttribute('aria-disabled') === 'true') + '|title=' + (e.getAttribute('title') || '')).filter((s) => /add|record|opening|review|right|sign|save|post/i.test(s));
+        const ban = document.querySelector('[data-testid=bank-opening-record]');
+        const banBox = ban ? (ban.closest('div,section') || ban.parentElement) : null;
+        const lst = document.querySelector('[data-testid=bank-list]');
+        const addEl = Array.from(document.querySelectorAll('button')).filter((e) => /^\s*Add\b/.test(e.innerText || '') && vis(e));
+        return { btns, banner: banBox ? banBox.innerText.replace(/\s+/g, ' ').slice(0, 300) : 'NO BANNER', bannerHtml: banBox ? banBox.outerHTML.slice(0, 1200) : '', addHtml: addEl.map((e) => e.outerHTML.slice(0, 400)), listHtmlTail: lst ? lst.innerHTML.slice(-2500) : 'NO LIST', hasPressAdd: /Press the Add button/.test(document.body.innerText) };
+      }).catch((e) => ({ err: String(e) }));
+      findings.push('C07 DOM ' + tag + ' buttons: ' + JSON.stringify(d.btns));
+      findings.push('C07 DOM ' + tag + ' banner: ' + d.banner + ' || html ' + d.bannerHtml);
+      findings.push('C07 DOM ' + tag + ' Add elements: ' + JSON.stringify(d.addHtml) + ' · says press Add: ' + d.hasPressAdd);
+      findings.push('C07 DOM ' + tag + ' list html tail: ' + String(d.listHtmlTail).replace(/\s+/g, ' ').slice(-2000));
+      await snap('c07-dom-' + tag);
+    };
+    await domDump('before-banner');
+    if (!(await save.count())) {
+      const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
+      if (await rec.count()) { findings.push('C07: Add not enabled; banner present, pressing "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '" as an owner would'); await rec.click().catch(() => {}); await page.waitForTimeout(4000); await domDump('after-banner'); }
+    }
     findings.push('C07 enabled buttons before save: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/s+/g, ' ').trim().slice(0, 40)).filter(Boolean).join(' | '))));
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
