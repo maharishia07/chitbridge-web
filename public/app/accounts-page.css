@@ -396,14 +396,7 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
   #bk_body table.bk-tbm tbody td.num{grid-column:2;grid-row:1;white-space:nowrap}
   #bk_body table.bk-tbm tbody td.num::before{order:2;margin-inline-start:6px;text-transform:none;font-weight:600}
   #bk_body table.bk-tbm tbody td.num{flex-direction:row-reverse}
-  /* the 12 months side by side and the 4 quarters: one column each, so on a phone it stays a table in its scroller (cards would stack every figure in one cell) */
-  #bk_body table.bktab.bk-tbm-series{display:table;width:max-content;min-width:100%}
-  #bk_body table.bktab.bk-tbm-series thead{display:table-header-group}
-  #bk_body table.bktab.bk-tbm-series tbody{display:table-row-group}
-  #bk_body table.bktab.bk-tbm-series tfoot{display:table-footer-group}
-  #bk_body table.bktab.bk-tbm-series tr,#bk_body table.bktab.bk-tbm-series tbody tr{display:table-row;border:0;border-radius:0;padding:0;margin:0}
-  #bk_body table.bktab.bk-tbm-series td,#bk_body table.bktab.bk-tbm-series th,#bk_body table.bktab.bk-tbm-series tbody td:first-child,#bk_body table.bktab.bk-tbm-series td:empty{display:table-cell;width:auto;padding:3px 6px;white-space:nowrap}
-  #bk_body table.bktab.bk-tbm-series td::before{display:none}
+  /* 12 months side by side / 4 quarters: one column each, so a phone keeps a table in its scroller (cards would stack every figure in one cell) */ #bk_body table.bktab.bk-tbm-series{display:table;width:max-content;min-width:100%}#bk_body table.bktab.bk-tbm-series :is(thead){display:table-header-group}#bk_body table.bktab.bk-tbm-series :is(tbody){display:table-row-group}#bk_body table.bktab.bk-tbm-series :is(tfoot){display:table-footer-group}#bk_body table.bktab.bk-tbm-series :is(tr,tbody tr){display:table-row;border:0;border-radius:0;padding:0;margin:0}#bk_body table.bktab.bk-tbm-series :is(td,th,tbody td:first-child,td:empty){display:table-cell;width:auto;padding:3px 6px;white-space:nowrap}#bk_body table.bktab.bk-tbm-series td::before{display:none}
   /* the party table (1300 / 2100): one line a party — name · balance */
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}

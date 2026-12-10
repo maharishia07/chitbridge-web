@@ -4390,6 +4390,7 @@ function bkTbBankOptions(reply, asOf) {
 /** one trial-balance row: code · ledger (a link that opens its lines) · Dr · Cr, and with a comparison last year · change · % (a row over the rule is marked) */
 /** W-22: the one currency line over a statement ("All amounts in Australian dollars (AUD)"), the Bank band's own words (bank-band.js currencyLine) */
 function bkAmountsIn(code) { return code ? (window.CBBankBand ? window.CBBankBand.currencyLine(code) : txf('All amounts in {c}', { c: code })) : ''; } /* plain words, said inside the bars: never a row of its own that pushes the first data row down (W19) */
+/** one trial balance line: code, ledger link, Dr, Cr, then the compare cells (Last year / Change / % or the 12 months) the caller drew */
 function bkTbRowHTML(row, reply, compare, currency, asOf, monthCells) {
   var changed = compare && window.CBTbChange ? window.CBTbChange.read(row) : row; /* F3: Change and % on the account's own side, the one helper the auditor's books view uses (tb-change.js) */
   return (
@@ -4460,7 +4461,7 @@ function bkCarriedDay(key) {
 function bkTbDay() {
   return BK.tbDay || (document.getElementById('tb_asof') || {}).value || bkTbSeedDay() || bkToday();
 }
-/* the Trial balance tab: every account's debit and credit as of one date */
+/** the Trial balance tab: every account's debit and credit as of one date */
 async function bkTB(body) {
   var asOf = bkTbDay();
   BK.tbDay = '';
@@ -4468,7 +4469,7 @@ async function bkTB(body) {
   try {
     var reply = BK.tbLast = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
-    var comparison = BK.tbCmp !== 'none' && reply && (reply.compare || bkTbNoCompare()); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
+    var comparison = bkTbComparison(reply); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
     var rows = moved.rows
       .map(function (row) {
@@ -4483,7 +4484,7 @@ async function bkTB(body) {
       bkTable(
         [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Debit'), num: 1 }, { t: tx('Credit'), num: 1 }].concat(bkTbExtraHeads(reply, comparison)),
         rows, bkTbTotalRowHTML(reply, currency, comparison, moved.hidden),
-        'bk-tbm' + (monthly && BK.tbCmp !== 'trend' ? ' bk-tbm-series' : '') /* 12 months side by side / 4 quarters: a real table that scrolls sideways on a phone */
+        bkTbTableClass(monthly)
       ) +
       bkTbFoot(reply, comparison, currency); /* the note sits UNDER the list: the first data row stays where it was */
     if (window.CBBankTbLine && reply.bank) CBBankTbLine.wire(body, reply.bank, bkTbBankOptions(reply, asOf));
@@ -4922,12 +4923,11 @@ function bkBsLeadHTML(reply, cmp, currency) {
 /** the Compare dates button of a phone (W-87): only a sheet with no change column has the month-ago and year-ago columns to bring in */
 function bkBsCompareButton() { return '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm bk-cmp-btn" data-testid="bs-compare" aria-label="' + esc(tx('Compare')) + '" onchange="bkBsCompare(this)"><option value="off">' + esc(tx('This date only')) + '</option><option value="on">' + esc(tx('Compare dates')) + '</option></select>'; } /* W6-19: a dropdown, not a button */
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
-function bkBsCompare(pick, first) { var table = document.querySelector('[data-testid=bs-table]'); if (!table || !pick) return; if (first) pick.value = typeof matchMedia === 'function' && matchMedia('(max-width:620px)').matches ? 'off' : 'on'; table.classList.toggle('bk-cmp-on', pick.value === 'on'); table.classList.toggle('bk-cmp-off', pick.value === 'off'); } /* every width: Compare dates shows the month-ago and year-ago columns, This date only hides them (a phone starts on this date only) */
+function bkBsCompare(pick) { var table = document.querySelector('[data-testid=bs-table]'); if (!table) return; table.classList.toggle('bk-cmp-on', pick.value === 'on'); table.classList.toggle('bk-cmp-off', pick.value === 'off'); } /* every width: Compare dates shows the month-ago and year-ago columns, This date only hides them */
+function bkBsCompareStart(body) { /* starts where the width says: a phone on this date only */ var pick = body.querySelector && body.querySelector('[data-testid=bs-compare]'); if (!pick) return; pick.value = window.matchMedia && matchMedia('(max-width:620px)').matches ? 'off' : 'on'; bkBsCompare(pick); }
 /** the closed month-by-month chart under the Balance sheet (cap-books-party.js), where that file is loaded */
-function bkBsChart(body) {
-  if (typeof cbBsChartMount === 'function') cbBsChartMount(body);
-}
-/* the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
+function bkBsChart(body) { if (typeof cbBsChartMount === 'function') cbBsChartMount(body); bkBsCompareStart(body); }
+/** the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
   bkBsSeed();
   var asked = BK_BS.kind === 'custom' ? { asOf: BK_BS.asOf || bkToday() } : { kind: BK_BS.kind, step: BK_BS.step };
@@ -4957,7 +4957,7 @@ async function bkBS(body) {
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkStRow('bk-tot', esc(tx('Total liabilities and equity')), [{ v: bkFig(reply.total_liab_equity_minor, currency), tid: 'bs-total-le' }, { v: bkFig(wasOf('total_liab_equity_minor').month, currency), wide: true }, { v: bkFig(wasOf('total_liab_equity_minor').year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : [])) +
       '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
-    bkBsChart(body); if (typeof bkBsCompare === 'function' && body.querySelector) bkBsCompare(body.querySelector('[data-testid=bs-compare]'), true);
+    bkBsChart(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
   }
@@ -5893,7 +5893,7 @@ async function bkDues(body, onlySide) {
 function bkFyPack() {
   return typeof shopReg === 'function' ? shopReg() : null;
 }
-/* N4 (NEUTRAL-CORE): the month the shop's year starts - the books setting (BK.year.start_month), else its pack's; no April of our own. Before either has arrived (the books open only after the server's gate) the calendar year (1) stands in, as a shape not a statement */
+/** N4 (NEUTRAL-CORE): the month the shop's year starts - the books setting (BK.year.start_month), else its pack's; no April of our own. Before either has arrived (the books open only after the server's gate) the calendar year (1) stands in, as a shape not a statement */
 function bkYearStart() {
   var r = bkFyPack(),
     m = Number(BK.year && BK.year.start_month) || (r && r.fiscalYear && r.fiscalYear.startMonth);

@@ -12,6 +12,10 @@
 'use strict';
 /** ACC-471/W6-24: Compare's five choices -> the word the server's ?compare= takes. The page asks; the server answers every figure. */
 function bkTbKind() { return { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' }[BK.tbCmp] || 'last_year'; }
+/** the compare block the Trial balance draws: false when Compare says nothing, the server's block, else the empty one (no books that far back) */
+function bkTbComparison(reply) { return BK.tbCmp !== 'none' && reply && (reply.compare || bkTbNoCompare()); }
+/** the table's class: the 12 months side by side and the 4 quarters stay a real table that scrolls sideways on a phone */
+function bkTbTableClass(monthly) { return 'bk-tbm' + (monthly && BK.tbCmp !== 'trend' ? ' bk-tbm-series' : ''); }
 /** Month before / Last year picked but the server sent no compare block (no books that far back): an empty column, not a missing one */
 function bkTbNoCompare() { return BK.tbCmp === 'month' || (BK.tbCmp || 'year') === 'year' ? { how: BK.tbCmp === 'month' ? 'month' : 'year', none: true } : null; }
 /** the compares that draw one column per series entry (the months, the quarters) rather than Last year / Change / % */
