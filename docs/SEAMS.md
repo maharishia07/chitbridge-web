@@ -23,16 +23,16 @@ of file each thing is; this says what already does the job.
 | 135 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 121 | `pack` | `books-store-packs.js` |  |
 | 121 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
+| 120 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 120 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
-| 119 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 115 | `next` | `dayopen.js` | the next thing to do — |
+| 114 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 114 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 113 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
-| 113 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 110 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 104 | `again` | `signin-ui.js` |  |
 | 100 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 95 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 98 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 94 | `count` | `money-check.js` | the count /health reads |
 | 93 | `read` | `books-grant-asks.js` |  |
 | 92 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
@@ -74,7 +74,7 @@ of file each thing is; this says what already does the job.
 | 66 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
-| 62 | `sheet` | `cap-employees.js` |  |
+| 63 | `sheet` | `cap-employees.js` |  |
 | 62 | `name` | `role-names.js` | the one word for the role |
 | 60 | `statement` | `books-practice.js` | SPECBAL G2: |
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
@@ -91,10 +91,10 @@ of file each thing is; this says what already does the job.
 | 54 | `rate` | `convert.js` | A rate, with its evidence. |
 | 54 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
 | 53 | `sentence` | `one-person.js` |  |
+| 53 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 53 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 53 | `hold` | `orders.js` |  |
 | 53 | `mine` | `crm.js` | `opt.removedOk`: |
-| 52 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 51 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 51 | `entries` | `books-store.js` |  |
@@ -175,13 +175,13 @@ of file each thing is; this says what already does the job.
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 32 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
+| 31 | `held` | `books-grant-api.js` |  |
 | 31 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
 | 31 | `payment` | `books-store.js` |  |
 | 31 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 31 | `heads` | `tax-lines.js` | The heads, summed. |
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
-| 30 | `held` | `books-grant-api.js` |  |
 | 30 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 30 | `account` | `cap-settings.js` |  |
 | 30 | `later` | `focus-pop.js` | var observer = null, queued = false; |
@@ -205,7 +205,7 @@ of file each thing is; this says what already does the job.
 | 28 | `mark` | `auth.js` | res.locals.<k> = v for the request log (server.js) — |
 | 27 | `today` | `kural.js` |  |
 | 27 | `groups` | `lab-kit.js` | items [{ name, done, total, next, blocker }] → { Ready:[…], Nearly:[…], 'Not started':[…] } |
+| 27 | `check` | `network-app.js` |  |
 | 27 | `current` | `assign.js` | to "no line assignment on this chit" rather than erroring — |
 | 27 | `people` | `home-facts.js` | the same three words (lib/people.stateOf) — |
 | 27 | `match` | `itemmatch.js` | actually state. |
-| 27 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
