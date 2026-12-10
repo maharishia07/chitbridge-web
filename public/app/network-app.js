@@ -35,8 +35,8 @@
     nwValidate: { m: 'POST', p: '/api/network-design/validate' } // dry-run: what would break; posts nothing
   };
   function api(key, body) {
-    var e = EP[key];
-    return call(e.m, e.p, body);
+    var endpoint = EP[key];
+    return call(endpoint.m, endpoint.p, body);
   }
   function call(method, path, body, headers) {
     return root
@@ -98,8 +98,8 @@
     });
     return out;
   }
-  function stand(n) {
-    return T(STAND[(n.membership && n.membership.state) || 'none'] || 'Not yet');
+  function stand(network) {
+    return T(STAND[(network.membership && network.membership.state) || 'none'] || 'Not yet');
   }
 
   /* a firm seat (auditor / adviser, N.opened.role: the books-acting seat, no new check) reading a client's books has no use for the shop's own rail (My network, Offers, Design, Who can see my books):
