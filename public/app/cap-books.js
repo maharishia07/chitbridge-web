@@ -5894,13 +5894,10 @@ function bkFyPack() {
   return typeof shopReg === 'function' ? shopReg() : null;
 }
 /* N4 (NEUTRAL-CORE): the month the shop's year starts - the books setting (BK.year.start_month), else its pack's; no April of our own. Before either has arrived (the books open only after the server's gate) the calendar year (1) stands in, as a shape not a statement */
-var BK_CALENDAR_YEAR = 1; /* the shape a screen draws before the server's answer arrives, said in the quiet log each time (W6-25), never a statement of the shop's year */
 function bkYearStart() {
-  var pack = bkFyPack(),
-    month = Number(BK.year && BK.year.start_month) || (pack && pack.fiscalYear && pack.fiscalYear.startMonth);
-  if (month >= 1 && month <= 12) return month;
-  if (typeof cbQuiet === 'function') cbQuiet('books: no year start from the server or the pack yet, the calendar year stands in', new Error('year start unknown'));
-  return BK_CALENDAR_YEAR;
+  var pack = bkFyPack(), month = Number(BK.year && BK.year.start_month) || (pack && pack.fiscalYear && pack.fiscalYear.startMonth);
+  if (!(month >= 1 && month <= 12) && typeof cbQuiet === 'function') cbQuiet('books: no year start from the server or the pack yet, the calendar year stands in as a shape', new Error('year start unknown'));
+  return month >= 1 && month <= 12 ? month : 1;
 }
 function bkFyStartYear(date) {
   return date.getMonth() + 1 >= bkYearStart() ? date.getFullYear() : date.getFullYear() - 1;
