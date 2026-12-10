@@ -92,7 +92,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
 
   /* ACC-518 proof: the books opened at A$10,000.00, the statement opens at A$18,500.00: the opening question is unanswered, Add is held. Every reader must say the SAME blocker. */
   for (const vp of [{ width: 1366, height: 768, tag: 'laptop' }, { width: 390, height: 844, tag: 'phone' }]) {
-    globalThis.__opening = 1000000;
+    globalThis.__opening = 0; /* a fresh shop: the books show A$0.00 the day before */
     const { ctx, p } = await open(vp);
     await p.setInputFiles('[data-testid="bank-file"]', { name: 'Harbour-Oct2026.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
     await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
