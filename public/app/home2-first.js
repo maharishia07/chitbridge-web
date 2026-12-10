@@ -22,12 +22,26 @@
   function stepDone(id) {
     var avatar = root.CBAvatar || {};
     if (id === 'shop') return !!(avatar.shopCountry && avatar.shopCountry());
+    if (id === 'bank') return statementRead === true;
     return id === 'accounts' && !!(avatar.ledgerOn && avatar.ledgerOn() === true);
+  }
+  /** ACC-513: the bank step is done when the Bank card's own answer (GET /api/facts/bank, the ONE ask the card shares) carries a statement: signed (figures.statement), loaded and waiting (figures.unsigned) or months signed off (figures.signed_no_run). Bank entries posted from bills are NOT a statement read. null until the answer lands. */
+  var statementRead = null;
+  function statementIn(reply) {
+    var figures = (reply && reply.figures) || {};
+    return !!(figures.statement || figures.unsigned || figures.signed_no_run);
+  }
+  /** ask the bank step's facts once (the shell's cached ask) and repaint when they land; a failed ask leaves the step to do, as before */
+  function learn(home, repaint) {
+    var step = firstSteps(home).filter(function (one) { return one.id === 'bank'; })[0];
+    if (statementRead !== null || !step || !step.entry.facts || !home.shell.facts || learn.asked) return;
+    learn.asked = true;
+    home.shell.facts(step.entry.facts).then(function (reply) { statementRead = statementIn(reply); repaint(home); }, function () { learn.asked = false; });
   }
   /** the steps with their state, and the first one still to do (next is null when all are done: the card hides) */
   function states(home) {
     var rows = firstSteps(home).map(function (step) { return { step: step, done: stepDone(step.id) }; });
     return { rows: rows, next: rows.filter(function (row) { return !row.done; })[0] || null };
   }
-  root.CBHome2First = { firstSteps: firstSteps, states: states };
+  root.CBHome2First = { firstSteps: firstSteps, states: states, learn: learn, statementIn: statementIn };
 })(window);

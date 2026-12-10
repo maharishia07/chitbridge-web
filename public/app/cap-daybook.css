@@ -10,7 +10,19 @@
 #bk_dvlist .cbl-row .cbl-cell:first-child > * { display: inline-block; vertical-align: middle; }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
-  #bk_dvview [data-testid="db-amounts-in"] { flex-basis: 100%; font-size: var(--fs-1); }
-  #bk_dvlist .cbl-title .cbl-slot { margin-inline-start: 0; justify-content: flex-start; }
-  #bk_dvlist .cbl-lgist b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* one toolbar band at 390: the date picker, then ONE row — "amounts in AUD" at the start, ‹ › and + Entry at the end */
+  #bk_dvlist .cbl-title .cbl-slot { flex: 1 1 100%; margin-inline-start: 0; justify-content: space-between; flex-wrap: nowrap; }
+  #bk_dvlist .cbl-title .cbl-slot [data-testid="db-amounts-in"] { margin-inline-end: auto; font-size: var(--fs-1); }
+  /* Words rows: the date and its chips share the first line with the amount, tight padding (a row was ~120 px) */
+  #bk_dvlist .cbl-lines .cbl-lline { flex-wrap: nowrap; align-items: center; gap: 0 8px; }
+  #bk_dvlist .cbl-lines .cbl-lflow { flex: 1 1 0; order: 0; min-width: 0; flex-wrap: nowrap; align-items: center; }
+  #bk_dvlist .cbl-lines .cbl-lflow > span::after { content: none !important; }
+  #bk_dvlist .cbl-lines .cbl-lflow > span { margin-inline-end: 6px; }
+  #bk_dvlist .cbl-lines .cbl-lgist { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  #bk_dvlist .cbl-lines .cbl-lamt { order: 1; margin-inline-start: 0; }
+  #bk_dvlist .cbl-lrec { padding-top: 4px; padding-bottom: 4px; }
+  #bk_dvlist .cbl-lines .cbl-lgist { padding-top: 0; margin-top: 0; }
+  #bk_dvlist .cbl-lines .cbl-lgist .cbl-clamp2 { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; cursor: pointer; }
+  #bk_dvlist .cbl-lines .cbl-lgist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible !important; }
+  #bk_dvlist .cbl-lgist[data-cut]::after { content: attr(data-more) " ›"; display: block; font-size: var(--fs-1); color: var(--grey); }
 }

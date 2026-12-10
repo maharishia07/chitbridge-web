@@ -2493,6 +2493,10 @@ function bkDvTodoNotices(todoCounts) {
     });
   return notices;
 }
+/** "amounts in AUD": the Day book's one currency line, drawn in the stepper slot so it shares the toolbar band */
+function bkDvAmountsHTML() {
+  return '<span class="sub dbv-amt" data-testid="db-amounts-in">' + esc(txf('amounts in {c}', { c: bkCur(BK.dv && BK.dv.r && BK.dv.r.currency) })) + '</span>';
+}
 /** the period stepper (‹ earlier · later ›, the Back / Next stops of the lists) and ＋ Entry (cap-entry.js, loaded by CB Accounts): the one door to a manual entry, in the slot CBList gives the head — the page that loads cap-entry offers it, nobody else */
 function bkDvStepSlot(period, dayRange) {
   return function (el) {
@@ -2505,6 +2509,7 @@ function bkDvStepSlot(period, dayRange) {
     var canAdd = typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === 'customer');
     var addWhy = canAdd ? bkSeatWhy() : ''; /* a read-only seat: the button is drawn GREYED with the sentence, not live (P2-7) */
     el.innerHTML =
+      (typeof bkDvAmountsHTML === 'function' ? bkDvAmountsHTML() : '') + /* the currency, said once, on the toolbar's own band beside the stepper (was a row of its own at 390) */
       step(-1, back, 'db-step-back', 'Earlier', '‹') + step(1, forward, 'db-step-next', 'Later', '›') +
       (canAdd
         ? '<button data-cbsid="CMP007-B01"' + bkMountAttribute('CMP007') + ' type="button" class="cbl-chip" data-testid="db-add" aria-label="' + esc(tx('New entry')) + '"' + (addWhy ? ' disabled aria-disabled="true" title="' + esc(addWhy) + '"' : '') + ' style="' + (addWhy ? 'cursor:not-allowed;opacity:.55' : 'cursor:pointer') + ';min-height:44px;font-weight:700">＋ ' + esc(tx('Entry')) + '</button>'

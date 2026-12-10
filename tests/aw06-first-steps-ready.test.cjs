@@ -56,4 +56,27 @@ ok('ACC-513: every shown step done → no next, the card hides (doFirst reads st
   assert.strictEqual(sb.CBHome2First.states({ shell, manifest: only }).next, null);
   assert.ok(read('public/app/home2.js').includes('!!root.CBHome2First.states(home).next'));
 });
-console.log(n + ' passed');
+/* ACC-513 (bank step): "read a bank statement" is ticked from the Bank card's own facts reply, never from bank entries posted by bills. GUARD: undo statementIn / learn and the tick never comes: red. */
+ok('ACC-513: statementIn - signed, waiting or signed-no-run counts; posted-only or none does not', () => {
+  const found = sb.CBHome2First.statementIn;
+  assert.strictEqual(found({ figures: { statement: { date: '2026-11-30' } } }), true);
+  assert.strictEqual(found({ figures: { statement: null, unsigned: { at: '2026-12-01' } } }), true);
+  assert.strictEqual(found({ figures: { statement: null, signed_no_run: true } }), true);
+  assert.strictEqual(found({ figures: { statement: null, posted: 4 } }), false, 'bank entries from bills are not a statement');
+  assert.strictEqual(found({ figures: { statement: null } }), false);
+  assert.strictEqual(found(null), false);
+});
+const pending = [(async () => {
+  sb.CBAvatar = { shopCountry: () => 'AU', ledgerOn: () => true };
+  let asked = 0, repainted = 0;
+  const h = home({ shell: Object.assign({}, shell, { facts: (url) => { asked++; assert.strictEqual(url, '/api/facts/bank'); return Promise.resolve({ figures: { statement: { date: '2026-11-30' } } }); } }) });
+  sb.CBHome2First.learn(h, () => { repainted++; });
+  sb.CBHome2First.learn(h, () => { repainted++; });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.strictEqual(asked, 1, 'one ask');
+  assert.strictEqual(repainted, 1);
+  const st = sb.CBHome2First.states(h);
+  assert.strictEqual(st.rows.map((r) => r.step.id + ':' + r.done).join(','), 'shop:true,accounts:true,bank:true');
+  assert.strictEqual(st.next, null);
+})().then(() => { n++; console.log('  ok   ACC-513: country + books on + a statement read -> all ticked, no next, the card hides'); })];
+Promise.all(pending).then(() => console.log(n + ' passed'), (e) => { console.error(e); process.exit(1); });
