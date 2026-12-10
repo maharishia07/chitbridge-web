@@ -61,6 +61,7 @@ const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     for (const [name, hash] of [['daybook', '#daybook'], ['ledgers', '#ledgers'], ['bas', '#gstclose']]) {
       await p.goto(base + '/accounts.html' + hash); await p.waitForTimeout(4000);
       await shot('strip-' + name);
+      if (name === 'daybook') { ok((await p.locator('[data-testid="attn-strip"]').count()) === 0, 'daybook ' + vp.tag + ': ONE needs strip (the list pill), no second Needs attention strip'); await fit(name); continue; }
       const strip = flat(await p.locator('[data-testid="attn-strip"]').first().innerText().catch(() => ''));
       ok(/Needs attention/i.test(strip), name + ' ' + vp.tag + ': the strip is at the top — "' + strip + '"');
       await fit(name);

@@ -25,7 +25,7 @@ const box = { BK: { dv: { r: { entries_by_day: { '2026-11-10': 2, '2026-11-11': 
 vm.createContext(box);
 vm.runInContext(fn(src, 'bkDvGroupOf') + fn(src, 'bkDvGroupEntries') + fn(src, 'bkDvGroupSummary'), box);
 const page = [{ posting_date: '2026-11-10', lines: [] }];
-const head = (mode, key) => box.bkDvGroupSummary(page, 'INR', null, null, box.bkDvGroupEntries(mode, key));
+const head = (mode, key) => box.bkDvGroupSummary('INR', null, box.bkDvGroupEntries(mode, key));
 check('golden: the day head says 2 entries (the page holds 1)', () => assert.ok(/^2 entries/.test(head('day', '2026-11-10')), head('day', '2026-11-10')));
 check('golden: the week head (Mon 9 Nov) says 3 entries, the month head 3 entries', () => { assert.ok(/^3 entries/.test(head('week', '2026-11-09')), head('week', '2026-11-09')); assert.ok(/^3 entries/.test(head('month', '2026-11')), head('month', '2026-11')); });
 check('an older api (no entries_by_day): no count, never the page\'s own', () => { box.BK.dv.r = {}; assert.ok(!/entr/.test(head('day', '2026-11-10')), head('day', '2026-11-10')); });

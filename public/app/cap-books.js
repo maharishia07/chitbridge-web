@@ -1863,68 +1863,6 @@ function bkMajor(n, cur) {
   }
 }
 
-/** the sum of one sales entry: a walk-in day adds its split, a bill adds its debit lines, summed once */
-function bkDayEntryTotal(e, text) {
-  var rows = text.kind === 'day' ? text.split || [] : e.lines || [],
-    field = text.kind === 'day' ? 'amount_minor' : 'dr_minor';
-  return rows.reduce(function (sum, item) {
-    return sum + Number(item[field] || 0);
-  }, 0);
-}
-/** add an amount to its tender's running total, remembering the order the tenders were first seen */
-function bkDayAddTender(tenders, order, how, amount) {
-  if (!tenders[how]) {
-    tenders[how] = { how: how, amount_minor: 0 };
-    order.push(how);
-  }
-  tenders[how].amount_minor += amount;
-}
-/**
- * ⭐ THE DAY'S STRIP (Athi, 2026-10-01: "in the daybook, you should be able to see the total sale in different
- * counters, sellers' pending invoices and so on, so you can act one by one"). ONE function adds up the day's sales;
- * the per-counter row and the by-tender row both read ITS answer — never the entries a second way. A walk-in day
- * entry counts `source.count` bills with its `split`; a per-bill entry counts 1 with its `how` and the entry's own
- * total (the server's lines, summed once — not a second opinion, the same figure the entry already shows).
- */
-function bkDaySales(entries, day) {
-  var counters = {},
-    tenders = {},
-    corder = [],
-    torder = [],
-    hasDay = false;
-  (entries || []).forEach(function (e) {
-    if (day && String(e.posting_date || '').slice(0, 10) !== day) return;
-    var text = e.source;
-    if (!text) return;
-    if (text.kind === 'day') hasDay = true; /* the counter closed its day — walk-ins are in */
-    if (text.kind !== 'day' && text.kind !== 'bill') return; /* sales only: a bill, or a walk-in day */
-    if (e.reversed_by) return; /* a reversed bill is no sale: its mirror row carries no source, so the original must not count either (GF-05 M9) */
-    var total = bkDayEntryTotal(e, text);
-    var bills = text.kind === 'day' ? Number(text.count || 0) : 1;
-    var counterName = text.counter || '—';
-    if (!counters[counterName]) {
-      counters[counterName] = { counter: counterName, amount_minor: 0, bills: 0 };
-      corder.push(counterName);
-    }
-    counters[counterName].amount_minor += total;
-    counters[counterName].bills += bills;
-    if (text.kind === 'day')
-      (text.split || []).forEach(function (x) {
-        bkDayAddTender(tenders, torder, x.how, Number(x.amount_minor || 0));
-      });
-    else if (text.how) bkDayAddTender(tenders, torder, text.how, total);
-  });
-  corder.sort();
-  return {
-    counters: corder.map(function (item) {
-      return counters[item];
-    }),
-    tenders: torder.map(function (item) {
-      return tenders[item];
-    }),
-    day_closed: hasDay, counter_used: (entries || []).some(function (e) { return !!e.source && (e.source.kind === 'day' || (e.source.kind === 'bill' && !!e.source.counter)); }) /* W-21: any entry of the period shows a counter at work; none, and the shop has no counter to close */
-  };
-}
 /**
  * ⭐ THE TO-DO — what waits on you, one line each, a tap away. Only a count above zero earns a row (SYSTEM rule 1);
  * all quiet collapses into one line. Every count is the server's: /health `todo` (STD1: the one count — bills to accept, one opens its
@@ -2025,14 +1963,10 @@ function bkDvGist(e) {
       })
     );
 }
-/** ACC-463: ONE reader of an entry's two sides (the journal's Total row, the Amount column and the tests read it); minor-unit integers */
-function bkDvSides(entry) {
-  var sides = { dr: 0, cr: 0 };
-  ((entry && entry.lines) || []).forEach(function (item) { sides.dr += Number(item.dr_minor || 0); sides.cr += Number(item.cr_minor || 0); });
-  return sides;
-}
+/** the entry's total: the api's total_minor (DAYBOOK ONE READER, 10 Dec), never a sum of the lines; null when the api sent none (nothing is drawn, never a made-up 0) */
 function bkDvTotal(entry) {
-  return bkDvSides(entry).dr;
+  var total = entry && entry.total_minor;
+  return typeof total === 'number' ? total : null;
 }
 function bkDvParty(e) {
   var l = dayBookPartyLine(e);
@@ -2107,9 +2041,7 @@ function bkSaveCsv(name, text) {
 /** one CSV line of the Day book: the entry's fields in the header's order; money cells are typed wrappers (see bkDvCsv), never a bare number */
 function bkDvCsvRow(entry, currency, decimalText) {
   var source = entry.source || {},
-    credits = (entry.lines || []).reduce(function (total, item) {
-      return total + Number(item.cr_minor || 0);
-    }, 0);
+    total = bkDvTotal(entry); /* an entry balances: its Debit and Credit are the one stored total */
   return [
     String(entry.posting_date).slice(0, 10),
     entry.entry_no,
@@ -2121,8 +2053,8 @@ function bkDvCsvRow(entry, currency, decimalText) {
     source.by || '',
     bkPostedByText(entry) /* V2-03: who made it, the one formatter, never made_by (an owner's made_by is the company) */,
     String(currency || '').toUpperCase(),
-    { money: decimalText(bkDvTotal(entry)) },
-    { money: decimalText(credits) },
+    { money: decimalText(total) },
+    { money: decimalText(total) },
     bkDvGist(entry)
       .map(function (part) {
         return part.name + ' ' + decimalText(part.amt);
@@ -2164,7 +2096,7 @@ function bkDvDownload(rows) {
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
 function bkDvText(e, c) {
-  var tot = bkDvTotal(e),
+  var tot = bkDvTotal(e) || 0,
     pow = Math.pow(10, bkDec(c));
   return [e.entry_no, e.source && e.source.ref, e.narration, bkDvParty(e), dayBookKind(e)]
     .concat(
@@ -2177,14 +2109,6 @@ function bkDvText(e, c) {
       })
     )
     .join(' ');
-}
-/** ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page. */
-function bkDvGroupSales(mode, key) {
-  var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
-  if (!byDay || typeof byDay !== 'object') return null;
-  return Object.keys(byDay).reduce(function (sum, day) {
-    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
-  }, 0);
 }
 /** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
 function bkDvGroupDrCr(mode, key) {
@@ -2200,13 +2124,10 @@ function bkDvGroupEntries(mode, key) {
     return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
   }, 0);
 }
-/** the group head's words: how many entries (the server's, per day — bkDvGroupEntries), Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the tenders still from the loaded rows (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c, sales, drcr, count) {
-  var list = bkDaySales(entries, null).tenders;
+/** the group head's words: how many entries (the server's, per day — bkDvGroupEntries) and Dr and Cr (the server's, per day — bkDvGroupDrCr); no sales, no tenders: the Day book shows none (Athi 10 Dec). (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
+function bkDvGroupSummary(c, drcr, count) {
   var parts = count == null ? [] : [txn('{count} entry', '{count} entries', count)];
   if (drcr) parts.push(tx('Dr') + ' ' + bkMoney(drcr.dr, c), tx('Cr') + ' ' + bkMoney(drcr.cr, c));
-  if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
-  parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
   return parts.join(' · ');
 }
 /** the " · recorded 29 Nov, 12:30 pm" of a bank-line entry; '' when it has no time or the Bill cell already printed "recorded" (W-57: said once) */
@@ -2336,7 +2257,7 @@ function bkDvCols(c) {
       w: 130,
       html: true,
       cell: function (e) {
-        return '<b data-testid="db-total-' + no(e) + '">' + esc(bkMoney(bkDvTotal(e), c)) + '</b>';
+        return '<b data-testid="db-total-' + no(e) + '">' + esc(bkDvTotal(e) == null ? '' : bkMoney(bkDvTotal(e), c)) + '</b>';
       }
     }
   ];
@@ -2449,9 +2370,9 @@ function bkDvJournalLines(entry, currency, noParty, mine) {
     return mine && String(item.code) === String(mine) ? '<div class="lg-me" style="font-weight:700">' + row + '</div>' : row; /* the Ledgers page passes its code; the Day book none */
   }).join('');
 }
-/** ACC-463: the journal's Total row under an entry's lines - Debit and Credit, no signs (the same two sides bkDvSides reads) */
+/** ACC-463: the journal's Total row under an entry's lines - Debit and Credit, no signs (both the api's one total_minor; an entry balances) */
 function bkDvJournalTotal(entry, currency) {
-  var sides = bkDvSides(entry), cells = [esc(tx('Total')), esc(bkMoney(sides.dr, currency)), esc(bkMoney(sides.cr, currency))];
+  var total = bkDvTotal(entry), shown = total == null ? '' : esc(bkMoney(total, currency)), cells = [esc(tx('Total')), shown, shown];
   return '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' + CBList.nextRow(cells, [110, 110]) + '</div>';
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
@@ -2499,33 +2420,6 @@ function bkDbPeriodLabel(q, preset) {
   return preset === 'today' ? bkDvFmt(q.to, oy) : bkDvFmt(q.from, o) + ' – ' + bkDvFmt(q.to, oy);
 }
 /**
- * WALK2 W31 (ACC-1): the "not closed yet" notice says WHICH day (the strip's day — not "today" by assumption) and, when the books show it, WHICH
- * counters sold by bill that day (no day is closed, so each is still open). A counter that took only cash leaves no entry until it closes, so it
- * cannot be named from the books — then the day alone is said. When it shows is unchanged (bkDvHead: no walk-in day entry that day).
- */
-function bkNoCloseNotice(strip, stripDay) {
-  var open = strip.counters
-    .map(function (row) {
-      return row.counter;
-    })
-    .filter(function (counter) {
-      return counter !== '—';
-    });
-  return {
-    cls: 'warn',
-    tid: 'strip-noclose',
-    onOpen: function () {
-      if (typeof navTo === 'function') navTo('counter');
-    },
-    text: txf(
-      open.length
-        ? 'Walk-ins for {day} not closed yet on {counters} — close the day on the counter'
-        : 'Walk-ins for {day} not closed yet — close the day on the counter',
-      { day: bkDvFmt(stripDay, { day: 'numeric', month: 'short' }), counters: open.join(', ') }
-    )
-  };
-}
-/**
  * SEAT RULE (P2-6): which of the owner's chores this seat is shown. Closing the day is the owner's, on the owner's counter: a seat inside a client's books gets no such notice (its link would leave the client for the firm's own till).
  * The to-do notices (bills to accept, customers overdue …) are for a seat that can act on them: an auditor reads, so sees none (the server refuses what they would open).
  */
@@ -2534,17 +2428,18 @@ function bkSeatChores() {
   return { day: !acting || acting.ownerChores(), todo: !acting || !acting.seatRefusal() };
 }
 /** the owner's chores as notices, for the seats that are shown them (bkSeatChores): the day not closed, then what waits */
-function bkDvChoreNotices(sales, stripDay, todoCounts, chores) {
-  var notices = !sales.day_closed && chores.day && sales.counter_used ? [bkNoCloseNotice(sales, stripDay)] : [];
+function bkDvChoreNotices(dayClose, todoCounts, chores) {
+  var notices = chores.day ? (dayClose || []).map(bkDvDayCloseNotice) : [];
   return chores.todo ? notices.concat(bkDvTodoNotices(todoCounts)) : notices;
 }
-/** nothing waits: every to-do count is zero */
-function bkTodoNone(todoCounts) {
-  return !(todoCounts.accept || todoCounts.supplier || todoCounts.overdue || todoCounts.cheques || todoCounts.waiting);
-}
-/** FW2-13: "Nothing waiting on you" only when the to-do, the marks AND the ⚑ Needs you count (read, and 0) all say so: never beside "Needs you · 6" */
-function bkNothingWaiting(todoCounts, askWaiting) {
-  return bkTodoNone(todoCounts) && !askWaiting && typeof CBAttention !== 'undefined' && CBAttention.needs('bk_attn_db') === 0;
+/** one counter whose walk-in day is not closed (the api's day_close item, counted once in `needs`): the sentence and the way to the counter; no row of the books is read for it */
+function bkDvDayCloseNotice(item, index) {
+  return {
+    cls: 'warn',
+    tid: index ? 'strip-noclose-' + index : 'strip-noclose',
+    onOpen: function () { if (typeof navTo === 'function') navTo('counter'); },
+    text: txf(item.counter && item.counter !== '—' ? 'Walk-ins for {day} not closed yet on {counters} — close the day on the counter' : 'Walk-ins for {day} not closed yet — close the day on the counter', { day: bkDvFmt(item.day, { day: 'numeric', month: 'short' }), counters: item.counter })
+  };
 }
 /** what waits on you, as notices that open their fix (accept · suppliers to add · overdue · cheques · waiting); a count of 0 says nothing */
 function bkDvTodoNotices(todoCounts) {
@@ -2630,7 +2525,7 @@ function bkDvStepSlot(period, dayRange) {
       };
   };
 }
-/** the head the Day book declares: its period, today's strip (sales per counter and by tender) as chips, and what waits on you as notices that open their fix */
+/** the head the Day book declares: its period, and what waits on you as notices that open their fix (a counter's day not closed, the to-do rows) */
 function bkDvHead() {
   var view = BK.dv,
     reply = view.r,
@@ -2638,27 +2533,9 @@ function bkDvHead() {
     dayRange = view.range,
     todoCounts = view.todo,
     period = BK.dbp || bkDbPeriod('fy');
-  /* RW3-10: a day that has not happened is owed nothing — a range that runs on (1 Oct – 31 Dec) is read to the shop's TODAY, so the notice never names a day in the future */
-  var stripDay = dayRange.to > bkToday() ? bkToday() : dayRange.to;
-  var sales = bkDaySales((reply && reply.entries) || [], stripDay),
-    chips = [],
-    notices = [];
-  sales.counters.forEach(function (x) {
-    chips.push({
-      tid: 'strip-counter-' + x.counter,
-      text: x.counter + ' ' + bkMoney(x.amount_minor, currency) + ' · ' + txn('{count} bill', '{count} bills', x.bills)
-    });
-  });
-  sales.tenders.forEach(function (x) {
-    chips.push({ tid: 'strip-tender-' + x.how, text: tx(x.how) + ' ' + bkMoney(x.amount_minor, currency) });
-  });
-  /* ⚠️ walk-in cash/UPI/card reach the Day book only at day close — no walk-in day entry for this day means the strip is not the whole day yet, and says so (the counter holds the fix) */
-  var chores = bkSeatChores();
-  notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
-  var askWaiting = bkMarkChips(notices, (reply && reply.entries) || []);
-  bkEvSummary(notices);
+  var chips = [],
+    notices = bkDvChoreNotices(reply && reply.day_close, todoCounts, bkSeatChores()); /* the api's day_close and the to-do rows; the ONE needs count and its filter are the list's pill */
   bkDvClaimTie(notices, currency);
-  if (chores.todo && bkNothingWaiting(todoCounts, askWaiting)) chips.push({ tid: 'todo-none', text: tx('Nothing waiting on you') });
   return {
     period: {
       label: bkDbPeriodLabel(dayRange, period.preset),
@@ -2681,53 +2558,9 @@ function bkDvHead() {
     slot: bkDvStepSlot(period, dayRange)
   };
 }
-/** W15-25 (cap-mark.js turn()): the Day book's two filter chips for Queries — "Waiting for you · n" (the owner has not answered) and "Answered · n" (the reviewer has the ball); pressing one shows only those rows, pressing it again shows all */
-function bkMarkChips(notices, entries) {
-  if (!BK.mk || !BK.mk.state().may) return 0;
-  var count = { waiting: 0, answered: 0 };
-  entries.forEach(function (e) {
-    var turn = BK.mk.turn(e.entry_id);
-    if (turn) count[turn]++;
-  });
-  [
-    ['waiting', 'Waiting for you'],
-    ['answered', 'Answered']
-  ].forEach(function (item) {
-    if (!count[item[0]] && BK.dvMk !== item[0]) return;
-    notices.push({
-      cls: 'ask',
-      pressed: BK.dvMk === item[0],
-      tid: 'mk-chip-' + item[0],
-      text: tx(item[1]) + ' · ' + count[item[0]],
-      onOpen: function () {
-        BK.dvMk = BK.dvMk === item[0] ? '' : item[0];
-        if (BK.dv && BK.dv.api) BK.dv.api.refresh();
-      }
-    });
-  });
-  return count.waiting;
-}
-/** P2-8: ONE head chip for the missing evidence ("13 No file · 7 No receipt"), pressed it narrows the list. AW-14: its numbers are bkEvCounts' (the strip's server count), never the rows held */
-function bkEvSummary(notices) {
-  if (!BK.ev) return;
-  var count = bkEvCounts([]); /* no strip read yet (or none on the page): {} and no chip */
-  var parts = ['flag', 'none', 'nodoc'].filter(function (k) { return count[k]; }).map(function (k) { return count[k] + ' ' + tx(CBEvidence.words[k]); });
-  if (!parts.length) return;
-  notices.push({
-    cls: 'ask',
-    pressed: !!BK.dvEv,
-    tid: 'ev-summary',
-    text: parts.join(' · '),
-    onOpen: function () {
-      BK.dvEv = !BK.dvEv;
-      if (BK.dv && BK.dv.api) BK.dv.api.refresh();
-    }
-  });
-}
-/** the Day book rows to show: all, or only the turn the Marks chip names, or only the entries whose evidence is missing (the Evidence summary chip) */
+/** the Day book rows to show: all, narrowed by the Ledger filter */
 function bkDvRowsShown(all) {
-  var shown = BK.dvMk && BK.mk ? all.filter(function (e) { return BK.mk.turn(e.entry_id) === BK.dvMk; }) : all; shown = window.CBDayView ? window.CBDayView.rows(shown) : shown; /* the Ledger filter of the View-as line (cap-daybook-view.js) */
-  return BK.dvEv ? shown.filter(function (e) { var st = bkDvEvState(e); return !!st && st.key !== 'held'; }) : shown;
+  return window.CBDayView ? window.CBDayView.rows(all) : all; /* the Ledger filter of the View-as line (cap-daybook-view.js) */
 }
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
 /** R8 (R5 #3): a purchase return the BAS netted off the claim (unsupported_input.returned_items, the server's) is listed with the purchases behind See them */
@@ -2747,16 +2580,11 @@ function bkDvEvRank(e) {
   var s = bkDvEvState(e);
   return s ? s.rank : 9;
 }
-/** AW-14 THE ONE COUNT of the evidence states { flag, none, nodoc, held }: the Needs attention strip's server counts when it is on the page, else the rows held (tests/evidence-one-count.test.cjs) */
-function bkEvCounts(ents) {
-  var tally = {}, server = typeof CBAttention !== 'undefined' && CBAttention.evidenceCounts ? CBAttention.evidenceCounts('bk_attn_db') : null;
-  ents.forEach(function (entry) { var state = bkDvEvState(entry); if (state) tally[state.key] = (tally[state.key] || 0) + 1; });
-  return server ? Object.assign(tally, server) : tally;
-}
 /** the fifth filter, Evidence: one choice per state the chip can show, with how many entries hold it (R8: a purchase return the BAS netted off counts beside the flagged) */
 function bkDvEvidenceFilter(ents) {
-  var held = bkEvCounts(ents);
-  held.flag = (held.flag || 0) + ents.filter(bkDvClaimReturn).length;
+  var held = {}; /* which states the read holds (presence only: the one count is the api's `needs`, shown in the one strip) */
+  ents.forEach(function (entry) { var state = bkDvEvState(entry); if (state) held[state.key] = 1; });
+  if (ents.some(bkDvClaimReturn)) held.flag = 1;
   var evidenceWords = CBEvidence.words;
   return {
     key: 'evidence',
@@ -2771,7 +2599,7 @@ function bkDvEvidenceFilter(ents) {
         return held[k];
       })
       .map(function (k) {
-        return { v: k, label: tx(evidenceWords[k]) + ' · ' + held[k] };
+        return { v: k, label: tx(evidenceWords[k]) };
       })
   };
 }
@@ -2824,8 +2652,15 @@ function bkDvColumns(c) {
 /** W15-116 / W15-117 ⚑ Needs you for the Day book (see the mount) */
 function bkDvNeeds() {
   return {
+    hideClear: true, /* one strip: no "All clear" beside a quiet page */
+    extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
+    quiet: function () {
+      var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
+      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file', '{count} entries have no file', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
+    },
     count: function () {
-      return typeof CBAttention !== 'undefined' ? CBAttention.needs('bk_attn_db') : 0;
+      var asks = BK.dv && BK.dv.r && BK.dv.r.needs;
+      return typeof asks === 'number' ? asks : null; /* the api's one count (absent: nothing is drawn, never 0) */
     },
     match: function (e) {
       var st = bkDvEvState(e);
@@ -2835,6 +2670,7 @@ function bkDvNeeds() {
       return BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open' ? 2 : 1;
     },
     onNext: function (e) {
+      if (e.close) { if (typeof navTo === 'function') navTo('counter'); return; }
       var open = BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open';
       if (open) BK.mk.sheet(e.entry_id, {});
       else if (BK.ev) BK.ev.sheet(e, {});
@@ -2940,10 +2776,10 @@ function bkDvActions() {
 /** declare the Day book's list once per read: its columns, grouping, five filters (Kind · Tender · Counter · Person · Evidence), sorts, search, next level, CSV — the page paints nothing else */
 function bkDvMount(el) {
   var d = BK.dv,
-    currency = d.r.currency;
-  var filters = bkDvFilters(d.r.entries),
-    cols = bkDvColumns(currency);
-  var preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
+    currency = d.r.currency, day = window.CBDayView,
+    filters = bkDvFilters(d.r.entries),
+    cols = day ? day.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
+    preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
   return CBList.mount(el, {
     key: 'daybook',
@@ -2951,7 +2787,7 @@ function bkDvMount(el) {
     /* W15-116 / W15-117: ⚑ Needs you — the server's count over the range (/attention: no tax invoice, or an open query); the row's own flag and mark say which; Next › opens the next entry's evidence or query */
     needs: bkDvNeeds(),
     t: tx,
-    view: 'lines' /* the Day book reads as a line a record (Athi, 2026-10-02: "one after the other, so it is more readable") */,
+    view: day ? day.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
     rows: function () {
       return bkDvRowsShown(d.r.entries || []);
     },
@@ -2963,7 +2799,7 @@ function bkDvMount(el) {
     },
     head: bkDvHead,
     columns: cols,
-    defaultCols: bkDvDefaultCols(cols),
+    defaultCols: day && day.view() === 'grid' ? day.defaultCols(cols) : bkDvDefaultCols(cols),
     rowTid: function (e) {
       return 'db-entry-' + e.entry_no;
     },
@@ -2988,7 +2824,7 @@ function bkDvMount(el) {
         return [g.label, g.key];
       },
       fig: function (rows, mode, key) {
-        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
+        return (day && mode === 'day' && day.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
       }
     },
     filters: filters,
@@ -3112,15 +2948,11 @@ async function bkDaybook(body) {
     bkMarksIngest(r);
     bkEvidenceIngest(r.entries); /* CMP062: what stands behind each entry */
     bkFlagsIngest(r.entries); /* CMP066: and my bookmarks of them (one read; the list is drawn again when it answers) */
-    /* W15-102: the Needs attention strip, the server's counts over the range — never counted here */
-    body.innerHTML = '<div class="attn-col"><div id="bk_attn_db"></div><div id="bk_dvview" data-testid="db-view"></div><div id="bk_dvlist" data-testid="db-list"></div></div><div id="bk_dvpager" data-testid="db-pager"></div>';
+    /* P-04: the ONE needs strip is the list's pill, counted by the api over the whole range (`needs`); no second strip, no second read */
+    body.innerHTML = '<div class="attn-col"><div id="bk_dvview" data-testid="db-view"></div><div id="bk_dvlist" data-testid="db-list"></div></div><div id="bk_dvpager" data-testid="db-pager"></div>';
     BK.dv.api = bkDvMount(document.getElementById('bk_dvlist')); if (window.CBDayView) window.CBDayView.mount(document.getElementById('bk_dvview'));
     bkPagerPaint('bk_dvpager', 'db', r, 'Older', 'newest first', bkDvOlder);
     bkDvCountsHook(r, q);
-    if (typeof CBAttention !== 'undefined')
-      CBAttention.mount(document.getElementById('bk_attn_db'), q, function () {
-        if (BK.dv && BK.dv.api) BK.dv.api.refresh(); /* the count of ⚑ Needs you arrives with the strip's own read */
-      });
   } catch (e) {
     body.innerHTML = bkErr(e);
   }
