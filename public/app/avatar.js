@@ -761,7 +761,17 @@
     /* W-19 (walk 5 Dec): the owner reaches the people of the business from the menu on every page: a firm's staff had no door but a typed address */
     if (showSettings)
       list.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(options.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
-    return list;
+    return list.concat(lockItems());
+  }
+  /** OWNER-LOCK L4: the Lock now item, one tap, only while the owner holds a lock PIN (CBLock.available) */
+  function lockItems() {
+    return root.CBLock && root.CBLock.available() ? ['<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-lock" data-av="lock">Lock now</button>'] : [];
+  }
+  /** the Support menu item: a button when the page handles it, else a link */
+  function supportItemHtml(o) {
+    return o.onSupport
+      ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="av-support" data-av="support">Support</button>'
+      : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="av-support" data-av="support" href="' + esc(o.supportHref) + '">Support<span aria-hidden="true">↗</span></a>';
   }
   function menuHtml(o) {
     var P = o.person || {},
@@ -769,12 +779,7 @@
     var has_ = function (k) { return items.indexOf(k) >= 0; };
     var up = upItemsHtml(o, items);
     /* UX-96: Support only where there is somewhere to go (no support page yet → no item, no loop to Home) */
-    if (has_('support') && (o.onSupport || o.supportHref))
-      up.push(
-        o.onSupport
-          ? '<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="av-support" data-av="support">Support</button>'
-          : '<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="av-support" data-av="support" href="' + esc(o.supportHref) + '">Support<span aria-hidden="true">↗</span></a>'
-      );
+    if (has_('support') && (o.onSupport || o.supportHref)) up.push(supportItemHtml(o));
     /* L16-M7: Sign out sits at the TOP with Profile and Settings; the menu is taller than 1366x768, so a button at its foot was below the fold */
     if (has_('signout')) up.push('<button type="button" data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-signout" data-av="signout">Sign out</button>');
 
@@ -1052,6 +1057,7 @@
       paint();
       return callback();
     };
+    if (action === 'lock' && root.CBLock) return closeThen(root.CBLock.lockNow);
     if (action === 'signout') {
       e.preventDefault();
       return signOut();
@@ -1129,6 +1135,26 @@
    *   onLook(kind, value)  a fixed-look page only (data-appearance-fixed): told after each pick, which is applied but never saved
    *   sync:false  no server at all (the counter offline)      pull:false  the host reads /me itself and calls hydrate()
    */
+  /** OWNER-LOCK: an owner's page loads the screen lock once (cb-lock.js, then its Settings card) and starts it with the stored session; the lock itself never leaves the page */
+  function lockBoot(o) {
+    var begin = function () {
+      root.CBLock.start({ apiBase: apiBaseOf(o), token: function () { return tokenOf(o); } });
+    };
+    if (root.CBLock) return begin();
+    loadScript('/app/cb-lock.js', function () {
+      loadScript('/app/cap-settings-lock.js', begin);
+    });
+  }
+  /** one script tag, added once; `done` runs when it has loaded (a failure is said, and the page simply has no lock) */
+  function loadScript(src, done) {
+    var tag = doc.createElement('script');
+    tag.src = src;
+    tag.onload = done;
+    tag.onerror = function () {
+      console.warn('avatar: the screen lock script did not load: ' + src);
+    };
+    doc.head.appendChild(tag);
+  }
   function mount(el, o) {
     if (!el) return null;
     o = o || {};
@@ -1144,6 +1170,7 @@
         if (openNow) paint();
       }); /* the Edition choice needs the manifest's list */
     if (first && o.person && o.sync !== false && o.pull !== false) pull(o);
+    if (first && o.person && o.person.owner && o.sync !== false) lockBoot(o);
     return {
       update: function (p) {
         M.o.person = p;
