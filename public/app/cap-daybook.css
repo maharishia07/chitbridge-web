@@ -7,22 +7,22 @@
 #bk_dvlist .dbv-by { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--cl-zebra); color: var(--grey); font-size: var(--fs-1); }
 @media (max-width: 700px) { #bk_dvview select { max-width: 46% !important; min-width: 0; flex: 1 1 40%; } }
 #bk_dvlist .cbl-row .cbl-cell:first-child, #bk_dvlist .bkdv-dt { white-space: nowrap; }
-#bk_dvlist .cbl-row .cbl-cell:first-child > * { display: inline-block; vertical-align: middle; }
+#bk_dvlist .cbl-row .cbl-cell:first-child { display: flex; align-items: center; gap: 6px; }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
   /* one toolbar band at 390: the date picker, then ONE row — "amounts in AUD" at the start, ‹ › and + Entry at the end */
-  #bk_dvlist .cbl-title .cbl-slot { flex: 1 1 100%; margin-inline-start: 0; justify-content: space-between; flex-wrap: nowrap; }
-  #bk_dvlist .cbl-title .cbl-slot [data-testid="db-amounts-in"] { margin-inline-end: auto; font-size: var(--fs-1); }
-  /* Words rows: the date and its chips share the first line with the amount, tight padding (a row was ~120 px) */
-  #bk_dvlist .cbl-lines .cbl-lline { flex-wrap: nowrap; align-items: center; gap: 0 8px; }
-  #bk_dvlist .cbl-lines .cbl-lflow { flex: 1 1 0; order: 0; min-width: 0; flex-wrap: nowrap; align-items: center; }
-  #bk_dvlist .cbl-lines .cbl-lflow > span::after { content: none !important; }
-  #bk_dvlist .cbl-lines .cbl-lflow > span { margin-inline-end: 6px; }
-  #bk_dvlist .cbl-lines .cbl-lgist { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
-  #bk_dvlist .cbl-lines .cbl-lamt { order: 1; margin-inline-start: 0; }
-  #bk_dvlist .cbl-lrec { padding-top: 4px; padding-bottom: 4px; }
-  #bk_dvlist .cbl-lines .cbl-lgist { padding-top: 0; margin-top: 0; }
-  #bk_dvlist .cbl-lines .cbl-lgist .cbl-clamp2 { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; cursor: pointer; }
-  #bk_dvlist .cbl-lines .cbl-lgist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible !important; }
-  #bk_dvlist .cbl-lgist[data-cut]::after { content: attr(data-more) " ›"; display: block; font-size: var(--fs-1); color: var(--grey); }
+  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot { flex: 1 1 100%; margin-inline-start: 0; justify-content: space-between; flex-wrap: nowrap; }
+  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot > * { white-space: nowrap; flex: 0 0 auto; }
+  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot [data-testid="db-amounts-in"] { margin-inline-end: auto; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-1); }
+  /* the tools: the Needs you pill and the no-file note on one row, search with Filters and View on the next (the list gives the search a full row at this width) */
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search { flex: 1 1 100%; order: 5; min-width: 0; }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-count { display: none; }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-needs-quiet { flex: 1 1 100%; order: 9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-1); }
+  /* Words rows: the list lays date, chip, amount and buttons out itself (it wraps); here only room to breathe and the two-line narration */
+  #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  #bk_dvlist.cbl:not(#_) .cbl-lrec { padding-top: 12px; padding-bottom: 12px; }
+  #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist { padding-top: 0; margin-top: 4px; }
+  #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist .cbl-clamp2 { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; cursor: pointer; }
+  #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible !important; }
+  #bk_dvlist.cbl:not(#_) .cbl-lgist[data-cut]::after { content: attr(data-more) " ›"; display: block; font-size: var(--fs-1); color: var(--grey); }
 }
