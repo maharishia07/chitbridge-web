@@ -171,7 +171,7 @@ var CBBooksDoc = (function () {
       listReread(held.tab);
     } catch (failure) {
       held.saving = false;
-      var needs = failure && failure.needs;
+      var needs = failure && ((failure.data && failure.data.needs) || failure.needs); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
       if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
       sayInForm(bkWhy(failure, tx('Could not save this.')));
     }
