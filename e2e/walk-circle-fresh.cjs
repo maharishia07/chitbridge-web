@@ -107,6 +107,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return rows;
   };
   const goApp = async (href, pillar) => {
+    href = '/' + String(href).replace(/^\/+/, '');
     await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500);
     const p1 = await page.evaluate((p) => { const e = Array.from(document.querySelectorAll('[aria-expanded]')).find((x) => (x.innerText || '').indexOf(p) >= 0); if (!e) return false; if (e.getAttribute('aria-expanded') !== 'true') e.click(); return true; }, pillar);
     if (!p1) { findings.push('NAV: Home has no pillar row "' + pillar + '" (looked for [aria-expanded] holding it)'); return ''; }
