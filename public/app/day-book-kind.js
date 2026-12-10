@@ -42,7 +42,7 @@ function dayBookGist(entry, taxName) {
     order = [];
   ((entry && entry.lines) || []).forEach(function (item) {
     var gst = /^22(0\d|1[0-2])$/.test(String(item.code)),
-      key = gst ? 'GST' : String(item.code);
+      key = gst ? 'tax' : String(item.code);
     if (!merged[key]) {
       merged[key] = { name: gst ? taxName || 'Tax' : item.name, amt: 0, cr: 0 };
       order.push(key);
