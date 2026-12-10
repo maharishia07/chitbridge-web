@@ -123,8 +123,8 @@ function csuCurrencies(country) {
       out.push(code);
     }
   };
-  var pk = csuPackOf(country);
-  if (pk) add(pk.currency);
+  var packRow = csuPackOf(country);
+  if (packRow) add(packRow.currency);
   try {
     var R = window.CBLocale && CBLocale.REGIONS;
     if (R && R[country]) (R[country].cur || []).forEach(add);
@@ -267,8 +267,8 @@ function csuYearFromPack(edit, sources) {
   var packRow = csuPackOf(edit.country),
     regulation = csuPack(edit.country);
   if (edit.fy) return;
-  edit.fy = (packRow && packRow.fy_start_month) || (regulation && regulation.fiscalYear && regulation.fiscalYear.startMonth) || 1; /* ACC-363: no pack says → the calendar year, never India's April */
-  sources.fy_start_month = packRow || regulation ? txf('the {c} pack', { c: csuCountryName(edit.country) }) : tx('the usual year');
+  edit.fy = (packRow && packRow.fy_start_month) || (regulation && regulation.fiscalYear && regulation.fiscalYear.startMonth) || 0; /* W6-25: no pack says → not answered (0), never a year of our own (not January, not India's April) */
+  sources.fy_start_month = packRow || regulation ? txf('the {c} pack', { c: csuCountryName(edit.country) }) : tx('not set yet');
 }
 /** the prefill: the server's answer first (it knows what registration stored), else what the browser worked out (M196) — each with its source */
 function csuPrefill() {
@@ -775,9 +775,9 @@ function csuRowsHTML(e, sources, fixed) {
   return csuTaxRow(e, sources) + csuAskRows(e) + csuSuppliesRow(e) /* W27(a): the supplies live beside the registration, a tax attribute, not a bill line */ + csuFactsFold(e, sources, fixed);
 }
 /** the Year starts row */
-function csuYearRow(e, sources) {
+function csuYearRow(edit, sources) {
   var months = csuMonthNames('long'), options = months.map(function (name, index) { return { v: index + 1, t: name }; });
-  return csuRow('fy', tx('Year starts'), esc(months[(e.fy || 1) - 1] || ''), sources.fy_start_month, csuSel('cs-fy', 'fy', options, e.fy));
+  return csuRow('fy', tx('Year starts'), esc(edit.fy ? months[edit.fy - 1] || '' : ''), sources.fy_start_month, csuSel('cs-fy', 'fy', options, edit.fy));
 }
 /** the one line the folded facts say: country · money · year start · zone (what is known; nothing is invented) */
 function csuFactsLine(e) {
