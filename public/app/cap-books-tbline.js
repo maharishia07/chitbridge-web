@@ -13,8 +13,6 @@
 /** ACC-471/W6-24: Compare's five choices -> the word the server's ?compare= takes. The page asks; the server answers every figure. */
 var BK_TB_KINDS = { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' };
 function bkTbKind() { return BK_TB_KINDS[BK.tbCmp] || 'last_year'; }
-/** one earlier day (month before, last year) draws Last year / Change / %; the 12 months draw their own columns */
-function bkTbOneDay(comparison) { return !!comparison && (comparison.how === 'year' || comparison.how === 'month'); }
 /** the compares that draw one column per series entry (the months, the quarters) rather than Last year / Change / % */
 function bkTbMonthly(comparison) { return !!comparison && (comparison.how === 'months' || comparison.how === 'quarters'); }
 /** a control of the line changed: the day, the compare or the show choice goes into the ONE state (BK) BEFORE the tab repaints, because bkTab replaces the box and bkTB would otherwise find no box and fall back to today */
