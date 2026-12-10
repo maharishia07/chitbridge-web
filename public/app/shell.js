@@ -351,6 +351,8 @@
     '.cbsh-sc .g{font-size:13px;color:var(--sh-ghost)}.cbsh-sc b{font-size:13px;font-weight:600}',
     '.cbsh-sc .tag{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sh-muted);background:var(--sh-panel);border-radius:5px;padding:1px 6px}',
     '.cbsh-alerts:empty,.cbsh-home:empty,.cbsh-signin:empty{display:none}.cbsh-alerts{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}',
+    /* ONE sign-in on a page (Athi 10 Dec): while the sign-in window is on screen the header avatar's Sign in door and the Home band's Sign in button are redundant (Xero, Stripe, Shopify show one form) */
+    '.cbsh:has(.cbsh-signin:not(:empty)) .cbav-signin,.cbsh:has(.cbsh-signin:not(:empty)) [data-testid="ix2-door-signin"]{display:none}',
     '.cbsh-foot{flex:0 0 auto}.cbsh-foot:empty{display:none}.cbsh-pfoot{display:none}',
     '.cbsh-slotwork{min-height:100%}',
     /* TOUR-FIX1: the drawer buttons sit at the top of the work and scroll WITH it — a sticky row covered the cards scrolled under it (shell-card-documents) */

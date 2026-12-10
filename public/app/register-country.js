@@ -187,45 +187,27 @@ async function regSecondCall(path, method, body) {
     return { ok: false, words: '' };
   }
 }
-/** the second-contact step's html: the mobile box, then the code box; "Not now" goes on to Home (the number can be added later under Account) */
+/** the second-contact step's html: ONE optional mobile box. No code is sent (Athi 10 Dec: phone optional, no SMS, none wired): Save keeps the number as a contact, Not now goes on to Home */
 function regSecondHtml(state) {
-  const step = state.second || { phase: 'number' };
-  const asking = step.phase === 'number';
-  const box = asking
-    ? ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20 })
-    : ui.field({ mount: 'SCR053-U08', kind: 'text', id: 'r_mobile_code', testid: 'reg-second-code', label: txf('Code sent to {e}', { e: step.number }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 12 });
-  const said = tx('Add a mobile number as a second way back into your business. If you ever lose access to your e-mail or your Google account, this is how you get back in.');
+  const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20 });
+  const said = tx('Add a mobile number so we can reach you. It is for contact only, not for signing in, until text messages are offered. Sign in with your e-mail or User ID.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
-    '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-second-go" ' + (state.busy ? 'disabled' : '') + '>' + esc(asking ? tx('Send the code') : tx('Confirm the number')) + '</button>' +
-    ' <button data-cbsid="SCR053-B04" class="btn" id="r_later" data-testid="reg-second-later" type="button">' + esc(tx('Not now')) + '</button>';
+    '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-second-go" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Save')) + '</button>' +
+    ' <button data-cbsid="SCR053-B04" class="btn quiet" id="r_later" data-testid="reg-second-later" type="button">' + esc(tx('Not now')) + '</button>';
 }
-/** the number step: save the number and ask its code (the page says why when the server refuses) */
-async function regSecondAsk(state, typed) {
-  const saved = await regSecondCall('', 'PUT', { value: typed, consent: true });
-  const sent = saved.ok ? await regSecondCall('/code', 'POST', {}) : saved;
-  state.busy = false;
-  if (!sent.ok) state.err = sent.words || tx('We could not send a code to that number. Check it, or choose Not now and add it later under Account.');
-  else state.second = { phase: 'code', number: typed };
-  return renderRegister();
-}
-/** the code step: confirm the number, then on to Home */
-async function regSecondConfirm(state, typed) {
-  const confirmed = await regSecondCall('/verify', 'POST', { code: typed });
-  state.busy = false;
-  if (confirmed.ok) return regContinue(state);
-  state.err = confirmed.words || tx('That code did not match. Try again.');
-  return renderRegister();
-}
-/** the button of the second-contact step: the number, then its code */
+/** Save: keep the number as a contact (no code is sent), then on to Home; the page says why when the server refuses */
 async function regSecondGo(state) {
-  const asking = !state.second || state.second.phase === 'number';
-  const typed = String(val(asking ? 'r_mobile' : 'r_mobile_code') || '').trim();
-  state.err = typed ? '' : tx(asking ? 'Type your mobile number, with the country code.' : 'Type the code we sent.');
+  const typed = String(val('r_mobile') || '').trim();
+  state.err = typed ? '' : tx('Type your mobile number, with the country code.');
   if (!typed) return renderRegister();
   state.busy = true;
   renderRegister();
-  return asking ? regSecondAsk(state, typed) : regSecondConfirm(state, typed);
+  const saved = await regSecondCall('', 'PUT', { value: typed, consent: true });
+  state.busy = false;
+  if (saved.ok) return regContinue(state);
+  state.err = saved.words || tx('We could not save that number. Check it, or choose Not now and add it later under Account.');
+  return renderRegister();
 }
 
 /* ── the form's own checks: the sentence for the first thing wrong, said before the round trip ── */

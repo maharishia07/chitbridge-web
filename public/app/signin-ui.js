@@ -67,7 +67,7 @@
   /* ── the words, one place (copy budget: a label, a verb, a sentence) ────────────────────────────────────────────── */
   var WORDS = {
     title: 'Sign in',
-    id: 'Mobile, e-mail or user ID',
+    id: 'E-mail or user ID', /* no SMS is wired (api lib/notify.js): a mobile cannot be sent a code, so it is not offered as a way in */
     go: 'Continue',
     code: 'The code we sent',
     pin: 'Your PIN',
@@ -87,7 +87,7 @@
       return name + ' is signed in.';
     },
     sent: 'Code sent.',
-    noAccount: 'No account found. Check the number or e-mail.',
+    noAccount: 'No account found. Check the e-mail or user ID.',
     tooMany: 'Too many tries. Wait 15 minutes.',
     pinSet: 'You already have a PIN. Sign in with it, and change it in Settings with your current PIN.',
     expired: 'Your sign-in timed out. Sign in again.',
@@ -598,7 +598,7 @@
         );
       })
       .join('');
-    if (context.need !== 'customer' && context.surface !== 'till' && context.surface !== 'shop') slots += soonRow('signin', machine.methods(), state.live);
+    /* the "More ways to sign in" row is drawn ONCE, by paint() through signinDoor (10 Dec: it was drawn here too, twice on the card) */
     return slots;
   }
   /** a click on a provider door: the browser goes to the provider's own sign-in address (nothing is sent from here) */
