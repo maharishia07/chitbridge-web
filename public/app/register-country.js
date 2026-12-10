@@ -227,3 +227,39 @@ async function regSecondGo(state) {
   renderRegister();
   return asking ? regSecondAsk(state, typed) : regSecondConfirm(state, typed);
 }
+
+/* ── the form's own checks: the sentence for the first thing wrong, said before the round trip ── */
+/** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
+function regUserIdWhy(uid) {
+  if (uid.indexOf('@') >= 0) {
+    return 'A User ID cannot contain "@". That separator makes an employee sign-in — ravi@yourbusiness.';
+  }
+  if (uid.indexOf('.') >= 0) {
+    return 'A User ID cannot contain ".". That separator makes a network store — yourbusiness.clothing.';
+  }
+  if (uid.length < 8) {
+    return 'A User ID is at least 8 characters. "' + uid + '" is ' + uid.length + '.';
+  }
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(uid) || /-$/.test(uid)) {
+    /* ⚠ SAY WHICH CHARACTER. "letters, numbers and dashes" makes the person re-read their own typing to find
+       what offended; the first bad character is something we already know. */
+    var badch = (uid.match(/[^a-z0-9-]/) || [])[0];
+    return badch
+      ? badch === ' '
+        ? 'A User ID cannot contain a space. Use a dash instead — corner-hardware.'
+        : 'A User ID cannot contain "' + badch + '". Letters, numbers and dashes only — the rest are kept for internal use.'
+      : 'A User ID starts and ends with a letter or number — not a dash.';
+  }
+  return '';
+}
+/** the sign-up form's own checks: the sentence for the first thing wrong, or '' (business name, User ID, email address) — said before the round trip */
+function regFormWhy(shop, name, email) {
+  /* A-F-01: the shop's name prints on every bill and is the name everywhere — asked here, not left to the User ID */
+  if (shop.length < 2) return 'Type your business name (2 letters or more) — it prints on every bill.';
+  if (!name || !email) return 'A User ID and an email address are required.';
+  /* ⚠️ THE SAME RULE AS THE SERVER, SAID BEFORE THE ROUND TRIP — not INSTEAD of it. handleLib.checkRoot is the
+       authority (routes/entities.js refuses on its own); this only spares someone a wasted OTP request. It is
+       deliberately the same three sentences, so a person never sees two different explanations of one rule. */
+  /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
+  return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
+}
