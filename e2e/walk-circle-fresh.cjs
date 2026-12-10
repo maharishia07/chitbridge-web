@@ -19,7 +19,7 @@ PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CH
 const W = require('./lib/walk.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
-const DIAG = process.argv.includes('--diag'), READY = process.argv.includes('--ready-shop');   /* --ready-shop: register + country + books on (start 1 July) through the app's own api routes, the browser opens signed in and walks C05-C20 */
+const DIAG = process.argv.includes('--diag'), READY = process.argv.includes('--ready-shop') || process.argv.includes('--crm422'), CRM422 = process.argv.includes('--crm422');   /* --ready-shop: register + country + books on (start 1 July) through the app's own api routes, the browser opens signed in and walks C05-C20 */
 const FROM = Number((/^C?(\d+)$/.exec(arg('from', '')) || [])[1] || 0);   /* --ready-shop --from=C16: skip the steps before it (the api-made shop has no statement then) */
 const SHOW_FROM = Number((/^C?(\d+)$/.exec(arg('show-from', '')) || [])[1] || 0);   /* --show-from=C07: steps before it run quick (no looking time), from it on the panel's Speed applies (default 10 s) */
 const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
@@ -51,7 +51,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /* the watch: everything the page said since the step began */
   let W_ = { cons: [], bad: [], pe: 0 };
   page.on('console', (m) => { if (m.type() === 'error') W_.cons.push(m.text().slice(0, 160)); });
-  page.on('response', (r) => { const u = r.url(); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); });
+  page.on('response', (r) => { const u = r.url(); if (r.status() === 422 && u.includes('/api/crm/parties')) r.text().then((t) => findings.push('CRM422 ' + new Date().toISOString().slice(11, 19) + ' ' + u.replace(BASE, '') + ' body: ' + t.slice(0, 500) + ' · script state: ' + (() => { try { return JSON.stringify(made); } catch (_) { return 'before the steps ran'; } })())).catch(() => {}); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); });
   page.on('requestfailed', (q) => { if (q.url().includes('/api/') && !q.url().includes('/events/stream')) W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
   const txt = (sel) => page.locator(sel).first().innerText({ timeout: 4000 }).then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const body = () => page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
@@ -178,9 +178,12 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const L = require('C:/dev/toolset/sitfull/lib.cjs'), line = (k, r) => { console.log('SETUP ' + k + ' -> ' + (r && r.status) + ' ' + JSON.stringify(r && r.body).slice(0, 200)); return r; };
     line('register', await L.raw(BOX, 'POST', '/api/entities/register', null, { email: EMAIL, user_id: HANDLE, display_name: BIZ, context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
     const c = await L.signIn(BOX, EMAIL);
+    const probe = async (stage) => { for (const q of ['?heads=1', '?heads=1&limit=20', '']) { const r = await c.get('/api/crm/parties' + q); console.log('CRM422PROBE stage=' + stage + ' GET /api/crm/parties' + q + ' -> ' + r.status + ' ' + JSON.stringify(r.body).slice(0, 420)); } }; await probe('after register, before country');
     line('country-setup', await c.put('/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '00000000019', scheme: 'regular' }, particulars: { basis: 'cash', period: 'quarterly' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
+    if (CRM422) await probe('after country-setup, before books');
     line('books/enable start_date 2026-07-01', await c.post('/api/books/enable', { start_date: '2026-07-01' }));
     const bf = line('books/backfill (ACC-512: did 1 July take?)', await c.get('/api/books/backfill'));
+    if (CRM422) { await probe('after books on (1 July)'); console.log('CRM422PROBE done'); await w.ctx.browser().close().catch(() => {}); process.exit(0); }
     const me = (await c.get('/api/entities/me')).body.entity || {};
     findings.push('SETUP: books start through the api = ' + JSON.stringify((bf.body || {}).start_day) + ' (sent 2026-07-01)');
     const sess = JSON.stringify({ token: c.token, role: 'entity', name: me.display_name || BIZ, entity: me.display_name || BIZ, bridgeId: me.bridge_id || null, shop: 'open' });
