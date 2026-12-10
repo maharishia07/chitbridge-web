@@ -4921,8 +4921,8 @@ function bkBsLeadHTML(reply, cmp, currency) {
     (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
 }
 function bkBsComparePlace() { return typeof matchMedia === 'function' && matchMedia('(max-width:620px)').matches ? 'lead' : 'bar'; } /* the Compare dropdown: in the period bar on a wide screen, under the Net assets line on a phone (the bar has no room left there) */
-/** the Compare dates button of a phone (W-87): only a sheet with no change column has the month-ago and year-ago columns to bring in */
-function bkBsCompareButton(where) { return where !== bkBsComparePlace() ? '' : '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm bk-cmp-btn" data-testid="bs-compare" aria-label="' + esc(tx('Compare')) + '" onchange="bkBsCompare(this)"><option value="off">' + esc(tx('This date only')) + '</option><option value="on">' + esc(tx('Compare dates')) + '</option></select>'; } /* W6-19: a dropdown, not a button */
+/** the Compare dates dropdown (W-87): on a phone only a sheet with no change column has the month-ago and year-ago columns to bring in; a wide screen always has it in the bar */
+function bkBsCompareButton(where, change) { return where !== bkBsComparePlace() || (where === 'lead' && change) ? '' : '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm bk-cmp-btn" data-testid="bs-compare" aria-label="' + esc(tx('Compare')) + '" onchange="bkBsCompare(this)"><option value="off">' + esc(tx('This date only')) + '</option><option value="on">' + esc(tx('Compare dates')) + '</option></select>'; } /* W6-19: a dropdown, not a button */
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
 function bkBsCompare(pick) { var table = document.querySelector('[data-testid=bs-table]'); if (!table) return; table.classList.toggle('bk-cmp-on', pick.value === 'on'); table.classList.toggle('bk-cmp-off', pick.value === 'off'); } /* every width: Compare dates shows the month-ago and year-ago columns, This date only hides them */
 function bkBsCompareStart(body) { /* starts on Compare dates: the columns the width already shows stay as they were */ var pick = body.querySelector && body.querySelector('[data-testid=bs-compare]'); if (!pick) return; pick.value = 'on'; }
@@ -4950,7 +4950,7 @@ async function bkBS(body) {
       bkStmtCss() +
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, noPrev: BK_BS.kind === 'today', offWhy: 'Today has no earlier period: pick another view to go back', canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) + bkBsCompareButton('bar') }) +
-      lead + bkBsCompareButton('lead') +
+      lead + bkBsCompareButton('lead', change) +
       '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
