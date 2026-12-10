@@ -56,9 +56,14 @@ const books = read('public/app/cap-books.js');
 assert(/query\.by = BK_PL\.by/.test(books), 'the P&L asks ?by=');
 assert(/pattern: '1'/.test(books) && /request\.pattern = '1'/.test(books), 'Receivables and the customer page ask ?pattern=1');
 assert(/bkPayPatternMount\(body, reply\)/.test(books) && /bkPlColsPaint\(body, reply, currency\)/.test(books), 'the boxes are painted');
-assert(/accts\.length > 1 \? bkStRow\('bk-sub'/.test(books), 'one total line for a one-ledger head');
+assert(/accts\.length > 1 && lines\.length > 1 \? bkStRow\('bk-sub'/.test(books), 'one total line for a one-ledger head, and none for a section of one head (never the same figure twice)');
 assert(/cap-books-plcols\.js/.test(read('public/app/accounts-start.js')) && /cap-books-paypattern\.js/.test(read('public/app/accounts-start.js')), 'the modules are loaded');
 
+/* 4b. the columns table and chart (Athi 10 Dec, from the 1366 shot): one total when the section has one head; one full-width chart, one head row (title, Show, type), level figures on the ends only */
+const plcSrc = read('public/app/cap-books-plcols.js'), drawSrc = read('public/app/chart-draw-views.js');
+assert(/accounts\.length > 1 && lines\.length > 1/.test(plcSrc), 'the columns table shows a head total only when the section holds more than one head');
+assert(/valueLabels: 'ends'/.test(plcSrc) && /title: titleOf\(\)/.test(plcSrc) && /headHtml: showHTML\(\)/.test(plcSrc) && /width:100%/.test(plcSrc), 'the P&L chart is full width with its title and selects in one row');
+assert(/opts\.valueLabels === 'ends'/.test(drawSrc) && /function endsOf/.test(drawSrc) && /opts\.headHtml/.test(drawSrc), 'the shared chart levels the figures of the first, last and highest point only when asked');
 /* 5. Balance sheet: a heading is a choice beside the three totals (P-14) */
 const bs = Object.assign({}, base, { BS_FIGURE: {} });
 vm.createContext(bs);

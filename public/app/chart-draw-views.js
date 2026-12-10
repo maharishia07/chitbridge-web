@@ -84,6 +84,7 @@
   }
   function textOf(point, opts) {
     var value = figure(point.value);
+    if (opts.shownKeys && !opts.shownKeys[point.key]) return '';
     return value === null ? '' : opts.fmt(value);
   }
   /** the register code the caller gave a control of this chart (opts.codes { view · period · step }); '' when none: CBDraw knows no code of its own */
@@ -117,6 +118,7 @@
   }
   /** the value, upright-rotated, standing on (x, y) and reading upwards */
   function upright(text, x, y, opts, anchor) {
+    if (text && opts.valueLabels === 'ends') return '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'; /* opts.valueLabels 'ends': level figures on the first, last and highest point only (the rest on hover) */
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
           '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'
@@ -299,7 +301,7 @@
       return '<option value="' + name + '"' + (name === current ? ' selected' : '') + '>' + escape(words[name]) + '</option>';
     }).join('');
     return (
-      '<div class="cb-cv-head"><select class="cb-cv-select" data-cbsid="' + escape(codeOf(opts, 'view')) + '" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
+      '<div class="cb-cv-head">' + (opts.title ? '<strong class="cb-cv-title" data-testid="' + escape(opts.tid + '-title') + '" style="flex:1 1 auto;margin-right:auto;min-width:0">' + escape(opts.title) + '</strong>' : '') + (opts.headHtml || '') + '<select class="cb-cv-select" data-cbsid="' + escape(codeOf(opts, 'view')) + '" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
   }
   /** the line under the controls: what the chart leaves blank and why, built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
@@ -316,21 +318,10 @@
   }
   /**
    * seriesMount(host, points, opts) → { setPoints(points), view() } — paints the type dropdown and the chosen view into host, remembers a change under opts.storeKey,
-   * and calls opts.onPoint(point) on a click (or Enter) on a month. opts { fmt, tid, aria, storeKey, storage, words, codes, onPoint, view (a first choice that beats the stored one) }.
+   * and calls opts.onPoint(point) on a click (or Enter) on a month. opts { fmt, tid, aria, storeKey, storage, words, codes, onPoint, view (a first choice that beats the stored one), title (the heading of the head row), headHtml (the caller's own controls, in the same row), valueLabels 'ends' (level figures on the first, last and highest point only) }.
    */
-  function seriesMount(host, list, opts) {
-    var options = Object.assign({ tid: 'cv', storeKey: 'cb.chartView' }, opts || {});
-    var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, 'line', options.storage)) };
-    addStyle(host.ownerDocument);
-    function paint() {
-      host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
-      if (state.view === 'table' && state.points.length) tableMount(host.querySelector('.cb-cv-body'), state.points, options);
-    }
-    function choose(name) {
-      state.view = viewOf(name);
-      remember(options.storeKey, state.view, options.storage);
-      paint();
-    }
+  /** the clicks, the keyboard and the type select of one mounted chart: a point is read from the state, a choice goes to the caller's choose */
+  function wireSeries(host, state, options, choose) {
     function pointOf(target) {
       var hit = target.closest ? target.closest('[data-point]') : null;
       return hit ? state.points.filter(function (point) { return point.key === hit.getAttribute('data-point'); })[0] : null;
@@ -346,8 +337,37 @@
       var point = event.key === 'Enter' ? pointOf(event.target) : null;
       if (point && options.onPoint) options.onPoint(point);
     });
+  }
+  /** the keys that carry a level figure on a chart with opts.valueLabels 'ends': the first, the last and the highest point that has a value */
+  function endsOf(points) {
+    var shown = {}, high = null;
+    points.forEach(function (point) {
+      if (figure(point.value) !== null && (high === null || figure(point.value) > figure(high.value))) high = point;
+    });
+    var valued = points.filter(function (point) { return figure(point.value) !== null; });
+    [valued[0], valued[valued.length - 1], high].forEach(function (point) { if (point) shown[point.key] = true; });
+    return shown;
+  }
+  function seriesMount(host, list, opts) {
+    var options = Object.assign({ tid: 'cv', storeKey: 'cb.chartView' }, opts || {});
+    var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, 'line', options.storage)) };
+    addStyle(host.ownerDocument);
+    function paint() {
+      options.shownKeys = options.valueLabels === 'ends' ? endsOf(state.points) : null;
+      host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      if (state.view === 'table' && state.points.length) tableMount(host.querySelector('.cb-cv-body'), state.points, options);
+    }
+    function choose(name) {
+      state.view = viewOf(name);
+      remember(options.storeKey, state.view, options.storage);
+      paint();
+    }
+    wireSeries(host, state, options, choose);
     paint();
     return {
+      setOptions: function (next) {
+        Object.assign(options, next || {});
+      },
       setPoints: function (next) {
         state.points = next || [];
         paint();

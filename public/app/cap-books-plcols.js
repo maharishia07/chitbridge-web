@@ -33,7 +33,7 @@ function plcDrillCell(minor, account, column, currency) {
   if (!Number(minor) || !account.code) return '<td class="num">' + bkFig(minor, currency) + '</td>';
   return '<td class="num"><button type="button" class="bk-dl" data-cbsid="SCR013-B01" data-testid="pl-col-drill" aria-expanded="false" onclick="bkDrillToggle(this,\'' + escJs(account.code) + '\',\'' + escJs(column.from) + '\',\'' + escJs(column.to) + '\',\'pl\',\'' + escJs(tx('Profit and loss')) + '\')">' + bkFig(minor, currency) + '</button></td>';
 }
-/** the table: each ledger a row, each column the api's figure for it; one head row and one total line per head with more than one ledger (P-11) */
+/** the table: each ledger a row, each column the api's figure for it; one head row, and a total line per head only when it holds more than one ledger and the section more than one head (P-11: never the same figure twice) */
 function plcTable(reply, columns, currency) {
   const cell = (minor) => '<td class="num">' + bkFig(minor, currency) + '</td>';
   const head = '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + columns.map((column) => '<th class="num">' + esc(plcHeading(column, reply.by)) + '</th>').join('') + '<th class="num">' + esc(tx('Total')) + '</th></tr></thead>';
@@ -43,7 +43,7 @@ function plcTable(reply, columns, currency) {
       const accounts = line.accounts || [];
       return '<tr class="bk-grp"><td colspan="' + (columns.length + 2) + '">' + esc(line.label) + '</td></tr>' +
         accounts.map((account) => '<tr><td><span class="bk-ind">' + esc(account.name) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency)).join('') + cell(account.amount_minor) + '</tr>').join('') +
-        (accounts.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(cell).join('') + cell(line.amount_minor) + '</tr>' : '');
+        (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(cell).join('') + cell(line.amount_minor) + '</tr>' : '');
     }).join('') +
     '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => cell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + '</tr>';
   const profit = '<tr class="bk-tot"><td>' + esc(tx('Profit')) + '</td>' + columns.map((column) => cell(column.profit_minor)).join('') + cell(reply.profit_minor) + '</tr>';
@@ -58,15 +58,23 @@ function plcChartMount(body, reply, columns, currency) {
   if (!(window.CBDraw && window.CBDraw.seriesMount)) return bkQuiet('pl-chart', new Error('the chart helper did not load'));
   const slot = document.createElement('div');
   slot.setAttribute('data-testid', 'pl-cols-chart');
-  slot.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="plc_show" data-testid="pl-cols-show" aria-label="' + esc(tx('Show')) + '">' +
-    PLCOLS_SHOWS.map((item) => '<option value="' + item[0] + '"' + (item[0] === PLCOLS.show ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select><div data-plc-view></div></div>';
+  slot.style.cssText = 'width:100%;margin:8px 0';
+  slot.innerHTML = '<div data-plc-view style="width:100%"></div>';
   body.appendChild(slot);
-  const view = window.CBDraw.seriesMount(slot.querySelector('[data-plc-view]'), plcPoints(reply, columns), {
+  const showHTML = () => '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp cb-cv-select" id="plc_show" data-testid="pl-cols-show" aria-label="' + esc(tx('Show')) + '">' +
+    PLCOLS_SHOWS.map((item) => '<option value="' + item[0] + '"' + (item[0] === PLCOLS.show ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
+  /* P-10: the heading names what the chart shows (the picked heading, by month or by quarter); the Show and the type selects sit in ONE row beside it; level figures only on the first, last and highest point */
+  const titleOf = () => tx(PLCOLS_SHOWS.filter((item) => item[0] === PLCOLS.show)[0][1]) + ' ' + tx(reply.by === 'quarter' ? 'by quarter' : 'by month');
+  const mount = slot.querySelector('[data-plc-view]'),
+    view = window.CBDraw.seriesMount(mount, plcPoints(reply, columns), {
+    valueLabels: 'ends', title: titleOf(), headHtml: showHTML(),
     tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: tx('Profit and loss by period'), fmt: (minor) => bkMoney(minor, currency),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Period'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
   });
-  slot.querySelector('#plc_show').addEventListener('change', (event) => {
+  mount.addEventListener('change', (event) => {
+    if (event.target.id !== 'plc_show') return;
     PLCOLS.show = PLCOLS_SHOWS.some((item) => item[0] === event.target.value) ? event.target.value : 'profit_minor';
+    view.setOptions({ title: titleOf(), headHtml: showHTML() });
     view.setPoints(plcPoints(reply, columns));
   });
 }
