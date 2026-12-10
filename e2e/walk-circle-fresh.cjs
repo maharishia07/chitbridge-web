@@ -335,7 +335,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
     const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
-    const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
+    const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Post|Done)/ }).first();
     const names = [], picked = [];
     for (let round = 0; round < 5 && !(await saveBtn().count()); round++) {
       const here = await cardNames(); names.push(here.join(' | '));
@@ -378,7 +378,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
       if (await am.count()) { await am.scrollIntoViewIfNeeded().catch(() => {}); await am.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-add-missing'); picked.push('Add missing'); findings.push('C07 after Add missing, buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button, [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60).slice(0, 30).join(' | ')))); }
     }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
-    const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
+    const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Post|Done)/ }).first();
+    findings.push('C07 enabled buttons before save: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/s+/g, ' ').trim().slice(0, 40)).filter(Boolean).join(' | '))));
     if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
