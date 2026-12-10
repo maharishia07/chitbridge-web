@@ -456,6 +456,27 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     assert.strictEqual(m.state().connect, null);
     assert.ok(/Google is connected/.test(m.state().said), m.state().said);
   });
+  await it('SSO P1b row 7: a shop that does not accept Google answers the connect 403 SIGNIN_PROVIDER_NOT_ACCEPTED, and the refusal sentence is kept as the signin-why words and drawn by the signed-in step', async () => {
+    const api = standIn();
+    const post = (path, body, tok) => (path === '/api/signin/provider/connect' ? Promise.resolve({ status: 403, body: { code: 'SIGNIN_PROVIDER_NOT_ACCEPTED', detail: 'This business does not accept Google sign-in.' } }) : api.post(path, body, tok));
+    const m = E.machine({ surface: 'test' }, { post, store: store() });
+    await m.providerHandoff('CODE-NEW');
+    api.P.mayur.code = '123456';
+    await m.verify('123456');
+    await new Promise((r) => setTimeout(r, 5));
+    assert.strictEqual(m.state().why, 'This business does not accept Google sign-in.', 'the api sentence is the refusal words');
+    const ui = require('fs').readFileSync(path.join(ROOT, 'public', 'app', 'signin-ui.js'), 'utf8');
+    assert.ok(/at === 'in'\) \{\s*h = why \+ /.test(ui), 'the signed-in step draws the why element (data-testid signin-why), so the refusal is on screen');
+  });
+  await it('SSO P1b row 9: Settings re-proves Connect Google with the mailed code too (an owner has no PIN): Send me a code asks the blind door, the code goes back as otp, a PIN still goes as pin', () => {
+    const fs = require('fs');
+    const row = fs.readFileSync(path.join(ROOT, 'public', 'app', 'cap-settings-provider.js'), 'utf8');
+    assert.ok(/api\('signinAsk', \{ body: \{ mode: 'login', id: row\.contact \} \}\)/.test(row), 'the same blind ask the connect screen makes');
+    assert.ok(/pinOf\(\) \? \{ pin: pinOf\(\) \} : \{ otp: codeOf\(\) \}/.test(row), 'a typed PIN is pin, else the mailed code is otp (the one re-proof the api reads)');
+    assert.ok(!/Set a PIN first/.test(row), 'a person with no PIN is no longer greyed out');
+    assert.ok(/data-cbsid="ACC002-I33"/.test(row) && /'ACC002-B65'/.test(row), 'the new controls carry their codes');
+    assert.ok(/signinAsk: \{ m: 'POST', p: '\/api\/signin\/ask'/.test(fs.readFileSync(path.join(ROOT, 'public', 'app', 'accounts-shell.js'), 'utf8')), 'the call is in the register of calls');
+  });
   await it('SSO P1b: several linked accounts → the chooser, and the pick goes to POST /provider/choose with the ticket (not a code sign-in)', async () => {
     const api = standIn();
     const { m } = run({}, api);
