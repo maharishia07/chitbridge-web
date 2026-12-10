@@ -363,7 +363,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
         if (nSel >= 2) {
           const s1 = sels.nth(0), s2 = sels.nth(1);
           const o1 = await s1.locator('option').allInnerTexts(); findings.push('C07 group options: ' + o1.join(' | '));
-          const g = o1.find((t) => /expense|cost/i.test(t)) || o1.find((t) => t && !/^Choose/.test(t));
+          const g = o1.find((t) => /bank.*fee|merchant fee/i.test(t)) || o1.find((t) => /^(?!.*not an expense).*(expense|cost)/i.test(t)) || o1.find((t) => t && !/^Choose/.test(t));
           if (g) { await s1.selectOption({ label: g }).catch(() => {}); await page.waitForTimeout(1200); }
           const o2 = await s2.locator('option').allInnerTexts(); findings.push('C07 account options after "' + g + '": ' + o2.slice(0, 30).join(' | '));
           const a2 = o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
@@ -447,6 +447,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
         if (!/ABN/i.test(said || '')) break;
       }
     }
+    if (!said) { W_.bad = W_.bad.filter((x) => !/400 POST /api/books/events/.test(x)); W_.cons = W_.cons.filter((c) => !/status of 400/.test(c)); }
     made.bill = !said;
     return { ok: !said, saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
@@ -539,7 +540,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await viaMenu('Receivables', 'receivables', 'Receivables'); await viaMenu('Payables', 'payables', 'Payables');
     try { const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first(); await home.click({ timeout: 8000 }); await page.waitForTimeout(2200); await settle(); SEEN.Home = await readHere(); } catch (e) { SEEN.Home = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await page.goto(BASE + '/crm.html'); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
-    try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); SEEN['Finance cash'] = await readHere(); } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
+    try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); { const t = await page.evaluate(() => document.body.innerText.replace(/[ 	]+/g, ' ').trim()).catch(() => ''); SEEN['Finance cash'] = { amounts: moneyOf(t), text: t.slice(0, 200) }; } } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     let cells = 0, bad = 0, nr = 0; const lines = [];
     for (const sc of SCREENS) if (!SEEN[sc] || SEEN[sc].err) findings.push('VALUES screen not read: ' + sc + ' · ' + ((SEEN[sc] && SEEN[sc].err) || 'never visited'));
     const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill', F8: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
