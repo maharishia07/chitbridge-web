@@ -75,7 +75,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       if (vw <= 700 && back && next && add) ok(Math.abs(back.t - next.t) <= 4 && Math.abs(back.t - add.t) <= 4, dev + ' · Day book: ‹ › + Entry share one row');
       const row = await p.evaluate(() => { const r = document.querySelector('#bk_dvlist .cbl-lrec'); return r ? Math.round(r.getBoundingClientRect().height) : null; });
       console.log('  first Words row height ' + row);
-      console.log('  row parts ' + JSON.stringify(await p.evaluate(() => [].slice.call(document.querySelectorAll('#bk_dvlist .cbl-lrec')[0].querySelectorAll('.cbl-lline,.cbl-lflow,.cbl-lflow > span,.cbl-lamt,.cbl-lgist')).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right) + 'x' + Math.round(e.getBoundingClientRect().height)))));
+      console.log('  row parts ' + JSON.stringify(await p.evaluate(() => [].slice.call((document.querySelectorAll('#bk_dvlist .cbl-lrec')[0] || document.body).querySelectorAll('.cbl-lline,.cbl-lflow,.cbl-lflow > span,.cbl-lamt,.cbl-lgist')).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right) + 'x' + Math.round(e.getBoundingClientRect().height)))));
       if (vw <= 700 && row) ok(row <= 96, dev + ' · Day book: a Words row is ' + row + ' px (limit 96)');
       if (vw <= 700) {
         /* a long narration is cut at two lines, shows "more", and opens whole on a tap (and closes on the next) */
