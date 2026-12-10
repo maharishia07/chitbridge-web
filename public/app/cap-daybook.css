@@ -15,7 +15,10 @@
   #bk_dvlist .cbl-title .cbl-slot [data-testid="db-amounts-in"] { margin-inline-end: auto; font-size: var(--fs-1); }
   /* Words rows: the date and its chips share the first line with the amount, tight padding (a row was ~120 px) */
   #bk_dvlist .cbl-lines .cbl-lline { flex-wrap: nowrap; align-items: center; gap: 0 8px; }
-  #bk_dvlist .cbl-lines .cbl-lflow { flex: 1 1 0; order: 0; min-width: 0; }
+  #bk_dvlist .cbl-lines .cbl-lflow { flex: 1 1 0; order: 0; min-width: 0; flex-wrap: nowrap; align-items: center; }
+  #bk_dvlist .cbl-lines .cbl-lflow > span::after { content: none !important; }
+  #bk_dvlist .cbl-lines .cbl-lflow > span { margin-inline-end: 6px; }
+  #bk_dvlist .cbl-lines .cbl-lgist { white-space: normal; overflow: visible; text-overflow: clip; }
   #bk_dvlist .cbl-lines .cbl-lamt { order: 1; margin-inline-start: 0; }
   #bk_dvlist .cbl-lrec { padding-top: 4px; padding-bottom: 4px; }
   #bk_dvlist .cbl-lines .cbl-lgist { padding-top: 0; margin-top: 0; }
