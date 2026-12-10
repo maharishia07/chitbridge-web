@@ -472,19 +472,9 @@ ctx.o = list.o;
     }
     return false;
   }
-  /** a tap on a line the row cut short (class cbl-clamp2: two lines, then …) opens it whole, a second tap closes it; the row itself does not open. A line that fits is not a target. */
-  function onClickMore(list, ev) {
-    var cut = ev.target && ev.target.closest ? ev.target.closest('.cbl-clamp2') : null;
-    if (!cut || !list.el.contains(cut)) return false;
-    var open = cut.classList.contains('open');
-    if (!open && cut.scrollHeight <= cut.clientHeight + 1) return false;
-    cut.classList.toggle('open', !open);
-    if (cut.parentNode && cut.parentNode.removeAttribute && !open) cut.parentNode.removeAttribute('data-cut');
-    return true;
-  }
   function onClick(list, ev) {
   var ctx = {},
-    steps = [onClickMore, onClickRow, onClickRow2, onClickRz, onClickHfv, onClickViewTab, onClickPeriod, onClickStep7, onClickCblNeeds, onClickCblClearf, onClickCblResetcols, onClickStep11, onClickWd, onClickStep13, onClickSelrow, onClickNolist];
+    steps = [onClickRow, onClickRow2, onClickRz, onClickHfv, onClickViewTab, onClickPeriod, onClickStep7, onClickCblNeeds, onClickCblClearf, onClickCblResetcols, onClickStep11, onClickWd, onClickStep13, onClickSelrow, onClickNolist];
   for (var at = 0; at < steps.length; at++) {
     if (steps[at](list, ev, ctx)) return;
   }

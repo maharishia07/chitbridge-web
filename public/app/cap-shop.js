@@ -398,6 +398,21 @@ function vaultValueInput(row, i, j, hint) {
 function vaultValueWithCopy(valueHtml, row) {
   return CBCopy.field(valueHtml, { label: row.name || tx('Value'), cbsid: 'ACC002-B25', testid: 'vault-copy' });
 }
+/** the trust rung the profile map gave a row (declared → copied → checked → verified) and where it came from; '' for a row you typed (declared is the floor, not a badge) */
+function vaultRungBadge(row) {
+  return ((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile')
+      ? '<span data-testid="vault-rung" title="' +
+        esc((row.source ? 'from ' + row.source : '') + (row.as_of ? ' · as of ' + String(row.as_of).slice(0, 10) : '')) +
+        '" style="font-size:var(--fs-1);font-weight:800;padding:1px 6px;border-radius:9px;white-space:nowrap;color:' +
+        (row.rung === 'verified' ? 'var(--ok-2)' : row.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
+        ';background:' +
+        (row.rung === 'verified' ? 'var(--ok-tint)' : row.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
+        '">' +
+        esc(String(row.rung || 'copied').toUpperCase()) +
+        (row.source && row.source !== 'profile' ? ' · ' + esc(row.source) : '') +
+        '</span>'
+      : '');
+}
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
 function vaultRowHTML(row, i, j, type) {
   var tag = row.tag || '', hint = vaultRowHint(tag), enums = VAULT_ENUM[tag], valueHtml;
@@ -432,19 +447,8 @@ function vaultRowHTML(row, i, j, type) {
   } else {
     valueHtml = vaultValueInput(row, i, j, hint);
   }
-  /* SET-96 (Athi, 10 Dec): on Your identity a label is plain text above its value, the leaders' form pattern, never a boxed field that reads as a second input; the value and its one Copy icon sit under it */
-  var rungHtml = ((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile')
-      ? '<span data-testid="vault-rung" title="' +
-        esc((row.source ? 'from ' + row.source : '') + (row.as_of ? ' · as of ' + String(row.as_of).slice(0, 10) : '')) +
-        '" style="font-size:var(--fs-1);font-weight:800;padding:1px 6px;border-radius:9px;white-space:nowrap;color:' +
-        (row.rung === 'verified' ? 'var(--ok-2)' : row.rung === 'checked' ? 'var(--blue-2)' : 'var(--grey-2)') +
-        ';background:' +
-        (row.rung === 'verified' ? 'var(--ok-tint)' : row.rung === 'checked' ? 'var(--blue-tint-bg)' : 'var(--neutral-tint)') +
-        '">' +
-        esc(String(row.rung || 'copied').toUpperCase()) +
-        (row.source && row.source !== 'profile' ? ' · ' + esc(row.source) : '') +
-        '</span>'
-      : '');
+  var rungHtml = vaultRungBadge(row);
+  /* SET-96 (Athi, 10 Dec): on Your identity a label is plain text above its value, the leaders' form pattern, never a boxed field that reads as a second input */
   if (vaultPlain() && row.name)
     return '<div data-testid="vault-field" style="margin-bottom:14px"><div data-testid="vault-label" style="font-size:var(--fs-2);font-weight:700;color:var(--ink);margin-bottom:4px">' + esc(row.name) + '</div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">' + vaultValueWithCopy(valueHtml, row) + rungHtml + '</div></div>';
   return (

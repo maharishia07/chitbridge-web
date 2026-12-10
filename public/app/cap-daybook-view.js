@@ -129,9 +129,20 @@
       if (cut) { gist.setAttribute('data-cut', ''); gist.setAttribute('data-more', more); } else gist.removeAttribute('data-cut');
     });
   }
+  /** a tap on a cut narration opens it whole, the next closes it; the row itself does not open (the capture listener ends the click before the list's own handler). A line that fits is not a target. */
+  function onTap(event) {
+    var cut = event.target && event.target.closest ? event.target.closest('#bk_dvlist .cbl-clamp2') : null;
+    if (!cut) return;
+    var open = cut.classList.contains('open');
+    if (!open && cut.scrollHeight <= cut.clientHeight + 1) return;
+    event.stopPropagation();
+    cut.classList.toggle('open', !open);
+    markCut();
+  }
   function watch() {
     if (watching || !root.MutationObserver || !root.document.body) return;
     watching = true;
+    root.document.addEventListener('click', onTap, true);
     var queued = false, later = root.requestAnimationFrame || root.setTimeout;
     var run = function () { if (queued) return; queued = true; later(function () { queued = false; markCut(); }); };
     new root.MutationObserver(run).observe(root.document.body, { childList: true, subtree: true });
@@ -154,5 +165,5 @@
       strip(host);
     };
   }
-  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, view: view, markCut: markCut, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);
