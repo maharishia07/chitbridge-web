@@ -43,6 +43,7 @@ ok('ACC-513: business added + books on → both ticked, the next step is the ban
   const html = sb.CBHome2.firstRunHTML(home());
   assert.ok(/ix2-step-shop"[^>]*data-done="1"/.test(html) && /ix2-step-accounts"[^>]*data-done="1"/.test(html) && !/ix2-step-bank"[^>]*data-done/.test(html));
   assert.ok(/ix2-next"[^>]*>Next: Add a bank statement/.test(html));
+  assert.ok(/ix2-step-bank"[^>]*class="next"/.test(html) && !/ix2-step-(shop|accounts)"[^>]*class="next"/.test(html), 'the next step is marked, the done ones are not');
 });
 ok('ACC-513: nothing done yet (no country, books off) → no tick, next is Add your business', () => {
   const st = states(null, false);
