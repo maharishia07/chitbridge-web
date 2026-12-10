@@ -2940,10 +2940,10 @@ function bkDvActions() {
 /** declare the Day book's list once per read: its columns, grouping, five filters (Kind · Tender · Counter · Person · Evidence), sorts, search, next level, CSV — the page paints nothing else */
 function bkDvMount(el) {
   var d = BK.dv,
-    currency = d.r.currency;
-  var filters = bkDvFilters(d.r.entries),
-    cols = bkDvColumns(currency);
-  var preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
+    currency = d.r.currency, day = window.CBDayView,
+    filters = bkDvFilters(d.r.entries),
+    cols = day ? day.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
+    preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
   return CBList.mount(el, {
     key: 'daybook',
@@ -2951,7 +2951,7 @@ function bkDvMount(el) {
     /* W15-116 / W15-117: ⚑ Needs you — the server's count over the range (/attention: no tax invoice, or an open query); the row's own flag and mark say which; Next › opens the next entry's evidence or query */
     needs: bkDvNeeds(),
     t: tx,
-    view: 'lines' /* the Day book reads as a line a record (Athi, 2026-10-02: "one after the other, so it is more readable") */,
+    view: day ? day.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
     rows: function () {
       return bkDvRowsShown(d.r.entries || []);
     },
@@ -2963,7 +2963,7 @@ function bkDvMount(el) {
     },
     head: bkDvHead,
     columns: cols,
-    defaultCols: bkDvDefaultCols(cols),
+    defaultCols: day && day.view() === 'grid' ? day.defaultCols(cols) : bkDvDefaultCols(cols),
     rowTid: function (e) {
       return 'db-entry-' + e.entry_no;
     },
@@ -2988,7 +2988,7 @@ function bkDvMount(el) {
         return [g.label, g.key];
       },
       fig: function (rows, mode, key) {
-        return bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
+        return (day && mode === 'day' && day.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
       }
     },
     filters: filters,
