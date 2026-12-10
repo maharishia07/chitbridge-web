@@ -43,6 +43,14 @@ function billChipHTML(wire) {
   var says = esc(wire.says || '');
   return ' <span class="billwarn" data-testid="bill-not-confirmed-chip" title="' + says + '" aria-label="' + says + '" style="color:var(--warn,#b26a00);font-size:var(--fs-1);white-space:nowrap">⚠ ' + esc(tx('not confirmed')) + '</span>';
 }
+function onePaint(paint) { /* SET-95: paint one at a time; a call made while it runs (a removed field's change repaints inside the first innerHTML) is held and made once after it */
+  var busy = false, again = false;
+  return function run() {
+    if (busy) return void (again = true);
+    busy = true; try { paint(); } finally { busy = false; }
+    if (again) { again = false; run(); }
+  };
+}
 function deepClone(x) {
   return JSON.parse(JSON.stringify(x));
 }
@@ -568,11 +576,11 @@ function fmtMoney(amount, code, empty) {
     shown = given ? code : moneyCode();
   if (!shown) return bareAmount(amount); /* N1: no money stated anywhere -> the amount alone, no symbol, no lakh grouping */
   if (typeof CBLocale !== 'undefined' && CBLocale.money) return CBLocale.money(amount, shown);
-  var n = Number(amount) || 0;
+  var figure = Number(amount) || 0;
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(n);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(figure);
   } catch (e) {
-    return shown + ' ' + n.toFixed(2);
+    return shown + ' ' + figure.toFixed(2);
   } /* a code Intl does not know: the code and the figure, never a guessed symbol */
 }
 /** fmtMoneyWhole(amount, code, empty) → fmtMoney, but a whole figure drops its .00 (₹40, not ₹40.00); 12.5 keeps its paise. For a price LIST, never a bill or a ledger. */

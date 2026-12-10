@@ -61,12 +61,12 @@ function csuPackOf(code) {
 function csuCountryName(code, list) {
   if (!code) return '';
   /* STD2 (additive): `list` = another holder of the server's pack rows (the register panel's REG.spin.countries) — the one name reader, never a copy */
-  var pk = null;
+  var found = null;
   if (Array.isArray(list)) {
     for (var index = 0; index < list.length; index++)
-      if (list[index] && String(list[index].code).toUpperCase() === String(code).toUpperCase()) pk = list[index];
-  } else pk = csuPackOf(code);
-  if (pk && pk.name) return pk.name;
+      if (list[index] && String(list[index].code).toUpperCase() === String(code).toUpperCase()) found = list[index];
+  } else found = csuPackOf(code);
+  if (found && found.name) return found.name;
   try {
     var R = window.CBLocale && CBLocale.REGIONS;
     if (R && R[code] && R[code].name) return R[code].name;
@@ -881,7 +881,8 @@ function csuBodyHTML(e, answer) {
       (CSU.saved
         ? ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
           esc(tx('Saved ✓')) +
-          '</span>'
+          '</span>' +
+          (CSU.host ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
         : '');
   return (
     '<div class="body">' +
@@ -898,8 +899,8 @@ function csuBodyHTML(e, answer) {
     '</div>'
   );
 }
-/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card */
-function renderCountrySetup() {
+/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
+function paintCountrySetup() {
   if (!SESSION.token && !CSU.host) return go('#/login'); /* a host page holds its own sign-in window (CBFrame) */
   if (!CSU.p && !CSU.loading && !CSU.readErr) {
     csuRead();
@@ -933,6 +934,7 @@ function renderCountrySetup() {
     };
   }
 }
+var renderCountrySetup = onePaint(paintCountrySetup); /* SET-95: ONE render at a time: replacing the pane removes the focused field, whose blur → change → csuSet → render ran a second innerHTML inside the first */
 /** the body of the one write, from the edit record; CS2: the zone picked of the pack's several (a one-zone pack: the server sets it anyway) */
 function csuSaveBody(e, confirmed) {
   var body = {
@@ -991,9 +993,7 @@ function csuSave() {
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
-        try {
-          if (p && p.pack) SESSION.booksOn = false;
-        } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+        if (p && p.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
         else if (first) toast(tx('Country set.'));

@@ -142,3 +142,92 @@ var CBUiSelect = (function () {
   if (typeof window !== 'undefined' && window.ui) window.ui.select = select;
   return select;
 })();
+
+/* THE COPY ICON (CMP074, Athi 10 Dec: a small icon inline at the right of the value, as GitHub, Stripe and Xero settings do; never a "Copy" row under every field).
+ * OWNS CBCopy.button(opts) the icon button · CBCopy.field(valueHtml, opts) the value and its icon on ONE row · CBCopy.press(node) the copy and its answer · the one delegated click listener.
+ * It sits in this file because every page that draws a Select already loads it (Settings › Your identity, app.html, network, product lab): one form-control library, no new script tag.
+ * WHAT IT COPIES opts.text when given, else what the element just before the icon holds NOW (an input or select value, or a span's text).
+ * WRAPPING the value is first in a flex row with min-width 0 and the icon is flex none: a long value shortens or wraps before the icon; at 390 px the icon is a 44 px tap target.
+ * WORDS every sentence through the catalogue; a browser that refuses the clipboard says "Select it and copy" on the tooltip and the status. */
+var CBCopy = (function (root) {
+  'use strict';
+  var STYLE =
+    '.cbcopy-field{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}' +
+    '.cbcopy-field>:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}' +
+    '.cbcopy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:32px;padding:0;border:1px solid var(--line,#d8d2c4);border-radius:8px;background:var(--card,#fff);color:var(--grey-3,var(--dim,#5e594d));cursor:pointer}' +
+    '.cbcopy:hover{color:var(--ink,#2a2418)}.cbcopy:focus-visible{outline:2px solid var(--accent,#1f5f5b);outline-offset:2px}' +
+    '.cbcopy-ok{display:none}.cbcopy[data-state=copied]{color:var(--ok-2,#1d7a3a);border-color:var(--ok-2,#1d7a3a)}.cbcopy[data-state=copied] .cbcopy-i{display:none}.cbcopy[data-state=copied] .cbcopy-ok{display:block}' +
+    '.cbcopy-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
+    '@media (max-width:600px){.cbcopy{width:44px;height:44px;min-height:44px}}';
+  var ICON =
+    '<svg class="cbcopy-i" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10.5V4a1.5 1.5 0 0 1 1.5-1.5H10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' +
+    '<svg class="cbcopy-ok" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  var timers = new WeakMap();
+  function words(text) {
+    return typeof root.tx === 'function' ? root.tx(text) : text;
+  }
+  function escText(value) {
+    return typeof root.esc === 'function' ? root.esc(value) : String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
+  /** "Copy <field>", the one sentence for the aria-label and the tooltip (a whole sentence with a placeholder, never joined) */
+  function sentence(label) {
+    var field = String(label || '');
+    return typeof root.txf === 'function' ? root.txf('Copy {field}', { field: field }) : 'Copy ' + field;
+  }
+  /** the style, once */
+  function mountStyle() {
+    var doc = root.document;
+    if (!doc || !doc.createElement || !doc.head || doc.getElementById('cbcopy-style')) return;
+    var node = doc.createElement('style');
+    node.id = 'cbcopy-style';
+    node.textContent = STYLE;
+    doc.head.appendChild(node);
+  }
+  /** the icon button: opts { label (the field's name), text (optional), cbsid, testid } */
+  function button(opts) {
+    var label = sentence(opts.label), own = opts.text == null ? '' : ' data-copy="' + escText(opts.text) + '"';
+    return '<button type="button" class="cbcopy"' + (opts.cbsid ? ' data-cbsid="' + escText(opts.cbsid) + '"' : '') + (opts.testid ? ' data-testid="' + escText(opts.testid) + '"' : '') + own +
+      ' title="' + escText(label) + '" aria-label="' + escText(label) + '">' + ICON + '<span class="cbcopy-say" role="status"></span></button>';
+  }
+  /** the value (HTML, first) and its icon on one row */
+  function field(valueHtml, opts) {
+    return '<span class="cbcopy-field" style="flex:1 1 100%">' + valueHtml + button(opts) + '</span>';
+  }
+  /** what a press copies: the icon's own text, else what the element before it holds now */
+  function textOf(node) {
+    var own = node.getAttribute('data-copy');
+    if (own !== null) return own;
+    var source = node.previousElementSibling;
+    if (!source) return '';
+    return String(source.value !== undefined ? source.value : source.textContent || '');
+  }
+  /** show the answer: tick + "Copied" (tooltip and status), or the sentence to copy it by hand; reset after a moment */
+  function show(node, ok) {
+    var said = words(ok ? 'Copied' : 'Select it and copy'), status = node.querySelector('.cbcopy-say'), keep = node.getAttribute('aria-label');
+    node.setAttribute('data-state', ok ? 'copied' : 'refused');
+    node.title = said;
+    if (status) status.textContent = said;
+    clearTimeout(timers.get(node));
+    timers.set(node, setTimeout(function () {
+      node.removeAttribute('data-state');
+      node.title = keep;
+      if (status) status.textContent = '';
+    }, 1600));
+    return ok;
+  }
+  /** copy the text and answer; resolves true when it was copied */
+  function press(node) {
+    var text = textOf(node), clip = root.navigator && root.navigator.clipboard;
+    if (!text) return Promise.resolve(false);
+    if (!(clip && clip.writeText)) return Promise.resolve(show(node, false));
+    return clip.writeText(text).then(function () { return show(node, true); }, function () { return show(node, false); });
+  }
+  if (root.document && root.document.addEventListener) {
+    mountStyle();
+    root.document.addEventListener('click', function (event) {
+      var node = event.target && event.target.closest ? event.target.closest('.cbcopy') : null;
+      if (node) press(node);
+    });
+  }
+  return { button: button, field: field, press: press, sentence: sentence };
+})(typeof window !== 'undefined' ? window : this);

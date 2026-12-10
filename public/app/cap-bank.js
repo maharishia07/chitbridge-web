@@ -585,7 +585,8 @@ const bkbNoClosingWords = () => tx("The file does not say the bank's closing bal
 const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
-  return one && one.state === 'in_books' ? 'matched' : group;
+  if (one && one.state === 'in_books') return 'matched';
+  return group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
@@ -729,13 +730,10 @@ function bankOpeningHtml() {
 /** the ONE primary button: Sign off when the difference is nil, else Add to your books while lines are missing; nothing for a reader who may do neither */
 function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
-  const canAdd = typeof bankSheetOpen === 'function' && BKB.text && bkbMayAct(), no = typeof bkbSeatNoPrimary === 'function' ? bkbSeatNoPrimary(fig) : ''; /* app.html loads cap-bank.js without the Statements box */
+  const canAdd = bankCanOpenSheet(), no = bankSeatRefusal(fig); /* app.html loads cap-bank.js without the Statements box */
   if (fig && fig.nil && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
   if (no || !canAdd || (fig && !bkbCount('books'))) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
-  const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
-    ready = bkbReadyCount();
-  if (!ready) return bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.')) + bankStoreGreySign(fig); /* AD-F-02: greyed with a sentence, never an Add that promises lines that are not ready */
-  return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
+  return bankAddReadyHtml(fig);
 }
 /** FIN-129: the greyed button with the server's sentence beside it, or nothing when the seat is not refused (no = '') */
 function bankPrimaryGreyed(no) {
@@ -791,7 +789,7 @@ function bankBandCore() {
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
-    toGo: bkbCount('books'), inBooks: bkbCount('matched'), total: parsed.lines.length,
+    toGo: bkbCount('books'), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
 }

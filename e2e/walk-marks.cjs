@@ -115,7 +115,7 @@ W.run('marks', async (w) => {
   });
   await w.step('N390', '390×844 · an unmarked entry says what it is in words (Not checked, Query), never a bare symbol, and the page does not scroll', async () => {
     await page.setViewportSize(NARROW); await page.waitForTimeout(400);
-    const words = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('[data-mark]'), (h) => Array.prototype.map.call(h.querySelectorAll('button'), (b) => { const r = b.getBoundingClientRect(); return r.width > 0 ? b.innerText.replace(/s+/g, ' ').trim() : '-'; }).join('|')));
+    const words = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('[data-mark]'), (h) => Array.prototype.map.call(h.querySelectorAll('button'), (b) => { const r = b.getBoundingClientRect(); return r.width > 0 ? b.innerText.replace(/\s+/g, ' ').trim() : '-'; }).join('|')));
     const a = await noScroll(); await shot('00b-phone-labels'); await page.setViewportSize(WIDE); await page.waitForTimeout(300);
     return { ok: words.length === 3 && words.every((x) => /Not checked/.test(x) && /Query/.test(x)) && a.y && a.x, saw: words.join(' // ') + ' · scroll ' + a.y + '/' + a.x };
   });

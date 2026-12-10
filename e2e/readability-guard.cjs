@@ -243,6 +243,8 @@ const measure = require('../tools/readability/measure.cjs');
 const facts = measure.factsFromText('public/app/unit.js', HEADER('unit') + 'function readShop(shop) {\n  var q = shop.id;\n' + PAD + '  try { return q; } catch (_) {}\n}\n' + complexFunction('manyBranches', 4));
 ok(facts.functions.length === 2 && facts.functions[0].name === 'readShop' && facts.functions[1].complexity === 5, 'measure: two functions, manyBranches has complexity 5 (' + facts.functions.map((fn) => fn.name + ' c' + fn.complexity).join(', ') + ')');
 ok(facts.cryptic.length === 1 && facts.cryptic[0].name === 'q' && facts.emptyCatches.length === 1 && facts.header.card === 'qa/fixture-unit', 'measure: one cryptic name, one empty catch, the CARD line read');
+const shared = measure.factsFromText('public/app/shared.js', HEADER('shared') + 'const EP = {};\nconst UI = { nav: 1 };\nconst QQ = {};\nfunction useAll(rows) {\n' + PAD + '  return rows.length;\n}\n');
+ok(shared.cryptic.length === 1 && shared.cryptic[0].name === 'QQ', 'the page-wide globals EP and UI are conventional; a new cryptic two-letter global (QQ) still fails');
 ok(measure.inScope('web', 'public/app/x.js') && !measure.inScope('web', 'public/till.html') && !measure.inScope('web', 'e2e/x.cjs') && !measure.inScope('api', 'lib/money.js', '/* ADOPTED from chitbridge-engines v1 · money */'), 'measure: scope — own code in, the vendored till / a test / an adopted copy out');
 /* data packs: a pure translation pack is DATA (not judged); the same file with a helper function is code (judged) */
 const PACK_HEAD = "(function () {\n  if (typeof CBSTR === 'undefined') return;\n  var fr = CBSTR.fr || (CBSTR.fr = {});\n  var pack = { 'Save': 'Enregistrer', 'Cancel': 'Annuler' };\n";
