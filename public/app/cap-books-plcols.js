@@ -28,6 +28,11 @@ function plcHeading(column, by) {
   if (by === 'quarter') return plcMonthWord(column.from).slice(0, 3) + ' – ' + plcMonthWord(column.to);
   return plcMonthWord(column.from);
 }
+/** P-12 (second level): a ledger's figure in a month or quarter column opens THAT column's own entries under the row (the page's one drill, bkDrillToggle, from the column's first to last day); a column with nothing is plain */
+function plcDrillCell(minor, account, column, currency) {
+  if (!Number(minor) || !account.code) return '<td class="num">' + bkFig(minor, currency) + '</td>';
+  return '<td class="num"><button type="button" class="bk-dl" data-cbsid="SCR013-B01" data-testid="pl-col-drill" aria-expanded="false" onclick="bkDrillToggle(this,\'' + escJs(account.code) + '\',\'' + escJs(column.from) + '\',\'' + escJs(column.to) + '\',\'pl\',\'' + escJs(tx('Profit and loss')) + '\')">' + bkFig(minor, currency) + '</button></td>';
+}
 /** the table: each ledger a row, each column the api's figure for it; one head row and one total line per head with more than one ledger (P-11) */
 function plcTable(reply, columns, currency) {
   const cell = (minor) => '<td class="num">' + bkFig(minor, currency) + '</td>';
@@ -37,7 +42,7 @@ function plcTable(reply, columns, currency) {
     (lines || []).map((line) => {
       const accounts = line.accounts || [];
       return '<tr class="bk-grp"><td colspan="' + (columns.length + 2) + '">' + esc(line.label) + '</td></tr>' +
-        accounts.map((account) => '<tr><td><span class="bk-ind">' + esc(account.name) + '</span></td>' + (account.columns_minor || []).map(cell).join('') + cell(account.amount_minor) + '</tr>').join('') +
+        accounts.map((account) => '<tr><td><span class="bk-ind">' + esc(account.name) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency)).join('') + cell(account.amount_minor) + '</tr>').join('') +
         (accounts.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(cell).join('') + cell(line.amount_minor) + '</tr>' : '');
     }).join('') +
     '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => cell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + '</tr>';

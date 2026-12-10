@@ -89,4 +89,18 @@ assert.deepStrictEqual(quiet, [['pl-chart', 'the chart helper did not load']], '
 /* 9. GST owed (W6-31): the tile paints the api's cash.gst as it is; nothing is worked out, nothing when the api sent none */
 assert(/function ovGstTile\(cash\)/.test(ovSrc) && /gst\.payable_minor/.test(ovSrc) && /ovGstTile\(cash\)/.test(ovSrc), 'the Dashboard has the tax tile');
 assert(!/total_payable|gstPayable|taxReturn/.test(ovSrc), 'the Dashboard computes no tax figure');
+/* 10. P-12 second level: a ledger figure in a column opens THAT column's own entries (the page's one drill) */
+pl.escJs = (v) => String(v);
+const drill = pl.plcDrillCell(600, { code: '4010' }, { from: '2026-08-01', to: '2026-08-31' }, 'AUD');
+assert(/bkDrillToggle\(this,'4010','2026-08-01','2026-08-31','pl'/.test(drill), 'the drill reads the column's own first and last day');
+assert(!/bkDrillToggle/.test(pl.plcDrillCell(0, { code: '4010' }, { from: 'a', to: 'b' }, 'AUD')), 'a column with nothing is plain');
+/* 11. P-10: a picture's title states its message from the api's own change; no change carried = the plain title */
+const ov = Object.assign({}, base, { OV_SAME: { ytd: 'the same dates last year' }, OVERVIEW: { answer: { period: { word: 'ytd' } } }, CBUiMoney: { percentText: (bp) => (bp / 100) + '%' } });
+vm.createContext(ov);
+const ovFrom = ovSrc.indexOf('/** P-10: a picture'), ovTo = ovSrc.indexOf('/** the remembered view');
+vm.runInContext(ovSrc.slice(ovFrom, ovTo), ov);
+assert.strictEqual(ov.ovMessageTitle('Sales by month', { change_bp: 1250 }, 'Sales'), 'Sales up 12.5% on the same dates last year');
+assert.strictEqual(ov.ovMessageTitle('Profit by month', { change_bp: -300 }, 'Profit'), 'Profit down 3% on the same dates last year');
+assert.strictEqual(ov.ovMessageTitle('Sales by month', { change_bp: null }, 'Sales'), 'Sales by month', 'no change carried: the plain title, never an invented message');
+assert(/ovMessageTitle\(title/.test(ovSrc) && /ovMessageTitle\('Profit by month'/.test(ovSrc), 'the sales and profit pictures use it');
 console.log('journey-1210-reports: ok');

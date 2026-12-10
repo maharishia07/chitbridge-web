@@ -132,7 +132,7 @@ function ovSalesByPeriod(deps) {
     points = MC.salesPoints(slots, want[0], deps);
   if (!ovHas(points)) return null;
   var title = ovTaxFree(want[2]);
-  return ovCard('sales', 'BKS026-P02', title, ovChartSwitch('ov-sales', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx(title)), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
+  return ovCard('sales', 'BKS026-P02', ovMessageTitle(title, (OVERVIEW.answer || {}).sales, 'Sales'), ovChartSwitch('ov-sales', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx(title)), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
 }
 /** the top line: the lead figure (income, tax out; sales for a reader without costs), what it is, and its change on last year, all carried */
 function ovHeadline(a) {
@@ -238,6 +238,14 @@ function ovChartBody(chart, view) {
   if (view === 'table') return '';
   return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), { fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria });
 }
+/** P-10: a picture's title says its MESSAGE ("Sales up 12.5% on the same dates last year"), from the api's own change (change_bp, carried); no change carried = the plain title. Nothing is worked out here but the word up / down / level */
+function ovMessageTitle(plain, fig, noun) {
+  var same = OV_SAME[((OVERVIEW.answer || {}).period || {}).word];
+  if (!fig || fig.change_bp == null || !same) return plain;
+  var bp = Number(fig.change_bp);
+  if (bp === 0) return tx(noun) + ' ' + tx('level with') + ' ' + tx(same);
+  return tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + CBUiMoney.percentText(Math.abs(bp), false) + ' ' + tx('on') + ' ' + tx(same);
+}
 /** the remembered view, or the default when none or one this page no longer offers */
 function ovChartView() {
   var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, 'withlast') : 'withlast';
@@ -285,7 +293,7 @@ function ovProfitCard(a) {
   if (!a.profit_by_month) return '';
   var deps = ovDeps(),
     points = MC.profitPoints(a.profit_by_month, deps);
-  return ovCard('profit', 'BKS026-P03', 'Profit by month', ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far'), MC.monthTable(a.profit_by_month, 'profit_minor', deps, false), 'BKS026-B09');
+  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', a.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far'), MC.monthTable(a.profit_by_month, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {
