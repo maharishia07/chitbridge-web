@@ -146,20 +146,13 @@ function ctrOpenTill(key) {
   window.open(addr, '_blank', 'noopener');
 }
 
-/** the kit, fetched with the session so the key rides inside; saved through a blob like the tax export (misTaxDownload). Throws on a refusal. */
+/** the kit, fetched with the session so the key rides inside; saved through a blob like the tax export (misTaxDownload). Throws cbRefusalRead's error on a refusal (code, sentence, hint, request id). */
 async function kitDownload(id, adapter) {
   var base = (typeof CFG !== 'undefined' && CFG.API_BASE) || '';
   var reply = await fetch(base + '/api/integrations/download/' + encodeURIComponent(id) + '?adapter=' + encodeURIComponent(adapter), {
     headers: { Authorization: 'Bearer ' + SESSION.token }
   });
-  if (!reply.ok) {
-    var j = await reply.json().catch(function () {
-      return {};
-    });
-    var e = new Error(j.message || 'download failed (' + reply.status + ')');
-    e.status = reply.status;
-    throw e;
-  }
+  if (!reply.ok) throw await cbRefusalRead(reply, 'download failed (' + reply.status + ')'); /* the one refusal path (accounts-shell.js): the code, hint and request id reach the toast and the card (NOT_FOR_COUNTRY: an AU shop asks the India kit) */
   var blob = await reply.blob();
   var node = document.createElement('a');
   node.href = URL.createObjectURL(blob);

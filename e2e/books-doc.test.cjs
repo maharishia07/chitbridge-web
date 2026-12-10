@@ -20,7 +20,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'book
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
-function page(replyOverride) {
+function page(replyOverride, crmParties) {
   const calls = [], said = [], values = {}, dialogs = [];
   const world = {
     calls, said, values, dialogs, tabs: [],
@@ -31,6 +31,7 @@ function page(replyOverride) {
     CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
     toast: (words) => said.push(words), closeModal: () => said.push('closed'), bkTab: (tab) => world.tabs.push(tab),
     booksDuesLoad: async () => null,
+    ...(crmParties ? { crmPartiesAll: async () => ({ parties: crmParties }) } : {}),
     api: async (key, opts) => {
       calls.push([key, opts ? JSON.stringify(opts.body || null) : null]);
       if (key === 'booksEvents') return replyOverride || { may: { post: { ok: true } }, picks: { expense_class: [{ role: 'rent', name: 'Rent' }, { role: 'sundry_expense', name: 'Sundry expense' }] }, events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '10', l: '10% GST included' }] }] }] };
@@ -38,7 +39,7 @@ function page(replyOverride) {
       return { ok: true, entry_no: 'SAL/2026-27/000001' };
     },
     ui: {
-      select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '"></select>',
+      select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '">' + (o.options || []).map((item) => '<option value="' + item.value + '">' + item.label + '</option>').join('') + '</select>',
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
       dialog: (o) => { dialogs.push(o); }
     },
@@ -62,6 +63,27 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   assert.strictEqual(helpers.dueDay('receipt', '2026-10-05'), '2026-10-05');
   assert.strictEqual(helpers.dueDay('30', '2026-10-05'), '2026-11-04');
   ok('smart defaults: the one taxed rate, the sundry account, their terms; several rates ask');
+
+  /* ACC-493: a party on file who owes nothing is in the pick list (the first bill / invoice of a new shop); both directions */
+  const onFile = [
+    { party_id: 's2', name: 'Fresh Start Supplies', kind: 'business', roles: { supplier: true } },
+    { party_id: 'c2', name: 'New Customer Pty', kind: 'business', roles: { customer: true } },
+    { party_id: 'w1', name: 'Walk-in', kind: 'walk-in', roles: { customer: true } },
+    { party_id: 's1', name: 'Kumar Traders', kind: 'business', roles: { supplier: true } }
+  ];
+  const firstBill = page(undefined, onFile);
+  await firstBill.CBBooksDoc.open('supplier_bill', 'payables');
+  const billBody = firstBill.dialogs[0].body;
+  assert.ok(/<option value="s2">Fresh Start Supplies/.test(billBody), 'a supplier who owes nothing is offered');
+  assert.strictEqual((billBody.match(/<option value="s1">/g) || []).length, 1, 'a supplier with dues is named once');
+  assert.ok(!/value="c2"|value="w1"/.test(billBody), 'a customer or a walk-in is not offered on a bill');
+  const firstInvoice = page(undefined, onFile);
+  await firstInvoice.CBBooksDoc.open('sale_invoice', 'receivables');
+  assert.ok(/<option value="c2">New Customer Pty/.test(firstInvoice.dialogs[0].body) && !/value="w1"|value="s2"/.test(firstInvoice.dialogs[0].body), 'a customer who owes nothing is offered; a walk-in is not');
+  const dueOnly = page();
+  await dueOnly.CBBooksDoc.open('supplier_bill', 'payables');
+  assert.ok(/<option value="s1">Kumar Traders/.test(dueOnly.dialogs[0].body) && !/value="s2"/.test(dueOnly.dialogs[0].body), 'with no party list the dues list still stands');
+  ok('ACC-493: every supplier/customer on file is pickable (no dues needed), once each, no walk-ins');
 
   /* the invoice: one dialog, one main action, the rest behind More */
   const invoice = page();
