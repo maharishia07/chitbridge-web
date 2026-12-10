@@ -243,6 +243,12 @@ function ovChartSwitch(tid, points, barsHtml, aria) {
     OV_VIEWS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
     '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
 }
+/** the one change listener on the pictures' area, put once (the area stays; its pictures are painted again) */
+function ovChartWire(main) {
+  if (main.getAttribute('data-ov-chart-on')) return;
+  main.setAttribute('data-ov-chart-on', '1');
+  main.addEventListener('change', ovChartChange);
+}
 /** one listener for every picture's dropdown: the picked view is remembered and redrawn in place */
 function ovChartChange(event) {
   var select = event.target,
@@ -316,7 +322,7 @@ function ovPaint() {
   else {
     var answer = OVERVIEW.answer;
     main.innerHTML = ovHeadline(answer) + ovTiles(answer) + ovPictures(answer);
-    if (!main.getAttribute('data-ov-chart-on')) { main.setAttribute('data-ov-chart-on', '1'); main.addEventListener('change', ovChartChange); } /* the Chart dropdowns of the pictures */
+    ovChartWire(main);
   }
 }
 window.addEventListener('resize', function () {

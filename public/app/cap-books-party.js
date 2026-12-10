@@ -210,34 +210,40 @@ function partyDupCheck(kind, partyId) {
   box.textContent = clash ? txf('{name} already has this {scheme}', { name: clash.name || '', scheme: hitScheme }) : '';
 }
 /* save the party edit form: send only what changed, then repaint the party record */
-async function partyEditSave(kind, partyId) {
-  var node = function (id) {
-    return String((document.getElementById(id) || {}).value || '').trim();
-  };
-  var row = partyRowOf(kind, partyId) || {};
-  var listId = kind === 'supplier' ? row.supplier_list_id : row.customer_list_id;
-  var lim = node('pe_limit'),
-    days = node('pe_days');
+/** the value of one field of the party form, trimmed ('' when the field is not on the form) */
+function partyEditField(id) {
+  return String((document.getElementById(id) || {}).value || '').trim();
+}
+/** the party form read into the body the api takes (phone and e-mail only where the form has them) */
+function partyEditBodyOf() {
+  var lim = partyEditField('pe_limit'),
+    days = partyEditField('pe_days');
   var body = {
-    legal_name: node('pe_legal') || null,
-    nickname: node('pe_nick') || null,
-    state_code: node('pe_state') || null,
+    legal_name: partyEditField('pe_legal') || null,
+    nickname: partyEditField('pe_nick') || null,
+    state_code: partyEditField('pe_state') || null,
     credit_days: days === '' ? null : parseInt(days, 10),
     credit_limit_minor: lim === '' ? null : bkMoneyMinor(lim),
     tax_ids: partyTaxRows()
   };
   if (document.getElementById('pe_phone')) {
-    body.phone = node('pe_phone') || null;
-    body.email = node('pe_email') || null;
+    body.phone = partyEditField('pe_phone') || null;
+    body.email = partyEditField('pe_email') || null;
   }
-  if (body.credit_days != null && !(body.credit_days >= 0)) {
-    toast(tx('Credit days: a whole number'));
-    return;
-  }
-  if (body.credit_limit_minor != null && !(body.credit_limit_minor >= 0)) {
-    toast(tx('Credit limit: an amount'));
-    return;
-  }
+  return body;
+}
+/** the sentence a form that cannot be saved says, or '' when it can */
+function partyEditRefusal(body) {
+  if (body.credit_days != null && !(body.credit_days >= 0)) return 'Credit days: a whole number';
+  if (body.credit_limit_minor != null && !(body.credit_limit_minor >= 0)) return 'Credit limit: an amount';
+  return '';
+}
+async function partyEditSave(kind, partyId) {
+  var row = partyRowOf(kind, partyId) || {};
+  var listId = kind === 'supplier' ? row.supplier_list_id : row.customer_list_id;
+  var body = partyEditBodyOf(),
+    refusal = partyEditRefusal(body);
+  if (refusal) return toast(tx(refusal));
   try {
     await api(kind === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: listId }, body: body });
     /* a party on both lists is one party: the words and tax ids it carries are written to the other list too (its credit terms are its own) */

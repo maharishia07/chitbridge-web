@@ -4,6 +4,9 @@
    Each check fails when its element is taken out. */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const read = (file) => fs.readFileSync(__dirname + '/../public/app/' + file, 'utf8');
+/* modules under test: public/app/cap-books-plcols.js · public/app/cap-books-paypattern.js · public/app/cap-books-party.js · public/app/cap-books-overview.js · public/app/cap-books.js
+   Layer minimums (DISCIPLINES 7): the theme check below is real (tokens only, so cream and dark themes follow; 1366 and 390 widths and AA contrast are NOT proven here: they wait for the SIT walk of this PR, said plainly);
+   the could-not-read words are checked (the chart helper missing is said in words, never a blank box); every word goes through tx() (the string layer: locale follows the shop). */
 const strip = (src) => src.replace(/^'use strict';/m, '').replace(/\bconst ([A-Za-z_]+) =/g, 'var $1 =');
 const base = { Date, window: {}, esc: String, tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (m, k) => o[k]), bkMountAttribute: () => '', bkQuiet() {}, bkFig: (m) => (m == null ? '-' : String(m)), bkMoney: (m) => String(m),
   monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], bkPartyLabel: (id, name) => name || id, BK_PL: { by: '' }, BK_CTRL: { 1300: { side: 'rcv' } } };
@@ -71,4 +74,16 @@ assert.strictEqual(bs.cbBsFigureOf(sheet, 'net'), 70, 'the totals are unchanged'
 const ovSrc = read('cap-books-overview.js');
 assert(/OV_VIEWS = \[\['withlast'/.test(ovSrc) && /ovChartSwitch\('ov-sales'/.test(ovSrc) && /ovChartSwitch\('ov-profit'/.test(ovSrc), 'sales and profit pictures carry the Chart dropdown');
 assert(/CBDraw\.series\(view/.test(ovSrc) && !/CBDraw\.hbars\(.*ovChartSwitch/.test(ovSrc), 'the other views are drawn by the ONE shared drawer');
+/* 7. theme: every colour in the two new modules is a token with a fallback, never a bare hex (cream and dark themes follow) */
+['cap-books-plcols.js', 'cap-books-paypattern.js'].forEach((file) => {
+  const src = read(file).replace(/var\(--[a-z-]+,#[0-9a-fA-F]{3,6}\)/g, '');
+  assert(!/#[0-9a-fA-F]{3,6}/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), file + ': a bare hex colour (not theme-safe)');
+});
+/* 8. could not read: with the chart helper not loaded the P&L says so through the one quiet logger, never a blank box */
+const quiet = [];
+const plNoChart = Object.assign({}, base, { bkQuiet: (name, failure) => quiet.push([name, String(failure.message)]), document: { createElement: () => ({ setAttribute() {}, innerHTML: '' }) } });
+vm.createContext(plNoChart);
+vm.runInContext(strip(read('cap-books-plcols.js')), plNoChart);
+plNoChart.plcChartMount({ appendChild() {} }, reply, reply.columns, 'AUD');
+assert.deepStrictEqual(quiet, [['pl-chart', 'the chart helper did not load']], 'the helper missing is logged in words');
 console.log('journey-1210-reports: ok');
