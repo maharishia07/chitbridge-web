@@ -46,7 +46,9 @@ var CSU = {
   err: '',
   later: false,
   host: null,
-  onDone: null
+  onDone: null,
+  rendering: false,
+  repaint: false
 };
 /* host · onDone (SET1, 2026-10-13): a small app (settings.html, CB Settings › Country) mounts the SAME rows in its own pane — CBCountry.mount(host, onDone).
    With no host the step paints app.html's auth card at #root, as CS1 built it. One renderer, two frames; never a second copy of the rows. */
@@ -898,8 +900,26 @@ function csuBodyHTML(e, answer) {
     '</div>'
   );
 }
-/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card */
+/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card.
+    SET-95: ONE render at a time. Replacing the pane removes the focused field, whose blur → change → csuSet → renderCountrySetup ran a SECOND innerHTML inside the first ("The node to be removed is no longer a child"); a render asked for while one runs is held and painted once after it. */
 function renderCountrySetup() {
+  if (CSU.rendering) {
+    CSU.repaint = true;
+    return;
+  }
+  CSU.rendering = true;
+  try {
+    paintCountrySetup();
+  } finally {
+    CSU.rendering = false;
+  }
+  if (CSU.repaint) {
+    CSU.repaint = false;
+    renderCountrySetup();
+  }
+}
+/** the one painter (renderCountrySetup is its only caller) */
+function paintCountrySetup() {
   if (!SESSION.token && !CSU.host) return go('#/login'); /* a host page holds its own sign-in window (CBFrame) */
   if (!CSU.p && !CSU.loading && !CSU.readErr) {
     csuRead();
