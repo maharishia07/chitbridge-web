@@ -15,7 +15,7 @@
   #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot > * { white-space: nowrap; flex: 0 0 auto; }
   #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot [data-testid="db-amounts-in"] { margin-inline-end: auto; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-1); }
   /* the tools: the Needs you pill and the no-file note on one row, search with Filters and View on the next (the list gives the search a full row at this width) */
-  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search { flex: 1 1 110px; min-width: 110px; }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search { flex: 1 1 100%; order: 5; min-width: 0; }
   #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-count { display: none; }
   #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-needs-quiet { flex: 1 1 100%; order: 9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-1); }
   /* Words rows: the list lays date, chip, amount and buttons out itself (it wraps); here only room to breathe and the two-line narration */
