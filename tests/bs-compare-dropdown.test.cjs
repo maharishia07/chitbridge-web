@@ -8,4 +8,5 @@ assert(/<select data-cbsid="CMP041-S01"/.test(control) && /data-testid="bs-compa
 assert(!/<button/.test(control), 'no toggle button any more');
 assert(/<option value="on">/.test(control) && /<option value="off">/.test(control), 'two choices');
 assert(/classList\.toggle\('bk-cmp-on', pick\.value === 'on'\)/.test(src), 'the pick sets the compare class from its value, never flips blindly');
+assert(!/\.bk-cmp-btn\{display:none/.test(src) && /bk-cmp-off th:nth-child\(n\+3\)/.test(src), 'W6-19 (10 Dec shot): the dropdown shows at every width and This date only hides the compared columns');
 console.log('  ok  Balance sheet: Compare is a dropdown');

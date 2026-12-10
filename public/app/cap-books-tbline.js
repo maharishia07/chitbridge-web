@@ -12,6 +12,8 @@
 'use strict';
 /** ACC-471/W6-24: Compare's five choices -> the word the server's ?compare= takes. The page asks; the server answers every figure. */
 function bkTbKind() { return { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' }[BK.tbCmp] || 'last_year'; }
+/** Month before / Last year picked but the server sent no compare block (no books that far back): an empty column, not a missing one */
+function bkTbNoCompare() { return BK.tbCmp === 'month' || (BK.tbCmp || 'year') === 'year' ? { how: BK.tbCmp === 'month' ? 'month' : 'year', none: true } : null; }
 /** the compares that draw one column per series entry (the months, the quarters) rather than Last year / Change / % */
 function bkTbMonthly(comparison) { return !!comparison && (comparison.how === 'months' || comparison.how === 'quarters'); }
 /** a control of the line changed: the day, the compare or the show choice goes into the ONE state (BK) BEFORE the tab repaints, because bkTab replaces the box and bkTB would otherwise find no box and fall back to today */
@@ -102,7 +104,8 @@ function bkTbExtraHeads(reply, comparison) {
     var names = typeof monthNames === 'function' ? monthNames('short') : [];
     return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)) + (day.to_date ? ' ' + esc(tx('to date')) : ''), num: 1 }; }); /* a quarter still running says so; one not begun keeps its heading and an empty column (W6-09) */
   }
-  return [{ t: tx(comparison.how === 'month' ? 'Month before' : 'Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }];
+  var month = comparison.how === 'month'; /* none: the server had no books that far back, so the column stays and says so */
+  return [{ t: tx(comparison.none ? (month ? 'No figures a month before' : 'No figures last year') : month ? 'Month before' : 'Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }];
 }
 /** the cells of one row for the 12 months: trend = one line (low to high) and the arrow; side = one figure per month */
 function bkTbMonthCells(row, reply, comparison, currency) {
