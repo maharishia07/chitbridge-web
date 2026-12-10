@@ -18,12 +18,6 @@
   function words(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
   }
-  /** html-safe text */
-  function escapeHtml(text) {
-    return String(text).replace(/[&<>"']/g, function (ch) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-    });
-  }
   function byId(id) {
     return root.document.getElementById(id);
   }
@@ -61,33 +55,33 @@
   }
   /** one PIN box */
   function pinBox(id, label, testid, size) {
-    return '<label class="sx-field" for="' + id + '"><span>' + escapeHtml(words(label)) + '</span> <input data-cbsid="ACC002-I31" id="' + id + '" data-testid="' + testid + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="' + size + '" autocomplete="off"></label>';
+    return '<label class="sx-field" for="' + id + '"><span>' + root.esc(words(label)) + '</span> <input data-cbsid="ACC002-I31" id="' + id + '" data-testid="' + testid + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="' + size + '" autocomplete="off"></label>';
   }
   /** the idle choice: Off, 1, 5, 15 or 30 minutes (greyed while no PIN exists) */
   function idleHtml(found, idle) {
     var options = IDLE_CHOICES.map(function (pair) {
-      return '<option value="' + pair[0] + '"' + (String(idle) === pair[0] ? ' selected' : '') + '>' + escapeHtml(words(pair[1])) + '</option>';
+      return '<option value="' + pair[0] + '"' + (String(idle) === pair[0] ? ' selected' : '') + '>' + root.esc(words(pair[1])) + '</option>';
     }).join('');
-    return '<div class="sx-row"><label for="sx_lock_idle"><span>' + escapeHtml(words('Lock the screen after')) + '</span> <select data-cbsid="ACC002-S05" id="sx_lock_idle" data-testid="sx-lock-idle"' + (found.has_pin ? '' : ' disabled') + '>' + options + '</select></label></div>';
+    return '<div class="sx-row"><label for="sx_lock_idle"><span>' + root.esc(words('Lock the screen after')) + '</span> <select data-cbsid="ACC002-S05" id="sx_lock_idle" data-testid="sx-lock-idle"' + (found.has_pin ? '' : ' disabled') + '>' + options + '</select></label></div>';
   }
   /** how a person with a PIN proves it is them: the current PIN, or a code sent to their own address */
   function proofHtml(found) {
     if (!found.has_pin) return '';
-    var codeBox = STATE.codeAsked ? ' <label class="sx-field" for="sx_lock_code"><span>' + escapeHtml(words('The code we sent')) + '</span> <input data-cbsid="ACC002-I33" id="sx_lock_code" data-testid="sx-lock-code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label>' : '';
+    var codeBox = STATE.codeAsked ? ' <label class="sx-field" for="sx_lock_code"><span>' + root.esc(words('The code we sent')) + '</span> <input data-cbsid="ACC002-I33" id="sx_lock_code" data-testid="sx-lock-code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label>' : '';
     return pinBox('sx_lock_cur', 'Current PIN', 'sx-lock-current', found.pin_length) +
-      ' <button data-cbsid="ACC002-B14" type="button" class="btn quiet" id="sx_lock_ask" data-testid="sx-lock-ask">' + escapeHtml(words('Send me a code instead')) + '</button>' + codeBox;
+      ' <button data-cbsid="ACC002-B14" type="button" class="btn quiet" id="sx_lock_ask" data-testid="sx-lock-ask">' + root.esc(words('Send me a code instead')) + '</button>' + codeBox;
   }
   /** the whole card */
   function cardHtml(found, idle) {
     var size = found.pin_length;
     return (
-      '<p class="sx-count" data-testid="sx-lock-state">' + escapeHtml(words(found.has_pin ? 'A lock PIN is set.' : 'No lock PIN yet.')) + '</p>' +
-      '<p class="sx-help">' + escapeHtml(words('The lock PIN covers this screen when you step away. It does not sign you in, and it does not protect a copied browser: only signing out does. Five wrong tries sign you out. Forgot it? Sign out and sign in again with Google or the code we e-mail you.')) + '</p>' +
+      '<p class="sx-count" data-testid="sx-lock-state">' + root.esc(words(found.has_pin ? 'A lock PIN is set.' : 'No lock PIN yet.')) + '</p>' +
+      '<p class="sx-help">' + root.esc(words('The lock PIN covers this screen when you step away. It does not sign you in, and it does not protect a copied browser: only signing out does. Five wrong tries sign you out. Forgot it? Sign out and sign in again with Google or the code we e-mail you.')) + '</p>' +
       proofHtml(found) +
       pinBox('sx_lock_new', found.has_pin ? 'New PIN' : 'Choose a ' + size + '-digit PIN', 'sx-lock-new', size) +
       pinBox('sx_lock_again', 'Type it again', 'sx-lock-again', size) +
-      ' <button data-cbsid="ACC002-B14" type="button" class="btn gold" id="sx_lock_save" data-testid="sx-lock-save">' + escapeHtml(words(found.has_pin ? 'Change PIN' : 'Set PIN')) + '</button>' +
-      (found.has_pin ? ' <button data-cbsid="ACC002-B14" type="button" class="btn quiet" id="sx_lock_off" data-testid="sx-lock-remove">' + escapeHtml(words('Remove PIN')) + '</button>' : '') +
+      ' <button data-cbsid="ACC002-B14" type="button" class="btn gold" id="sx_lock_save" data-testid="sx-lock-save">' + root.esc(words(found.has_pin ? 'Change PIN' : 'Set PIN')) + '</button>' +
+      (found.has_pin ? ' <button data-cbsid="ACC002-B14" type="button" class="btn quiet" id="sx_lock_off" data-testid="sx-lock-remove">' + root.esc(words('Remove PIN')) + '</button>' : '') +
       idleHtml(found, idle)
     );
   }
@@ -174,7 +168,7 @@
     if (!anchor || byId(CARD_ID) || !root.CBLock) return Promise.resolve();
     anchor.insertAdjacentHTML(
       'afterend',
-      '<h2 class="sx-h2">' + escapeHtml(words('Lock PIN')) + '</h2><div id="' + CARD_ID + '" data-testid="sx-lock-card"></div><div class="sx-out" id="sx_lock_out" role="status"></div>'
+      '<h2 class="sx-h2">' + root.esc(words('Lock PIN')) + '</h2><div id="' + CARD_ID + '" data-testid="sx-lock-card"></div><div class="sx-out" id="sx_lock_out" role="status"></div>'
     );
     return paintCard();
   }

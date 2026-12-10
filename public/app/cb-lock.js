@@ -24,12 +24,6 @@
   function words(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
   }
-  /** html-safe text */
-  function escapeHtml(text) {
-    return String(text).replace(/[&<>"']/g, function (ch) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
-    });
-  }
   /** a storage or browser fault is recorded for the developer; the lock simply keeps what it has */
   function quiet(where, failure) {
     if (typeof root.cbQuiet === 'function') root.cbQuiet(where, failure);
@@ -126,7 +120,7 @@
       .map(function (key) {
         if (key === '') return '<span></span>';
         var label = key === 'del' ? words('Delete') : key;
-        return '<button data-cbsid="CMP033-M01" type="button" class="cbl-key" data-testid="lock-key-' + key + '" data-k="' + key + '" aria-label="' + escapeHtml(label) + '"' + (lockState.busy ? ' disabled' : '') + '>' + (key === 'del' ? '⌫' : key) + '</button>';
+        return '<button data-cbsid="CMP033-M01" type="button" class="cbl-key" data-testid="lock-key-' + key + '" data-k="' + key + '" aria-label="' + root.esc(label) + '"' + (lockState.busy ? ' disabled' : '') + '>' + (key === 'del' ? '⌫' : key) + '</button>';
       })
       .join('');
   }
@@ -134,21 +128,21 @@
   function saidHtml() {
     if (!lockState.said) return '';
     var left = lockState.left === null ? '' : ' ' + words(lockState.left === 1 ? '1 try left.' : lockState.left + ' tries left.');
-    return escapeHtml(words(lockState.said) + left);
+    return root.esc(words(lockState.said) + left);
   }
   /** the whole overlay card */
   function paint() {
     if (!lockState.overlay) return;
     lockState.overlay.innerHTML =
       '<div class="cbl-box" role="document">' +
-      '<h2 id="cbl-title" data-testid="lock-title">' + escapeHtml(words('Screen locked')) + '</h2>' +
-      '<p class="cbl-sub">' + escapeHtml(words('Type your ' + lockState.length + '-digit lock PIN. It only uncovers this screen. It is not how you sign in.')) + '</p>' +
+      '<h2 id="cbl-title" data-testid="lock-title">' + root.esc(words('Screen locked')) + '</h2>' +
+      '<p class="cbl-sub">' + root.esc(words('Type your ' + lockState.length + '-digit lock PIN. It only uncovers this screen. It is not how you sign in.')) + '</p>' +
       '<div class="cbl-dots" data-testid="lock-dots" aria-hidden="true">' + dotsHtml() + '</div>' +
-      '<input data-cbsid="CMP033-M01" id="cbl-input" data-testid="lock-pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="' + lockState.length + '" aria-label="' + escapeHtml(words('Lock PIN')) + '"' + (lockState.busy ? ' disabled' : '') + '>' +
+      '<input data-cbsid="CMP033-M01" id="cbl-input" data-testid="lock-pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="' + lockState.length + '" aria-label="' + root.esc(words('Lock PIN')) + '"' + (lockState.busy ? ' disabled' : '') + '>' +
       '<div class="cbl-said" data-testid="lock-said" role="alert">' + saidHtml() + '</div>' +
       '<div class="cbl-pad">' + keypadHtml() + '</div>' +
-      '<button data-cbsid="CMP033-M01" type="button" class="cbl-forgot" data-testid="lock-forgot">' + escapeHtml(words('Forgot your PIN? Sign out')) + '</button>' +
-      '<p class="cbl-note">' + escapeHtml(words('Signing out costs nothing: sign in again with Google or the code we e-mail you.')) + '</p>' +
+      '<button data-cbsid="CMP033-M01" type="button" class="cbl-forgot" data-testid="lock-forgot">' + root.esc(words('Forgot your PIN? Sign out')) + '</button>' +
+      '<p class="cbl-note">' + root.esc(words('Signing out costs nothing: sign in again with Google or the code we e-mail you.')) + '</p>' +
       '</div>';
     var input = root.document.getElementById('cbl-input');
     if (input && !lockState.busy) input.focus();
@@ -351,7 +345,6 @@
     if (kept(FLAG_KEY) === tokenTail() && tokenTail()) lock();
     else if (kept(FLAG_KEY)) keep(FLAG_KEY, null);
   }
-  /** start for a signed-in OWNER; a second call re-reads the facts (after the PIN or the idle time changed in Settings) */
   /** the Settings card is a second script, added once, after the lock itself is running */
   function loadSettingsCard() {
     if (root.CBSettingsLock || !root.document) return;
@@ -363,6 +356,7 @@
   function menuItems(mount) {
     return lockState.hasPin ? ['<button type="button" data-cbsid="CMP033-M01"' + mount + ' data-testid="nav-lock" data-av="lock">Lock now</button>'] : [];
   }
+  /** start for a signed-in OWNER; a second call re-reads the facts (after the PIN or the idle time changed in Settings) */
   function start(opts) {
     if (opts) lockState.opts = opts;
     if (!lockState.opts) return Promise.resolve(false);

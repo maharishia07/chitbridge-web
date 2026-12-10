@@ -44,7 +44,9 @@ function world(facts, answers, storage) {
     getElementById(id) { return id === 'cbl-input' ? input : null; }
   };
   const answerList = answers.slice();
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const win = {
+    esc,
     document: doc,
     localStorage: { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); }, removeItem: (k) => { delete kept[k]; } },
     fetch: (url, init) => {
