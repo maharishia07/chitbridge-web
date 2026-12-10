@@ -385,48 +385,18 @@ function vaultRemoveButton(sectionIndex, rowIndex) {
         rowIndex +
         ')" style="border:1px solid var(--line);background:var(--card);color:var(--grey);border-radius:8px;min-width:28px;min-height:28px;cursor:pointer">×</button>';
 }
-/** SET-34: a Copy button beside a row's value (a bank number, a tax id) — it copies what is in the box now, and says so on the button */
-function vaultCopyButton(sectionIndex, rowIndex) {
-  return (
-    '<button data-cbsid="ACC002-B25" type="button" data-testid="vault-copy" title="' +
-    esc(tx('Copy this detail')) +
-    '" onclick="vaultCopyRow(' +
-    sectionIndex +
-    ',' +
-    rowIndex +
-    ',this)" style="border:1px solid var(--line);background:var(--card);color:var(--grey);border-radius:8px;min-height:28px;padding:0 8px;cursor:pointer">' +
-    esc(tx('Copy')) +
-    '</button>'
-  );
-}
-/** the buttons at the end of a row: Copy, then Remove */
+/** the button at the end of a row: Remove (the Copy icon sits inline at the value, ui-copy.js) */
 function vaultRowButtons(sectionIndex, rowIndex) {
-  return vaultCopyButton(sectionIndex, rowIndex) + vaultRemoveButton(sectionIndex, rowIndex);
-}
-/** copy a row's value to the clipboard and say so on its button (SET-34) */
-function vaultCopyRow(sectionIndex, rowIndex, node) {
-  var section = _vaultSecs()[sectionIndex],
-    row = section && section.rows && section.rows[rowIndex],
-    done = tx('Copied'),
-    keep = tx('Select it and copy');
-  if (!row || !row.value) return;
-  var said = function (words) {
-    node.textContent = words;
-  };
-  if (!(navigator.clipboard && navigator.clipboard.writeText)) return said(keep);
-  navigator.clipboard.writeText(String(row.value)).then(
-    function () {
-      said(done);
-    },
-    function () {
-      said(keep);
-    }
-  );
+  return vaultRemoveButton(sectionIndex, rowIndex);
 }
 /** the free-text value of one identity row (W-79: it takes the card's whole width, so a long value shows as much as fits, and its full text is the tooltip) */
 function vaultValueInput(row, i, j, hint) {
   var text = esc(row.value || '');
   return '<input data-cbsid="ACC002-I02" class="inp" aria-label="' + esc(tx('Value')) + '" title="' + text + '" style="flex:1 1 100%;min-width:105px;margin:0" value="' + text + '" placeholder="' + esc(hint) + '" oninput="vaultSetRow(' + i + ',' + j + ",'value',this.value)\">";
+}
+/** SET-34: the value and ONE Copy icon at its right on the same row (the shared CBCopy, ui-copy.js); it copies what is in the box now */
+function vaultValueWithCopy(valueHtml, row) {
+  return CBCopy.field(valueHtml, { label: row.name || tx('Value'), cbsid: 'ACC002-B25', testid: 'vault-copy' });
 }
 /* One row: the name the USER gives it, and the value. The tag rides along invisibly when the name is one we know. */
 function vaultRowHTML(row, i, j, type) {
@@ -478,7 +448,7 @@ function vaultRowHTML(row, i, j, type) {
     ',' +
     j +
     ",'name',this.value)\">" +
-    valueHtml +
+    vaultValueWithCopy(valueHtml, row) +
     /* the trust rung the profile map gave this row (declared → copied → checked → verified) and where it came from —
        a row a connector copied says so; a row you typed says nothing (declared is the floor, not a badge) */
     ((row.rung && row.rung !== 'declared') || (row.source && row.source !== 'profile')
@@ -565,23 +535,23 @@ function vaultDelRow(i, j) {
  * in place; only structural changes (add/remove) repaint. The one exception is a name that gains or loses an
  * ENUM tag, where the value control itself has to change shape.
  */
-function vaultSetRow(i, j, field, v) {
-  var s = _vaultSecs()[i];
-  if (!s || !s.rows || !s.rows[j]) return;
-  var r = s.rows[j];
+function vaultSetRow(i, j, field, value) {
+  var section = _vaultSecs()[i];
+  if (!section || !section.rows || !section.rows[j]) return;
+  var row = section.rows[j];
   if (field !== 'name') {
-    r[field] = v;
+    row[field] = value;
     return;
   }
-  r.name = v;
-  var before = r.tag || '';
-  var hit = vaultSuggest(s.type)
-    .concat(VAULT_SUGGEST[s.type] || [])
+  row.name = value;
+  var before = row.tag || '';
+  var hit = vaultSuggest(section.type)
+    .concat(VAULT_SUGGEST[section.type] || [])
     .filter(function (x) {
-      return x[0].toLowerCase() === String(v).trim().toLowerCase();
+      return x[0].toLowerCase() === String(value).trim().toLowerCase();
     })[0];
-  r.tag = hit ? hit[1] : '';
-  if (!!VAULT_ENUM[before] !== !!VAULT_ENUM[r.tag]) _vaultPaint();
+  row.tag = hit ? hit[1] : '';
+  if (!!VAULT_ENUM[before] !== !!VAULT_ENUM[row.tag]) _vaultPaint();
 }
 /** read the vault from the server and hold it as the base for the next patch; a failed read holds an empty vault and is logged */
 async function readVault() {
