@@ -154,17 +154,17 @@ const opts = (token) => ({ apiBase: 'https://api.example.com', token: () => toke
   w.win.tickFn();
   check('GOV: the Off setting (0 minutes) never locks by idle, but Lock now still works', !w.overlay() && (w.win.CBLock.lockNow(), !!w.overlay()));
 
-  /* the wiring */
   const avatar = read('public/app/avatar.js');
-  check('L4: Lock now is shown only when CBLock.available()', /CBLock && root\.CBLock\.available\(\)\) up\.push\([^\n]*data-av="lock"/.test(avatar));
-  const app = read('public/app.html');
-  check('L21: the lock starts for an owner page only (never a co-assist, never the offline counter, which runs with sync off), once per page', /first && o.person && o.person.owner && o.sync !== false) lockBoot(o)/.test(avatar));
-  check('the avatar loads cb-lock.js, then the Settings card, then starts the lock with the stored session; the Settings provider mounts the card', /loadScript('/app/cb-lock.js'[sS]*?loadScript('/app/cap-settings-lock.js', begin)/.test(avatar) && /CBSettingsLock.mount(ctx)/.test(read('public/app/cap-settings-provider.js')));
+  /* the wiring */
+  const lockFile = read('public/app/cb-lock.js');
+  check('L4: Lock now is offered by CBLock.menuItems only while a PIN is held, and the avatar asks it for its items', /root\.CBLock \? root\.CBLock\.menuItems\(/.test(avatar) && /lockState\.hasPin \? \['<button[^\n]*data-av="lock"/.test(lockFile));
+  check('L21: the lock starts for an owner page only (never a co-assist, never the offline counter, which runs with sync off), once per page', /first && o\.person && o\.person\.owner && o\.sync !== false\) doc\.head\.appendChild\([^\n]*cb-lock\.js[^\n]*CBLock\.start/.test(avatar));
+  check('the avatar loads cb-lock.js and starts it with the stored session; the lock then adds the Settings card; the Settings provider mounts it', /cb-lock\.js/.test(avatar) && /cap-settings-lock\.js/.test(lockFile) && /CBSettingsLock\.mount\(ctx\)/.test(read('public/app/cap-settings-provider.js')));
   const reg = read('public/app/register-country.js');
   check('L1: registration offers the lock PIN as an optional step; Skip and Set PIN are the same button class', /function regLockHtml/.test(reg) && /class="btn gold" id="r_go" data-testid="reg-lock-set"/.test(reg) && /class="btn gold" id="r_later" data-testid="reg-lock-skip"/.test(reg) && /phase === 'lock'/.test(reg));
   const lockSource = read('public/app/cb-lock.js');
-  check('dark and every theme: the overlay is drawn from the page theme tokens (--bg, --ink-2, --panel), so the contrast the theme gives (AA) holds at 1366 and 390', /var(--bg,/.test(lockSource) && /var(--ink-2,/.test(lockSource) && /var(--panel,/.test(lockSource) && /outline:3px solid/.test(lockSource));
-  check('string layer: every sentence goes through tx (the locale layer) when the page has it', /typeof root.tx === 'function' ? root.tx(text)/.test(lockSource));
+  check('dark and every theme: the overlay is drawn from the page theme tokens (--bg, --ink-2, --panel), so the contrast the theme gives (AA) holds at 1366 and 390', /var\(--bg,/.test(lockSource) && /var\(--ink-2,/.test(lockSource) && /var\(--panel,/.test(lockSource) && /outline:3px solid/.test(lockSource));
+  check('string layer: every sentence goes through tx (the locale layer) when the page has it', /typeof root\.tx === 'function' \? root\.tx\(text\)/.test(lockSource));
   const card = read('public/app/cap-settings-lock.js');
   check('L2: the Settings card sets, changes and removes through the lock routes, and saves the idle choice to the one policy flag', /'POST', '\/pin'/.test(card) && /'PUT', '\/pin'/.test(card) && /'POST', '\/pin\/remove'/.test(card) && /screen_lock_idle/.test(card) && /\/api\/entities\/policy/.test(card));
   check('L2/L19: the card says what a lock is and is not, and offers a code instead of the PIN', /does not sign you in/.test(card) && /protect a copied browser/.test(card) && /Send me a code instead/.test(card));
