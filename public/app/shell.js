@@ -57,7 +57,6 @@
     return typeof root.txn === 'function' ? root.txn('Too many tries; wait {count} second', 'Too many tries; wait {count} seconds', wait) : 'Too many tries; wait ' + wait + ' second' + (wait === 1 ? '' : 's');
   }
   root.cbRateWords = rateWords;
-
   /* a page that did not load shell-facts.js (promo.html is a till copy, bar mode): no cards to read, nothing to lead */
   var NO_FACTS = {
     create: function (ctx) { return { isFirm: function () { return false; }, read: function () {}, once: ctx.get }; },
@@ -149,7 +148,6 @@
      paintMoneyGlyphs() re-swaps what was painted before the header arrived. No currency known → ¤ stays. */
   var MONEY_GLYPH = '¤';
   var ICON = { home: '⌂', selling: '▤', money: MONEY_GLYPH, running: '▣', trade: '⇆', labs: '◈', setup: '⚙', more: '⋯' };
-
   /* a manifest entry's name and line go through the catalogue (tx, accounts-shell.js — English is the key); a page without it shows the English */
   function T(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
@@ -186,7 +184,6 @@
       return null;
     }
   }
-
   /** the API base, decided the way the pages decide it (CFG.API_BASE) — here once, so a page that mounts the shell need not copy it.
       HX1: the deploy's address is window.CB_API (/config.js, loaded first by every page) — never a host in code */
   function apiBase() {
@@ -351,7 +348,6 @@
     '.cbsh-sc .g{font-size:13px;color:var(--sh-ghost)}.cbsh-sc b{font-size:13px;font-weight:600}',
     '.cbsh-sc .tag{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sh-muted);background:var(--sh-panel);border-radius:5px;padding:1px 6px}',
     '.cbsh-alerts:empty,.cbsh-home:empty,.cbsh-signin:empty{display:none}.cbsh-alerts{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}',
-    /* ONE sign-in on a page (Athi 10 Dec): while the sign-in window is on screen the header avatar's Sign in door and the Home band's Sign in button are redundant (Xero, Stripe, Shopify show one form) */
     '.cbsh:has(.cbsh-signin:not(:empty)) .cbav-signin,.cbsh:has(.cbsh-signin:not(:empty)) [data-testid="ix2-door-signin"]{display:none}',
     '.cbsh-foot{flex:0 0 auto}.cbsh-foot:empty{display:none}.cbsh-pfoot{display:none}',
     '.cbsh-slotwork{min-height:100%}',
@@ -632,9 +628,7 @@
      CW3-03: the sign a BILL prints (CBLocale.moneySign, the currency's own convention, the same path as every amount on the page: AED, A$, ₹), never the reader's-language symbol
      (an Arabic reader's header said د.إ. while the body said AED). symbol() stays the fallback for a locale build without moneySign. ── */
   /** the currency's sign from the locale build: moneySign when it has one, else symbol */
-  function localeSign(locale, currency) {
-    return typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency);
-  }
+  function localeSign(locale, currency) { return typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency); }
   function moneySymbol(header) {
     var currency = header && header.business && header.business.currency,
       locale = root.CBLocale;
