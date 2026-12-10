@@ -16,7 +16,7 @@ let n = 0;
 const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log('  ok   ' + name); });
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
-const FN = ['bkCarriedDay', 'bkBsSeed', 'bkBsShownDay', 'bkBsLineName', 'bkSpan', 'bkBsSide', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkBsLeadHTML', 'bkBsCompareButton', 'bkBS'].map(grab).join('');
+const FN = ['bkCarriedDay', 'bkBsSeed', 'bkBsShownDay', 'bkBsLineName', 'bkSpan', 'bkBsSide', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkBsLeadHTML', 'bkBsCompareButton', 'bkBsComparePlace', 'bkBS'].map(grab).join('');
 const REPLY = (over) => Object.assign({
   currency: 'AUD', asOf: '2026-06-30', shown_as_at: '2026-06-30', fy_from: '2025-07-01', as_at: {}, compare: {}, groups: {},
   assets: [{ code: '1000', name: 'Cash', amount_minor: 600000 }, { code: '1200', name: 'Stock', amount_minor: 200000 }],

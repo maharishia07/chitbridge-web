@@ -62,12 +62,12 @@
       '<div class="fp-head"><span class="fp-t"></span><button type="button" data-cbsid="CMP069-B02"></button></div><div class="fp-body"></div></div>';
     frame.paint(wrap.querySelector('.fp-box'), rect);
     frame.attach(wrap.querySelector('.fp-box'), wrap.querySelector('.fp-head'), title, rightEdge, function (half) { wrap.querySelector('.fp-box').setAttribute('aria-modal', half ? 'false' : 'true'); /* at 50% the page behind is usable: not modal */ });
-    var closeButton = wrap.querySelector('.fp-head button');
+    var closeButton = wrap.querySelector('.fp-head [data-cbsid="CMP069-B02"]'); /* the Close button by its code: attach() put the 50% minimiser before it, so the first button in the head is NOT Close (UX-250) */
     closeButton.textContent = '× ' + translated('Close');
     closeButton.title = translated('Close') + ' (Esc)';
     wrap.querySelector('.fp-t').textContent = title;
     wrap.querySelector('.fp-box').setAttribute('aria-label', title);
-    wrap.querySelector('.fp-head button').onclick = close;
+    closeButton.onclick = close;
     wrap.addEventListener('click', function (event) { if (event.target === wrap) close(); });
     wrap.querySelector('.fp-body').addEventListener('click', onItem);
     doc.body.appendChild(wrap);
@@ -109,7 +109,7 @@
         body.firstChild.src = item.url;
       } else body.innerHTML = item.html || '';
       stack.push({ wrap: wrap, opener: opener });
-      wrap.querySelector('.fp-head button').focus();
+      wrap.querySelector('.fp-head [data-cbsid="CMP069-B02"]').focus();
     }).catch(function (failure) {
       if (root.cbQuiet) root.cbQuiet('focus-pop:item', failure);
     }).then(function () { busy = false; });
@@ -135,7 +135,7 @@
     var wrap = layer(box.getAttribute('data-focus') || '');
     wrap.querySelector('.fp-body').appendChild(box);
     stack.push({ wrap: wrap, el: box, home: home, opener: opener });
-    wrap.querySelector('.fp-head button').focus();
+    wrap.querySelector('.fp-head [data-cbsid="CMP069-B02"]').focus();
   }
   /** one small Focus button per marked box, floating over the box's top corner: it is no child of the box and takes no row, so the data starts where it did */
   var buttons = [];
@@ -166,8 +166,8 @@
     buttons = buttons.filter(function (entry) {
       var box = entry.box, rect = box.isConnected && box.hasAttribute('data-focus') ? box.getBoundingClientRect() : null;
       if (!rect) { entry.button.remove(); return false; }
-      var left = Math.min(rect.right, root.innerWidth) - 40, top = Math.max(rect.top, 0) + 4;
-      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left - 2, top + 2);
+      var left = Math.min(rect.right, root.innerWidth) - 40, top = rect.top >= 90 ? rect.top - 34 : Math.max(rect.top, 0) + 4; /* the corner slot: above the box (the title line's empty end) when there is room, else inside it */
+      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left + 30, Math.max(rect.top, 0) + 6);
       entry.button.style.display = shows ? 'block' : 'none';
       entry.button.style.left = left + 'px';
       entry.button.style.top = top + 'px';

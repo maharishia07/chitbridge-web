@@ -1,5 +1,5 @@
 /**
- * cap-books-focus.js - the Books screens that open in a Focus popup (ACC-472): Bank home, Ledgers (tree + entries), Trial balance, Day book.
+ * cap-books-focus.js - the Books screens that open in a Focus popup (ACC-472): Bank home, Ledgers (tree + entries), Trial balance, Day book, Profit and loss, Balance sheet, How we are doing, Receivables, Payables, Dues (W6-20).
  *
  * ID        CMP069
  * OWNER     cb-ux-locale
@@ -25,7 +25,7 @@
   helpers(wire);
   function wire() {
   if (!root.CBFocusPop) return;
-  var TABS = { tb: 'Trial balance', daybook: 'Day book' };
+  var TABS = { tb: 'Trial balance', daybook: 'Day book', pl: 'Profit and loss', bs: 'Balance sheet', overview: 'How we are doing', receivables: 'Receivables', payables: 'Payables', dues: 'Dues' }; /* W6-20: every statement box of the journey opens large too */
   function said(text) {
     return root.tx ? root.tx(text) : text;
   }

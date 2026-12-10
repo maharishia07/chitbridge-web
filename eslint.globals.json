@@ -128,6 +128,7 @@
  "public/app/cap-books-cheques.js":["public/accounts.html","public/crm.html","public/finance.html","public/tasks.html"],
  "public/app/cap-books-lock.js":["public/accounts.html","public/crm.html","public/finance.html","public/tasks.html"],
  "public/app/cap-books-lgchart.js":["public/accounts.html"],
+ "public/app/cap-daybook-view.js":["public/accounts.html"],
  "public/app/cap-books-ltree.js":["public/accounts.html","public/crm.html","public/finance.html","public/tasks.html"],
  "public/app/cap-books-needs.js":["public/accounts.html","public/crm.html","public/finance.html","public/tasks.html"],
  "public/app/cap-books-overview.js":["public/accounts.html"],
