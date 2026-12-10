@@ -23,10 +23,12 @@ function regTicketOfTab() {
     var kept = window.sessionStorage.getItem('cb_sso_reg');
     var held = kept ? JSON.parse(kept) : null;
     return held && typeof held.ticket === 'string' && held.ticket ? held : null;
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('register: the provider ticket kept by this tab could not be read, the form starts empty', failure);
     return null;
   }
 }
+/** the api address the registration form calls (the page's own CFG), '' when there is none */
 function regApiBase() {
   return typeof CFG !== 'undefined' && CFG && CFG.API_BASE ? CFG.API_BASE : '';
 }
@@ -44,6 +46,16 @@ function regProviderClicked(node) {
   var key = node.getAttribute('data-provider');
   var address = typeof CBSignin !== 'undefined' && CBSignin.providerStart ? CBSignin.providerStart({ apiBase: regApiBase() }, key) : '';
   if (address) window.location.assign(address);
+}
+/** the provider's part of the registration form: { top: live provider button + "or" (or the line saying who we are signing up with), more: the greyed doors folded below, said } */
+function regProviderDoor(R) {
+  const here = typeof CBSignin !== 'undefined' ? CBSignin : null;
+  if (R.sso) {
+    const line = here && here.provider ? txf(here.provider.words.step.registering, { label: R.sso.label || '' }) : '';
+    return { top: '', more: '', said: '<p class="cbsi-said" data-testid="reg-sso-said">' + esc(line) + '</p>' };
+  }
+  const parts = here && here.soonParts ? here.soonParts('register', [], REG_LIVE) : { top: '', more: '' };
+  return { top: parts.top, more: parts.more, said: '' };
 }
 /** the ticket spent for the account this registration just proved (a failure is quiet: the business exists and Settings can connect the provider later) */
 async function regSpendTicket(reply) {
@@ -77,6 +89,7 @@ function regZoneSelect(zones, offered) {
   );
   return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
+/** the form starts fresh (an opened form never carries a pending code); a provider ticket this tab holds prefills the e-mail and a suggested User ID */
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
   var held = regTicketOfTab();
@@ -350,9 +363,8 @@ function renderRegister() {
     /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
-    const door = !R.sso && typeof CBSignin !== 'undefined' && CBSignin.soonParts ? CBSignin.soonParts('register', [], REG_LIVE) : { top: '', more: '' };
-    const ssoLine = R.sso ? `<p class="cbsi-said" data-testid="reg-sso-said">${esc(txf(((typeof CBSignin !== 'undefined' && CBSignin.provider && CBSignin.provider.words.step.registering) || ''), { label: R.sso.label || '' }))}</p>` : '';
-    form = `${door.top}${ssoLine}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    const door = regProviderDoor(R);
+    form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -550,4 +562,6 @@ var CBRegistration = {
 };
 try {
   window.CBRegistration = CBRegistration;
-} catch (_) { /* best effort: failing here changes nothing the user sees */ }
+} catch (failure) {
+  if (typeof cbQuiet === "function") cbQuiet("register: the registration form could not be published on window", failure);
+}
