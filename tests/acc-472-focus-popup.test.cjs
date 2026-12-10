@@ -23,6 +23,11 @@ ok('Escape goes through the one exit and closes the top popup only', () => {
 ok('W6-20: the statements of Journey B open large too (P&L, Balance sheet, How we are doing, Receivables, Payables, Dues)', () => {
   for (const title of ['Profit and loss', 'Balance sheet', 'How we are doing', 'Receivables', 'Payables', 'Dues']) assert.ok(books.includes("'" + title + "'"), title);
 });
+ok('UX-250: the Close button is found by its code, never as the first button of the head (the 50% minimiser sits before it and must not become "x Close")', () => {
+  assert.ok(pop.includes("var closeButton = wrap.querySelector('.fp-head [data-cbsid=\"CMP069-B02\"]')"));
+  assert.ok(pop.includes('closeButton.onclick = close;'));
+  assert.ok(!/querySelector\('\.fp-head button'\)/.test(pop), 'no bare first-button lookup left in the popup');
+});
 ok('an item pressed inside a popup opens a new popup on top, offset', () => {
   assert.ok(read('public/app/focus-pop-frame.js').includes('level * NEST_STEP'));
   assert.ok(pop.includes('zIndex = 5000 + level'));
