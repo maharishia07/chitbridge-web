@@ -93,6 +93,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
 
   /** click through the app, never by URL: the Accounts left menu (by its id, else its words) */
   const menu = async (id, label) => {
+    const tree = page.locator('button:visible').filter({ hasText: /^s*[⟨<]s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
     const byText = page.locator('.nav-btn, nav button').filter({ hasText: new RegExp('^\\s*' + label + '\\s*$', 'i') }).first();
     const shown = async () => (await byId.isVisible().catch(() => false)) || (await byText.isVisible().catch(() => false));
@@ -106,13 +107,29 @@ W.run('circle-fresh', Object.assign(async (w) => {
   };
   /** another app (CRM, Finance) the way a person goes: a link to it on the page, else the app switcher in the top bar, else Home then its tile; says which door */
   const openApp = async (hrefPart, words) => {
+    const here = () => page.url().includes(hrefPart);
+    const finish = async (how) => { await page.waitForTimeout(1200); await settle(); return how; };
     const link = () => page.locator('a[href*="' + hrefPart + '"]:visible').first();
-    if (await link().count()) { await link().click(); await page.waitForTimeout(900); await settle(); return 'link'; }
-    const sw = page.locator('header button, .top button, [data-testid*=switch], [data-testid*=app]').filter({ hasText: /Accounts|CRM|Finance|Customers|Home/ }).first();
-    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(700); const item = page.locator('a:visible, button:visible, [role=menuitem]:visible').filter({ hasText: words }).first(); if (await item.count()) { await item.click(); await page.waitForTimeout(900); await settle(); return 'switcher'; } }
-    const home = page.locator('button, a').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
-    if (await home.count()) { await home.click(); await page.waitForTimeout(1500); await settle(); const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first(); if (await tile.count()) { await tile.click(); await page.waitForTimeout(900); await settle(); return 'home tile'; } }
-    throw new Error('no way found to open ' + words + ' by clicking');
+    if (here()) return 'already there';
+    if (await link().count()) { await link().click(); return finish('link'); }
+    /* the app switcher in the top bar (the button that names the app you are in) */
+    const sw = page.locator('header button:visible, [class*=top] button:visible, [class*=bar] button:visible').filter({ hasText: /Accounts|CRM|Finance|Customers|Settings|Counter/ }).first();
+    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(800); if (await link().count()) { await link().click(); return finish('switcher link'); } const item = page.locator('[role=menuitem]:visible, [role=option]:visible, li:visible, a:visible, button:visible').filter({ hasText: words }).first(); if (await item.count()) { await item.click(); await page.waitForTimeout(1500); if (here() || await link().count() === 0) return finish('switcher'); } await page.keyboard.press('Escape').catch(() => {}); }
+    /* Home: the area groups (Sell · Customers · Buy & stock · Money ...) open, the app's own links sit inside */
+    const home = page.locator('button:visible, a:visible').filter({ hasText: /^s*⌂?s*Homes*$/ }).first();
+    if (await home.count()) {
+      await home.click(); await page.waitForTimeout(1800); await settle();
+      for (const grp of ['Customers', 'Money', 'Sell', 'Buy & stock', 'People & work']) {
+        if (await link().count()) break;
+        const g = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\s*' + grp.replace('&', '\&') + '\s*$') }).first();
+        if (await g.count()) { await g.click().catch(() => {}); await page.waitForTimeout(700); }
+      }
+      if (await link().count()) { await link().click(); return finish('Home group link'); }
+      const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
+      if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
+    }
+    const seen = await page.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.offsetParent).map((a) => a.getAttribute('href')).slice(0, 14).join(' '));
+    throw new Error('no way found to open ' + hrefPart + ' by clicking; on ' + page.url().replace(BASE, '') + '; visible links: ' + seen);
   };
 
   /* 1 ── THE INDEX PAGE, then Register as a new owner would */
@@ -190,7 +207,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
     if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
     const dateBox = page.locator('[data-testid=ledger-start-date], #' + 'bk_start_day, input[type=date]:visible').first();
-    await dateBox.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    let opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+    for (let again = 0; !opened && again < 2; again++) { /* the button can be pressed before the page is ready (3 runs in 4 opened first time): press it again */ await settle(); const b2 = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first(); if (!(await b2.count())) break; await b2.click().catch(() => {}); how += ' · pressed Switch on again'; opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false); }
     if (await dateBox.count()) { const pre = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? ['tag=' + e.tagName, 'type=' + e.type, 'value=[' + e.value + ']', 'min=' + e.min, 'max=' + e.max, 'placeholder=' + e.placeholder, 'text=' + (e.innerText || '').slice(0, 40)].join(' ') : 'no box'; }); console.log('DIALOG DATE BOX before typing: ' + pre); how += ' · date box was: ' + pre; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-switchon-dialog.png') }).catch(() => {});
       await dateBox.fill('2026-07-01').catch(async () => { await dateBox.click(); await page.keyboard.type('01/07/2026'); }); await page.waitForTimeout(600); how += ' · start date 1 July 2026'; }
     const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog') || await page.evaluate(() => { const d = document.querySelector('[data-testid=ledger-start-date]'); const c = d && d.closest('div[class],section,form'); return c ? c.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
@@ -217,16 +235,21 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const rows = await page.locator('[data-testid^=bank-row-],[data-testid=bank-line]').count(); const b = await body();
     return { ok: rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b), saw: rows + ' lines; ' + b.slice(0, 200) };
   }, [/books-start|before/i]);
-  await screen('C07', 'Bank: answer one line through the flow (the account fee), save', async () => {
+  await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
-    const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(900);
-    const add = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await add.count()) await add.click(); await page.waitForTimeout(2500);
-    const save = page.locator('button:visible').filter({ hasText: /^(Save|Add to books|Post)/ }).first();
-    const sheet = await txt('[role=dialog], .modal, [data-testid=bank-sheet-lines]');
-    if (!(await save.count())) return { ok: false, saw: 'no save control; sheet said: ' + sheet.slice(0, 200) };
+    const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
+    /* the answer flow opens "Pick one." cards: the bank fee answer, else the first card that is not a transfer */
+    const cards = page.locator('[data-testid^=bank-row-] button:visible, [data-testid=bank-list] button:visible').filter({ hasText: /fee|charge|bank cost|expense/i });
+    const names = await page.locator('[data-testid^=bank-row-] button:visible').evaluateAll((b) => b.map((x) => x.innerText.split("\n")[0].trim()).filter(Boolean).slice(0, 12)).catch(() => []);
+    let picked = '';
+    if (await cards.count()) { picked = (await cards.first().innerText()).split("\n")[0].trim(); await cards.first().click(); await page.waitForTimeout(2200); }
+    const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
+    const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
+    const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
+    if (!(await save.count())) return { ok: false, saw: 'picked "' + picked + '" but no enabled save; cards seen: ' + names.join(' | ') + ' · list: ' + said };
     await save.click(); await page.waitForTimeout(4500);
-    return { ok: true, saw: 'saved; sheet said: ' + sheet.slice(0, 140) + ' · list now: ' + (await body()).slice(0, 100) };
+    return { ok: true, saw: 'picked "' + picked + '", saved · list now: ' + (await body()).slice(0, 120) };
   });
 
   /* 8 ── THE BOOKS VIEWS, by the left menu */
