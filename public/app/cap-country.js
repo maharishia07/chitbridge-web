@@ -892,7 +892,7 @@ function csuBodyHTML(e, answer) {
     '</div>' +
     (noPack ? '<div class="hint" data-testid="cs-nopack" style="color:var(--warn-2)">' + esc(answer.pack.why) + '</div>' : '') +
     (CSU.readErr ? '<div class="hint" data-testid="cs-readerr">' + esc(tx('Saved values not read — showing this device’s.')) + '</div>' : '') +
-    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') +
+    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML() +
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
     /* CPS1: the Country Standard — what a country pack carries and what each pack still lacks (standards.html opens on that row's search) */
@@ -959,28 +959,28 @@ function csuFirstSetup() {
 function csuSave() {
   CSU.savePressed = false;
   var btn = document.getElementById('cs-save'),
-    e = CSU.edit;
-  if (!e) return;
+    edit = CSU.edit;
+  if (!edit) return;
   var first = csuFirstSetup();
   CSU.err = '';
   CSU.saved = false;
   /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
-  if (csuTaxNeedsPick(e)) {
+  if (csuTaxNeedsPick(edit)) {
     CSU.err = tx('Pick registered or not registered for tax.');
     return renderCountrySetup();
   }
-  var dayWhy = e.registered ? csuRegisteredOnWhy(e.registeredOn) : ''; /* SET-87: a registration day in the future is said here, never sent */
+  var dayWhy = edit.registered ? csuRegisteredOnWhy(edit.registeredOn) : ''; /* SET-87: a registration day in the future is said here, never sent */
   if (dayWhy) {
     CSU.err = dayWhy;
     return renderCountrySetup();
   }
-  var deregisters = csuDeregisters(e);
-  var body = csuSaveBody(e, deregisters);
+  var deregisters = csuDeregisters(edit);
+  var body = csuSaveBody(edit, deregisters);
   CBAction.run(
     btn,
     function () {
       return api('countrySetupSave', { body: body }).then(function (reply) {
-        return csuSaveBeside(e).then(function () {
+        return csuSaveBeside(edit).then(function () {
           return reply;
         });
       });
@@ -990,12 +990,12 @@ function csuSave() {
       busy: tx('Saving…'),
       confirm: deregisters ? csuDeregisterConfirm() : undefined,
       /* what the save says once it is done: the saved note, or the refusal in the shop's words */
-      outcome: function (p) {
+      outcome: function (saved) {
         CSU.touched = false;
-        CSU.p = p || CSU.p;
-        if (p && p.pack) SESSION.booksOn = false;
+        CSU.p = saved || CSU.p;
+        if (saved && saved.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
-        if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
+        if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
         else if (first) toast(tx('Country set.'));
         /* WALK-REG R16: the first setup moves on; a later save stays here and says so on the page */
         if (first) return csuDone();
@@ -1004,9 +1004,9 @@ function csuSave() {
         renderCountrySetup();
       },
       onFail: function (words, err) {
-        var st = err && err.status;
+        var status = err && err.status;
         /* before the database update that holds this step: say so, and let the shop in — selling and the rail work meanwhile */
-        if (st === 503) {
+        if (status === 503) {
           CSU.later = true;
           CSU.err = (err.data && err.data.message) || words;
         } else CSU.err = words;

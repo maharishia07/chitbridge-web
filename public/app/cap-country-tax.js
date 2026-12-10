@@ -1,5 +1,5 @@
 /* app/cap-country-tax.js — Country setup, the tax row: registered or not, scheme, number and its check, registered-since, the tax body of the write (split from cap-country.js, moved verbatim).
- * OWNS      the tax registration row and its rules: csuTaxRow · csuTaxIdWhy · csuGstinWhy · csuRegisteredOnWhy · csuTaxBody · csuDeregisters · csuDeregisterConfirm · csuTaxNeedsPick (R49 number check, SET-49 pick, SET-86 stop-charging confirm, SET-87 registered-since)
+ * OWNS      the tax registration row and its rules: csuWarningsHTML (the save's warnings) · csuTaxRow · csuTaxIdWhy · csuGstinWhy · csuRegisteredOnWhy · csuTaxBody · csuDeregisters · csuDeregisterConfirm · csuTaxNeedsPick (R49 number check, SET-49 pick, SET-86 stop-charging confirm, SET-87 registered-since)
  * WHY HERE  one responsibility that changes when a country registration rules change; the rest of the Country step (country · money · year · zone · supplies · the save) changes for other reasons, so REQ-COUNTRY-FIRST lands in cap-country.js alone
  * CALLED BY cap-country.js (csuRowsHTML, csuSet, csuSaveBody, csuSave); loaded first through CAP_WITH.country (app.html) and a script tag before cap-country.js (settings.html)
  * DEPENDS ON one-way, at call time only (this file declares functions and runs nothing at load): csuRow · csuSel · csuSet · CSU · csuScheme · csuPack · csuTaxIdHint from cap-country.js; tx · txf · esc · packRegForm · taxIdWord from the shell; cap-country.js reads no field of this file
@@ -291,4 +291,15 @@ function csuDeregisterConfirm() {
 /** SET-49: Tax is unanswered (null) yet the owner opened or touched its row — Save asks instead of sending */
 function csuTaxNeedsPick(e) {
   return e.registered === null && !!(CSU.open.tax || CSU.answered.tax);
+}
+/** CTRY-149: the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over a limit not yet confirmed), each in the server's own words with its code on the line (data-cb-error-code); a warning never blocks the save */
+function csuWarningsHTML() {
+  var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
+    return ask.key === 'basis_ground';
+  })[0];
+  return ((question && question.warnings) || [])
+    .map(function (warning) {
+      return '<div class="hint" role="status" style="color:var(--warn-2)" data-testid="cs-warning" data-cb-error-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
+    })
+    .join('');
 }
