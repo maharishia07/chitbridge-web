@@ -2726,7 +2726,7 @@ function bkEvSummary(notices) {
 }
 /** the Day book rows to show: all, or only the turn the Marks chip names, or only the entries whose evidence is missing (the Evidence summary chip) */
 function bkDvRowsShown(all) {
-  var shown = BK.dvMk && BK.mk ? all.filter(function (e) { return BK.mk.turn(e.entry_id) === BK.dvMk; }) : all; shown = window.CBDayView ? CBDayView.rows(shown) : shown; /* the Ledger filter of the View-as line (cap-daybook-view.js) */
+  var shown = BK.dvMk && BK.mk ? all.filter(function (e) { return BK.mk.turn(e.entry_id) === BK.dvMk; }) : all; shown = window.CBDayView ? window.CBDayView.rows(shown) : shown; /* the Ledger filter of the View-as line (cap-daybook-view.js) */
   return BK.dvEv ? shown.filter(function (e) { var st = bkDvEvState(e); return !!st && st.key !== 'held'; }) : shown;
 }
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
@@ -2971,7 +2971,7 @@ function bkDvMount(el) {
       return { 'data-no': e.entry_no };
     },
     gist: function (e) {
-      return window.CBDayView ? CBDayView.gist(e, currency, bkDvGistText) : bkDvGistText(e, currency); /* View as: A/B/C/D (cap-daybook-view.js), D is today's line */
+      return window.CBDayView ? window.CBDayView.gist(e, currency, bkDvGistText) : bkDvGistText(e, currency); /* View as: A/B/C/D (cap-daybook-view.js), D is today's line */
     },
     gistTid: function (e) {
       return 'db-gist-' + e.entry_no;
@@ -3114,7 +3114,7 @@ async function bkDaybook(body) {
     bkFlagsIngest(r.entries); /* CMP066: and my bookmarks of them (one read; the list is drawn again when it answers) */
     /* W15-102: the Needs attention strip, the server's counts over the range — never counted here */
     body.innerHTML = '<div class="attn-col"><div id="bk_attn_db"></div><div id="bk_dvview" data-testid="db-view"></div><div id="bk_dvlist" data-testid="db-list"></div></div><div id="bk_dvpager" data-testid="db-pager"></div>';
-    BK.dv.api = bkDvMount(document.getElementById('bk_dvlist')); if (window.CBDayView) CBDayView.mount(document.getElementById('bk_dvview'));
+    BK.dv.api = bkDvMount(document.getElementById('bk_dvlist')); if (window.CBDayView) window.CBDayView.mount(document.getElementById('bk_dvview'));
     bkPagerPaint('bk_dvpager', 'db', r, 'Older', 'newest first', bkDvOlder);
     bkDvCountsHook(r, q);
     if (typeof CBAttention !== 'undefined')
