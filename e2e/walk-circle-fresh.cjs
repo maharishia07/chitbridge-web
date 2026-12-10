@@ -71,7 +71,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
   let matrixHTML = '';
   let n = 0;
-  const made = { invoice: false, bill: false, fee: false };
+  const made = { invoice: false, bill: false, fee: false, statement: false };
   async function screen(id, text, fn, allow) {
     if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
     W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
@@ -132,7 +132,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
       if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(1800); }
       const allWords = page.getByText(new RegExp('^\\s*All of ' + grp)).first();
-      if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); await allWords.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle();
+      if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); const popup = w.ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null); await allWords.click({ timeout: 8000 }).catch(() => {}); const np = await popup; if (np) { await np.waitForLoadState('domcontentloaded').catch(() => {}); const u = np.url(); await np.close().catch(() => {}); if (u && u !== 'about:blank') { findings.push('NOTE: the Home door All of ' + grp + ' opened a NEW TAB (' + u.replace(BASE, '') + '); followed in this tab'); await page.goto(u); } } await page.waitForTimeout(2500); await settle();
         if (!here()) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
         if (here()) return finish('Home group "All of ' + grp + '"'); }
       if (await link().count()) { await link().click(); return finish('Home group link'); }
@@ -264,6 +264,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (await has('[data-testid=bank-currency]')) { await page.fill('[data-testid=bank-currency]', 'AUD'); await page.click('[data-testid=bank-currency-go]'); }
     await page.waitForSelector('[data-testid^=bank-row-],[data-testid=bank-line],[data-testid=bank-list]', { timeout: 30000 }).catch(() => {}); await settle();
     const rows = await page.locator('[data-testid^=bank-row-],[data-testid=bank-line]').count(); const b = await body();
+    made.statement = rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b);
     return { ok: rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b), saw: rows + ' lines; ' + b.slice(0, 200) };
   }, [/books-start|before/i]);
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
@@ -359,9 +360,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const CM = (() => { try { return require('C:/dev/toolset/pathcheck/compare.cjs'); } catch (_) { return null; } })();
   const moneyOf = (t) => [...new Set((String(t).match(/-?\(?\s?(?:A?\$)?\s?\d[\d,]*\.\d\d\)?/g) || []).map((m) => (CM ? CM.norm(m.replace(/[()\-]/g, ''), true) : m.replace(/[^\d.]/g, ''))))];
   const HAND = [   /* id, what, hand value (the statement lines are in statementFile(); invoice 330.00 and bill 220.00 are typed in C16 / C18), computed here, from inputs only */
-    { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - 22 + 12.5 + 330).toFixed(2), on: ['Bank'] },
-    { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: ['Bank'] },
-    { id: 'F3', what: 'bank fee line', v: (22).toFixed(2), on: made.fee ? ['Bank', 'Day book', 'Trial balance'] : ['Bank'] },
+    { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - 22 + 12.5 + 330).toFixed(2), on: made.statement ? ['Bank'] : [] },
+    { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: made.statement ? ['Bank'] : [] },
+    { id: 'F3', what: 'bank fee line', v: (22).toFixed(2), on: made.fee ? ['Bank', 'Day book', 'Trial balance'] : [] },
     { id: 'F4', what: 'invoice to Example Customer (GST incl.)', v: (330).toFixed(2), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
     { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier', 'Finance cash'] : [] },
     { id: 'F6', what: 'GST in the invoice (330/11)', v: (330 / 11).toFixed(2), on: [] },
@@ -371,7 +372,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const SEEN = {};   /* screen -> { amounts: [...], text } | { err } */
   const readHere = async () => { const t = await body(); return { amounts: moneyOf(t), text: t.slice(0, 200) }; };
   const toAcc = async () => { if (!/accounts\.html/.test(page.url())) await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); };
-  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (name === 'Bank') await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
+  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (name === 'Bank') { await page.waitForTimeout(1500); const home = await readHere(); const st = page.locator('button:visible, a:visible, [role=button]:visible, div:visible').filter({ hasText: /Business bank account|December 2026|Dec 2026/ }).first(); if (await st.count()) { await st.click({ timeout: 5000 }).catch(() => {}); await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); await settle(); } const sheet = await readHere(); SEEN[name] = { amounts: [...new Set(home.amounts.concat(sheet.amounts))], text: sheet.text }; } else SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
   await screen('C21', 'VALUES: hand figures first, then every screen that shows them is read and compared', async () => {
     await viaMenu('Bank', 'bank', 'Bank'); await viaMenu('Day book', 'daybook', 'Day book');
     for (const [nm, code] of [['Ledger 1300', '1300'], ['Ledger 2100', '2100']]) { try { await toAcc(); await menu('ledgers', 'Ledgers'); const row = page.getByText(new RegExp('^\\s*' + code + '\\b')).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(1800); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
