@@ -1863,66 +1863,17 @@ function bkMajor(n, cur) {
   }
 }
 
-/** the sum of one sales entry: a walk-in day adds its split, a bill adds its debit lines, summed once */
-function bkDayEntryTotal(e, text) {
-  var rows = text.kind === 'day' ? text.split || [] : e.lines || [],
-    field = text.kind === 'day' ? 'amount_minor' : 'dr_minor';
-  return rows.reduce(function (sum, item) {
-    return sum + Number(item[field] || 0);
-  }, 0);
-}
-/** add an amount to its tender's running total, remembering the order the tenders were first seen */
-function bkDayAddTender(tenders, order, how, amount) {
-  if (!tenders[how]) {
-    tenders[how] = { how: how, amount_minor: 0 };
-    order.push(how);
-  }
-  tenders[how].amount_minor += amount;
-}
 /**
- * ⭐ THE DAY'S STRIP (Athi, 2026-10-01: "in the daybook, you should be able to see the total sale in different
- * counters, sellers' pending invoices and so on, so you can act one by one"). ONE function adds up the day's sales;
- * the per-counter row and the by-tender row both read ITS answer — never the entries a second way. A walk-in day
- * entry counts `source.count` bills with its `split`; a per-bill entry counts 1 with its `how` and the entry's own
- * total (the server's lines, summed once — not a second opinion, the same figure the entry already shows).
+ * WALK2 W31: did a counter close its day, and which counters sold by bill? Presence only, read from the entries held — NO amounts (the Day book shows no per-day sales or tenders: the heading is the date and the server's one total; the till's day close keeps the per-tender view). Athi 10 Dec: one calculation.
  */
-function bkDaySales(entries, day) {
-  var counters = {},
-    tenders = {},
-    corder = [],
-    torder = [],
-    hasDay = false;
-  (entries || []).forEach(function (e) {
-    if (day && String(e.posting_date || '').slice(0, 10) !== day) return;
-    var text = e.source;
-    if (!text) return;
-    if (text.kind === 'day') hasDay = true; /* the counter closed its day — walk-ins are in */
-    if (text.kind !== 'day' && text.kind !== 'bill') return; /* sales only: a bill, or a walk-in day */
-    if (e.reversed_by) return; /* a reversed bill is no sale: its mirror row carries no source, so the original must not count either (GF-05 M9) */
-    var total = bkDayEntryTotal(e, text);
-    var bills = text.kind === 'day' ? Number(text.count || 0) : 1;
-    var counterName = text.counter || '—';
-    if (!counters[counterName]) {
-      counters[counterName] = { counter: counterName, amount_minor: 0, bills: 0 };
-      corder.push(counterName);
-    }
-    counters[counterName].amount_minor += total;
-    counters[counterName].bills += bills;
-    if (text.kind === 'day')
-      (text.split || []).forEach(function (x) {
-        bkDayAddTender(tenders, torder, x.how, Number(x.amount_minor || 0));
-      });
-    else if (text.how) bkDayAddTender(tenders, torder, text.how, total);
-  });
-  corder.sort();
+function bkDayClose(entries, day) {
+  var named = {};
+  var held = (entries || []).filter(function (e) { return !!e.source && (!day || String(e.posting_date || '').slice(0, 10) === day); });
+  held.forEach(function (e) { if (e.source.kind === 'bill' && !e.reversed_by) named[e.source.counter || '—'] = true; });
   return {
-    counters: corder.map(function (item) {
-      return counters[item];
-    }),
-    tenders: torder.map(function (item) {
-      return tenders[item];
-    }),
-    day_closed: hasDay, counter_used: (entries || []).some(function (e) { return !!e.source && (e.source.kind === 'day' || (e.source.kind === 'bill' && !!e.source.counter)); }) /* W-21: any entry of the period shows a counter at work; none, and the shop has no counter to close */
+    counters: Object.keys(named).sort().map(function (name) { return { counter: name }; }),
+    day_closed: held.some(function (e) { return e.source.kind === 'day'; }),
+    counter_used: (entries || []).some(function (e) { return !!e.source && (e.source.kind === 'day' || (e.source.kind === 'bill' && !!e.source.counter)); })
   };
 }
 /**
@@ -2178,14 +2129,6 @@ function bkDvText(e, c) {
     )
     .join(' ');
 }
-/** ⭐ DRIFT per-day sales (28 Nov 2026): a group's Sales is the SERVER's — GET /daybook answers `sales_by_day` for EVERY day of the range, however few entries the page holds, so a page that cuts a day (or a week, a month) never changes the figure. The group's days are the ones whose group key (day, week or month) is this key. null = the server sent none (an older api): the head shows no Sales rather than a figure added up from the loaded page. */
-function bkDvGroupSales(mode, key) {
-  var byDay = BK.dv && BK.dv.r && BK.dv.r.sales_by_day;
-  if (!byDay || typeof byDay !== 'object') return null;
-  return Object.keys(byDay).reduce(function (sum, day) {
-    return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
-  }, 0);
-}
 /** ⭐ DRIFT per-day Dr/Cr (28 Nov 2026): a group's Dr and Cr are the SERVER's, the same way — GET /daybook answers `drcr_by_day` { day: { dr_minor, cr_minor } } for EVERY day of the range, so a page that cuts a day (or a week, a month) never changes them. null = the server sent none (an older api): the head shows no Dr and Cr rather than a sum of the loaded page. */
 function bkDvGroupDrCr(mode, key) {
   var byDay = BK.dv && BK.dv.r && BK.dv.r.drcr_by_day;
@@ -2200,13 +2143,10 @@ function bkDvGroupEntries(mode, key) {
     return bkDvGroupOf(day, mode).key === key ? sum + Number(byDay[day] || 0) : sum;
   }, 0);
 }
-/** the group head's words: how many entries (the server's, per day — bkDvGroupEntries), Dr and Cr (the server's, per day — bkDvGroupDrCr), Sales (the server's, per day — bkDvGroupSales) and each tender — the tenders still from the loaded rows (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
-function bkDvGroupSummary(entries, c, sales, drcr, count) {
-  var list = bkDaySales(entries, null).tenders;
+/** the group head's words: how many entries (the server's, per day — bkDvGroupEntries) and Dr and Cr (the server's, per day — bkDvGroupDrCr); no sales, no tenders: the Day book shows none (Athi 10 Dec). (backlog: a server per-day tender reader) (plain text: the unit escapes it) */
+function bkDvGroupSummary(c, drcr, count) {
   var parts = count == null ? [] : [txn('{count} entry', '{count} entries', count)];
   if (drcr) parts.push(tx('Dr') + ' ' + bkMoney(drcr.dr, c), tx('Cr') + ' ' + bkMoney(drcr.cr, c));
-  if (sales) parts.push(tx('Sales') + ' ' + bkMoney(sales, c));
-  parts.push.apply(parts, list.map(function (x) { return tx(x.how) + ' ' + bkMoney(x.amount_minor, c); }));
   return parts.join(' · ');
 }
 /** the " · recorded 29 Nov, 12:30 pm" of a bank-line entry; '' when it has no time or the Bill cell already printed "recorded" (W-57: said once) */
@@ -2640,18 +2580,9 @@ function bkDvHead() {
     period = BK.dbp || bkDbPeriod('fy');
   /* RW3-10: a day that has not happened is owed nothing — a range that runs on (1 Oct – 31 Dec) is read to the shop's TODAY, so the notice never names a day in the future */
   var stripDay = dayRange.to > bkToday() ? bkToday() : dayRange.to;
-  var sales = bkDaySales((reply && reply.entries) || [], stripDay),
+  var sales = bkDayClose((reply && reply.entries) || [], stripDay),
     chips = [],
     notices = [];
-  sales.counters.forEach(function (x) {
-    chips.push({
-      tid: 'strip-counter-' + x.counter,
-      text: x.counter + ' ' + bkMoney(x.amount_minor, currency) + ' · ' + txn('{count} bill', '{count} bills', x.bills)
-    });
-  });
-  sales.tenders.forEach(function (x) {
-    chips.push({ tid: 'strip-tender-' + x.how, text: tx(x.how) + ' ' + bkMoney(x.amount_minor, currency) });
-  });
   /* ⚠️ walk-in cash/UPI/card reach the Day book only at day close — no walk-in day entry for this day means the strip is not the whole day yet, and says so (the counter holds the fix) */
   var chores = bkSeatChores();
   notices = bkDvChoreNotices(sales, stripDay, todoCounts, chores);
@@ -2988,7 +2919,7 @@ function bkDvMount(el) {
         return [g.label, g.key];
       },
       fig: function (rows, mode, key) {
-        return (day && mode === 'day' && day.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(rows, currency, bkDvGroupSales(mode, key), bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
+        return (day && mode === 'day' && day.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
       }
     },
     filters: filters,

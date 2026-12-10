@@ -17,12 +17,12 @@ const cx = vm.createContext({
   bkStRow: (cls, label, cells) => '<tr>' + label + (cells || []).map((c) => '[' + c.v + ']').join('') + '</tr>',
   bkFig: (m) => String(m), bkChange: () => '', bkPct: () => '', bkDrillLink: (code, name) => name
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkDayEntryTotal', 'bkDayAddTender', 'bkDaySales', 'bkBsSide']) + '\nthis.f = { bkDaySales, bkBsSide };', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkDayClose', 'bkBsSide']) + '\nthis.f = { bkDayClose, bkBsSide };', cx);
 const bill = (id, rev) => ({ posting_date: '2026-11-20', entry_id: id, reversed_by: rev || null, source: { kind: 'bill', counter: 'C2', how: 'cash' }, lines: [{ dr_minor: 118000 }] });
-const live = cx.f.bkDaySales([bill(1), bill(2)], '2026-11-20');
-t('two live bills count 2', live.counters[0].bills === 2 && live.counters[0].amount_minor === 236000, JSON.stringify(live));
-const net = cx.f.bkDaySales([bill(1, 9), bill(2)], '2026-11-20');
-t('a reversed bill is not counted (1 bill, one amount)', net.counters[0].bills === 1 && net.counters[0].amount_minor === 118000 && net.tenders[0].amount_minor === 118000, JSON.stringify(net));
+const live = cx.f.bkDayClose([bill(1), bill(2)], '2026-11-20');
+t('a live bill names its counter, and carries no amount (the Day book shows no per-day sales)', live.counters.length === 1 && live.counters[0].counter === 'C2' && !('amount_minor' in live.counters[0]), JSON.stringify(live));
+const net = cx.f.bkDayClose([bill(1, 9), bill(2, 8)], '2026-11-20');
+t('a reversed bill names no counter', net.counters.length === 0, JSON.stringify(net));
 const html = cx.f.bkBsSide('Assets', [{ code: '1000', name: 'Cash', amount_minor: 5, group: { code: 'cur' } }, { code: '1900', name: 'Odd ledger', amount_minor: 7, group: null }, { code: '1901', name: 'Other', amount_minor: 3, group: { code: 'zzz' } }], [{ code: 'cur', name: 'Current' }], 'inr', 15, null, 't', '2026-11-20', '2026-04-01', false);
 t('a ledger with no head still shows', html.includes('Odd ledger') && html.includes('Other') && html.includes('Cash'), html);
 t('with no heads at all every line shows', cx.f.bkBsSide('Assets', [{ code: '1', name: 'Lone', amount_minor: 1 }], undefined, 'inr', 1, null, 't', 'a', 'b', false).includes('Lone'));

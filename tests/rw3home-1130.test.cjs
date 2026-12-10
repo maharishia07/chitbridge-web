@@ -18,6 +18,6 @@ assert.strictEqual(clock('Australia/Sydney'), '12:30 pm', 'the firm (Sydney) wou
 /* RW3-10 · a future day is not owed */
 const books = read('public/app/cap-books.js');
 assert(/var stripDay = dayRange\.to > bkToday\(\) \? bkToday\(\) : dayRange\.to;/.test(books), 'the strip day never passes the shop\'s today');
-assert(/bkNoCloseNotice\(sales, stripDay\)/.test(books) && /bkDaySales\(\(reply && reply\.entries\) \|\| \[\], stripDay\)/.test(books), 'the notice and the strip read the same clamped day');
+assert(/bkNoCloseNotice\(sales, stripDay\)/.test(books) && /bkDayClose\(\(reply && reply\.entries\) \|\| \[\], stripDay\)/.test(books), 'the notice and the strip read the same clamped day');
 assert(!/bkNoCloseNotice\(sales, dayRange\.to\)/.test(books), 'no notice names the range end');
 console.log('rw3home-1130: ok');
