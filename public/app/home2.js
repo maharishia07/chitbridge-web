@@ -224,16 +224,26 @@
     paintLines(home, id, want, hideOverflow(home, want, full), full);
     return want;
   }
-  /* never scroll: if the open row does not fit, drop its last line (the fold and "All of" lines carry the rest) */
+  /** HOME-CLIP (walk 10 Dec): true when the panel cuts anything off, its last line included (scrollHeight leaves the bottom padding out, so the lowest child's own edge is measured too) */
+  function clipped(panel) {
+    if (panel.scrollHeight > panel.clientHeight + 1) return true;
+    var edge = panel.getBoundingClientRect().bottom - (parseFloat(root.getComputedStyle(panel).paddingBottom) || 0);
+    return [].some.call(panel.children, function (child) { return !child.hidden && child.getBoundingClientRect().bottom > edge + 1; });
+  }
+  /* never scroll and never cut a line: if the open row does not fit, drop its last card, then the Coming-soon and fold lines; the "All of …" line sits FIRST in the card (CSS order) and is never dropped, so it carries the rest */
   function fitRow(home, id) {
     var panel = home.panels[id];
     if (panel.hidden || panel.parentNode === home.dlg.querySelector('.ix-sh-b')) return;
     var cards = layout(home, id, false), visible = cards.filter(function (card) { return !card.hidden; });
-    while (visible.length > 1 && panel.scrollHeight > panel.clientHeight + 1) {
+    while (visible.length > 1 && clipped(panel)) {
       visible.pop().hidden = true;
       lineOf(panel, 'ix-all').hidden = false;
       setText(lineOf(panel, 'ix-all'), sayText('All of') + ' ' + sayText(home.byId[id].name) + ' (' + cards.length + ') ›');
     }
+    ['ix-soon', 'ix-fold'].forEach(function (cls) {
+      var line = panel.querySelector('.' + cls);
+      if (line && !line.hidden && clipped(panel)) line.hidden = true;
+    });
   }
   /** a row's closed line: its one figure and word, the amber count of what needs you; the row hides while it has no card */
   function paintRow(home, group) {
