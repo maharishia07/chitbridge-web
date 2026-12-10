@@ -1,5 +1,4 @@
 /* cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, walk W6-35, 10 Dec 2026).
- * ID        BKS029
  * OWNER     cb-reports
  * RISK      money
  * CARD      16-finance/receivables-and-payables
@@ -37,14 +36,14 @@ function payPatternWords(pattern) {
 /** one customer's row: name, owed now, the words, the line */
 function payPatternRow(row, currency) {
   const pattern = row.pattern || { tone: 'no_history', paid: [], open: [] };
-  return '<tr data-testid="pay-pattern-row-' + esc(row.party_id) + '"><td><button type="button" class="cbl-tbtn" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + esc(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button></td>' +
+  return '<tr data-testid="pay-pattern-row-' + esc(row.party_id) + '"><td><button type="button" class="cbl-tbtn" data-cbsid="CMP033-B01" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + esc(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button></td>' +
     '<td class="num">' + esc(bkMoney(Math.abs(Number(row.balance_minor) || 0), currency)) + '</td><td>' + payPatternWords(pattern) + '</td><td>' + payPatternLine(pattern) + '</td></tr>';
 }
 /** the box under the Receivables list: every customer with something owed or a pattern, the one owing most first */
 function bkPayPatternHTML(parties, currency) {
   const rows = (parties || []).filter((row) => row.side !== 'supplier' && row.pattern && (Number(row.balance_minor) > 0 || (row.pattern.paid || []).length)).sort((first, second) => Math.abs(Number(second.balance_minor) || 0) - Math.abs(Number(first.balance_minor) || 0));
   if (!rows.length) return '';
-  return '<details open class="bk-pay-pattern" data-testid="pay-pattern" data-cbsid="BKS029-P01"><summary><b>' + esc(tx('Payment pattern')) + '</b> <span style="color:var(--grey)">' + esc(tx('How each customer pays: filled = paid, hollow = still open')) + '</span></summary>' +
+  return '<details open class="bk-pay-pattern" data-testid="pay-pattern"><summary><b>' + esc(tx('Payment pattern')) + '</b> <span style="color:var(--grey)">' + esc(tx('How each customer pays: filled = paid, hollow = still open')) + '</span></summary>' +
     '<div class="bk-scroll"><table class="bk-st"><thead><tr><th>' + esc(tx('Customer')) + '</th><th class="num">' + esc(tx('Owed now')) + '</th><th>' + esc(tx('Pattern')) + '</th><th>' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map((row) => payPatternRow(row, currency)).join('') + '</tbody></table></div></details>';
 }
 /** after the Receivables list is mounted: the box goes under it (Receivables side only; the payables side has no pattern) */
@@ -63,5 +62,5 @@ function bkPayPatternOpen(partyId) {
 /** the customer page's line: this customer's pattern as one box (the api's /party/:id/bills?pattern=1 answer) */
 function bkPayPatternOne(pattern) {
   if (!pattern) return '';
-  return '<div class="bk-pay-pattern" data-testid="pay-pattern-one" data-cbsid="BKS029-P02"><b>' + esc(tx('Payment pattern')) + '</b> ' + payPatternWords(pattern) + ' ' + payPatternLine(pattern) + '</div>';
+  return '<div class="bk-pay-pattern" data-testid="pay-pattern-one"><b>' + esc(tx('Payment pattern')) + '</b> ' + payPatternWords(pattern) + ' ' + payPatternLine(pattern) + '</div>';
 }

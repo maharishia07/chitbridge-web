@@ -239,7 +239,7 @@ function ovChartSwitch(tid, points, barsHtml, aria) {
   if (!barsHtml) return '';
   var view = ovChartView();
   OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria };
-  return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="BKS026-S03" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
+  return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
     OV_VIEWS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
     '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
 }
