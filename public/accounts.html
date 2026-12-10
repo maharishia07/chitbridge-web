@@ -659,7 +659,7 @@ function paintTodoList(body, list) {
     ? '<div class="todo" data-testid="todo-list">' + list.map(todoRow).join('') + '</div>'
     : todoNoneHtml(ON); /* W-33: "up to date" only for books that are on */
   const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
-  if (switchOn) switchOn.onclick = () => offCardChecked(); /* ask the country setup FIRST: a shop with setup still to do sees the checklist, never a confirm that then refuses */
+  if (switchOn) switchOn.onclick = () => offCardChecked(undefined, true); /* ask the country setup FIRST: a shop with setup still to do sees the checklist, never a confirm that then refuses */
   body.querySelectorAll('.todo-go').forEach((item) => { item.onclick = () => todoGo(+item.getAttribute('data-i')); });
   if (typeof CBBooksHeldOk !== 'undefined') CBBooksHeldOk.paintUnder(body, list, isOwner(), { api, tx, esc, money: bkMoney, modal, closeModal, reload: () => accTodo(body) });
 }
@@ -928,10 +928,12 @@ async function ledgerProfile(acting) {
   return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
 }
 /** the off card, after the server was asked whether the country setup is still to do (W-05) */
-async function offCardChecked(refusedItems) {
+async function offCardChecked(refusedItems, pressed) {
   const answer = await countryRead();
   const pending = answer ? answer.done === false : !!(refusedItems && refusedItems.length); /* an unread answer: believe the switch's own refusal, else stay quiet */
-  return offCard({ setupPending: pending, items: pending && answer ? setupItems(answer) : refusedItems });
+  offCard({ setupPending: pending, items: pending && answer ? setupItems(answer) : refusedItems });
+  const node = $('switchOn');
+  if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }
 /** the page is closed to this login: its seat is closed or its money is (accounts-start.js moneyClosed: UX-221) */
 function pageClosed() { return seatClosed() || moneyClosed(); }

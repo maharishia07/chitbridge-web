@@ -1,5 +1,6 @@
 /* cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rule in bank-opening-offer.js. Split out of cap-bank.js (which may not grow), code moved new (bankWarnings moved verbatim, filesize).
  * ALSO      the page's paint helpers moved here so cap-bank.js does not grow (file-size ratchet): bankPaintInstead (nothing to reconcile: no statement, or W-06 before the books start) · bankWarnHtml · bankBandActsHtml · bankBandTypeClosingHtml
+ * ALSO      the TWO SCREENS (ACC-509 option A, the section at the end): bankTraversePaint · bankSummaryHtml · bankLineScreenHtml · bankTraverseGo · bankTraverseAnswer · bankTraverseStep · bankTraverseAdd · bankTraverseKeys
  * ALSO      the band's small pieces moved here too (cap-bank.js does not grow): bankBandChangeHtml · bankBandRightActHtml · bankBooksOpeningMinor
  * OWNS      bankOpeningRecord (W-53: Record the opening balance, one confirm, the existing POST /opening) · bankOpeningOffer (the third answer of the opening check) · bankOpeningSaved · bankOpeningAnswer · bankOpeningUse (the press) · bankLaterNote (the note for a line dated after today) · bankWarnings (the warnings above a parsed statement, the later-note among them)
  * CALLED BY public/accounts.html (script tag, before cap-bank.js); cap-bank.js calls them at run time (bankOpeningFacts · bankOpeningHtml · bankPaint); its functions are global
@@ -13,8 +14,9 @@
 'use strict';
 /** the band's "Load another statement" button; none when the files are kept on the server (the trail's Back, cap-bank-home.js, is the way to the files and the other statements) */
 function bankBandChangeHtml() {
-  if (typeof BKST !== 'undefined' && BKST.mode === 'server') return '';
-  return '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>';
+  const summary = BKB.screen === 'all' ? '<button data-cbsid="BKS014-B79" type="button" class="act" data-testid="bank-all-summary" onclick="bankTraverseGo(&quot;summary&quot;)">← ' + bkbE(tx('Summary')) + '</button>' : '';
+  if (typeof BKST !== 'undefined' && BKST.mode === 'server') return summary;
+  return summary + '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>';
 }
 /** the band's right-hand actions: Wrong account? Change and Bank details; none for a read-only seat */
 function bankBandRightActHtml() {
@@ -172,7 +174,7 @@ function bankWarnings(parsed) {
 /** nothing to reconcile on screen: no statement (empty), or W-06 a statement wholly before the books start (said in words: already in the opening balance, nothing added again); true when it painted that and the page stops there */
 function bankPaintInstead(res, parsed) {
   const said = parsed && typeof bankBeforeBooksStartHtml === 'function' ? bankBeforeBooksStartHtml() : '';
-  if (parsed && !said) return false;
+  if (parsed && !said) return typeof bankTraversePaint === 'function' && bankTraversePaint(res, parsed); /* ACC-509: the summary and the one-line screen (cap-bank-traverse.js); false = the list under the band */
   res.innerHTML = said;
   bankLayout(false, false);
   return true;
@@ -194,4 +196,152 @@ function bankBandTypeClosingHtml(acts) {
       '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BKB.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BKB.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
       acts + '</div>'
     );
+}
+
+/* ── ACC-509 option A (Athi 10 Dec 2026, "follow the leaders"): the Bank page in two screens, the way Xero, QuickBooks and MYOB reconcile: 1 the summary, 2 ONE line with its answer card. bankTraversePaint is asked by bankPaintInstead; nothing is worked out here (every figure is the page's own, every answer is the shared painter on the Add sheet's controller). ── */
+/** a new statement starts on the summary; the screen is kept per statement (BKB.curKey) */
+function bankTraverseReset() {
+  if (BKB.screenKey === BKB.curKey) return;
+  BKB.screenKey = BKB.curKey;
+  BKB.screen = 'summary';
+  BKB.lineKey = '';
+}
+/** the keys of the lines still to answer, in statement order: the Add sheet's own list (bkshToAddItems), never a second count */
+function bankTraverseKeys() {
+  return typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshToAddItems(BKSH.ctl.view()).map((item) => item.key) : [];
+}
+/** the button of the summary: record the opening (every line is before the books start) · answer the lines · sign off; '' for a reader who may do none */
+function bankSummaryButtonHtml(figures, offer, keys) {
+  if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+  if (offer && bankBeforeStartWords()) return '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="bank-summary-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance', offer)) + '</button>';
+  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(tx('Answer the lines')) + '</button>';
+  return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+}
+/** what Details holds: money in and out, the three figures, the currency said once, who shows more, and "Not this account?" */
+function bankSummaryDetailsHtml(figures) {
+  const parts = ['<div class="bk-note" data-testid="bank-summary-totals">' + bkbE(CBBankBand.totalsLine(BKB.parsed, bkbFig, tx)) + '</div>',
+    '<div class="bk-note" data-testid="bank-summary-figures">' + bkbE(txf('Statement {s} · Your books {b} · Difference {d}', { s: figures.statement, b: figures.books, d: figures.gap })) + '</div>',
+    CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-summary' })];
+  return '<div class="bkt-details" id="bkt_details" data-testid="bank-summary-details" hidden>' + parts.join('') + (bkbReadOnly() ? '' : bkbWrongAccountButton('bank-summary-wrong', 'Not this account?')) + '</div>';
+}
+/** the two chips of the summary: where the statement stands (before the books start · in progress · matched) and whether the account looks right */
+function bankSummaryChipsHtml(before, mismatch) {
+  const toGo = bkbCount('books'), status = before && !toGo ? 'Before your books start' : toGo ? 'In progress' : 'Matched';
+  return '<div class="bkt-chips"><span class="bkt-chip" data-testid="bank-summary-status">' + bkbE(tx(status)) + '</span><span class="bkt-chip" data-testid="bank-summary-account-ok">' + bkbE((mismatch ? '○ ' : '✓ ') + tx(mismatch ? 'Check the account' : 'Right account')) + '</span></div>';
+}
+/** screen 1: the account and period, opens to closes, the status, ONE sentence, ONE button, and the two ways on */
+function bankSummaryHtml(figures) {
+  const parsed = BKB.parsed, facts = bankOpeningFacts(), offer = facts && facts.offer, keys = bankTraverseKeys(), before = bankBeforeStart().count;
+  const sentence = CBBankBand.goWords({ toGo: bkbCount('books'), total: parsed.lines.length, beforeWords: bankBeforeStartWords() });
+  const mismatch = facts && !offer;
+  return (
+    (facts && !(offer && bankBeforeStartWords()) ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
+    '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BKB.stmtAcct) + '</h2>' +
+    '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE(CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
+    '<div class="bkt-big" data-testid="bank-summary-range">' + bkbE(bankStatedRangeWords(figures)) + '</div>' +
+    bankSummaryChipsHtml(before, mismatch) +
+    '<p class="bkt-say" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
+    (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
+    '<div class="bkt-acts">' + bankSummaryButtonHtml(figures, offer, keys) +
+    '<button data-cbsid="BKS014-B73" type="button" class="act" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
+    '<button data-cbsid="BKS014-B74" type="button" class="act" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(txn('See the {count} line', 'See all {count} lines', parsed.lines.length)) + '</button>' +
+    bankMoreHtml(BKB.brs, BKB.tab !== 'brs', '') + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
+  );
+}
+/** "A$5,000.00 → A$4,770.50": what the statement opens and closes at (the statement's own two figures, as the page reads them) */
+function bankStatedRangeWords(figures) {
+  const opening = bankStatedOpening().minor;
+  return (opening == null ? '' : bkbFig(opening, undefined) + ' → ') + figures.statement;
+}
+/** screen 2: ONE line with its answer card (the shared painter on this page's host), Previous · Next › · Add this line */
+function bankLineScreenHtml(keys, at) {
+  return (
+    '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="act" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button>' +
+    '<span class="bkt-of" data-testid="bank-line-of">' + bkbE(txf('Line {n} of {m}', { n: at + 1, m: keys.length })) + '</span></div>' +
+    '<div id="bkt_host" data-testid="bank-line-host"></div>' +
+    '<div class="bkt-foot"><button data-cbsid="BKS014-B76" type="button" class="act" data-testid="bank-line-prev" onclick="bankTraverseStep(-1)"' + (at ? '' : ' disabled') + '>‹ ' + bkbE(tx('Previous')) + '</button>' +
+    '<button data-cbsid="BKS014-B77" type="button" class="act" data-testid="bank-line-next" onclick="bankTraverseStep(1)"' + (at < keys.length - 1 ? '' : ' disabled') + '>' + bkbE(tx('Next')) + ' ›</button>' +
+    '<button data-cbsid="BKS014-B78" type="button" class="pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>'
+  );
+}
+/** the answer card of the open line: repaint it from the controller, and the Add button's state */
+function bankTraverseCard() {
+  const host = bkbEl('bkt_host');
+  if (!host || !BKB.ui || !BKSH.ctl) return;
+  BKB.ui.paint(BKSH.ctl.view());
+  const add = bkbEl('bkt_add');
+  if (add) add.disabled = !BKSH.ctl.readyCount();
+}
+/** the answers on this page changed (the shared painter's `changed`): the card and the Add button read the controller again */
+function bankTraverseChanged() {
+  if (typeof bkshPageFollows === 'function') bkshPageFollows();
+  bankTraverseCard();
+}
+/** screen 2 painted into the page: the key in view (or the first still to answer); '' when there is nothing left, so the caller says the summary */
+function bankLinePaint(res) {
+  const keys = bankTraverseKeys();
+  if (!keys.length) return false;
+  const at = Math.max(0, keys.indexOf(BKB.lineKey));
+  BKB.lineKey = keys[at];
+  res.innerHTML = bankLineScreenHtml(keys, at);
+  BKSH.ctl.only(BKB.lineKey);
+  BKB.ui = bkshPageUi(bkbEl('bkt_host'), bankTraverseChanged, BKB.lineKey);
+  bankTraverseCard();
+  bankLayout(true, false);
+  bankTraverseAfter();
+  return true;
+}
+/** what bankPaint does after the list, said here for the two screens: the Back stack and the Statements box */
+function bankTraverseAfter() {
+  if (typeof bankHomeEnter === 'function') bankHomeEnter();
+  if (typeof bankStmtPaint === 'function') bankStmtPaint();
+}
+/** the page asks: paint a traverse screen instead of the band and list? true when it did (cap-bank-opening.js bankPaintInstead) */
+function bankTraversePaint(res, parsed) {
+  if (!parsed || !parsed.lines.length || BKB.tab === 'brs') return false;
+  bankTraverseReset();
+  const figures = bankFigures();
+  if (!figures || BKB.screen === 'all') return false;
+  if (BKB.screen === 'line' && bankLinePaint(res)) return true;
+  if (BKB.screen === 'line') bankTraverseLeave();
+  res.innerHTML = bankSummaryHtml(figures);
+  bankLayout(true, false);
+  bankTraverseAfter();
+  return true;
+}
+/** leave the one-line screen: the controller answers for the whole statement again */
+function bankTraverseLeave() {
+  BKB.screen = 'summary';
+  if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.only('');
+}
+/** move to the summary, the list of all lines, or (answer) the first line to answer */
+function bankTraverseGo(screen) {
+  if (screen !== 'line' && typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.only('');
+  BKB.screen = screen;
+  bankPaint();
+}
+/** the summary's button: the first line still to answer; the whole list when the sheet's controller is not there yet */
+function bankTraverseAnswer() {
+  if (!bankTraverseKeys().length) return bankTraverseGo('all');
+  BKB.lineKey = '';
+  bankTraverseGo('line');
+}
+/** Previous (-1) and Next › (+1): the neighbouring line still to answer */
+function bankTraverseStep(by) {
+  const keys = bankTraverseKeys(), at = keys.indexOf(BKB.lineKey) + by;
+  if (at < 0 || at >= keys.length) return;
+  BKB.lineKey = keys[at];
+  bankPaint();
+}
+/** Add this line: the Add sheet's own press (the owner's word, ONE post), then the next line (the repaint finds this one gone) */
+async function bankTraverseAdd(button) {
+  await bkshAdd(button);
+  bankPaint();
+}
+/** Details: open and close the figures under the summary */
+function bankTraverseDetails(button) {
+  const box = bkbEl('bkt_details');
+  if (!box) return;
+  box.hidden = !box.hidden;
+  button.setAttribute('aria-expanded', String(!box.hidden));
 }

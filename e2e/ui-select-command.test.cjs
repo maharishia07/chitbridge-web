@@ -17,9 +17,10 @@ let failures = 0;
 const check = (condition, message) => { console.log((condition ? '  ok ' : '  FAIL ') + message); if (!condition) failures++; };
 const refused = (call, word) => { try { call(); return false; } catch (error) { return error.message.indexOf(word) >= 0; } };
 
-const listeners = {}, runs = [], pressed = [], translated = [];
+const listeners = {}, heard = {}, runs = [], pressed = [], translated = [];
 function load(extra) {
-  const sandbox = Object.assign({ console, window: {}, document: { addEventListener: (name, fn) => { listeners[name] = fn; }, getElementById: () => null, querySelectorAll: () => [] } }, extra);
+  Object.keys(heard).forEach((name) => delete heard[name]); /* the latest page's listeners only */
+  const sandbox = Object.assign({ console, window: {}, document: { addEventListener: (name, fn) => { (heard[name] = heard[name] || []).push(fn); listeners[name] = (event) => heard[name].forEach((each) => each(event)); }, /* ui.js, ui-select.js and the Copy icon each listen to click: all hear it */ getElementById: () => null, querySelectorAll: () => [] } }, extra);
   vm.createContext(sandbox);
   sandbox.window = sandbox;
   vm.runInContext(read('app/ui.js'), sandbox);
