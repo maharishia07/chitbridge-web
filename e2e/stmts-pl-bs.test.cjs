@@ -62,7 +62,10 @@ const at = (h, a, b) => h.indexOf(a) >= 0 && h.indexOf(b) >= 0 && h.indexOf(a) <
   ok(/was M6600000 \(\+20\.1%\)/.test(h), 'the profit says what it was last year and the change (carried)');
   ok(at(h, 'Employee benefits expense', 'Finance costs') && at(h, 'Finance costs', 'Other expenses'), 'expense heads show, in the pack order');
   ok(at(h, 'Other expenses', '6010') && at(h, '6010', '6190') && at(h, '6190', 'Total Other expenses'), 'a head lists its ledgers, then its subtotal');
-  ok(h.includes('Total Finance costs') && h.includes('Total Employee benefits expense') && h.includes('Total Revenue'), 'EVERY head has a subtotal, a one-ledger head too (W15-118)');
+  /* P-11 (Athi 5 Dec) supersedes W15-118: a head with ONE ledger has no "Total <head>" line (it would repeat the ledger); a head with 2+ ledgers has exactly one */
+  const totalsOf = (head) => h.split('Total ' + head).length - 1;
+  ok(!h.includes('Total Finance costs') && !h.includes('Total Employee benefits expense') && !h.includes('Total Revenue'), 'a one-ledger head has no subtotal line (P-11)');
+  ok(totalsOf('Other expenses') === 1, 'a head with 2+ ledgers has exactly one subtotal (P-11)');
   ok(h.includes('M7217582') && h.includes('M5000000'), 'the head subtotal and its last-year figure are the servers (72,175.82 and 50,000.00), not a page sum');
   ok((h.match(/<th[ >]/g) || []).length === 6 && (h.match(/<thead>/g) || []).length === 1, 'the Ledger / This period / Last year / Change / % / % of income heading shows ONCE (change amount + change %, 68fa5c8e ASA 520)');
   ok(h.includes('+25.0%') && h.includes('+44.4%') && h.includes('>—<') && !h.includes('>NaN'), 'the change is carried (+25.0%), and a ledger new since last year says a dash, not a made-up percent');
