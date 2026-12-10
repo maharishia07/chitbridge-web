@@ -192,6 +192,7 @@
   function phone() {
     return typeof root.matchMedia === 'function' && root.matchMedia('(max-width: 700px)').matches;
   }
+  grantKit.phone = phone; /* the list (books-grant-list.js) draws the Day book as the owner's phone lines */
   /** ONEP-1: the client's tax return is the OWNER's screen (accounts.html, tab gstclose), opened in this seat: this view fetches no return of its own. The word is the client's pack's (GET /periods return_name), the neutral Tax return when it names none */
   function returnWord() {
     return (grantKit.viewState.choices && grantKit.viewState.choices.return_name) || 'Tax return';
@@ -332,7 +333,7 @@
   }
   /** the buttons that open another screen (Prepare, Bank, the return, the three statements) are wired when they are drawn */
   function wireDoorButtons() {
-    var wires = { bv_prepare: openPrepare, bv_bank: openBank, bv_return: openReturn, bv_tb: function () { openDoor('tb'); }, bv_pl: function () { openDoor('pl'); }, bv_bs: function () { openDoor('bs'); } };
+    var wires = { bv_prepare: openPrepare, bv_bank: openBank, bv_return: openReturn, bv_ledgers: function () { openDoor('ledgers'); }, bv_tb: function () { openDoor('tb'); }, bv_pl: function () { openDoor('pl'); }, bv_bs: function () { openDoor('bs'); } };
     Object.keys(wires).forEach(function (id) { if ($(id)) $(id).onclick = wires[id]; });
   }
   /** a tab press opens that read and gives the tab focus */

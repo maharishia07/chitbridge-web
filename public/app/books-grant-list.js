@@ -262,6 +262,7 @@
   function listConfig(report, rows) {
     return {
       key: 'books-grant-' + report.k,
+      view: report.k === 'daybook' && grantKit.phone() ? 'lines' : undefined /* the owner's phone Day book reads as lines, each with its gist */,
       gist: report.k === 'daybook' ? daybookGist : undefined /* the owner's phone card sentence, from the ONE helper (day-book-kind.js) */,
       /* R4 17 Nov: no first sort. The Day book opens in the book's own order (day, then number: the api's order); the risk-first order opened it with the three after-period-end entries of June 2026 above July 2025 and, at 1366, the Risk column is not even in view to explain why. Most risks first is one press on Risk (kept for the reader), or the Risk filters below */
       csv: false /* read only: no copy of the books leaves this screen */,

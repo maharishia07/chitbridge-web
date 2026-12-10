@@ -32,6 +32,10 @@ ok('owner and firm callers read the one helper, no copy', () => {
 ok('Ledgers door beside the other doors (button and phone line)', () => {
   const v = read('books-grant-view.js');
   assert.ok(/door: 'ledgers', id: 'bv_ledgers'/.test(v) && /value: '_ledgers'/.test(v) && /_ledgers: function \(\) \{ return openDoor\('ledgers'\)/.test(v));
+  assert.ok(/bv_ledgers: function \(\) \{ openDoor\('ledgers'\)/.test(v), 'the button is wired when drawn (wireDoorButtons)');
+});
+ok('the firm Day book draws as the owner phone lines (view lines) so the gist shows', () => {
+  assert.ok(/view: report\.k === 'daybook' && grantKit\.phone\(\) \? 'lines'/.test(read('books-grant-list.js')) && /grantKit\.phone = phone/.test(read('books-grant-view.js')));
 });
 ok('requests list opens the rows waiting for me', () => {
   const a = read('books-grant-asks.js');
