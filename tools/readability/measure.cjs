@@ -700,9 +700,7 @@ const CONVENTIONAL = new Set([
   'end',
   'col',
   'fs',
-  'os',
-  'EP', /* the endpoints table, a page-wide global (~180 references): renaming it breaks the pinned guards (10 Dec) */
-  'UI' /* the page's UI state object, the same (~180 references) */
+  'os', 'EP', 'UI' /* EP (endpoints table) and UI (page state): page-wide globals, ~180 references each; renaming them breaks pinned guards (10 Dec) */
 ]);
 
 /** a declared name that says nothing: 1–3 characters, in a function over 10 lines (or at module level), not a counter i/j/k / catch param / geometry / conventional word */
