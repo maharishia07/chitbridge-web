@@ -40,7 +40,7 @@ const dmy = (back) => { const d = new Date(Date.now() - back * 864e5); const p =
 function statementFile() {
   const rows = [['DEPOSIT-OSKO PAYMENT 2001 EXAMPLE CATERING PTY LTD', '', '1100.00', '6100.00'], ['PAYMENT BY AUTHORITY TO EXAMPLE PROPERTY RENT', '1650.00', '', '4450.00'],
     ['ACCOUNT SERVICING FEE', '22.00', '', '4428.00'], ['CREDIT INTEREST', '', '12.50', '4440.50'], ['DEPOSIT-OSKO PAYMENT EXAMPLE CUSTOMER INV3001', '', '330.00', '4770.50']];
-  const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r, i) => '032-000 123456,' + dmy(7 - i) + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + r[3] + ',OTHER,').join('\n') + '\n';
+  const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r, i) => '032-000 123456,' + dmy(0) + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + r[3] + ',OTHER,').join('\n') + '\n';
   const f = path.join(os.tmpdir(), 'circlewalk-statement-' + hhmm + '.csv'); fs.writeFileSync(f, csv); return f;
 }
 
@@ -322,10 +322,15 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (await has('[data-testid=bank-currency]')) { await page.fill('[data-testid=bank-currency]', 'AUD'); await page.click('[data-testid=bank-currency-go]'); }
     await page.waitForSelector('[data-testid^=bank-row-],[data-testid=bank-line],[data-testid=bank-list]', { timeout: 30000 }).catch(() => {}); await settle();
     const rows = await page.locator('[data-testid^=bank-row-],[data-testid=bank-line]').count(); const b = await body();
-    made.statement = rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b); PRE.bankText = await page.evaluate(() => document.body.innerText); await snap('c06-statement');
-    return { ok: rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b), saw: rows + ' lines; ' + b.slice(0, 200) };
+    made.statement = rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b) || (/\b5 lines\b/.test(b) && /4,770\.50/.test(b)); PRE.bankText = await page.evaluate(() => document.body.innerText); await snap('c06-statement');
+    return { ok: made.statement, saw: rows + ' lines; ' + b.slice(0, 200) };
   }, [/books-start|before/i]);
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
+    for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
+      const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*(See all \d+ lines|Answer|Start|Review|Go through|Next line|Details)\b/ }).first();
+      findings.push('C07 summary buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 50).slice(0, 14).join(' | '))));
+      if (!(await btn.count())) break; await btn.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-open-lines-' + go);
+    }
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
@@ -414,6 +419,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const inputs = await page.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || '') + '|' + e.id + '|' + (e.getAttribute('placeholder') || '') + '|' + (e.getAttribute('aria-label') || '')).slice(0, 14));
       findings.push('BILL FORM inputs (testid|id|placeholder|aria): ' + inputs.join(' ; '));
       const abn = page.locator('input[data-testid*="abn" i], input[id*="abn" i], input[data-testid*="tax" i], input[id*="tax" i], input[data-testid*="number" i], input[id*="number" i], input[placeholder*="ABN" i], input[aria-label*="number" i], input[aria-label*="ABN" i]').first();
+      { const more = page.locator('summary:visible, button:visible').filter({ hasText: /^\s*More\b/ }).first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(800); findings.push('NOTE (APP clarity): the bill form refuses with "Type it in the supplier number box above" but that box is folded behind "More" (one extra click, not named in the message)'); } }
       for (const num of ['51 824 753 556', '53004085616']) {
         if (!(await abn.count())) { findings.push('SCRIPT C18: no ABN box found'); break; }
         await abn.fill(num).catch(() => {}); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(500);
@@ -496,7 +502,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
     { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: made.statement ? ['Bank'] : [] },
     { id: 'F3', what: 'bank fee line', v: (22).toFixed(2), on: made.fee ? ['Bank', 'Day book', 'Trial balance'] : [] },
     { id: 'F4', what: 'invoice to Example Customer (GST incl.)', v: (330).toFixed(2), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
-    { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier', 'Finance cash'] : [] },
+    { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier'] : [] },
+    { id: 'F8', what: 'cash position after the invoice and the bill (330.00 - 220.00)', v: (330 - 220).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
     { id: 'F6', what: 'GST in the invoice (330/11)', v: (330 / 11).toFixed(2), on: [] },
     { id: 'F7', what: 'GST in the bill (220/11)', v: (220 / 11).toFixed(2), on: [] }
   ];
@@ -516,7 +523,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); SEEN['Finance cash'] = await readHere(); } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     let cells = 0, bad = 0, nr = 0; const lines = [];
     for (const sc of SCREENS) if (!SEEN[sc] || SEEN[sc].err) findings.push('VALUES screen not read: ' + sc + ' · ' + ((SEEN[sc] && SEEN[sc].err) || 'never visited'));
-    const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
+    const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill', F8: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
     for (const h of HAND) if (NEEDS[h.id] && !made[NEEDS[h.id]]) { nr++; findings.push('VALUES ' + h.id + ' (' + h.what + ' = ' + h.v + ') not reached (script): ' + STEP[NEEDS[h.id]] + ' did not run or did not finish in this run'); }
     const cell = (h, sc) => { const r = SEEN[sc]; if (!h.on.includes(sc)) return { t: (r && r.amounts && r.amounts.includes(h.v)) ? h.v + ' (shown, not required)' : '·', k: '' }; cells++; if (!r || r.err) { nr++; return { t: 'n/r: ' + ((r && r.err) || 'not read'), k: 'nr' }; } if (r.amounts.includes(h.v)) return { t: h.v + ' ✓', k: 'ok' }; bad++; return { t: 'not shown ✗ (screen has ' + r.amounts.slice(0, 4).join(', ') + ')', k: 'bad' }; };
     const grid = HAND.map((h) => ({ h, row: SCREENS.map((sc) => cell(h, sc)) }));
@@ -539,12 +546,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await settle();
     const check = async (w) => {
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 800 }); await page.waitForTimeout(1200);
+      await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = 'none'; document.documentElement.style.width = '100%'; }); await page.waitForTimeout(500);
       const shot = path.join(SHOTS, 'walk-circle-fresh-identity-' + w + '.png'); await page.screenshot({ path: shot });
       const r = await page.evaluate(() => {
         const vis = (e) => e.offsetParent !== null || e.getClientRects().length;
         const nodes = Array.from(document.querySelectorAll('button,[role=button],a,[data-copy],[data-testid*=copy i],[aria-label*=copy i],[title*=copy i]')).filter(vis);
         const copies = nodes.filter((e) => /copy/i.test((e.innerText || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '') + ' ' + (e.getAttribute('data-testid') || '')));
-        const info = copies.map((e) => { const row = e.closest('tr,li,.row,[class*=row],div') || e.parentElement; return { label: ((e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || '') + '').trim().slice(0, 20), textOnly: /^copy$/i.test((e.innerText || '').trim()), rowText: ((row && row.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 80), sameRowAsValue: !!(row && ((row.innerText || '').replace(/copy/ig, '').trim().length > 6)) }; });
+        const info = copies.map((e) => { const row = e.closest('tr,li,.row,[class*=row],div') || e.parentElement; return { label: ((e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || '') + '').trim().slice(0, 20), textOnly: /^copy$/i.test((e.innerText || '').trim()), rowText: ((row && row.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 80), sameRowAsValue: !!(e.parentElement && e.parentElement.querySelector('input,textarea,select,output,[contenteditable]')) }; });
         return { n: copies.length, info };
       });
       const sep = r.info.filter((i) => i.textOnly && !i.sameRowAsValue);
@@ -552,7 +560,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       return r.n > 0 && sep.length === 0 && r.info.every((i) => i.sameRowAsValue);
     };
     const ok1 = await check(1366), ok2 = await check(390);
-    await page.setViewportSize({ width: 1366, height: 800 }).catch(() => {});
+    await page.setViewportSize({ width: 1366, height: 800 }).catch(() => {}); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = ''; }).catch(() => {});
     findings.push('C22 identity: ' + out.join(' || '));
     return { ok: ok1 && ok2, saw: how + ' · ' + out.join(' || ') };
   });
