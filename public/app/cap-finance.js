@@ -366,9 +366,7 @@ function finMount(frame) {
   node.className = 'screen flush';
   node.innerHTML = '<div id="fin_list" data-testid="fin-list" style="flex:1 1 auto;min-height:0"></div>';
   var num = function (g) {
-    return function (a, b) {
-      return Number(g(a) || 0) - Number(g(b) || 0);
-    };
+    return function (a, b) { return Number(g(a) || 0) - Number(g(b) || 0); };
   };
   FIN.api = CBList.mount(document.getElementById('fin_list'), {
     key: 'fin-collect',

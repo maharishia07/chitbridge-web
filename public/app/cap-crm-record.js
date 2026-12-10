@@ -488,7 +488,6 @@ function crmIdentityHTML(p, rec) {
     );
   var on = !!p.on_chitbridge,
     minted = p.kind === 'local' || !p.bridge_id;
-  /** one label/value cell of the identity block */
   var cell = function (k, v, none, tid) {
     return (
       '<div class="c"><div class="k">' +
@@ -543,7 +542,6 @@ function crmNextHTML(p, rec) {
   var items = [],
     ed = crmEdit(),
     key = esc(crmKey(p));
-  /** one action button of the next-step strip, a plain label when the viewer cannot edit */
   var btn = function (a, label, pri, extra, tid) {
     return ed
       ? '<button data-cbsid="CRM006-B02" type="button" class="act sm' +
@@ -683,7 +681,6 @@ function crmViewerActionsHTML(p, rec) {
     phone = (c.phones || [])[0],
     why = crmViewWhy(),
     list = [];
-  /** a disabled action button shown to a viewer who may not edit */
   var off = function (k, tid, label, cls) {
     return (
       '<button data-cbsid="CRM006-B03" type="button" class="act ghost' +
@@ -788,7 +785,6 @@ function crmActionsHTML(p, rec) {
     icon('mail') +
     esc(tx('Mail')) +
     '</a>';
-  /** the call button: a tel link styled primary or secondary */
   var callBtn = function (pri) {
     return (
       '<a class="act' +
@@ -1137,7 +1133,6 @@ function crmRecordPaint(p, rec) {
   if (led) led.innerHTML = partyBooksHTML(cu ? 'customer' : 'supplier', p.party_id, crmLedgerRow(p, rec), true);
   var rwSec = document.querySelector('[data-testid="crm-sec-rewards"]');
   if (rwSec && typeof CBRewardsPane !== 'undefined') {
-    /** load the rewards pane once, the first time its section is opened */
     var rwOnce = function () {
       if (rwSec.open && !rwSec.getAttribute('data-read')) {
         rwSec.setAttribute('data-read', '1');
@@ -1242,7 +1237,6 @@ function crmLedgerRow(p, rec) {
 
 /* ── the party edit: cap-books.js's own sheet (partyEditOpen), fed the record's ids and terms; the CRM list is its one source ── */
 function crmEditPrep(p, rec) {
-  /** fill one side (customer or supplier) of the edit state from the record list */
   var set = function (list, idKey, kind, side, listId) {
     var row = list.filter(function (item) {
       return item[idKey] === p.party_id;

@@ -514,7 +514,6 @@ function crmIndex() {
         };
       })
   });
-  /** build the request body that adds a party in one role */
   var mk = function (p, kind) {
     return {
       customer_identity_id: kind === 'customer' ? p.party_id : undefined,
@@ -1229,7 +1228,6 @@ var CRM_MINI = { chits: {}, q: [], busy: 0 };
 function crmMiniChits(p) {
   var k = p.party_id;
   if (CRM_MINI.chits[k]) return CRM_MINI.chits[k];
-  /** fetch the latest chits of a party once for the mini card */
   var go = function (resolve) {
     CRM_MINI.busy++;
     api('crmTimeline', { params: { id: k }, query: { limit: 20 } })
@@ -1503,7 +1501,6 @@ function crmHome(frame) {
       crmLoad();
     },
     empty: { title: tx('No parties yet'), sub: tx('Customers appear when you bill them; suppliers when you add them. Use + Add party.') },
-    /** the text fields the list search looks in */
     search: function (p) {
       return [
         p.display_name,
@@ -1539,7 +1536,6 @@ function crmHome(frame) {
       fig: function (rows) {
         return crmGroupFig(rows);
       },
-      /** group-by labels of the party list */
       by: function (p, mode) {
         if (mode === 'conn') {
           var on = crmConnected(p);
