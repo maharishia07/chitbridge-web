@@ -208,7 +208,8 @@ const bkshEl = (id) => document.getElementById(id);
 /** the counts every place reads: the lines still to add, how many of them are ready, how many wait for an answer (the controller's own items, counted once) */
 function bkshCounts() {
   const model = BKSH.ctl.view(),
-    toAdd = (model.items || []).filter((item) => item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok)).length,
+    before = typeof bankBeforeStart === 'function' ? bankBeforeStart().at : {}, /* ACC-510: lines before the books start are the opening balance's, never "to add" (no double count after the opening is recorded) */
+    toAdd = (model.items || []).filter((item, at) => !before[at] && item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok)).length,
     ready = BKSH.ctl.readyCount(true); /* the whole statement: a line answered alone in its own dialog never hides the others from the page's count (W-12) */
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }

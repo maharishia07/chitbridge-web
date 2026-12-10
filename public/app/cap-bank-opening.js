@@ -36,7 +36,7 @@ function bankOpeningOffer(stated, books) {
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
   const start = booksStartOf(),
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, lines: BKB.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
-  return { offer: found && { minor: found.minor, date: found.date, before: found.before || 0, figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
+  return { offer: found && { minor: found.minor, date: found.date, before: bankBeforeStart().count, /* ACC-510: the one count */ figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
 function bankOpeningUse() {
@@ -87,7 +87,7 @@ function bankOpeningRecorded(reply) {
 function bankOpeningAfterParse(parsed) {
   const saved = bankOpeningSaved(), day = saved && saved.day;
   if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
-  const early = parsed.lines.filter((item) => String(item.date).slice(0, 10) < day);
+  const before = CBBankOpening.beforeStart(parsed.lines, day).at, early = parsed.lines.filter((item, at) => before[at]); /* ACC-510: the one classification */
   if (!early.length) return parsed;
   const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
   return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
@@ -105,6 +105,36 @@ function bankBeforeBooksStartHtml() {
   const parsed = BKB.parsed, saved = BKB.openingSaved;
   if (!parsed || !saved || !parsed.left_in_opening || parsed.lines.length) return '';
   return '<div class="pe-note" role="status" data-testid="bank-before-books-start">' + bkbE(txf('Before your books start: this statement is already in your opening balance of {figure} on {date}. Nothing is added again.', saved)) + '</div>';
+}
+/** ACC-510: the page's read of the ONE classification (CBBankOpening.beforeStart, the engine's before_books_start), cached per statement and start day. { count, first, date, at: { lineIndex: true } }. The banner, the band, the Add button and the counts all read this, so a line is never "already in the figure" and "to go" at once. */
+function bankBeforeStart() {
+  const start = booksStartOf(), parsed = BKB.parsed, none = { count: 0, first: '', date: '', at: {} };
+  if (!start || !parsed || typeof CBBankOpening === 'undefined') return none;
+  const stamp = BKB.beforeStart;
+  if (stamp && stamp.parsed === parsed && stamp.start === start) return stamp.value;
+  const value = Object.assign({ date: start }, CBBankOpening.beforeStart(parsed.lines, start));
+  BKB.beforeStart = { parsed, start, value };
+  return value;
+}
+/** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
+function bankBeforeStartWords() {
+  const before = bankBeforeStart();
+  return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
+}
+/** true when this seat on this page may open the Add sheet (app.html loads cap-bank.js without the Statements box, so the sheet may not exist) */
+function bankCanOpenSheet() {
+  return typeof bankSheetOpen === 'function' && !!BKB.text && !!bkbMayAct();
+}
+/** the words why this seat may not add (the Statements box's one test, bkbSeatNoPrimary), '' when it may or when that box is not loaded */
+function bankSeatRefusal(fig) {
+  return typeof bkbSeatNoPrimary === 'function' ? bkbSeatNoPrimary(fig) : '';
+}
+/** the Add button when lines can be added: held (disabled) while the opening question is open, greyed with a sentence when no line is ready, else live with its count */
+function bankAddReadyHtml(fig) {
+  const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
+    ready = bkbReadyCount();
+  if (!ready) return bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.')) + bankStoreGreySign(fig); /* AD-F-02: greyed with a sentence, never an Add that promises lines that are not ready */
+  return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
 }
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
