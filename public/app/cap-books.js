@@ -4717,8 +4717,7 @@ function bkPlRangeHTML(reply, period, comparison, custom) {
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
 function bkPlQuery() {
   bkPlSeed();
-  var query = { compare: BK_PL.compare };
-  if (BK_PL.by && BK_PL.preset !== 'custom') query.by = BK_PL.by; /* P-14: month / quarter columns (the api refuses a range across two years, so only a preset) */
+  var query = { compare: BK_PL.compare, by: BK_PL.by && BK_PL.preset !== 'custom' ? BK_PL.by : undefined }; /* P-14: month / quarter columns (the api refuses a range across two years, so only a preset) */
   if (BK_PL.preset === 'custom') {
     query.from = BK_PL.from || bkDbPeriod('fy').from;
     query.to = BK_PL.to || bkToday();
@@ -4844,8 +4843,7 @@ async function bkPL(body) {
       bkPlGroups(by.expense, currency, comparison, reply.from, reply.to) +
       bkPlSectionTotal(reply, comparison, currency, 'expense', tx('Total expenses')) +
       bkPlProfitRow(reply, comparison, currency) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply));
-    if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)); bkPlColsMount(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -5509,7 +5507,7 @@ function bkPbStripHTML(pbState, answer, currency) {
             );
           })
           .join('');
-  var onAccount = bkPbOnAccountHTML(answer, currency);
+  var onAccount = bkPbOnAccountOf(answer, currency);
   return '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
 }
 /** the table of a party's bills: the columns this tab needs, one row a bill, the server's sort */
@@ -5590,7 +5588,7 @@ function bkPartyBillsHTML(pid, list, currency) {
     on === 'needs' && Number(counts.in_order) > 0
       ? '<div class="cbl-nstrip" data-b="in-order"><button type="button" class="cbl-nchip" data-cbsid="CMP033-B01" data-testid="bills-in-order" data-pb-act="tab" data-pb-val="open" onclick="bkPbPress(this)">✓ ' + esc(txn('{count} bill in order', '{count} bills in order', Number(counts.in_order))) + ' ▸</button></div>'
       : '';
-  return '<div data-pb="' + esc(pid) + '"' + (answer.stale ? ' aria-busy="true" style="opacity:.6"' : '') + '>' + bkPbPatternLine(answer) + bkPbStripHTML(pbState, answer, currency) + '<div class="bk-tabwrap">' + bkPbTableHTML(pid, pbState, answer, currency) + '</div>' + fold + bkPbPagerHTML(pid, pbState, answer) + '</div>';
+  return '<div data-pb="' + esc(pid) + '"' + (answer.stale ? ' aria-busy="true" style="opacity:.6"' : '') + '>' + (typeof bkPayPatternOne === 'function' ? bkPayPatternOne(answer.pattern) : '') + bkPbStripHTML(pbState, answer, currency) + '<div class="bk-tabwrap">' + bkPbTableHTML(pid, pbState, answer, currency) + '</div>' + fold + bkPbPagerHTML(pid, pbState, answer) + '</div>';
 }
 /** no terms = no due date: the link goes to the ONE terms editor (CB Finance › Terms) — never a second one here */
 function bkSetTermsLink(pid) {
@@ -5843,11 +5841,12 @@ function bkDuesSideFilter(onlySide) {
         }
       ]);
 }
+const bkPlColsMount = (body, reply, currency) => typeof bkPlColsPaint === 'function' && bkPlColsPaint(body, reply, currency); /* the on-account line under the bills strip (net-gross sweep #3): the row above says the party's balance; the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor) */ const bkPbOnAccountOf = (answer, currency) => { const owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : ''; return Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : ''; }; const bkDuesEmptyWord = (onlySide) => ({ rcv: 'Nobody owes you money', pay: 'You owe nobody' })[onlySide] || 'Nothing is due'; const bkDuesAskOf = (onlySide, more) => (onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more); const bkDuesPatternBox = (onlySide, body, reply) => onlySide === 'rcv' && typeof bkPayPatternMount === 'function' && bkPayPatternMount(body, reply); /* Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
 /** the Dues list (Receivables / Payables when `onlySide` is given): who owes what, their needs and the oldest due, from the one /dues read */
 /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
 async function bkDues(body, onlySide) {
   try {
-    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: bkDuesAsk(onlySide, more) }); });
+    var reply = await bkDuesPages(function (more) { return api('booksDues', { query: bkDuesAskOf(onlySide, more) }); });
     var currency = reply && reply.currency;
     bkDuesStore(reply);
     BK.duesSide = onlySide || null;
@@ -5878,8 +5877,8 @@ async function bkDues(body, onlySide) {
       next: function (p) {
         return bkDuesNext(p, currency);
       },
-      empty: { title: tx(onlySide === 'rcv' ? 'Nobody owes you money' : onlySide === 'pay' ? 'You owe nobody' : 'Nothing is due') }
-    }); bkDuesPattern(body, reply, onlySide);
+      empty: { title: tx(bkDuesEmptyWord(onlySide)) }
+    }); bkDuesPatternBox(onlySide, body, reply);
   } catch (failure) {
     body.innerHTML = bkErr(failure);
   }

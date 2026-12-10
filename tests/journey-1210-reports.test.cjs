@@ -54,8 +54,8 @@ assert(/pay-pattern-one/.test(pp.bkPayPatternOne(rata.pattern)) && pp.bkPayPatte
 /* 4. wiring: the pages ask the api for each */
 const books = read('public/app/cap-books.js');
 assert(/query\.by = BK_PL\.by/.test(books), 'the P&L asks ?by=');
-assert(/pattern: '1'/.test(read('public/app/cap-books-party.js')) && /pattern: bkPartyKind\(pid\) === 'customer' \? '1'/.test(books), 'Receivables and the customer page ask ?pattern=1');
-assert(/bkPayPatternMount\(body, reply\)/.test(read('public/app/cap-books-party.js')) && /bkDuesPattern\(body, reply, onlySide\)/.test(books) && /bkPlColsPaint\(body, reply, currency\)/.test(books), 'the boxes are painted');
+assert(/Object\.assign\(\{ pattern: '1' \}, more\)/.test(books) && /pattern: bkPartyKind\(pid\) === 'customer' \? '1'/.test(books), 'Receivables and the customer page ask ?pattern=1');
+assert(/bkPayPatternMount\(body, reply\)/.test(books) && /bkPayPatternOne\(answer\.pattern\)/.test(books) && /bkPlColsPaint\(body, reply, currency\)/.test(books), 'the boxes are painted');
 assert(/accts\.length > 1 && lines\.length > 1 \? bkStRow\('bk-sub'/.test(books), 'one total line for a one-ledger head, and none for a section of one head (never the same figure twice)');
 assert(/cap-books-plcols\.js/.test(read('public/app/accounts-start.js')) && /cap-books-paypattern\.js/.test(read('public/app/accounts-start.js')), 'the modules are loaded');
 
