@@ -70,7 +70,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
       console.log('  tree ' + JSON.stringify(tree) + ' menu ' + JSON.stringify(menu));
       const onMenu = await p.evaluate(() => { const m = document.querySelector('[data-testid="acc-nav-todo"]') || document.querySelector('[data-testid="acc-nav-daybook"]'); if (!m) return 'no menu'; const r = m.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && (m === hit || m.contains(hit)); });
       ok(onMenu === true || (vw <= 700 && onMenu === 'no menu'), dev + ' · Ledgers: the menu entry is the element under its own centre (tree covers it? ' + onMenu + ')');
-      if (vw > 1100) {
+      if (vw > 1332) {
         const words = await p.evaluate(() => [].slice.call(document.querySelectorAll('#side .nav-btn .label')).filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent.trim()));
         ok(['To do', 'Day book', 'Bank'].every((w) => words.indexOf(w) >= 0), dev + ' · Ledgers: the menu still shows its words (' + words.slice(0, 6).join(', ') + ')');
       }

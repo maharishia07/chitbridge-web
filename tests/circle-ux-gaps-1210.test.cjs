@@ -1,6 +1,6 @@
 /* tests/circle-ux-gaps-1210.test.cjs — ACC-511 and the Day book at 390 (walk 10 Dec circle).
  * ACC-511: opening Ledgers folded the app's menu to an icon rail at ANY width (body.lg-on), so To do, Bank, Day book had no visible names and the walk's menu clicks
- *   timed out on 9 screens. The fold now applies only up to 1100 px (where the tree is an overlay and room is short); above it the menu keeps its words.
+ *   timed out on 9 screens. The fold now applies only up to 1332 px (the menu 232 + the 1100 px the tree needs beside the list); above it the menu keeps its words.
  * Day book at 390: "amounts in" lives in the stepper slot (one band with ‹ › + Entry, not a row of its own); a clamped narration carries the cbl-clamp2 class and the view's
  *   tap handler (cap-daybook-view.js onTap) opens it on a tap and closes it on the next; the Words row shares its first line between the date, chips and amount.
  * GUARD: put the unscoped lg-on fold back, drop the slot copy, or take the click step out of the chain and each case below goes red.
@@ -12,10 +12,10 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
 const css = read('public/app/accounts-page.css'), view = read('public/app/cap-daybook-view.js'), books = read('public/app/cap-books.js'), dbcss = read('public/app/cap-daybook.css');
 
-ok('ACC-511: the Ledgers icon-rail fold of the menu words is scoped to 761-1100 px, never above', () => {
-  assert.ok(css.includes('@media (min-width:761px) and (max-width:1100px){body.lg-on .nav-grp{display:none}'));
+ok('ACC-511: the Ledgers icon-rail fold of the menu words is scoped to 761-1332 px, never above', () => {
+  assert.ok(css.includes('@media (min-width:761px) and (max-width:1332px){body.lg-on .nav-grp{display:none}'));
   assert.ok(!/@media \(min-width:761px\)\{body\.lg-on \.nav-grp/.test(css), 'an unscoped lg-on fold is back');
-  assert.ok(/@media \(min-width:761px\) and \(max-width:1100px\)\{body\.lg-on[^}]*body\.lg-on \.side \.label/.test(css), 'the label hiding rides the same scoped media');
+  assert.ok(/@media \(min-width:761px\) and \(max-width:1332px\)\{body\.lg-on[^}]*body\.lg-on \.side \.label/.test(css), 'the label hiding rides the same scoped media');
 });
 ok('Day book: "amounts in" is drawn by the stepper slot, once, and no longer by the View-as strip', () => {
   assert.ok(/data-testid="db-amounts-in"/.test(books) && !/db-amounts-in/.test(view));
