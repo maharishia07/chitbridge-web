@@ -4920,9 +4920,9 @@ function bkBsLeadHTML(reply, cmp, currency) {
     (cmp.year ? ' <span style="color:var(--grey);font-size:var(--fs-1)">· ' + esc(tx('a year ago')) + ' ' + esc(cmp.year.before_books ? tx('before your books') : bkMoney(cmp.year.net_assets_minor, currency)) + '</span>' : '') + '</div>';
 }
 /** the Compare dates button of a phone (W-87): only a sheet with no change column has the month-ago and year-ago columns to bring in */
-function bkBsCompareButton(change) { return change ? '' : '<button data-cbsid="CMP042-B06" type="button" class="act sm quiet bk-cmp-btn" data-testid="bs-compare" aria-pressed="false" onclick="bkBsCompare(this)">' + esc(tx('Compare dates')) + '</button>'; }
+function bkBsCompareButton(change) { return change ? '' : '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp sm bk-cmp-btn" data-testid="bs-compare" aria-label="' + esc(tx('Compare')) + '" onchange="bkBsCompare(this)"><option value="off">' + esc(tx('This date only')) + '</option><option value="on">' + esc(tx('Compare dates')) + '</option></select>'; } /* W6-19: a dropdown, not a button */
 /** a phone shows the Balance sheet's current date only; this button brings the month-ago and year-ago columns in (W-87) */
-function bkBsCompare(btn) { var table = document.querySelector('[data-testid=bs-table]'); if (table) btn.setAttribute('aria-pressed', table.classList.toggle('bk-cmp-on')); }
+function bkBsCompare(pick) { var table = document.querySelector('[data-testid=bs-table]'); if (table) table.classList.toggle('bk-cmp-on', pick.value === 'on'); }
 /** the closed month-by-month chart under the Balance sheet (cap-books-party.js), where that file is loaded */
 function bkBsChart(body) {
   if (typeof cbBsChartMount === 'function') cbBsChartMount(body);
