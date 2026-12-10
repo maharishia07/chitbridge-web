@@ -64,7 +64,7 @@ function bkTbPicksHTML(asOf) {
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
     bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['month', tx('Vs month before')], ['year', tx('Vs last year')], ['trend', tx('12-month trend')], ['side', tx('12 months side by side')], ['quarters', tx('4 quarters side by side')]], comparing, 'compare') +
-    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', (comparing === 'year' || comparing === 'month') ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + bkTbExportHTML() + '</span>'
+    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', (comparing === 'year' || comparing === 'month') ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + '</span>'
   );
 }
 /** Show: only the lines that moved against the comparison (the server's own change_minor, never worked out here); the rows hidden are counted, the totals stay the server's and include them */
@@ -123,10 +123,10 @@ function bkTbLegend() {
 function bkTbBlankCells(reply, comparison) {
   return bkTbExtraHeads(reply, comparison).map(function () { return '<td></td>'; }).join('');
 }
-/** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months */
+/** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months, then the Export box */
 function bkTbFoot(reply, comparison, currency) {
-  if (!comparison) return '';
-  return bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
+  var note = !comparison ? '' : bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
+  return note + '<div style="margin-top:6px">' + bkTbExportHTML() + '</div>'; /* Export sits UNDER the table, so the first data row stays within 20% / 30% of the screen (W19) */
 }
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
 /** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */
