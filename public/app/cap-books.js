@@ -4843,7 +4843,7 @@ async function bkPL(body) {
       bkPlGroups(by.expense, currency, comparison, reply.from, reply.to) +
       bkPlSectionTotal(reply, comparison, currency, 'expense', tx('Total expenses')) +
       bkPlProfitRow(reply, comparison, currency) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)); bkPlColsMount(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -5842,7 +5842,7 @@ function bkDuesSideFilter(onlySide) {
         }
       ]);
 }
-const bkPlColsMount = (body, reply, currency) => typeof bkPlColsPaint === 'function' && bkPlColsPaint(body, reply, currency); const bkDuesEmptyWord = (onlySide) => ({ rcv: 'Nobody owes you money', pay: 'You owe nobody' })[onlySide] || 'Nothing is due'; const bkDuesAskOf = (onlySide, more) => (onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more); const bkDuesPatternBox = (onlySide, body, reply) => onlySide === 'rcv' && typeof bkPayPatternMount === 'function' && bkPayPatternMount(body, reply); /* Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
+const bkDuesEmptyWord = (onlySide) => ({ rcv: 'Nobody owes you money', pay: 'You owe nobody' })[onlySide] || 'Nothing is due'; const bkDuesAskOf = (onlySide, more) => (onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more); const bkDuesPatternBox = (onlySide, body, reply) => onlySide === 'rcv' && typeof bkPayPatternMount === 'function' && bkPayPatternMount(body, reply); /* Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
 /** the Dues list (Receivables / Payables when `onlySide` is given): who owes what, their needs and the oldest due, from the one /dues read */
 /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
 async function bkDues(body, onlySide) {
