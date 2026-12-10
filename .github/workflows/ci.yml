@@ -473,6 +473,7 @@ jobs:
           node e2e/af-home-money-card.test.cjs
           node e2e/walks-p3-testids.test.cjs
           node tests/startfix-country-save-once.test.cjs
+          node tests/ctry-149-cash-warnings.test.cjs
           node tests/startfix-shop-name-box.test.cjs
           node e2e/ui-codes-w2-net.test.cjs
           node e2e/ui-codes-g5.test.cjs
