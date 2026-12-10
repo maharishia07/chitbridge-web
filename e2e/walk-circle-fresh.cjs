@@ -425,13 +425,15 @@ W.run('circle-fresh', Object.assign(async (w) => {
   });
 
   /* 8 ── THE BOOKS VIEWS, by the left menu */
+  let DAYBOOK_DEFAULT_OK = true;
   const pickDaybookView = async () => {
     const sel = page.locator('select:visible').first(); if (!(await sel.count())) return;
     const opts = await sel.locator('option').allInnerTexts(); const cur = await sel.evaluate((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).catch(() => '');
     findings.push('C08 Day book "View as" default: ' + cur + ' (options: ' + opts.join(' | ') + ')');
+    { const t0 = await body(); const fee = /(?<![\d,])22\.00/.test(t0), open = /(?<![\d,])5,000\.00/.test(t0); DAYBOOK_DEFAULT_OK = fee && open; findings.push((DAYBOOK_DEFAULT_OK ? 'APP CHECK ok' : 'APP: Day book DEFAULT view (' + cur + ') does not show each entry amount') + ' · fee entry 22.00 on screen: ' + fee + ' · opening entry 5,000.00 on screen: ' + open); await snap('c08-daybook-default'); }
     const d = opts.find((o) => /^D\b/.test(o)); if (d && cur !== d) { await sel.selectOption({ label: d }).catch(() => {}); await page.waitForTimeout(2000); }
   };
-  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { if (!/accounts\.html/.test(page.url())) { await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); } await menu(mid, mlabel); if (mid === 'daybook') await pickDaybookView(); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
+  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { if (!/accounts\.html/.test(page.url())) { await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); } await menu(mid, mlabel); if (mid === 'daybook') await pickDaybookView(); const b = await body(); if (mid === 'daybook' && !DAYBOOK_DEFAULT_OK) return { ok: false, saw: 'APP: the Day book default view does not show each entry amount (fee 22.00 and opening 5,000.00 missing); shot walk-circle-fresh-diag-NN-c08-daybook-default' }; return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
   await view('C08', 'Day book (View as)', 'daybook', 'Day book', /Day ?book|entries|Nothing/i);
   await view('C09', 'Ledgers', 'ledgers', 'Ledgers', /Ledger|account/i);
   await view('C10', 'Trial balance', 'tb', 'Trial balance', /Trial|debit|credit|Total/i);
