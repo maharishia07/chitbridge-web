@@ -76,7 +76,7 @@ t = load({ registered: null });
 t.sb.csuSet('registered', 'no');
 ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && !/cs-tax-since-skip/.test(t.host.innerHTML) && /Not registered/.test(t.host.innerHTML), 'W-44: an unregistered shop is never asked the day; the row closes');
 const waitFor = (p) => p.then(() => 1, () => 0);
-/* SET-95: replacing the pane removes the focused field and its blur → change repaints INSIDE the first innerHTML ("The node to be removed is no longer a child"). One render at a time: a render asked for during one is held and painted once after it. GUARD: undo CSU.rendering and the setter sees depth 2: red. */
+/* SET-95: replacing the pane removes the focused field and its blur → change repaints INSIDE the first innerHTML ("The node to be removed is no longer a child"). One render at a time: a render asked for during one is held and painted once after it. GUARD: undo onePaint (renderCountrySetup) and the setter sees depth 2: red. */
 t = load({ registered: null });
 let depth = 0, deepest = 0, fired = false;
 const real = { html: '' };
@@ -87,7 +87,7 @@ Object.defineProperty(t.sb.CSU.host, 'innerHTML', { get() { return real.html; },
 } });
 t.sb.renderCountrySetup();
 ok(deepest === 1, 'SET-95: a change fired while the pane is replaced does not start a second innerHTML inside the first');
-ok(t.sb.CSU.edit.fy === 4 && !t.sb.CSU.rendering && !t.sb.CSU.repaint, 'SET-95: the change landed and the held repaint ran once after the first');
+ok(t.sb.CSU.edit.fy === 4 && /cs-save/.test(real.html), 'SET-95: the change landed and the held repaint ran once after the first');
 
 (async () => {
   t = load(REG); let asked = 0;

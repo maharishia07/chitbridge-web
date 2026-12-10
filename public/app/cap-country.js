@@ -46,9 +46,7 @@ var CSU = {
   err: '',
   later: false,
   host: null,
-  onDone: null,
-  rendering: false,
-  repaint: false
+  onDone: null
 };
 /* host · onDone (SET1, 2026-10-13): a small app (settings.html, CB Settings › Country) mounts the SAME rows in its own pane — CBCountry.mount(host, onDone).
    With no host the step paints app.html's auth card at #root, as CS1 built it. One renderer, two frames; never a second copy of the rows. */
@@ -900,25 +898,7 @@ function csuBodyHTML(e, answer) {
     '</div>'
   );
 }
-/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card.
-    SET-95: ONE render at a time. Replacing the pane removes the focused field, whose blur → change → csuSet → renderCountrySetup ran a SECOND innerHTML inside the first ("The node to be removed is no longer a child"); a render asked for while one runs is held and painted once after it. */
-function renderCountrySetup() {
-  if (CSU.rendering) {
-    CSU.repaint = true;
-    return;
-  }
-  CSU.rendering = true;
-  try {
-    paintCountrySetup();
-  } finally {
-    CSU.rendering = false;
-  }
-  if (CSU.repaint) {
-    CSU.repaint = false;
-    renderCountrySetup();
-  }
-}
-/** the one painter (renderCountrySetup is its only caller) */
+/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
 function paintCountrySetup() {
   if (!SESSION.token && !CSU.host) return go('#/login'); /* a host page holds its own sign-in window (CBFrame) */
   if (!CSU.p && !CSU.loading && !CSU.readErr) {
@@ -953,6 +933,7 @@ function paintCountrySetup() {
     };
   }
 }
+var renderCountrySetup = onePaint(paintCountrySetup); /* SET-95: ONE render at a time: replacing the pane removes the focused field, whose blur → change → csuSet → render ran a second innerHTML inside the first */
 /** the body of the one write, from the edit record; CS2: the zone picked of the pack's several (a one-zone pack: the server sets it anyway) */
 function csuSaveBody(e, confirmed) {
   var body = {
@@ -1011,7 +992,7 @@ function csuSave() {
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
-        if (p && p.pack && typeof SESSION !== 'undefined') SESSION.booksOn = false; /* the books switch is read again after a new pack */
+        if (p && p.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
         else if (first) toast(tx('Country set.'));

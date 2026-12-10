@@ -16,6 +16,7 @@ ok('HOME-CLIP: "All of …" is first in the card by CSS order', () => {
 });
 ok('HOME-CLIP: fitRow measures the lowest child (clipped) and drops quiet lines before ever the All-of link', () => {
   const home = read('public/app/home2.js');
-  assert.ok(/function clipped\(panel\)/.test(home) && /while \(visible\.length > 1 && clipped\(panel\)\)/.test(home) && /\['ix-soon', 'ix-fold'\]/.test(home));
+  assert.ok(home.includes('function clipped(panel)') && home.includes("['ix-soon', 'ix-fold']"));
+  assert.ok(home.includes('while (visible.length > 1 && clipped(panel))') && home.includes('dropQuiet(panel);'));
 });
 console.log(n + ' passed');

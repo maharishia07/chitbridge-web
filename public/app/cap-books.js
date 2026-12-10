@@ -226,10 +226,6 @@ function bkCss() {
 }
 /** the Ledgers page rules of bkCss (the two panes, the tree, the ledger page and its phone layout), in the order they apply */
 function bkCssLedgersPage() {
-  return bkCssLedgersTree().concat(bkCssLedgersRest());
-}
-/** the first half of the Ledgers page rules: the two panes and the tree */
-function bkCssLedgersTree() {
   return [
     /* ⭐ THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03): two panes — the ledger tree and the list (CBList) — inside one container, so the PANE decides phone or laptop, not the window.
        Tokens only; the tree is its own pane (more panes, not denser), the list is the Task table. */
@@ -257,11 +253,6 @@ function bkCssLedgersTree() {
     '#bk_lt .tn .tw{width:16px;text-align:center;line-height:1.45}',
     '#bk_lt .tn .nm{min-width:0;overflow-wrap:anywhere;line-height:1.35;padding-top:1px}' /* ACC-470 (W6-16, replaces F-58's two-line cut): a name wraps to as many lines as it needs and is never cut; the full name stays the tooltip */,
     '#bk_lt #lg_chart{padding:8px 10px;border-bottom:1px solid var(--line,#DDD6C6)}',
-  ];
-}
-/** the second half of the Ledgers page rules: the as-of line, the band segments, the figures, the ledger page and its phone layout */
-function bkCssLedgersRest() {
-  return [
     '#bk_lt .lt-asof{padding:6px 10px 2px;font-size:var(--fs-1);color:var(--grey)}',
     '#bk_lt .lt-segs{display:flex;gap:4px;padding:2px 8px 6px}',
     '#bk_lt .lt-seg{flex:1 1 0;min-height:32px;border:1px solid var(--line,#d8dee6);background:none;border-radius:8px;font:inherit;font-size:var(--fs-1);color:var(--grey);cursor:pointer;white-space:nowrap}',
@@ -435,7 +426,7 @@ function bkTermEvents(list, c, tid, extra) {
   if (!list || !list.length) return '<div class="hint" data-testid="' + tid + '-none">' + esc(tx('No changes yet')) + '</div>';
   return list
     .map(function (x, index) {
-      var f = String(x.field || '').replace(/^(customer|supplier)./, '');
+      var field = String(x.field || '').replace(/^(customer|supplier)./, '');
       return (
         '<div class="kv" data-testid="' +
         tid +
@@ -444,11 +435,11 @@ function bkTermEvents(list, c, tid, extra) {
         '"><b style="flex:0 0 96px">' +
         esc(bkDate(x.at)) +
         '</b><span>' +
-        esc(tx(BK_TERM_FIELD[f] || f)) +
+        esc(tx(BK_TERM_FIELD[field] || field)) +
         ': ' +
-        esc(bkTermVal(f, x.old, c)) +
+        esc(bkTermVal(field, x.old, c)) +
         ' → ' +
-        esc(bkTermVal(f, x.new, c)) +
+        esc(bkTermVal(field, x.new, c)) +
         '</span>' +
         (extra ? extra(x, index) : '') +
         '</div>'
