@@ -83,7 +83,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
       try { r = await fn(); } catch (e) { thrown = String(e && e.message || e).split('\n')[0].slice(0, 200); r = { ok: false, saw: 'script stopped: ' + thrown }; }
       const t = await body(), why = [];
       const card = await page.locator('[data-cb-error-code]').first().getAttribute('data-cb-error-code').catch(() => null);
-      if (card) why.push('error card ' + card + ': ' + (await txt('[data-cb-error-code]')).slice(0, 100));
+      if (card && /^cash_basis_/.test(card)) findings.push('NOTE ' + id + ': a cash-basis eligibility WARNING (' + card + ', AU pack 1.0.9, never a block, saved 200) is drawn with the error-card attribute data-cb-error-code: ' + (await txt('[data-cb-error-code]')).slice(0, 200));
+      else if (card) why.push('error card ' + card + ': ' + (await txt('[data-cb-error-code]')).slice(0, 100));
       const bad = W_.bad.filter((b) => !(allow || []).some((a) => a.test(b)));
       if (bad.length) why.push('failed request ' + bad.slice(0, 3).join(' | '));
       W_.cons = W_.cons.filter((c) => !/ERR_FAILED|blockedbyclient|127\.0\.0\.1|ERR_CONNECTION_REFUSED/.test(c)); if (W_.cons.length) why.push('console error ' + W_.cons.slice(0, 2).join(' | '));
