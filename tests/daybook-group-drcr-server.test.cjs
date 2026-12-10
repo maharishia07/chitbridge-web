@@ -24,12 +24,12 @@ const box = { BK: { dv: { r: { drcr_by_day: { '2026-11-10': { dr_minor: 300000, 
 vm.createContext(box);
 vm.runInContext(fn(src, 'bkDvGroupOf') + fn(src, 'bkDvGroupDrCr') + fn(src, 'bkDvGroupSummary'), box);
 const page = [{ posting_date: '2026-11-10', lines: [{ code: '4100', dr_minor: 0, cr_minor: 100000 }, { code: '1010', dr_minor: 100000, cr_minor: 0 }] }];
-const head = (mode, key) => box.bkDvGroupSummary(page, 'INR', null, box.bkDvGroupDrCr(mode, key));
+const head = (mode, key) => box.bkDvGroupSummary('INR', box.bkDvGroupDrCr(mode, key));
 check('golden: the day head says Dr 3000.00 · Cr 3000.00 (the page holds 1000.00 of each)', () => assert.ok(/Dr 3000\.00 · Cr 3000\.00/.test(head('day', '2026-11-10')), head('day', '2026-11-10')));
 check('golden: the week head (Mon 9 Nov) says 3500.00 each and the month head 3500.00 each', () => { assert.ok(/Dr 3500\.00 · Cr 3500\.00/.test(head('week', '2026-11-09')), head('week', '2026-11-09')); assert.ok(/Dr 3500\.00 · Cr 3500\.00/.test(head('month', '2026-11')), head('month', '2026-11')); });
 check('an older api (no drcr_by_day): no Dr and no Cr in the head, never the page\'s own sum', () => { box.BK.dv.r = {}; assert.ok(!/Dr|Cr/.test(head('day', '2026-11-10')), head('day', '2026-11-10')); });
 check('MUTATION: the old head (adds the page\'s lines) turns the scan red', () => {
-  const A = 'function bkDvGroupSummary(entries, c, sales, drcr, count) {\n  var list = bkDaySales(entries, null).tenders;';
+  const A = 'function bkDvGroupSummary(c, drcr, count) {';
   const old = src.replace(A, A + '\n  var dr = 0, cr = 0;\n  entries.forEach(function (e) { (e.lines || []).forEach(function (item) { dr += Number(item.dr_minor || 0); cr += Number(item.cr_minor || 0); }); });');
   assert.notStrictEqual(old, src); assert.ok(scan(old).length > 0);
 });
