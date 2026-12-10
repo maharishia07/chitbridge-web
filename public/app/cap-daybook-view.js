@@ -62,15 +62,6 @@
   }
   /** a day's heading: the date and ONE total (the server's Dr of the day); '' when the server sent none, so the page's own line stands */
   function dayFig(drcr, currency) { return drcr ? plain(drcr.dr, currency) : ''; }
-  var CSS = '#bk_dvlist .cbl-cell{padding:14px 14px;font-size:var(--fs-3)}#bk_dvlist .cbl-group{margin-top:26px;background:transparent;border-bottom:2px solid var(--line,#d9d4c6);padding:8px 16px;font-size:var(--fs-2);color:var(--grey)}' +
-    '#bk_dvlist .cbl-lrec{padding-top:10px;padding-bottom:10px}#bk_dvlist .dbv-n{display:block;text-align:right;font-variant-numeric:tabular-nums}#bk_dvlist .dbv-by{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;background:#eee9db;color:var(--grey);font-size:var(--fs-1)}';
-  function styles() {
-    if (root.document.getElementById('dbv-css')) return;
-    var node = root.document.createElement('style');
-    node.id = 'dbv-css';
-    node.textContent = CSS;
-    root.document.head.appendChild(node);
-  }
   /** the gist line of one entry in the chosen mode; `base` is the page's own D line */
   function gist(entry, currency, base) {
     var chosen = mode(), parts = root.bkDvGist(entry);
@@ -124,7 +115,6 @@
   /** the two controls and the strip, drawn once above the list */
   function mount(host) {
     if (!host || !root.BK || !root.BK.dv) return;
-    styles();
     state.ledger = '';
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + root.esc(root.tx('View as')) + ' ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
