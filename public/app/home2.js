@@ -291,13 +291,27 @@
     return FIRST_STEPS.map(function (step) { return { id: step[0], words: step[1], entry: entries.filter(function (candidate) { return candidate.id === step[0]; })[0] }; })
       .filter(function (step) { return step.entry && step.entry.route && ready(step.entry, { search: '' }); }).slice(0, 3);
   }
-  /** the first steps of a shop with nothing started */
+  /** ACC-513: whether a first step is already done, read through the ONE reader of /me (CBAvatar: the shop's country, the Ledger switch) that Accounts and To do use; no second check here. A step with no reader (the bank statement lives in Accounts' own read) is never claimed done. */
+  function stepDone(id) {
+    var avatar = root.CBAvatar;
+    if (!avatar) return false;
+    if (id === 'shop') return !!(avatar.shopCountry && avatar.shopCountry());
+    if (id === 'accounts') return !!(avatar.ledgerOn && avatar.ledgerOn() === true);
+    return false;
+  }
+  /** the steps of the Start here card with their state, and the first one still to do (null when all are done: the card hides) */
+  function stepStates(home) {
+    var steps = firstSteps(home).map(function (step) { return { step: step, done: stepDone(step.id) }; });
+    return { rows: steps, next: steps.filter(function (row) { return !row.done; })[0] || null };
+  }
+  /** the first steps of a shop with nothing started: a done step shows a tick, and the card hides once every step is done */
   function firstRunHTML(home) {
-    var steps = firstSteps(home).map(function (step, index) {
-      return '<a href="' + esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + step.id + '"><i>' + (index + 1) + '</i>' + esc(sayText(step.words)) + '</a>';
+    var states = stepStates(home), route = function (step) { return esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route); };
+    var steps = states.rows.map(function (row, index) {
+      return '<a href="' + route(row.step) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + row.step.id + '"' + (row.done ? ' class="done" data-done="1"' : '') + '><i>' + (row.done ? '✓' : index + 1) + '</i>' + esc(sayText(row.step.words)) + '</a>';
     });
-    var next = firstSteps(home)[0];   /* W-61: the checklist card carries ONE primary, the first step */
-    var nextHTML = next ? '<a class="df-next" href="' + esc(home.shell.route ? home.shell.route(next.entry) : next.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
+    var next = states.next && states.next.step;   /* W-61: the checklist card carries ONE primary, the first step still to do */
+    var nextHTML = next ? '<a class="df-next" href="' + route(next) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
     return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>' + nextHTML;
   }
   /** the needs-you count as the biggest digit, then up to 3 doors (1 on a phone), then "+n" for the rest */
@@ -311,7 +325,7 @@
   function doFirst(home) {
     if (!home.df) return; /* the host was replaced (a signed-out row over Home, ?cleaned=1): nothing to paint into */
     var allCards = pillarCards(home), doors = doorsOf(home, allCards);
-    var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length;
+    var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length && !!stepStates(home).next; /* every step done = the card hides */
     home.host.classList.toggle('first', firstRun);
     var html = firstRun ? firstRunHTML(home) : !doors.length ? '<span class="df-t q">' + esc(sayText('Nothing needs you')) + '</span>' : doorsHTML(home, doors);
     if (home.df.getAttribute('data-sig') !== html) {
@@ -447,6 +461,7 @@
     home.host.addEventListener('click', function (event) { onHostClick(home, event); });
     home.host.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !home.dlg.open) open(home, ''); });
     root.addEventListener('resize', function () { later(home); });
+    if (doc.addEventListener) doc.addEventListener('cb:me', function () { later(home); }); /* ACC-513: the /me answer (country, books on) lands after Home is drawn: repaint the Start here ticks */
   }
   /** the first paint: adopt the cards, then open the row the address (or the last visit) names, or its sheet when it is a foundation word */
   function openFromAddress(home) {
@@ -496,5 +511,5 @@
     if (live && live.setWork) live.setWork(figures);
     else pending = figures;
   }
-  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: firstSteps };
+  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: firstSteps, firstRunHTML: firstRunHTML, stepStates: stepStates };
 })(window);
