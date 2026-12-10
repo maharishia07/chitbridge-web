@@ -7,5 +7,5 @@ const face = fs.readFileSync(__dirname + '/../public/app/ui-date-face.js', 'utf8
 assert(!/placeholder\s*=\s*field\.dateWords\(/.test(face), 'no example day as a placeholder');
 assert(/box\.placeholder = root\.tx \? root\.tx\('Pick a day'\)/.test(face), 'the placeholder is the hint "Pick a day"');
 const start = fs.readFileSync(__dirname + '/../public/app/books-start.js', 'utf8');
-assert(/ui\.field\(\{ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on'/.test(start) && !/value:/.test(start.slice(start.indexOf('startFieldHTML'), start.indexOf('rememberChosenDay'))), 'the switch-on field is given no value: empty = start today');
+assert(/ui\.field\(Object\.assign\(\{ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on'/.test(start) && !/value:/.test(start.slice(start.indexOf('function startBoxHTML'), start.indexOf('rememberChosenDay'))), 'the switch-on field is given no value: empty = start today');
 console.log('  ok  the date box shows a hint, not a day; the books-start box is empty');

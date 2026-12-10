@@ -14,12 +14,20 @@
 var CBBooksStart = (function () {
   var chosenDay = '';
   var BOX_ID = 'cbledger-start';
+  /** the box's calendar limits when the Accounts page knows its year: from the start of this financial year to today (a hint for the picker; the api still decides) */
+  function startLimits() {
+    return typeof bkFyFrom === 'function' && typeof bkToday === 'function' ? { min: bkFyFrom(), max: bkToday() } : {};
+  }
+  /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field) */
+  function startBoxHTML() {
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date' }, startLimits()));
+  }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
   function startFieldHTML() {
     if (typeof ui === 'undefined' || !ui.field) return '';
     return (
       '<div style="margin-top:10px">' +
-      ui.field({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date' }) +
+      startBoxHTML() +
       '<div style="font-size:var(--fs-1);color:var(--muted)">' +
       esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again.')) +
       '</div></div>'
@@ -55,7 +63,7 @@ var CBBooksStart = (function () {
     host.ask(
       tx('Start the books on an earlier day?'),
       esc(tx('Pick the day. It can only move earlier, and not before the start of this financial year. Bills your till recorded from that day come in; do not key them again.')) +
-        '<div style="margin-top:10px">' + ui.field({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date' }) + '</div>',
+        '<div style="margin-top:10px">' + startBoxHTML() + '</div>',
       tx('Move the start'),
       async function () {
         var box = document.getElementById(BOX_ID),
