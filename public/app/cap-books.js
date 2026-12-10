@@ -5507,7 +5507,8 @@ function bkPbStripHTML(pbState, answer, currency) {
             );
           })
           .join('');
-  var onAccount = bkPbOnAccountOf(answer, currency);
+  /* the on-account line under the bills strip (net-gross sweep #3): the row above says the party's balance; the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server */ var onAccountOf = function (answer, currency) { const owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : ''; return Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : ''; };
+  var onAccount = onAccountOf(answer, currency);
   return '<div class="cbl-nstrip" data-b="tab-strip">' + tabs + '</div>' + (bands || onAccount ? '<div class="cbl-nstrip bk-bands" data-b="band-strip">' + bands + onAccount + '</div>' : '');
 }
 /** the table of a party's bills: the columns this tab needs, one row a bill, the server's sort */
@@ -5841,7 +5842,7 @@ function bkDuesSideFilter(onlySide) {
         }
       ]);
 }
-const bkPlColsMount = (body, reply, currency) => typeof bkPlColsPaint === 'function' && bkPlColsPaint(body, reply, currency); /* the on-account line under the bills strip (net-gross sweep #3): the row above says the party's balance; the list adds up to "Still owed" only, so with money on account BOTH figures are said, from the server (owed_minor, on_account_minor) */ const bkPbOnAccountOf = (answer, currency) => { const owedSaid = Number(answer.on_account_minor) > 0 && answer.owed_minor != null ? '<span data-b="owed-total">' + esc(txf('Still owed {amt} on these bills', { amt: bkMoney(answer.owed_minor, currency) })) + '</span> ' : ''; return Number(answer.on_account_minor) > 0 ? owedSaid + '<span data-b="on-account">' + esc(txf('{amt} on account, counted against the oldest bills', { amt: bkMoney(answer.on_account_minor, currency) })) + '</span>' : ''; }; const bkDuesEmptyWord = (onlySide) => ({ rcv: 'Nobody owes you money', pay: 'You owe nobody' })[onlySide] || 'Nothing is due'; const bkDuesAskOf = (onlySide, more) => (onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more); const bkDuesPatternBox = (onlySide, body, reply) => onlySide === 'rcv' && typeof bkPayPatternMount === 'function' && bkPayPatternMount(body, reply); /* Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
+const bkPlColsMount = (body, reply, currency) => typeof bkPlColsPaint === 'function' && bkPlColsPaint(body, reply, currency); const bkDuesEmptyWord = (onlySide) => ({ rcv: 'Nobody owes you money', pay: 'You owe nobody' })[onlySide] || 'Nothing is due'; const bkDuesAskOf = (onlySide, more) => (onlySide === 'rcv' ? Object.assign({ pattern: '1' }, more) : more); const bkDuesPatternBox = (onlySide, body, reply) => onlySide === 'rcv' && typeof bkPayPatternMount === 'function' && bkPayPatternMount(body, reply); /* Journey 11: the Payment pattern box under the Receivables list, where cap-books-paypattern.js is loaded */
 /** the Dues list (Receivables / Payables when `onlySide` is given): who owes what, their needs and the oldest due, from the one /dues read */
 /* onlySide 'rcv' | 'pay' (CB Accounts: Receivables / Payables) opens the same list on that side */
 async function bkDues(body, onlySide) {
