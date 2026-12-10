@@ -58,6 +58,15 @@ function regExistingWords(reply) {
 }
 /** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
 function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
+/** the steps after the proof: the second contact (C10), or the host's next step once an existing sign-in's sentence was read (W3-03) */
+function regLaterStep(R) { return R.step === 'second' ? regSecondGo(R) : regContinue(R); }
+/** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
+async function regAfterProof(R, reply) {
+  const linked = await regSpendTicket(reply);
+  if (regHoldOnExisting(R, reply)) return renderRegister();
+  if (linked) { Object.assign(R, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
+  if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
+}
 function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }
 function regBack() {
   REG.step = 'form';
@@ -293,6 +302,7 @@ function regPayload() {
 }
 /** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
 function regCodeStep(R, who) {
+  if (R.step === 'second') return regSecondHtml(R); /* C10: the second contact, a stop before Home */
   const meetsExisting = R.step === 'existing';
   let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
      ${regVerticalChooser()}
@@ -347,6 +357,8 @@ function renderRegister() {
   </div></div>`;
   const node = document.getElementById('r_go');
   if (node) node.onclick = doRegister;
+  const later = document.getElementById('r_later');
+  if (later) later.onclick = function () { regContinue(REG); };
   document.querySelectorAll('[data-testid="reg-screen"] [data-cbsi="provider"], #root [data-cbsi="provider"]').forEach(function (button) {
     button.onclick = function () { regProviderClicked(button); };
   });
@@ -363,7 +375,7 @@ function regCountryPicked(code) {
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
-  if (R.step === 'existing') return regContinue(R); /* W3-03: the person read the sentence; now the host's next step */
+  if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
@@ -403,10 +415,7 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
-    await regSpendTicket(reply); /* P1b: the mailbox proof of this very form is the proof of the account; the provider is linked to it, once */
-    if (regHoldOnExisting(R, reply)) return renderRegister();
-    /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
-    if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
+    return regAfterProof(R, reply);
   } catch (e) {
     R.busy = false;
     R.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
