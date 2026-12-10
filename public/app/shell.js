@@ -1592,7 +1592,7 @@
       mode !== 'bar' && o.kural !== false && root.CBKural && root.CBKural.mount
         ? root.CBKural.mount({ route: o.kural || 'planning', host: phone.matches && mode === 'home' ? $('.cbsh-pfoot') : $('.cbsh-foot') })
             .then(placeKural)
-            .catch(function () {})
+            .catch(function (failure) { if (root.cbQuiet) root.cbQuiet('shell:kural', failure); })
         : Promise.resolve();
 
     var manP = loadManifest()
