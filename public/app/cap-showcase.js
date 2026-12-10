@@ -13,7 +13,7 @@
  */
 (function (root) {
   'use strict';
-  var escapeHtml = function (s) {
+  var safeText = function (s) {
     return root.esc(s);
   }; /* the ONE escaper (app/helpers.js esc), loaded by every host before this file — never a copy */
   var WORD = { gallery: 'Gallery', menu: 'Menu', specs: 'Specs', booking: 'Booking' };
@@ -39,17 +39,17 @@
           on = item === chosen;
         return (
           '<button data-cbsid="SCR061-B01" type="button" class="' +
-          escapeHtml(on ? options.clsOn || 'btn primary' : options.cls || 'btn') +
+          safeText(on ? options.clsOn || 'btn primary' : options.cls || 'btn') +
           '" data-testid="sc-pick" data-name="' +
-          escapeHtml(item) +
+          safeText(item) +
           '" data-sc-pick="' +
-          escapeHtml(item) +
+          safeText(item) +
           '" aria-pressed="' +
           on +
           '"' +
-          (reason ? ' disabled aria-disabled="true" title="' + escapeHtml(reason) + '"' : '') +
+          (reason ? ' disabled aria-disabled="true" title="' + safeText(reason) + '"' : '') +
           '>' +
-          escapeHtml(translate(templateDef.vertical.charAt(0).toUpperCase() + templateDef.vertical.slice(1)) + ' · ' + translate(WORD[templateDef.template] || templateDef.template)) +
+          safeText(translate(templateDef.vertical.charAt(0).toUpperCase() + templateDef.vertical.slice(1)) + ' · ' + translate(WORD[templateDef.template] || templateDef.template)) +
           (on ? ' ✓' : '') +
           '</button>'
         );
@@ -57,16 +57,16 @@
       .join(' ');
     return (
       '<div class="sc-picks" data-testid="sc-picks" data-current="' +
-      escapeHtml(chosen) +
+      safeText(chosen) +
       '">' +
       btn +
       '</div>' +
-      (reason ? '<div class="hint" data-testid="sc-pick-why">' + escapeHtml(reason) + '</div>' : '') +
+      (reason ? '<div class="hint" data-testid="sc-pick-why">' + safeText(reason) + '</div>' : '') +
       (options.shopId
         ? '<iframe title="' +
-          escapeHtml(translate('Preview')) +
+          safeText(translate('Preview')) +
           '" data-testid="sc-preview" src="' +
-          escapeHtml(previewUrl(options, chosen)) +
+          safeText(previewUrl(options, chosen)) +
           '" class="sc-frame" style="width:100%;max-width:390px;height:560px;border:1px solid var(--line,#e6dcc6);border-radius:12px;margin-top:10px;background:var(--card,#fffdf8)"></iframe>'
         : '')
     );
