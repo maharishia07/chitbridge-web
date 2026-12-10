@@ -32,11 +32,13 @@
     if (chosen === 'B') return root.txf('Counted as {a} {m} {s}', { a: parts[0].name, m: root.bkMoney(parts[0].amt, currency), s: root.tx(parts[0].cr > 0 ? 'Cr' : 'Dr') });
     return parts.map(function (item) { return item.name; }).join(' · ');
   }
-  /** the gist line as trusted markup for CBList's gistHtml: A is the reason BIG and the account it is counted as small (P-08); every other mode is its text line, escaped */
+  /** the gist line as trusted markup for CBList's gistHtml: A is the reason BIG, then small: A the account it is counted as, B the words (counted as, amount, side), C nothing, D today's line (P-08) */
   function html(entry, currency, base) {
-    if (mode() !== 'A') return root.esc(gist(entry, currency, base));
-    var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '';
-    return '<b data-testid="db-reason">' + root.esc(reason) + '</b> <small data-testid="db-class" style="color:var(--grey)">' + root.esc(parts.length ? parts[0].name : '') + '</small>';
+    var chosen = mode();
+    if (chosen === 'D') return root.esc(gist(entry, currency, base));
+    var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '', small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
+    if (chosen === 'C') return '<b data-testid="db-reason">' + root.esc(reason) + '</b>';
+    return '<b data-testid="db-reason">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : ''));
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {

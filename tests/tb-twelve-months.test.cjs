@@ -35,4 +35,17 @@ assert(cells.includes('-') && cells.includes('D5') && cells.includes('D7'), 'bef
 assert(ctx.bkTbLegend().includes('data-testid="tb-legend"'), 'the legend names the colours');
 const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
 assert(books.includes('compare: bkTbKind()') && books.includes('bkTbLegend()') && books.includes('bkTbMonthCells('), 'bkTB asks for the compare kind and draws the 12 months + legend');
-console.log('  ok  Trial balance: 12 months, side by side, month before, context colour');
+// Export (W6-26): the CSV carries the server's figures as plain decimals through the page's ONE cell writer; the pick saves through the ONE saver
+const saved = [];
+Object.assign(ctx, { bkDec: () => 2, bkCsvCell: (v) => '[' + v + ']', bkSaveCsv: (name, text) => saved.push([name, text]), bkToday: () => '2026-12-10', bkMountAttribute: () => '', BK: { tbCmp: 'year', tbShowOnly: 'all', tbLast: null } });
+const tb = { currency: 'NZD', as_at: '2026-12-10', compare: { how: 'year' }, total_dr_minor: 1050, total_cr_minor: 1050, rows: [{ code: '1010', name: 'Bank', dr_minor: 1050, cr_minor: 0, prior_net_minor: 500, change_minor: 550, change_bp: 11000 }] };
+const csv = ctx.bkTbCsv(tb);
+assert(csv.startsWith('[code],[ledger],[debit],[credit],[Last year],[Change],[%]\r\n'), 'heads: the four columns and what the compare drew');
+assert(csv.includes('[1010],[Bank],[10.50],[0.00],[5.00],[5.50],[110]'), 'money as plain decimals from the server\'s minor units');
+assert(csv.includes('[Total],[10.50],[10.50]'), 'the totals are the server\'s');
+assert(ctx.bkTbExportHTML().includes('data-testid="tb-export"') && ctx.bkTbExportHTML().includes('value="csv"') && ctx.bkTbExportHTML().includes('value="pdf"'), 'Export offers CSV and PDF');
+ctx.BK.tbLast = tb;
+ctx.bkTbExport({ value: 'csv' });
+assert.strictEqual(saved.length, 1, 'the pick saves one file through the one saver');
+assert.strictEqual(saved[0][0], 'trial-balance-2026-12-10.csv');
+console.log('  ok  Trial balance: 12 months, side by side, month before, context colour, export');

@@ -29,8 +29,10 @@ assert(rich.includes('<small data-testid="db-class"') && rich.includes('>Sales</
 assert(V.html(Object.assign({ narration: '<i>x' }, entry), 'NZD', base).includes('&lt;i&gt;x'), 'the reason is escaped');
 store['cb.db.viewas'] = 'C';
 assert.strictEqual(V.gist(entry, 'NZD', base), 'Sales', 'C: the counted-as account alone');
+assert.strictEqual(V.html(Object.assign({ narration: 'Coffee' }, entry), 'NZD', base), '<b data-testid="db-reason">Coffee</b>', 'C: the reason alone, through the row template');
 store['cb.db.viewas'] = 'B';
 assert(/Counted as Sales M100 Cr/.test(V.gist(entry, 'NZD', base)), 'B: one sentence');
+assert(/<b data-testid="db-reason">Coffee<\/b> <small data-testid="db-words"[^>]*>Counted as Sales M100 Cr<\/small>/.test(V.html(Object.assign({ narration: 'Coffee' }, entry), 'NZD', base)), 'B: the reason big, the words small, through the row template');
 store['cb.db.viewas'] = 'X';
 assert.strictEqual(V.mode(), 'D', 'an unknown saved word is no choice');
 // the Ledger filter: rows touch the account; the options are the accounts present

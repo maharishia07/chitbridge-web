@@ -64,7 +64,7 @@ function bkTbPicksHTML(asOf) {
     bkTbSelect('BKS004-S01', 'tb_asof', tx('As of'), bkTbDays(asOf).map(function (day) { return [day, bkTbDayWords(day)]; }), asOf, 'day') +
     arrow(1, 'BKS004-B04', '›', 'Later') +
     bkTbSelect('BKS004-S02', 'tb_compare', tx('Compare'), [['none', tx('No comparison')], ['month', tx('Vs month before')], ['year', tx('Vs last year')], ['trend', tx('12-month trend')], ['side', tx('12 months side by side')], ['quarters', tx('4 quarters side by side')]], comparing, 'compare') +
-    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', (comparing === 'year' || comparing === 'month') ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + '</span>'
+    bkTbSelect('BKS004-S03', 'tb_only', tx('Show'), [['all', tx('All lines')], ['moved', tx('Moved only')]], BK.tbShowOnly || 'all', 'only', (comparing === 'year' || comparing === 'month') ? '' : tx('Pick a comparison first: a line moved against the one you compare with')) + bkTbExportHTML() + '</span>'
   );
 }
 /** Show: only the lines that moved against the comparison (the server's own change_minor, never worked out here); the rows hidden are counted, the totals stay the server's and include them */
@@ -127,4 +127,32 @@ function bkTbBlankCells(reply, comparison) {
 function bkTbFoot(reply, comparison, currency) {
   if (!comparison) return '';
   return bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
+}
+/* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
+/** the Export dropdown at the end of the line: a pick runs bkTbExport and the box goes back to its title */
+function bkTbExportHTML() {
+  return '<select data-cbsid="BKS004-S04"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:9em" id="tb_export" data-testid="tb-export" aria-label="' + esc(tx('Export')) + '" onchange="bkTbExport(this)">' +
+    '<option value="">' + esc(tx('Export')) + '</option><option value="csv">' + esc(tx('CSV file (Excel opens it)')) + '</option><option value="pdf">' + esc(tx('Print or save as PDF')) + '</option></select>';
+}
+/** one cell of a money column: the server's minor units as plain decimals (never a currency symbol, so a spreadsheet reads a number) */
+function bkTbCsvMoney(minor, currency) {
+  return minor == null ? '' : (Number(minor) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency));
+}
+/** the trial balance on screen as CSV text: code, ledger, debit, credit, then what the compare drew (the server's own figures) */
+function bkTbCsv(reply) {
+  var cur = reply.currency, comparison = reply.compare, monthly = bkTbMonthly(comparison),
+    heads = ['code', 'ledger', 'debit', 'credit'].concat(bkTbExtraHeads(reply, comparison).map(function (head) { return String(head.t).replace(/&[a-z]+;/g, ''); }).filter(Boolean));
+  var lines = [heads].concat(bkTbMoved(reply, comparison).rows.map(function (row) {
+    var extra = monthly ? (row.months_minor || []).map(function (value) { return bkTbCsvMoney(value, cur); }) : comparison ? [bkTbCsvMoney(row.prior_net_minor, cur), bkTbCsvMoney(row.change_minor, cur), row.change_bp == null ? '' : String(row.change_bp / 100)] : [];
+    return [row.code, row.name, bkTbCsvMoney(row.dr_minor, cur), bkTbCsvMoney(row.cr_minor, cur)].concat(extra);
+  }));
+  lines.push(['', 'Total', bkTbCsvMoney(reply.total_dr_minor, cur), bkTbCsvMoney(reply.total_cr_minor, cur)]);
+  return lines.map(function (line) { return line.map(bkCsvCell).join(','); }).join('\r\n') + '\r\n';
+}
+/** the Export dropdown's pick: the CSV file, or the browser's print dialog (which also saves a PDF); the box goes back to "Export" */
+function bkTbExport(pick) {
+  var kind = pick.value;
+  pick.value = '';
+  if (kind === 'csv' && BK.tbLast) bkSaveCsv('trial-balance-' + String(BK.tbLast.as_at || bkToday()).slice(0, 10) + '.csv', bkTbCsv(BK.tbLast));
+  if (kind === 'pdf') window.print();
 }

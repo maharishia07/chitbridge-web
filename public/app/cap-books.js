@@ -4466,7 +4466,7 @@ async function bkTB(body) {
   BK.tbDay = '';
   await bkTbLineLoaded();
   try {
-    var reply = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } });
+    var reply = BK.tbLast = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
     var comparison = BK.tbCmp !== 'none' && reply && reply.compare; /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
