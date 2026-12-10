@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+/* ltree-menu-clear.cjs — ACC-511 (walk run 16): at NO width may the Ledgers tree cover the app's menu, rail or full.
+ * OWNS      the proof: at 800, 1024 (the walk panel docked beside the app) and 1366, with the tree open, with a ledger open, and with the menu words shown, every visible menu button is
+ *           the element under its own centre; shots e2e/shots/ltree-menu-<width>-<state>.png
+ * CALLED BY by hand / a booked box: sh toolset/sit-box-run.sh <box> e2e <web-ref> e2e/ltree-menu-clear.cjs
+ * FLOW      serve public/ (books-web.cjs stand-in api) → /accounts.html#ledgers → per width and state: hit-test each #side .nav-btn
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/list-control
+ */
+'use strict';
+const { chromium } = require('@playwright/test');
+const path = require('path'), fs = require('fs');
+const { standIn, route } = require('./books-web.cjs');
+const { serve, PUBLIC } = require('./lib/serve.cjs');
+const SHOTS = path.join(__dirname, 'shots');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const S = standIn(), web = await serve(PUBLIC), b = await chromium.launch();
+  for (const vw of [800, 1024, 1366]) {
+    const ctx = await b.newContext({ viewport: { width: vw, height: 800 }, locale: 'en-AU', serviceWorkers: 'block' });
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await ctx.route('**/api/**', (r) => route(S, r));
+    await ctx.addInitScript(() => { try {
+      const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      localStorage.setItem('cb_sess', JSON.stringify({ token: b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x', role: 'entity', name: 'Books Shop' })); } catch (_) {} });
+    const p = await ctx.newPage();
+    await p.goto(web.url('/accounts.html#ledgers'));
+    await p.waitForSelector('#lt_tree', { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    const covered = () => p.evaluate(() => [].slice.call(document.querySelectorAll('#side .nav-btn')).filter((n) => n.getBoundingClientRect().width > 0 && n.getBoundingClientRect().height > 0).map((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (n === hit || n.contains(hit)) ? null : (n.getAttribute('data-testid') || n.textContent.trim()) + ' under ' + (hit && (hit.className || hit.tagName)); }).filter(Boolean));
+    const check = async (state) => { const c = await covered(); ok(c.length === 0, vw + ' · ' + state + ': no menu button is covered (' + c.join('; ') + ')'); await p.screenshot({ path: path.join(SHOTS, 'ltree-menu-' + vw + '-' + state + '.png') }); };
+    await check('tree');
+    await p.click('[data-testid="lg-acc-1400"]').catch(() => {}); await p.waitForTimeout(500);
+    await check('ledger-open');
+    if (await p.locator('#toggleNav').isVisible()) { await p.click('#toggleNav'); await p.waitForTimeout(300); await check('menu-words'); }
+    await ctx.close();
+  }
+  await b.close(); web.close();
+  console.log('\n  ltree-menu-clear: ' + pass + ' passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });
