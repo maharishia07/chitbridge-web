@@ -1048,16 +1048,9 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function needsRows(inst) {
     var spec = needsOf(inst);
     if (!spec) return [];
-    var rows = allRows(inst).filter(function (row) {
-      return safe(function () {
-        return spec.match(row);
-      }, false);
-    });
-    if (typeof spec.rank === 'function')
-      rows = rows.slice().sort(function (first, second) {
-        return (Number(spec.rank(second)) || 0) - (Number(spec.rank(first)) || 0);
-      });
-    return rows;
+    var rows = allRows(inst).filter(function (row) { return safe(function () { return spec.match(row); }, false); });
+    if (typeof spec.rank === 'function') rows = rows.slice().sort(function (first, second) { return (Number(spec.rank(second)) || 0) - (Number(spec.rank(first)) || 0); });
+    return typeof spec.extra === 'function' ? rows.concat(safe(spec.extra, [])) : rows; /* spec.extra: items that need the person but are no row of the list (a missed day close): Next steps onto them too, carried like a row (they bring their own id) */
   }
   /** FW2-13: the " · n" after Needs you; nothing while the count is unknown (null) */
   function needsTally(n) { return n === null ? '' : ' · ' + n; }

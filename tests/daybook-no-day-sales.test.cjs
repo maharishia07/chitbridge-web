@@ -18,4 +18,7 @@ assert(!/CBAttention\.mount\(document\.getElementById\('bk_attn_db'\)/.test(src)
 const needs = fn('bkDvNeeds');
 assert(/r\.needs/.test(needs) && /null/.test(needs) && !/forEach|filter\(|reduce/.test(needs.slice(0, needs.indexOf('match'))), 'the needs count is the api needs (absent: null, drawn as nothing), never counted from rows');
 assert(/day_close/.test(fn('bkDvHead')), 'the day-not-closed item is the api day_close');
+assert(/extra:/.test(needs) && /day_close/.test(needs) && /e\.close/.test(needs), 'Next steps onto the api day_close item too: one strip, one flow');
+const list = require('fs').readFileSync(__dirname + '/../public/app/list-ctl.js', 'utf8');
+assert(/spec\.extra/.test(list), 'the shared needs pill carries the page\'s extra items in its Next flow');
 console.log('daybook-no-day-sales: ok');

@@ -2653,6 +2653,7 @@ function bkDvColumns(c) {
 function bkDvNeeds() {
   return {
     hideClear: true, /* one strip: no "All clear" beside a quiet page */
+    extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
     quiet: function () {
       var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
       return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file', '{count} entries have no file', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
@@ -2669,6 +2670,7 @@ function bkDvNeeds() {
       return BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open' ? 2 : 1;
     },
     onNext: function (e) {
+      if (e.close) { if (typeof navTo === 'function') navTo('counter'); return; }
       var open = BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open';
       if (open) BK.mk.sheet(e.entry_id, {});
       else if (BK.ev) BK.ev.sheet(e, {});
