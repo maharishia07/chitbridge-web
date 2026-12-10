@@ -9,11 +9,11 @@ of file each thing is; this says what already does the job.
 
 | used by | name | defined in | what it is for |
 |---|---|---|---|
-| 253 | `rows` | `crm.js` | still in them: |
+| 254 | `rows` | `crm.js` | still in them: |
 | 247 | `list` | `amend.js` | list(entity_id, chit_id) — |
-| 225 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
+| 226 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 218 | `words` | `variant.browser.js` |  |
-| 176 | `answer` | `availability.js` | from March; then nearest. |
+| 177 | `answer` | `availability.js` | from March; then nearest. |
 | 172 | `withEntity` | `books-hooks.js` |  |
 | 160 | `item` | `bank-band.js` |  |
 | 155 | `problem` | `problem.js` | problem(req, res, spec) — |
@@ -130,13 +130,13 @@ of file each thing is; this says what already does the job.
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 39 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
-| 39 | `step` | `cart.js` |  |
 | 39 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 39 | `shown` | `country-compare.js` | one side's value for the line: |
 | 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 38 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
+| 38 | `step` | `cart.js` |  |
 | 38 | `panel` | `sides.js` |  |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 38 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
