@@ -37,7 +37,7 @@ function payPatternWords(pattern) {
 /** one customer's row: name, owed now, the words, the line */
 function payPatternRow(row, currency) {
   const pattern = row.pattern || { tone: 'no_history', paid: [], open: [] };
-  return '<tr data-testid="pay-pattern-row-' + esc(row.party_id) + '"><td><button type="button" class="cbl-tbtn" data-cbsid="CMP033-B01" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + esc(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button></td>' +
+  return '<tr data-testid="pay-pattern-row-' + esc(row.party_id) + '"><td><button type="button" class="cbl-tbtn" data-cbsid="CMP033-B01" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + escJs(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button></td>' +
     '<td class="num">' + esc(bkMoney(Math.abs(Number(row.balance_minor) || 0), currency)) + '</td><td>' + payPatternWords(pattern) + '</td><td>' + payPatternLine(pattern) + '</td></tr>';
 }
 /** the box under the Receivables list: every customer with something owed or a pattern, the one owing most first */
