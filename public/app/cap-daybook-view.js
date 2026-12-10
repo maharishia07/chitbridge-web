@@ -46,12 +46,12 @@
   }
   /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
   function tableCols(cols, currency) {
-    var money = function (key, label) {
+    var amount = function (key, label) {
       return { key: key, label: label, prio: 1, num: true, html: true, w: 130, cell: function (e) { var n = root.bkDvTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
     var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e); } };
     var at = cols.map(function (c) { return c.key; }).indexOf('date') + 1;
-    return cols.slice(0, at).concat([desc, money('debit', root.tx('Debit')), money('credit', root.tx('Credit'))], cols.slice(at));
+    return cols.slice(0, at).concat([desc, amount('debit', root.tx('Debit')), amount('credit', root.tx('Credit'))], cols.slice(at));
   }
   /** the five columns the Table opens with: Date · Description · Debit · Credit · Mark (the mark, evidence and saved chips, whichever the seat has) */
   function defaultCols(cols) {
@@ -60,6 +60,13 @@
   }
   /** a day's heading: the date and ONE total (the server's Dr of the day); '' when the server sent none, so the page's own line stands */
   function dayFig(drcr, currency) { return drcr ? plain(drcr.dr, currency) : ''; }
+  /** the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other files */
+  function sheet() {
+    if (!root.document || root.document.getElementById('dbv-css')) return;
+    var link = root.document.createElement('link');
+    link.id = 'dbv-css'; link.rel = 'stylesheet'; link.href = '/app/cap-daybook.css';
+    root.document.head.appendChild(link);
+  }
   /** the gist line of one entry in the chosen mode; `base` is the page's own D line */
   function gist(entry, currency, base) {
     var chosen = mode(), parts = root.bkDvGist(entry);
@@ -113,6 +120,7 @@
   /** the two controls and the strip, drawn once above the list */
   function mount(host) {
     if (!host || !root.BK || !root.BK.dv) return;
+    sheet();
     state.ledger = '';
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + root.esc(root.tx('View as')) + ' ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +

@@ -1067,9 +1067,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var n = needsCount(I),
       on = needsOn(I),
       k = esc(I.key),
-      clear = n === 0 && !on,
-      quiet = typeof spec.quiet === 'function' ? safe(spec.quiet, '') : '',
-      tail = quiet ? '<span class="cbl-needs-quiet" data-testid="cbl-needs-quiet-' + k + '" style="color:var(--grey)">' + esc(quiet) + '</span>' : ''; /* spec.quiet: a muted note kept APART from the count (what is shown but never an ask); spec.hideClear: no "All clear" button when nothing asks */
+      clear = n === 0 && !on, quiet = typeof spec.quiet === 'function' ? safe(spec.quiet, '') : '', tail = quiet ? '<span class="cbl-needs-quiet" data-testid="cbl-needs-quiet-' + k + '" style="color:var(--grey)">' + esc(quiet) + '</span>' : ''; /* spec.quiet: a muted note kept APART from the count; spec.hideClear: no "All clear" button when nothing asks */
     if (clear && spec.hideClear) return tail;
     var html =
       '<button type="button" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' class="cbl-tbtn cbl-needs' + (clear ? ' clear' : '') + (on ? ' on' : '') + '" data-cbl-needs aria-pressed="' + on + '"' + (clear ? ' aria-disabled="true"' : '') +
