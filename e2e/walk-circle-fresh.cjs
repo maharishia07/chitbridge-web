@@ -139,9 +139,10 @@ W.run('circle-fresh', Object.assign(async (w) => {
       for (let i = 0; i < k && !(await shown()); i++) { await heads.nth(i).click().catch(() => {}); await page.waitForTimeout(500); }
     }
     const target = (await byId.isVisible().catch(() => false)) ? byId : byText;
+    let e1txt = '';
     try { await target.click({ timeout: 5000 }); }
-    catch (_) { const t2 = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await t2.count()) { await t2.click().catch(() => {}); await page.waitForTimeout(800); }
-      try { await target.click({ timeout: 5000 }); } catch (e2) { await target.evaluate((el) => el.click()); menuByScript.push(id); } }
+    catch (e1) { e1txt = String(e1 && e1.message || e1).replace(/\s+/g, ' ').slice(0, 260); await snap('menu-click-fail-' + id); const t2 = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await t2.count()) { await t2.click().catch(() => {}); await page.waitForTimeout(800); }
+      try { await target.click({ timeout: 15000 }); findings.push('SCRIPT/slow page: menu "' + id + '" clicked on the second try after a wait (first error: ' + e1txt.slice(0, 120) + ')'); } catch (e2) { const e2txt = String(e2 && e2.message || e2).replace(/\s+/g, ' ').slice(0, 300), named = /intercepts pointer events/.test(e2txt + ' ' + e1txt); await snap('menu-click-fail2-' + id); findings.push((named ? 'APP (ACC-511): menu "' + id + '" is covered, Playwright names the interceptor' : 'SCRIPT/slow page: menu "' + id + '" not clickable in 20 s, no interceptor named') + ' · ' + e2txt); await target.evaluate((el) => el.click()); if (named) menuByScript.push(id); } }
     await page.waitForTimeout(600); await settle();
   };
   /** another app (CRM, Finance) the way a person goes: a link to it on the page, else the app switcher in the top bar, else Home then its tile; says which door */
