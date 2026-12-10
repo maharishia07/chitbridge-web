@@ -60,11 +60,11 @@ function regExistingWords(reply) {
 function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
 /** the steps after the proof: the second contact (C10), or the host's next step once an existing sign-in's sentence was read (W3-03) */
 function regLaterStep(R) { return R.step === 'second' ? regSecondGo(R) : regContinue(R); }
-/** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
+/** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked of EVERY new owner, e-mail code or provider alike (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
 async function regAfterProof(R, reply) {
-  const linked = await regSpendTicket(reply);
+  await regSpendTicket(reply);
   if (regHoldOnExisting(R, reply)) return renderRegister();
-  if (linked) { Object.assign(R, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
+  if (reply && reply.token) { Object.assign(R, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
   if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
 }
 function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }

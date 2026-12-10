@@ -164,7 +164,7 @@ async function regSpendTicket(reply) {
   }
 }
 
-/* ── C10 (REQUIREMENT 5.6): an owner who registered with a provider must not lose recovery with it. After the mailbox proof and before Home the person is asked for a
+/* ── C10 (REQUIREMENT 5.6): every owner, whether registered by e-mail code or by a provider, must not lose recovery with one mailbox. After the mailbox proof and before Home the person is asked for a
       second contact, a mobile, confirmed by a code: the account-documents door every shop already has (PUT /api/identity/documents/PHONE, then /code, then /verify). ── */
 /** the sentence the server's refusal carries, or '' (the page then says its own) */
 async function regSecondWords(answer) {
@@ -194,7 +194,7 @@ function regSecondHtml(state) {
   const box = asking
     ? ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20 })
     : ui.field({ mount: 'SCR053-U08', kind: 'text', id: 'r_mobile_code', testid: 'reg-second-code', label: txf('Code sent to {e}', { e: step.number }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 12 });
-  const said = tx('Add a mobile number as a second way back into your business. If you ever lose access to your Google account, this is how you get back in.');
+  const said = tx('Add a mobile number as a second way back into your business. If you ever lose access to your e-mail or your Google account, this is how you get back in.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
     '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-second-go" ' + (state.busy ? 'disabled' : '') + '>' + esc(asking ? tx('Send the code') : tx('Confirm the number')) + '</button>' +
