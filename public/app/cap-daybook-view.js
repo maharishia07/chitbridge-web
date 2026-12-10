@@ -46,7 +46,7 @@
   }
   /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
   function tableCols(cols, currency) {
-    if (mode() !== 'A') return cols; /* Words, List and Accounts keep the page's own columns */
+    if (mode() !== 'A') return cols.filter(function (c) { return c.key === 'date' || c.pin === 'end' || c.key === 'mark' || c.key === 'evidence' || c.key === 'flag'; }); /* Words, List and Accounts read the entry from the gist line: the flow keeps the date, the chips and the pinned amount */
     var amount = function (key, label) {
       return { key: key, label: label, prio: 1, num: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.bkDvTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
@@ -124,7 +124,7 @@
     if (!host || !root.BK || !root.BK.dv) return;
     sheet();
     state.ledger = '';
-    host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + root.esc(root.tx('View as')) + ' ' +
+    host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
       select('db_ledger', 'CMP041-S01', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span><span class="sub" data-testid="db-amounts-in">' + root.esc(root.txf('amounts in {c}', { c: root.bkCur(root.BK.dv.r.currency) })) + '</span></span>';

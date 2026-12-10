@@ -33,7 +33,7 @@ assert(!cell('desc', Object.assign({ posted_by: { role: 'owner', name: 'O' } }, 
 assert.strictEqual(V.dayFig({ dr: 500, cr: 500 }, 'NZD'), '5.00', 'the day heading says one total');
 assert.strictEqual(V.dayFig(null, 'NZD'), '', 'no server total: the page\'s own line stands');
 store['cb.db.viewas'] = 'B';
-assert.strictEqual(V.tableCols([{ key: 'date' }, { key: 'amount' }], 'NZD').length, 2, 'Words keeps the page\'s own columns');
+assert.deepStrictEqual(Array.from(V.tableCols([{ key: 'date' }, { key: 'no' }, { key: 'party' }, { key: 'mark' }, { key: 'amount', pin: 'end' }], 'NZD'), (c) => c.key), ['date', 'mark', 'amount'], 'Words, List and Accounts: the flow keeps the date, the chips and the pinned amount; the gist line says the rest');
 delete store['cb.db.viewas'];
 assert.strictEqual(V.mode(), 'A', 'no choice yet on a wide screen = the Table (Athi 10 Dec: the Day book redesign)');
 assert.strictEqual(V.view(), 'grid', 'the Table is the list\'s grid');
