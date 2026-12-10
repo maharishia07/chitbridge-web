@@ -38,7 +38,7 @@ W.run('ctry149', async (w) => {
       await page.reload(); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 });
       await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; });
       await page.click('[data-testid="cs-save"]'); await page.waitForSelector('[data-testid="cs-warning"]', { timeout: 8000 });
-      const lines = await page.$$eval('[data-testid="cs-warning"]', (x) => x.map((e) => e.getAttribute('data-cb-error-code') + ': ' + e.textContent.trim()));
+      const lines = await page.$$eval('[data-testid="cs-warning"]', (x) => x.map((e) => e.getAttribute('data-cb-warning-code') + ': ' + e.textContent.trim()));
       const saved = await page.$('[data-testid="cs-saved"]');
       await page.locator('[data-testid="cs-warning"]').first().scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(OUT, 'ctry149-save-' + vw + '.png') });
