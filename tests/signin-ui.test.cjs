@@ -71,6 +71,16 @@ function standIn() {
       return { status: 200, body: Object.assign({ token: t, identity: { identity_id: p.claims.identity_id, display_name: p.name, user_id: p.kind === 'entity' ? p.id : null, identity_type: p.kind, bridge_id: p.claims.bridge_id || 'B' } },
         p.kind === 'actor' && !p.pin ? { requires_pin_setup: true } : {}) };
     }
+    if (path === '/api/signin/provider/handoff') {
+      if (body.code === 'CODE-NEW') return { status: 200, body: { step: 'connect', ticket: 'T'.repeat(43), provider: 'google', label: 'Google', hint: { email: 'athi@mayur.test', name: 'Athi', verified: true }, suggestions: ['athinarayanan1'] } };
+      if (body.code === 'CODE-MANY') return { status: 409, body: { code: 'CHOOSE_IDENTITY', ticket: 'M'.repeat(43), choices: choices([P.mayur, P.bala]) } };
+      return { status: 401, body: { code: 'SSO_HANDOFF' } };
+    }
+    if (path === '/api/signin/provider/choose') {
+      const p = who(body.id)[0];
+      return p && body.ticket === 'M'.repeat(43) ? { status: 200, body: { token: token(p.claims), identity: { identity_id: p.claims.identity_id, display_name: p.name, identity_type: p.kind, bridge_id: 'B' } } } : { status: 401, body: { code: 'SSO_HANDOFF' } };
+    }
+    if (path === '/api/signin/provider/connect') return tok && body.ticket === 'T'.repeat(43) ? { status: 200, body: { ok: true, linked: true } } : { status: 403, body: { code: 'LINK_CONFIRM_FAILED' } };
     if (path === '/api/signin/pin') { const p = tokens.get(tok); if (!p) return { status: 401, body: {} }; p.pin = body.pin; return { status: 200, body: { message: 'PIN set successfully' } }; }
     return { status: 404, body: {} };
   };
@@ -253,12 +263,13 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     assert.strictEqual(E.soonRow('signin', ['google', 'microsoft']), '');
   });
 
-  await it('SSO-1129 P1a: a provider the api says is live is a REAL button at sign-in and stays GREY at registration; one the api does not list stays grey; a list that is not well formed switches nothing on', () => {
+  await it('SSO-1129 P1a/P1b: a provider the api says is live is a REAL button at sign-in AND at registration; one the api does not list stays grey; a list that is not well formed switches nothing on', () => {
     const live = E.soonRow('signin', [], ['google']);
     assert.ok(/data-cbsi="provider" data-provider="google"[^>]*data-testid="signin-google"/.test(live) && !/signin-google-soon/.test(live), 'Google is a live button');
     assert.ok(/signin-microsoft-soon/.test(live) && /disabled/.test(live), 'Microsoft (not listed) stays grey');
-    const reg = E.soonRow('register', [], ['google', 'microsoft']);
-    assert.ok(/register-google-soon/.test(reg) && !/data-cbsi="provider"/.test(reg), 'registering through a provider is P1b: grey');
+    const reg = E.soonRow('register', [], ['google']);
+    assert.ok(/data-cbsi="provider" data-provider="google"[^>]*data-testid="register-google"/.test(reg) && !/register-google-soon/.test(reg), 'P1b: Sign up with Google is a REAL button at registration when the api lists it');
+    assert.ok(/register-microsoft-soon/.test(reg), 'a provider the api does not list stays grey at registration too');
     const m = E.machine({ surface: 'test' }, { post: async () => ({ status: 200, body: {} }), store: store() });
     m.setLive([{ key: 'google', label: 'Google', live: true }, { key: 'microsoft', label: 'Microsoft' }, { key: 'evil', live: true }, null]);
     assert.deepStrictEqual(m.state().live, ['google']);
@@ -424,6 +435,43 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     const at = settings.indexOf("takeStored('cb_connect_code')");
     assert.ok(at > 0 && settings.indexOf("api('providerLinkFinish'", at) > at, 'account() reads cb_connect_code and calls providerLinkFinish');
     assert.ok(/'account'/.test(read('settings.html')) || /k: 'account'/.test(read('settings.html')), 'settings.html has the account section');
+  });
+
+  await it('SSO P1b: a provider-proven person who is not linked gets the ONE connect screen (a code is asked blind for the hint e-mail), proves an account the ordinary way, and that session spends the ticket; the words say the same thing to everyone', async () => {
+    const api = standIn();
+    const { m } = run({}, api);
+    await m.providerHandoff('CODE-NEW');
+    assert.ok(m.state().connect && m.state().connect.ticket === 'T'.repeat(43), 'the ticket is held');
+    assert.strictEqual(m.state().at, 'credential', 'the ordinary code box, not a dead end');
+    assert.ok(api.calls.some((c) => c.path === '/api/signin/ask' && c.body.id === 'athi@mayur.test'), 'the blind ask went to the hint e-mail');
+    assert.ok(m.words.step.connect.includes('{label}') && /register a new business/i.test(m.words.step.connect));
+    assert.ok(/No shop is linked to this account yet\. Register your business, or ask your shop owner to add you\./.test(m.words.step.noShop));
+    assert.strictEqual(api.calls.filter((c) => c.path === '/api/signin/provider/connect').length, 0, 'the ticket alone links nothing');
+    api.P.mayur.code = '123456';
+    await m.verify('123456');
+    await new Promise((r) => setTimeout(r, 5));
+    const spent = api.calls.filter((c) => c.path === '/api/signin/provider/connect');
+    assert.strictEqual(spent.length, 1, 'one spend, after the proof');
+    assert.ok(spent[0].tok && spent[0].body.ticket === 'T'.repeat(43), 'with the proved session and the ticket');
+    assert.strictEqual(m.state().connect, null);
+    assert.ok(/Google is connected/.test(m.state().said), m.state().said);
+  });
+  await it('SSO P1b: several linked accounts → the chooser, and the pick goes to POST /provider/choose with the ticket (not a code sign-in)', async () => {
+    const api = standIn();
+    const { m } = run({}, api);
+    await m.providerHandoff('CODE-MANY');
+    assert.strictEqual(m.state().at, 'choose');
+    assert.strictEqual(m.state().choices.length, 2);
+    await m.choose(1);
+    assert.ok(api.calls.some((c) => c.path === '/api/signin/provider/choose' && c.body.ticket === 'M'.repeat(43)));
+    assert.strictEqual(m.state().at, 'in');
+  });
+  await it('SSO P1b: sign-in puts the live provider button FIRST then "or" then the form; registration the same; the greyed ones fold below; a person with a ticket sees no provider button', () => {
+    const parts = E.soonParts('signin', [], ['google']);
+    assert.ok(/signin-google/.test(parts.top) && /data-testid="signin-or"/.test(parts.top) && /signin-microsoft-soon/.test(parts.more) && !/signin-google/.test(parts.more));
+    assert.strictEqual(E.soonParts('signin', [], []).top, '', 'no live provider: no "or" either');
+    const reg = E.soonParts('register', [], ['google']);
+    assert.ok(/register-google/.test(reg.top) && /register-or/.test(reg.top));
   });
 
   console.log('\n' + (pass + fail) + ' checks · ' + pass + ' passed · ' + fail + ' failed\n');

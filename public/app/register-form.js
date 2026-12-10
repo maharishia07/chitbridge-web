@@ -15,6 +15,47 @@
  */
 'use strict';
 var REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
+var REG_LIVE = []; /* the provider keys the api says are ready (GET /api/signin/providers, live:true), asked once per page */
+var REG_LIVE_ASKED = false;
+/** P1b: a person who came from "Register a new business" on the connect-or-register screen carries the provider ticket (this tab only): the form is prefilled from it and the account made here spends it */
+function regTicketOfTab() {
+  try {
+    var kept = window.sessionStorage.getItem('cb_sso_reg');
+    var held = kept ? JSON.parse(kept) : null;
+    return held && typeof held.ticket === 'string' && held.ticket ? held : null;
+  } catch (_) {
+    return null;
+  }
+}
+function regApiBase() {
+  return typeof CFG !== 'undefined' && CFG && CFG.API_BASE ? CFG.API_BASE : '';
+}
+/** the registration form asks the api once which providers are ready, and repaints when "Sign up with Google" may be a real button */
+function regAskProviders() {
+  if (REG_LIVE_ASKED || typeof CBSignin === 'undefined' || !CBSignin.provider || typeof CBSignin.provider.liveKeys !== 'function') return;
+  REG_LIVE_ASKED = true;
+  CBSignin.provider.liveKeys(regApiBase(), function (keys) {
+    REG_LIVE = keys;
+    if (REG.step === 'form') renderRegister();
+  });
+}
+/** a click on a live provider button: the browser goes to the provider (the same address the sign-in window uses) */
+function regProviderClicked(node) {
+  var key = node.getAttribute('data-provider');
+  var address = typeof CBSignin !== 'undefined' && CBSignin.providerStart ? CBSignin.providerStart({ apiBase: regApiBase() }, key) : '';
+  if (address) window.location.assign(address);
+}
+/** the ticket spent for the account this registration just proved (a failure is quiet: the business exists and Settings can connect the provider later) */
+async function regSpendTicket(reply) {
+  var held = regTicketOfTab();
+  if (!held || !reply || !reply.token) return;
+  try {
+    window.sessionStorage.removeItem('cb_sso_reg');
+    await fetch(regApiBase() + '/api/signin/provider/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + reply.token }, body: JSON.stringify({ ticket: held.ticket }) });
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('register: the provider could not be connected to the new business, it can be added under Settings', failure);
+  }
+}
 var REG_AT = { host: null, onDone: null }; /* host · onDone: a small app's pane (CB Settings › New shop) — null = app.html's auth card at #root */
 /** the gate tick (SCR053-U01): the answer is kept and the form repaints, so Verify enables */
 function regAgreeChanged(checked) {
@@ -38,6 +79,15 @@ function regZoneSelect(zones, offered) {
 }
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
+  var held = regTicketOfTab();
+  if (held) {
+    /* prefilled from the provider's own claims: e-mail and a suggested User ID (nothing is made until the person confirms) */
+    REG.sso = held;
+    REG.email = String((held.hint && held.hint.email) || '');
+    REG.name = String((held.suggestions && held.suggestions[0]) || '');
+    REG.shop = '';
+  }
+  regAskProviders();
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
@@ -300,7 +350,9 @@ function renderRegister() {
     /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
-    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    const door = !R.sso && typeof CBSignin !== 'undefined' && CBSignin.soonParts ? CBSignin.soonParts('register', [], REG_LIVE) : { top: '', more: '' };
+    const ssoLine = R.sso ? `<p class="cbsi-said" data-testid="reg-sso-said">${esc(txf(((typeof CBSignin !== 'undefined' && CBSignin.provider && CBSignin.provider.words.step.registering) || ''), { label: R.sso.label || '' }))}</p>` : '';
+    form = `${door.top}${ssoLine}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -308,7 +360,7 @@ function renderRegister() {
        ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: R.email })}
        ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
        <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> ' + esc(tx('Registering…')) : esc(tx('Register')) + ' <span class=arw>→</span>'}</button>
-       ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
+       ${door.more}
     `;
   } else {
     form = regCodeStep(R, who);
@@ -336,6 +388,9 @@ function renderRegister() {
   </div></div>`;
   const node = document.getElementById('r_go');
   if (node) node.onclick = doRegister;
+  document.querySelectorAll('[data-testid="reg-screen"] [data-cbsi="provider"], #root [data-cbsi="provider"]').forEach(function (button) {
+    button.onclick = function () { regProviderClicked(button); };
+  });
 }
 /** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
 function regUserIdWhy(uid) {
@@ -423,6 +478,7 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
+    await regSpendTicket(reply); /* P1b: the mailbox proof of this very form is the proof of the account; the provider is linked to it, once */
     if (regHoldOnExisting(R, reply)) return renderRegister();
     /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
     if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
