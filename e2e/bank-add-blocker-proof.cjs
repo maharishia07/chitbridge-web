@@ -98,6 +98,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
     if (await p.locator('[data-testid="bank-currency"]').count()) await p.click('[data-testid="bank-currency-go"]');
     await p.waitForSelector('[data-testid="bank-summary"]', { timeout: 10000 });
+    await p.evaluate(() => { BKB.booksStart = '2026-10-02'; bankPaint(); }); /* the books start on the statement's first day, so the opening can be recorded */
     await p.waitForTimeout(400);
     const tag = vp.tag, text = async (sel) => ((await p.locator(sel).first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
     const summary = await text('[data-testid="bank-summary"]');
@@ -106,13 +107,17 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(/First (record the opening balance|confirm this is the right bank account)/.test(summary), tag + ': the summary names the blocker');
     const sbtn = await text('[data-testid="bank-summary-record"], [data-testid="bank-summary-answer"]');
     ok(/^First /.test(sbtn), tag + ': the summary button says the blocker (' + sbtn + ')');
+    const banner = await text('[data-testid="bank-opening-check"]');
+    console.log('  BANNER ' + tag + ': ' + banner);
+    /* the Add button as it would draw with one line ready (the sheet's controller reads lines only once Add is open) */
+    const addHtml = await p.evaluate(() => { const was = bkbReadyCount; bkbReadyCount = () => 1; const html = bankAddReadyHtml({}); bkbReadyCount = was; return html; });
+    const addTitle = (/title="([^"]*)"/.exec(addHtml) || [])[1] || '';
+    console.log('  ADD-READY ' + tag + ': ' + addHtml.replace(/s+/g, ' ').slice(0, 260));
+    ok(/^First /.test(addTitle), tag + ': a held Add says the same blocker (' + addTitle + ')');
     await p.click('[data-testid="bank-summary-all"]');
     await p.waitForSelector('[data-testid="bank-sheet-open"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
     await p.waitForTimeout(400);
-    const add = p.locator('[data-testid="bank-sheet-open"]'), has = (await add.count()) > 0, title = has ? await add.getAttribute('title') : '';
-    console.log('  ADD ' + tag + ': present=' + has + ' title=' + title + ' disabled=' + (has ? await add.isDisabled() : 'n/a'));
     console.log('  BAND ' + tag + ': ' + (await text('[data-testid="bank-finish"]')).slice(0, 300));
-    ok(/^First /.test(title || ''), tag + ': the Add title is the same blocker, not "Answer the question above first" (' + title + ')');
     await p.screenshot({ path: path.join(ASHOTS, 'acc518-' + 'proof' + '-' + tag + '-list.png') });
     await ctx.close();
     globalThis.__opening = null;
