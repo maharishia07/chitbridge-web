@@ -170,7 +170,6 @@ function ovNote() {
 function ovHeldNote(toPay) {
   return toPay && Number(toPay.held_minor) > 0 ? esc(tx('includes')) + ' ' + esc(ovMoney(Number(toPay.held_minor))) + ' ' + esc(tx('held in dispute')) : '';
 }
-/** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 /** W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
 function ovGstTile(cash) {
   var gst = cash && cash.gst;
@@ -179,6 +178,7 @@ function ovGstTile(cash) {
     note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
   return ovTile('gst', word, gst.payable_minor, ovNote(note), '#returns');
 }
+/** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;

@@ -1,4 +1,5 @@
 /* cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, walk W6-35, 10 Dec 2026).
+ * ID        BKS005
  * OWNER     cb-reports
  * RISK      money
  * CARD      16-finance/receivables-and-payables
