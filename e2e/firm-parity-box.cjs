@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const { chromium } = require('@playwright/test');
 const BASE = (process.argv.find((a) => a.startsWith('--base=')) || '').slice(7) || process.env.BASE || 'https://34-100-222-202.sslip.io';
-const OWNER = process.env.OWNER_HANDLE || 'harbour-plumbing-au', FIRM = process.env.FIRM_HANDLE || 'bayside-books-au';
+const OWNER = process.env.OWNER_HANDLE || 'harbour-plumbing-au', FIRM = process.env.FIRM_HANDLE || 'coastal-advisers-au';
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const DEV = 'parity-' + '0123456789abcdef0123456789abcdef';
 const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
@@ -45,8 +45,8 @@ async function readTab(page, label, id, who, w, firmLabel) {
 (async () => {
   const ownerTok = await login(OWNER), firmTok = await login(FIRM);
   const prac = await call('GET', '/api/books-grants/practice', firmTok);
-  const client = ((prac.body && prac.body.clients) || []).find((c) => /harbour plumbing/i.test(c.name)) || ((prac.body && prac.body.clients) || [])[0];
   const meOwner = await call('GET', '/api/entities/me', ownerTok), ownerEnt = meOwner.body && meOwner.body.entity;
+  const client = ((prac.body && prac.body.clients) || []).find((c) => c.entity_id === (ownerEnt && ownerEnt.identity_id)) || ((prac.body && prac.body.clients) || [])[0];
   say('PARITY shop: ' + (client && client.name) + ' (' + (client && client.entity_id) + ') · grant role ' + (client && client.role) + ' · owner entity ' + (ownerEnt && ownerEnt.display_name) + ' ' + (ownerEnt && ownerEnt.identity_id) + ' · base ' + BASE);
   if (!client) throw new Error('the firm has no client');
   const browser = await chromium.launch();
