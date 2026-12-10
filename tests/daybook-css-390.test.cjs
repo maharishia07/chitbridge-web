@@ -11,9 +11,9 @@ assert(/\.cbl-lrec \{ padding-top: 12px; padding-bottom: 12px; \}/.test(phone), 
 assert(/cbl-cell:first-child \{ display: flex; align-items: center;/.test(css) && !/first-child > \*/.test(css), 'the expand arrow and the date share a line (flex, centred)');
 assert(/cbl-slot \{ flex: 0 0 auto; margin-inline-start: auto/.test(phone), 'the period picker, the arrows and + Entry share one band');
 assert(/db-amounts-in"\] \{ display: none/.test(phone), 'amounts in {currency} is dropped at 390 (one currency)');
-assert(/\.cbl-search \{ flex: 0 0 64px/.test(phone) && /cbl-search:focus-within \{ flex: 1 1 100%/.test(phone), 'search is an icon that opens on focus');
-assert(/\.cbl-tools \.cbl-w, [^{]*span\.cbl-glab \{ display: none/.test(phone), 'Filters and View are icons');
-assert(/\.cbl-needs-quiet \{ flex: 1 1 0[^}]*normal/.test(phone), 'the no-file note shares the Filters band and wraps to two lines');
+assert(/\.cbl-search \{ position: relative; flex: 0 0 64px/.test(phone) && /cbl-search:focus-within \{ flex: 1 1 100%/.test(phone), 'search is an icon that opens on focus');
+assert(/data-cbl-pop="filt"\]::before \{ content/.test(phone), 'Filters and View are icons');
+assert(/\.cbl-needs-quiet \{ flex: 1 1 80px[^}]*normal/.test(phone), 'the no-file note shares the Filters band and wraps to two lines');
 assert(/\.cbl-tw \{ width: 20px; min-width: 20px !important/.test(phone), 'the expand arrow is small');
 const shell = fs.readFileSync(__dirname + '/../public/app/shell.js', 'utf8');
 assert(/@container \(max-width:359px\)\{[^']*\.cbsh-who b\{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(shell) && !/\.cbsh-who b\{[^}]*overflow-wrap:anywhere/.test(shell), 'a long shop name is one line with an ellipsis at 390; the button title keeps the whole name');
