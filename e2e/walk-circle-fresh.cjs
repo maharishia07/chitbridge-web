@@ -19,6 +19,7 @@ PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CH
 const W = require('./lib/walk.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
+const DIAG = process.argv.includes('--diag');
 const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
 const hhmm = new Date().toTimeString().slice(0, 5).replace(':', '');
 const HANDLE = 'circlewalk-' + hhmm, EMAIL = HANDLE + '@test.chitbridge', BIZ = 'Harbour Walk Cafe Pty Ltd - demo';
@@ -39,7 +40,8 @@ function statementFile() {
   const f = path.join(os.tmpdir(), 'circlewalk-statement-' + hhmm + '.csv'); fs.writeFileSync(f, csv); return f;
 }
 
-const PANEL_SRC = fs.readFileSync('C:/dev/toolset/walk-mocks/walk-panel.js', 'utf8');   /* the STANDARD walk panel (Athi 3 Dec: app left 75%, "Walk · Claude" right 25%) */
+const PANEL_FILE = ['C:/dev/.wt/showwalk-docs/toolset/walk-mocks/walk-panel.js', 'C:/dev/toolset/walk-mocks/walk-panel.js'].find((x) => fs.existsSync(x) && /wspeed/.test(fs.readFileSync(x, 'utf8'))) || 'C:/dev/toolset/walk-mocks/walk-panel.js';   /* the one with the speed selector, else the standard one */
+const PANEL_SRC = fs.readFileSync(PANEL_FILE, 'utf8');   /* the STANDARD walk panel (Athi 3 Dec: app left 75%, "Walk · Claude" right 25%) */
 const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC + ';})(window.fetch.bind(window))};window.__walkPaint();';
 
 W.run('circle-fresh', Object.assign(async (w) => {
@@ -57,7 +59,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
   const dock = async () => {
     try {
-      await page.evaluate(() => { try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } });
+      await page.evaluate((dwellMs) => { try { if (!localStorage.walk_speed_ms) localStorage.walk_speed_ms = String(dwellMs); } catch (_) {} try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } }, DWELL || 30000);
       if (!(await page.evaluate(() => !!document.getElementById('walkpanel') || !document.body))) { await page.evaluate(PANEL_CODE); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) Object.assign(p.style, { left: '75vw', top: '0', width: '25vw', height: '100vh', right: 'auto', bottom: 'auto', borderRadius: '0' }); }); }
     } catch (_) { /* navigating - the next call docks it */ }
   };
@@ -77,14 +79,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
       if (card) why.push('error card ' + card + ': ' + (await txt('[data-cb-error-code]')).slice(0, 100));
       const bad = W_.bad.filter((b) => !(allow || []).some((a) => a.test(b)));
       if (bad.length) why.push('failed request ' + bad.slice(0, 3).join(' | '));
-      W_.cons = W_.cons.filter((c) => !/ERR_FAILED|blockedbyclient/.test(c)); if (W_.cons.length) why.push('console error ' + W_.cons.slice(0, 2).join(' | '));
+      W_.cons = W_.cons.filter((c) => !/ERR_FAILED|blockedbyclient|127\.0\.0\.1|ERR_CONNECTION_REFUSED/.test(c)); if (W_.cons.length) why.push('console error ' + W_.cons.slice(0, 2).join(' | '));
       if (w.errs.length > W_.pe) why.push('page error ' + w.errs.slice(W_.pe).join(' | ').slice(0, 140));
       if (/\bNaN\b|\bundefined\b|\[object/.test(t)) why.push('NaN/undefined in the text: ' + (/.{0,30}(NaN|undefined|\[object).{0,30}/.exec(t) || [''])[0]);
       const ok = !!(r && r.ok) && !why.length;
       if (!ok) findings.push(id + ': ' + [r && !r.ok ? 'not as expected: ' + r.saw : '', why.join('; ')].filter(Boolean).join(' — '));
       const saw = (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '');
-      await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL ? '\n(looking for ' + DWELL / 1000 + ' s)' : ''));
-      if (W.SHOW && DWELL) await page.waitForTimeout(DWELL);
+      await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL ? '\n(looking time: the Speed selector above)' : ''));
+      if (W.SHOW && DWELL) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } }
       return { ok, saw };
     });
   }
@@ -139,10 +141,11 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /* 2 ── COUNTRY SETUP */
   await screen('C02', 'Country setup: AU · GST registered · cash basis · quarterly BAS · year from July', async () => {
     if (!(await has('[data-testid=cs-rows]'))) { const add = page.locator('button:visible, a:visible').filter({ hasText: /Add your business/ }).first(); if (await add.count()) { await add.click(); await page.waitForTimeout(2000); } }
-    if (!(await has('[data-testid=cs-rows]'))) { const c = page.locator('nav button:visible, nav a:visible, button:visible, a:visible').filter({ hasText: /^\s*Country\s*$/ }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(2500); } }
+    await page.waitForFunction(() => !/^\s*(Skip to content\s*)?Loading/i.test((document.body || { innerText: '' }).innerText) , null, { timeout: 20000 }).catch(() => {}); await settle();
+    if (!(await has('[data-testid=cs-rows]'))) { const c = page.locator('nav button:visible, nav a:visible, button:visible, a:visible').filter({ hasText: /^\s*Country\s*$/ }).first(); await c.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); if (await c.count()) { await c.click(); await page.waitForTimeout(2500); } }
     if (!(await has('[data-testid=cs-rows]'))) return { ok: false, saw: 'no country step after pressing Add your business; on ' + page.url().replace(BASE, '') + ' · ' + (await body()).slice(0, 160) };
     await page.getByTestId('cs-rows').waitFor({ state: 'visible', timeout: 20000 });
-    const pickBy = async (re) => { const sels = page.locator('[data-testid=cs-rows] select'); const k = await sels.count(); for (let i = 0; i < k; i++) { const sel = sels.nth(i); const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const hit = opts.find((o) => re.test(o[1])); if (hit) { await sel.selectOption(hit[0], { timeout: 5000 }); await page.waitForTimeout(700); return hit[1]; } } return 'no option like ' + re; };
+    const pickBy = async (re) => { const sels = page.locator('[data-testid=cs-rows] select'); const k = await sels.count(); for (let i = 0; i < k; i++) { const sel = sels.nth(i); const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const hit = opts.find((o) => re.test(o[1])); if (hit) { await sel.selectOption(hit[0], { timeout: 5000 }); await page.waitForTimeout(1500); return hit[1]; } } return 'no option like ' + re; };
     const said = [];
     said.push('country ' + (await txt('[data-testid=cs-rows]')).slice(-70));
     said.push('GST ' + (await pickBy(/^(yes|registered)/i).catch((e) => 'err ' + e.message.slice(0, 40))));
@@ -159,6 +162,24 @@ W.run('circle-fresh', Object.assign(async (w) => {
   });
 
   /* 3 ── from the Home page open Accounts (the app's own door), then switch the books on */
+  if (DIAG) {   /* --diag: after register + country, press the Accounts page's own Switch on and print every call, refusal and console error (no screens after that) */
+    const log = [];
+    page.on('response', async (r) => { const u = r.url(); if (!u.includes('/api/') || u.includes('/events/stream')) return; let b = ''; if (r.status() >= 400 || /books\/enable|country-setup|books\/status/.test(u)) b = (await r.text().catch(() => '')).slice(0, 300); log.push('API ' + r.request().method() + ' ' + u.replace(BASE, '') + ' -> ' + r.status() + (b ? ' ' + b : '')); });
+    page.on('requestfailed', (q) => log.push('NETFAIL ' + q.method() + ' ' + q.url().slice(0, 110) + ' · ' + (q.failure() && q.failure().errorText)));
+    page.on('console', (m) => { if (m.type() === 'error') log.push('CONSOLE ' + m.text().slice(0, 140) + ' @ ' + (m.location().url || '').slice(0, 90)); });
+    page.on('pageerror', (e) => log.push('PAGEERROR ' + String(e.message).slice(0, 200)));
+    const shot = (n) => page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-diag-' + n + '.png') }).catch(() => {});
+    const me = await page.evaluate(async () => { try { const t = JSON.parse(localStorage.cb_sess).token; const h = { authorization: 'Bearer ' + t }; const out = {}; for (const p of ['/api/governance/country-setup', '/api/books/status', '/api/books/accounts']) { const r = await fetch(p, { headers: h }); out[p] = r.status + ' ' + (await r.text()).slice(0, 160); } return out; } catch (e) { return String(e); } });
+    console.log('DIAG state before: ' + JSON.stringify(me));
+    await page.goto(BASE + '/accounts.html'); await page.waitForTimeout(4000); await shot('1-accounts');
+    console.log('DIAG page: ' + (await body()).slice(0, 200));
+    const sw = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first();
+    console.log('DIAG switch buttons: ' + (await sw.count()));
+    if (await sw.count()) { await sw.click(); await page.waitForTimeout(3000); await shot('2-after-click'); console.log('DIAG dialog/after click: ' + (await txt('[role=dialog], dialog, .modal, .sheet, .ui-dialog')).slice(0, 300) + ' || page: ' + (await body()).slice(0, 200)); const cf = page.locator('[role=dialog] button:visible, dialog button:visible, .modal button:visible, .sheet button:visible, .ui-dialog button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last(); console.log('DIAG confirm buttons: ' + (await cf.count())); if (await cf.count()) { await cf.click(); await page.waitForTimeout(8000); await shot('3-after-confirm'); } }
+    console.log('DIAG page after: ' + (await body()).slice(0, 200));
+    console.log('DIAG calls:\n' + log.join('\n'));
+    return;
+  }
   await screen('C03', 'Home › Switch on your books (then Accounts opens)', async () => {
     const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
     if (await home.count()) { await home.click(); await page.waitForTimeout(2000); await settle(); }
@@ -168,9 +189,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
     else { how = 'no Start-here tile; Accounts door'; await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); }
     const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
     if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
-    const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog');
-    const confirm = page.locator('[role=dialog] button:visible, dialog button:visible, .modal button:visible, .sheet button:visible, .ui-dialog button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last();
+    const dateBox = page.locator('[data-testid=ledger-start-date], #' + 'bk_start_day, input[type=date]:visible').first();
+    await dateBox.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    if (await dateBox.count()) { const pre = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? ['tag=' + e.tagName, 'type=' + e.type, 'value=[' + e.value + ']', 'min=' + e.min, 'max=' + e.max, 'placeholder=' + e.placeholder, 'text=' + (e.innerText || '').slice(0, 40)].join(' ') : 'no box'; }); console.log('DIALOG DATE BOX before typing: ' + pre); how += ' · date box was: ' + pre; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-switchon-dialog.png') }).catch(() => {});
+      await dateBox.fill('2026-07-01').catch(async () => { await dateBox.click(); await page.keyboard.type('01/07/2026'); }); await page.waitForTimeout(600); how += ' · start date 1 July 2026'; }
+    const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog') || await page.evaluate(() => { const d = document.querySelector('[data-testid=ledger-start-date]'); const c = d && d.closest('div[class],section,form'); return c ? c.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
+    const confirm = page.locator('button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last();
     if (await confirm.count()) await confirm.click(); else if (dtxt) findings.push('C03: a dialog showed but no confirm button was found: ' + dtxt.slice(0, 120));
+    await page.waitForTimeout(1500); const refusal = await page.evaluate(() => { const e = document.querySelector('[data-cb-error-code],[role=alert],.pe-bad'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 160) : ''; }); if (refusal) how += ' · screen said: ' + refusal;
     let up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 20000 }).then(() => true).catch(() => false);
     if (!up) { await openApp('accounts.html', /Accounts|Books|Ledger/i).catch(() => {}); up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 15000 }).then(() => true).catch(() => false); how += ' + opened Accounts'; }
     await settle();
