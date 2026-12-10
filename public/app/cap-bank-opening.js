@@ -121,6 +121,21 @@ function bankBeforeStartWords() {
   const before = bankBeforeStart();
   return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
 }
+/** true when this seat on this page may open the Add sheet (app.html loads cap-bank.js without the Statements box, so the sheet may not exist) */
+function bankCanOpenSheet() {
+  return typeof bankSheetOpen === 'function' && !!BKB.text && !!bkbMayAct();
+}
+/** the words why this seat may not add (the Statements box's one test, bkbSeatNoPrimary), '' when it may or when that box is not loaded */
+function bankSeatRefusal(fig) {
+  return typeof bkbSeatNoPrimary === 'function' ? bkbSeatNoPrimary(fig) : '';
+}
+/** the Add button when lines can be added: held (disabled) while the opening question is open, greyed with a sentence when no line is ready, else live with its count */
+function bankAddReadyHtml(fig) {
+  const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
+    ready = bkbReadyCount();
+  if (!ready) return bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.')) + bankStoreGreySign(fig); /* AD-F-02: greyed with a sentence, never an Add that promises lines that are not ready */
+  return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
+}
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
   const later = typeof CBBankOpening !== 'undefined' ? CBBankOpening.afterToday(parsed.lines, bkToday()) : null;

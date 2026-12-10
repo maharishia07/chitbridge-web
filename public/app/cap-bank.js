@@ -727,14 +727,6 @@ function bankOpeningHtml() {
     '</button></span></div>'
   );
 }
-/** true when this seat on this page may open the Add sheet (app.html loads cap-bank.js without the Statements box, so the sheet may not exist) */
-function bankCanOpenSheet() {
-  return typeof bankSheetOpen === 'function' && !!BKB.text && !!bkbMayAct();
-}
-/** the words why this seat may not add (the Statements box's one test, bkbSeatNoPrimary), '' when it may or when that box is not loaded */
-function bankSeatRefusal(fig) {
-  return typeof bkbSeatNoPrimary === 'function' ? bkbSeatNoPrimary(fig) : '';
-}
 /** the ONE primary button: Sign off when the difference is nil, else Add to your books while lines are missing; nothing for a reader who may do neither */
 function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
@@ -747,13 +739,6 @@ function bankPrimaryHtml(fig) {
 function bankPrimaryGreyed(no) {
   if (!no) return '';
   return bankAddButton(' disabled aria-disabled="true" title="' + bkbE(no) + '"', tx('Add to your books')) + '<span class="pe-note" data-testid="bank-sheet-why">' + bkbE(no) + '</span>';
-}
-/** the Add button when lines can be added: held (disabled) while the opening question is open, greyed with a sentence when no line is ready, else live with its count */
-function bankAddReadyHtml(fig) {
-  const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
-    ready = bkbReadyCount();
-  if (!ready) return bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.')) + bankStoreGreySign(fig); /* AD-F-02: greyed with a sentence, never an Add that promises lines that are not ready */
-  return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
 }
 /** BKS014-B18, the ONE definition of the Add to your books button: live (an onclick) or, FIN-129, greyed (disabled, the why beside it) */
 function bankAddButton(state, label) {
