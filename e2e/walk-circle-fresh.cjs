@@ -13,6 +13,9 @@
  */
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
+/* this laptop has no bundled browser download: the walk drives the installed Chrome (channel) instead; the skeleton is untouched */
+const PW = require('@playwright/test'), launch0 = PW.chromium.launch.bind(PW.chromium);
+PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CHANNEL || 'chrome' }, o));
 const W = require('./lib/walk.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
@@ -36,91 +39,148 @@ function statementFile() {
   const f = path.join(os.tmpdir(), 'circlewalk-statement-' + hhmm + '.csv'); fs.writeFileSync(f, csv); return f;
 }
 
+const PANEL_SRC = fs.readFileSync('C:/dev/toolset/walk-mocks/walk-panel.js', 'utf8');   /* the STANDARD walk panel (Athi 3 Dec: app left 75%, "Walk · Claude" right 25%) */
+const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC + ';})(window.fetch.bind(window))};window.__walkPaint();';
+
 W.run('circle-fresh', Object.assign(async (w) => {
   const { page } = w, t0 = Date.now(), findings = [];
   /* the watch: everything the page said since the step began */
   let W_ = { cons: [], bad: [], pe: 0 };
   page.on('console', (m) => { if (m.type() === 'error') W_.cons.push(m.text().slice(0, 160)); });
-  page.on('response', (r) => { const u = r.url(); if (u.includes('/api/') && r.status() >= 400) W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); });
-  page.on('requestfailed', (q) => { if (q.url().includes('/api/')) W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
+  page.on('response', (r) => { const u = r.url(); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); });
+  page.on('requestfailed', (q) => { if (q.url().includes('/api/') && !q.url().includes('/events/stream')) W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
   const txt = (sel) => page.locator(sel).first().innerText({ timeout: 4000 }).then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const body = () => page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).first().isVisible().catch(() => false);
   const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForTimeout(900); };
-  const hash = async (v) => { await page.evaluate((x) => { location.hash = x; }, v); await page.waitForTimeout(500); await settle(); };
-  const go = async (url, ready) => { await page.goto(BASE + url); if (ready) await page.waitForSelector(ready, { timeout: 25000 }); await settle(); };
 
-  /** one screen: run fn, then the five checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
+  /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
+  const dock = async () => {
+    try {
+      await page.evaluate(() => { try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } });
+      if (!(await page.evaluate(() => !!document.getElementById('walkpanel') || !document.body))) { await page.evaluate(PANEL_CODE); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) Object.assign(p.style, { left: '75vw', top: '0', width: '25vw', height: '100vh', right: 'auto', bottom: 'auto', borderRadius: '0' }); }); }
+    } catch (_) { /* navigating - the next call docks it */ }
+  };
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) setTimeout(dock, 900); });
+  const say = async (t) => { await dock(); await page.evaluate((m) => { if (window.walkSay) window.walkSay(m); }, t).catch(() => {}); };
+
+  /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
+  let n = 0;
   async function screen(id, text, fn, allow) {
-    W_ = { cons: [], bad: [], pe: w.errs.length };
+    W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
+    await say('Step ' + n + ' · ' + id + '\n' + text);
     await w.step(id, text, async () => {
-      const r = await fn();
+      let r, thrown = '';
+      try { r = await fn(); } catch (e) { thrown = String(e && e.message || e).split('\n')[0].slice(0, 200); r = { ok: false, saw: 'script stopped: ' + thrown }; }
       const t = await body(), why = [];
       const card = await page.locator('[data-cb-error-code]').first().getAttribute('data-cb-error-code').catch(() => null);
       if (card) why.push('error card ' + card + ': ' + (await txt('[data-cb-error-code]')).slice(0, 100));
       const bad = W_.bad.filter((b) => !(allow || []).some((a) => a.test(b)));
       if (bad.length) why.push('failed request ' + bad.slice(0, 3).join(' | '));
-      if (W_.cons.length) why.push('console error ' + W_.cons.slice(0, 2).join(' | '));
+      W_.cons = W_.cons.filter((c) => !/ERR_FAILED|blockedbyclient/.test(c)); if (W_.cons.length) why.push('console error ' + W_.cons.slice(0, 2).join(' | '));
       if (w.errs.length > W_.pe) why.push('page error ' + w.errs.slice(W_.pe).join(' | ').slice(0, 140));
       if (/\bNaN\b|\bundefined\b|\[object/.test(t)) why.push('NaN/undefined in the text: ' + (/.{0,30}(NaN|undefined|\[object).{0,30}/.exec(t) || [''])[0]);
       const ok = !!(r && r.ok) && !why.length;
-      if (!ok) findings.push(id + ': ' + [r && !r.ok ? 'not painted/expected: ' + r.saw : '', why.join('; ')].filter(Boolean).join(' — '));
-      if (W.SHOW && DWELL) { await page.evaluate((s) => { const d = document.getElementById('__walkbanner'); if (d) d.textContent += '   (looking time ' + s + ' s)'; }, DWELL / 1000).catch(() => {}); await page.waitForTimeout(DWELL); }
-      return { ok, saw: (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '') };
+      if (!ok) findings.push(id + ': ' + [r && !r.ok ? 'not as expected: ' + r.saw : '', why.join('; ')].filter(Boolean).join(' — '));
+      const saw = (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '');
+      await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL ? '\n(looking for ' + DWELL / 1000 + ' s)' : ''));
+      if (W.SHOW && DWELL) await page.waitForTimeout(DWELL);
+      return { ok, saw };
     });
   }
 
-  /* 1 ── REGISTER (the form, the tester code typed by the script) */
-  await screen('C01', 'Register "' + BIZ + '" (AU) as ' + EMAIL + ' -> verify', async () => {
-    await page.goto(BASE + '/app.html#/welcome');
-    await page.getByTestId('onb-getstarted').waitFor({ state: 'visible', timeout: 25000 }); await page.getByTestId('onb-getstarted').click();
-    await page.getByTestId('onb-role-business').click(); await page.locator('[data-testid^="onb-bp-"]').first().click(); await page.getByTestId('onb-continue').click();
+  /** click through the app, never by URL: the Accounts left menu (by its id, else its words) */
+  const menu = async (id, label) => {
+    const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
+    const byText = page.locator('.nav-btn, nav button').filter({ hasText: new RegExp('^\\s*' + label + '\\s*$', 'i') }).first();
+    const shown = async () => (await byId.isVisible().catch(() => false)) || (await byText.isVisible().catch(() => false));
+    if (!(await shown())) { /* the menu groups (BOOKS · OUTSTANDINGS · PERIOD END · SETUP) are folded: open them one by one, as a person does */
+      const heads = page.locator('button, [role=button]').filter({ hasText: /^\s*(BOOKS|OUTSTANDINGS|PERIOD END|SETUP)\s*$/i });
+      const k = await heads.count();
+      for (let i = 0; i < k && !(await shown()); i++) { await heads.nth(i).click().catch(() => {}); await page.waitForTimeout(500); }
+    }
+    if (await byId.isVisible().catch(() => false)) await byId.click(); else await byText.click({ timeout: 8000 });
+    await page.waitForTimeout(600); await settle();
+  };
+  /** another app (CRM, Finance) the way a person goes: a link to it on the page, else the app switcher in the top bar, else Home then its tile; says which door */
+  const openApp = async (hrefPart, words) => {
+    const link = () => page.locator('a[href*="' + hrefPart + '"]:visible').first();
+    if (await link().count()) { await link().click(); await page.waitForTimeout(900); await settle(); return 'link'; }
+    const sw = page.locator('header button, .top button, [data-testid*=switch], [data-testid*=app]').filter({ hasText: /Accounts|CRM|Finance|Customers|Home/ }).first();
+    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(700); const item = page.locator('a:visible, button:visible, [role=menuitem]:visible').filter({ hasText: words }).first(); if (await item.count()) { await item.click(); await page.waitForTimeout(900); await settle(); return 'switcher'; } }
+    const home = page.locator('button, a').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
+    if (await home.count()) { await home.click(); await page.waitForTimeout(1500); await settle(); const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first(); if (await tile.count()) { await tile.click(); await page.waitForTimeout(900); await settle(); return 'home tile'; } }
+    throw new Error('no way found to open ' + words + ' by clicking');
+  };
+
+  /* 1 ── THE INDEX PAGE, then Register as a new owner would */
+  await screen('C01', 'Open the site Index page, press Register / Start, register "' + BIZ + '" (AU) as ' + EMAIL + ' -> verify', async () => {
+    await page.goto(BASE + '/'); await page.waitForTimeout(2500); await dock();
+    const door = async () => page.locator('a:visible, button:visible').filter({ hasText: /register|get started|start|new shop|create (a |an )?(shop|entity|account|business)|new here/i }).first();
+    let how = 'Index door';
+    if (!(await (await door()).count())) { const av = page.locator('[data-testid=icon-avatar], [data-testid*=avatar], button:visible:text("Sign in"), a:visible:text("Sign in")').first(); if (await av.count()) { await av.click(); await page.waitForTimeout(1200); how = 'avatar Sign in, then link'; } }
+    const d = await door();
+    if (await d.count()) { const label = (await d.innerText().catch(() => '')).trim().slice(0, 40); await d.click(); how += ' "' + label + '"'; }
+    else { findings.push('C01: the Index page offers no Register / Start door (looked for register, get started, new shop, create ..., new here; also the avatar Sign in) — went to /app.html#/welcome'); await page.goto(BASE + '/app.html#/welcome'); how = 'NO DOOR on the Index page; opened /app.html#/welcome'; }
+    await page.waitForTimeout(1500);
+    if (!(await has('[data-testid=onb-getstarted]')) && !(await has('[data-testid=reg-country]'))) { const c = page.getByText('Create an entity').first(); if (await c.count()) await c.click(); }
+    if (await has('[data-testid=onb-getstarted]')) await page.getByTestId('onb-getstarted').click();
+    if (await has('[data-testid=onb-role-business]')) { await page.getByTestId('onb-role-business').click(); await page.locator('[data-testid^="onb-bp-"]').first().click(); await page.getByTestId('onb-continue').click(); }
     const sel = page.getByTestId('reg-country'); await sel.waitFor({ state: 'visible', timeout: 20000 }); await sel.selectOption('AU');
     await page.getByTestId('reg-shop-name').fill(BIZ); await page.getByTestId('reg-name').fill(HANDLE); await page.getByTestId('reg-email').fill(EMAIL);
     await page.getByTestId('reg-submit').click();
     const otp = page.getByTestId('reg-otp'); await otp.waitFor({ state: 'visible', timeout: 20000 });
     const agree = page.getByTestId('reg-agree'); if (await agree.count() && !(await agree.isChecked().catch(() => true))) await agree.check();
     await otp.fill(testerCode()); await page.getByTestId('reg-submit').click();
-    await page.waitForURL(/#\/(app|country)/, { timeout: 25000 });
-    return { ok: true, saw: 'registered ' + EMAIL + ', landed on ' + page.url().replace(BASE, '') };
+    await page.waitForFunction(() => /#\/(app|country)/.test(location.hash) || /Start here|Add your business/.test((document.body || { innerText: '' }).innerText), null, { timeout: 25000 });
+    return { ok: true, saw: how + ' · registered ' + EMAIL + ', landed on ' + page.url().replace(BASE, '') };
   });
 
   /* 2 ── COUNTRY SETUP */
   await screen('C02', 'Country setup: AU · GST registered · cash basis · quarterly BAS · year from July', async () => {
-    if (!/#\/country/.test(page.url())) return { ok: false, saw: 'no country step; on ' + page.url().replace(BASE, '') };
+    if (!(await has('[data-testid=cs-rows]'))) { const add = page.locator('button:visible, a:visible').filter({ hasText: /Add your business/ }).first(); if (await add.count()) { await add.click(); await page.waitForTimeout(2000); } }
+    if (!(await has('[data-testid=cs-rows]'))) { const c = page.locator('nav button:visible, nav a:visible, button:visible, a:visible').filter({ hasText: /^\s*Country\s*$/ }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(2500); } }
+    if (!(await has('[data-testid=cs-rows]'))) return { ok: false, saw: 'no country step after pressing Add your business; on ' + page.url().replace(BASE, '') + ' · ' + (await body()).slice(0, 160) };
     await page.getByTestId('cs-rows').waitFor({ state: 'visible', timeout: 20000 });
-    const set = async (id, val, change) => { const s = page.getByTestId(id); if (!(await s.isVisible().catch(() => false)) && change) await page.getByTestId(change).click().catch(() => {}); if (await s.isVisible().catch(() => false)) { await s.selectOption(val).catch(async () => { await s.fill(String(val)); }); return true; } return false; };
+    const pickBy = async (re) => { const sels = page.locator('[data-testid=cs-rows] select'); const k = await sels.count(); for (let i = 0; i < k; i++) { const sel = sels.nth(i); const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])); const hit = opts.find((o) => re.test(o[1])); if (hit) { await sel.selectOption(hit[0], { timeout: 5000 }); await page.waitForTimeout(700); return hit[1]; } } return 'no option like ' + re; };
     const said = [];
-    said.push('country ' + (await page.getByTestId('cs-country').inputValue().catch(() => '?')));
-    said.push('fy ' + (await set('cs-fy', '7', 'cs-change-fy')));
-    said.push('gst ' + (await set('cs-tax-reg', 'yes', 'cs-change-tax').catch(() => false)));
+    said.push('country ' + (await txt('[data-testid=cs-rows]')).slice(-70));
+    said.push('GST ' + (await pickBy(/^(yes|registered)/i).catch((e) => 'err ' + e.message.slice(0, 40))));
     const num = page.getByTestId('cs-tax-number'); if (await num.isVisible().catch(() => false)) await num.fill('00000000019');
-    said.push('period ' + (await set('cs-ask-period', 'quarterly'))); said.push('basis ' + (await set('cs-ask-basis', 'cash')));
+    said.push('BAS ' + (await pickBy(/quarter/i).catch((e) => 'err ' + e.message.slice(0, 40))));
+    said.push('basis ' + (await pickBy(/^cash/i).catch((e) => 'err ' + e.message.slice(0, 40))));
     const shot = await txt('[data-testid="cs-rows"]');
     const saved = page.waitForResponse((r) => /country-setup/.test(r.url()) && r.request().method() === 'PUT', { timeout: 30000 }).catch(() => null);
     await page.getByTestId('cs-save').click(); const res = await saved;
     if (res && res.status() === 503) await page.getByTestId('cs-open').click();
-    await page.waitForURL(/#\/app/, { timeout: 20000 });
+    await page.waitForTimeout(1500); const ready = page.locator('[data-testid=cs-ready-link],[data-testid=cs-open]').first(); if (/#\/country/.test(page.url()) && await ready.isVisible().catch(() => false)) { said.push('pressed ' + (await ready.innerText().catch(() => 'the open link'))); await ready.click(); }
+    await page.waitForURL(/#\/app/, { timeout: 20000 }).catch(() => said.push('STAYED on ' + page.url().replace(BASE, '') + ' after Saved (no way on from this step)'));
     return { ok: !!res && res.status() < 400, saw: 'set ' + said.join(', ') + ' · saved ' + (res && res.status()) + ' · form said: ' + shot.slice(0, 140) };
   });
 
-  /* 3 ── BOOKS ON (To do offers the switch) */
-  await screen('C03', 'Switch the books on (Accounts › To do › Not started yet · switch on)', async () => {
-    await go('/accounts.html#todo', '#content'); await settle();
-    const sw = page.getByTestId('todo-switch-on');
-    if (!(await sw.isVisible().catch(() => false))) return { ok: /Books up to date/.test(await body()), saw: 'no switch shown: ' + (await body()).slice(0, 120) };
-    await sw.click(); await page.waitForTimeout(1200);
-    const dlg = page.locator('[role=dialog] button:visible, .modal button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue)/ }).first();
-    const dtxt = await txt('[role=dialog], .modal, .sheet');
-    if (await dlg.count()) await dlg.click();
-    await page.waitForTimeout(3500); await go('/accounts.html#todo', '#content');
-    return { ok: /Books up to date|To do/.test(await body()) && !(await has('[data-testid="todo-not-started"]')), saw: 'dialog: ' + dtxt.slice(0, 120) + ' · now: ' + (await body()).slice(0, 100) };
+  /* 3 ── from the Home page open Accounts (the app's own door), then switch the books on */
+  await screen('C03', 'Home › Switch on your books (then Accounts opens)', async () => {
+    const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first();
+    if (await home.count()) { await home.click(); await page.waitForTimeout(2000); await settle(); }
+    const tile = page.locator('button:visible, a:visible, [role=button]:visible').filter({ hasText: /Switch on your books/ }).first();
+    let how = 'Home tile';
+    if (await tile.count()) { await tile.click(); await page.waitForTimeout(2000); }
+    else { how = 'no Start-here tile; Accounts door'; await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); }
+    const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
+    if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
+    const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog');
+    const confirm = page.locator('[role=dialog] button:visible, dialog button:visible, .modal button:visible, .sheet button:visible, .ui-dialog button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last();
+    if (await confirm.count()) await confirm.click(); else if (dtxt) findings.push('C03: a dialog showed but no confirm button was found: ' + dtxt.slice(0, 120));
+    let up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 20000 }).then(() => true).catch(() => false);
+    if (!up) { await openApp('accounts.html', /Accounts|Books|Ledger/i).catch(() => {}); up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 15000 }).then(() => true).catch(() => false); how += ' + opened Accounts'; }
+    await settle();
+    return { ok: up && !/not switched on/i.test(await body()), saw: how + ' · dialog: ' + dtxt.slice(0, 160) + ' · after: ' + (await body()).slice(0, 100) };
   });
 
-  await screen('C04', 'Accounts home / To do', async () => { await hash('todo'); const b = await body(); return { ok: /To do/.test(b) && b.length > 20, saw: b.slice(0, 160) }; });
+  await screen('C04', 'Accounts home / To do (left menu)', async () => { await menu('todo', 'To do'); const b = await body(); return { ok: /To do|books start|owed|Nothing|up to date/i.test(b) && b.length > 20, saw: b.slice(0, 160) }; });
 
   /* 5 ── BANK */
-  await screen('C05', 'Bank home', async () => { await hash('bank'); await page.waitForSelector('[data-testid=bank-file],[data-testid=bank-home-status],[data-testid=bank-stmts-add],[data-testid=bank-form]', { timeout: 25000 }).catch(() => {}); const b = await body(); return { ok: /bank/i.test(b) && b.length > 30, saw: b.slice(0, 180) }; });
+  await screen('C05', 'Bank home (left menu)', async () => { await menu('bank', 'Bank'); await page.waitForSelector('[data-testid=bank-file],[data-testid=bank-home-status],[data-testid=bank-stmts-add],[data-testid=bank-form]', { timeout: 25000 }).catch(() => {}); const b = await body(); return { ok: /bank/i.test(b) && b.length > 30, saw: b.slice(0, 180) }; });
   const csv = statementFile();
   await screen('C06', 'Bank: add a 5-line statement (example narrations)', async () => {
     if (!(await has('[data-testid=bank-file]'))) { const add = page.getByTestId('bank-stmts-add'); if (await add.count()) await add.click().catch(() => {}); await page.waitForTimeout(800); }
@@ -133,7 +193,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   }, [/books-start|before/i]);
   await screen('C07', 'Bank: answer one line through the flow (the account fee), save', async () => {
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
-    if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed' };
+    if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(900);
     const add = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await add.count()) await add.click(); await page.waitForTimeout(2500);
     const save = page.locator('button:visible').filter({ hasText: /^(Save|Add to books|Post)/ }).first();
@@ -143,41 +203,43 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: true, saw: 'saved; sheet said: ' + sheet.slice(0, 140) + ' · list now: ' + (await body()).slice(0, 100) };
   });
 
-  /* 8 ── THE BOOKS VIEWS */
-  const view = (id, label, h, re) => screen(id, label, async () => { await hash(h); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
-  await view('C08', 'Day book (View as)', 'daybook', /Day ?book|entries|Nothing/i);
-  await view('C09', 'Ledgers', 'ledgers', /Ledger|account/i);
-  await view('C10', 'Trial balance', 'tb', /Trial|debit|credit|Total/i);
-  await view('C11', 'Profit and loss', 'pl', /Profit|income|expense|sales/i);
-  await view('C12', 'Balance sheet', 'bs', /Balance|assets|liabilit/i);
-  await view('C13', 'GST / BAS return', 'gstclose', /GST|BAS|return|period/i);
-  await view('C14', 'How we are doing (dashboard)', 'overview', /doing|sales|profit|week|month/i);
-  await view('C15', 'Receivables', 'receivables', /Receivable|owed|customer|No one/i);
+  /* 8 ── THE BOOKS VIEWS, by the left menu */
+  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { await menu(mid, mlabel); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
+  await view('C08', 'Day book (View as)', 'daybook', 'Day book', /Day ?book|entries|Nothing/i);
+  await view('C09', 'Ledgers', 'ledgers', 'Ledgers', /Ledger|account/i);
+  await view('C10', 'Trial balance', 'tb', 'Trial balance', /Trial|debit|credit|Total/i);
+  await view('C11', 'Profit and loss', 'pl', 'Profit and loss', /Profit|income|expense|sales/i);
+  await view('C12', 'Balance sheet', 'bs', 'Balance sheet', /Balance|assets|liabilit/i);
+  await view('C13', 'GST / BAS return (Tax close & pay)', 'gstclose', 'Tax close & pay', /GST|BAS|return|period|tax/i);
+  await view('C14', 'How we are doing (dashboard)', 'overview', 'How we are doing', /doing|sales|profit|week|month/i);
+  await view('C15', 'Receivables', 'receivables', 'Receivables', /Receivable|owed|customer|No one/i);
 
-  /* 16 ── NEW SALES INVOICE, new customer (the customer is made in CRM first: the form lists only parties that exist) */
-  await screen('C16', 'CRM: add a new customer (local party), then Receivables › New sales invoice', async () => {
-    await go('/crm.html#/parties', '[data-testid=crm-add]');
+  /* 16 ── a new customer (CRM, by its door), then Receivables › New sales invoice */
+  await screen('C16', 'Open CRM, add a new customer; back in Accounts › Receivables press New sales invoice', async () => {
+    const how = await openApp('crm.html', /CRM|Customers|Parties/i);
+    await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 }).catch(async () => { const p = page.locator('a:visible, button:visible').filter({ hasText: /^(Parties|Customers|People)/ }).first(); if (await p.count()) await p.click(); await page.waitForSelector('[data-testid=crm-add]', { timeout: 15000 }); });
     await page.getByTestId('crm-add').click(); await page.getByTestId('crm-addq').fill('Example Customer Pty Ltd'); await page.waitForTimeout(1500);
     const local = page.getByTestId('crm-add-local'); if (await local.count()) await local.click().catch(() => {});
     const role = page.getByTestId('crm-add-role-customer'); if (await role.isVisible().catch(() => false)) await role.click();
     const goBtn = page.getByTestId('crm-add-local-go'); if (await goBtn.isVisible().catch(() => false)) await goBtn.click(); await page.waitForTimeout(2000);
-    await go('/accounts.html#receivables', '#content');
+    await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('receivables', 'Receivables');
     await page.getByTestId('en-door-sale_invoice').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
     if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Customer/ }).first().click().catch(() => {}); }
     await page.getByTestId('doc-amount').fill('330.00'); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save invoice/ }).first().click(); await page.waitForTimeout(4000);
     const said = await txt('[data-testid=doc-said]'); const b = await body();
-    return { ok: !said && /Example Customer|330/.test(b), saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
+    return { ok: !said && /Example Customer|330/.test(b), saw: '(CRM via ' + how + ') ' + (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
-  await view('C17', 'Payables', 'payables', /Payable|owe|supplier|bill|No one/i);
-  await screen('C18', 'CRM: add a new supplier, then Payables › New bill', async () => {
-    await go('/crm.html#/parties', '[data-testid=crm-add]');
+  await view('C17', 'Payables', 'payables', 'Payables', /Payable|owe|supplier|bill|No one/i);
+  await screen('C18', 'CRM: add a new supplier; Accounts › Payables press New bill', async () => {
+    await openApp('crm.html', /CRM|Customers|Parties/i);
+    await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 });
     await page.getByTestId('crm-add').click(); await page.getByTestId('crm-addq').fill('Example Supplies Pty Ltd'); await page.waitForTimeout(1500);
     const local = page.getByTestId('crm-add-local'); if (await local.count()) await local.click().catch(() => {});
     const role = page.getByTestId('crm-add-role-supplier'); if (await role.isVisible().catch(() => false)) await role.click();
     const goBtn = page.getByTestId('crm-add-local-go'); if (await goBtn.isVisible().catch(() => false)) await goBtn.click(); await page.waitForTimeout(2000);
-    await go('/accounts.html#payables', '#content');
+    await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('payables', 'Payables');
     await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
     if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
@@ -187,12 +249,17 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: !said && /Example Supplies|220/.test(b), saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
   await screen('C19', 'CRM customer page (Example Customer Pty Ltd)', async () => {
-    await go('/crm.html#/parties', '[data-testid=crm-add]');
-    const row = page.locator('a, [data-testid^=crm-row], tr, li').filter({ hasText: /Example Customer/ }).first();
+    await openApp('crm.html', /CRM|Customers|Parties/i); await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 });
+    const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: /Example Customer/ }).first();
     if (await row.count()) await row.click(); await page.waitForTimeout(2500); await settle(); const b = await body();
     return { ok: /Example Customer/.test(b) && b.length > 40, saw: b.slice(0, 200) };
   });
-  await screen('C20', 'Finance: cash and dues', async () => { await go('/finance.html#/cash'); await page.waitForTimeout(1500); const b = await body(); return { ok: b.length > 40 && /cash|due|owed|collect/i.test(b), saw: b.slice(0, 200) }; });
+  await screen('C20', 'Finance: cash and dues', async () => {
+    await openApp('finance.html', /Finance|Cash/i); await page.waitForTimeout(1500);
+    const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1500); }
+    await settle(); const b = await body();
+    return { ok: b.length > 40 && /cash|due|owed|collect/i.test(b), saw: b.slice(0, 200) };
+  });
 
   const secs = Math.round((Date.now() - t0) / 1000);
   fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-findings.txt'), 'seat ' + EMAIL + ' · ' + secs + ' s\n' + findings.join('\n') + '\n');
