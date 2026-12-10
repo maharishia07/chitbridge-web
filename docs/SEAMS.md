@@ -181,6 +181,7 @@ of file each thing is; this says what already does the job.
 | 31 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 31 | `heads` | `tax-lines.js` | The heads, summed. |
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
+| 30 | `held` | `books-grant-api.js` |  |
 | 30 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 30 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 30 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
@@ -189,7 +190,6 @@ of file each thing is; this says what already does the job.
 | 30 | `recorded` | `stock-below-zero.js` | is this movement (the unique key: |
 | 30 | `copies` | `work-rows.js` | receipt, an expense, is left out by the SAME list the inbox uses), one per chit (a note to self holds two copi |
 | 29 | `done` | `attach-ui.js` |  |
-| 29 | `held` | `books-grant-api.js` |  |
 | 29 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 29 | `side` | `books-grant-reports.js` |  |
 | 29 | `account` | `cap-settings.js` |  |
