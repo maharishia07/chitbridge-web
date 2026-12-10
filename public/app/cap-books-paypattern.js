@@ -34,25 +34,32 @@ function payPatternWords(pattern) {
   const usual = pattern.usual_days == null ? '' : ' · ' + txf('usually {n} days after the due date', { n: pattern.usual_days });
   return '<span style="color:' + tone.colour + '" data-tone="' + esc(pattern.tone || 'no_history') + '">● ' + esc(tx(tone.word)) + '</span>' + esc(usual);
 }
-/** one customer's row: name, owed now, the words, the line */
-function payPatternRow(row, currency) {
-  const pattern = row.pattern || { tone: 'no_history', paid: [], open: [] };
-  return '<tr data-testid="pay-pattern-row-' + esc(row.party_id) + '"><td><button type="button" class="cbl-tbtn" data-cbsid="CMP033-B01" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + escJs(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button></td>' +
-    '<td class="num">' + esc(bkMoney(Math.abs(Number(row.balance_minor) || 0), currency)) + '</td><td>' + payPatternWords(pattern) + '</td><td>' + payPatternLine(pattern) + '</td></tr>';
+/** the customers the box lists: every customer with something owed or a pattern, the one owing most first */
+function payPatternRowsOf(parties) {
+  return (parties || []).filter((row) => row.side !== 'supplier' && row.pattern && (Number(row.balance_minor) > 0 || (row.pattern.paid || []).length)).sort((first, second) => Math.abs(Number(second.balance_minor) || 0) - Math.abs(Number(first.balance_minor) || 0));
 }
-/** the box under the Receivables list: every customer with something owed or a pattern, the one owing most first */
-function bkPayPatternHTML(parties, currency) {
-  const rows = (parties || []).filter((row) => row.side !== 'supplier' && row.pattern && (Number(row.balance_minor) > 0 || (row.pattern.paid || []).length)).sort((first, second) => Math.abs(Number(second.balance_minor) || 0) - Math.abs(Number(first.balance_minor) || 0));
-  if (!rows.length) return '';
-  return '<details open class="bk-pay-pattern" data-testid="pay-pattern"><summary><b>' + esc(tx('Payment pattern')) + '</b> <span style="color:var(--grey)">' + esc(tx('How each customer pays: filled = paid, hollow = still open')) + '</span></summary>' +
-    '<div class="bk-scroll"><table class="bk-st"><thead><tr><th>' + esc(tx('Customer')) + '</th><th class="num">' + esc(tx('Owed now')) + '</th><th>' + esc(tx('Pattern')) + '</th><th>' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map((row) => payPatternRow(row, currency)).join('') + '</tbody></table></div></details>';
+/** the list's columns (a CBList mount: the header, columns chooser and scroll are the list's own): name · owed now · the words · the line */
+function payPatternCols(currency) {
+  return [
+    { key: 'party', label: tx('Customer'), prio: 1, w: 220, stretch: true, html: true, cell: (row) => '<button type="button" class="cbl-tbtn" data-cbsid="CMP033-B01" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + escJs(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button>' },
+    { key: 'owed', label: tx('Owed now'), prio: 2, num: true, w: 110, html: true, cell: (row) => esc(bkMoney(Math.abs(Number(row.balance_minor) || 0), currency)) },
+    { key: 'tone', label: tx('Pattern'), prio: 3, w: 240, html: true, cell: (row) => payPatternWords(row.pattern) },
+    { key: 'line', label: tx('Days late per invoice'), prio: 4, w: 140, html: true, cell: (row) => payPatternLine(row.pattern) }
+  ];
+}
+/** the box under the Receivables list: the title and an empty host, the list is mounted into it */
+function bkPayPatternHTML(parties) {
+  if (!payPatternRowsOf(parties).length) return '';
+  return '<details open class="bk-pay-pattern" data-testid="pay-pattern"><summary><b>' + esc(tx('Payment pattern')) + '</b> <span style="color:var(--grey)">' + esc(tx('How each customer pays: filled = paid, hollow = still open')) + '</span></summary><div id="bk_pay_pattern_list"></div></details>';
 }
 /** after the Receivables list is mounted: the box goes under it (Receivables side only; the payables side has no pattern) */
 function bkPayPatternMount(body, reply) {
   if (!body || !reply) return;
   const old = body.querySelector('[data-testid=pay-pattern]');
   if (old) old.remove();
-  body.insertAdjacentHTML('beforeend', bkPayPatternHTML(reply.parties, reply.currency));
+  body.insertAdjacentHTML('beforeend', bkPayPatternHTML(reply.parties));
+  const host = document.getElementById('bk_pay_pattern_list');
+  if (host && window.CBList) CBList.mount(host, { key: 'pay-pattern', t: tx, rows: () => payPatternRowsOf(reply.parties), id: (row) => row.party_id, rowTid: (row) => 'pay-pattern-row-' + row.party_id, columns: payPatternCols(reply.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
 }
 /** a name pressed: that customer's page (the Ledgers tab on the customer) */
 function bkPayPatternOpen(partyId) {

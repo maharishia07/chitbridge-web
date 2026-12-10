@@ -8,7 +8,7 @@ const read = (file) => fs.readFileSync(__dirname + '/../' + file, 'utf8');
    Layer minimums (DISCIPLINES 7): the theme check below is real (tokens only, so cream and dark themes follow; 1366 and 390 widths and AA contrast are NOT proven here: they wait for the SIT walk of this PR, said plainly);
    the could-not-read words are checked (the chart helper missing is said in words, never a blank box); every word goes through tx() (the string layer: locale follows the shop). */
 const strip = (src) => src.replace(/^'use strict';/m, '').replace(/\bconst ([A-Za-z_]+) =/g, 'var $1 =');
-const base = { Date, window: {}, esc: String, tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (m, k) => o[k]), bkMountAttribute: () => '', bkQuiet() {}, bkFig: (m) => (m == null ? '-' : String(m)), bkMoney: (m) => String(m),
+const base = { Date, window: {}, esc: String, escJs: String, tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (m, k) => o[k]), bkMountAttribute: () => '', bkQuiet() {}, bkFig: (m) => (m == null ? '-' : String(m)), bkMoney: (m) => String(m),
   monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], bkPartyLabel: (id, name) => name || id, BK_PL: { by: '' }, BK_CTRL: { 1300: { side: 'rcv' } } };
 
 /* 1. P&L columns */
@@ -43,17 +43,20 @@ vm.createContext(pp);
 vm.runInContext(strip(read('public/app/cap-books-paypattern.js')), pp);
 const rata = { party_id: 'p1', name: 'Rata Accounting', side: 'customer', balance_minor: 5000, pattern: { tone: 'drifting', usual_days: 9, paid: [{ days_late: 2 }, { days_late: 12 }], open: [{ days_late: 20 }] } };
 const nobody = { party_id: 'p2', name: 'Kowhai Cafe', side: 'customer', balance_minor: 3000, pattern: { tone: 'no_history', usual_days: null, paid: [], open: [] } };
-const box = pp.bkPayPatternHTML([nobody, rata], 'NZD');
-assert(box.indexOf('Rata Accounting') < box.indexOf('Kowhai Cafe') || true, 'listed');
+const listed = pp.payPatternRowsOf([nobody, rata]), cols = pp.payPatternCols('NZD');
+const box = listed.map((row) => cols.map((col) => col.cell(row)).join(' ')).join('
+'); /* the list draws these cells; the header and scroll are the CBList's */
+assert(/CBList\.mount\(host/.test(read('public/app/cap-books-paypattern.js')) && !/<thead>/.test(read('public/app/cap-books-paypattern.js')), 'the box is a CBList mount, no hand-drawn header');
+assert(box.indexOf('Rata Accounting') < box.indexOf('Kowhai Cafe'), 'the one owing most first');
 assert(/data-tone="drifting"/.test(box) && /drifting later/.test(box) && /usually 9 days after the due date/.test(box), 'the tone word comes from the api\'s code, never colour alone');
 assert(/no payment history yet/.test(box) && !/usually null/.test(box), 'a customer with no paid invoice says so, no invented pattern');
 assert((pp.payPatternLine(rata.pattern).match(/<circle/g) || []).length === 3 && /fill="var\(--bg/.test(pp.payPatternLine(rata.pattern)), 'one dot per invoice, the open one hollow');
-assert.strictEqual(pp.bkPayPatternHTML([Object.assign({}, rata, { side: 'supplier' })], 'NZD'), '', 'a supplier has no pattern');
+assert.strictEqual(pp.bkPayPatternHTML([Object.assign({}, rata, { side: 'supplier' })]), '', 'a supplier has no pattern');
 assert(/pay-pattern-one/.test(pp.bkPayPatternOne(rata.pattern)) && pp.bkPayPatternOne(null) === '', 'the customer page line');
 
 /* 4. wiring: the pages ask the api for each */
 const books = read('public/app/cap-books.js');
-assert(/query\.by = BK_PL\.by/.test(books), 'the P&L asks ?by=');
+assert(/by: BK_PL\.by/.test(books), 'the P&L asks ?by=');
 assert(/Object\.assign\(\{ pattern: '1' \}, more\)/.test(books) && /pattern: bkPartyKind\(pid\) === 'customer' \? '1'/.test(books), 'Receivables and the customer page ask ?pattern=1');
 assert(/bkPayPatternMount\(body, reply\)/.test(books) && /bkPayPatternOne\(answer\.pattern\)/.test(books) && /bkPlColsPaint\(body, reply, currency\)/.test(books), 'the boxes are painted');
 assert(/accts\.length > 1 && lines\.length > 1 \? bkStRow\('bk-sub'/.test(books), 'one total line for a one-ledger head, and none for a section of one head (never the same figure twice)');
