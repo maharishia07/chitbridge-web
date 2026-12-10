@@ -209,6 +209,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const otp = page.getByTestId('reg-otp'); await otp.waitFor({ state: 'visible', timeout: 20000 });
     const agree = page.getByTestId('reg-agree'); if (await agree.count() && !(await agree.isChecked().catch(() => true))) await agree.check();
     await otp.fill(testerCode()); await page.getByTestId('reg-submit').click();
+    if (await page.getByText(/already has a ChitBridge sign-in/).first().isVisible({ timeout: 6000 }).catch(() => false)) { findings.push('SCRIPT: this seat email already existed (same minute as an earlier probe); pressed Continue'); await page.getByRole('button', { name: /Continue/ }).click().catch(() => {}); }
     await page.waitForFunction(() => /#\/(app|country)/.test(location.hash) || /Start here|Add your business/.test((document.body || { innerText: '' }).innerText), null, { timeout: 25000 });
     return { ok: true, saw: how + ' · registered ' + EMAIL + ', landed on ' + page.url().replace(BASE, '') };
   });
