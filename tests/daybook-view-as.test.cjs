@@ -75,7 +75,7 @@ setTimeout(() => {
   assert(/balance at the end of this range: DR4200/.test(host._q['[data-testid="db-ledger-strip"]'].textContent), 'the strip says the server\'s closing balance');
   // wiring pins: CBList's gist and rows go through the module; the page loads it
   const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
-  assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('CBDayView.rows(shown)') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
+  assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('CBDayView.rows(all)') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
   assert(fs.readFileSync(__dirname + '/../public/app/accounts-start.js', 'utf8').includes('/app/cap-daybook-view.js'), 'accounts-start.js loads it');
   // §7 for a screen file. theme: it paints no colour of its own (tokens and the page's classes only), so dark at 1366 and 390 follows the theme and AA contrast is the page's.
   const mod = fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8');
