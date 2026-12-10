@@ -118,6 +118,12 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!ok) { findings.push('NAV: after opening ' + pillar + ' and its All of / Coming buttons no visible a[href="' + href + '"] on Home'); return ''; }
     await page.waitForTimeout(2500); await settle(); return via;
   };
+  const typeName = async (name) => {
+    const q = page.getByTestId('crm-addq'); await q.fill(name, { timeout: 10000 }); await page.waitForTimeout(1200);
+    const v = await q.inputValue().catch(() => '');
+    if (v !== name) { findings.push('APP? CRM add box: typed "' + name + '" by fill, the box reads "' + v + '"'); await q.fill(''); await q.pressSequentially(name, { delay: 40 }); await page.waitForTimeout(1200); findings.push('CRM add box typed key by key: reads "' + (await q.inputValue().catch(() => '')) + '"'); }
+    else findings.push('CRM add box typed "' + name + '": reads back the same');
+  };
   const menu = async (id, label) => {
     const tree = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
@@ -288,7 +294,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const note = 'C03 FAILED PRESS #' + (again + 1) + ': ' + cap + ' · api since press: ' + JSON.stringify(W_.bad.slice(apiBefore)) + ' · console since press: ' + JSON.stringify(W_.cons.slice(consBefore)) + ' · shot ' + failShot; findings.push(note); how += ' · ' + note.slice(0, 260);
       await settle(); const b2 = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first(); if (!(await b2.count())) break; await b2.click().catch(() => {}); how += ' · pressed Switch on again'; opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false); }
     if (await dateBox.count()) { const pre = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? ['tag=' + e.tagName, 'type=' + e.type, 'value=[' + e.value + ']', 'min=' + e.min, 'max=' + e.max, 'placeholder=' + e.placeholder, 'text=' + (e.innerText || '').slice(0, 40)].join(' ') : 'no box'; }); console.log('DIALOG DATE BOX before typing: ' + pre); how += ' · date box was: ' + pre; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-switchon-dialog.png') }).catch(() => {});
-      await dateBox.fill('2026-07-01').catch(async () => { await dateBox.click(); await page.keyboard.type('01/07/2026'); }); await page.waitForTimeout(600); how += ' · start date 1 July 2026'; }
+      await dateBox.click().catch(() => {}); await dateBox.fill('1 Jul 2026').catch(() => {}); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(600);
+      { const rb = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? 'box shows [' + e.value + '], native [' + ((document.querySelector('input[type=date][data-cbdf],input[type=date]') || {}).value || '') + ']' : 'no box'; }); findings.push('C03 typed "1 Jul 2026" + Tab: ' + rb); } how += ' · start date 1 July 2026'; }
     const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog') || await page.evaluate(() => { const d = document.querySelector('[data-testid=ledger-start-date]'); const c = d && d.closest('div[class],section,form'); return c ? c.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
     const confirm = page.locator('button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last();
     if (await confirm.count()) await confirm.click(); else if (dtxt) findings.push('C03: a dialog showed but no confirm button was found: ' + dtxt.slice(0, 120));
@@ -367,7 +374,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   await screen('C16', 'Open CRM, add a new customer; back in Accounts › Receivables press New sales invoice', async () => {
     const how = await openApp('crm.html', /CRM|Customers|Parties/i);
     await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 }).catch(async () => { const p = page.locator('a:visible, button:visible').filter({ hasText: /^(Parties|Customers|People)/ }).first(); if (await p.count()) await p.click(); await page.waitForSelector('[data-testid=crm-add]', { timeout: 15000 }); });
-    await page.getByTestId('crm-add').click(); await page.getByTestId('crm-addq').fill('Example Customer Pty Ltd'); await page.waitForTimeout(1500);
+    await page.getByTestId('crm-add').click(); await typeName('Example Customer Pty Ltd');
     const local = page.getByTestId('crm-add-local'); if (await local.count()) await local.click().catch(() => {});
     const role = page.getByTestId('crm-add-role-customer'); if (await role.isVisible().catch(() => false)) await role.click();
     const goBtn = page.getByTestId('crm-add-local-go'); if (await goBtn.isVisible().catch(() => false)) await goBtn.click(); await page.waitForTimeout(2000);
@@ -386,7 +393,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await openApp('crm.html', /CRM|Customers|Parties/i);
     await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 });
     try {
-      await page.getByTestId('crm-add').click({ timeout: 10000 }); await page.getByTestId('crm-addq').fill('Example Supplies Pty Ltd', { timeout: 10000 }); await page.waitForTimeout(1500); await snap('c18-add-open');
+      await page.getByTestId('crm-add').click({ timeout: 10000 }); await typeName('Example Supplies Pty Ltd'); await snap('c18-add-open');
       const local = page.getByTestId('crm-add-local'); if (await local.count()) await local.click({ timeout: 8000 }).catch(() => {});
       const role = page.getByTestId('crm-add-role-supplier'); if (await role.isVisible().catch(() => false)) await role.click({ timeout: 8000 });
       const goBtn = page.getByTestId('crm-add-local-go'); if (await goBtn.isVisible().catch(() => false)) await goBtn.click({ timeout: 8000 }); await page.waitForTimeout(2000); await snap('c18-added');
@@ -403,7 +410,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const inputs = await page.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || '') + '|' + e.id + '|' + (e.getAttribute('placeholder') || '') + '|' + (e.getAttribute('aria-label') || '')).slice(0, 14));
       findings.push('BILL FORM inputs (testid|id|placeholder|aria): ' + inputs.join(' ; '));
       const abn = page.locator('input[data-testid*="abn" i], input[id*="abn" i], input[data-testid*="tax" i], input[id*="tax" i], input[data-testid*="number" i], input[id*="number" i], input[placeholder*="ABN" i], input[aria-label*="number" i], input[aria-label*="ABN" i]').first();
-      if (await abn.count()) { await abn.fill('51824753556').catch(() => {}); await page.waitForTimeout(500); await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000); said = await txt('[data-testid=doc-said]'); b = await body(); }
+      for (const num of ['51 824 753 556', '53004085616']) {
+        if (!(await abn.count())) { findings.push('SCRIPT C18: no ABN box found'); break; }
+        await abn.fill(num).catch(() => {}); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(500);
+        await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000); said = await txt('[data-testid=doc-said]'); b = await body();
+        findings.push('C18 ABN ' + num + ' typed in the supplier number box; the form then says: ' + (said || 'nothing (saved)')); await snap('c18-abn-' + num.replace(/\s/g, ''));
+        if (!/ABN/i.test(said || '')) break;
+      }
     }
     made.bill = !said;
     return { ok: !said && /Example Supplies|220/.test(b), saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
@@ -431,12 +444,12 @@ W.run('circle-fresh', Object.assign(async (w) => {
     }, { kind, classes });
   };
   await screen('C16b', 'Invoice 330.00 made via api (script) because C16 could not be driven by clicks', async () => {
-    if (made.invoice) return { ok: true, saw: 'not needed: C16 saved it by clicks' };
+    if (made.invoice) { await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 20000 }).catch(() => {}); return { ok: true, saw: 'not needed: C16 saved it by clicks' }; }
     const r = await apiMake('sale_invoice'); made.invoice = !!r.ok; findings.push('SCRIPT: invoice made via api (script): ' + JSON.stringify(r));
     return { ok: !!r.ok, saw: 'made via api (script) ' + JSON.stringify(r).slice(0, 220) };
   });
   await screen('C18b', 'Bill 220.00 made via api (script) because C18 could not be driven by clicks', async () => {
-    if (made.bill) return { ok: true, saw: 'not needed: C18 saved it by clicks' };
+    if (made.bill) { await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 20000 }).catch(() => {}); return { ok: true, saw: 'not needed: C18 saved it by clicks' }; }
     const r = await apiMake('supplier_bill'); made.bill = !!r.ok; findings.push('SCRIPT: bill made via api (script): ' + JSON.stringify(r));
     return { ok: !!r.ok, saw: 'made via api (script) ' + JSON.stringify(r).slice(0, 220) };
   });
@@ -496,7 +509,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await viaMenu('Receivables', 'receivables', 'Receivables'); await viaMenu('Payables', 'payables', 'Payables');
     try { const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first(); await home.click({ timeout: 8000 }); await page.waitForTimeout(2200); await settle(); SEEN.Home = await readHere(); } catch (e) { SEEN.Home = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await openApp('crm.html', /CRM|Customers|Parties/i); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
-    try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); SEEN['Finance cash'] = await readHere(); } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
+    try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); SEEN['Finance cash'] = await readHere(); } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     let cells = 0, bad = 0, nr = 0; const lines = [];
     for (const sc of SCREENS) if (!SEEN[sc] || SEEN[sc].err) findings.push('VALUES screen not read: ' + sc + ' · ' + ((SEEN[sc] && SEEN[sc].err) || 'never visited'));
     const NEEDS = { F1: 'statement', F2: 'statement', F3: 'fee', F4: 'invoice', F5: 'bill', F6: 'invoice', F7: 'bill' }, STEP = { statement: 'C06 (statement read)', fee: 'C07 (fee line)', invoice: 'C16 (invoice)', bill: 'C18 (bill)' };
