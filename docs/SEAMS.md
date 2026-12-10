@@ -33,8 +33,8 @@ of file each thing is; this says what already does the job.
 | 104 | `again` | `signin-ui.js` |  |
 | 101 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 100 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 94 | `read` | `books-grant-asks.js` |  |
 | 94 | `count` | `money-check.js` | the count /health reads |
-| 93 | `read` | `books-grant-asks.js` |  |
 | 93 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 91 | `items` | `books-store.js` | PERF1: |
 | 91 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
@@ -115,8 +115,8 @@ of file each thing is; this says what already does the job.
 | 45 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 45 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
+| 44 | `names` | `shortcuts.js` |  |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
-| 43 | `names` | `shortcuts.js` |  |
 | 43 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 42 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
@@ -151,6 +151,7 @@ of file each thing is; this says what already does the job.
 | 36 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 35 | `start` | `app.html` |  |
+| 35 | `held` | `books-grant-api.js` |  |
 | 35 | `next` | `cap-stock.js` | the next level: |
 | 35 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 35 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
@@ -158,7 +159,6 @@ of file each thing is; this says what already does the job.
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 34 | `value` | `books-doc.js` |  |
-| 34 | `held` | `books-grant-api.js` |  |
 | 34 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 34 | `more` | `lab-kit.js` | idKey: |
 | 34 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
@@ -179,13 +179,13 @@ of file each thing is; this says what already does the job.
 | 32 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 32 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 31 | `done` | `attach-ui.js` |  |
+| 31 | `figures` | `bank-demo.js` |  |
 | 31 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 31 | `currency` | `ui-money.js` | the currency a money field uses: |
 | 31 | `stamp` | `availability.js` | rounded to zero looks like an out-of-stock store instead of a broken connector. |
 | 31 | `payment` | `books-store.js` |  |
 | 31 | `heads` | `tax-lines.js` | The heads, summed. |
 | 31 | `same` | `variant.browser.js` | do two sets of choices mean the same thing — |
-| 30 | `figures` | `bank-demo.js` |  |
 | 30 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 30 | `account` | `cap-settings.js` |  |
 | 30 | `later` | `focus-pop.js` | var observer = null, queued = false; |
