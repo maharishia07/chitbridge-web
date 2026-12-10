@@ -7,7 +7,8 @@ const css = fs.readFileSync(__dirname + '/../public/app/cap-daybook.css', 'utf8'
 const phone = css.slice(css.lastIndexOf('@media (max-width: 700px) {'));
 assert(/\.cbl-slot > \* \{ white-space: nowrap; flex: 0 0 auto; \}/.test(phone), 'nothing in the toolbar slot wraps (+ Entry stays one word)');
 assert(/\.cbl-needs-quiet \{[^}]*flex: 1 1 100%[^}]*nowrap/.test(phone), 'the no-file note has its own thin line and gives way with an ellipsis');
-assert(/\.cbl-tools \.cbl-search \{ flex: 1 1 30%/.test(phone), 'the search shares a row with Filters and View');
+assert(/\.cbl-tools \.cbl-search \{ flex: 1 1 110px/.test(phone), 'the search shares a row with Filters and View');
+assert(!/cbl-lline \{ flex-wrap: nowrap/.test(phone), 'the Words line wraps by the list\'s own rule (a nowrap row put the amount under the paperclip)');
 assert(/\.cbl-lrec \{ padding-top: 12px; padding-bottom: 12px; \}/.test(phone), 'Words rows have breathing room');
 assert(/cbl-cell:first-child \{ display: flex; align-items: center;/.test(css) && !/first-child > \*/.test(css), 'the expand arrow and the date share a line (flex, centred)');
 console.log('daybook-css-390: ok');
