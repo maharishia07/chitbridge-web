@@ -17,8 +17,7 @@ const WARN = [
 ];
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
 /* the BAS stand-in of walk-returns.cjs (everything before its W.run), with the two warning sentences added to the answer's notes */
-const rsrc = fs.readFileSync(path.join(__dirname, 'walk-returns.cjs'), 'utf8').split('W.run(')[0].replace(/^#!.*
-/, '').replace('notes: [simpler ?', 'notes: [WARN[0].words, WARN[1].words, simpler ?');
+const rsrc = fs.readFileSync(path.join(__dirname, 'walk-returns.cjs'), 'utf8').split('W.run(')[0].replace(/^#!.*$/m, '').replace('notes: [simpler ?', 'notes: [WARN[0].words, WARN[1].words, simpler ?');
 const mod = new Module(path.join(__dirname, 'walk-returns-part.cjs'), module); mod.filename = path.join(__dirname, 'walk-returns-part.cjs'); mod.paths = module.paths;
 mod._compile('const WARN = ' + JSON.stringify(WARN) + ';\n' + rsrc + '\nmodule.exports = { open };', mod.filename);
 const { open } = mod.exports;
