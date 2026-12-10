@@ -35,6 +35,6 @@ ok('Ledgers door beside the other doors (button and phone line)', () => {
 });
 ok('requests list opens the rows waiting for me', () => {
   const a = read('books-grant-asks.js');
-  assert.ok(/openWaiting\(list\)/.test(a) && /list\.open\(a\.edge_id, true\)/.test(a) && /return N\.lists\[cfg\.key\]/.test(read('network-app.js')));
+  assert.ok(/openWaiting\(root\.CBList\.get\('books-asks'\)\)/.test(a) && /list\.open\(a\.edge_id, true\)/.test(a));
 });
 console.log(n + ' passed');

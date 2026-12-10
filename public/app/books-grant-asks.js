@@ -114,7 +114,7 @@
     button.title = panel.why;
   }
   function paintList(host) {
-    var list = panel.o.mountList(host, {
+    panel.o.mountList(host, {
       key: 'books-asks',
       rows: rows,
       id: function (a) { return a.edge_id; },
@@ -134,7 +134,7 @@
       search: whoLine,
       empty: { title: words('No requests'), body: words('Ask to connect, then give access.') }
     });
-    openWaiting(list); /* a request waiting for my answer shows its Accept and Refuse without Expand all */
+    openWaiting(root.CBList.get('books-asks')); /* a request waiting for my answer shows its Accept and Refuse without Expand all */
   }
   /** open the rows waiting for my answer once, as the list is drawn (the list's own open(id, true)); a row the person closes stays closed until the next read */
   function openWaiting(list) {
