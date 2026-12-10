@@ -125,16 +125,6 @@ function bankAddBlocker() {
   const offer = facts.offer || null;
   return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
 }
-/** ACC-518: the blocker for the shared row painter (cfg.addBlocker): its words and the Record button; null when nothing holds Add */
-function bankRowBlocker() {
-  const blocker = bankAddBlocker();
-  return blocker && { words: blocker.words, html: bankAddBlockerButton('bank-row-record') };
-}
-/** ACC-518: the Record button the blocker names (the banner's own press: one confirm, then POST /opening), '' when there is nothing to record */
-function bankAddBlockerButton(testid) {
-  const blocker = bankAddBlocker();
-  return blocker && blocker.offer ? '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankOpeningRecord()">' + bkbE(blocker.words) + '</button>' : '';
-}
 /** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
 function bankBeforeStartWords() {
   const before = bankBeforeStart();
@@ -226,6 +216,16 @@ function bankTraverseReset() {
 /** the keys of the lines still to answer, in statement order: the Add sheet's own list (bkshToAddItems), never a second count */
 function bankTraverseKeys() {
   return typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshToAddItems(BKSH.ctl.view()).map((item) => item.key) : [];
+}
+/** ACC-518: the blocker for the shared row painter (cfg.addBlocker): its words and the Record button; null when nothing holds Add */
+function bankRowBlocker() {
+  const blocker = bankAddBlocker();
+  return blocker && { words: blocker.words, html: bankAddBlockerButton('bank-row-record') };
+}
+/** ACC-518: the Record button the blocker names (the banner's own press: one confirm, then POST /opening), '' when there is nothing to record */
+function bankAddBlockerButton(testid) {
+  const blocker = bankAddBlocker();
+  return blocker && blocker.offer ? '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankOpeningRecord()">' + bkbE(blocker.words) + '</button>' : '';
 }
 /** ACC-518: the summary's Record button, or '' (a reader who may not act gets none: then the banner stays, so the question is never hidden without its button) */
 function bankSummaryRecord() {
