@@ -189,10 +189,8 @@
 
   /* ── the screen ── */
   /** a phone (the header's 700 px rule) holds the screen pick as ONE select, not seven buttons */
-  function phone() {
-    return typeof root.matchMedia === 'function' && root.matchMedia('(max-width: 700px)').matches;
-  }
-  grantKit.phone = phone; /* the list (books-grant-list.js) draws the Day book as the owner's phone lines */
+  function phone() { return typeof root.matchMedia === 'function' && root.matchMedia('(max-width: 700px)').matches; }
+  grantKit.phone = phone;
   /** ONEP-1: the client's tax return is the OWNER's screen (accounts.html, tab gstclose), opened in this seat: this view fetches no return of its own. The word is the client's pack's (GET /periods return_name), the neutral Tax return when it names none */
   function returnWord() {
     return (grantKit.viewState.choices && grantKit.viewState.choices.return_name) || 'Tax return';
