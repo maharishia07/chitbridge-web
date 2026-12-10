@@ -86,4 +86,7 @@ vm.createContext(plNoChart);
 vm.runInContext(strip(read('public/app/cap-books-plcols.js')), plNoChart);
 plNoChart.plcChartMount({ appendChild() {} }, reply, reply.columns, 'AUD');
 assert.deepStrictEqual(quiet, [['pl-chart', 'the chart helper did not load']], 'the helper missing is logged in words');
+/* 9. GST owed (W6-31): the tile paints the api's cash.gst as it is; nothing is worked out, nothing when the api sent none */
+assert(/function ovGstTile\(cash\)/.test(ovSrc) && /gst\.payable_minor/.test(ovSrc) && /ovGstTile\(cash\)/.test(ovSrc), 'the Dashboard has the tax tile');
+assert(!/total_payable|gstPayable|taxReturn/.test(ovSrc), 'the Dashboard computes no tax figure');
 console.log('journey-1210-reports: ok');

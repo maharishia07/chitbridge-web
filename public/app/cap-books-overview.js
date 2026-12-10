@@ -64,7 +64,7 @@ var OV_PERIODS = [
   ['ytd', 'This year so far']
 ];
 /* UX-137: each control and picture wears its code (register BKS026-..., one row each in the docs SCREENS.json); a tile names its own */
-var OV_CODES = { retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', figSales: 'BKS026-B08', figProfit: 'BKS026-B09', head: 'BKS026-P01', picSales: 'BKS026-P02', picProfit: 'BKS026-P03', pick: 'BKS026-S01' };
+var OV_CODES = { retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', figSales: 'BKS026-B08', figProfit: 'BKS026-B09', head: 'BKS026-P01', picSales: 'BKS026-P02', picProfit: 'BKS026-P03', pick: 'BKS026-S01', gst: 'BKS026-B06' };
 var OV_SAME = { week: 'the same weekdays last year', mtd: 'the same dates last year', quarter: 'the same dates last year', ytd: 'the same dates last year' };
 
 /** G1: a shop that said "not registered" has no tax in its figures, so a label drops ", tax in" / ", tax out"; unknown shows the words (CBTaxReg.showsTaxWords) */
@@ -171,6 +171,14 @@ function ovHeldNote(toPay) {
   return toPay && Number(toPay.held_minor) > 0 ? esc(tx('includes')) + ' ' + esc(ovMoney(Number(toPay.held_minor))) + ' ' + esc(tx('held in dispute')) : '';
 }
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
+/** W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
+function ovGstTile(cash) {
+  var gst = cash && cash.gst;
+  if (!gst || typeof gst.payable_minor !== 'number') return '';
+  var word = tx(gst.short || 'Tax') + ' ' + tx('owed'),
+    note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
+  return ovTile('gst', word, gst.payable_minor, ovNote(note), '#returns');
+}
 function ovTiles(answer) {
   var salesFig = answer.sales || {},
     cash = answer.cash;
@@ -179,7 +187,8 @@ function ovTiles(answer) {
     answer.income ? ovTile('income', CBTaxReg.showsTaxWords(OVERVIEW.reg) ? MC.withBasis('Income', 'income', ovDeps()) : tx('Income'), answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
-    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : ''
+    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : '',
+    ovGstTile(cash)
   ];
   if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashNote(cash, answer.as_at, ovDeps())) + '</span></a>');
   return '<div class="ov-tiles">' + tiles.join('') + '</div>';
