@@ -57,7 +57,8 @@ function bkbEventWord(bankEvent) {
 const BKB_GROUPS = [
   { key: 'books', label: 'Not in your books', states: ['bank-only', 'check', 'suggested', 'told', 'asked'] },
   { key: 'matched', label: 'In your books', states: ['settled', 'matched', 'accepted'] },
-  { key: 'bank', label: 'Not on the statement', states: ['missing', 'told-only'] }
+  { key: 'bank', label: 'Not on the statement', states: ['missing', 'told-only'] },
+  { key: 'opening', label: 'In your opening balance', states: [] } /* ACC-510: a bank-only line dated before the books start (bankBeforeStart) */
 ];
 /** the group a row's state belongs to; a state nobody listed lands in "Missing in your books", where a person looks at it */
 const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(status) >= 0)[0] || BKB_GROUPS[0]).key;
@@ -585,7 +586,8 @@ const bkbNoClosingWords = () => tx("The file does not say the bank's closing bal
 const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
-  return one && one.state === 'in_books' ? 'matched' : group;
+  if (one && one.state === 'in_books') return 'matched';
+  return group === 'books' && item.status === 'bank-only' && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
@@ -731,6 +733,8 @@ function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
   const canAdd = typeof bankSheetOpen === 'function' && BKB.text && bkbMayAct(), no = typeof bkbSeatNoPrimary === 'function' ? bkbSeatNoPrimary(fig) : ''; /* app.html loads cap-bank.js without the Statements box */
   if (fig && fig.nil && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
+  const next = typeof bankBeforeStartNextHtml === 'function' && !no ? bankBeforeStartNextHtml() : ''; /* ACC-510: every line is before the books start: the next step is the opening balance, not a dead Add */
+  if (next) return next;
   if (no || !canAdd || (fig && !bkbCount('books'))) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
   const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
     ready = bkbReadyCount();
@@ -791,7 +795,7 @@ function bankBandCore() {
     }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
-    toGo: bkbCount('books'), inBooks: bkbCount('matched'), total: parsed.lines.length,
+    toGo: bkbCount('books'), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,
     unexplained: figures.unexplained && /[1-9]/.test(figures.unexplained) ? figures.unexplained : '', nil: figures.nil
   });
 }

@@ -36,7 +36,7 @@ function bankOpeningOffer(stated, books) {
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
   const start = booksStartOf(),
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf({ statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BKB.parsed.from, lines: BKB.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BKB.stmtCur, booksCurrency: bkbAcctCur() }) : null;
-  return { offer: found && { minor: found.minor, date: found.date, before: found.before || 0, figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
+  return { offer: found && { minor: found.minor, date: found.date, before: bankBeforeStart().count, /* ACC-510: the one count */ figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
 function bankOpeningUse() {
@@ -105,6 +105,29 @@ function bankBeforeBooksStartHtml() {
   const parsed = BKB.parsed, saved = BKB.openingSaved;
   if (!parsed || !saved || !parsed.left_in_opening || parsed.lines.length) return '';
   return '<div class="pe-note" role="status" data-testid="bank-before-books-start">' + bkbE(txf('Before your books start: this statement is already in your opening balance of {figure} on {date}. Nothing is added again.', saved)) + '</div>';
+}
+/** ACC-510: the ONE classification of "dated before your books start": the engine's own before_books_start item (bank-statement-check.js), asked once per statement and start day. { count, first, date, at: { lineIndex: true } }. The banner, the band, the Add button and the counts all read this, so a line is never "already in the figure" and "to go" at once. */
+function bankBeforeStart() {
+  const start = booksStartOf(), parsed = BKB.parsed, none = { count: 0, first: '', date: '', at: {} };
+  if (!start || !parsed || typeof CBBankStatementCheck === 'undefined') return none;
+  const stamp = BKB.beforeStart;
+  if (stamp && stamp.parsed === parsed && stamp.start === start) return stamp.value;
+  const answer = CBBankStatementCheck.check({ statement: {}, lines: parsed.lines, today: bkToday(), books: { start_date: start } }),
+    found = ((answer && answer.items) || []).filter((item) => item.code === 'before_books_start')[0],
+    value = found ? { count: found.lines.length, first: found.lines[0].date, date: start, at: found.lines.reduce((map, line) => Object.assign(map, { [line.i]: true }), {}) } : none;
+  BKB.beforeStart = { parsed, start, value };
+  return value;
+}
+/** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
+function bankBeforeStartWords() {
+  const before = bankBeforeStart();
+  return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
+}
+/** ACC-510: the band's next-step button when nothing is left but lines before the books start: record the opening balance the banner offers (the same press, bankOpeningRecord); '' otherwise */
+function bankBeforeStartNextHtml() {
+  const facts = bankOpeningFacts(), offer = facts && facts.offer;
+  if (!offer || !bankBeforeStartWords()) return '';
+  return '<button data-cbsid="BKS014-B71" type="button" class="act pri" data-testid="bank-before-next" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance', offer)) + '</button>';
 }
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
