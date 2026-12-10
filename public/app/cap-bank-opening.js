@@ -118,6 +118,23 @@ function bankBeforeStart() {
   BKB.beforeStart = { parsed, start, value };
   return value;
 }
+/** ACC-518: the ONE reason adding is held, or null when nothing holds it: the opening-balance question is unanswered. { words: the sentence every reader says (the row, the Add button's title, the summary and its button), offer: the Record answer or null }. The row, the Add button and the summary read THIS, never their own copy of the test. */
+function bankAddBlocker() {
+  const facts = bankOpeningFacts();
+  if (!facts) return null;
+  const offer = facts.offer || null;
+  return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
+}
+/** ACC-518: the blocker for the shared row painter (cfg.addBlocker): its words and the Record button; null when nothing holds Add */
+function bankRowBlocker() {
+  const blocker = bankAddBlocker();
+  return blocker && { words: blocker.words, html: bankAddBlockerButton('bank-row-record') };
+}
+/** ACC-518: the Record button the blocker names (the banner's own press: one confirm, then POST /opening), '' when there is nothing to record */
+function bankAddBlockerButton(testid) {
+  const blocker = bankAddBlocker();
+  return blocker && blocker.offer ? '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankOpeningRecord()">' + bkbE(blocker.words) + '</button>' : '';
+}
 /** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
 function bankBeforeStartWords() {
   const before = bankBeforeStart();
@@ -133,7 +150,7 @@ function bankSeatRefusal(fig) {
 }
 /** the Add button when lines can be added: held (disabled) while the opening question is open, greyed with a sentence when no line is ready, else live with its count */
 function bankAddReadyHtml(fig) {
-  const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
+  const blocker = bankAddBlocker(), held = blocker ? ' disabled title="' + bkbE(blocker.words) + '"' : '',
     ready = bkbReadyCount();
   if (!ready) return bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.')) + bankStoreGreySign(fig); /* AD-F-02: greyed with a sentence, never an Add that promises lines that are not ready */
   return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
@@ -210,10 +227,15 @@ function bankTraverseReset() {
 function bankTraverseKeys() {
   return typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshToAddItems(BKSH.ctl.view()).map((item) => item.key) : [];
 }
-/** the button of the summary: record the opening (every line is before the books start) · answer the lines · sign off; '' for a reader who may do none */
-function bankSummaryButtonHtml(figures, offer, keys) {
+/** ACC-518: the summary's Record button, or '' (a reader who may not act gets none: then the banner stays, so the question is never hidden without its button) */
+function bankSummaryRecord() {
+  return bkbReadOnly() ? '' : bankAddBlockerButton('bank-summary-record');
+}
+/** the button of the summary: record the opening (the blocker's button, while the opening question is open) · answer the lines · sign off; '' for a reader who may do none */
+function bankSummaryButtonHtml(figures, keys) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
-  if (offer && bankBeforeStartWords()) return '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="bank-summary-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance', offer)) + '</button>';
+  const record = bankSummaryRecord(); /* ACC-518: the blocker's own button, the same words the row and the Add button say */
+  if (record) return record;
   if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(tx('Answer the lines')) + '</button>';
   return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
@@ -235,14 +257,14 @@ function bankSummaryHtml(figures) {
   const sentence = CBBankBand.goWords({ toGo: bkbCount('books'), total: parsed.lines.length, beforeWords: bankBeforeStartWords() });
   const mismatch = facts && !offer;
   return (
-    (facts && !(offer && bankBeforeStartWords()) ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
+    (facts && !bankSummaryRecord() ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
     '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BKB.stmtAcct) + '</h2>' +
     '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE(CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
     '<div class="bkt-big" data-testid="bank-summary-range">' + bkbE(bankStatedRangeWords(figures)) + '</div>' +
     bankSummaryChipsHtml(before, mismatch) +
     '<p class="bkt-say" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
     (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
-    '<div class="bkt-acts">' + bankSummaryButtonHtml(figures, offer, keys) +
+    '<div class="bkt-acts">' + bankSummaryButtonHtml(figures, keys) +
     '<button data-cbsid="BKS014-B73" type="button" class="act" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
     '<button data-cbsid="BKS014-B74" type="button" class="act" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(txn('See the {count} line', 'See all {count} lines', parsed.lines.length)) + '</button>' +
     bankMoreHtml(BKB.brs, BKB.tab !== 'brs', '') + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'

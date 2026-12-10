@@ -32,7 +32,7 @@ require(pub('app/bank-preview-ui-parts.js'));
 const UI = require(pub('app/bank-preview-ui.js'));
 
 const LINE_ACTIONS = [{ id: 'ask', label: 'Ask the party', tid: 'bank-ask' }, { id: 'add', label: 'Add missing', tid: 'bank-add' }, { id: 'note', label: 'Note', tid: 'bank-note' }];
-function setup() {
+function setup(extra) {
   const told = [];
   const item = { key: 'r1', state: 'needs_you', what: { kind: 'card_settlement' }, line: { narration: 'EFTPOS SETTLEMENT', debit_minor: 0, credit_minor: 69000, date: '2026-12-05' } };
   const other = { key: 'r2', state: 'in_books', line: { narration: 'POWER BILL', debit_minor: 23000, credit_minor: 0, date: '2026-12-05' } };
@@ -56,7 +56,7 @@ function setup() {
   let mounted;
   const model = () => ({ items, results: {}, parsed: {} });
   const acted = [];
-  mounted = UI.mount({ lineActions: () => LINE_ACTIONS, lineAct: (key, id) => acted.push([key, id]), host, controller: () => controller, currency: 'AUD', country: 'AU', amountText: (m) => 'A$' + (m.amount_minor !== undefined ? m.amount_minor : m) / 100, say: () => {}, changed: () => mounted.paint(model()) });
+  mounted = UI.mount({ ...(extra || {}), lineActions: () => LINE_ACTIONS, lineAct: (key, id) => acted.push([key, id]), host, controller: () => controller, currency: 'AUD', country: 'AU', amountText: (m) => 'A$' + (m.amount_minor !== undefined ? m.amount_minor : m) / 100, say: () => {}, changed: () => mounted.paint(model()) });
   const press = (act, key, data) => handlers.click({ target: { closest: () => ({ getAttribute: (n) => (n === 'data-act' ? act : n === 'data-key' ? key : (data || {})[n] || null) }) } });
   mounted.paint(model());
   return { told, press, fields, host, mounted, item, acted };
@@ -128,6 +128,18 @@ const controls = (html) => (html.match(/<(button|select|input)\b/g) || []).lengt
   t.press('change', 'r1');
   assert.ok(/data-step="1"/.test(t.host.innerHTML), 'Change answer returns to step 1');
   ok('step 2 is one box, the answer is the same resolveLine, step 3 holds the line open with the entry sentence, Change answer returns');
+}
+
+/* 3b · ACC-518: a ready line while the host's Add is HELD never says "Press the Add button": it says the host's blocker, with the host's button (the line without a blocker still points at Add: test 3) */
+{
+  const held = setup({ addBlocker: () => ({ words: 'First record the opening balance (A$5,000.00)', html: '<button data-testid="bank-row-record">Record</button>' }) });
+  held.press('flowpick', 'r1', { 'data-kind': 'transfer' });
+  held.fields['kindacct-transfer|r1'] = 'savings';
+  held.press('kind', 'r1', { 'data-kind': 'transfer', 'data-pick': '1' });
+  const html = held.host.innerHTML;
+  assert.ok(/data-step="3"/.test(html) && /First record the opening balance (A$5,000.00)/.test(html) && /bank-row-record/.test(html), 'the row names the blocker and carries its button');
+  assert.ok(!/Press the Add button|It is ready/.test(html), 'a held Add is never described as ready');
+  ok('ACC-518: ready row + unanswered opening question names the blocker, not Add');
 }
 
 /* 4 · a card with one account answers at once */
