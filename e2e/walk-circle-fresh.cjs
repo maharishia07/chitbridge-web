@@ -20,6 +20,7 @@ const W = require('./lib/walk.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
 const DIAG = process.argv.includes('--diag'), READY = process.argv.includes('--ready-shop');   /* --ready-shop: register + country + books on (start 1 July) through the app's own api routes, the browser opens signed in and walks C05-C20 */
+const FROM = Number((/^C?(\d+)$/.exec(arg('from', '')) || [])[1] || 0);   /* --ready-shop --from=C16: skip the steps before it (the api-made shop has no statement then) */
 const SHOW_FROM = Number((/^C?(\d+)$/.exec(arg('show-from', '')) || [])[1] || 0);   /* --show-from=C07: steps before it run quick (no looking time), from it on the panel's Speed applies (default 10 s) */
 const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
 const hhmm = new Date().toTimeString().slice(0, 5).replace(':', '');
@@ -72,7 +73,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   let n = 0;
   const made = { invoice: false, bill: false, fee: false };
   async function screen(id, text, fn, allow) {
-    if (READY && Number(id.slice(1)) < 5) return;   /* --ready-shop: C01-C04 were done by api */
+    if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
     W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
     await say('Step ' + n + ' · ' + id + '\n' + text);
     await w.step(id, text, async () => {
@@ -131,7 +132,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
       if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(1800); }
       const allWords = page.getByText(new RegExp('^\\s*All of ' + grp)).first();
-      if (await allWords.count()) { await allWords.scrollIntoViewIfNeeded().catch(() => {}); await allWords.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle();
+      if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); await allWords.click({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2500); await settle();
         if (!here()) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
         if (here()) return finish('Home group "All of ' + grp + '"'); }
       if (await link().count()) { await link().click(); return finish('Home group link'); }
