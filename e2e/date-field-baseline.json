@@ -1,0 +1,19 @@
+{
+ "app.html": 4,
+ "app/cap-chit2.js": 1,
+ "app/cap-crm-calls.js": 1,
+ "app/cap-crm-privacy-register.js": 1,
+ "app/cap-crm-record-log.js": 1,
+ "app/cap-crm.js": 1,
+ "app/cap-definitions.js": 1,
+ "app/cap-network-member.js": 1,
+ "app/cap-network.js": 2,
+ "app/cap-register.js": 3,
+ "app/cap-worklist.js": 2,
+ "cart-design.html": 1,
+ "conversion-lab.html": 2,
+ "network-design.html": 1,
+ "storefront-design.html": 1,
+ "supplier-design.html": 1,
+ "till.html": 2
+}

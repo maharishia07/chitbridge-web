@@ -133,7 +133,7 @@
     box.type = 'text';
     box.setAttribute('inputmode', 'numeric');
     box.size = DATE_BOX_CHARS;
-    box.placeholder = field.dateWords('2026-12-03');
+    box.placeholder = root.tx ? root.tx('Pick a day') : 'Pick a day'; /* a hint, never an example day: "3 Dec 2026" greyed in the box read as a value (Athi 10 Dec, the books-start dialog) */
     defineBoxValue(face);
     wireFace(face);
     box.insertAdjacentElement('afterend', face.picker);
