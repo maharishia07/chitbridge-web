@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('@playwright/test');
 const BASE = (process.argv.find((a) => a.startsWith('--base=')) || '').slice(7) || 'https://34-100-222-202.sslip.io';
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
-const OWNER = process.env.OWNER_HANDLE || 'circlewalk-2136', FIRM_A = process.env.FIRM_A_HANDLE || 'circlefirm-2157';
+const OWNER = ((process.argv.find((a) => a.startsWith('--owner=')) || '').slice(8)) || process.env.OWNER_HANDLE || 'circlewalk-2136', FIRM_A = process.env.FIRM_A_HANDLE || 'circlefirm-2157';
 const hhmm = new Date().toISOString().slice(11, 16).replace(':', '');
 const FIRM_B = 'circlefirm-c1211', FIRM_B_NAME = 'Harbour Walk Reviewer Partners - demo';
 const DEV = 'fpc-0123456789abcdef0123456789abcdef';
