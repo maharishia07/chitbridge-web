@@ -1,6 +1,6 @@
 'use strict';
 /* CTRY-149 (web twin of api #1783, head 3fdae372b): the country-setup Save draws the warnings the answer puts ON its basis_ground question (asks[].warnings: [{code, words}]; the PUT has no top-level warnings key) under the form, each line with its code
-   (data-cb-error-code, the ONE refusal/notice stamp), never blocks the save, and a save with none draws none. The BAS notes (cap-period.js
+   (data-cb-warning-code; data-cb-error-code is for refusals only, see ctry-149-warning-card.test.cjs), never blocks the save, and a save with none draws none. The BAS notes (cap-period.js
    `pr-note-N`, in the fold "How it was read") already carry the same words from answer.notes: pinned here so the path is not lost.
    Same vm harness as startfix-country-save-once.test.cjs; no browser. Run: node tests/ctry-149-cash-warnings.test.cjs */
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
@@ -33,8 +33,8 @@ function load(saveReply) {
   ok(!/cs-warning/.test(t.host.innerHTML), 'before a save no warning is drawn');
   t.sb.csuSave(); await new Promise((r) => setTimeout(r, 20));
   const html = t.host.innerHTML;
-  ok(/data-testid="cs-warning" data-cb-error-code="cash_basis_ground_missing">No cash-basis ground is on file/.test(html), 'the missing-ground warning is drawn in the server words with its code');
-  ok(/data-cb-error-code="cash_basis_limit"/.test(html) && (html.match(/cs-warning/g) || []).length === 2, 'both warnings are drawn, one line each');
+  ok(/data-testid="cs-warning" data-cb-warning-code="cash_basis_ground_missing">No cash-basis ground is on file/.test(html), 'the missing-ground warning is drawn in the server words with its code');
+  ok(/data-cb-warning-code="cash_basis_limit"/.test(html) && (html.match(/data-testid="cs-warning"/g) || []).length === 2, 'both warnings are drawn, one line each');
   ok(/data-testid="cs-saved"/.test(html), 'a warning does not stop the save: Saved is said as well');
   t = load(reply([]));
   t.sb.csuSave(); await new Promise((r) => setTimeout(r, 20));

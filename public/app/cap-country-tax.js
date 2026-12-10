@@ -292,14 +292,36 @@ function csuDeregisterConfirm() {
 function csuTaxNeedsPick(e) {
   return e.registered === null && !!(CSU.open.tax || CSU.answered.tax);
 }
-/** CTRY-149: the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over a limit not yet confirmed), each in the server's own words with its code on the line (data-cb-error-code); a warning never blocks the save */
-function csuWarningsHTML() {
-  var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
-    return ask.key === 'basis_ground';
-  })[0];
-  return ((question && question.warnings) || [])
-    .map(function (warning) {
-      return '<div class="hint" role="status" style="color:var(--warn-2)" data-testid="cs-warning" data-cb-error-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
+/** one setup question's choices as the select's options: Pick one first, a choice the books cannot read yet is shown, not takeable (W-06) */
+function csuAskOptions(setupAsk, current) {
+  return [{ v: '', t: tx('Pick one'), off: !!current }].concat(
+    setupAsk.options.map(function (choice) {
+      return { v: choice.value, t: tx(choice.label) + (choice.coming ? ' (' + tx('coming') + ')' : ''), off: !!choice.coming };
     })
-    .join('');
+  );
+}
+/**
+ * CTRY-149 (walk 17, C02): the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over
+ * a limit). A warning is a notice, never the error card: no data-cb-error-code (refusals only), its code rides as data-cb-warning-code. ONE inline control
+ * picks the ground, the same ask field the question row draws (csuSet ask:basis_ground); once a ground is picked the missing-ground line goes quiet.
+ */
+function csuWarningsHTML(edit) {
+  var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
+      return ask.key === 'basis_ground';
+    })[0],
+    picked = ((edit && edit.asked) || {}).basis_ground || '',
+    lines = ((question && question.warnings) || []).filter(function (warning) {
+      return !(picked && warning.code === 'cash_basis_ground_missing');
+    });
+  if (!lines.length) return '';
+  return (
+    '<div class="hint" role="status" data-testid="cs-warning-box">' +
+    lines
+      .map(function (warning) {
+        return '<div data-testid="cs-warning" data-cb-warning-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
+      })
+      .join('') +
+    csuSel('cs-warn-pick', 'ask:basis_ground', csuAskOptions(question, picked), picked) +
+    '</div>'
+  );
 }

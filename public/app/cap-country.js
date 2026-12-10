@@ -665,10 +665,10 @@ var CSU_SEL_NAME = {
   'cs-timezone': 'Time zone',
   'cs-supplies': 'What you sell',
   'cs-tax-reg': 'Registered',
-  'cs-tax-scheme': 'Regular'
+  'cs-tax-scheme': 'Regular', 'cs-warn-pick': 'Why the cash basis may be used'
 };
 /** a select for one registration field: options are { v, t, title, off }, the current value is selected, a change goes to csuSet */
-function csuSel(id, k, opts, cur) {
+function csuSel(id, k, opts, current) {
   return (
     '<select data-cbsid="ACC002-S04" class="inp" id="' +
     id +
@@ -687,7 +687,7 @@ function csuSel(id, k, opts, cur) {
           '"' +
           (item.title ? ' title="' + esc(item.title) + '"' : '') +
           (item.off ? ' disabled' : '') +
-          (String(item.v) === String(cur) && !item.off ? ' selected' : '') +
+          (String(item.v) === String(current) && !item.off ? ' selected' : '') +
           '>' +
           esc(item.t) +
           '</option>'
@@ -793,21 +793,16 @@ function csuFactsFold(e, sources, fixed) {
     rows + csuLinksHTML(e) /* W-62: the Country Standard and readiness links ride inside the folded facts, not as a strip under Save */ + '</details>';
 }
 /** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
-function csuAskRows(e) {
+function csuAskRows(edit) {
   var asks = (CSU.p && CSU.p.asks) || [];
-  if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return '';
+  if (!asks.length || !CSU.p.country || CSU.p.country.code !== edit.country) return '';
   return asks
     .map(function (setupAsk) {
-      var current = (e.asked || {})[setupAsk.key] || '',
+      var current = (edit.asked || {})[setupAsk.key] || '',
         chosen = setupAsk.options.filter(function (choice) {
           return choice.value === current;
         })[0];
-      var options = [{ v: '', t: tx('Pick one'), off: !!current }].concat(
-        setupAsk.options.map(function (choice) {
-          return { v: choice.value, t: tx(choice.label) + (choice.coming ? ' (' + tx('coming') + ')' : ''), off: !!choice.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
-        })
-      );
-      return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, options, current));
+      return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, csuAskOptions(setupAsk, current), current));
     })
     .join('');
 }
@@ -863,7 +858,7 @@ function csuAssumedHTML(e, answer) {
   );
 }
 /** the step's body once read: the rows, the pack's refusal or the read failure if any, the one action, the rule, the links */
-function csuBodyHTML(e, answer) {
+function csuBodyHTML(edit, answer) {
   var fixed = csuConstituted(),
     noPack = answer && answer.pack && answer.pack.books === false && answer.pack.why;
   /* WALK-REG R16: the first setup saves and moves on ("Save & continue"); a later visit saves and STAYS, with "Saved ✓" on the page */
@@ -873,7 +868,7 @@ function csuBodyHTML(e, answer) {
       esc(tx(CSU.host ? 'Done' : 'Open the app')) +
       ' <span class=arw>→</span></button>'
     : '<button data-cbsid="ACC002-B13" class="btn" id="cs-save" data-testid="cs-save"' +
-      (CSU.taxErr && e.registered ? ' disabled aria-disabled="true"' : '') + /* W-34: a number that fails its pack's rule waits */
+      (CSU.taxErr && edit.registered ? ' disabled aria-disabled="true"' : '') + /* W-34: a number that fails its pack's rule waits */
       '>' +
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
@@ -886,13 +881,13 @@ function csuBodyHTML(e, answer) {
         : '');
   return (
     '<div class="body">' +
-    csuAssumedHTML(e, answer) +
+    csuAssumedHTML(edit, answer) +
     '<div class="govbox" data-testid="cs-rows">' +
-    csuRowsHTML(e, CSU.src, fixed) +
+    csuRowsHTML(edit, CSU.src, fixed) +
     '</div>' +
     (noPack ? '<div class="hint" data-testid="cs-nopack" style="color:var(--warn-2)">' + esc(answer.pack.why) + '</div>' : '') +
     (CSU.readErr ? '<div class="hint" data-testid="cs-readerr">' + esc(tx('Saved values not read — showing this device’s.')) + '</div>' : '') +
-    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML() +
+    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML(edit) +
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
     /* CPS1: the Country Standard — what a country pack carries and what each pack still lacks (standards.html opens on that row's search) */
