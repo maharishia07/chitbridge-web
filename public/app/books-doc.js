@@ -154,6 +154,11 @@ var CBBooksDoc = (function () {
     if (tab === 'customer' && typeof crmRecordOpen === 'function' && typeof CRM !== 'undefined' && CRM.route) return crmRecordOpen(CRM.route);
     if (typeof bkTab === 'function') bkTab(tab, true);
   }
+  /** the field a refusal is a question about: the api answer's body names it (e.data.needs); the error itself never does (ACC-517) */
+  function needsOf(failure) {
+    var body = failure && failure.data;
+    return (body && body.needs) || '';
+  }
   /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   async function save() {
     var kind = held.kind;
@@ -171,7 +176,7 @@ var CBBooksDoc = (function () {
       listReread(held.tab);
     } catch (failure) {
       held.saving = false;
-      var needs = failure && ((failure.data && failure.data.needs) || failure.needs); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
+      var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
       if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
       sayInForm(bkWhy(failure, tx('Could not save this.')));
     }
