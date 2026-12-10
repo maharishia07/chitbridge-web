@@ -68,7 +68,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const say = async (t) => { await dock(); await page.evaluate((m) => { if (window.walkSay) window.walkSay(m); }, t).catch(() => {}); };
 
   /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
+  let matrixHTML = '';
   let n = 0;
+  const made = { invoice: false, bill: false, fee: false };
   async function screen(id, text, fn, allow) {
     if (READY && Number(id.slice(1)) < 5) return;   /* --ready-shop: C01-C04 were done by api */
     W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
@@ -285,6 +287,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
     await save.click(); await page.waitForTimeout(4500);
+    made.fee = true;
     return { ok: true, saw: 'picked ' + JSON.stringify(picked) + ', saved · list now: ' + (await body()).slice(0, 120) };
   });
 
@@ -314,6 +317,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await page.getByTestId('doc-amount').fill('330.00'); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save invoice/ }).first().click(); await page.waitForTimeout(4000);
     const said = await txt('[data-testid=doc-said]'); const b = await body();
+    made.invoice = !said;
     return { ok: !said && /Example Customer|330/.test(b), saw: '(CRM via ' + how + ') ' + (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
   await view('C17', 'Payables', 'payables', 'Payables', /Payable|owe|supplier|bill|No one/i);
@@ -331,6 +335,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await page.getByTestId('doc-amount').fill('220.00'); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
     const said = await txt('[data-testid=doc-said]'); const b = await body();
+    made.bill = !said;
     return { ok: !said && /Example Supplies|220/.test(b), saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
   await screen('C19', 'CRM customer page (Example Customer Pty Ltd)', async () => {
@@ -346,7 +351,47 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: b.length > 40 && /cash|due|owed|collect/i.test(b), saw: b.slice(0, 200) };
   });
 
+
+  /* ══ VALUES PASS (Athi 10 Dec: "check all the values across all the system"): the figures are computed by hand from this walk's own inputs BEFORE any screen is read;
+     each screen that must show a figure is then read and the cell says ✓ (the hand figure is on the screen) or ✗ (it is not). The compare helper's money reader (toolset/pathcheck/compare.cjs norm) is reused;
+     a screen that does not have to show a figure is "·" (never a mismatch). A cell the walk could not reach says "n/r" (SCRIPT), never ✗. ══ */
+  const CM = (() => { try { return require('C:/dev/toolset/pathcheck/compare.cjs'); } catch (_) { return null; } })();
+  const moneyOf = (t) => [...new Set((String(t).match(/-?\(?\s?(?:A?\$)?\s?\d[\d,]*\.\d\d\)?/g) || []).map((m) => (CM ? CM.norm(m.replace(/[()\-]/g, ''), true) : m.replace(/[^\d.]/g, ''))))];
+  const HAND = [   /* id, what, hand value (the statement lines are in statementFile(); invoice 330.00 and bill 220.00 are typed in C16 / C18), computed here, from inputs only */
+    { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - 22 + 12.5 + 330).toFixed(2), on: ['Bank'] },
+    { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: ['Bank'] },
+    { id: 'F3', what: 'bank fee line', v: (22).toFixed(2), on: made.fee ? ['Bank', 'Day book', 'Trial balance'] : ['Bank'] },
+    { id: 'F4', what: 'invoice to Example Customer (GST incl.)', v: (330).toFixed(2), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
+    { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier', 'Finance cash'] : [] },
+    { id: 'F6', what: 'GST in the invoice (330/11)', v: (330 / 11).toFixed(2), on: [] },
+    { id: 'F7', what: 'GST in the bill (220/11)', v: (220 / 11).toFixed(2), on: [] }
+  ];
+  const SCREENS = ['Bank', 'Day book', 'Ledger 1300', 'Ledger 2100', 'Trial balance', 'Profit and loss', 'Balance sheet', 'GST / BAS', 'How we are doing', 'To do', 'Home', 'Receivables', 'Payables', 'CRM customer', 'CRM supplier', 'Finance cash'];
+  const SEEN = {};   /* screen -> { amounts: [...], text } | { err } */
+  const readHere = async () => { const t = await body(); return { amounts: moneyOf(t), text: t.slice(0, 200) }; };
+  const toAcc = async () => { if (!/accounts\.html/.test(page.url())) await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); };
+  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (name === 'Bank') await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
+  await screen('C21', 'VALUES: hand figures first, then every screen that shows them is read and compared', async () => {
+    await viaMenu('Bank', 'bank', 'Bank'); await viaMenu('Day book', 'daybook', 'Day book');
+    for (const [nm, code] of [['Ledger 1300', '1300'], ['Ledger 2100', '2100']]) { try { await toAcc(); await menu('ledgers', 'Ledgers'); const row = page.getByText(new RegExp('^\\s*' + code + '\\b')).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(1800); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
+    await viaMenu('Trial balance', 'tb', 'Trial balance'); await viaMenu('Profit and loss', 'pl', 'Profit and loss'); await viaMenu('Balance sheet', 'bs', 'Balance sheet');
+    await viaMenu('GST / BAS', 'gstclose', 'Tax close & pay'); await viaMenu('How we are doing', 'overview', 'How we are doing'); await viaMenu('To do', 'todo', 'To do');
+    await viaMenu('Receivables', 'receivables', 'Receivables'); await viaMenu('Payables', 'payables', 'Payables');
+    try { const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first(); await home.click({ timeout: 8000 }); await page.waitForTimeout(2200); await settle(); SEEN.Home = await readHere(); } catch (e) { SEEN.Home = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
+    for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await openApp('crm.html', /CRM|Customers|Parties/i); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
+    try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); SEEN['Finance cash'] = await readHere(); } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
+    let cells = 0, bad = 0, nr = 0; const lines = [];
+    const cell = (h, sc) => { const r = SEEN[sc]; if (!h.on.includes(sc)) return { t: (r && r.amounts && r.amounts.includes(h.v)) ? h.v + ' (shown, not required)' : '·', k: '' }; cells++; if (!r || r.err) { nr++; return { t: 'n/r: ' + ((r && r.err) || 'not read'), k: 'nr' }; } if (r.amounts.includes(h.v)) return { t: h.v + ' ✓', k: 'ok' }; bad++; return { t: 'not shown ✗ (screen has ' + r.amounts.slice(0, 4).join(', ') + ')', k: 'bad' }; };
+    const grid = HAND.map((h) => ({ h, row: SCREENS.map((sc) => cell(h, sc)) }));
+    for (const g of grid) for (let i = 0; i < SCREENS.length; i++) if (g.row[i].k === 'bad') findings.push('VALUES ' + g.h.id + ' (' + g.h.what + ' = ' + g.h.v + ') not on ' + SCREENS[i] + ' — APP unless the screenshot shows the screen was not the one named (then SCRIPT); screen amounts: ' + (SEEN[SCREENS[i]].amounts || []).slice(0, 6).join(', '));
+    matrixHTML = '<h2 style="padding:8px 24px;margin:0">Values: hand figures x screens (✓ equal · ✗ not shown · n/r not reached by the script · · not required)</h2><div style="overflow:auto;padding:0 24px 24px"><table style="font-size:13px"><tr><td></td>' + SCREENS.map((x) => '<td><b>' + x + '</b></td>').join('') + '</tr>' + grid.map((g) => '<tr><td><b>' + g.h.id + '</b> ' + g.h.what + ' = ' + g.h.v + '</td>' + g.row.map((c) => '<td style="color:' + (c.k === 'ok' ? '#157347' : c.k === 'bad' ? '#b02a37' : c.k === 'nr' ? '#7a6a00' : '#888') + '">' + String(c.t).replace(/</g, '&lt;') + '</td>').join('') + '</tr>').join('') + '</table></div>';
+    for (const g of grid) lines.push(g.h.id + ' ' + g.h.v + ': ' + SCREENS.map((sc, i) => sc + '=' + (g.row[i].k === 'ok' ? 'ok' : g.row[i].k === 'bad' ? 'BAD' : g.row[i].k === 'nr' ? 'n/r' : '·')).join(' '));
+    fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-values.txt'), lines.join('\n') + '\nfigures ' + HAND.length + ' · cells required ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n');
+    console.log('VALUES figures ' + HAND.length + ' · cells ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n' + lines.join('\n'));
+    return { ok: bad === 0 && nr === 0, saw: 'figures ' + HAND.length + ' · cells checked ' + cells + ' · mismatches ' + bad + ' · not reached (script) ' + nr + ' · matrix on the results page, rows in e2e/shots/walk-circle-fresh-values.txt' };
+  });
   if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
+  { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000);
   fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-findings.txt'), 'seat ' + EMAIL + ' · ' + secs + ' s\n' + findings.join('\n') + '\n');
   console.log('total ' + secs + ' s · findings ' + findings.length + (findings.length ? '\n' + findings.join('\n') : ''));
