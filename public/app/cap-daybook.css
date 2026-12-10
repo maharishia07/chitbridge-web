@@ -10,14 +10,20 @@
 #bk_dvlist .cbl-row .cbl-cell:first-child { display: flex; align-items: center; gap: 6px; }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
-  /* one toolbar band at 390: the date picker, then ONE row — "amounts in AUD" at the start, ‹ › and + Entry at the end */
-  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot { flex: 1 1 100%; margin-inline-start: 0; justify-content: space-between; flex-wrap: nowrap; }
+  /* at most three bands before the first entry (Athi 11 Dec): [period + ‹ › + Entry] [Needs you, Next, progress] [Filters, View, search icon, no-file note] */
+  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot { flex: 0 0 auto; margin-inline-start: auto; justify-content: flex-end; flex-wrap: nowrap; }
   #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot > * { white-space: nowrap; flex: 0 0 auto; }
-  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot [data-testid="db-amounts-in"] { margin-inline-end: auto; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-1); }
-  /* the tools: the Needs you pill and the no-file note on one row, search with Filters and View on the next (the list gives the search a full row at this width) */
-  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search { flex: 1 1 100%; order: 5; min-width: 0; }
+  #bk_dvlist.cbl:not(#_) .cbl-title .cbl-slot [data-testid="db-amounts-in"] { display: none; } /* the shop has one currency: the figures carry their symbol */
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-w, #bk_dvlist.cbl:not(#_) .cbl-tools span.cbl-glab { display: none; } /* Filters and View as icons */
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search { flex: 0 0 64px; width: 64px; min-width: 64px; padding: 0 9px; overflow: hidden; } /* search is an icon that opens: its input is a quiet 24px target beside the magnifier, a tap focuses it and :focus-within opens the row */
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search input { flex: 0 0 24px; width: 24px; min-width: 0; }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search input::placeholder { color: transparent; }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search:focus-within { flex: 1 1 100%; width: auto; order: 5; padding: 0 10px; }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-search:focus-within input { flex: 1; width: auto; }
   #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-count { display: none; }
-  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-needs-quiet { flex: 1 1 100%; order: 9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-1); }
+  #bk_dvlist.cbl:not(#_) .cbl-tools .cbl-needs-quiet { flex: 1 1 0; min-width: 0; white-space: normal; font-size: var(--fs-1); line-height: 1.2; }
+  /* the expand arrow is a small mark, not a 44px square */
+  #bk_dvlist.cbl:not(#_) .cbl-tw { width: 20px; min-width: 20px !important; min-height: 20px !important; margin-block: 0; margin-inline: 0 6px; }
   /* Words rows: the list lays date, chip, amount and buttons out itself (it wraps); here only room to breathe and the two-line narration */
   #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
   #bk_dvlist.cbl:not(#_) .cbl-lrec { padding-top: 12px; padding-bottom: 12px; }
