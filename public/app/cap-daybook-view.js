@@ -127,7 +127,7 @@
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + root.esc(root.tx('View as')) + ' ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
       select('db_ledger', 'CMP041-S01', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
-      '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span><span class="sub" data-testid="db-amounts-in">' + root.esc(root.txf('amounts in {c}', { c: root.bkSymbol(root.BK.dv.r.currency) })) + '</span></span>';
+      '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span><span class="sub" data-testid="db-amounts-in">' + root.esc(root.txf('amounts in {c}', { c: root.bkCur(root.BK.dv.r.currency) })) + '</span></span>';
     host.querySelector('#db_viewas').onchange = function (event) { setMode(event.target.value); };
     host.querySelector('#db_ledger').onchange = function (event) {
       state.ledger = event.target.value;

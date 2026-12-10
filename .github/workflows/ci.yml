@@ -606,6 +606,7 @@ jobs:
           node tests/shop-bookkeeper.test.cjs
           node tests/p2-seat-rule.test.cjs
           node tests/daybook-no-day-sales.test.cjs
+          node tests/daybook-view-as.test.cjs
           node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
