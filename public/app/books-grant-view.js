@@ -209,7 +209,7 @@
       return { k: r.k, label: r.label };
     });
     if (isAdviser()) all.push({ k: grantKit.ACTIONS, label: 'Actions' });
-    if (!grantKit.viewState.why) all.push({ door: 'tb', id: 'bv_tb', testid: 'bv-tb-open', label: 'Trial balance' }, { door: 'pl', id: 'bv_pl', testid: 'bv-pl-open', label: 'Profit and loss' }, { door: 'bs', id: 'bv_bs', testid: 'bv-bs-open', label: 'Balance sheet' }); /* ONEP-2: owner screens opened in this seat, not read here */
+    if (!grantKit.viewState.why) all.push({ door: 'ledgers', id: 'bv_ledgers', testid: 'bv-ledgers-open', label: 'Ledgers' }, { door: 'tb', id: 'bv_tb', testid: 'bv-tb-open', label: 'Trial balance' }, { door: 'pl', id: 'bv_pl', testid: 'bv-pl-open', label: 'Profit and loss' }, { door: 'bs', id: 'bv_bs', testid: 'bv-bs-open', label: 'Balance sheet' }); /* ONEP-2: owner screens opened in this seat, not read here */
     return all.map(tabButton).join('') + returnButton() + prepareButton() + bankButton();
   }
   /** ONE tab button definition: a read of this view (data-report) or a door to the owner's screen (a press opens it in the seat) */
@@ -221,7 +221,7 @@
   function tabSelect() {
     if (!phone() || grantKit.viewState.why || !root.ui || typeof root.ui.select !== 'function') return '';
     var options = grantKit.REPORTS.map(function (r) { return { value: r.k, label: words(r.label) }; });
-    options.push({ value: '_tb', label: words('Trial balance') }, { value: '_pl', label: words('Profit and loss') }, { value: '_bs', label: words('Balance sheet') });
+    options.push({ value: '_ledgers', label: words('Ledgers') }, { value: '_tb', label: words('Trial balance') }, { value: '_pl', label: words('Profit and loss') }, { value: '_bs', label: words('Balance sheet') });
     options.push({ value: '_return', label: words(returnWord()) });
     if (isAdviser()) options.push({ value: grantKit.ACTIONS, label: words('Actions') }, { value: '_prepare', label: words('Prepare a journal') });
     if (root.CBBooksActing.roleOpens(grantKit.viewState.o.member.role, 'bank')) options.push({ value: '_bank', label: words('Bank') }); /* R7-13: the firm's adviser has the Bank way too; the one seat rule (CIR-R8-18) decides */
@@ -232,7 +232,7 @@
   }
   /** the way a Select line other than a report opens: Prepare, Bank, the return, or one of the owner's three statements; null for a report */
   function doorOfPick(value) {
-    var doors = { _prepare: openPrepare, _bank: openBank, _return: openReturn, _tb: function () { return openDoor('tb'); }, _pl: function () { return openDoor('pl'); }, _bs: function () { return openDoor('bs'); } };
+    var doors = { _prepare: openPrepare, _bank: openBank, _return: openReturn, _ledgers: function () { return openDoor('ledgers'); }, _tb: function () { return openDoor('tb'); }, _pl: function () { return openDoor('pl'); }, _bs: function () { return openDoor('bs'); } };
     return Object.prototype.hasOwnProperty.call(doors, value) ? doors[value] : null;
   }
   /** the phone Select was changed: a door opens its screen, a report becomes the read, reloads, and the Select keeps focus */

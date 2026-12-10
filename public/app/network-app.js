@@ -187,6 +187,7 @@
     root.CBList.reset && root.CBList.reset(cfg.key);
     cfg.t = T;
     N.lists[cfg.key] = root.CBList.mount(host, cfg);
+    return N.lists[cfg.key];
   }
 
   /* ── MY NETWORK ── */

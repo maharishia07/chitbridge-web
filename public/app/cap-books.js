@@ -1938,30 +1938,7 @@ function bkWaitN(r) {
 var BK_KINDS = ['Sales', 'Receipts', 'Purchases', 'Payments', 'Expenses', 'Returns', 'Other'];
 /** the same-ledger lines merged, credit side first (Sales · GST · Debtors); GST = the 2200–2212 lines together */
 function bkDvGist(e) {
-  var m = {},
-    order = [];
-  ((e && e.lines) || []).forEach(function (item) {
-    var gst = /^22(0\d|1[0-2])$/.test(String(item.code)),
-      key = gst ? 'GST' : String(item.code);
-    if (!m[key]) {
-      m[key] = { name: gst ? (typeof packWord === 'function' && packWord('taxName')) || 'Tax' : item.name, amt: 0, cr: 0 };
-      order.push(key);
-    }
-    m[key].amt += Number(item.dr_minor || 0) + Number(item.cr_minor || 0);
-    m[key].cr += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
-  });
-  var all = order.map(function (item) {
-    return m[item];
-  });
-  return all
-    .filter(function (x) {
-      return x.cr > 0;
-    })
-    .concat(
-      all.filter(function (x) {
-        return x.cr <= 0;
-      })
-    );
+  return dayBookGist(e, typeof packWord === 'function' ? packWord('taxName') : '');
 }
 /** the entry's total: the api's total_minor (DAYBOOK ONE READER, 10 Dec), never a sum of the lines; null when the api sent none (nothing is drawn, never a made-up 0) */
 function bkDvTotal(entry) {

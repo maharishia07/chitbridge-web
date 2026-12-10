@@ -251,12 +251,18 @@
     var body = running ? grantKit.words('Months show here once they have ended.') + ' ' + (names[Number(at.slice(5, 7)) - 1] || at.slice(0, 7)) + ' ' + grantKit.words('ends on') + ' ' + root.shopDay(String(running.end_date).slice(0, 10)) + '.' : grantKit.words('Months show here once they have ended.');
     return { title: grantKit.words('No month has ended yet'), body: body };
   }
+  /** the owner's "Counted as Sales A$300.00 Cr" line, drawn through the same helper with the firm's own money and tax words */
+  function daybookGist(entry) {
+    var answer = grantKit.viewState.answer || {};
+    return root.dayBookCountedAs(entry, function (minor) { return root.CBBooksActing.figure(minor, answer.currency); }, typeof root.packWord === 'function' ? root.packWord('taxName') : '');
+  }
   /** the list's configuration for one report: its columns, search, drill and empty state */
   var SEARCH_FROM = 10;
   var BAR_FROM = 12;
   function listConfig(report, rows) {
     return {
       key: 'books-grant-' + report.k,
+      gist: report.k === 'daybook' ? daybookGist : undefined /* the owner's phone card sentence, from the ONE helper (day-book-kind.js) */,
       /* R4 17 Nov: no first sort. The Day book opens in the book's own order (day, then number: the api's order); the risk-first order opened it with the three after-period-end entries of June 2026 above July 2025 and, at 1366, the Risk column is not even in view to explain why. Most risks first is one press on Risk (kept for the reader), or the Risk filters below */
       csv: false /* read only: no copy of the books leaves this screen */,
       tools: { search: rows.length >= SEARCH_FROM, bar: rows.length > BAR_FROM } /* W19: a short list is read at a glance; no search box under ten rows, no tools bar up to twelve (T6: first data by 20% / 30%) */,
