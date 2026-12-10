@@ -48,4 +48,9 @@ ok('the band: one sentence per state, never "to go", never "Unexplained" beside 
   assert.ok(/3 of 5 lines to answer\./.test(period));
   assert.ok(!/to go|Unexplained/.test(period));
 });
+ok('no second copy: the date test lives only in the engine; the offer and the adjuster ask CBBankOpening.beforeStart', () => {
+  assert.ok(!/dayOf\(item\.date\) < start/.test(offer), 'bank-opening-offer.js has its own before-start date test');
+  assert.ok(!/\.slice\(0, 10\) < day/.test(opening), 'cap-bank-opening.js has its own before-start date test');
+  assert.ok(/CBBankOpening\.beforeStart\(parsed\.lines, day\)/.test(opening) && /beforeStart\(facts\.lines, start\)/.test(offer));
+});
 console.log('\n' + pass + ' passed');
