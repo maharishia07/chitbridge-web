@@ -608,6 +608,7 @@ jobs:
           node tests/evidence-one-count.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
+          node tests/circle-small-1210.test.cjs
           node tests/aw17-need-rules.test.cjs
           node tests/aw16-aw19-text-cut.test.cjs
           node tests/fw2-13-needs-unknown.test.cjs

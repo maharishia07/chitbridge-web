@@ -898,8 +898,8 @@ function csuBodyHTML(e, answer) {
     '</div>'
   );
 }
-/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card */
-function renderCountrySetup() {
+/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
+function paintCountrySetup() {
   if (!SESSION.token && !CSU.host) return go('#/login'); /* a host page holds its own sign-in window (CBFrame) */
   if (!CSU.p && !CSU.loading && !CSU.readErr) {
     csuRead();
@@ -933,6 +933,7 @@ function renderCountrySetup() {
     };
   }
 }
+var renderCountrySetup = onePaint(paintCountrySetup); /* SET-95: ONE render at a time: replacing the pane removes the focused field, whose blur → change → csuSet → render ran a second innerHTML inside the first */
 /** the body of the one write, from the edit record; CS2: the zone picked of the pack's several (a one-zone pack: the server sets it anyway) */
 function csuSaveBody(e, confirmed) {
   var body = {
@@ -991,9 +992,7 @@ function csuSave() {
       outcome: function (p) {
         CSU.touched = false;
         CSU.p = p || CSU.p;
-        try {
-          if (p && p.pack) SESSION.booksOn = false;
-        } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+        if (p && p.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
         if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
         else if (first) toast(tx('Country set.'));

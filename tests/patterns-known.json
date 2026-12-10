@@ -506,13 +506,13 @@
    "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
   },
   {
-   "fp": "PA public/app/helpers.js :: money by hand: return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(n);",
+   "fp": "PA public/app/helpers.js :: money by hand: return new Intl.NumberFormat(undefined, { style: 'currency', currency: shown }).format(figure);",
    "verdict": "FINE",
    "where": "-",
    "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"
   },
   {
-   "fp": "PA public/app/helpers.js :: money by hand: return shown + ' ' + n.toFixed(2);",
+   "fp": "PA public/app/helpers.js :: money by hand: return shown + ' ' + figure.toFixed(2);",
    "verdict": "FINE",
    "where": "-",
    "why": "the locale and number plumbing itself (helpers.js fmtMoney is the reader), a count, a unit, the country wizard or the till's own formatter; not a statement-of-money sentence"

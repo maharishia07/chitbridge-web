@@ -6,9 +6,10 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const sb = { tx: (s) => s };
+const sb = { tx: (s) => s, esc: (s) => String(s == null ? '' : s) };
 sb.window = sb;
 vm.createContext(sb);
+vm.runInContext(read('public/app/home2-first.js'), sb);
 vm.runInContext(read('public/app/home2.js'), sb);
 const manifest = JSON.parse(read('public/app/manifest.json'));
 const shell = { readyAt: (entry) => !!entry && entry.ready !== false };
@@ -31,5 +32,27 @@ ok('the other direction: till and catalogue ready → the sell steps come back f
 });
 ok('a step with no entry or no route is skipped, never drawn empty', () => {
   assert.strictEqual(ids({ entries: [{ id: 'shop', route: '/settings.html#/shop' }, { id: 'bank' }] }), 'shop');
+});
+/* ACC-513 (walk 10 Dec): Start here still said "1 Add your business, 2 Switch on your books" after both were done. State comes from CBAvatar (the one /me reader Accounts uses). GUARD: undo stepDone and the ticks vanish / the card never hides: red. */
+const home = (extra) => Object.assign({ shell, manifest }, extra);
+const states = (country, ledger) => { sb.CBAvatar = { shopCountry: () => country, ledgerOn: () => ledger }; return sb.CBHome2First.states(home()); };
+ok('ACC-513: business added + books on → both ticked, the next step is the bank statement', () => {
+  const st = states('AU', true);
+  assert.deepStrictEqual(st.rows.map((r) => r.step.id + ':' + r.done).join(','), 'shop:true,accounts:true,bank:false');
+  assert.strictEqual(st.next.step.id, 'bank');
+  const html = sb.CBHome2.firstRunHTML(home());
+  assert.ok(/ix2-step-shop"[^>]*data-done="1"/.test(html) && /ix2-step-accounts"[^>]*data-done="1"/.test(html) && !/ix2-step-bank"[^>]*data-done/.test(html));
+  assert.ok(/ix2-next"[^>]*>Next: Add a bank statement/.test(html));
+});
+ok('ACC-513: nothing done yet (no country, books off) → no tick, next is Add your business', () => {
+  const st = states(null, false);
+  assert.ok(st.rows.every((r) => !r.done));
+  assert.strictEqual(st.next.step.id, 'shop');
+});
+ok('ACC-513: every shown step done → no next, the card hides (doFirst reads stepStates().next)', () => {
+  sb.CBAvatar = { shopCountry: () => 'AU', ledgerOn: () => true };
+  const only = { entries: manifest.entries.filter((e) => e.id === 'shop' || e.id === 'accounts') };
+  assert.strictEqual(sb.CBHome2First.states({ shell, manifest: only }).next, null);
+  assert.ok(read('public/app/home2.js').includes('!!root.CBHome2First.states(home).next'));
 });
 console.log(n + ' passed');

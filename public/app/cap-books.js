@@ -229,7 +229,7 @@ function bkCssLedgersPage() {
   return [
     /* ⭐ THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03): two panes — the ledger tree and the list (CBList) — inside one container, so the PANE decides phone or laptop, not the window.
        Tokens only; the tree is its own pane (more panes, not denser), the list is the Task table. */
-    '#bk_lt{container:lt/inline-size;display:flex;height:100%;min-height:min(50vh,480px)}',
+    '#bk_lt{container:lt/inline-size;position:relative;display:flex;height:100%;min-height:min(50vh,480px)}',
     '#bk_lt .lt-tree{width:min(var(--lt-w,320px),30%);flex:0 0 auto;display:flex;flex-direction:column;min-height:0;background:var(--page,var(--paper,#FCFAF5));border-top:1px solid var(--line)}',
     '#bk_lt.folded .lt-tree,#bk_lt.folded .lt-rz{display:none}',
     '#bk_lt .lt-tools{display:flex;gap:6px;align-items:center;padding:8px 10px 8px 16px}',
@@ -426,7 +426,7 @@ function bkTermEvents(list, c, tid, extra) {
   if (!list || !list.length) return '<div class="hint" data-testid="' + tid + '-none">' + esc(tx('No changes yet')) + '</div>';
   return list
     .map(function (x, index) {
-      var f = String(x.field || '').replace(/^(customer|supplier)./, '');
+      var field = String(x.field || '').replace(/^(customer|supplier)./, '');
       return (
         '<div class="kv" data-testid="' +
         tid +
@@ -435,11 +435,11 @@ function bkTermEvents(list, c, tid, extra) {
         '"><b style="flex:0 0 96px">' +
         esc(bkDate(x.at)) +
         '</b><span>' +
-        esc(tx(BK_TERM_FIELD[f] || f)) +
+        esc(tx(BK_TERM_FIELD[field] || field)) +
         ': ' +
-        esc(bkTermVal(f, x.old, c)) +
+        esc(bkTermVal(field, x.old, c)) +
         ' → ' +
-        esc(bkTermVal(f, x.new, c)) +
+        esc(bkTermVal(field, x.new, c)) +
         '</span>' +
         (extra ? extra(x, index) : '') +
         '</div>'
