@@ -425,7 +425,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
   });
 
   /* 8 ── THE BOOKS VIEWS, by the left menu */
-  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { if (!/accounts\.html/.test(page.url())) { await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); } await menu(mid, mlabel); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
+  const pickDaybookView = async () => {
+    const sel = page.locator('select:visible').first(); if (!(await sel.count())) return;
+    const opts = await sel.locator('option').allInnerTexts(); const cur = await sel.evaluate((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).catch(() => '');
+    findings.push('C08 Day book "View as" default: ' + cur + ' (options: ' + opts.join(' | ') + ')');
+    const d = opts.find((o) => /^D\b/.test(o)); if (d && cur !== d) { await sel.selectOption({ label: d }).catch(() => {}); await page.waitForTimeout(2000); }
+  };
+  const view = (id, label, mid, mlabel, re) => screen(id, label + ' (left menu)', async () => { if (!/accounts\.html/.test(page.url())) { await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); } await menu(mid, mlabel); if (mid === 'daybook') await pickDaybookView(); const b = await body(); return { ok: re.test(b) && b.length > 30, saw: b.slice(0, 200) }; });
   await view('C08', 'Day book (View as)', 'daybook', 'Day book', /Day ?book|entries|Nothing/i);
   await view('C09', 'Ledgers', 'ledgers', 'Ledgers', /Ledger|account/i);
   await view('C10', 'Trial balance', 'tb', 'Trial balance', /Trial|debit|credit|Total/i);
@@ -570,7 +576,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const SEEN = {};   /* screen -> { amounts: [...], text } | { err } */
   const readHere = async () => { const t = await body(); return { amounts: moneyOf(t), text: t.slice(0, 200) }; };
   const toAcc = async () => { if (!/accounts\.html/.test(page.url())) await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); };
-  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (name === 'Bank') { await page.waitForTimeout(1500); const home = await readHere(); const st = page.locator('button:visible, a:visible, [role=button]:visible, div:visible').filter({ hasText: /Business bank account|December 2026|Dec 2026/ }).first(); if (await st.count()) { await st.click({ timeout: 5000 }).catch(() => {}); await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); await settle(); } const sheet = await readHere(); SEEN[name] = { amounts: [...new Set(home.amounts.concat(sheet.amounts).concat(PRE.bankText ? moneyOf(PRE.bankText) : []))], text: sheet.text }; } else SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
+  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (id === 'daybook') await pickDaybookView(); if (name === 'Bank') { await page.waitForTimeout(1500); const home = await readHere(); const st = page.locator('button:visible, a:visible, [role=button]:visible, div:visible').filter({ hasText: /Business bank account|December 2026|Dec 2026/ }).first(); if (await st.count()) { await st.click({ timeout: 5000 }).catch(() => {}); await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); await settle(); } const sheet = await readHere(); SEEN[name] = { amounts: [...new Set(home.amounts.concat(sheet.amounts).concat(PRE.bankText ? moneyOf(PRE.bankText) : []))], text: sheet.text }; } else SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
   await screen('C21', 'VALUES: hand figures first, then every screen that shows them is read and compared', async () => {
     await viaMenu('Bank', 'bank', 'Bank'); await viaMenu('Day book', 'daybook', 'Day book');
     for (const [nm, code] of [['Ledger 1300', '1300'], ['Ledger 2100', '2100']]) { try { await toAcc(); await menu('ledgers', 'Ledgers'); const row = page.getByText(new RegExp('^\\s*' + code + '\\b')).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(1800); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
