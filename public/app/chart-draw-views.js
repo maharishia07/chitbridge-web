@@ -117,8 +117,12 @@
     );
   }
   /** the value, upright-rotated, standing on (x, y) and reading upwards */
-  function upright(text, x, y, opts, anchor) {
-    if (text && opts.valueLabels === 'ends') return '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'; /* opts.valueLabels 'ends': level figures on the first, last and highest point only (the rest on hover) */
+  function upright(text, x, y, opts, anchor, aside) {
+    if (text && opts.valueLabels === 'ends') {
+      /* level figures (opts.valueLabels 'ends'): above the point; a figure BELOW the zero line stands beside its point (aside { y, dx }), to the left, so it never sits on the dot or the month words */
+      var beside = !!aside;
+      return '<text x="' + (beside ? x - aside.dx : x).toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + (beside ? 'end' : 'middle') + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
+    }
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
           '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>'
@@ -167,7 +171,7 @@
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
       penDown = true;
-      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts), x, y - 10, opts), opts);
+      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
     });
     var labels = points
       .map(function (point, index) {
@@ -189,7 +193,7 @@
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
         var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + colourFor(point, opts) + '"/>';
-        return pointGroup(point, rect + upright(textOf(point, opts), x, (value >= 0 ? top : zero) - 8, opts), opts);
+        return pointGroup(point, rect + upright(textOf(point, opts), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
       })
       .join('');
     var labels = points

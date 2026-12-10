@@ -407,16 +407,41 @@ function cbBsChartMount(body, reply) {
   const slot = body.querySelector('#bs_chart');
   if (slot) slot.addEventListener('toggle', () => { if (slot.open && !slot.querySelector('.bsc-ctl')) cbBsChartDraw(slot); });
 }
+/** the Show choices of the Balance sheet chart: the three totals, then each heading of the open sheet */
+const cbBsChoices = () => BS_WHATS.concat(BS_CHART.heads);
+/** the Show select, in the chart's head row (the one helper CBDraw.seriesMount carries it) */
+function cbBsPickHTML() {
+  return '<select class="inp cb-cv-select" id="bsc_what" data-cbsid="CMP041-S01" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
+    cbBsChoices().map((item) => '<option value="' + item[0] + '"' + (item[0] === BS_CHART.what ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
+}
+/** the chart's heading names what it shows (P-10) */
+const cbBsChartTitle = () => tx((cbBsChoices().filter((item) => item[0] === BS_CHART.what)[0] || BS_WHATS[0])[1]) + ' ' + tx('by month end');
+/** the period control beside the chart: which months the chart shows (onKeys gets their keys) */
+function cbBsChartPeriod(slot, now, onKeys) {
+  window.CBDraw.periodMount(slot.querySelector('[data-bsc-per]'), {
+    tid: 'bs-chart-period',
+    storeKey: 'cb.bs.chartPeriod',
+    codes: { period: 'CMP040-S02', step: 'CMP040-B01' },
+    today: { year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) },
+    fyStartMonth: bkYearStart(),
+    step: BS_CHART.step,
+    monthWord: cbBsChartMonth,
+    words: { fy: tx('FY'), to: tx('to'), earlier: tx('Earlier'), later: tx('Later'), group: tx('Period'), last13: tx('Last 13 months'), calendar: tx('Calendar year') },
+    onChange: (period) => (BS_CHART.step = period.step),
+    onPeriod: onKeys
+  });
+}
 /** the control line and the chart inside the opened box */
 async function cbBsChartDraw(slot) {
   if (!(window.CBDraw && window.CBDraw.periodMount) && window.CBLate) await window.CBLate.ready('overview');
   if (!(window.CBDraw && window.CBDraw.periodMount)) return bkQuiet('bs-chart', new Error('the chart helper did not load'));
   try { await bkPeriodsLoad(); } catch (failure) { bkFailedRead('bs-chart-start', failure, tx('Could not read the months, so the chart starts at the first of the year.'), {}); } /* the day the books start (BK.lk.booksStart); without it every month of the year is drawn */
-  const now = String(bkToday()).slice(0, 10),
-    pick = '<select class="inp" id="bsc_what" data-cbsid="CMP041-S01" data-testid="bs-chart-what" aria-label="' + esc(tx('Show')) + '">' +
-      BS_WHATS.concat(BS_CHART.heads).map((item) => '<option value="' + item[0] + '"' + (item[0] === BS_CHART.what ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>';
-  slot.insertAdjacentHTML('beforeend', '<div class="bsc-ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><div data-bsc-per></div>' + pick + '<div data-bsc-view></div></div>');
-  const view = window.CBDraw.seriesMount(slot.querySelector('[data-bsc-view]'), [], {
+  const now = String(bkToday()).slice(0, 10);
+  /* one helper with the P&L chart (CBDraw.seriesMount): the period beside, then ONE full-width chart whose head row holds the title, this Show select and the type select; level figures on the ends only */
+  slot.insertAdjacentHTML('beforeend', '<div class="bsc-ctl" style="margin:6px 0"><div data-bsc-per></div></div><div data-bsc-view style="width:100%"></div>');
+  const viewHost = slot.querySelector('[data-bsc-view]');
+  const view = window.CBDraw.seriesMount(viewHost, [], {
+    valueLabels: 'ends', title: cbBsChartTitle(), headHtml: cbBsPickHTML(),
     tid: 'bs-chart',
     storeKey: 'cb.bs.chartView',
     codes: { view: 'CMP040-S01' },
@@ -428,19 +453,13 @@ async function cbBsChartDraw(slot) {
   });
   let keysShown = [];
   const redraw = () => cbBsChartFill(keysShown, view, slot, ++BS_CHART.tokens);
-  window.CBDraw.periodMount(slot.querySelector('[data-bsc-per]'), {
-    tid: 'bs-chart-period',
-    storeKey: 'cb.bs.chartPeriod',
-    codes: { period: 'CMP040-S02', step: 'CMP040-B01' },
-    today: { year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) },
-    fyStartMonth: bkYearStart(),
-    step: BS_CHART.step,
-    monthWord: cbBsChartMonth,
-    words: { fy: tx('FY'), to: tx('to'), earlier: tx('Earlier'), later: tx('Later'), group: tx('Period'), last13: tx('Last 13 months'), calendar: tx('Calendar year') },
-    onChange: (period) => (BS_CHART.step = period.step),
-    onPeriod: (keys) => { keysShown = keys; redraw(); }
+  cbBsChartPeriod(slot, now, (keys) => { keysShown = keys; redraw(); });
+  viewHost.addEventListener('change', (event) => {
+    if (event.target.id !== 'bsc_what') return;
+    BS_CHART.what = cbBsChoices().some((item) => item[0] === event.target.value) ? event.target.value : 'net';
+    view.setOptions({ title: cbBsChartTitle(), headHtml: cbBsPickHTML() });
+    redraw();
   });
-  slot.querySelector('#bsc_what').addEventListener('change', (event) => { BS_CHART.what = BS_WHATS.concat(BS_CHART.heads).some((item) => item[0] === event.target.value) ? event.target.value : 'net'; redraw(); });
 }
 /** the words under the strip: what is still owed on these bills and what sits on account (the server's owed_minor / on_account_minor) */
 function bkPbOnAccountHTML(answer, currency) {

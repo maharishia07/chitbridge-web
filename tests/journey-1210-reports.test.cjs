@@ -64,6 +64,10 @@ const plcSrc = read('public/app/cap-books-plcols.js'), drawSrc = read('public/ap
 assert(/accounts\.length > 1 && lines\.length > 1/.test(plcSrc), 'the columns table shows a head total only when the section holds more than one head');
 assert(/valueLabels: 'ends'/.test(plcSrc) && /title: titleOf\(\)/.test(plcSrc) && /headHtml: showHTML\(\)/.test(plcSrc) && /width:100%/.test(plcSrc), 'the P&L chart is full width with its title and selects in one row');
 assert(/opts\.valueLabels === 'ends'/.test(drawSrc) && /function endsOf/.test(drawSrc) && /opts\.headHtml/.test(drawSrc), 'the shared chart levels the figures of the first, last and highest point only when asked');
+/* 4c. the Balance sheet chart is the SAME helper (CBDraw.seriesMount) as the P&L's: full width, title and Show select in the head row, level figures on the ends only; a figure below zero stands beside its point */
+const partySrc = read('public/app/cap-books-party.js');
+assert(/valueLabels: 'ends', title: cbBsChartTitle\(\), headHtml: cbBsPickHTML\(\)/.test(partySrc) && /data-bsc-view style="width:100%"/.test(partySrc) && /view\.setOptions\(\{ title: cbBsChartTitle\(\), headHtml: cbBsPickHTML\(\) \}\)/.test(partySrc), 'the Balance sheet chart uses the one chart helper');
+assert(/aside \{ y, dx \}|aside\.dx/.test(drawSrc) && /figure\(point\.value\) < 0 \? \{ y: y, dx: 10 \}/.test(drawSrc), 'a level figure below zero stands beside its point, never on it');
 /* 5. Balance sheet: a heading is a choice beside the three totals (P-14) */
 const bs = Object.assign({}, base, { BS_FIGURE: {} });
 vm.createContext(bs);
