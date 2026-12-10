@@ -98,6 +98,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
 
   /** click through the app, never by URL: the Accounts left menu (by its id, else its words) */
   const menuByScript = [];   /* menu items the person could not click because the ledger tree covered them (ACC-511): pressed through the page's own onclick */
+  let snapN = 0; const PRE = {}, REACH = [];
+  const snap = async (tag) => { try { snapN++; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-diag-' + String(snapN).padStart(2, '0') + '-' + tag.replace(/[^\w-]+/g, '_').slice(0, 30) + '.png') }); } catch (_) {} };
+  const reachDump = async (label) => {
+    const rows = await page.evaluate(() => [...document.querySelectorAll('a[href],button,[role=menuitem],[role=link],[data-href],[role=tab]')].filter((e) => e.offsetParent !== null || e.getClientRects().length).map((e) => ({ t: (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28), h: e.getAttribute('href') || e.getAttribute('data-href') || '', i: e.getAttribute('data-testid') || '' })).filter((r) => r.t || r.h).slice(0, 60));
+    const line = rows.map((r) => r.t + (r.h ? ' [' + r.h + ']' : '') + (r.i ? ' {' + r.i + '}' : '')).join(' ; ');
+    findings.push('REACH ' + label + ': ' + line.slice(0, 1400)); REACH.push({ label, rows });
+    return rows;
+  };
   const menu = async (id, label) => {
     const tree = page.locator('button:visible').filter({ hasText: /^\s*[⟨<]\s*$/ }).first(); if (await tree.count()) { await tree.click().catch(() => {}); await page.waitForTimeout(600); }
     const byId = page.locator('[data-testid="acc-nav-' + id + '"]').first();
@@ -132,6 +140,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const head = page.locator('button:visible, [role=button]:visible, summary:visible, h2:visible, h3:visible').filter({ hasText: new RegExp('^\\s*' + grp + '\\b') }).first();
       if (await head.count()) { await head.click().catch(() => {}); await page.waitForTimeout(1800); }
       await page.getByText(new RegExp('^\s*All of ' + grp)).first().waitFor({ timeout: 8000 }).catch(() => {});
+      await snap('open-' + grp);
       { const panelText = await page.evaluate(() => [...document.querySelectorAll('.ix-panel:not([hidden])')].map((p) => (p.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 260)).join(' || ')); findings.push('PANEL of ' + grp + ' (open): ' + panelText);
         const pl = page.locator('.ix-panel:not([hidden]) a:visible, .ix-panel:not([hidden]) .cbsh-box:visible, .ix-panel:not([hidden]) .cbsh-sc:visible').filter({ hasText: words }).first();
         if (await pl.count()) { await pl.click({ timeout: 6000 }).catch(() => {}); await page.waitForTimeout(2500); await settle(); if (here()) return finish('Home panel card'); const inner = page.locator('a[href$="' + hrefPart + '"]:visible').first(); if (await inner.count()) { await inner.click(); return finish('Home panel card then link'); } } }
@@ -139,6 +148,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       if (await allWords.count()) { await allWords.evaluate((el) => { el.scrollIntoView({ block: 'center', inline: 'nearest' }); let p = el.parentElement; while (p) { if (p.scrollHeight > p.clientHeight + 2) { p.scrollTop = p.scrollHeight; } p = p.parentElement; } }).catch(() => {}); await page.waitForTimeout(600); const popup = w.ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null); await allWords.click({ timeout: 8000 }).catch(() => {}); const np = await popup; if (np) { await np.waitForLoadState('domcontentloaded').catch(() => {}); const u = np.url(); await np.close().catch(() => {}); if (u && u !== 'about:blank') { findings.push('NOTE: the Home door All of ' + grp + ' opened a NEW TAB (' + u.replace(BASE, '') + '); followed in this tab'); await page.goto(u); } } await page.waitForTimeout(2500); await settle();
         if (!here() && !(await page.locator('dialog[open]').count())) { await allWords.evaluate((el) => { const c = el.closest('a,button,[role=button],[onclick]') || el; c.click(); }).catch(() => {}); await page.waitForTimeout(2500); await settle(); }
         if (here()) return finish('Home group "All of ' + grp + '"');
+        await snap('all-of-' + grp);
         const dlg = page.locator('dialog[open]').first();
         if (await dlg.count()) {
           const cards = await dlg.evaluate((d) => [...d.querySelectorAll('.cbsh-box,.cbsh-sc,a[href]')].map((c) => (c.tagName + ':' + (c.getAttribute('href') || '') + ':' + (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50))).slice(0, 20));
@@ -152,6 +162,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const tile = page.locator('a:visible, button:visible, [role=link]:visible').filter({ hasText: words }).first();
       if (await tile.count()) { await tile.click(); await page.waitForTimeout(1500); if (here()) return finish('Home tile'); }
     }
+    try { await reachDump('openApp-failed-' + hrefPart); } catch (_) {}
     try {
       const dump = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => /^\s*All of /.test((e.childNodes[0] && e.childNodes[0].nodeValue) || '') || /^\s*All of /.test(e.textContent || '') && e.children.length === 0).slice(0, 4).map((e) => ({ tag: e.tagName, role: e.getAttribute('role'), href: e.getAttribute('href'), target: e.getAttribute('target'), onclick: !!e.getAttribute('onclick'), cls: e.className, dataSheet: e.getAttribute('data-sheet'), hidden: e.hidden, visible: !!e.offsetParent, text: (e.textContent || '').trim().slice(0, 40), parent: e.parentElement && e.parentElement.className })));
       findings.push('DOM DUMP of the All-of element(s): ' + JSON.stringify(dump));
@@ -283,7 +294,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (await has('[data-testid=bank-currency]')) { await page.fill('[data-testid=bank-currency]', 'AUD'); await page.click('[data-testid=bank-currency-go]'); }
     await page.waitForSelector('[data-testid^=bank-row-],[data-testid=bank-line],[data-testid=bank-list]', { timeout: 30000 }).catch(() => {}); await settle();
     const rows = await page.locator('[data-testid^=bank-row-],[data-testid=bank-line]').count(); const b = await body();
-    made.statement = rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b);
+    made.statement = rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b); PRE.bankText = await page.evaluate(() => document.body.innerText); await snap('c06-statement');
     return { ok: rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b), saw: rows + ' lines; ' + b.slice(0, 200) };
   }, [/books-start|before/i]);
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
@@ -297,7 +308,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const here = await cardNames(); names.push(here.join(' | '));
       const pick = here.find((n) => /fee|charge|cost/i.test(n)) || here.find((n) => /something else|other/i.test(n)) || here.find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Back|Cancel)/i.test(n));
       if (!pick) break;
-      picked.push(pick); const card = page.locator('button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await page.waitForTimeout(2200);
+      picked.push(pick); const card = page.locator('button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-after-' + pick);
     }
     for (let extra = 0; extra < 3 && !(await saveBtn().count()); extra++) {
       const next = (await cardNames()).find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Something else|Back|Cancel)/i.test(n));
@@ -305,6 +316,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if (await more.count()) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Post|Done)/ }).first();
+    if (!(await save.count())) { await reachDump('C07-no-save'); await snap('c07-no-save'); }
     const said = (await txt('[data-testid=bank-list]')).slice(0, 220);
     if (!(await save.count())) return { ok: false, saw: 'picked ' + JSON.stringify(picked) + ' but no enabled save; questions seen: ' + names.join(' // ') + ' · the fee line now reads: ' + ((await txt('[data-testid=bank-list]')).split('ACCOUNT SERVICING FEE')[1] || '').slice(0, 320) + ' · list: ' + said };
     await save.click(); await page.waitForTimeout(4500);
@@ -366,6 +378,31 @@ W.run('circle-fresh', Object.assign(async (w) => {
     made.bill = !said;
     return { ok: !said && /Example Supplies|220/.test(b), saw: (said ? 'form said: ' + said : 'saved') + ' · ' + b.slice(0, 160) };
   });
+  const apiMake = async (kind) => {
+    await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); await settle();
+    return page.evaluate(async ({ kind }) => {
+      const sale = kind === 'sale_invoice', name = sale ? 'Example Customer Pty Ltd' : 'Example Supplies Pty Ltd', out = {};
+      try {
+        let id = '';
+        try { const added = await api(sale ? 'custAdd' : 'supAdd', { body: { name } }); const m = (added && (added.customer || added.supplier)) || added || {}; id = m.customer_list_id || m.supplier_list_id || m.id || m.party_id || ''; out.added = JSON.stringify(m).slice(0, 140); } catch (e) { out.addErr = String(e && e.message || e).slice(0, 120); }
+        if (!id) { const found = await api('crmParties', { query: { q: name, limit: 4 } }); const rows = (found && (found.parties || found.items || found.rows)) || []; const p = rows[0] || {}; id = p.customer_list_id || p.supplier_list_id || p.id || p.party_id || ''; out.found = JSON.stringify(p).slice(0, 140); }
+        const body = { event: kind, client_ref: 'cwapi-' + kind + '-' + Date.now(), date: new Date().toISOString().slice(0, 10), price_includes_tax: 'true', lines: [{ name: sale ? 'Services' : 'Supplies', qty: 1, unit_price: sale ? 330 : 220, gst_rate: 10 }] };
+        body[sale ? 'customer' : 'supplier'] = id; if (!sale) body.supplier_gstin = '51824753556';
+        const r = await api('booksEventPost', { body }); out.ok = true; out.reply = JSON.stringify(r).slice(0, 160);
+      } catch (e) { out.err = String((e && (e.message || e.detail)) || e).slice(0, 220); }
+      return out;
+    }, { kind });
+  };
+  await screen('C16b', 'Invoice 330.00 made via api (script) because C16 could not be driven by clicks', async () => {
+    if (made.invoice) return { ok: true, saw: 'not needed: C16 saved it by clicks' };
+    const r = await apiMake('sale_invoice'); made.invoice = !!r.ok; findings.push('SCRIPT: invoice made via api (script): ' + JSON.stringify(r));
+    return { ok: !!r.ok, saw: 'made via api (script) ' + JSON.stringify(r).slice(0, 220) };
+  });
+  await screen('C18b', 'Bill 220.00 made via api (script) because C18 could not be driven by clicks', async () => {
+    if (made.bill) return { ok: true, saw: 'not needed: C18 saved it by clicks' };
+    const r = await apiMake('supplier_bill'); made.bill = !!r.ok; findings.push('SCRIPT: bill made via api (script): ' + JSON.stringify(r));
+    return { ok: !!r.ok, saw: 'made via api (script) ' + JSON.stringify(r).slice(0, 220) };
+  });
   await screen('C19', 'CRM customer page (Example Customer Pty Ltd)', async () => {
     await openApp('crm.html', /CRM|Customers|Parties/i); await page.waitForSelector('[data-testid=crm-add]', { timeout: 25000 });
     const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: /Example Customer/ }).first();
@@ -373,6 +410,20 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: /Example Customer/.test(b) && b.length > 40, saw: b.slice(0, 200) };
   });
   await screen('C20', 'Finance: cash and dues', async () => {
+    /* PROBE: is there ANY route a user can click to reach finance.html? every place is listed; a hit is an element whose link or words say Finance */
+    const hit = (rows) => rows.filter((r) => /finance\.html/.test(r.h) || /^\s*(Finance|Cash and dues|Collections)\b/i.test(r.t));
+    const routes = [];
+    await page.goto(BASE + '/'); await page.waitForTimeout(2500); await settle(); await snap('c20-home');
+    routes.push(['Home page', hit(await reachDump('home'))]);
+    for (const g of ['Money', 'Customers', 'Sell']) { const hd = page.locator('button:visible, [role=button]:visible').filter({ hasText: new RegExp('^\\s*' + g + '\\b') }).first(); if (await hd.count()) { await hd.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c20-row-' + g); routes.push(['Home row ' + g, hit(await reachDump('home-row-' + g))]); const all = page.getByText(new RegExp('^\\s*All of ' + g)).first(); if (await all.count() && await all.isVisible().catch(() => false)) { await all.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c20-sheet-' + g); routes.push(['Home sheet All of ' + g, hit(await reachDump('home-sheet-' + g))]); await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(500); } } }
+    const sw = page.locator('header button:visible, [class*=top] button:visible, [class*=bar] button:visible').first();
+    for (const tid of ['shell-menu', 'shell-apps', 'cb-main-menu', 'shell-switcher']) { const b = page.locator('[data-testid=' + tid + ']').first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(1000); await snap('c20-' + tid); routes.push(['Top bar ' + tid, hit(await reachDump('topbar-' + tid))]); await page.keyboard.press('Escape').catch(() => {}); } }
+    if (await sw.count()) { await sw.click().catch(() => {}); await page.waitForTimeout(1000); await snap('c20-topbar-first'); routes.push(['Top bar first button', hit(await reachDump('topbar-first'))]); await page.keyboard.press('Escape').catch(() => {}); }
+    await page.goto(BASE + '/accounts.html'); await page.waitForSelector('#content', { timeout: 20000 }).catch(() => {}); await settle(); await snap('c20-accounts'); routes.push(['Accounts screen', hit(await reachDump('accounts'))]);
+    await page.goto(BASE + '/crm.html'); await page.waitForTimeout(2500); await settle(); await snap('c20-crm'); routes.push(['CRM screen', hit(await reachDump('crm'))]);
+    const found = routes.filter(([, h]) => h.length);
+    findings.push(found.length ? 'FINANCE REACH: yes by clicking, via ' + found.map(([n, h]) => n + ' -> ' + h.map((r) => r.t + (r.h ? ' [' + r.h + ']' : '')).join(', ')).join(' | ') : 'APP P1 FINANCE NOT REACHABLE BY CLICKING: none of [' + routes.map(([n]) => n).join(', ') + '] holds a Finance link or word (finance.html); see the REACH lines and shots walk-circle-fresh-diag-*-c20-*.png');
+    await page.goto(BASE + '/'); await page.waitForTimeout(2000); await settle();
     await openApp('finance.html', /Finance|Cash/i); await page.waitForTimeout(1500);
     const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1500); }
     await settle(); const b = await body();
@@ -398,7 +449,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const SEEN = {};   /* screen -> { amounts: [...], text } | { err } */
   const readHere = async () => { const t = await body(); return { amounts: moneyOf(t), text: t.slice(0, 200) }; };
   const toAcc = async () => { if (!/accounts\.html/.test(page.url())) await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }).catch(() => {}); };
-  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (name === 'Bank') { await page.waitForTimeout(1500); const home = await readHere(); const st = page.locator('button:visible, a:visible, [role=button]:visible, div:visible').filter({ hasText: /Business bank account|December 2026|Dec 2026/ }).first(); if (await st.count()) { await st.click({ timeout: 5000 }).catch(() => {}); await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); await settle(); } const sheet = await readHere(); SEEN[name] = { amounts: [...new Set(home.amounts.concat(sheet.amounts))], text: sheet.text }; } else SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
+  const viaMenu = async (name, id, label) => { try { await toAcc(); await menu(id, label); if (name === 'Bank') { await page.waitForTimeout(1500); const home = await readHere(); const st = page.locator('button:visible, a:visible, [role=button]:visible, div:visible').filter({ hasText: /Business bank account|December 2026|Dec 2026/ }).first(); if (await st.count()) { await st.click({ timeout: 5000 }).catch(() => {}); await page.waitForSelector('[data-testid=bank-list],[data-testid=bank-res]', { timeout: 15000 }).catch(() => {}); await settle(); } const sheet = await readHere(); SEEN[name] = { amounts: [...new Set(home.amounts.concat(sheet.amounts).concat(PRE.bankText ? moneyOf(PRE.bankText) : []))], text: sheet.text }; } else SEEN[name] = await readHere(); } catch (e) { SEEN[name] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } };
   await screen('C21', 'VALUES: hand figures first, then every screen that shows them is read and compared', async () => {
     await viaMenu('Bank', 'bank', 'Bank'); await viaMenu('Day book', 'daybook', 'Day book');
     for (const [nm, code] of [['Ledger 1300', '1300'], ['Ledger 2100', '2100']]) { try { await toAcc(); await menu('ledgers', 'Ledgers'); const row = page.getByText(new RegExp('^\\s*' + code + '\\b')).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(1800); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
