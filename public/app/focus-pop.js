@@ -85,7 +85,7 @@
   function pageItem(el) {
     var href = el.tagName === 'A' ? el.getAttribute('href') : '';
     if (!href || href.charAt(0) === '#' || /^(javascript|mailto|tel):/i.test(href)) return null;
-    var title = (el.textContent || '').replace(/s+/g, ' ').trim();
+    var title = (el.textContent || '').replace(/\s+/g, ' ').trim();
     return { title: title, url: el.href + (el.href.indexOf('?') < 0 ? '?' : '&') + 'pop=1' };
   }
   /** a press inside a popup: the first resolver that knows the item opens it on top; a plain link opens its page on top */

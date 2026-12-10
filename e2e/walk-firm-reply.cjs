@@ -113,7 +113,7 @@ async function person(biz, tag, name, level) {
     const sheetOpen = await page.waitForSelector('dialog[data-testid="fl-sheet"][open]', { timeout: 20000 }).then(() => true, () => false);
     if (!sheetOpen) {
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bell-no-sheet.png') });
-      console.log('  DEBUG url ' + page.url().replace(/(open=)[^&]+/, '$1…') + ' · text ' + (await page.evaluate(() => document.body.innerText.replace(/s+/g, ' ').slice(0, 300))));
+      console.log('  DEBUG url ' + page.url().replace(/(open=)[^&]+/, '$1…') + ' · text ' + (await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 300))));
     }
     check(sheetOpen, 'the note sheet opens after the press');
     check(/view=daybook/.test(page.url()) && !/note=/.test(page.url()), 'pressing the row opens the client\'s Day book and the address forgets the note: ' + page.url().replace(/(open=)[^&]+/, '$1…'));
