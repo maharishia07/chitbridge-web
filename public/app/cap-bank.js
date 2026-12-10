@@ -57,8 +57,7 @@ function bkbEventWord(bankEvent) {
 const BKB_GROUPS = [
   { key: 'books', label: 'Not in your books', states: ['bank-only', 'check', 'suggested', 'told', 'asked'] },
   { key: 'matched', label: 'In your books', states: ['settled', 'matched', 'accepted'] },
-  { key: 'bank', label: 'Not on the statement', states: ['missing', 'told-only'] },
-  { key: 'opening', label: 'In your opening balance', states: [] } /* ACC-510: a bank-only or suggested line (no ledger candidate) dated before the books start (bankBeforeStart) */
+  { key: 'bank', label: 'Not on the statement', states: ['missing', 'told-only'] }
 ];
 /** the group a row's state belongs to; a state nobody listed lands in "Missing in your books", where a person looks at it */
 const bkbGroupOf = (status) => (BKB_GROUPS.filter((item) => item.states.indexOf(status) >= 0)[0] || BKB_GROUPS[0]).key;
@@ -733,8 +732,6 @@ function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
   const canAdd = typeof bankSheetOpen === 'function' && BKB.text && bkbMayAct(), no = typeof bkbSeatNoPrimary === 'function' ? bkbSeatNoPrimary(fig) : ''; /* app.html loads cap-bank.js without the Statements box */
   if (fig && fig.nil && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
-  const next = typeof bankBeforeStartNextHtml === 'function' && !no ? bankBeforeStartNextHtml() : ''; /* ACC-510: every line is before the books start: the next step is the opening balance, not a dead Add */
-  if (next) return next;
   if (no || !canAdd || (fig && !bkbCount('books'))) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
   const held = bankOpeningFacts() ? ' disabled title="' + bkbE(tx('Answer the question above first')) + '"' : '',
     ready = bkbReadyCount();

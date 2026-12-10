@@ -121,12 +121,6 @@ function bankBeforeStartWords() {
   const before = bankBeforeStart();
   return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
 }
-/** ACC-510: the band's next-step button when nothing is left but lines before the books start: record the opening balance the banner offers (the same press, bankOpeningRecord); '' otherwise */
-function bankBeforeStartNextHtml() {
-  const facts = bankOpeningFacts(), offer = facts && facts.offer;
-  if (!offer || !bankBeforeStartWords()) return '';
-  return '<button data-cbsid="BKS014-B71" type="button" class="act pri" data-testid="bank-before-next" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance', offer)) + '</button>';
-}
 /** [] or one sentence: the statement holds lines dated after today (the shop's day), said beside the other notes, never silently read */
 function bankLaterNote(parsed) {
   const later = typeof CBBankOpening !== 'undefined' ? CBBankOpening.afterToday(parsed.lines, bkToday()) : null;
