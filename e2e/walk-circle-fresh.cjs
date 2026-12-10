@@ -233,6 +233,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const agree = page.getByTestId('reg-agree'); if (await agree.count() && !(await agree.isChecked().catch(() => true))) await agree.check();
     await otp.fill(testerCode()); await page.getByTestId('reg-submit').click();
     if (await page.getByText(/already has a ChitBridge sign-in/).first().isVisible({ timeout: 6000 }).catch(() => false)) { findings.push('SCRIPT: this seat email already existed (same minute as an earlier probe); pressed Continue'); await page.getByRole('button', { name: /Continue/ }).click().catch(() => {}); }
+    { const later = page.getByTestId('reg-second-later'); if (await later.isVisible({ timeout: 8000 }).catch(() => false)) { findings.push('C01: the second-contact step (mobile number, ATHI-DECISIONS bf8e9752f phone optional) shows; pressed Not now (reg-second-later). Page said: ' + (await txt('[data-testid=reg-second]')).slice(0, 160)); await snap('c01-second-contact'); await later.click(); await page.waitForTimeout(1500); } }
     await page.waitForFunction(() => /#\/(app|country)/.test(location.hash) || /Start here|Add your business/.test((document.body || { innerText: '' }).innerText), null, { timeout: 25000 });
     return { ok: true, saw: how + ' · registered ' + EMAIL + ', landed on ' + page.url().replace(BASE, '') };
   });
