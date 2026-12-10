@@ -6,7 +6,8 @@
 #bk_dvlist .dbv-n { display: block; text-align: right; font-variant-numeric: tabular-nums; }
 #bk_dvlist .dbv-by { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--cl-zebra); color: var(--grey); font-size: var(--fs-1); }
 @media (max-width: 700px) { #bk_dvview select { max-width: 46% !important; min-width: 0; flex: 1 1 40%; } }
-#bk_dvlist .cbl-row .cbl-cell:first-child { white-space: nowrap; }
+#bk_dvlist .cbl-row .cbl-cell:first-child, #bk_dvlist .bkdv-dt { white-space: nowrap; }
+#bk_dvlist .cbl-row .cbl-cell:first-child > * { display: inline-block; vertical-align: middle; }
 @media (max-width: 700px) {
   #bk_dvview .dbv-lab { display: none; }
   #bk_dvview [data-testid="db-amounts-in"] { flex-basis: 100%; font-size: var(--fs-1); }
