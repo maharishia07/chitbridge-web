@@ -2972,7 +2972,7 @@ function bkDvMount(el) {
     },
     gist: function (e) {
       return window.CBDayView ? window.CBDayView.gist(e, currency, bkDvGistText) : bkDvGistText(e, currency); /* View as: A/B/C/D (cap-daybook-view.js), D is today's line */
-    },
+    }, gistHtml: function (e) { return window.CBDayView ? window.CBDayView.html(e, currency, bkDvGistText) : esc(bkDvGistText(e, currency)); }, /* the same line as trusted markup: A is the reason big and the ledger small */
     gistTid: function (e) {
       return 'db-gist-' + e.entry_no;
     },

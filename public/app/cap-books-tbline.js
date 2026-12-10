@@ -100,7 +100,7 @@ function bkTbExtraHeads(reply, comparison) {
   if (comparison.how === 'months' && BK.tbCmp === 'trend') return [{ t: tx('12 months') }, { t: '' }];
   if (bkTbMonthly(comparison)) {
     var names = typeof monthNames === 'function' ? monthNames('short') : [];
-    return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)), num: 1 }; });
+    return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)) + (day.to_date ? ' ' + esc(tx('to date')) : ''), num: 1 }; }); /* a quarter still running says so; one not begun keeps its heading and an empty column (W6-09) */
   }
   return [{ t: tx(comparison.how === 'month' ? 'Month before' : 'Last year'), num: 1 }, { t: tx('Change'), num: 1 }, { t: '%', num: 1 }];
 }
@@ -112,7 +112,7 @@ function bkTbMonthCells(row, reply, comparison, currency) {
     return '<td data-testid="tb-trend" style="color:' + tone + '">' + line + '</td><td data-testid="tb-trend-arrow" style="color:' + tone + '" aria-label="' + esc(tx('Direction')) + '">' + bkTbArrow(row) + '</td>';
   }
   return (reply.series || []).map(function (day, at) {
-    return '<td class="num" style="color:' + tone + '">' + (months[at] == null ? bkFig(null, currency) : esc(bkDrCr(months[at], currency))) + '</td>';
+    return '<td class="num" style="color:' + tone + '">' + (day.future ? '' : months[at] == null ? bkFig(null, currency) : esc(bkDrCr(months[at], currency))) + '</td>';
   }).join('');
 }
 /** the legend of the colours (shown with the 12 months only) */

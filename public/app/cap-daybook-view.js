@@ -27,10 +27,16 @@
   /** the gist line of one entry in the chosen mode; `base` is the page's own D line */
   function gist(entry, currency, base) {
     var chosen = mode(), parts = root.bkDvGist(entry);
-    if (chosen === 'D' || !parts.length) return base(entry, currency);
+    if (chosen === 'D' || chosen === 'A' || !parts.length) return base(entry, currency); /* A draws through html() (the row template); its text stays today's line */
     if (chosen === 'C') return parts[0].name;
     if (chosen === 'B') return root.txf('Counted as {a} {m} {s}', { a: parts[0].name, m: root.bkMoney(parts[0].amt, currency), s: root.tx(parts[0].cr > 0 ? 'Cr' : 'Dr') });
     return parts.map(function (item) { return item.name; }).join(' · ');
+  }
+  /** the gist line as trusted markup for CBList's gistHtml: A is the reason BIG and the account it is counted as small (P-08); every other mode is its text line, escaped */
+  function html(entry, currency, base) {
+    if (mode() !== 'A') return root.esc(gist(entry, currency, base));
+    var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '';
+    return '<b data-testid="db-reason">' + root.esc(reason) + '</b> <small data-testid="db-class" style="color:var(--grey)">' + root.esc(parts.length ? parts[0].name : '') + '</small>';
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
@@ -81,5 +87,5 @@
       strip(host);
     };
   }
-  root.CBDayView = { mount: mount, gist: gist, rows: rows, mode: mode, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

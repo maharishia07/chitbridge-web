@@ -8,7 +8,7 @@ const calls = [];
 const ctx = {
   console, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
   BK: { dv: { range: { from: '2026-04-01', to: '2026-12-10' }, r: { entries: [] }, api: { refresh: () => { ctx.refreshed++; } } } }, refreshed: 0,
-  esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
+  esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
   bkQuiet: () => {},
   bkDvGist: (e) => (e.lines || []).map((l) => ({ name: l.name, amt: l.cr_minor || l.dr_minor, cr: l.cr_minor ? 1 : -1 })),
   api: async (name, o) => { calls.push([name, o]); return { account: { name: 'Rent' }, closing_minor: 4200, currency: 'NZD' }; }
@@ -22,7 +22,11 @@ const base = () => 'TODAY';
 assert.strictEqual(V.mode(), 'D', 'no choice yet = today\'s line');
 assert.strictEqual(V.gist(entry, 'NZD', base), 'TODAY', 'D is the page\'s own line');
 store['cb.db.viewas'] = 'A';
-assert.strictEqual(V.gist(entry, 'NZD', base), 'Sales · Bank', 'A: the account names, counted-as first');
+assert.strictEqual(V.gist(entry, 'NZD', base), 'TODAY', 'A draws through html(); its text stays today\'s line');
+const rich = V.html(Object.assign({ narration: 'Coffee beans' }, entry), 'NZD', base);
+assert(rich.includes('<b data-testid="db-reason">Coffee beans</b>'), 'A: the reason BIG');
+assert(rich.includes('<small data-testid="db-class"') && rich.includes('>Sales</small>'), 'A: the classification small');
+assert(V.html(Object.assign({ narration: '<i>x' }, entry), 'NZD', base).includes('&lt;i&gt;x'), 'the reason is escaped');
 store['cb.db.viewas'] = 'C';
 assert.strictEqual(V.gist(entry, 'NZD', base), 'Sales', 'C: the counted-as account alone');
 store['cb.db.viewas'] = 'B';

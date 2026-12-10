@@ -26,6 +26,9 @@ assert.strictEqual(ctx.bkTbExtraHeads(reply, { how: 'month' })[0].t, 'Month befo
 assert.strictEqual(ctx.bkTbExtraHeads(reply, { how: 'year' })[0].t, 'Last year');
 ctx.BK.tbCmp = 'quarters';
 assert.deepStrictEqual(Array.from(ctx.bkTbExtraHeads(reply, { how: 'quarters' }), (h) => h.t), ['Jan', 'Feb', 'Mar'], 'quarters: one column per series entry');
+const qreply = { series: [{ as_at: '2026-01-31' }, { as_at: '2026-02-20', to_date: true }, { as_at: '2026-03-31', future: true }] };
+assert.deepStrictEqual(Array.from(ctx.bkTbExtraHeads(qreply, { how: 'quarters' }), (h) => h.t), ['Jan', 'Feb to date', 'Mar'], 'the running quarter says "to date" (W6-09)');
+assert(!/D/.test(ctx.bkTbMonthCells({ dr_minor: 1, rise_good: 1, months_minor: [5, 6, null] }, qreply, { how: 'quarters' }, 'NZD').split('</td>')[2]), 'a quarter not begun is an empty cell, never a figure');
 ctx.BK.tbCmp = 'side';
 const cells = ctx.bkTbMonthCells({ dr_minor: 1, rise_good: 1, months_minor: [null, 5, 7] }, reply, { how: 'months' }, 'NZD');
 assert(cells.includes('-') && cells.includes('D5') && cells.includes('D7'), 'before the books blank, then the figures');
