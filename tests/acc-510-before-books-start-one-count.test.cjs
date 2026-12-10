@@ -7,13 +7,13 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const app = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').split('\r\n').join('\n');
 const pick = (text, name) => { const at = text.indexOf('function ' + name + '('); assert.ok(at >= 0, name); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
-const opening = app('cap-bank-opening.js'), bank = app('cap-bank.js');
+const opening = app('cap-bank-opening.js'), bank = app('cap-bank.js'), offer = app('bank-opening-offer.js');
 const rowGroup = bank.slice(bank.indexOf('const bkbRowGroup = '), bank.indexOf('const bkbCount = '));
 assert.ok(rowGroup.length > 40, 'bkbRowGroup found');
 const lines = [['2026-12-03', 0, 110000], ['2026-12-04', 165000, 0], ['2026-12-05', 2200, 0], ['2026-12-06', 0, 1250], ['2026-12-07', 0, 33000]].map(([date, debit_minor, credit_minor]) => ({ date, debit_minor, credit_minor }));
 function world(start, status) {
   const ctx = {
-    BKB: { parsed: { lines }, rows: lines.map((line, i) => ({ i, status: (status && status[i]) || 'bank-only' })) }, CBBankStatementCheck: require('../public/engine/bank-statement-check.js'),
+    BKB: { parsed: { lines }, rows: lines.map((line, i) => ({ i, status: (status && status[i]) || 'bank-only' })) }, CBBankOpening: require('../public/app/bank-opening-offer.js'),
     booksStartOf: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
     txn: (one, other, n, v) => (n === 1 ? one : other).replace('{count}', n).replace('{date}', v.date)
   };

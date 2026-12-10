@@ -22,9 +22,16 @@
     if (!facts.statementCurrency || !facts.booksCurrency) return false;
     return String(facts.statementCurrency).toUpperCase() !== String(facts.booksCurrency).toUpperCase();
   }
+  /** ACC-510: THE ONE classification of "dated before the books start" is the engine's before_books_start item (bank-statement-check.js); every reader (the Bank page, its band, the Add sheet, this offer, the saved-opening adjuster) asks here. { count, first, at: { lineIndex: true } }; nothing before when the engine is not loaded. */
+  function beforeStart(lines, start) {
+    var none = { count: 0, first: '', at: {} }, engine = root.CBBankStatementCheck || (typeof require === 'function' ? require('../engine/bank-statement-check.js') : null);
+    if (!engine || !start || !lines) return none;
+    var answer = engine.check({ statement: {}, lines: lines, books: { start_date: start } }), found = ((answer && answer.items) || []).filter(function (item) { return item.code === 'before_books_start'; })[0];
+    return found ? { count: found.lines.length, first: found.lines[0].date, at: found.lines.reduce(function (map, line) { map[line.i] = true; return map; }, {}) } : none;
+  }
   /** the statement's running balance at the books' start: its opening plus the lines dated before that day (credit minus debit), and how many those lines are */
   function runningAt(facts, start) {
-    var early = (facts.lines || []).filter(function (item) { return dayOf(item.date) < start; });
+    var at = beforeStart(facts.lines, start).at, early = (facts.lines || []).filter(function (item, index) { return at[index]; }); /* ACC-510: the engine's classification, never a second date test */
     var minor = early.reduce(function (sum, item) { return sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0); }, facts.statementOpeningMinor);
     return { minor: minor, before: early.length };
   }
@@ -49,6 +56,6 @@
     var day = String(today || '').slice(0, 10), later = (lines || []).map(function (item) { return String(item.date || '').slice(0, 10); }).filter(function (one) { return ISO_DAY.test(one) && ISO_DAY.test(day) && one > day; }).sort();
     return later.length ? { count: later.length, last: later[later.length - 1] } : null;
   }
-  root.CBBankOpening = { offerOf: offerOf, afterToday: afterToday };
+  root.CBBankOpening = { offerOf: offerOf, afterToday: afterToday, beforeStart: beforeStart };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankOpening;
 })(typeof window !== 'undefined' ? window : globalThis);

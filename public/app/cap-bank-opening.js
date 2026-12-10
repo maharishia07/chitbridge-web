@@ -87,7 +87,7 @@ function bankOpeningRecorded(reply) {
 function bankOpeningAfterParse(parsed) {
   const saved = bankOpeningSaved(), day = saved && saved.day;
   if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
-  const early = parsed.lines.filter((item) => String(item.date).slice(0, 10) < day);
+  const before = CBBankOpening.beforeStart(parsed.lines, day).at, early = parsed.lines.filter((item, at) => before[at]); /* ACC-510: the one classification */
   if (!early.length) return parsed;
   const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
   return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
@@ -106,15 +106,13 @@ function bankBeforeBooksStartHtml() {
   if (!parsed || !saved || !parsed.left_in_opening || parsed.lines.length) return '';
   return '<div class="pe-note" role="status" data-testid="bank-before-books-start">' + bkbE(txf('Before your books start: this statement is already in your opening balance of {figure} on {date}. Nothing is added again.', saved)) + '</div>';
 }
-/** ACC-510: the ONE classification of "dated before your books start": the engine's own before_books_start item (bank-statement-check.js), asked once per statement and start day. { count, first, date, at: { lineIndex: true } }. The banner, the band, the Add button and the counts all read this, so a line is never "already in the figure" and "to go" at once. */
+/** ACC-510: the page's read of the ONE classification (CBBankOpening.beforeStart, the engine's before_books_start), cached per statement and start day. { count, first, date, at: { lineIndex: true } }. The banner, the band, the Add button and the counts all read this, so a line is never "already in the figure" and "to go" at once. */
 function bankBeforeStart() {
   const start = booksStartOf(), parsed = BKB.parsed, none = { count: 0, first: '', date: '', at: {} };
-  if (!start || !parsed || typeof CBBankStatementCheck === 'undefined') return none;
+  if (!start || !parsed || typeof CBBankOpening === 'undefined') return none;
   const stamp = BKB.beforeStart;
   if (stamp && stamp.parsed === parsed && stamp.start === start) return stamp.value;
-  const answer = CBBankStatementCheck.check({ statement: {}, lines: parsed.lines, today: bkToday(), books: { start_date: start } }),
-    found = ((answer && answer.items) || []).filter((item) => item.code === 'before_books_start')[0],
-    value = found ? { count: found.lines.length, first: found.lines[0].date, date: start, at: found.lines.reduce((map, line) => Object.assign(map, { [line.i]: true }), {}) } : none;
+  const value = Object.assign({ date: start }, CBBankOpening.beforeStart(parsed.lines, start));
   BKB.beforeStart = { parsed, start, value };
   return value;
 }
