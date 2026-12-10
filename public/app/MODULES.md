@@ -43,6 +43,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-cheques.js` | — | CB ACCOUNTS: the Cheques tab (the cheques still held, grouped by what happens next). Split out of cap-books.js, code moved verbatim; nothing is added |
 | `cap-books-focus.js` | — |  |
 | `cap-books-lgchart.js` | — | cap-books-lgchart.js — the LEDGERS page's one month-end balance chart (ACC-470, BKS028; mock docs/walks/mocks/journey/05-ledger.html, walk W6-16..18, |
+| `cap-books-paypattern.js` | — | cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer, W6-35): days late per invoice, usual days and the api's tone word. |
+| `cap-books-plcols.js` | — | cap-books-plcols.js — the PROFIT AND LOSS by month / by quarter and its one chart (P-14, P-11): the api's columns, never added here. |
 | `cap-books-lock.js` | — | CB ACCOUNTS: the Month lock tab's rows and buttons (who locked, why a month waits, Lock · Reopen). Split out of cap-books.js (file-size ratchet, 20 No |
 | `cap-books-ltree.js` | — | CB ACCOUNTS: the Ledgers pane's tree handlers (click, keys, drag, fold, width). Split out of cap-books.js, code moved verbatim |
 | `cap-books-needs.js` | — | CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / P |
