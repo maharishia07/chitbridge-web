@@ -15,4 +15,7 @@ assert(/\.cbl-search \{ flex: 0 0 64px/.test(phone) && /cbl-search:focus-within 
 assert(/\.cbl-tools \.cbl-w, [^{]*span\.cbl-glab \{ display: none/.test(phone), 'Filters and View are icons');
 assert(/\.cbl-needs-quiet \{ flex: 1 1 0[^}]*normal/.test(phone), 'the no-file note shares the Filters band and wraps to two lines');
 assert(/\.cbl-tw \{ width: 20px; min-width: 20px !important/.test(phone), 'the expand arrow is small');
+const shell = fs.readFileSync(__dirname + '/../public/app/shell.js', 'utf8');
+assert(/@container \(max-width:359px\)\{[^']*\.cbsh-who b\{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(shell) && !/\.cbsh-who b\{[^}]*overflow-wrap:anywhere/.test(shell), 'a long shop name is one line with an ellipsis at 390; the button title keeps the whole name');
+assert(/who\.title = S\.headerWhy \|\| shopName\(\)/.test(shell), 'the full name stays in the title');
 console.log('daybook-css-390: ok');
