@@ -61,7 +61,7 @@
       reply = data.r || {},
       link = (reply.links || []).filter(function (item) { return item.provider === 'google'; })[0] || null,
       host = (reply.providers || []).filter(function (item) { return item.key === 'google'; })[0] || null;
-    return { link: link, host: host, state: data.state, reproof: reply.reproof };
+    return { link: link, host: host, state: data.state, reproof: reply.reproof, contact: reply.contact || '' };
   }
   /** the sentence that greys both buttons while the row may not run, or an empty string when it may */
   function provWhy(row) {
@@ -70,22 +70,38 @@
     if (!row.host) return inWords('Google sign-in is being switched on.');
     if (row.host.live !== true) return inWords('Google sign-in is being switched on.');
     if (row.host.accepted !== true && !row.link) return inWords('This business does not accept Google sign-in.');
-    /* N1 (critic round 2): the api says which re-proof this person can give; a person with no PIN has none to type here, so both buttons are shown greyed with the way out */
-    if (row.reproof === 'code') return inWords('Set a PIN first.');
+    /* a person with no PIN re-proves with the mailed code (the same proof the connect screen uses), so nothing greys here */
     return '';
   }
   /** the PIN the person typed in the row, or an empty string */
   function pinOf() {
     return (byId('sx_prov_pin') || {}).value || '';
   }
-  /** the row: who is connected, the PIN box and the one button that fits (Connect or Disconnect), greyed with the sentence when it may not run */
+  /** the code the person typed back (the mailed code, the same proof the connect screen takes), or an empty string */
+  function codeOf() {
+    return (byId('sx_prov_code') || {}).value || '';
+  }
+  /** the re-proof the api takes in the body: the PIN when one was typed, else the mailed code as otp (routes/signin-provider-connect.js reprove) */
+  function proofOf() {
+    return pinOf() ? { pin: pinOf() } : { otp: codeOf() };
+  }
+  /** set once "Send me a code" was answered, so the code box shows (kept across the row's repaint) */
+  var codeAsked = false;
+  /** the re-proof controls: the PIN box (a person who has a PIN), "Send me a code" (everyone with an address on file) and, once asked, the box for the code */
+  function proofHtml(ctx, row) {
+    var pinBox = row.reproof === 'code' ? '' : '<input data-cbsid="ACC002-I31" id="sx_prov_pin" data-testid="sx-prov-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="' + esc(inWords('Your PIN')) + '" aria-label="' + esc(inWords('Your PIN')) + '" style="width:6em;margin-inline-end:8px">';
+    var ask = row.contact ? ctx.btn('sx_prov_ask', inWords('Send me a code'), null, '', 'ACC002-B65') : '';
+    var codeBox = codeAsked ? '<input data-cbsid="ACC002-I33" id="sx_prov_code" data-testid="sx-prov-code" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="' + esc(inWords('The code we sent')) + '" aria-label="' + esc(inWords('The code we sent')) + '" style="width:8em;margin-inline-end:8px">' : '';
+    return pinBox + ask + codeBox;
+  }
+  /** the row: who is connected, the re-proof controls and the one button that fits (Connect or Disconnect), greyed with the sentence when it may not run */
   function provBarHtml(ctx, row, whyNot) {
     var mayRun = whyNot ? { ok: false, why: whyNot } : null;
     return ctx.bar(
       '<span class="sx-count" data-testid="sx-prov-state">' +
         esc(row.link ? inWords('Connected') + (row.link.email ? ' · ' + row.link.email : '') : inWords('Not connected')) +
         '</span>' +
-        (whyNot ? '' : '<input data-cbsid="ACC002-I31" id="sx_prov_pin" data-testid="sx-prov-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="' + esc(inWords('Your PIN')) + '" aria-label="' + esc(inWords('Your PIN')) + '" style="width:6em;margin-inline-end:8px">') +
+        (whyNot ? '' : proofHtml(ctx, row)) +
         (row.link ? ctx.btn('sx_prov_off', inWords('Disconnect Google'), mayRun, '', 'ACC002-B62') : '') +
         (row.link ? '' : ctx.btn('sx_prov_on', inWords('Connect Google'), mayRun, '', 'ACC002-B63'))
     );
@@ -95,14 +111,32 @@
     /* the click: one CBAction run (busy state, the failure sentence under the row), then the page follows the address the api returned */
     byId('sx_prov_on').onclick = function () {
       CBAction.run(byId('sx_prov_on'), function () {
-        return api('providerLinkStart', { body: { provider: 'google', pin: pinOf(), next: '/app.html' } });
+        return api('providerLinkStart', { body: Object.assign({ provider: 'google', next: '/app.html' }, proofOf()) });
       }, {
         key: 'sx-prov-on',
-        failed: inWords('Could not connect it. Check your PIN.'),
+        failed: inWords('Could not connect it. Check your PIN or code.'),
         out: 'sx_prov_out',
         outcome: function (reply) {
           var url = reply && (reply.url || (reply.body && reply.body.url));
           if (url) window.location.assign(url);
+        }
+      });
+    };
+  }
+  /** Send me a code: the blind door mails a code to the signed-in person's own address (the same ask the connect screen makes), then the code box shows */
+  function wireAsk(ctx, row) {
+    /* the click: one CBAction run that asks the door, then the code box is drawn and the person is told where the code went */
+    byId('sx_prov_ask').onclick = function () {
+      CBAction.run(byId('sx_prov_ask'), function () {
+        return api('signinAsk', { body: { mode: 'login', id: row.contact } });
+      }, {
+        key: 'sx-prov-ask',
+        failed: inWords('Could not send a code. Try again in a moment.'),
+        out: 'sx_prov_out',
+        outcome: function () {
+          codeAsked = true;
+          paintProvBar(ctx);
+          sayOut(inWords('We sent a code to your e-mail. Type it here, then press the button.'));
         }
       });
     };
@@ -112,11 +146,11 @@
     /* the click: one CBAction run behind a confirm, then the words and a fresh read of the links */
     byId('sx_prov_off').onclick = function () {
       CBAction.run(byId('sx_prov_off'), function () {
-        return api('providerUnlink', { params: { link_id: row.link.link_id }, body: { pin: pinOf() } });
+        return api('providerUnlink', { params: { link_id: row.link.link_id }, body: proofOf() });
       }, {
         key: 'sx-prov-off',
         confirm: { title: inWords('Disconnect Google?'), body: esc(inWords('You will sign in with your PIN or code instead.')), yes: inWords('Disconnect'), danger: true },
-        failed: inWords('Could not disconnect it. Check your PIN.'),
+        failed: inWords('Could not disconnect it. Check your PIN or code.'),
         out: 'sx_prov_out',
         outcome: function () {
           sayOut(inWords('Disconnected.'));
@@ -130,6 +164,7 @@
     var row = provRow(ctx),
       whyNot = provWhy(row);
     byId('sx_prov_bar').innerHTML = provBarHtml(ctx, row, whyNot);
+    if (byId('sx_prov_ask') && row.contact) wireAsk(ctx, row);
     if (byId('sx_prov_on') && !whyNot) wireConnect();
     if (byId('sx_prov_off') && !whyNot) wireDisconnect(ctx, row);
   }
