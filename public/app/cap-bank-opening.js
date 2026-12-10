@@ -14,8 +14,8 @@
 'use strict';
 /** the band's "Load another statement" button; none when the files are kept on the server (the trail's Back, cap-bank-home.js, is the way to the files and the other statements) */
 function bankBandChangeHtml() {
-  if (typeof BKST !== 'undefined' && BKST.mode === 'server') return '';
   const summary = BKB.screen === 'all' ? '<button data-cbsid="BKS014-B79" type="button" class="act" data-testid="bank-all-summary" onclick="bankTraverseGo(&quot;summary&quot;)">← ' + bkbE(tx('Summary')) + '</button>' : '';
+  if (typeof BKST !== 'undefined' && BKST.mode === 'server') return summary;
   return summary + '<button data-cbsid="BKS014-B21" type="button" class="act" data-testid="bank-change" aria-expanded="false" onclick="bankChange(this)">' + bkbE(tx('Load another statement')) + '</button>';
 }
 /** the band's right-hand actions: Wrong account? Change and Bank details; none for a read-only seat */
@@ -213,8 +213,8 @@ function bankTraverseKeys() {
 /** the button of the summary: record the opening (every line is before the books start) · answer the lines · sign off; '' for a reader who may do none */
 function bankSummaryButtonHtml(figures, offer, keys) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
-  if (offer && bankBeforeStartWords()) return '<button data-cbsid="BKS014-B71" type="button" class="pri" data-testid="bank-summary-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance', offer)) + '</button>';
-  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(tx('Answer the lines')) + '</button>';
+  if (offer && bankBeforeStartWords()) return '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="bank-summary-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance', offer)) + '</button>';
+  if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(tx('Answer the lines')) + '</button>';
   return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
 /** what Details holds: money in and out, the three figures, the currency said once, who shows more, and "Not this account?" */
@@ -224,23 +224,27 @@ function bankSummaryDetailsHtml(figures) {
     CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-summary' })];
   return '<div class="bkt-details" id="bkt_details" data-testid="bank-summary-details" hidden>' + parts.join('') + (bkbReadOnly() ? '' : bkbWrongAccountButton('bank-summary-wrong', 'Not this account?')) + '</div>';
 }
+/** the two chips of the summary: where the statement stands (before the books start · in progress · matched) and whether the account looks right */
+function bankSummaryChipsHtml(before, mismatch) {
+  const toGo = bkbCount('books'), status = before && !toGo ? 'Before your books start' : toGo ? 'In progress' : 'Matched';
+  return '<div class="bkt-chips"><span class="bkt-chip" data-testid="bank-summary-status">' + bkbE(tx(status)) + '</span><span class="bkt-chip" data-testid="bank-summary-account-ok">' + bkbE((mismatch ? '○ ' : '✓ ') + tx(mismatch ? 'Check the account' : 'Right account')) + '</span></div>';
+}
 /** screen 1: the account and period, opens to closes, the status, ONE sentence, ONE button, and the two ways on */
 function bankSummaryHtml(figures) {
   const parsed = BKB.parsed, facts = bankOpeningFacts(), offer = facts && facts.offer, keys = bankTraverseKeys(), before = bankBeforeStart().count;
   const sentence = CBBankBand.goWords({ toGo: bkbCount('books'), total: parsed.lines.length, beforeWords: bankBeforeStartWords() });
-  const status = before && !bkbCount('books') ? tx('Before your books start') : bkbCount('books') ? tx('In progress') : tx('Matched');
   const mismatch = facts && !offer;
   return (
     (mismatch ? bankOpeningHtml() : '') +
     '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BKB.stmtAcct) + '</h2>' +
     '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE(CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
     '<div class="bkt-big" data-testid="bank-summary-range">' + bkbE(bankStatedRangeWords(figures)) + '</div>' +
-    '<div class="bkt-chips"><span class="bkt-chip" data-testid="bank-summary-status">' + bkbE(status) + '</span><span class="bkt-chip" data-testid="bank-summary-account-ok">' + bkbE((mismatch ? '○ ' : '✓ ') + tx(mismatch ? 'Check the account' : 'Right account')) + '</span></div>' +
+    bankSummaryChipsHtml(before, mismatch) +
     '<p class="bkt-say" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
-    CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') +
+    (bkbCount('matched') ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bkbCount('matched') }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
     '<div class="bkt-acts">' + bankSummaryButtonHtml(figures, offer, keys) +
-    '<button data-cbsid="BKS014-B73" type="button" class="lnk" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
-    '<button data-cbsid="BKS014-B74" type="button" class="lnk" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(txn('See the {count} line', 'See all {count} lines', parsed.lines.length)) + '</button>' +
+    '<button data-cbsid="BKS014-B73" type="button" class="act" data-testid="bank-summary-details-open" aria-expanded="false" onclick="bankTraverseDetails(this)">' + bkbE(tx('Details')) + '</button>' +
+    '<button data-cbsid="BKS014-B74" type="button" class="act" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(txn('See the {count} line', 'See all {count} lines', parsed.lines.length)) + '</button>' +
     bankMoreHtml(BKB.brs, BKB.tab !== 'brs', '') + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
   );
 }
@@ -252,12 +256,12 @@ function bankStatedRangeWords(figures) {
 /** screen 2: ONE line with its answer card (the shared painter on this page's host), Previous · Next › · Add this line */
 function bankLineScreenHtml(keys, at) {
   return (
-    '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="lnk" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button>' +
+    '<div class="bkt-line" data-testid="bank-line-screen"><div class="bkt-top"><button data-cbsid="BKS014-B75" type="button" class="act" data-testid="bank-line-back" onclick="bankTraverseGo(\'summary\')">← ' + bkbE(tx('Summary')) + '</button>' +
     '<span class="bkt-of" data-testid="bank-line-of">' + bkbE(txf('Line {n} of {m}', { n: at + 1, m: keys.length })) + '</span></div>' +
     '<div id="bkt_host" data-testid="bank-line-host"></div>' +
     '<div class="bkt-foot"><button data-cbsid="BKS014-B76" type="button" class="act" data-testid="bank-line-prev" onclick="bankTraverseStep(-1)"' + (at ? '' : ' disabled') + '>‹ ' + bkbE(tx('Previous')) + '</button>' +
     '<button data-cbsid="BKS014-B77" type="button" class="act" data-testid="bank-line-next" onclick="bankTraverseStep(1)"' + (at < keys.length - 1 ? '' : ' disabled') + '>' + bkbE(tx('Next')) + ' ›</button>' +
-    '<button data-cbsid="BKS014-B78" type="button" class="pri" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>'
+    '<button data-cbsid="BKS014-B78" type="button" class="pri bk-primary" id="bkt_add" data-testid="bank-line-add" onclick="bankTraverseAdd(this)">' + bkbE(tx('Add this line')) + '</button></div></div>'
   );
 }
 /** the answer card of the open line: repaint it from the controller, and the Add button's state */
