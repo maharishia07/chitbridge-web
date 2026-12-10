@@ -2216,6 +2216,7 @@ function matchLibrary(question, contextKey) {
 /* Capability/feature LEGEND — the 🔑 map of "what we serve". Content + render live in app/cap-legend.js (lazy,
    loaded on first 🔑 — it's rarely opened, so it dogfoods the on-demand principle). Core keeps only the gated stub. */
 let _legendOpen = false;
+/** open the screen-code legend, or close it when it is already open */
 function openLegend() {
   if (_legendOpen) {
     closeLegend();
@@ -3172,6 +3173,7 @@ function _screenChain() {
   });
   return chain.join(',');
 }
+/** the screen the person is on, for the assist box */
 function curScreen() {
   try {
     if (_assistCtx) return _assistCtx;

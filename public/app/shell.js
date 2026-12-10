@@ -631,12 +631,16 @@
   /* ── the money glyph: the shop's own currency sign once the header names its currency; ¤ before that or with none.
      CW3-03: the sign a BILL prints (CBLocale.moneySign, the currency's own convention, the same path as every amount on the page: AED, A$, ₹), never the reader's-language symbol
      (an Arabic reader's header said د.إ. while the body said AED). symbol() stays the fallback for a locale build without moneySign. ── */
+  /** the currency's sign from the locale build: moneySign when it has one, else symbol */
+  function localeSign(locale, currency) {
+    return typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency);
+  }
   function moneySymbol(header) {
     var currency = header && header.business && header.business.currency,
       locale = root.CBLocale;
     if (!currency || !locale || (typeof locale.moneySign !== 'function' && typeof locale.symbol !== 'function')) return MONEY_GLYPH;
     try {
-      return (typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency)) || MONEY_GLYPH;
+      return localeSign(locale, currency) || MONEY_GLYPH;
     } catch (err) {
       if (root.console) root.console.warn('shell moneySymbol: the locale could not name ' + currency, err);
       return MONEY_GLYPH;

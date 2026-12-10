@@ -162,11 +162,12 @@
   }
   /** the {ok,data,error} envelope, when a host wraps it (core.js unwrap) — the sign-in routes answer bare JSON */
   function unwrap(j) {
-    return j && typeof j === 'object' && 'ok' in j && ('data' in j || 'error' in j)
-      ? j.ok
-        ? j.data || {}
-        : Object.assign({}, j, j.error && typeof j.error === 'object' ? j.error : {})
-      : j || {};
+    if (!isEnvelope(j)) return j || {};
+    return j.ok ? j.data || {} : Object.assign({}, j, j.error && typeof j.error === 'object' ? j.error : {});
+  }
+  /** does this answer carry the {ok, data|error} wrapper? */
+  function isEnvelope(j) {
+    return !!j && typeof j === 'object' && 'ok' in j && ('data' in j || 'error' in j);
   }
   function deviceOf(c) {
     var d = c && c.deviceId;
