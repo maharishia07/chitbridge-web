@@ -188,7 +188,7 @@ async function enOpen(preset) {
   try {
     var rr = await Promise.all([
       api('booksEvents'),
-      api('booksAccounts').catch(enAccountsRefused),
+      api('booksAccounts').catch(function (failure) { return enAccountsRefused(failure); }),
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(enDuesQuiet) : null
     ]);
     enReadDenial(rr[0]);
