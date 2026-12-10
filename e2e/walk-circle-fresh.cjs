@@ -326,11 +326,21 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: made.statement, saw: rows + ' lines; ' + b.slice(0, 200) };
   }, [/books-start|before/i]);
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
+    const recordOpening = async (why) => {
+      const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
+      if (!(await rec.count())) return false;
+      findings.push('C07 owner order: ' + why + ', recording the opening balance first: "' + (await rec.innerText()).replace(/\s+/g, ' ').slice(0, 80) + '"');
+      await rec.click().catch(() => {}); await page.waitForTimeout(1500);
+      const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) await ok.click().catch(() => {});
+      await page.waitForTimeout(4000); made.opening = true; await snap('c07-opening-recorded'); return true;
+    };
+    await recordOpening('summary page');
     for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
       const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*See all \d+ lines/ }).first();
       findings.push('C07 summary buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 50).slice(0, 14).join(' | '))));
       if (!(await btn.count())) break; await btn.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-open-lines-' + go);
     }
+    if (!made.opening) await recordOpening('line list');
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
@@ -545,7 +555,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     { id: 'F3', what: 'bank fee line', v: (22).toFixed(2), on: made.fee ? ['Bank', 'Day book', 'Trial balance'] : [] },
     { id: 'F4', what: 'invoice to Example Customer (GST incl.)', v: (330).toFixed(2), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
     { id: 'F5', what: 'bill from Example Supplies (GST incl.)', v: (220).toFixed(2), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier'] : [] },
-    { id: 'F8', what: 'cash position after the invoice and the bill (330.00 - 220.00)', v: (330 - 220).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
+    { id: 'F8', what: 'cash position after the invoice and the bill (330.00 - 220.00)', v: (330 - 220 + (made.opening ? 5000 : 0)).toFixed(2), on: made.invoice && made.bill ? ['Finance cash'] : [] },
     { id: 'F6', what: 'GST in the invoice (330/11)', v: (330 / 11).toFixed(2), on: [] },
     { id: 'F7', what: 'GST in the bill (220/11)', v: (220 / 11).toFixed(2), on: [] }
   ];
