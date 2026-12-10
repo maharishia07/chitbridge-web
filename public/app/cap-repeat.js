@@ -112,9 +112,7 @@ function rpSaysHTML(agreement, verbs) {
     })
     .join('');
 }
-
 /* ── the Finance tab: the seller's agreements ─────────────────────────────────────────────────────────────── */
-
 /** fetch the agreements into RP.rows (denied on a 403, error otherwise); quiet = no loading state, a stale reply is dropped */
 async function rpLoad(quiet) {
   var generation = ++RP.gen;
