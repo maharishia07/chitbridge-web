@@ -526,13 +526,16 @@ function rpRead() {
   }
   if (RP.flow) RP.flow.paintFoot();
 }
+/** a whole number of days, weeks or months between runs, 1 to 365 */
+function rpEveryOk(raw) {
+  var every = Number(raw);
+  return every >= 1 && every <= 365 && every === Math.floor(every);
+}
 /** what stops the schedule step going on, as a sentence (null = nothing); only the schedule step is checked here */
 function rpGuard(stepKey) {
   var list = RP.draft;
-  if (!list) return null;
-  if (stepKey !== 'schedule') return null;
-  var every = Number(list.every);
-  if (!(every >= 1 && every <= 365) || every !== Math.floor(every)) return rpT('Every how many? 1 to 365.');
+  if (!list || stepKey !== 'schedule') return null;
+  if (!rpEveryOk(list.every)) return rpT('Every how many? 1 to 365.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(list.start_on)) return rpT('From when?');
   if (list.until === 'runs' && !(Number(list.runs) >= 1)) return rpT('How many runs?');
   if (list.until === 'on' && !/^\d{4}-\d{2}-\d{2}$/.test(list.on)) return rpT('Until when?');
