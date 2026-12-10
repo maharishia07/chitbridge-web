@@ -15,7 +15,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 /* this laptop has no bundled browser download: the walk drives the installed Chrome (channel) instead; the skeleton is untouched */
 const PW = require('@playwright/test'), launch0 = PW.chromium.launch.bind(PW.chromium);
-PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CHANNEL || 'chrome' }, o));
+if (!process.env.BOX_RUN) PW.chromium.launch = (o) => launch0(Object.assign({ channel: process.env.WALK_CHANNEL || 'chrome' }, o));   /* BOX_RUN=1: inside the box's browser container (Athi 10 Dec: nothing heavy on the laptop), the bundled browser is used */
 const W = require('./lib/walk.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'https://34-100-222-202.sslip.io'), BOX = arg('box', 'sit-au');
@@ -29,6 +29,8 @@ const TZ = 'Australia/Sydney', SHOTS = path.join(__dirname, 'shots');
 
 /** today's tester code of the box (never printed): the template from the local seat file, {yymmdd} filled in the box's zone */
 function testerCode() {
+  const fill = (t) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-'); return t.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]); };
+  if (process.env.TC) return fill(process.env.TC);   /* on the box: the code is read from the api container's own env by the runner (never printed) */
   const sec = require(os.homedir() + '/.cb-sit-users.json').servers[BOX].sign_in;
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-');
   return sec.tester_code_template.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]);
@@ -42,7 +44,7 @@ function statementFile() {
   const f = path.join(os.tmpdir(), 'circlewalk-statement-' + hhmm + '.csv'); fs.writeFileSync(f, csv); return f;
 }
 
-const PANEL_FILE = ['C:/dev/.wt/showwalk-docs/toolset/walk-mocks/walk-panel.js', 'C:/dev/toolset/walk-mocks/walk-panel.js'].find((x) => fs.existsSync(x) && /wspeed/.test(fs.readFileSync(x, 'utf8'))) || 'C:/dev/toolset/walk-mocks/walk-panel.js';   /* the one with the speed selector, else the standard one */
+const PANEL_FILE = [path.join(__dirname, 'walk-panel.js'), 'C:/dev/.wt/showwalk-docs/toolset/walk-mocks/walk-panel.js', 'C:/dev/toolset/walk-mocks/walk-panel.js'].find((x) => fs.existsSync(x) && /wspeed/.test(fs.readFileSync(x, 'utf8'))) || 'C:/dev/toolset/walk-mocks/walk-panel.js';   /* the one with the speed selector, else the standard one */
 const PANEL_SRC = fs.readFileSync(PANEL_FILE, 'utf8');   /* the STANDARD walk panel (Athi 3 Dec: app left 75%, "Walk · Claude" right 25%) */
 const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC + ';})(window.fetch.bind(window))};window.__walkPaint();';
 
