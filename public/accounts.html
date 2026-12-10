@@ -324,10 +324,17 @@ $('nav').addEventListener('click', (event) => {
   if (navButton) show(navButton.dataset.view);
 });
 $('toggleNav').addEventListener('click', () => {
+  if (document.body.classList.contains('lg-on') && window.matchMedia('(min-width:761px)').matches) return lgNamesToggle(); /* ACC-511: on Ledgers the toggle opens the folded menu with its words */
   const open = $('side').classList.toggle('collapsed') === false;
   $('toggleNav').setAttribute('aria-expanded', String(open));
   $('toggleNav').setAttribute('aria-label', open ? 'Collapse sidebar' : 'Expand sidebar');
 });
+/** ACC-511: Ledgers folds the menu to the rail; the visible toggle shows its words again (body.lg-names) and folds it back */
+function lgNamesToggle(force) {
+  const names = typeof force === 'boolean' ? (document.body.classList.toggle('lg-names', force), force) : document.body.classList.toggle('lg-names');
+  $('toggleNav').setAttribute('aria-expanded', String(names));
+  $('toggleNav').setAttribute('aria-label', names ? 'Collapse sidebar' : 'Expand sidebar');
+}
 /* ONE frame at every width (Round U): between 761 and 1100 px the sidebar is the icon rail, so the list's tool row has the room it needs and fits one line; the toggle still opens it */
 const railMq = window.matchMedia('(min-width:761px) and (max-width:1100px)');
 function railFit() {
@@ -476,6 +483,7 @@ function chrome(view) {
   navPaint(activeNav[0]);
   if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
   document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
+  if (activeNav[0] === 'ledgers') lgNamesToggle(document.body.classList.contains('lg-names')); else document.body.classList.remove('lg-names');
   if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
   $('title').hidden = false;
