@@ -207,12 +207,10 @@ const bkshEl = (id) => document.getElementById(id);
 /** the sheet's own words under the title: the band's ONE truth (bankFigures, cap-bank.js), so the page and the sheet never say two things; nothing here is worked out */
 /** the counts every place reads: the lines still to add, how many of them are ready, how many wait for an answer (the controller's own items, counted once) */
 function bkshToAddItems(model) {
-  const before = typeof bankBeforeStart === 'function' ? bankBeforeStart().at : {}; /* ACC-510: lines before the books start are the opening balance's, never "to add" (no double count after the opening is recorded) */
-  return (model.items || []).filter((item, at) => !before[at] && item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok));
+  return (model.items || []).filter((item, at) => !(typeof bankBeforeStart === 'function' && bankBeforeStart().at[at]) && item.state !== 'in_books' && !(model.results[item.key] && model.results[item.key].ok)); /* ACC-510: a line before the books start is the opening balance's, never "to add" (no double count after the opening is recorded) */
 }
 function bkshCounts() {
-  const model = BKSH.ctl.view(),
-    toAdd = bkshToAddItems(model).length,
+  const model = BKSH.ctl.view(), toAdd = bkshToAddItems(model).length,
     ready = BKSH.ctl.readyCount(true); /* the whole statement: a line answered alone in its own dialog never hides the others from the page's count (W-12) */
   return { toAdd, ready, needs: Math.max(0, toAdd - ready) };
 }
