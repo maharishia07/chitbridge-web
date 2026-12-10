@@ -24,7 +24,7 @@ for (const [start, cases] of [[4, [['2026-03', 2025, '2026-03'], ['2026-04', 202
 
 /* the guard: code only (comments stripped) */
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
-const BAD = [/fyStartMonth\s*\|\|\s*\d/, /startMonth\s*\|\|\s*\d/, /start_month\s*\|\|\s*\d/, /typeof bkYearStart/];
+const BAD = [/fyStartMonth\s*\|\|\s*\d/, /startMonth\s*\|\|\s*\d/, /start_month\s*\|\|\s*\d/, /typeof bkYearStart/, /(?:fy|fyStart|yearStart|startMonth|start_month)\s*\|\|\s*1/, /['"]-01-01['"]/]; /* W6-25: no `|| 1` year, no literal January 1 for a year start */
 const ALLOWED = { 'cap-country.js': 1 }; /* the registration form: `answer.fy_start_month || 0` is its "not answered yet" mark, not a year */
 const hits = fs.readdirSync(app).filter((f) => f.endsWith('.js')).map((f) => [f, BAD.reduce((n, re) => n + (strip(read(f)).match(new RegExp(re.source, 'g')) || []).length, 0)]).filter(([, n]) => n);
 for (const [f, n] of hits) assert.ok(n <= (ALLOWED[f] || 0), f + ' holds a silent year start (' + n + ') — read bkYearStart through the helper');
