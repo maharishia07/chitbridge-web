@@ -26,9 +26,9 @@ of file each thing is; this says what already does the job.
 | 121 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 120 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 115 | `next` | `dayopen.js` | the next thing to do — |
+| 114 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 114 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 114 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
-| 113 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 110 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 104 | `again` | `signin-ui.js` |  |
 | 101 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
@@ -48,7 +48,7 @@ of file each thing is; this says what already does the job.
 | 86 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
 | 85 | `host` | `chit-sheet.js` |  |
 | 85 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
-| 83 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
+| 84 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 82 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 80 | `record` | `access-events.js` |  |
 | 80 | `failed` | `service.js` | what every catch answers: |
@@ -88,9 +88,9 @@ of file each thing is; this says what already does the job.
 | 56 | `gate` | `country-setup.js` | gate(h, entity): |
 | 55 | `closeModal` | `app.html` |  |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
+| 54 | `sentence` | `one-person.js` |  |
 | 54 | `rate` | `convert.js` | A rate, with its evidence. |
 | 54 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
-| 53 | `sentence` | `one-person.js` |  |
 | 53 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 53 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 53 | `hold` | `orders.js` |  |
@@ -107,9 +107,9 @@ of file each thing is; this says what already does the job.
 | 47 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 46 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 46 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
+| 46 | `opts` | `books-grant-filters.js` |  |
 | 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
-| 45 | `opts` | `books-grant-filters.js` |  |
 | 45 | `load` | `books-grant-view.js` |  |
 | 45 | `money` | `cart.js` |  |
 | 45 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
@@ -157,14 +157,14 @@ of file each thing is; this says what already does the job.
 | 35 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
+| 34 | `value` | `books-doc.js` |  |
+| 34 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 34 | `more` | `lab-kit.js` | idKey: |
 | 34 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 34 | `chart` | `fx-rates.js` |  |
 | 34 | `governance` | `home-facts.js` |  |
 | 34 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 34 | `allowed` | `trips.js` | let _idsFrom = null, |
-| 33 | `value` | `books-doc.js` |  |
-| 33 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 33 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
@@ -187,6 +187,7 @@ of file each thing is; this says what already does the job.
 | 30 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 30 | `account` | `cap-settings.js` |  |
 | 30 | `later` | `focus-pop.js` | var observer = null, queued = false; |
+| 30 | `label` | `screen-id.js` |  |
 | 30 | `start` | `books-nightly.js` | in-process, every 6 hours (first run 10 minutes after start); BOOKS_NIGHTLY=0 turns it off |
 | 30 | `kinds` | `move-in-ledger.js` | the two kinds this file adds to the move-in's KINDS; `trialFields` are the trial balance kind's own (their clo |
 | 30 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
@@ -196,7 +197,6 @@ of file each thing is; this says what already does the job.
 | 29 | `side` | `books-grant-reports.js` |  |
 | 29 | `cblog` | `core.js` | const __cblog = []; |
 | 29 | `count` | `page-more-ui.js` | the number with thousands separators, as the indicator shows it |
-| 29 | `label` | `screen-id.js` |  |
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 29 | `parties` | `books-store-parties.js` | it started from identities with a WHERE over both outer joins, which read the whole platform's identities for  |
 | 28 | `shows` | `edition.js` |  |
