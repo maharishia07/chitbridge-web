@@ -86,7 +86,7 @@ async function look(page, vp) {
     const doc = document.documentElement, rows = Array.from(document.querySelectorAll('[data-testid^="practice-row-"]')).filter((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= window.innerHeight && b.width > 0; });
     const list = document.querySelector('.cbl-list') || document.body, box = list.getBoundingClientRect();
     const tabs = Array.from(document.querySelectorAll('.cbl-vtab')).map((b) => b.textContent.replace(/\s+/g, ' ').trim());
-    const lit = document.querySelector('.cbl-vtab[aria-selected="true"]'), litTab = lit ? lit.textContent.replace(/s+/g, ' ').trim() : '';
+    const lit = document.querySelector('.cbl-vtab[aria-selected="true"]'), litTab = lit ? lit.textContent.replace(/\s+/g, ' ').trim() : '';
     const empty = document.querySelector('.cbl-state'), emptyWords = empty ? empty.innerText.replace(/\s+/g, ' ').trim() : '';
     const controls = Array.from(document.querySelectorAll('.cbl button,.cbl input,.cbl select,[data-view-tab],[data-bulk]')).filter((e) => e.getBoundingClientRect().width > 0);
     const noCode = controls.filter((e) => !e.getAttribute('data-cbsid') && !e.closest('[data-cbsid]')).map((e) => (e.getAttribute('data-testid') || e.className || e.tagName).toString().slice(0, 40));
