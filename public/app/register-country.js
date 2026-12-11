@@ -266,7 +266,7 @@ async function regLockGo(state) {
   state.busy = true;
   renderRegister();
   try {
-    const answer = await fetch(regApiBase() + '/api/session/pin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + REG.reply.token }, body: JSON.stringify({ pin: typed, confirm_pin: again }) });
+    const answer = await fetch(regApiBase() + '/api/session/pin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + state.reply.token }, body: JSON.stringify({ pin: typed, confirm_pin: again }) });
     state.busy = false;
     if (answer.ok) return regContinue(state);
     state.err = (await regSecondWords(answer)) || tx('We could not set that PIN. Choose Skip and add it later in Settings.');
