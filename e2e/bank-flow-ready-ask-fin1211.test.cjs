@@ -11,6 +11,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const path = require('path'), assert = require('assert');
+globalThis.CBBankPreview = { NEEDS_WORDS: { zz_unboxed: 'ENGINE WORDS: one more thing is needed' } };
 const Parts = require(path.join(__dirname, '..', 'public', 'app', 'bank-preview-ui-parts.js'));
 const ctx = { cfg: { country: 'IN', controller: () => ({}) }, escapeHtml: (s) => s, amountText: (m) => (m / 100).toFixed(2), opened: {}, says: {}, tag: () => '', dataKey: () => '' };
 Parts.build(ctx);
@@ -39,6 +40,14 @@ ok('answered "Use this number" and split by the books: Ready to add, tax 9.00 = 
 const none = step3(fee({ tax: { door: 'bill', kind: 'gst_18', rate: 18, tax_minor: 0, supplier_answer: 'none', heads: null } }));
 assert.ok(/Ready to add/.test(none) && !/data-act="supplier"/.test(none) && /No tax credit: no number/.test(none) && /Dr Bank charges 59\.00/.test(none), 'No number: ready with the whole 59.00 and no credit');
 ok('answered "No number": Ready to add, 59.00, no credit, no ask');
+
+const unboxed = step3(fee({ needs: 'zz_unboxed' }));
+assert.ok(!/Ready to add/.test(unboxed) && !/It is ready/.test(unboxed) && /ENGINE WORDS/.test(unboxed), 'a held line whose need draws no box still says what it needs, never ready');
+ok('hostile: a need with no box is not "Ready to add"; it shows the engine words');
+
+assert.strictEqual(ctx.stateKeyOf({ state: 'proposed', ready: true, needs: 'supplier_gstin' }, null), 'check', 'the row chip and step 3 read ONE held test');
+assert.strictEqual(ctx.stateKeyOf({ state: 'proposed', ready: true }, null), 'proposed');
+ok('the row chip says Needs you for a line with an open need, ready for one with none (one lineHeld)');
 
 const plain = step3(fee({ tax: null }));
 assert.ok(/Ready to add/.test(plain) && /It is ready/.test(plain), 'a line with nothing to ask is ready as before');
