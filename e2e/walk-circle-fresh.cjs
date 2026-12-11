@@ -544,7 +544,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await pickDocTax('C18'); await snap('c18-bill-form'); await page.getByTestId('doc-amount').fill(m2(T.bill)); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
     let said = await txt('[data-testid=doc-said]'); let b = await body();
-    const IDRE = new RegExp(T.idWord, 'i');
+    const IDRE = new RegExp(T.idWord + '|tax number|supplier number', 'i');
     if (IDRE.test(said || '')) {
       findings.push('APP (supplier ABN): the bill says "' + String(said).slice(0, 110) + '" although the supplier was just made in CRM; leaders ask it once on the supplier');
       const inputs = await page.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]),textarea')].filter((e) => e.offsetParent).map((e) => (e.getAttribute('data-testid') || '') + '|' + e.id + '|' + (e.getAttribute('placeholder') || '') + '|' + (e.getAttribute('aria-label') || '')).slice(0, 14));
