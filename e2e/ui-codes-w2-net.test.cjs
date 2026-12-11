@@ -113,7 +113,7 @@ for (const file of FILES) {
 }
 const perFile = (file) => source(file).match(/data-cbsid=\\?"(?:NET00[123]|SCR05[0-5]|SLB001)-[A-Z][0-9]{2}\\?"/g) || [];
 check(WANT.length === 55, 'the table holds 55 coded elements: ' + WANT.length);
-check(perFile('app/signin-ui.js').length === 14 && perFile('app/register-form.js').length === 7 && perFile('app/register-country.js').length === 5, 'signin-ui.js has 14 coded elements, register-form.js 7 and register-country.js 5 (the lock step's Set PIN and Skip share B03 and B04; the Country select moved with the country step; its four fields are ui.field mounts, UX-137 wave 3; P1b adds the second-contact buttons SCR053-B03 and B04)');
+check(perFile('app/signin-ui.js').length === 14 && perFile('app/register-form.js').length === 7 && perFile('app/register-country.js').length === 5, 'signin-ui.js has 14 coded elements, register-form.js 7 and register-country.js 5 (the lock step Set PIN and Skip share B03 and B04; the Country select moved with the country step; its four fields are ui.field mounts, UX-137 wave 3; P1b adds the second-contact buttons SCR053-B03 and B04)');
 
 /** the register */
 let reg = null;
