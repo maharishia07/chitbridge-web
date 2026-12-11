@@ -55,7 +55,7 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   check(!/required/.test(sandbox.REG.err) && valueOf(html, 'r_name') === 'reedaudit' && valueOf(html, 'r_email') === 'not-an-email', 'a bad email keeps both boxes and names the email, not "required"');
   /* THE SHAPE, swept over every app file (W3-01 pattern): a function that reads boxes with val() and then sets an error and repaints is a "refusal repaint".
      Only the Register form does today; a new one fails here until it is named in KNOWN with its own keep-what-was-typed proof. */
-  const KNOWN = ['register-form.js'];
+  const KNOWN = ['register-form.js', 'register-country.js']; /* the second-contact step (regSecondGo) is the same screen: its proof is the source pin below */
   const appDir = path.join(__dirname, '..', 'public', 'app');
   const ERR = /\.(err|error|msg|why|warn|problem)\s*=\s*(?!null|''|""|false)[^;=]+;/, REPAINT = /(render|paint|draw|redraw|refresh|show|open)\w*\(/i;
   const flagged = new Set();
@@ -73,5 +73,7 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   const registerSource = read('app/register-form.js');
   const doRegisterSource = registerSource.slice(registerSource.indexOf('async function doRegister'));
   check(doRegisterSource.indexOf('.email = v_email') > -1 && doRegisterSource.indexOf('.email = v_email') < doRegisterSource.indexOf('.err = refusal'), 'doRegister saves the typed User ID and Email before the refusal repaint');
+  const countrySource = read('app/register-country.js'), secondGo = countrySource.slice(countrySource.indexOf('async function regSecondGo'));
+  check(secondGo.indexOf('state.mobile = typed') > -1 && secondGo.indexOf('state.mobile = typed') < secondGo.indexOf('state.err = saved.words') && /value: state.mobile/.test(countrySource), 'regSecondGo keeps the typed mobile number across a refusal repaint');
   process.exit(failures ? 1 : 0);
 })();
