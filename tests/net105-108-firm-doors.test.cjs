@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public/app', f), 'utf8').replace(/\r\n/g, '\n');
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('  ok   ' + name); };
-const listCtl = read('list-ctl.js'), member = read('books-grant-member.js'), view = read('books-grant-view.js'), acting = read('books-acting.js');
+const listCtl = read('list-ctl.js'), member = read('books-grant-member.js'), who = read('books-grant-who.js'), view = read('books-grant-view.js'), acting = read('books-acting.js');
 
 /* the one rule, taken out of the file that owns it and run */
 const rule = (listCtl.match(/function textHas\(text, q\) \{[^]*?\n  \}/) || [])[0];
@@ -32,13 +32,23 @@ ok('search finds firms by name or handle, alike names told apart', () => {
   assert.deepStrictEqual(find('qqq'), []);
   assert.strictEqual(find('').length, 3);
 });
-ok('the member file draws the label and the search with the one rule', () => {
-  assert.ok(/function firmLabel\(item\) \{\s*return item\.handle \? item\.name \+ ' · ' \+ item\.handle : item\.name;/.test(member), 'label = name · handle');
-  assert.ok(/root\.CBList\.textHas\(firmLabel\(item\), typed\)/.test(member), 'search asks CBList.textHas');
-  assert.ok(!/toLowerCase\(\)\.indexOf/.test(member), 'a second search rule in the member file');
-  assert.ok(/id="bg_who_q"[^>]*data-testid="bg-who-search"/.test(member) && /whoOptions\(parents, '', ''\)/.test(member) && /\$\('bg_who_q'\)\.oninput/.test(member));
-  assert.ok(/handle: p\.bridge_id \|\| ''/.test(member), 'the server parents hand their bridge id');
+/* the Who module run for real, with the list's own rule behind CBList.textHas */
+const wctx = { tx: (s) => s, CBList: { textHas: ctx.has } }; wctx.window = wctx; vm.createContext(wctx); vm.runInContext(who, wctx);
+const W = wctx.CBBooksGrantWho;
+ok('Who module: merge keeps one row per firm with the handle from either list; options label and filter', () => {
+  const merged = W.merge([{ id: 'a', name: 'Acme Accounting', handle: '' }, { id: 'z', name: 'Zed Books', handle: '' }], [{ entity_id: 'a', name: 'Acme Accounting', bridge_id: 'ACME.AU' }, { entity_id: 'b', name: 'Acme Accounting', bridge_id: 'ACME.NZ' }]);
+  assert.deepStrictEqual(merged.map((f) => W.label(f)), ['Acme Accounting · ACME.AU', 'Zed Books', 'Acme Accounting · ACME.NZ']);
+  assert.strictEqual(W.merge(null, null).length, 0);
+  assert.ok(/>Acme Accounting · ACME\.NZ<\/option>/.test(W.options(merged, 'nz', '')) && !/ACME\.AU/.test(W.options(merged, 'nz', '')));
+  assert.ok(/value="b" selected/.test(W.options(merged, 'acme', 'b')), 'the pick stays while it matches');
+  assert.strictEqual(W.options(merged, 'qqq', ''), '');
+});
+ok('the Who module owns no search rule of its own; the member file uses it', () => {
+  assert.ok(/root\.CBList\.textHas\(label\(firm\), typed\)/.test(who) && !/toLowerCase\(\)\.indexOf/.test(who + member));
+  assert.ok(/id="bg_who_q"[^>]*data-testid="bg-who-search"/.test(who) && /typed\.oninput/.test(who));
+  assert.ok(/CBBooksGrantWho\.merge\(panel\.o\.parents\(\), panel\.parents\)/.test(member) && /CBBooksGrantWho\.options\(parents, '', ''\)/.test(member) && /CBBooksGrantWho\.wire\(parents, readConsent\)/.test(member));
   assert.ok(/!body\.grantee\) return sayInSheet/.test(member), 'no firm shown means no send');
+  ['accounts.html', 'network.html'].forEach((h) => assert.ok(/books-grant-who\.js[^]*books-grant-member\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', h), 'utf8')), h + ' loads who.js before member.js'));
 });
 ok('How we are doing door beside the others (button, phone line, wire), both roles may open it', () => {
   assert.ok(/door: 'overview', id: 'bv_overview', testid: 'bv-overview-open', label: 'How we are doing'/.test(view));
