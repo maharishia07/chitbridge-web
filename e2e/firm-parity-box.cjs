@@ -42,8 +42,7 @@ async function readTab(page, label, id, who, w, firmLabel) {
   const text = await page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const shot = 'parity-' + w + '-' + who + '-' + id + '.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {});
   { const seat = who === 'owner' ? 'owner' : 'firm'; SFSEAT[seat] = page.__sf; const screen = label + ' @' + w; if (!SFVISIT.some((v) => v.seat === seat && v.screen === screen)) SFVISIT.push({ seat, screen });
-    try { const c = await SF.capture(page, page.__sf, { screen, seat, shop: OWNER, shot }); for (const x of c.cells) SFCELLS.push(x); } catch (e) { say('SCRIPT screen=api capture failed on ' + screen + ': ' + String(e.message).split('
-')[0].slice(0, 100)); } }
+    try { const c = await SF.capture(page, page.__sf, { screen, seat, shop: OWNER, shot }); for (const x of c.cells) SFCELLS.push(x); } catch (e) { say('SCRIPT screen=api capture failed on ' + screen + ': ' + String(e.message).split('\n')[0].slice(0, 100)); } }
   const period = await page.evaluate(() => Array.from(document.querySelectorAll('select')).filter((e) => e.offsetParent).map((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean).join(' | ')).catch(() => '');
   return { text, figs: money(text), shot, period };
 }
@@ -88,10 +87,8 @@ async function readTab(page, label, id, who, w, firmLabel) {
     const J = { cells: all, summary: SF.summarise(all, SFVISIT) };
     for (const l of SF.matrixLines(J, SFVISIT)) say(l);
     for (const c of all) if (c.state === 'SCREEN-DIFF') say('SCREEN-DIFF ' + c.seat + ' ' + c.screen + ' · ' + c.why + ' · shot ' + c.shot); else if (c.state === 'SCREEN-UNKNOWN') say('SCREEN-UNKNOWN ' + c.seat + ' ' + c.screen + ' ' + c.key + ' · ' + c.why);
-    fs.writeFileSync(path.join(SHOTS, 'screen-api-parity.json'), JSON.stringify({ cells: all, summary: J.summary, missing_hooks: SF.MISSING }, null, 1) + '
-');
-  } catch (e) { say('SCRIPT screen=api join failed: ' + String(e.message).split('
-')[0].slice(0, 160)); }
+    fs.writeFileSync(path.join(SHOTS, 'screen-api-parity.json'), JSON.stringify({ cells: all, summary: J.summary, missing_hooks: SF.MISSING }, null, 1) + '\n');
+  } catch (e) { say('SCRIPT screen=api join failed: ' + String(e.message).split('\n')[0].slice(0, 160)); }
   const eqN = result.filter((r) => r.eq).length;
   say('PARITY total ' + result.length + ' cells · equal ' + eqN + ' · other ' + (result.length - eqN));
   fs.writeFileSync(path.join(SHOTS, 'firm-parity-findings.txt'), out.join('\n') + '\n');
