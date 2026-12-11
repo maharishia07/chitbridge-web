@@ -71,7 +71,7 @@ var CBBooksStart = (function () {
         '<div style="margin-top:10px">' + startBoxHTML() + '</div>',
       tx('Move the start'),
       async function () {
-        rememberChosenDay();
+        rememberChosenDay(); /* the one read: the box if it is still there, else the day kept while it was */
         var day = takeChosenDay();
         if (!day) return host.failed(new Error(tx('Pick a day first.')));
         try {
