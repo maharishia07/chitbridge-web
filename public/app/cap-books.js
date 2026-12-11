@@ -5806,23 +5806,23 @@ async function bkPeriodsLoad() {
   var reply = await api('booksPeriods'),
     rows = {},
     info = {},
-    yrs = {};
+    yearsSeen = {};
   ((reply && reply.periods) || []).forEach(function (periodRow) {
     var month = Number(periodRow.period);
     if (month >= 1 && month <= 12) {
       rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
       info[periodRow.fiscal_year + '|' + month] = periodRow;
-      yrs[periodRow.fiscal_year] = 1;
+      yearsSeen[periodRow.fiscal_year] = 1;
     }
   });
-  yrs[bkFyNow()] = 1;
+  yearsSeen[bkFyNow()] = 1;
   var lockState = (BK.lk = BK.lk || {});
   lockState.rows = rows;
   lockState.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
   lockState.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
   lockState.info = info;
-  lockState.years = Object.keys(yrs).sort().reverse();
-  if (!lockState.fy || !yrs[lockState.fy]) lockState.fy = bkFyNow();
+  lockState.years = Object.keys(yearsSeen).sort().reverse();
+  if (!lockState.fy || !yearsSeen[lockState.fy]) lockState.fy = bkFyNow();
   return lockState;
 }
 /** the newest hard-locked month in the periods list the screen already holds, as 'fy|month' ('' when none): only it may be reopened (the server refuses the rest in words) */
