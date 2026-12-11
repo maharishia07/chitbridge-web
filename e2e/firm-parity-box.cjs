@@ -9,6 +9,8 @@ const { chromium } = require('@playwright/test');
 const BASE = (process.argv.find((a) => a.startsWith('--base=')) || '').slice(7) || process.env.BASE || 'https://34-100-222-202.sslip.io';
 const OWNER = process.env.OWNER_HANDLE || 'harbour-plumbing-au', FIRM = process.env.FIRM_HANDLE || 'coastal-advisers-au';
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
+/* SCREEN = API (Athi 11 Dec, ATHI-DECISIONS 8adc86194): each tab's hooked figures, for the owner seat and the firm seat, are joined at the end to the api read for that seat (the firm with its grant headers) */
+const SF = require('./lib/screen-figures.cjs'), SFCELLS = [], SFVISIT = [], SFSEAT = {};
 const DEV = 'parity-' + '0123456789abcdef0123456789abcdef';
 const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
 const ymd = (off) => { const d = new Date(Date.now() + off * 864e5 + 5.5 * 36e5); return d.toISOString().slice(2, 10).replace(/-/g, ''); };
@@ -24,7 +26,7 @@ const say = (l) => { out.push(l); console.log(l); };
 async function seeded(browser, token, name, vp) {
   const ctx = await browser.newContext({ viewport: vp, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s.sess)); localStorage.setItem('cb_device_id', s.dev); } } catch (_) {} }, { sess: { token, role: 'entity', name, entity: name }, dev: DEV });
-  const page = await ctx.newPage(); page.__bad = [];
+  const page = await ctx.newPage(); page.__bad = []; page.__sf = SF.observe(page);
   page.on('response', (r) => { if (r.status() >= 400) page.__bad.push(r.status() + ' ' + r.url().replace(BASE, '').slice(0, 80)); });
   return { ctx, page };
 }
@@ -39,6 +41,9 @@ async function readTab(page, label, id, who, w, firmLabel) {
   await page.waitForFunction(() => !/^\s*(Skip to content\s*)?Loading/i.test((document.getElementById('content') || document.body).innerText), null, { timeout: 15000 }).catch(() => {});
   const text = await page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
   const shot = 'parity-' + w + '-' + who + '-' + id + '.png'; await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => {});
+  { const seat = who === 'owner' ? 'owner' : 'firm'; SFSEAT[seat] = page.__sf; const screen = label + ' @' + w; if (!SFVISIT.some((v) => v.seat === seat && v.screen === screen)) SFVISIT.push({ seat, screen });
+    try { const c = await SF.capture(page, page.__sf, { screen, seat, shop: OWNER, shot }); for (const x of c.cells) SFCELLS.push(x); } catch (e) { say('SCRIPT screen=api capture failed on ' + screen + ': ' + String(e.message).split('
+')[0].slice(0, 100)); } }
   const period = await page.evaluate(() => Array.from(document.querySelectorAll('select')).filter((e) => e.offsetParent).map((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean).join(' | ')).catch(() => '');
   return { text, figs: money(text), shot, period };
 }
@@ -75,6 +80,18 @@ async function readTab(page, label, id, who, w, firmLabel) {
     await f.ctx.close();
   }
   await browser.close();
+  try {   /* SCREEN = API join: one api read per seat with the headers and queries the screens themselves sent */
+    const AC = [process.env.API_COMPARE, path.join(__dirname, 'lib', 'pathcheck', 'api-compare.cjs'), 'C:/dev/toolset/pathcheck/api-compare.cjs'].filter(Boolean).find((p) => fs.existsSync(p));
+    if (!AC) throw new Error('api-compare.cjs not found (the box runner ships it to e2e/lib/pathcheck)');
+    const api = require(AC); let all = [];
+    for (const seat of ['owner', 'firm']) { if (!SFSEAT[seat]) continue; const rd = await SF.readApi(api, SFSEAT[seat], seat), J = SF.join(SFCELLS.filter((c) => c.seat === seat), rd.figs, { refused: rd.refused }); all = all.concat(J.cells); }
+    const J = { cells: all, summary: SF.summarise(all, SFVISIT) };
+    for (const l of SF.matrixLines(J, SFVISIT)) say(l);
+    for (const c of all) if (c.state === 'SCREEN-DIFF') say('SCREEN-DIFF ' + c.seat + ' ' + c.screen + ' · ' + c.why + ' · shot ' + c.shot); else if (c.state === 'SCREEN-UNKNOWN') say('SCREEN-UNKNOWN ' + c.seat + ' ' + c.screen + ' ' + c.key + ' · ' + c.why);
+    fs.writeFileSync(path.join(SHOTS, 'screen-api-parity.json'), JSON.stringify({ cells: all, summary: J.summary, missing_hooks: SF.MISSING }, null, 1) + '
+');
+  } catch (e) { say('SCRIPT screen=api join failed: ' + String(e.message).split('
+')[0].slice(0, 160)); }
   const eqN = result.filter((r) => r.eq).length;
   say('PARITY total ' + result.length + ' cells · equal ' + eqN + ' · other ' + (result.length - eqN));
   fs.writeFileSync(path.join(SHOTS, 'firm-parity-findings.txt'), out.join('\n') + '\n');
