@@ -34,6 +34,7 @@ function page(replyOverride, crmParties) {
     ...(crmParties ? { crmPartiesAll: async () => ({ parties: crmParties }) } : {}),
     api: async (key, opts) => {
       calls.push([key, opts ? JSON.stringify(opts.body || null) : null]);
+      if (key === 'profileGet') return { invoice_party: { state_code: world.shopState || null } };
       if (key === 'booksEvents') return replyOverride || { may: { post: { ok: true } }, picks: { expense_class: [{ role: 'rent', name: 'Rent' }, { role: 'sundry_expense', name: 'Sundry expense' }] }, events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '10', l: '10% GST included' }] }] }] };
       if (world.refuse) throw Object.assign(new Error(world.refuse), { data: world.needs ? { needs: world.needs } : world.code ? { code: world.code } : null }); /* the shape core-answers.errorFacts gives: the answer's body is e.data */
       return { ok: true, entry_no: 'SAL/2026-27/000001' };
@@ -127,9 +128,10 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
 
   /* ACC-524 (Athi 11 Dec 2026, "ask for state"): the api says PARTY_STATE_MISSING; the picker (the one state table) shows, the answer is saved on the customer's list row, then the same press posts again */
   const stated = page(undefined, [{ party_id: 'c3', name: 'Local Customer', kind: 'business', roles: { customer: true }, customer: { list_id: 'L3' } }]);
+  stated.shopState = '27';
   stated.CBProfileMap = { STATE_NAMES: { '27': 'Maharashtra', '29': 'Karnataka' } };
-  const pickerBox = { hidden: true }, plain = stated.document.getElementById;
-  stated.document.getElementById = (id) => (id === 'bd_state_ask' ? pickerBox : plain(id));
+  const pickerBox = { hidden: true }, stateBox = { value: '' }, plain = stated.document.getElementById;
+  stated.document.getElementById = (id) => (id === 'bd_state_ask' ? pickerBox : id === 'bd_state' ? stateBox : plain(id));
   await stated.CBBooksDoc.open('sale_invoice', 'receivables');
   assert.ok(/id="bd_state_ask"[^>]*hidden/.test(stated.dialogs[0].body) && /<option value="29">29 Karnataka/.test(stated.dialogs[0].body) && /<option value="27">27 Maharashtra/.test(stated.dialogs[0].body), 'the state picker is on the form, hidden, built from the one state table');
   Object.assign(stated.values, { bd_party: 'c3', bd_date: '2026-10-05', bd_tax: '18', bd_what: 'Goods', bd_due: 'terms', bd_no: '', bd_state: '' });
@@ -137,11 +139,15 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   stated.code = 'PARTY_STATE_MISSING';
   await press(stated);
   assert.strictEqual(pickerBox.hidden, false, 'the picker shows when the api asks for the state');
+  await new Promise((done) => setTimeout(done, 0));
+  assert.strictEqual(stateBox.value, '27', "the picker opens on the shop's own state (Athi 11 Dec: default to the shop's state); the owner still presses Save to confirm");
   assert.ok(stated.said.some((words) => /said:Local Customer's state is not known/.test(words)), "the api's own sentence stays under the button");
+  stateBox.value = ''; /* the owner clears the pre-selected state */
   const before = stated.calls.length;
   await press(stated);
   assert.strictEqual(stated.calls.length, before, 'no state chosen: nothing is saved and nothing is sent');
   assert.ok(stated.said.some((words) => /Choose the customer's state first/.test(words)));
+  stateBox.value = '29'; /* the owner changes it to Karnataka */
   stated.values.bd_state = '29';
   stated.refuse = null;
   await press(stated);

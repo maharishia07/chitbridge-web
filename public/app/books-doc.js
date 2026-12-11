@@ -154,6 +154,17 @@ var CBBooksDoc = (function () {
     var body = failure && failure.data;
     return !!(body && body.code === 'PARTY_STATE_MISSING') && !!document.getElementById('bd_state_ask');
   }
+  /** ACC-524 (Athi 11 Dec 2026: "default to the shop's state"): the picker opens on the shop's own state, read from the shop's profile (profileGet, invoice_party.state_code, the reader the invoices use); the owner still presses Save to confirm, and a shop whose state is unknown leaves the picker on "Pick one" */
+  async function preselectShopState() {
+    try {
+      var profile = (await api('profileGet')) || {};
+      var code = profile.invoice_party && profile.invoice_party.state_code;
+      var box = document.getElementById('bd_state');
+      if (code && box && !box.value && (held.states || []).some(function (item) { return item.value === code; })) box.value = code;
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('books-doc: the shop state could not be read, the picker stays on Pick one', failure);
+    }
+  }
   /** the customer's row on the shop's party list (the list id the party door takes), from the list the form read */
   function listIdOf(partyId) {
     var row = (held.everyone || []).filter(function (item) { return item.party_id === partyId; })[0];
@@ -221,7 +232,7 @@ var CBBooksDoc = (function () {
   function sayRefusal(failure) {
     var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
     if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
-    if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; } /* nothing was posted; pick the state, press again */
+    if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; preselectShopState(); } /* nothing was posted; pick the state (the shop's own is chosen first), press again */
     sayInForm(bkWhy(failure, tx('Could not save this.')));
   }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */
