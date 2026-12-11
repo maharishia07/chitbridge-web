@@ -40,11 +40,21 @@
       var meta = root.CBCountries && root.CBCountries.meta && root.CBCountries.meta(cfg.country);
       return (meta && meta.words && meta.words.taxName) || 'tax';
     }
+    /** FIN-new-1: a rated purchase (door 'bill') waits for the number of whoever charged the tax, then for the books' split; "no tax" is only said after "no number" ('' when the line is not waiting) */
+    function billWaitWordsOf(taxRecord, taxWord) {
+      if (taxRecord.door !== 'bill') return '';
+      var rate = taxWord + (taxRecord.rate ? ' ' + taxRecord.rate + '%' : '');
+      if (taxRecord.supplier_answer === 'none') return ' No ' + taxWord + ' credit: no number, so the whole figure is the expense.';
+      if (taxRecord.tax_minor) return '';
+      return taxRecord.supplier_answer ? (taxRecord.heads ? '' : ' ' + rate + ' is being split by the books.') : ' ' + rate + ' is worked out once you give the number of whoever charged it.';
+    }
     /** the tax a proposal carries, in words: tax collected or paid, the invoice it needs, or that no credit is claimed */
     function taxWordsOf(taxRecord) {
       if (!taxRecord) return '';
       var taxWord = taxWordOf();
       if (taxRecord.invoice_answer === 'none') return ' No ' + taxWord + ' credit: you hold no tax invoice.';
+      var waiting = billWaitWordsOf(taxRecord, taxWord);
+      if (waiting) return waiting;
       if (!taxRecord.tax_minor) return taxRecord.kind ? ' No ' + taxWord + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ').' : ''; /* W-13: a proposal with no tax still says its tax kind, so a wrong GST-free pick is visible */
       var invoice = taxRecord.invoice && taxRecord.invoice.required ? ', tax invoice required' + (taxRecord.invoice_answer === 'held' ? ', you hold it' : '') : '';
       return ' ' + (taxRecord.direction === 'output' ? taxWord + ' collected ' : taxWord + ' ') + amountText(taxRecord.tax_minor) + ' (' + String(taxRecord.kind).replace(/_/g, ' ') + ')' + invoice + '.';
