@@ -12,6 +12,6 @@ cat $PANEL | $SSH "cat > $W/e2e/walk-panel.js" || exit 1
 ARGS="$*"
 $SSH "cd $W && API=\$(docker ps --format '{{.Names}}' | grep -- '-api-1\$' | head -1) && TC=\$(docker exec \$API printenv TESTER_CODE) && docker run --rm --network host --user \$(id -u):\$(id -g) -e HOME=/tmp -e BOX_RUN=1 -e WALK_API_SHA=\"$WALK_API_SHA\" -e WALK_WEB_SHA=\"$WALK_WEB_SHA\" -e TC=\"\$TC\" --ipc=host --cpus 1.5 --memory 3g -v $W:/w -w /w mcr.microsoft.com/playwright:v1.65.1-jammy sh -c 'cd /w && { [ -d node_modules/@playwright/test ] || npm i @playwright/test@1.65.1 --no-save --no-audit --no-fund >/w/npm.log 2>&1; }; NODE_PATH=/w/node_modules timeout 2400 node e2e/walk-circle-fresh.cjs --dwell=0 --box=$BOXNAME --country=$COUNTRY --base=https://$(echo $HOST | tr . -).sslip.io $ARGS'"
 RC=$?
-OUT=$WEB/e2e/shots; [ "$BOXNAME" = sit-au ] || OUT=$WEB/e2e/shots-$BOXNAME
+OUT=$WEB/e2e/shots; [ "$BOXNAME" = sit-au ] || OUT=$WEB/e2e/shots-$BOXNAME-$COUNTRY
 mkdir -p $OUT && $SSH "cd $W/e2e/shots && tar -cf - ." | tar -C $OUT -xf - 2>/dev/null
 echo "boxrun exit $RC ($BOXNAME $COUNTRY, shots in $OUT)"

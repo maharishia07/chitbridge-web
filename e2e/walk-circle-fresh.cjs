@@ -390,6 +390,17 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
+    if (CC === 'AE' || CC === 'NZ') {   /* AE and NZ: the fee line asks "Does this carry VAT/GST? Say what kind it is" (Choose: Standard-rated or Taxable / Zero-rated / Exempt, then "Use this"): answer the standard kind, as the hand figures assume (11 Dec) */
+      const q = page.getByText(/Does this carry (VAT|GST)\?/).first();
+      if (await q.count()) {
+        const sel = page.locator('select:visible').filter({ has: page.locator('option', { hasText: /Standard-rated|Taxable/ }) }).first();
+        if (await sel.count()) { const opts = await sel.locator('option').allInnerTexts(); const want = opts.find((o) => /Standard-rated|Taxable/.test(o)); await sel.selectOption({ label: want }).catch(() => {}); await page.waitForTimeout(800); }
+        else findings.push('NOTE C07: the tax-kind question shows but no select holds Standard-rated or Taxable');
+        const useBtn = page.locator('button:visible').filter({ hasText: /^\s*Use this\s*$/ }).first(); if (await useBtn.count()) { await snap('c07-taxkind-chosen'); await useBtn.click().catch(() => {}); await page.waitForTimeout(2500); }
+        findings.push('C07 tax-kind question answered: Standard-rated/Taxable then Use this');
+        await snap('c07-taxkind-used');
+      }
+    }
     const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
     const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const names = [], picked = [];
