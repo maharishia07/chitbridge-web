@@ -52,12 +52,13 @@ async function ownerCells(page, id) {
   if (id === 'daybook') return page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="db-debit-"], [data-testid^="db-total-"]')).map((e) => [e.getAttribute('data-testid').replace(/^db-(debit|credit|total)-/, ''), e.innerText.trim()]));
   return page.evaluate(() => Array.from(document.querySelectorAll('tr[data-testid^="lk-row-"]')).map((r) => [r.innerText.split('\n')[0].trim(), (r.querySelector('td.lk-sales') || {}).innerText || '']));
 }
-async function firmRows(page, report) {
+async function firmRows(page, report, w) {
   const chip = page.locator('[data-testid="bv-tab-' + report + '"]:visible').first(); /* 1366: a button per read; 390: one select (bv-tab-select) */
   if (await chip.count()) await chip.click().catch(() => {});
   else { const pick = page.locator('select:visible[data-testid="bv-tab-select"], [data-testid="bv-tab-select"]:visible select').first(); if (await pick.count()) await pick.selectOption(report).catch(() => {}); }
   await page.waitForTimeout(3500);
-  return page.evaluate(() => Array.from(document.querySelectorAll('tr, [role="row"], li, .bv-row, .list-row')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).concat([((document.querySelector('[data-testid="bv-list"]') || {}).innerText || '').replace(/\s+/g, ' ').trim()]));
+  await page.screenshot({ path: path.join(SHOTS, 'parity-' + w + '-firm-cell-' + report + '.png') }).catch(() => {}); /* the shot of the firm side of each named cell */
+  return page.evaluate(() => Array.from(document.querySelectorAll('tr, [role="row"], li, .bv-row, .list-row')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).concat([((document.querySelector('[data-testid="bv-list"]') || document.getElementById('content') || document.body).innerText || '').replace(/\s+/g, ' ').trim()]));
 }
 function compareCells(w, what, ownerList, firmList, say, result) {
   if (!ownerList.length) { say('NO-CELL ' + w + ' ' + what + ' · the owner screen showed no ' + what + ' cells (nothing compared)'); result.push({ w, label: what, eq: false, none: true }); return; }
@@ -101,8 +102,8 @@ function compareCells(w, what, ownerList, firmList, say, result) {
       result.push({ w, label, eq });
       say((eq ? 'EQUAL ' : (ow.figs.length === 0 && frm.figs.length === 0 ? 'NO-FIGURES ' : 'DIFF ')) + w + ' ' + label + ' · owner ' + ow.figs.length + ' figs, firm ' + frm.figs.length + ' figs · only owner [' + onlyO.slice(0, 10).join(', ') + '] · only firm [' + onlyF.slice(0, 10).join(', ') + '] · periods owner [' + ow.period + '] firm [' + frm.period + '] · shots ' + ow.shot + ' / ' + frm.shot);
     }
-    compareCells(w, 'Day book Amount', ownCells.daybook, await firmRows(f.page, 'daybook'), say, result);
-    compareCells(w, 'Months Profit', ownCells.lock, await firmRows(f.page, 'periods'), say, result);
+    compareCells(w, 'Day book Amount', ownCells.daybook, await firmRows(f.page, 'daybook', w), say, result);
+    compareCells(w, 'Months Profit', ownCells.lock, await firmRows(f.page, 'periods', w), say, result);
     await f.ctx.close();
   }
   await browser.close();
