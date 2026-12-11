@@ -18,9 +18,14 @@ var CBBooksStart = (function () {
   function startLimits() {
     return typeof bkFyFrom === 'function' && typeof bkToday === 'function' ? { min: bkFyFrom(), max: bkToday() } : {};
   }
-  /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field) */
+  /** ⚠️ ACC-512: both confirm dialogs REMOVE themselves before they call back, so the box cannot be read in the callback (getElementById is null: the body went out as {}). The box is read while it is alive: every input and change keeps the day, a whole ISO day or nothing. */
+  function keepDay(day) {
+    chosenDay = /^\d{4}-\d\d-\d\d$/.test(String(day || '')) ? String(day) : '';
+  }
+  /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field); opening it forgets any earlier day */
   function startBoxHTML() {
-    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date' }, startLimits()));
+    chosenDay = '';
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: keepDay }, startLimits()));
   }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
   function startFieldHTML() {
@@ -33,10 +38,10 @@ var CBBooksStart = (function () {
       '</div></div>'
     );
   }
-  /** the day typed in the dialog, kept before the dialog closes (blank = today) */
+  /** the day in the dialog (blank = today): the box if it is still on the page, else the day kept while it was (keepDay) */
   function rememberChosenDay() {
     var box = document.getElementById(BOX_ID);
-    chosenDay = box && box.value ? String(box.value).slice(0, 10) : '';
+    if (box) keepDay(box.value ? String(box.value).slice(0, 10) : '');
   }
   /** the day kept by remember(), read once by the call */
   function takeChosenDay() {
@@ -66,8 +71,8 @@ var CBBooksStart = (function () {
         '<div style="margin-top:10px">' + startBoxHTML() + '</div>',
       tx('Move the start'),
       async function () {
-        var box = document.getElementById(BOX_ID),
-          day = box && box.value ? String(box.value).slice(0, 10) : '';
+        rememberChosenDay();
+        var day = takeChosenDay();
         if (!day) return host.failed(new Error(tx('Pick a day first.')));
         try {
           host.done(await host.api('booksBackfill', { body: { start_date: day } }));
