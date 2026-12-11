@@ -104,6 +104,8 @@ jobs:
         run: node tests/print-no-threshold.test.cjs
       - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
         run: node tests/test-files-parse.test.cjs
+      - name: ACC-512 pattern (a confirm hands its dialog's values to onOk, read before the dialog goes; source guard)
+        run: node tests/confirm-values-before-close.test.cjs
       - name: 1206 repaired test - bank card-sales ask
         if: ${{ !cancelled() }}
         run: node e2e/bank-card-sales-ask.test.cjs

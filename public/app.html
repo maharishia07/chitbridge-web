@@ -9854,8 +9854,9 @@ function confirmAsk(title, bodyHtml, okLabel, onOk, danger, onCancel) {
   if (node)
     node.onclick = function () {
       UI._modalDismiss = null;
+      const values = cbDialogValues(document.getElementById('modalhost')); /* read BEFORE closeModal(): the answer lives in the dialog (ACC-512) */
       closeModal();
-      onOk();
+      onOk(values);
     };
   /* a danger confirm opens with Cancel focused, so a stray Enter commits nothing */
   const cancel = danger && document.querySelector('#modalhost [data-testid="confirm-cancel"]');
