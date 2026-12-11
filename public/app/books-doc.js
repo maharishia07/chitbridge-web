@@ -156,14 +156,28 @@ var CBBooksDoc = (function () {
   }
   /** ACC-524 (Athi 11 Dec 2026: "default to the shop's state"): the picker opens on the shop's own state, read from the shop's profile (profileGet, invoice_party.state_code, the reader the invoices use); the owner still presses Save to confirm, and a shop whose state is unknown leaves the picker on "Pick one" */
   async function preselectShopState() {
+    var code = '';
     try {
-      var profile = (await api('profileGet')) || {};
-      var code = profile.invoice_party && profile.invoice_party.state_code;
-      var box = document.getElementById('bd_state');
-      if (code && box && !box.value && (held.states || []).some(function (item) { return item.value === code; })) box.value = code;
+      code = await shopStateCode();
     } catch (failure) {
-      if (typeof cbQuiet === 'function') cbQuiet('books-doc: the shop state could not be read, the picker stays on Pick one', failure);
+      return sayAfterRefusal(bkWhy(failure, tx("The shop's own state could not be read. Pick the customer's state."))); /* the picker stays on Pick one */
     }
+    var box = document.getElementById('bd_state');
+    if (box && !box.value && stateListed(code)) box.value = code;
+  }
+  /** the shop's own state code from its profile (invoice_party.state_code), '' when the profile holds none */
+  async function shopStateCode() {
+    var profile = (await api('profileGet')) || {};
+    return (profile.invoice_party && profile.invoice_party.state_code) || '';
+  }
+  /** is this code one of the picker's states */
+  function stateListed(code) {
+    return (held.states || []).some(function (item) { return item.value === code; });
+  }
+  /** a reason added after the refusal sentence already under the button (the sentence stays) */
+  function sayAfterRefusal(words) {
+    var node = document.getElementById('bd_said');
+    sayInForm((node && node.textContent ? node.textContent + ' ' : '') + words);
   }
   /** the customer's row on the shop's party list (the list id the party door takes), from the list the form read */
   function listIdOf(partyId) {
