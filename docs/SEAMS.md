@@ -33,7 +33,7 @@ of file each thing is; this says what already does the job.
 | 106 | `again` | `signin-ui.js` |  |
 | 104 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 101 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 95 | `read` | `books-grant-asks.js` |  |
+| 96 | `read` | `books-grant-asks.js` |  |
 | 94 | `count` | `money-check.js` | the count /health reads |
 | 93 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 92 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
@@ -67,10 +67,10 @@ of file each thing is; this says what already does the job.
 | 71 | `view` | `books-payables.js` | group: |
 | 71 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 70 | `write` | `junitresults.js` | control characters are not legal XML at all — |
-| 68 | `lines` | `cart.js` |  |
 | 68 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 68 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
 | 68 | `note` | `dbwatch.js` |  |
+| 67 | `lines` | `cart.js` |  |
 | 67 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 65 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
@@ -109,11 +109,11 @@ of file each thing is; this says what already does the job.
 | 47 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 47 | `opts` | `books-grant-filters.js` |  |
 | 46 | `money` | `cart.js` |  |
+| 46 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 45 | `load` | `books-grant-view.js` |  |
 | 45 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
-| 45 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
 | 44 | `names` | `shortcuts.js` |  |
 | 44 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
