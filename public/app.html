@@ -9135,8 +9135,9 @@ function ccSyncOffers() {
   }
 }
 
+/** one line's total: the engine's money.lineTotal, the same function the api stamps on the chit (CT-1211), so the screen and the stored line agree to the minor unit */
 function ccLineTotal(it) {
-  return (+it.qty || 0) * (+it.price || 0);
+  return CBMoney.lineTotal(it.qty, it.price, 0, moneyCode());
 }
 function ccRenderItems() {
   const node = document.getElementById('cc_items');
@@ -9264,7 +9265,7 @@ function ccMintedLine(item) {
     unit: item.unit || 'unit',
     quantity: +item.qty || 0,
     price: +item.price || 0,
-    total: CBMoney.round(gross - offerOff),
+    total: CBMoney.lineTotal(item.qty, item.price, offerOff, moneyCode()),
     comment: item.comment || '',
     ref: item.ref || null,
     ...ccTaxFieldsOf(item)
@@ -14942,7 +14943,7 @@ function supOrderLine(item) {
     item_id: item.item_id || undefined,
     sku: item.code || undefined,
     price: list,
-    total: CBMoney.round((+item.qty || 0) * list),
+    total: CBMoney.lineTotal(item.qty, list, 0, moneyCode()),
     comment: item.comment || ''
   };
 }
