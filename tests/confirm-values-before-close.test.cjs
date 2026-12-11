@@ -89,14 +89,14 @@ ok('a caller that ignores the argument keeps working', () => {
 });
 
 /* ── source guard ── */
-const P = require('@babel/parser');
+const acorn = require('../tools/vendor/acorn.cjs'); /* the repo's own parser: CI's check job installs no packages */
 const NAMES = /^(confirmAsk|CBConfirm|askConfirm|askDialog|ask)$/;
 function walk(n, cb) { if (!n || typeof n.type !== 'string') return; cb(n); for (const k in n) { if (k === 'loc') continue; const v = n[k]; if (Array.isArray(v)) v.forEach((x) => walk(x, cb)); else if (v && typeof v.type === 'string') walk(v, cb); } }
 /** the confirm calls whose inline onOk reads a box by an id the same call draws in its body */
 function badCalls(code) {
   const out = [];
-  let ast; try { ast = P.parse(code, { sourceType: 'script', errorRecovery: true, allowReturnOutsideFunction: true }); } catch (e) { return out; }
-  walk(ast.program, (n) => {
+  let ast; try { ast = acorn.parse(code, { ecmaVersion: 'latest', allowReturnOutsideFunction: true }); } catch (e) { return out; }
+  walk(ast, (n) => {
     if (n.type !== 'CallExpression' || n.arguments.length < 4) return;
     const c = n.callee, nm = c.type === 'Identifier' ? c.name : (c.type === 'MemberExpression' && c.property.name) || '';
     if (!NAMES.test(nm) || !/Function/.test(n.arguments[3].type)) return;
