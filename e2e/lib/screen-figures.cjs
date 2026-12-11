@@ -77,7 +77,7 @@ function observe(page) {
     try {
       const u = new URL(r.url()); if (!u.pathname.startsWith('/api/')) return;
       const h = r.headers(); if (h.authorization) st.headers.authorization = h.authorization; if (h['x-device-id']) st.headers['x-device-id'] = h['x-device-id'];
-      if (/^/api/books(/|$)/.test(u.pathname)) { if (h['x-books-for']) { st.headers['x-books-for'] = h['x-books-for']; st.headers['x-books-role'] = h['x-books-role'] || ''; } else { delete st.headers['x-books-for']; delete st.headers['x-books-role']; } }   /* only the books routes carry the grant headers: a network or practice call must not clear them */
+      if (u.pathname === '/api/books' || u.pathname.startsWith('/api/books/')) { if (h['x-books-for']) { st.headers['x-books-for'] = h['x-books-for']; st.headers['x-books-role'] = h['x-books-role'] || ''; } else { delete st.headers['x-books-for']; delete st.headers['x-books-role']; } }   /* only the books routes carry the grant headers: a network or practice call must not clear them */
       st.base = u.origin; const k = ROUTE_OF[u.pathname]; if (k) st.routes[k] = u.pathname + u.search;
     } catch (_) {}
   });
