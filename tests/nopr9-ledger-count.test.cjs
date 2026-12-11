@@ -35,7 +35,7 @@ function viewerCount(booksStartKnownAtBoot) {
     api: async (name, o) => { const asOf = o.query.asOf; return { currency: 'AUD', rows: asOf < '2026-11-30' ? [] : asOf < '2026-12-05' ? [tbRow(3000, 0, 500000)] : [tbRow(3000, 0, 500000), tbRow(1500, 12300, 0)] }; }
   };
   vm.createContext(sandbox);
-  const lifted = ['bkTotalsWord', 'bkOpeningTotals', 'bkBalances', 'bkLtActive', 'bkLtCounts'].map((n) => (n === 'bkBalances' ? 'async ' : '') + liftFrom(text, n)).concat(['bkRange', 'bkDbPeriod', 'bkDayBefore', 'bkTab', 'bkToday'].map((n) => liftFrom(booksText, n)));
+  const lifted = ['bkTotalsWord', 'bkOpeningTotals', 'bkBalances', 'bkLtActive', 'bkLtCounts'].map((n) => (n === 'bkBalances' ? 'async ' : '') + liftFrom(text, n)).concat(['bkRange', 'bkDbPeriod', 'bkDayBefore', 'bkTabWaitsForBooksStart', 'bkTab', 'bkToday'].map((n) => liftFrom(booksText, n)));
   vm.runInContext(lifted.join('\n') + '\nfunction bkFyFrom() { return BK.year.from; }\nBK.views = { ledgers: async function () { BK.lt.bal = await bkBalances(bkRange("lg")); painted.push(JSON.stringify(bkLtCounts())); } };', sandbox);
   vm.runInContext('bkTab("ledgers")', sandbox);
   return new Promise((done) => setTimeout(() => done(painted[0]), 30));
