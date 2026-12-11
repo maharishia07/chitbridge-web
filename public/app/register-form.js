@@ -389,7 +389,7 @@ function regFormRefused(formState, typedShop, typedName, typedEmail) {
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const formState = REG;
-  if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
+  if (formState.step === 'second' || formState.step === 'existing') return regLaterStep(formState); /* W3-03 / C10: the sentence was read, or the second contact is due */
   const typedShop = val('r_shop'),
     typedName = val('r_name'),
     typedEmail = val('r_email'),
