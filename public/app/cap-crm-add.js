@@ -47,8 +47,15 @@
   async function contactRest(first, made, contact) {
     var rest = restOf(first, contact);
     if (!Object.keys(rest).length) return;
-    await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: made.customer_list_id || made.supplier_list_id }, body: rest });
+    await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: await listIdOf(first, made) }, body: rest });
     await taxOnOtherList(contact);
+  }
+  /** the list row a party's edit route is addressed by: the door's answer when it carries one, else the party's own record (a supplier add answers the party id only) */
+  async function listIdOf(side, made) {
+    var held = made.customer_list_id || made.supplier_list_id;
+    if (held) return held;
+    var record = await api('crmParty', { params: { id: idOf(made) } });
+    return ((record && record[side]) || {}).list_id;
   }
   /** the fields the add door did not take: the e-mail, a supplier's phone, the tax number */
   function restOf(first, contact) {
@@ -61,7 +68,7 @@
   /** a party added as both carries its tax number on the supplier list too (the second add's answer) */
   async function taxOnOtherList(contact) {
     var other = STATE.second && STATE.second.supplier;
-    if (contact.tax && other && other.supplier_list_id) await api('supPatch', { params: { id: other.supplier_list_id }, body: { tax_ids: [contact.tax] } });
+    if (contact.tax && other) await api('supPatch', { params: { id: await listIdOf('supplier', other) }, body: { tax_ids: [contact.tax] } });
   }
   /** CRM-265: the pack's tax-id word when the server stores it (a kind such as ABN or TRN), else '' (no pack, or a country whose number has no stored kind yet: the box is not drawn) */
   function taxWord() {
@@ -97,6 +104,7 @@
     var id = idOf(made),
       name = partyNameOf(made) || STATE.q.trim();
     await contactRest(first, made, contact);
+    STATE.pending = STATE.second = null;
     closeModal();
     toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
@@ -191,8 +199,10 @@
     var bodyFor = function (one) {
       return bodyOf(kind, one, byHandle, name, contact.phone);
     };
-    var reply = await api(first === 'supplier' ? 'supAdd' : 'custAdd', { body: bodyFor(first) });
-    STATE.second = role === 'both' ? await api('supAdd', { body: bodyFor('supplier') }) : null;
+    /* a refused tax number leaves the party ADDED: the next press only writes the contact again (a second supplier add says "already in your list") */
+    var reply = STATE.pending || (await api(first === 'supplier' ? 'supAdd' : 'custAdd', { body: bodyFor(first) }));
+    STATE.pending = reply;
+    if (!STATE.second) STATE.second = role === 'both' ? await api('supAdd', { body: bodyFor('supplier') }) : null;
     await done((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
   }
   /** a refused add: said in a toast, or (a tax number was typed, and the e-mail was shape-checked already) under the tax box where the person fixes it */
@@ -250,6 +260,7 @@
   }
   function onType(event) {
     STATE.q = event.target.value;
+    STATE.pending = STATE.second = null; /* another name is another party */
     clearTimeout(timer);
     timer = setTimeout(search, 250);
     paintResults();
