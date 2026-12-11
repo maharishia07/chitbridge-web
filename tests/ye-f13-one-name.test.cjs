@@ -16,9 +16,9 @@ ok('the axis ticks: three letters on every short month', () => {
   assert.strictEqual(labels.join(), 'Jan 26,Mar 26,Jun 26,Jul 26,Sep 26');
 });
 ok('group keys read with their tax name in capitals', () => {
-  const text = app('books-grant-cells.js'), at = text.indexOf('  function groupWords('), ctx = { root: { packWord: () => '' }, grantKit: { words: (s) => s } };
+  const text = app('books-grant-cells.js'), at = text.indexOf('  function groupWords('), ctx = { root: { packWord: () => '' }, grantKit: { words: (s) => s, viewState: {} } }, tw = text.indexOf('  function taxWord(');
   vm.createContext(ctx);
-  vm.runInContext('var root = this.root, grantKit = this.grantKit;' + text.slice(at, text.indexOf('\n  }\n', at) + 5) + ';this.g = groupWords;', ctx);
+  vm.runInContext('var root = this.root, grantKit = this.grantKit;' + text.slice(tw, text.indexOf('\n  }\n', tw) + 5) + text.slice(at,text.indexOf('\n  }\n', at) + 5) + ';this.g = groupWords;', ctx);
   assert.strictEqual(ctx.g('gst_and_statutory'), 'GST and statutory');
   assert.strictEqual(ctx.g('trade_debtors'), 'Trade debtors');
 });
