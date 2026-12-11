@@ -38,13 +38,14 @@ var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, plan: null, out: nul
 var MI_SOURCES = [
   ['xero', 'Xero'],
   ['qbo', 'QuickBooks Online'],
-  ['myob', 'MYOB — not built yet, export a Xero-style CSV', true] /* AP-F-06: greyed with its sentence; the api refuses it in the same words (api lib/move-in sourcesFor) */
+  ['myob', 'MYOB (Business or AccountRight)'] /* Australia: its General Ledger [Detail] export is read as the chart, the opening balances and the journals (api lib/move-in-myob); the api's sourcesFor says which countries are offered it */
 ];
 var MI_KINDS = [
   ['accounts', 'Chart of accounts'],
   ['contacts', 'Contacts'],
   ['items', 'Items'],
   ['trial_balance', 'Trial balance'],
+  ['general_ledger', 'Journals (General Ledger, with history)'],
   ['open_bills', 'Open invoices or bills']
 ];
 var MI_ACTION = { add: 'Will add', merge: 'Will merge', skip: 'Will skip', hold: 'Held' };
