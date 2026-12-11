@@ -32,8 +32,8 @@ const SAY = "Your seat cannot read the books. Ask the owner.";
 const refusal = { type: 'about:blank', title: 'Forbidden', status: 403, code: 'OWNER_ONLY', detail: WORDS, error: WORDS, message: WORDS, may: false, why: WORDS };
 const monthRows = (withFigures) => [4, 5, 6].map((m) => {
   const row = books.periodRow('2026-27', m - 3, m === 4 ? 'soft_locked' : 'open');
-  row.start_date = '2026-0' + m + '-01'; row.end_date = '2026-0' + m + '-28'; row.entries = m * 3; row.sales_minor = withFigures ? m * 100000 : undefined;
-  if (!withFigures) delete row.sales_minor;
+  row.start_date = '2026-0' + m + '-01'; row.end_date = '2026-0' + m + '-28'; row.entries = m * 3; row.sales_minor = withFigures ? m * 100000 : undefined; row.profit_minor = row.sales_minor; /* the api sends the month's profit with its sales; the Month lock column reads the profit (dup audit 11 Dec) */
+  if (!withFigures) { delete row.sales_minor; delete row.profit_minor; }
   return row;
 });
 let pass = 0, fail = 0;
