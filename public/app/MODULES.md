@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (138)
+## Capabilities (141)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -48,6 +48,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-needs.js` | — | CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / P |
 | `cap-books-overview.js` | — | CB ACCOUNTS › HOW WE ARE DOING: the owner's overview, one read, painted (REP-26, REQ-MIS-SHOWCASE 14, critic c26fe54e) |
 | `cap-books-party.js` | — | CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms), and the PICK CONTROLS that move between parties an |
+| `cap-books-paypattern.js` | — | cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, w |
+| `cap-books-plcols.js` | — | cap-books-plcols.js — the PROFIT AND LOSS by month / by quarter, and its chart (P-14, P-11; mock docs/walks/mocks/journey/08-pl.html, walk W6-30..34, |
 | `cap-books-tbline.js` | — | cap-books-tbline.js — the TRIAL BALANCE's one line (ACC-471, BKS004; mock docs/walks/mocks/journey/06-trial-balance.html, walk W6-24..27, 7 Dec 2026) |
 | `cap-books-tree.js` | — | CB ACCOUNTS: the Ledgers tab tree: bands, groups, ledgers and the parties under a control account. Split out of cap-books.js, code moved verbatim; not |
 | `cap-books-waiting-cells.js` | — | CB ACCOUNTS: the cells of the Waiting grid (what is stuck, why, and the one fix per row). Split out of cap-books.js, code moved verbatim; nothing is a |
@@ -81,6 +83,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-crm-record.js` | — | cap-crm-record.js — CB CRM: ONE party's record, its timeline, the Log sheet, the Next block, and the party edit |
 | `cap-crm-timeline.js` | — | cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab) |
 | `cap-crm.js` | — | cap-crm.js — CB CRM: the parties list (home), follow-ups, Add party, and the plumbing every CRM screen shares |
+| `cap-daybook-view.js` | — | cap-daybook-view.js — the DAY BOOK's "View as" switch and its ledger filter (ACC-464, BKS002; 5 Dec 2026 decision P-08: all four formats behind one re |
 | `cap-definitions-words.js` | — |  |
 | `cap-definitions.js` | lazy · definitions | DEFINITIONS · the shelf a catalogue takes things off. (lazy capability) |
 | `cap-dispute.js` | lazy · disputes | the DISPUTE capability (the USP), lazy-loaded via ensureCap('dispute') |
@@ -158,7 +161,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (169)
+## Shared (170)
 
 | file | loading | what it is |
 |---|---|---|
@@ -249,6 +252,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `focus-pop-frame.js` | — |  |
 | `focus-pop.js` | — |  |
 | `helpers.js` | eager | generic, dependency-free helpers (module 2 of the app split). Classic script, shared global scope. Loaded by /app.html AFTER core.js and BEFORE the ma |
+| `home2-first.js` | — | home2-first.js — CBHome2First: the Start here steps of the one Home (split out of home2.js, which sits at its file-size ceiling) |
 | `home2.js` | — | home2.js — CBHome2: the one-page Home (index.html, UX-127, Athi 18 and 21 Nov 2026). The old long Home is gone: one Home, no switch |
 | `kbd-press.js` | eager | ONE keyboard rule for a control that is not a native button: Enter or Space presses it. Register code CMP053 |
 | `kural.js` | — |  |
@@ -396,4 +400,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*307 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*311 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

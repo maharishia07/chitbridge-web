@@ -47,8 +47,16 @@ function knownLedgerOn() {
   return window.CBAvatar && CBAvatar.ledgerOn ? CBAvatar.ledgerOn() : null;
 }
 /** W-33 · todoNoneHtml(booksOn) → the To do line when nothing is waiting: "up to date" only when the Ledger is ON; a shop whose books are not switched on has nothing up to date yet, so it says "Not started yet" and offers the switch (the avatar's /me answer false = off, a blank answer is not "off") */
+/** the Day book's own boolean, asked once when the To do line says "up to date": the api's nothing_waiting (the same function the Day book and Home read). false = something still asks the owner (a missing tax invoice, an open query, a missed day close): the line says so and opens the Day book; a failed read leaves the line as it was */
+function todoCheckWaiting() {
+  api('booksDaybook', { query: { limit: 1, waiting: 1 } }).then((reply) => {
+    const line = document.querySelector('[data-testid="todo-none"]');
+    if (line && reply && reply.nothing_waiting === false) line.innerHTML = '⚑ ' + esc(tx('Needs you')) + ' · <a href="#daybook" data-testid="todo-open-daybook">' + esc(tx('Day book')) + '</a>';
+  }, (failure) => { if (typeof cbQuiet === 'function') cbQuiet('accounts: the Day book could not say whether anything waits, the To do line stays as it was', failure); });
+}
 function todoNoneHtml(booksOn) {
   if (booksOn === false) return '<div class="todo-ok off" data-testid="todo-not-started">⏳ ' + esc(tx('Not started yet · switch on')) + ' <button data-cbsid="BKS001-B07" type="button" class="act" data-testid="todo-switch-on">' + esc(tx('Switch on')) + '</button></div>';
+  if (typeof setTimeout === 'function' && typeof api === 'function') setTimeout(todoCheckWaiting, 0); /* a page with no timers or no api (a unit sandbox) just keeps the line */
   return '<div class="todo-ok" data-testid="todo-none">✓ ' + esc(tx('Books up to date')) + '</div>';
 }
 /** UX-221 (C3): a seat that /me says may not read the shop's money (Counter staff) is shown ONE sentence and the way back, never the owner's menu of pages that only refuse. The api still refuses every route by its own gate. true = said */
@@ -62,7 +70,7 @@ function moneyClosed() {
 }
 /** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself, and cap-books-lgchart.js is the Ledgers page's chart (ACC-470); loaded here so accounts.html needs no new tag */
 function loadFocusPopups() {
-  ['/app/cap-books-focus.js', '/app/cap-books-lgchart.js'].forEach((src) => {
+  ['/app/cap-books-focus.js', '/app/cap-books-lgchart.js', '/app/cap-books-plcols.js', '/app/cap-books-paypattern.js', '/app/cap-daybook-view.js'].forEach((src) => {
     const node = document.createElement('script');
     node.src = src;
     document.head.appendChild(node);

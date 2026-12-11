@@ -141,7 +141,7 @@
   }
   /** is the typed text an e-mail-looking word that is not an address (the network is found by User ID or e-mail) */
   function halfEmail(text) {
-    return text.indexOf('@') >= 0 && !/S+@S+.S+/.test(text);
+    return text.indexOf('@') >= 0 && !/\S+@\S+\.\S+/.test(text);
   }
   /** the results under the one field: your own parties, the network's, then the one way forward (or the warning for half an e-mail) */
   function resultsHtml(text) {
@@ -162,7 +162,7 @@
   async function addDoors(kind, byHandle, contact) {
     var role = STATE.role,
       first = role === 'both' ? 'customer' : role,
-      name = STATE.q.trim().replace(/s+/g, ' ');
+      name = STATE.q.trim().replace(/\s+/g, ' ');
     var bodyFor = function (one) {
       return bodyOf(kind, one, byHandle, name, contact.phone);
     };

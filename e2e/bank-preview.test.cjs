@@ -239,6 +239,15 @@ const make = (over) => {
   assert.strictEqual(e.ctl.view().items[1].party.status, 'existing');
   ok('a new party needs a name; an existing party can be picked from did-you-mean');
 
+  /* ACC-518: recording the opening balance reads the statement again on a NEW controller; the answers already given go back on the lines (leaders never discard a matched line on a balance change) */
+  const again = make();
+  again.ctl.load('ok');
+  assert.strictEqual(again.ctl.view().items[1].party.status, 'new', 'a fresh controller knows nothing of the answer');
+  again.ctl.adopt(e.ctl.carry());
+  assert.strictEqual(again.ctl.view().items[1].party.status, 'existing', 'carry then adopt: the answer is still there on the same line');
+  assert.strictEqual(again.ctl.view().items[1].party.name, 'Origin Energy Pty');
+  ok('ACC-518: the answers survive a re-read of the statement (carry, then adopt on the new controller)');
+
   /* answering a needs-you line: a refusal stays on ITS line until the owner changes that line */
   const g = make({ engine: Object.assign(engines({ suggest: [], project: 0 }), {}) });
   g.ctl.load('ok');

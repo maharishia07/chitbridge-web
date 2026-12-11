@@ -167,7 +167,7 @@ async function route(S, r) {
       { entry_id: 'e7', entry_no: 'JV/2026-27/000007', posting_date: TODAY, doc_date: TODAY, event_type: 'sale_bill', source_chit_id: 'ch71', narration: 'Sale',
         source: { chit_id: 'ch71', ref: 'C2/26-27/0045', kind: 'bill', counter: 'C2', by: 'Athi', count: null, how: 'UPI', how_ref: '9988776655443322', split: null,
           doc_at: TODAY + 'T06:20:00.000Z', recorded_at: TODAY + 'T06:20:03.000Z' },
-        lines: [{ code: '1510', name: 'UPI collections', dr_minor: 690900, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 690900 }] }]).map(books.entry)));
+        lines: [{ code: '1510', name: 'UPI collections', dr_minor: 690900, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 690900 }] }]).map(books.entry), S.noToday ? { day_close: [{ counter: 'C1', day: TODAY, bills: 1 }], needs: 1, needs_by_day: {} } : undefined));
     if (p === '/api/books/ledger/1300') return J(r, 200, books.ledger('1300', 'Debtors', [
       { date: '2026-07-02', doc_date: '2026-07-02', what: 'Sale', ref: 'JV/2026-27/000001', source_chit_id: 'ch1', source: { chit_id: 'ch1', ref: 'C2/26-27/0002', kind: 'bill', counter: 'C2', by: 'Athi', count: null, how: 'On credit', how_ref: null, split: null,
         doc_at: '2026-07-02T08:42:00.000Z', recorded_at: '2026-10-01T05:00:00.000Z' }, dr_minor: 300000, cr_minor: 0, running_minor: 300000 },
@@ -514,14 +514,8 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
   ok(await p.getAttribute('[data-testid="db-entry-JV/2026-27/000001"]', 'aria-expanded') === 'false', 'day book: tapping the bill number opens the sheet and does NOT also expand the row');
   ok(await p.locator('[data-testid="db-src-JV/2026-27/000002"]').count() === 0, 'day book: a walk-in day has no single bill to link');
 
-  /* ⭐ 6b · THE STRIP — today's sales per counter and by tender, both rows from ONE function (bkDaySales) */
-  const stripC1 = await headOf('strip-counter-C1'), stripC2 = await headOf('strip-counter-C2');
-  ok(/4,280\.00/.test(stripC1) && /12 bills/.test(stripC1), 'strip: C1 adds the walk-in day and the credit bill — 4,280.00 · 12 bills ("' + stripC1 + '")');
-  ok(/6,909\.00/.test(stripC2) && /1 bill$/.test(stripC2), 'strip: C2 — 6,909.00 · 1 bill, singular ("' + stripC2 + '")');
-  const tCash = await headOf('strip-tender-Cash'), tUpi = await headOf('strip-tender-UPI'), tCard = await headOf('strip-tender-Card'), tCred = await headOf('strip-tender-On credit');
-  ok(/1,240\.00/.test(tCash) && /300\.00/.test(tCard), 'strip: the day\'s split — Cash 1,240.00 · Card 300.00 ("' + tCash + '" · "' + tCard + '")');
-  ok(/7,769\.00/.test(tUpi), 'strip: UPI adds the day\'s split AND the per-bill sale — 7,769.00 ("' + tUpi + '")');
-  ok(/1,880\.00/.test(tCred), 'strip: On credit carries the bill\'s total ("' + tCred + '")');
+  /* ⭐ 6b · the Day book shows NO per-day sales or tender chips (Athi 10 Dec: one calculation; the heading is the date and the server's one total) */
+  ok(await p.locator('[data-testid^="strip-counter-"], [data-testid^="strip-tender-"]').count() === 0, 'strip: no per-counter and no per-tender chips on the Day book');
   ok(await p.locator('[data-testid="strip-noclose"]').count() === 0, 'a walk-in day entry for today → no "not closed yet" note');
 
   /* ⭐ 6c · THE TO-DO — a count and a verb each; each line counted from its own route */
@@ -562,7 +556,7 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
   ok(await p.evaluate(() => UI.nav) !== 'intake' && await p.locator('[data-testid="bills-tab-B-2100"]').count() === 1, 'tap: several supplier bills opens the Received bills (a single one opens its sheet — e2e/chit-sheet.cjs), not Intake');
   await ledgerGo(p);   /* the menu's Ledger item is now "CB Accounts ↗" (PR #7) — the in-app screen stays reachable by route */
   await p.click('[data-testid="acc-nav-daybook"]');
-  await p.waitForSelector('[data-testid="strip-counter-C1"]', { timeout: 15000 });
+  await p.waitForSelector('[data-testid="todo-accept"]', { timeout: 15000 });
 
 
   /* ⭐ 6e · THE DAY BOOK'S VIEWS — one row per entry, the gist, expand / collapse, search, chips, Day · Week · Month, keys, CSV.
@@ -954,7 +948,7 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
     await p2.click('[data-testid="acc-nav-daybook"]');
     await p2.waitForSelector('[data-testid="cbl-notes-daybook"]', { timeout: 15000 }).catch(() => {});
     await p2.click('[data-testid="cbl-notes-daybook"]').catch(() => {});   /* the strip and the notices fold into one chip on a phone */
-    ok(await p2.locator('[data-testid="strip-counter-C1"]').isVisible().catch(() => false) && await p2.locator('[data-testid="todo-accept"]').isVisible().catch(() => false), 'phone: tapping Day book shows the strip and the to-do (the detail replaces the rail)');
+    ok(await p2.locator('[data-testid="todo-accept"]').isVisible().catch(() => false), 'phone: tapping Day book shows the to-do (the detail replaces the rail)');
     ok(await p2.evaluate(() => document.documentElement.scrollWidth) === 390, 'document.scrollWidth === 390 at phone width');
     /* (the "way back to the list" was the in-app panel's; CB Accounts is an icon rail at 390 — e2e/cb-accounts.cjs proves it) */
     await p2.screenshot({ path: path.join(__dirname, 'shots', 'daybook-todo-phone.png') });
@@ -991,13 +985,12 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
     await p0.waitForSelector('[data-testid="nav-task"]', { timeout: 15000 });
     await ledgerGo(p0);
     await p0.waitForSelector('[data-testid="db-entry-JV/2026-27/000001"]', { timeout: 15000 });
-    await p0.waitForSelector('[data-testid="todo-none"]', { timeout: 8000 }).catch(() => {});
-    ok(/Nothing waiting on you/.test(await p0.textContent('[data-testid="todo-none"]').catch(() => '')), 'all zero → one quiet line: Nothing waiting on you');
+    ok(await p0.locator('[data-testid="todo-none"], [data-testid="cbl-needs-daybook"].clear').count() === 0, 'the Day book says no "Nothing waiting" and no "All clear": one strip, nothing drawn when nothing asks');
     ok(await p0.locator('[data-testid="todo-accept"]').count() === 0 && await p0.locator('[data-testid="todo-overdue"]').count() === 0
       && await p0.locator('[data-testid="todo-cheques"]').count() === 0 && await p0.locator('[data-testid="todo-waiting"]').count() === 0, 'a count at zero earns no row');
     ok(await p0.locator('[data-testid^="strip-counter-"]').count() === 0, 'no sales today → no counter chips');
     ok(await p0.locator('[data-testid="strip-noclose"]').count() === 1 && /close the day on the counter/.test(await p0.textContent('[data-testid="strip-noclose"]').catch(() => '')),
-      'no walk-in day entry for today → the muted sentence: Walk-ins not closed yet');
+      'the api day_close item → the muted sentence: Walk-ins not closed yet');
     await p0.screenshot({ path: path.join(__dirname, 'shots', 'daybook-todo-empty.png') });
     await noAccounting(p0, 'day book, zero day');
     await c0.close();

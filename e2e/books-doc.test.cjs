@@ -20,7 +20,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'book
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
-function page(replyOverride) {
+function page(replyOverride, crmParties) {
   const calls = [], said = [], values = {}, dialogs = [];
   const world = {
     calls, said, values, dialogs, tabs: [],
@@ -31,18 +31,20 @@ function page(replyOverride) {
     CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
     toast: (words) => said.push(words), closeModal: () => said.push('closed'), bkTab: (tab) => world.tabs.push(tab),
     booksDuesLoad: async () => null,
+    ...(crmParties ? { crmPartiesAll: async () => ({ parties: crmParties }) } : {}),
     api: async (key, opts) => {
       calls.push([key, opts ? JSON.stringify(opts.body || null) : null]);
       if (key === 'booksEvents') return replyOverride || { may: { post: { ok: true } }, picks: { expense_class: [{ role: 'rent', name: 'Rent' }, { role: 'sundry_expense', name: 'Sundry expense' }] }, events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '10', l: '10% GST included' }] }] }] };
-      if (world.refuse) throw Object.assign(new Error(world.refuse), { needs: world.needs });
+      if (world.refuse) throw Object.assign(new Error(world.refuse), { data: world.needs ? { needs: world.needs } : null }); /* the shape core-answers.errorFacts gives: the answer's body is e.data */
       return { ok: true, entry_no: 'SAL/2026-27/000001' };
     },
     ui: {
-      select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '"></select>',
+      select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '">' + (o.options || []).map((item) => '<option value="' + item.value + '">' + item.label + '</option>').join('') + '</select>',
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
       dialog: (o) => { dialogs.push(o); }
     },
-    document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => ({ open: false }) },
+    document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => world.more },
+    more: { open: false },
     minor: 110000
   };
   vm.createContext(world);
@@ -62,6 +64,27 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   assert.strictEqual(helpers.dueDay('receipt', '2026-10-05'), '2026-10-05');
   assert.strictEqual(helpers.dueDay('30', '2026-10-05'), '2026-11-04');
   ok('smart defaults: the one taxed rate, the sundry account, their terms; several rates ask');
+
+  /* ACC-493: a party on file who owes nothing is in the pick list (the first bill / invoice of a new shop); both directions */
+  const onFile = [
+    { party_id: 's2', name: 'Fresh Start Supplies', kind: 'business', roles: { supplier: true } },
+    { party_id: 'c2', name: 'New Customer Pty', kind: 'business', roles: { customer: true } },
+    { party_id: 'w1', name: 'Walk-in', kind: 'walk-in', roles: { customer: true } },
+    { party_id: 's1', name: 'Kumar Traders', kind: 'business', roles: { supplier: true } }
+  ];
+  const firstBill = page(undefined, onFile);
+  await firstBill.CBBooksDoc.open('supplier_bill', 'payables');
+  const billBody = firstBill.dialogs[0].body;
+  assert.ok(/<option value="s2">Fresh Start Supplies/.test(billBody), 'a supplier who owes nothing is offered');
+  assert.strictEqual((billBody.match(/<option value="s1">/g) || []).length, 1, 'a supplier with dues is named once');
+  assert.ok(!/value="c2"|value="w1"/.test(billBody), 'a customer or a walk-in is not offered on a bill');
+  const firstInvoice = page(undefined, onFile);
+  await firstInvoice.CBBooksDoc.open('sale_invoice', 'receivables');
+  assert.ok(/<option value="c2">New Customer Pty/.test(firstInvoice.dialogs[0].body) && !/value="w1"|value="s2"/.test(firstInvoice.dialogs[0].body), 'a customer who owes nothing is offered; a walk-in is not');
+  const dueOnly = page();
+  await dueOnly.CBBooksDoc.open('supplier_bill', 'payables');
+  assert.ok(/<option value="s1">Kumar Traders/.test(dueOnly.dialogs[0].body) && !/value="s2"/.test(dueOnly.dialogs[0].body), 'with no party list the dues list still stands');
+  ok('ACC-493: every supplier/customer on file is pickable (no dues needed), once each, no walk-ins');
 
   /* the invoice: one dialog, one main action, the rest behind More */
   const invoice = page();
@@ -112,6 +135,24 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   const billSent = JSON.parse(bill.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
   assert.deepStrictEqual(billSent, { event: 'supplier_bill', client_ref: 'ref-1', date: '2026-11-05', price_includes_tax: 'true', lines: [{ name: 'Supplies', qty: 1, unit_price: 330, gst_rate: 10 }], supplier: 's1', doc_no: 'B-77', due_date: '2026-11-05', class: 'rent', supplier_gstin: '88100000109', tax_invoice: 'held' });
   ok('the bill sends supplier_bill with the account and the supplier number from More');
+
+  /* ACC-517: the api asks for the supplier's number (the answer's body names the field): the hidden box opens, the sentence stays under the button */
+  const asked = page();
+  await asked.CBBooksDoc.open('supplier_bill', 'payables');
+  Object.assign(asked.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10', bd_what: 'Supplies', bd_due: 'receipt', bd_no: '' });
+  asked.minor = 22000;
+  asked.refuse = "The supplier's ABN is needed to claim GST. Type it in the supplier number box above.";
+  asked.needs = 'supplier_gstin';
+  await press(asked);
+  assert.strictEqual(asked.more.open, true, 'More opens so the box the sentence points at is visible');
+  const other = page();
+  await other.CBBooksDoc.open('supplier_bill', 'payables');
+  Object.assign(other.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10' });
+  other.minor = 22000;
+  other.refuse = 'Some other refusal.';
+  await press(other);
+  assert.strictEqual(other.more.open, false, 'a refusal that is not about the number leaves More shut');
+  ok('a supplier-number question opens More (the hidden box), another refusal does not');
 
   /* the tick starts UNTICKED in the form and without it no tax_invoice word is sent (the credit waits); ticked it sends 'held' */
   assert.ok(/id="bd_held"[^>]*>/.test(bill.dialogs[0].body) && !/checked/.test((bill.dialogs[0].body.match(/<input id="bd_held"[^>]*>/) || [''])[0]), 'the tick is not pre-ticked');

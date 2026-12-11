@@ -169,6 +169,7 @@ var CB_SETTINGS_EP = {
   sessionsList: { m: 'GET', p: '/api/signin/sessions', ok: 'y' }, // { sessions:[{ jti, device_id, surface, iat, exp, current, device:{ label, kind, seen } }], legacy, may:{ devices } }
   devicesList: { m: 'GET', p: '/api/signin/devices', ok: 'y' }, // owner only (lib/owner.gate): every device of the shop with its live count
   /* SSO-1129 connect (SEC-112 P1a): a signed-in person links Google to their own account; re-proof (the PIN) rides in each write */
+  signinAsk: { m: 'POST', p: '/api/signin/ask', ok: 'y' }, // { mode:'login', id } -> the blind answer; a code is mailed to that person's own address (Settings re-proof for Connect Google)
   providerLinks: { m: 'GET', p: '/api/signin/provider/links', ok: 'y' }, // { links:[{ link_id, provider, email, email_verified, linked_at, last_used_at }], providers:[{ key, label, live, accepted }] }
   providerLinkStart: { m: 'POST', p: '/api/signin/provider/link/start', ok: '✓' }, // { provider, pin, next } -> { url } the address that starts the provider round trip
   providerLinkFinish: { m: 'POST', p: '/api/signin/provider/link/finish', ok: '✓' }, // { code } the one-time #k= code -> { ok, linked }; only the session that started the link can spend it
@@ -395,22 +396,22 @@ var CBAction = (function () {
     actMark(btn, st);
   }
   /** the page's own dialog → true (yes) / false (cancel). No dialog on the page = no irreversible write (never confirm()). */
-  function actAsk(c) {
+  function actAsk(dialog) {
     return new Promise(function (res) {
-      var f = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
-      if (!f) {
+      var askDialog = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
+      if (!askDialog) {
         if (typeof cblog === 'function') cblog('error', 'CBAction: no confirm dialog on this page — nothing sent');
         res(false);
         return;
       }
-      f(
-        c.title,
-        c.body || '',
-        c.yes || tx('Confirm'),
+      askDialog(
+        dialog.title,
+        dialog.body || '',
+        dialog.yes || tx('Confirm'),
         function () {
           res(true);
         },
-        c.danger !== false,
+        dialog.danger !== false,
         function () {
           res(false);
         }

@@ -167,6 +167,8 @@ function go() {
   var SECTIONS = [
     { k: 'country', label: 'Country', icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
     { k: 'shop', label: 'Your business', icon: 'M3 10l9-6 9 6M5 10v10h14V10M9 20v-6h6v6' },
+    /* SET-96: "Your identity" (legal name, ABN, address) is named in the menu, as Xero's Organisation details is: the same page as Your business, opened on that block */
+    { k: 'identity', label: 'Your identity', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0' },
     /* W27: what prints on the bill — the bill's signature, previewed live by the one renderer (app/cap-print.js) */
     { k: 'print', label: 'Print setup', icon: 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z' },
     /* T3-SETTINGS: the workshop's Integrations, Business rules and Usage, as CBList sections (app/cap-settings.js) */
@@ -244,7 +246,7 @@ function go() {
         location.hash = '#/shop';
       });
     else if (section === 'print') CBPrint.mount(host);
-    else CBShop.mount(host);
+    else CBShop.mount(host, { focus: section === 'identity' ? 'identity' : '' });
   }
   frame = CBFrame.mount({
     app: 'settings',

@@ -32,8 +32,8 @@ const T = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.j
   console.log('verdict : ' + await p.locator('[data-testid="till-health-verdict"] .hvl').innerText().catch(() => '(none)'));
   console.log('why     : ' + (await p.locator('[data-testid="till-health-verdict"] .hvw').innerText().catch(() => '')).slice(0, 160));
   console.log('fix     : ' + await p.locator('[data-testid="till-health-fix"]').innerText().catch(() => '(none)'));
-  console.log('waiting : ' + (await p.locator('.hbox').first().innerText().catch(() => '')).replace(/s+/g,' ').slice(0,150));
-  console.log('lasttry : ' + (await p.locator('.hbox').nth(1).innerText().catch(() => '')).replace(/s+/g,' ').slice(0,130));
+  console.log('waiting : ' + (await p.locator('.hbox').first().innerText().catch(() => '')).replace(/\s+/g,' ').slice(0,150));
+  console.log('lasttry : ' + (await p.locator('.hbox').nth(1).innerText().catch(() => '')).replace(/\s+/g,' ').slice(0,130));
   console.log('code    : ' + await p.locator('[data-testid="till-health-code"]').innerText().catch(() => ''));
   await p.screenshot({ path: 'C:/dev/chitbridge-web/png/Health.png' });
   await b.close(); await new Promise((r) => srv.close(r));

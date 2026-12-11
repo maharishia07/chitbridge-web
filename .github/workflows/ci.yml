@@ -58,6 +58,8 @@ jobs:
         run: node e2e/guard-static.cjs
       - name: Every way in has a way out (ACC-462; a new opener without its exit fails, the baseline only shrinks)
         run: node e2e/way-out-guard.cjs
+      - name: Every date is the one date field (Athi 10 Dec; a raw type=date without data-cbdate fails, the baseline only shrinks)
+        run: node e2e/date-field-guard.cjs
       - name: Circle error capture (every api read and write of the auditor circle paints its failure through the one renderer; leaks only fall)
         run: node e2e/guard-circle-errors.cjs --leaks --all --table
       - name: No function declared and never called (a split that drops a call; orphan ratchet)
@@ -471,6 +473,9 @@ jobs:
           node e2e/af-home-money-card.test.cjs
           node e2e/walks-p3-testids.test.cjs
           node tests/startfix-country-save-once.test.cjs
+          node tests/ctry-149-cash-warnings.test.cjs
+          node tests/ctry-149-warning-card.test.cjs
+          node tests/readab-adopted-bundle-head.test.cjs
           node tests/startfix-shop-name-box.test.cjs
           node e2e/ui-codes-w2-net.test.cjs
           node e2e/ui-codes-g5.test.cjs
@@ -603,12 +608,17 @@ jobs:
           node tests/acc342-todo-no-action.test.cjs
           node tests/shop-bookkeeper.test.cjs
           node tests/p2-seat-rule.test.cjs
-          node tests/evidence-one-count.test.cjs
+          node tests/daybook-no-day-sales.test.cjs
+          node tests/daybook-view-as.test.cjs
+          node tests/daybook-css-390.test.cjs
+          node tests/todo-nothing-waiting.test.cjs
+          node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
+          node tests/circle-small-1210.test.cjs
+          node tests/ui-copy-inline.test.cjs
           node tests/aw17-need-rules.test.cjs
           node tests/aw16-aw19-text-cut.test.cjs
-          node tests/fw2-13-needs-unknown.test.cjs
           node tests/w22-w23-tb-lines.test.cjs
           node tests/nw14-opening-saved-day.test.cjs
           node tests/nw01-statement-accept.test.cjs

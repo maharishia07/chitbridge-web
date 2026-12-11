@@ -21,14 +21,17 @@ const t = (name, fn) => { fn(); pass++; };
 const A = load();
 const entry = (posted_by) => ({ entry_no: 'RV/2026-27/000001', made_by: SHOP, source: { kind: 'bill', by: HANDLE }, posted_by });
 
-t('owner, name empty (option A): role said, name not recorded, never the company or the handle', () => {
-  const said = A.madeByWords(entry({ name: null, role: 'owner', firm: null }));
-  assert.strictEqual(said, 'Made by the owner (name not recorded)');
-  assert.ok(!said.includes(SHOP) && !said.includes(HANDLE));
+t('ACC-501 (Athi 5 Dec): the owner made it = NO made-by words, named or not, never the company or the handle', () => {
+  assert.strictEqual(A.madeByWords(entry({ name: null, role: 'owner', firm: null })), '');
+  assert.strictEqual(A.madeByWords(entry({ name: 'Mia Chen', role: 'owner', firm: null })), '');
 });
-t('owner with a name (once the profile field exists): the name and the role', () => assert.strictEqual(A.madeByWords(entry({ name: 'Mia Chen', role: 'owner', firm: null })), 'Made by Mia Chen (owner)'));
+t('ACC-501: "(name not recorded)" is never said by any made-by words', () => {
+  [{ name: null, role: 'owner' }, { name: null, role: 'staff' }, { name: null, role: 'adviser', firm: 'F' }].forEach((who) => {
+    assert.ok(!/name not recorded/.test(A.madeByWords(entry(who)) + A.madeByWho(entry(who))), JSON.stringify(who));
+  });
+});
 t('staff: the person and the role', () => assert.strictEqual(A.madeByWords(entry({ name: 'Ravi Kumar', role: 'staff', firm: null })), 'Made by Ravi Kumar (staff)'));
-t('staff with no name: the role, name not recorded', () => assert.strictEqual(A.madeByWords(entry({ name: null, role: 'staff', firm: null })), 'Made by the staff (name not recorded)'));
+t('staff with no name: the role alone', () => assert.strictEqual(A.madeByWords(entry({ name: null, role: 'staff', firm: null })), 'Made by the staff'));
 t('adviser: the person, the role and the firm (a firm signing as itself is said once)', () => {
   assert.strictEqual(A.madeByWords(entry({ name: 'Pat Lee', role: 'adviser', firm: 'Bayside Bookkeeping' })), 'Made by Pat Lee (adviser, Bayside Bookkeeping)');
   assert.strictEqual(A.madeByWords(entry({ name: 'Bayside', role: 'adviser', firm: 'Bayside' })), 'Made by Bayside (adviser)');
@@ -37,7 +40,7 @@ t('system (a job, no signed-in person): made automatically', () => assert.strict
 t('an OLD row (posted_by null) reads "not recorded": never the made_by company, never the handle, never "(owner)"', () => {
   assert.strictEqual(A.madeByWords(entry(null)), 'Maker not recorded');
   assert.strictEqual(A.madeByWho(entry(null)), 'Not recorded');
-  assert.strictEqual(A.madeByWho(entry({ name: null, role: 'owner', firm: null })), 'Owner (name not recorded)', 'a filter option starts with a capital');
+  assert.strictEqual(A.madeByWho(entry({ name: null, role: 'owner', firm: null })), 'Owner', 'a filter option starts with a capital');
   assert.strictEqual(A.madeByWho(entry({ name: null, role: 'system', firm: null })), 'Automatic');
 });
 t('an unknown role is not guessed', () => assert.strictEqual(A.madeByWords(entry({ name: 'X', role: 'mystery' })), 'Maker not recorded'));
@@ -49,7 +52,8 @@ t('a reader that sends no posted_by at all says nothing (no claim from made_by)'
 t("inside a client's books (auditor/adviser): the same words, for the client", () => {
   const B = load();
   B.enter({ id: 'S', name: SHOP }, 'auditor');
-  assert.strictEqual(B.madeByWords(entry({ name: null, role: 'owner', firm: null })), 'Made by the owner (name not recorded) for ' + SHOP);
+  assert.strictEqual(B.madeByWords(entry({ name: null, role: 'owner', firm: null })), '');
+  assert.strictEqual(B.madeByWords(entry({ name: 'Ravi Kumar', role: 'staff', firm: null })), 'Made by Ravi Kumar (staff) for ' + SHOP);
   assert.strictEqual(B.madeByWords(entry(null)), 'Maker not recorded');
   const pat = entry({ name: 'Pat Lee', role: 'adviser', firm: 'Bayside' });
   assert.strictEqual(B.postedByWords(pat), B.madeByWords(pat), 'the list column is the same formatter');

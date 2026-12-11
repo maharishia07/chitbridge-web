@@ -39,8 +39,10 @@ const pastEdge = () => [...document.querySelectorAll('body *')].filter((e) => {
     const tabs = await p.evaluate(() => [...document.querySelectorAll('.cbsh-nav button, .cbsh-nav a')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
     /* ONE HOME (1126): signed out, Home is the showcase (hero + the Sign in door) and draws no tab bar; the five-tab bar is the signed-in Home's (tests/home-phone-bar.test.cjs) */
     const doors = await p.evaluate(() => [...document.querySelectorAll('[data-testid="ix2-door-signin"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
-    say('Home phone (signed out): no tab bar, the showcase Sign in door is drawn', tabs.length === 0 && doors.length >= 1, tabs.length + ' tabs · ' + doors.length + ' doors');
-    say('Home phone (signed out): the Sign in door at least 44 x 44', doors.length > 0 && doors.every((t) => t[0] >= 44 && t[1] >= 44), JSON.stringify(doors[0]));
+    /* 10 Dec: the sign-in card IS the one sign-in while it shows, so the showcase door (and the header one) are hidden — doors.length 0 — and the card's own box is the 44 px target */
+    const idBox = await p.evaluate(() => { const e = document.querySelector('[data-testid="signin-id"]'); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    say('Home phone (signed out): no tab bar, no second Sign in door beside the sign-in card', tabs.length === 0 && doors.length === 0 && !!idBox, tabs.length + ' tabs · ' + doors.length + ' doors');
+    say('Home phone (signed out): the sign-in box at least 44 high', !!idBox && idBox[1] >= 44, JSON.stringify(idBox));
     say('Home phone: page does not scroll sideways', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '');
     await p.screenshot({ path: path.join(SH, 'ux101-home-390.png') });
 

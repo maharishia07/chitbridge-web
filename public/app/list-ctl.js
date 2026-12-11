@@ -165,6 +165,7 @@
       refresh: function (x) {
         return refresh(inst, x);
       },
+      /** take the list down: tear its parts down, then paint the box again */
       destroy: function () {
         teardown(inst);
         INST = INST.filter(function (y) {
@@ -1047,16 +1048,9 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function needsRows(inst) {
     var spec = needsOf(inst);
     if (!spec) return [];
-    var rows = allRows(inst).filter(function (row) {
-      return safe(function () {
-        return spec.match(row);
-      }, false);
-    });
-    if (typeof spec.rank === 'function')
-      rows = rows.slice().sort(function (first, second) {
-        return (Number(spec.rank(second)) || 0) - (Number(spec.rank(first)) || 0);
-      });
-    return rows;
+    var rows = allRows(inst).filter(function (row) { return safe(function () { return spec.match(row); }, false); });
+    if (typeof spec.rank === 'function') rows = rows.slice().sort(function (first, second) { return (Number(spec.rank(second)) || 0) - (Number(spec.rank(first)) || 0); });
+    return typeof spec.extra === 'function' ? rows.concat(safe(spec.extra, [])) : rows; /* spec.extra: items that need the person but are no row of the list (a missed day close): Next steps onto them too, carried like a row (they bring their own id) */
   }
   /** FW2-13: the " · n" after Needs you; nothing while the count is unknown (null) */
   function needsTally(n) { return n === null ? '' : ' · ' + n; }
@@ -1066,7 +1060,8 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var n = needsCount(I),
       on = needsOn(I),
       k = esc(I.key),
-      clear = n === 0 && !on;
+      clear = n === 0 && !on, quiet = typeof spec.quiet === 'function' ? safe(spec.quiet, '') : '', tail = quiet ? '<span class="cbl-needs-quiet" data-testid="cbl-needs-quiet-' + k + '" style="color:var(--grey)">' + esc(quiet) + '</span>' : ''; /* spec.quiet: a muted note kept APART from the count; spec.hideClear: no "All clear" button when nothing asks */
+    if (clear && spec.hideClear) return tail;
     var html =
       '<button type="button" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' class="cbl-tbtn cbl-needs' + (clear ? ' clear' : '') + (on ? ' on' : '') + '" data-cbl-needs aria-pressed="' + on + '"' + (clear ? ' aria-disabled="true"' : '') +
       ' data-testid="cbl-needs-' + k + '" title="' + esc(T(I, 'Show only what needs you')) + '">' +
@@ -1080,7 +1075,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
         '<button type="button" data-cbsid="CMP037-B07"' + mountAttribute('CMP037') + ' class="cbl-tbtn cbl-needs-next" data-cbl-needs-next data-testid="cbl-needs-next-' + k + '"' + (left ? '' : ' disabled') + '>' + esc(T(I, 'Next')) + ' ›</button>' +
         '<span class="cbl-needs-prog" data-testid="cbl-needs-prog-' + k + '" aria-live="polite">' + esc(T(I, '{n} of {m} done', { n: done, m: total })) + '</span>';
     }
-    return html;
+    return html + tail;
   }
   function fopts(f) {
     return (typeof f.options === 'function' ? f.options() || [] : f.options || []).map(function (x) {
@@ -2458,12 +2453,17 @@ ctx.pin = cols.filter(function (item) {
   }
   /** lineHTML, step 3 of 5 (part 3, lines 2545-2550 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep3(inst, it, cols, zb, ctx) {
-    ctx.gist = ctx.o.gist
+    ctx.gist = ctx.o.gist || ctx.o.gistHtml
       ? safe(function () {
-          return ctx.o.gist(ctx.row);
+          return ctx.o.gistHtml ? ctx.o.gistHtml(ctx.row) : ctx.o.gist(ctx.row); /* gistHtml: an optional row template, trusted markup the caller has already escaped (Day book View as A) */
         }, '')
       : '';
     ctx.lead = leadOn(inst) ? '<span class="cbl-lead" style="padding:0 8px 0 0">' + leadCell(inst, ctx.row, ctx.id) + '</span>' : '';
+  }
+  /** the gist line under a record: its text escaped, or the caller's own markup when it gave a row template (gistHtml) */
+  function gistCellHTML(ctx) {
+    var tid = ctx.o.gistTid ? ' data-testid="' + esc(ctx.o.gistTid(ctx.row)) + '"' : '';
+    return ctx.gist ? '<div class="cbl-lgist" role="gridcell"' + tid + '>' + (ctx.o.gistHtml ? ctx.gist : esc(ctx.gist)) + '</div>' : '';
   }
   /** lineHTML, step 4 of 5 (part 4, lines 2551-2571 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep4(inst, entry, cols, zebra, ctx) {
@@ -2485,13 +2485,14 @@ ctx.pin = cols.filter(function (item) {
       '</span>' +
       (ctx.pin ? '<span class="cbl-lamt">' + cellOf(inst, ctx.pin, ctx.row) + '</span>' : '') +
       '</div>' +
-      (ctx.gist ? '<div class="cbl-lgist" role="gridcell"' + (ctx.o.gistTid ? ' data-testid="' + esc(ctx.o.gistTid(ctx.row)) + '"' : '') + '>' + esc(ctx.gist) + '</div>' : '') +
+      gistCellHTML(ctx) +
       '</div>';
   }
   /** lineHTML, step 5 of 5 (part 5, lines 2572-2572 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep5(inst, it, cols, zb, ctx) {
     if (ctx.open) ctx.out += nextHTML(inst, ctx.row, ctx.id);
   }
+  /** one record of the Lines view: its flow line, its amount and the gist under it (the five steps above build it) */
   function lineHTML(I, it, cols, zb) {
   var ctx = {},
     steps = [lineHTMLStep1, lineHTMLStep2, lineHTMLStep3, lineHTMLStep4, lineHTMLStep5];
