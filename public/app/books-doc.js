@@ -214,11 +214,15 @@ var CBBooksDoc = (function () {
       listReread(held.tab);
     } catch (failure) {
       held.saving = false;
-      var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
-      if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
-      if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; } /* ACC-524: nothing was posted; pick the state, press again */
-      sayInForm(bkWhy(failure, tx('Could not save this.')));
+      sayRefusal(failure);
     }
+  }
+  /** a refusal under the button: the server's sentence; the field it names opens (ACC-517: More for the supplier's number), the state it asks for shows the picker (ACC-524) */
+  function sayRefusal(failure) {
+    var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
+    if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
+    if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; } /* nothing was posted; pick the state, press again */
+    sayInForm(bkWhy(failure, tx('Could not save this.')));
   }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */
   function heldOf(read, kind, listTab) {
