@@ -372,6 +372,20 @@ function regCountryPicked(code) {
   REG.err = '';
   renderRegister();
 }
+/** the form step's own check: keeps what was typed in REG (a refusal repaints from it) and says true when the form is refused, its sentence in R.err */
+function regFormRefused(R, typedShop, typedName, typedEmail) {
+  R.shop = (typedShop || '').trim();
+  R.name = typedName;
+  R.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
+  const refusal = regCountryWhy(REG) || regFormWhy(R.shop, typedName, typedEmail);
+  if (refusal) {
+    R.err = refusal;
+    return true;
+  }
+  R.name = typedName.trim().toLowerCase();
+  R.email = typedEmail.trim();
+  return false;
+}
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
@@ -380,17 +394,7 @@ async function doRegister() {
     typedName = val('r_name'),
     typedEmail = val('r_email'),
     typedCode = val('r_otp');
-  if (R.step === 'form') {
-    R.shop = (typedShop || '').trim();
-    R.name = typedName; R.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
-    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, typedName, typedEmail);
-    if (refusal) {
-      R.err = refusal;
-      return renderRegister();
-    }
-    R.name = typedName.trim().toLowerCase();
-    R.email = typedEmail.trim();
-  }
+  if (R.step === 'form' && regFormRefused(R, typedShop, typedName, typedEmail)) return renderRegister();
   R.err = '';
   R.busy = true;
   renderRegister();
