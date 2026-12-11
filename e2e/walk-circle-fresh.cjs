@@ -32,10 +32,10 @@ const CTRY = {
     picks: [['GST', /^(yes|registered)/i]], narr: 'DEPOSIT-TRANSFER', acct: '000-123456', fee: 59, inv: 590, bill: 354, taxAcc: ['2210', '2211'], halves: true, taxAccWord: 'Input CGST 2210 + Input SGST 2211' },
   AE: { name: 'United Arab Emirates', cur: 'AED', tz: 'Asia/Dubai', loc: 'en-AE', fyMonth: 1, fyIso: '2026-01-01', fyText: '1 Jan 2026', biz: 'Harbour Walk Cafe LLC - demo', cust: 'Example Customer LLC', sup: 'Example Supplies LLC',
     taxNo: '100123456700003', supNums: ['100234567800003'], supGstin: '100234567800003', idWord: 'TRN', taxWord: 'VAT', retWord: 'VAT return', retMenu: 'VAT return', rate: 5, scheme: 'regular', basis: null, period: 'quarterly',
-    picks: [['VAT', /^(yes|registered)/i], ['period', /quarter/i]], narr: 'DEPOSIT-TRANSFER', acct: '000-123456', fee: 21, inv: 315, bill: 210, taxAcc: ['2210'], taxAccWord: 'Input VAT (2210)' },
+    picks: [['VAT', /^(yes|registered)/i], ['emirate', /^Dubai/i], ['period', /quarter|3.?month/i]], narr: 'DEPOSIT-TRANSFER', acct: '000-123456', fee: 21, inv: 315, bill: 210, taxAcc: ['2210'], taxAccWord: 'Input VAT (2210)' },
   NZ: { name: 'New Zealand', cur: 'NZD', tz: 'Pacific/Auckland', loc: 'en-NZ', fyMonth: 4, fyIso: '2026-04-01', fyText: '1 Apr 2026', biz: 'Harbour Walk Cafe Ltd - demo', cust: 'Example Customer Ltd', sup: 'Example Supplies Ltd',
     taxNo: '49091850', supNums: ['49-091-850'], supGstin: '49091850', idWord: 'IRD', taxWord: 'GST', retWord: 'GST return', retMenu: 'GST return', rate: 15, scheme: 'regular', basis: null, period: null,
-    picks: [['GST', /^(yes|registered)/i]], narr: 'DEPOSIT-TRANSFER', acct: '12-3456-1234567-00', fee: 23, inv: 345, bill: 230, taxAcc: ['2210'], taxAccWord: 'Input GST (2210)' }
+    picks: [['GST', /^(yes|registered)/i], ['return period', /^every month/i]], narr: 'DEPOSIT-TRANSFER', acct: '12-3456-1234567-00', fee: 23, inv: 345, bill: 230, taxAcc: ['2210'], taxAccWord: 'Input GST (2210)' }
 };
 const CC = String(arg('country', 'AU')).toUpperCase(), T = CTRY[CC];
 if (!T) { console.error('--country must be one of ' + Object.keys(CTRY).join('|')); process.exit(2); }
