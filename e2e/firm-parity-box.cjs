@@ -10,7 +10,7 @@ const BASE = (process.argv.find((a) => a.startsWith('--base=')) || '').slice(7) 
 const OWNER = process.env.OWNER_HANDLE || 'harbour-plumbing-au', FIRM = process.env.FIRM_HANDLE || 'coastal-advisers-au';
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const DEV = 'parity-' + '0123456789abcdef0123456789abcdef';
-const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
+const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS'], ['Month lock', 'lock', 'Months']];
 const ymd = (off) => { const d = new Date(Date.now() + off * 864e5 + 5.5 * 36e5); return d.toISOString().slice(2, 10).replace(/-/g, ''); };
 async function call(m, p, t, b) { const r = await fetch(BASE + p, { method: m, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': DEV }, t ? { authorization: 'Bearer ' + t } : {}), body: b ? JSON.stringify(b) : undefined }); const x = await r.text(); let j; try { j = JSON.parse(x); } catch (_) { j = x; } return { status: r.status, body: j }; }
 async function login(h) {
@@ -42,6 +42,33 @@ async function readTab(page, label, id, who, w, firmLabel) {
   const period = await page.evaluate(() => Array.from(document.querySelectorAll('select')).filter((e) => e.offsetParent).map((e) => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean).join(' | ')).catch(() => '');
   return { text, figs: money(text), shot, period };
 }
+
+/* DUP AUDIT 11 Dec (findings 1, 2): two named cells beside the figure sets. Day book AMOUNT per entry: the owner's total cell (db-total-<entry>) against the firm row that carries the same entry number
+ * (the firm Amount must be the api's total_minor, not its debit lines). Months PROFIT per month: the owner's lock-table cell (td.lk-sales) against the firm's Months row; a month with no profit is a dash on both. */
+const moneyOf = (t) => (String(t).match(/-?\d[\d,]*\.\d\d/g) || []).map((m) => m.replace(/,/g, ''));
+async function ownerCells(page, id) {
+  await page.evaluate((i) => { const b = document.querySelector('[data-testid="acc-nav-' + i + '"]'); if (b) b.click(); }, id).catch(() => {});
+  await page.waitForTimeout(3500);
+  if (id === 'daybook') return page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="db-total-"]')).map((e) => [e.getAttribute('data-testid').slice(9), e.innerText.trim()]));
+  return page.evaluate(() => Array.from(document.querySelectorAll('tr[data-testid^="lk-row-"]')).map((r) => [r.innerText.split('\n')[0].trim(), (r.querySelector('td.lk-sales') || {}).innerText || '']));
+}
+async function firmRows(page, chipLabel) {
+  const chip = page.locator('button:visible').filter({ hasText: new RegExp('^\s*' + chipLabel + '\s*$') }).first();
+  if (await chip.count()) await chip.click().catch(() => {});
+  await page.waitForTimeout(3500);
+  return page.evaluate(() => Array.from(document.querySelectorAll('tr, [role="row"], li, .bv-row, .list-row')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean));
+}
+function compareCells(w, what, ownerList, firmList, say, result) {
+  if (!ownerList.length) { say('NO-CELL ' + w + ' ' + what + ' · the owner screen showed no ' + what + ' cells (nothing compared)'); result.push({ w, label: what, eq: false, none: true }); return; }
+  const bad = [];
+  ownerList.forEach(([key, text]) => {
+    const row = firmList.filter((r) => r.indexOf(key) >= 0).sort((a, b) => a.length - b.length)[0] || '';
+    if (what === 'Months Profit') { const ownDash = !moneyOf(text).length, firmDash = !moneyOf(row).length; if (ownDash ? !firmDash : !moneyOf(row).includes(moneyOf(text)[0])) bad.push(key + ' owner "' + text.trim() + '" firm row "' + row.slice(0, 90) + '"'); }
+    else if (!row || !moneyOf(row).includes(moneyOf(text)[0])) bad.push(key + ' owner ' + text.trim() + ' not in firm row "' + row.slice(0, 90) + '"');
+  });
+  result.push({ w, label: what, eq: bad.length === 0 });
+  say((bad.length ? 'DIFF ' : 'EQUAL ') + w + ' ' + what + ' · ' + ownerList.length + ' cells compared' + (bad.length ? ' · ' + bad.length + ' differ: ' + bad.slice(0, 5).join(' ;; ') : ''));
+}
 (async () => {
   const ownerTok = await login(OWNER), firmTok = await login(FIRM);
   const prac = await call('GET', '/api/books-grants/practice', firmTok);
@@ -55,6 +82,7 @@ async function readTab(page, label, id, who, w, firmLabel) {
     const o = await seeded(browser, ownerTok, (ownerEnt && ownerEnt.display_name) || 'Owner', vp);
     await o.page.goto(BASE + '/accounts.html', { waitUntil: 'domcontentloaded' }); await o.page.waitForSelector('#content', { timeout: 30000 }).catch(() => {}); await o.page.waitForTimeout(3000);
     const own = {}; for (const [label, id] of TABS) own[id] = await readTab(o.page, label, id, 'owner', w);
+    const ownCells = { daybook: await ownerCells(o.page, 'daybook'), lock: await ownerCells(o.page, 'lock') };
     await o.ctx.close();
     const f = await seeded(browser, firmTok, 'Bayside Bookkeeping - demo', vp);
     await f.page.goto(BASE + '/network.html?open=' + encodeURIComponent(client.entity_id), { waitUntil: 'domcontentloaded' }); await f.page.waitForTimeout(6000);
@@ -72,6 +100,8 @@ async function readTab(page, label, id, who, w, firmLabel) {
       result.push({ w, label, eq });
       say((eq ? 'EQUAL ' : (ow.figs.length === 0 && frm.figs.length === 0 ? 'NO-FIGURES ' : 'DIFF ')) + w + ' ' + label + ' · owner ' + ow.figs.length + ' figs, firm ' + frm.figs.length + ' figs · only owner [' + onlyO.slice(0, 10).join(', ') + '] · only firm [' + onlyF.slice(0, 10).join(', ') + '] · periods owner [' + ow.period + '] firm [' + frm.period + '] · shots ' + ow.shot + ' / ' + frm.shot);
     }
+    compareCells(w, 'Day book Amount', ownCells.daybook, await firmRows(f.page, 'Day book'), say, result);
+    compareCells(w, 'Months Profit', ownCells.lock, await firmRows(f.page, 'Months'), say, result);
     await f.ctx.close();
   }
   await browser.close();
