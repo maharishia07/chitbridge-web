@@ -365,7 +365,7 @@
         return (item.membership || {}).state === 'active';
       })
       .map(function (item) {
-        return { id: item.brand_id, name: item.brand_name, handle: item.brand_bridge_id || '' }; /* NET-105: the handle tells alike names apart */
+        return { id: item.brand_id, name: item.brand_name };
       });
   }
   function paintBooks(host) {

@@ -665,6 +665,12 @@
   function textHas(text, q) {
     return String(text || '').toLowerCase().indexOf(String(q || '').trim().toLowerCase()) >= 0;
   }
+  /** the text a search looks in for one row: the page's own search text, else every column's sort value */
+  function searchText(I, row) {
+    return I.o.search
+      ? safe(function () { return I.o.search(row); }, '')
+      : columns(I).map(function (item) { return sortVal(item, row); }).join(' ');
+  }
   function matched(I) {
     var rows = allRows(I),
       R = I.r;
@@ -675,18 +681,7 @@
       fl = I.o.filters || [];
     var out = rows.filter(function (row) {
       if (needsOn(I) && !safe(function () { return I.o.needs.match(row); }, false)) return false;
-      if (q) {
-        var text = I.o.search
-          ? safe(function () {
-              return I.o.search(row);
-            }, '')
-          : columns(I)
-              .map(function (item) {
-                return sortVal(item, row);
-              })
-              .join(' ');
-        if (!textHas(text, q)) return false;
-      }
+      if (q && !textHas(searchText(I, row), q)) return false;
       for (var index = 0; index < fl.length; index++) {
         var v = R.filt[fl[index].key];
         if (
