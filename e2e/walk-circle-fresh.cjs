@@ -59,13 +59,15 @@ function testerCode() {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: CODETZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-');
   return sec.tester_code_template.replace('{yymmdd}', p[0].slice(2) + p[1] + p[2]).replace('{yyyymmdd}', p[0] + p[1] + p[2]);
 }
+const BOOKS_START = (() => { const v = arg('books-start', ''); if (!v) return { text: T.fyText, iso: T.fyIso }; const p = new Intl.DateTimeFormat('en-CA', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-'); if (v === 'today') return { text: Number(p[2]) + ' ' + new Date(Date.UTC(2026, Number(p[1]) - 1, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + p[0], iso: p.join('-') }; return { text: v, iso: new Date(v + ' UTC').toISOString().slice(0, 10) }; })();   /* --books-start=today|"1 Jul 2026": what is typed at Switch-on (default the country's year start); iso = what start_date must read back (ACC-512) */
+const STMT_BACK = Number(arg('stmt-back', 0));   /* --stmt-back=7: the 5 statement lines are dated 7..3 days ago instead of today (ACC-510: lines before the books start) */
 const dmy = (back) => { const d = new Date(Date.now() - back * 864e5); const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); return p; };
 /** a 5-line statement, example narrations only */
 function statementFile() {
   /* 5 lines: opening 5,000.00 (the balance before line 1); fee = T.fee; the last line = the invoice gross T.inv paid in. Balances run from the amounts, so AU reads exactly as before. */
   const data = [['EXAMPLE CATERING', '', 1100], ['PAYMENT BY AUTHORITY TO EXAMPLE PROPERTY RENT', 1650, ''], ['ACCOUNT SERVICING FEE', T.fee, ''], ['CREDIT INTEREST', '', 12.5], ['EXAMPLE CUSTOMER INV3001', '', T.inv]];
   let bal = 5000; const rows = data.map((r, i) => { bal += (r[2] || 0) - (r[1] || 0); const desc = i === 0 ? T.narr + ' 2001 ' + r[0] : i === 4 ? T.narr + ' ' + r[0] : r[0]; return [desc, r[1] === '' ? '' : m2(r[1]), r[2] === '' ? '' : m2(r[2]), m2(bal)]; });
-  const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r, i) => T.acct + ',' + dmy(0) + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + r[3] + ',OTHER,').join('\n') + '\n';
+  const csv = 'Bank Account,Date,Description,Debit Amount,Credit Amount,Balance,Categories,Serial\n' + rows.map((r, i) => T.acct + ',' + dmy(STMT_BACK ? STMT_BACK - i : 0) + ',' + r[0] + ',' + r[1] + ',' + r[2] + ',' + r[3] + ',OTHER,').join('\n') + '\n';
   const f = path.join(os.tmpdir(), 'circlewalk-statement-' + hhmm + '.csv'); fs.writeFileSync(f, csv); return f;
 }
 
@@ -98,6 +100,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
   let matrixHTML = '';
   let n = 0;
+  let enableBody = '';   /* ACC-512: what the screen sent to POST /api/books/enable */
   const made = { invoice: false, bill: false, fee: false, statement: false };
   async function screen(id, text, fn, allow) {
     if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
@@ -151,6 +154,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const sel = page.locator('#bd_tax'); if (!(await sel.count())) { findings.push('NOTE ' + which + ': the form has no Tax select (n/a-why: the default rate applies)'); return; }
     const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])), cur = await sel.inputValue().catch(() => '');
     findings.push('NOTE ' + which + ' Tax select offers ' + opts.map((o) => o[0] + '=' + o[1]).join(' | ') + ' · value before: [' + cur + ']');
+    { const noGst = T.rate > 0 && (cur === '' || Number(cur) === 0); findings.push((noGst ? 'STILL BROKEN ' : 'PROVEN ') + 'ACC-514 ' + which + ': the Tax box starts on [' + cur + '] (' + ((opts.find((o) => o[0] === cur) || [])[1] || 'blank') + '); the pack rate is ' + T.rate + '%'); }
     if (cur !== '' && Number(cur) === T.rate) return;
     const hit = opts.find((o) => o[0] !== '' && Number(o[0]) === T.rate); if (hit) { await sel.selectOption(hit[0]).catch(() => {}); findings.push('NOTE ' + which + ': picked the pack rate ' + hit[1] + ' (the form did not default it)'); } else findings.push('APP? ' + which + ': the Tax select has no ' + T.rate + '% option');
   };
@@ -324,6 +328,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     else { how = 'no Start-here tile; Accounts door'; await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); }
     const sw = page.locator('button:visible, [data-testid=todo-switch-on]').filter({ hasText: /^Switch on$/ }).first();
     await page.evaluate(() => { window.__clicks = []; document.addEventListener('click', (e) => { window.__clicks.push((e.target && e.target.tagName) + ' ' + ((e.target && (e.target.innerText || e.target.id)) || '').slice(0, 30)); }, true); }).catch(() => {});
+    page.on('request', (q) => { if (q.method() === 'POST' && q.url().includes('/api/books/enable')) enableBody = String(q.postData() || '').slice(0, 200); });
     const apiBefore = W_.bad.length, consBefore = W_.cons.length;
     if (await sw.count()) { await sw.click(); await page.waitForTimeout(1800); }
     const dateBox = page.locator('[data-testid=ledger-start-date], #' + 'bk_start_day, input[type=date]:visible').first();
@@ -334,8 +339,8 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const note = 'C03 FAILED PRESS #' + (again + 1) + ': ' + cap + ' · api since press: ' + JSON.stringify(W_.bad.slice(apiBefore)) + ' · console since press: ' + JSON.stringify(W_.cons.slice(consBefore)) + ' · shot ' + failShot; findings.push(note); how += ' · ' + note.slice(0, 260);
       await settle(); const b2 = page.locator('button:visible').filter({ hasText: /^Switch on$/ }).first(); if (!(await b2.count())) break; await b2.click().catch(() => {}); how += ' · pressed Switch on again'; opened = await dateBox.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false); }
     if (await dateBox.count()) { const pre = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? ['tag=' + e.tagName, 'type=' + e.type, 'value=[' + e.value + ']', 'min=' + e.min, 'max=' + e.max, 'placeholder=' + e.placeholder, 'text=' + (e.innerText || '').slice(0, 40)].join(' ') : 'no box'; }); console.log('DIALOG DATE BOX before typing: ' + pre); how += ' · date box was: ' + pre; await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-switchon-dialog.png') }).catch(() => {});
-      await dateBox.click().catch(() => {}); await dateBox.fill(T.fyText).catch(() => {}); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(600);
-      { const rb = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? 'box shows [' + e.value + '], native [' + ((document.querySelector('input[type=date][data-cbdf],input[type=date]') || {}).value || '') + ']' : 'no box'; }); findings.push('C03 typed "' + T.fyText + '" + Tab: ' + rb); } how += ' · start date ' + T.fyText; }
+      await dateBox.click().catch(() => {}); await dateBox.fill(BOOKS_START.text).catch(() => {}); await page.keyboard.press('Tab').catch(() => {}); await page.waitForTimeout(600);
+      { const rb = await page.evaluate(() => { const e = document.getElementById('cbledger-start') || document.querySelector('[data-testid=ledger-start-date]'); return e ? 'box shows [' + e.value + '], native [' + ((document.querySelector('input[type=date][data-cbdf],input[type=date]') || {}).value || '') + ']' : 'no box'; }); findings.push('C03 typed "' + BOOKS_START.text + '" + Tab: ' + rb); } how += ' · start date ' + BOOKS_START.text; }
     const dtxt = await txt('[role=dialog], .modal, .sheet, dialog, .ui-dialog') || await page.evaluate(() => { const d = document.querySelector('[data-testid=ledger-start-date]'); const c = d && d.closest('div[class],section,form'); return c ? c.parentElement.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
     const confirm = page.locator('button:visible').filter({ hasText: /^(Switch on|Turn on|Start|Save|Yes|Confirm|Continue|OK)/i }).last();
     if (await confirm.count()) await confirm.click(); else if (dtxt) findings.push('C03: a dialog showed but no confirm button was found: ' + dtxt.slice(0, 120));
@@ -344,6 +349,15 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!up) { await openApp('accounts.html', /Accounts|Books|Ledger/i).catch(() => {}); up = await page.waitForSelector('[data-testid="acc-nav-todo"]', { timeout: 15000 }).then(() => true).catch(() => false); how += ' + opened Accounts'; }
     await settle();
     return { ok: up && !/not switched on/i.test(await body()), saw: how + ' · dialog: ' + dtxt.slice(0, 160) + ' · after: ' + (await body()).slice(0, 100) };
+  });
+
+  /* ACC-512 (permanent row): the typed books-start date must reach start_date; read back from the server (GET /api/books/backfill start_day), never from the box */
+  await screen('C03b', 'Books start read-back: typed ' + BOOKS_START.text + ', server must hold ' + BOOKS_START.iso + ' (ACC-512)', async () => {
+    const rb = await page.evaluate(async () => { try { const t = JSON.parse(localStorage.cb_sess).token, h = { authorization: 'Bearer ' + t }; const r = await fetch('/api/books/backfill', { headers: h }), r2 = await fetch('/api/books/bank/statement-files?limit=1', { headers: h }), t2 = await r2.text(); const bs = /"books_start":"?([0-9-]{10})/.exec(t2); return r.status + ' ' + (await r.text()).slice(0, 300) + ' || statement-files ' + r2.status + ' books_start=[' + (bs ? bs[1] : '') + ']'; } catch (e) { return 'err ' + e.message; } });
+    const m = /"start_day":"?(\d{4}-\d{2}-\d{2})/.exec(rb), got = m ? m[1] : '';
+    const bsm = /books_start=\[([0-9-]*)\]/.exec(rb), screenStart = bsm ? bsm[1] : '', ok = got === BOOKS_START.iso && (!screenStart || screenStart === BOOKS_START.iso);
+    findings.push((ok ? 'PROVEN ' : 'STILL BROKEN ') + 'ACC-512: typed ' + BOOKS_START.text + ' (expect ' + BOOKS_START.iso + '), POST /api/books/enable sent ' + (enableBody || 'NOTHING SEEN') + ', GET /api/books/backfill start_day = [' + got + '], the books start the Bank screen reads (statement-files books_start) = [' + screenStart + '] raw ' + rb.slice(0, 160));
+    return { ok, saw: 'sent ' + (enableBody || '-') + ' · start_day [' + got + '] expected ' + BOOKS_START.iso };
   });
 
   await screen('C04', 'Accounts home / To do (left menu)', async () => { await menu('todo', 'To do'); const b = await body(); return { ok: /To do|books start|owed|Nothing|up to date/i.test(b) && b.length > 10, saw: b.slice(0, 160) }; });
@@ -673,6 +687,91 @@ W.run('circle-fresh', Object.assign(async (w) => {
     findings.push('C22 identity: ' + out.join(' || '));
     return { ok: ok1 && ok2, saw: how + ' · ' + out.join(' || ') };
   });
+  /* ══ CIRCLE PROVE ROWS (laneCircleProve1211, 11 Dec: six rows a PR claimed to fix; each is now a permanent row, a verdict line PROVEN / STILL BROKEN in the findings) ══ */
+  const undock = async (w, h) => { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(1000); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = 'none'; const d = document.getElementById('__walkdock'); if (d) d.disabled = true; document.documentElement.style.width = '100%'; }).catch(() => {}); await page.waitForTimeout(600); };
+  const redock = async () => { await page.setViewportSize({ width: 1340, height: 800 }).catch(() => {}); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = ''; const d = document.getElementById('__walkdock'); if (d) d.disabled = false; }).catch(() => {}); };
+  const goHome = async () => { await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500); await settle(); };
+
+  /* ACC-513: books on and the bank step done, the Home Start here card must tick every step (or go) from the same facts */
+  await screen('C23', 'Home: the Start here card after books on + a bank statement (ACC-513)', async () => {
+    await goHome(); await page.waitForTimeout(2500);
+    const r = await page.evaluate(() => { const steps = [...document.querySelectorAll('[data-testid^="ix2-step-"]')].filter((e) => e.offsetParent); return { n: steps.length, undone: steps.filter((e) => !e.getAttribute('data-done')).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()), done: steps.filter((e) => e.getAttribute('data-done')).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()), next: ((document.querySelector('[data-testid=ix2-next]') || {}).innerText || '').trim(), card: ((document.querySelector('.df-t') || {}).parentElement || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 200) }; });
+    await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc513-home.png') }).catch(() => {});
+    const gone = r.n === 0, ok = gone || r.undone.length === 0;
+    findings.push((ok ? 'PROVEN ' : 'STILL BROKEN ') + 'ACC-513: Home Start here card ' + (gone ? 'is gone (every step done)' : 'shows ' + r.n + ' step(s), done [' + r.done.join(' | ') + '], NOT done [' + r.undone.join(' | ') + '], next [' + r.next + ']') + ' · card text: ' + r.card);
+    return { ok, saw: gone ? 'card gone' : 'done [' + r.done.join(' | ') + '] not done [' + r.undone.join(' | ') + '] next [' + r.next + ']' };
+  });
+
+  /* ACC-516: every open Home group card: its last link ("All of X") must sit inside the card and be the topmost thing at its centre; at 1366, 390 and the docked walk layout */
+  const measureGroups = async (label) => {
+    const heads = await page.locator('.ix-item:not([hidden]) .ix-row').count(), out = [];
+    for (let i = 0; i < heads; i++) {
+      const row = page.locator('.ix-item:not([hidden]) .ix-row').nth(i); const name = ((await row.innerText().catch(() => '')) + '').replace(/\s+/g, ' ').trim().slice(0, 24);
+      await row.scrollIntoViewIfNeeded().catch(() => {}); await row.click().catch(() => {}); await page.waitForTimeout(1500);
+      const m = await page.evaluate(() => {
+        const panel = document.querySelector('.ix-panel:not([hidden])'); if (!panel) return { none: true };
+        const all = [...panel.querySelectorAll('a,button,span,div')].filter((e) => /^\s*All of /.test((e.innerText || '').trim()) && e.getClientRects().length).sort((a, b) => (a.innerText || '').length - (b.innerText || '').length)[0];
+        if (!all) return { panel: panel.getBoundingClientRect().height | 0, noAll: true, text: (panel.innerText || '').replace(/\s+/g, ' ').slice(0, 80) };
+        all.scrollIntoView({ block: 'nearest' }); const r = all.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, top = document.elementFromPoint(cx, cy), clips = [];
+        for (let p = all.parentElement; p && p !== document.documentElement; p = p.parentElement) { const cs = getComputedStyle(p), pr = p.getBoundingClientRect(); if ((cs.overflowY !== 'visible' || cs.overflowX !== 'visible') && (r.bottom > pr.bottom + 1 || r.top < pr.top - 1 || r.right > pr.right + 1 || p.scrollHeight > p.clientHeight + 1)) clips.push((p.className || p.tagName) + ' ov=' + cs.overflowY + ' box=' + Math.round(pr.top) + '-' + Math.round(pr.bottom) + ' scrollH=' + p.scrollHeight + ' clientH=' + p.clientHeight); }
+        const pr = panel.getBoundingClientRect();
+        return { text: (all.innerText || '').trim().slice(0, 30), link: Math.round(r.top) + '-' + Math.round(r.bottom), w: Math.round(r.width), panelBox: Math.round(pr.top) + '-' + Math.round(pr.bottom), vh: innerHeight, topmostIsLink: !!(top && (top === all || all.contains(top) || top.contains(all))), outsidePanel: r.bottom > pr.bottom + 1, clips };
+      });
+      out.push({ name, m });
+    }
+    const bad = out.filter((o) => o.m && !o.m.none && !o.m.noAll && (o.m.outsidePanel || !o.m.topmostIsLink || (o.m.clips && o.m.clips.length)));
+    findings.push('ACC-516 ' + label + ': ' + out.map((o) => o.name + ' -> ' + JSON.stringify(o.m)).join(' || '));
+    return { out, bad };
+  };
+  await screen('C24', 'Home: the last link of each open group card is not clipped, at 1366, 390 and docked (ACC-516)', async () => {
+    const res = [];
+    await undock(1366, 800); await goHome(); res.push(['1366', await measureGroups('1366x800')]); await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc516-1366.png') }).catch(() => {});
+    await undock(390, 844); await goHome(); res.push(['390', await measureGroups('390x844')]); await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc516-390.png') }).catch(() => {});
+    await redock(); await goHome(); res.push(['docked', await measureGroups('docked 1340x800 (app 75%)')]); await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc516-docked.png') }).catch(() => {});
+    const bad = res.filter(([, r]) => r.bad.length), ok = !bad.length && res.every(([, r]) => r.out.some((o) => o.m && o.m.text));
+    findings.push((ok ? 'PROVEN ' : 'STILL BROKEN ') + 'ACC-516: ' + (bad.length ? 'clipped/covered "All of" link at ' + bad.map(([w, r]) => w + ' in ' + r.bad.map((o) => o.name).join(', ')).join('; ') : 'every open group shows its All-of link inside the card, topmost, at 1366, 390 and docked'));
+    return { ok, saw: bad.length ? 'clipped at ' + bad.map(([w, r]) => w + ': ' + r.bad.map((o) => o.name + ' ' + JSON.stringify(o.m)).join('; ')).join(' | ') : 'no clipped All-of link at 1366 / 390 / docked' };
+  });
+
+  /* UX-251: the Day book search at 390 must not move the list. The search tool shows from 10 rows (books-grant-list.js SEARCH_FROM), so a fresh shop may have none: then the demo seat's seeded month is measured (read only) */
+  await screen('C25', 'Day book at 390: opening the search does not move the list (UX-251)', async () => {
+    const br = w.ctx.browser(); let how = 'this shop';
+    const probe = async (pg, tag) => {
+      await pg.goto(BASE + '/accounts.html', { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('#content', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(2500);
+      const nav = pg.locator('[data-testid="acc-nav-daybook"]').first();
+      if (!(await nav.isVisible().catch(() => false))) { const mb = pg.locator('button:visible').filter({ hasText: /^\s*(Menu|☰|≡)\s*$/ }).first(); if (await mb.count()) { await mb.click().catch(() => {}); await pg.waitForTimeout(800); } }
+      if (!(await nav.isVisible().catch(() => false))) { for (const h of await pg.locator('button:visible, [role=button]:visible').filter({ hasText: /^\s*(BOOKS|OUTSTANDINGS|PERIOD END|SETUP)\s*$/i }).all()) { await h.click().catch(() => {}); await pg.waitForTimeout(400); if (await nav.isVisible().catch(() => false)) break; } }
+      await nav.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(3000);
+      const find = () => pg.evaluate(() => { const c = [...document.querySelectorAll('#content button, #content [role=button], #content [data-testid]')].filter((e) => e.offsetParent && (/search/i.test((e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('data-testid') || '') + ' ' + (e.getAttribute('title') || '')) || /^\s*(🔍|⌕)\s*$/.test(e.innerText || ''))); return c.slice(0, 6).map((e) => ({ tag: e.tagName, tid: e.getAttribute('data-testid') || '', aria: e.getAttribute('aria-label') || '', cls: String(e.className || '').slice(0, 40) })); });
+      const cands = await find(); findings.push('UX-251 ' + tag + ' search candidates: ' + JSON.stringify(cands));
+      const first = () => pg.evaluate(() => { const rows = [...document.querySelectorAll('#content tbody tr, #content [role=row], #content .cbl-row, #content [data-testid*=row]')].filter((e) => e.offsetParent && e.getBoundingClientRect().height > 10); return rows.length ? { top: Math.round(rows[0].getBoundingClientRect().top), n: rows.length, txt: (rows[0].innerText || '').replace(/\s+/g, ' ').slice(0, 40) } : null; });
+      const before = await first(); await pg.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-ux251-' + tag + '-closed.png') }).catch(() => {});
+      if (!cands.length) return { reach: false, before };
+      const sel = cands[0].tid ? '[data-testid="' + cands[0].tid + '"]' : cands[0].aria ? '[aria-label="' + cands[0].aria + '"]' : '#content button';
+      await pg.locator('#content ' + sel).first().click().catch(() => {}); await pg.waitForTimeout(1200);
+      const after = await first(), inp = await pg.evaluate(() => { const i = [...document.querySelectorAll('#content input[type=search], #content input[type=text], #content input:not([type])')].find((e) => e.offsetParent); if (!i) return null; const cs = getComputedStyle(i), r = i.getBoundingClientRect(); return { bg: cs.backgroundColor, border: cs.border, radius: cs.borderRadius, h: Math.round(r.height), w: Math.round(r.width), ph: i.placeholder, focused: document.activeElement === i }; });
+      await pg.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-ux251-' + tag + '-open.png') }).catch(() => {});
+      return { reach: true, before, after, inp, jump: before && after ? after.top - before.top : null };
+    };
+    await undock(390, 844);
+    let r = await probe(page, 'shop');
+    if (!r.reach) {   /* too few rows here: the demo seat of the box (seeded month), signed in by the box's own tester code, in its own context at 390 */
+      how = 'demo seat cbt-au-retail (this shop has ' + (r.before ? r.before.n : 0) + ' rows, search shows from 10)';
+      try {
+        const dev = 'cbprove-' + hhmm, post = async (p, b) => { const x = await fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-device-id': dev }, body: JSON.stringify(b) }); let j = {}; try { j = await x.json(); } catch (_) {} return j; };
+        await post('/api/signin/ask', { email: 'cbt-au-retail@test.chitbridge', mode: 'login' }); const v = await post('/api/signin/verify', { email: 'cbt-au-retail@test.chitbridge', mode: 'login', otp: testerCode() });
+        const sess = v.session || (v.token ? { token: v.token, role: v.role || 'entity', shop: 'open' } : null);
+        if (!sess) throw new Error('demo seat sign-in gave no token');
+        const c2 = await br.newContext({ viewport: { width: 390, height: 844 }, locale: T.loc, timezoneId: TZ }); await c2.addInitScript(([d, s2]) => { try { localStorage.setItem('cb_device_id', d); localStorage.setItem('cb_sess', JSON.stringify(s2)); } catch (_) {} }, [dev, sess]);
+        const p2 = await c2.newPage(); r = await probe(p2, 'demo'); await c2.close();
+      } catch (e) { how += ' · demo seat failed: ' + String(e.message).slice(0, 120); }
+    }
+    await redock();
+    const jump = r.jump, ok = r.reach && jump !== null && Math.abs(jump) <= 1;
+    findings.push((r.reach ? (ok ? 'PROVEN ' : 'STILL BROKEN ') : 'NOT REACHED ') + 'UX-251 (' + how + '): first entry top before ' + (r.before && r.before.top) + ' after opening search ' + (r.after && r.after.top) + ' (jump ' + jump + ' px) · open input ' + JSON.stringify(r.inp));
+    return { ok, saw: how + ' · jump ' + jump + ' px · before ' + JSON.stringify(r.before) + ' after ' + JSON.stringify(r.after) + ' · input ' + JSON.stringify(r.inp) };
+  });
+
   if (menuByScript.length) findings.push('APP (ACC-511): menu items covered by the ledger tree, pressed through the page onclick: ' + menuByScript.join(' '));
   { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000);
