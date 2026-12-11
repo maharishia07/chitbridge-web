@@ -102,6 +102,8 @@ jobs:
         run: node tests/books-start-default-period.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
+      - name: OWNER LOCK (the screen-lock PIN is a lock, never a sign-in; idle, unlock, limit, forgot, reload)
+        run: node tests/owner-screen-lock.test.cjs
       - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
         run: node tests/test-files-parse.test.cjs
       - name: ACC-512 pattern (a confirm hands its dialog's values to onOk, read before the dialog goes; source guard)

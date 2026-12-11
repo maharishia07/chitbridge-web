@@ -82,7 +82,7 @@ const walk = async (w) => {
   await w.step('R6', 'tick "These are right" + the code -> Verify -> one verify call carrying agreed_at -> HOME, signed in as the new shop (never app.html)', async () => {
     await page.check('[data-testid="reg-agree"]');
     await page.fill('[data-testid="reg-otp"]', '123456'); await page.click('[data-testid="reg-submit"]');
-    await page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await page.click('[data-testid="reg-second-later"]'); /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
+    await page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await page.click('[data-testid="reg-second-later"]'); await page.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
     await page.waitForURL((u) => new URL(u).pathname === '/', { timeout: 20000 });
     await page.waitForSelector('[data-testid="cbavatar"]', { timeout: 20000 });
     const v = wrote(/POST \/api\/entities\/verify/), sess = await page.evaluate(() => JSON.parse(localStorage.getItem('cb_sess') || 'null'));
