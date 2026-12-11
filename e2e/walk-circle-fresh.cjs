@@ -389,6 +389,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!made.opening) await recordOpening('line list');
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
+    if (CC !== 'AU') { const closed = await page.evaluate(() => { let n = 0; document.querySelectorAll('[data-testid^=bank-row-]').forEach((r) => { if (/SERVICING|FEE/i.test(r.innerText.split('\n')[0] + ' ' + (r.innerText.slice(0, 120)))) return; const c = r.querySelector('[data-caret][aria-expanded="true"]'); if (c) { c.click(); n++; } }); return n; }); if (closed) { findings.push('NOTE C07: another bank line was already open (' + closed + '); closed it so the answers go to the fee line'); await page.waitForTimeout(800); } }
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
     if (CC === 'AE' || CC === 'NZ') {   /* AE and NZ: the fee line asks "Does this carry VAT/GST? Say what kind it is" (Choose: Standard-rated or Taxable / Zero-rated / Exempt, then "Use this"): answer the standard kind, as the hand figures assume (11 Dec) */
       const q = page.getByText(/Does this carry (VAT|GST)\?/).first();
