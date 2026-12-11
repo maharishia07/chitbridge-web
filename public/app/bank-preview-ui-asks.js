@@ -152,7 +152,7 @@
   }
   /** W-11: a line held for the GST basis: answering one line alone has no box above, so the line asks the question itself; in the list the box IS above */
   function basisWait(ctx) {
-    if (ctx.cfg.only && ctx.cfg.only()) return ctx.basisQuestion();
+    if ((ctx.cfg.only && ctx.cfg.only()) || !ctx.basisAbove) return ctx.basisQuestion(); /* a view that drew no box above (the Bank page's rows) asks it on the line: never "asked above" with nothing above */
     return '<span class="bd-why">Waiting for your ' + ctx.taxWordOf() + ' basis, asked above.</span>';
   }
   /**

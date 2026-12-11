@@ -54,6 +54,12 @@ assert.ok(/data-act="gst" data-v="cash"/.test(basis) && /data-act="gst" data-v="
 assert.ok(!/asked above/.test(basis) && !/Ready to add/.test(basis), 'never "asked above" with nothing above (a dead end), never ready');
 ok('IN run: after the number, the line waits on the GST basis: step 3 asks it inline (Cash / Accrual), no "asked above" dead end');
 
+ctx.basisAbove = '<p>the sheet drew the basis question above the list</p>';
+const sheet = step3(fee({ needs: 'gst_basis', tax: { door: 'bill', kind: 'gst_18', rate: 18, tax_minor: 900, supplier_answer: 'gstin', heads: { rate: 18 }, basis: null } }));
+assert.ok(/asked above/.test(sheet) && !/data-act="gst"/.test(sheet), 'the sheet (box drawn above the list) keeps ONE question: the line points up, never a second Cash / Accrual pair');
+ctx.basisAbove = undefined;
+ok('hostile: where the box is drawn above (the sheet) the line does not draw a second one');
+
 const plain = step3(fee({ tax: null }));
 assert.ok(/Ready to add/.test(plain) && /It is ready/.test(plain), 'a line with nothing to ask is ready as before');
 ok('a line with no open ask reads Ready to add as before (both directions)');
