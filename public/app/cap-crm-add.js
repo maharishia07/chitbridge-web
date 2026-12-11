@@ -1,5 +1,5 @@
-/* cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone and e-mail, the role, the add.
- * OWNS      CBPartyAdd.open(opts) · the sheet's search ("Already your party" is the server's search) · the add through the one party door (custAdd / supAdd) · the contact the door did not take
+/* cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone, e-mail and one optional tax number (CRM-265: the pack's word, saved as tax_ids through the edit route), the role, the add.
+* OWNS      CBPartyAdd.open(opts) · the sheet's search ("Already your party" is the server's search) · the add through the one party door (custAdd / supAdd) · the contact the door did not take
  *           (the e-mail; a supplier's phone) written through the party's own edit route · matches (a typed phone finds the party that holds it however it was spaced).
  * CALLED BY cap-crm.js (crmAddOpen: crm.html's Add party) · cap-bank-sheet.js (a Bank line's "Add as supplier / customer": the same sheet, prefilled with the line's name and kind).
  *           crm.html loads it after cap-crm.js; accounts.html loads it with the Bank group. It reads only the page's api, ui.dialog, tx, esc and toast.
@@ -16,6 +16,7 @@
   'use strict';
   var STATE = { role: 'customer', q: '', busy: false, found: null, mine: null, opts: {} };
   var timer = null;
+  var STORED_TAX_WORDS = ['ABN', 'GSTIN', 'TRN']; /* the tax-id kinds the party route stores (api lib/party-fields SCHEMES) */
   function catalogueText(text) {
     return typeof tx === 'function' ? tx(text) : text;
   }
@@ -43,16 +44,31 @@
     return String(phone || '').replace(/[^0-9]/g, '').indexOf(digits) >= 0;
   }
   /** CRM-260: the contact the add door did not take (the e-mail; a supplier's phone), written once through the party's own edit route */
-  async function contactRest(first, made, phone, email) {
+  async function contactRest(first, made, contact) {
     var rest = {};
-    if (email) rest.email = email;
-    if (phone && first === 'supplier') rest.phone = phone;
+    if (contact.email) rest.email = contact.email;
+    if (contact.phone && first === 'supplier') rest.phone = contact.phone;
+    if (contact.tax) rest.tax_ids = [contact.tax];
     if (!Object.keys(rest).length) return;
     await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: made.customer_list_id || made.supplier_list_id }, body: rest });
+    var other = STATE.second && STATE.second.supplier;
+    if (contact.tax && other && other.supplier_list_id) await api('supPatch', { params: { id: other.supplier_list_id }, body: { tax_ids: [contact.tax] } }); /* a party on both lists carries the number on both */
   }
-  /** the phone and e-mail typed in the sheet: none for a party found on the network (it keeps its own) */
+  /** CRM-265: the pack's tax-id word when the server stores it (ABN · GSTIN · TRN), else '' (no pack, or a country whose number has no stored kind yet: the box is not drawn) */
+  function taxWord() {
+    var word = typeof taxIdWord === 'function' ? taxIdWord() : '';
+    return STORED_TAX_WORDS.indexOf(word) >= 0 ? word : '';
+  }
+  /** the phone, e-mail and tax number typed in the sheet: none for a party found on the network (it keeps its own) */
   function contactOf(kind) {
-    return kind === 'found' ? { phone: '', email: '' } : { phone: field('crm_addphone'), email: field('crm_addemail') };
+    if (kind === 'found') return { phone: '', email: '', tax: null };
+    var typed = field('crm_addtax');
+    return { phone: field('crm_addphone'), email: field('crm_addemail'), tax: typed && taxWord() ? { scheme: taxWord(), value: typed } : null };
+  }
+  /** the refusal of the tax number, in the sheet under its box (the server's sentence); '' clears it */
+  function taxWhy(text) {
+    var box = document.getElementById('crm_addtaxwhy');
+    if (box) box.textContent = text || '';
   }
   /** the toast's first words for the role that was added */
   function doneWords(role) {
@@ -71,7 +87,7 @@
   async function done(made, role, first, contact) {
     var id = idOf(made),
       name = partyNameOf(made) || STATE.q.trim();
-    await contactRest(first, made, contact.phone, contact.email);
+    await contactRest(first, made, contact);
     closeModal();
     toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
@@ -167,7 +183,7 @@
       return bodyOf(kind, one, byHandle, name, contact.phone);
     };
     var reply = await api(first === 'supplier' ? 'supAdd' : 'custAdd', { body: bodyFor(first) });
-    if (role === 'both') await api('supAdd', { body: bodyFor('supplier') });
+    STATE.second = role === 'both' ? await api('supAdd', { body: bodyFor('supplier') }) : null;
     await done((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
   }
   async function addIt(kind, byHandle) {
@@ -176,10 +192,13 @@
     /* CRM-260: a local party may be added with a phone and an e-mail, typed here; the server judges both (the same checks as the party's own edit) */
     var contact = contactOf(kind);
     if (!emailOk(contact.email)) return badEmail();
+    taxWhy('');
     try {
       await addDoors(kind, byHandle, contact);
     } catch (failure) {
-      toast((failure && failure.message) || catalogueText("Couldn't add that. Try again."));
+      var why = (failure && failure.message) || catalogueText("Couldn't add that. Try again.");
+      if (contact.tax && /tax|ABN|GSTIN|TRN/i.test(why)) taxWhy(why);
+      else toast(why);
     }
     STATE.busy = false;
   }
@@ -238,12 +257,20 @@
       })
       .join('');
   }
+  /** CRM-265: the one optional tax-number box, labelled by the pack's word; nothing where the pack has no stored kind */
+  function taxBox() {
+    var word = taxWord();
+    if (!word) return '';
+    return '<label>' + esc(word) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I07" class="inp" id="crm_addtax" data-testid="crm-addtax" autocomplete="off" style="width:100%" aria-describedby="crm_addtaxwhy">' +
+      '<span class="hint">' + esc(catalogueText('Bills for them then use it. Spaces are fine.')) + '</span><span id="crm_addtaxwhy" data-testid="crm-addtax-why" role="alert" class="hint" style="display:block;color:var(--bad,#b3261e)"></span></label>';
+  }
   function bodyHtml(roles) {
     return (
       '<p class="hint" style="margin:0">' + esc(catalogueText('One field — we look on the network and in your parties first.')) + '</p>' +
       '<label>' + esc(catalogueText('Who?')) + '<input data-cbsid="CRM001-I01" class="inp" id="crm_addq" data-testid="crm-addq" value="' + esc(STATE.q) + '" placeholder="' + esc(catalogueText('Name, User ID, phone or e-mail')) + '" autocomplete="off"></label>' +
       '<div style="display:flex;gap:8px"><label style="flex:1">' + esc(catalogueText('Phone')) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + esc(catalogueText('E-mail')) +
       ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
+      taxBox() +
       '<div class="supacts"><span class="hint">' + esc(catalogueText('As')) + '</span><div class="seg2" role="group" aria-label="' + esc(catalogueText('Role')) + '">' + roleButtons(roles) + '</div></div>' +
       '<div id="crm_addres" aria-live="polite" style="display:flex;flex-direction:column;gap:8px"></div>'
     );
