@@ -1770,6 +1770,10 @@ function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
   if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
 }
+/** does this view open on the books' start, so it waits once for its one read (bkPeriodsLoad)? PATTERN-A (W-51): the Day book, the P&L and the Ledgers (its "With activity" count asks the same window: a firm opening Ledgers first counted the opening-only equity ledger as moved) wait; an older api or a refused read opens them on the year's first day */
+function bkTabWaitsForBooksStart(tabName) {
+  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined;
+}
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
   bkCloseSheetOnMove(tabName);
@@ -1803,7 +1807,7 @@ function bkTab(tabName, silent) {
       opening: bkOpeningView,
       accounts: bkAccounts
     }[tabName];
-  var needStart = ['daybook', 'pl'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined; /* PATTERN-A (W-51): the Day book and the P&L open on the books' start: they wait once for its one read (bkPeriodsLoad); an older api or a refused read opens them on the year's first day */
+  var needStart = bkTabWaitsForBooksStart(tabName);
   if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
 }
 function bkRange(id) {
@@ -5796,23 +5800,23 @@ async function bkPeriodsLoad() {
     rows = {},
     info = {},
     yrs = {};
-  ((reply && reply.periods) || []).forEach(function (x) {
-    var p = Number(x.period);
-    if (p >= 1 && p <= 12) {
-      rows[x.fiscal_year + '|' + p] = x.status;
-      info[x.fiscal_year + '|' + p] = x;
-      yrs[x.fiscal_year] = 1;
+  ((reply && reply.periods) || []).forEach(function (periodRow) {
+    var month = Number(periodRow.period);
+    if (month >= 1 && month <= 12) {
+      rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
+      info[periodRow.fiscal_year + '|' + month] = periodRow;
+      yrs[periodRow.fiscal_year] = 1;
     }
   });
   yrs[bkFyNow()] = 1;
-  var L = (BK.lk = BK.lk || {});
-  L.rows = rows;
-  L.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
-  L.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
-  L.info = info;
-  L.years = Object.keys(yrs).sort().reverse();
-  if (!L.fy || !yrs[L.fy]) L.fy = bkFyNow();
-  return L;
+  var lockState = (BK.lk = BK.lk || {});
+  lockState.rows = rows;
+  lockState.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
+  lockState.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
+  lockState.info = info;
+  lockState.years = Object.keys(yrs).sort().reverse();
+  if (!lockState.fy || !yrs[lockState.fy]) lockState.fy = bkFyNow();
+  return lockState;
 }
 /** the newest hard-locked month in the periods list the screen already holds, as 'fy|month' ('' when none): only it may be reopened (the server refuses the rest in words) */
 function bkLastHardKey() {
