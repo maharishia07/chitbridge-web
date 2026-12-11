@@ -45,14 +45,23 @@
   }
   /** CRM-260: the contact the add door did not take (the e-mail; a supplier's phone), written once through the party's own edit route */
   async function contactRest(first, made, contact) {
+    var rest = restOf(first, contact);
+    if (!Object.keys(rest).length) return;
+    await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: made.customer_list_id || made.supplier_list_id }, body: rest });
+    await taxOnOtherList(contact);
+  }
+  /** the fields the add door did not take: the e-mail, a supplier's phone, the tax number */
+  function restOf(first, contact) {
     var rest = {};
     if (contact.email) rest.email = contact.email;
     if (contact.phone && first === 'supplier') rest.phone = contact.phone;
     if (contact.tax) rest.tax_ids = [contact.tax];
-    if (!Object.keys(rest).length) return;
-    await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: made.customer_list_id || made.supplier_list_id }, body: rest });
+    return rest;
+  }
+  /** a party added as both carries its tax number on the supplier list too (the second add's answer) */
+  async function taxOnOtherList(contact) {
     var other = STATE.second && STATE.second.supplier;
-    if (contact.tax && other && other.supplier_list_id) await api('supPatch', { params: { id: other.supplier_list_id }, body: { tax_ids: [contact.tax] } }); /* a party on both lists carries the number on both */
+    if (contact.tax && other && other.supplier_list_id) await api('supPatch', { params: { id: other.supplier_list_id }, body: { tax_ids: [contact.tax] } });
   }
   /** CRM-265: the pack's tax-id word when the server stores it (ABN · GSTIN · TRN), else '' (no pack, or a country whose number has no stored kind yet: the box is not drawn) */
   function taxWord() {
@@ -186,6 +195,12 @@
     STATE.second = role === 'both' ? await api('supAdd', { body: bodyFor('supplier') }) : null;
     await done((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
   }
+  /** a refused add: said in a toast, or (a tax number was typed, and the e-mail was shape-checked already) under the tax box where the person fixes it */
+  function refused(failure, contact) {
+    var sentence = (failure && failure.message) || catalogueText("Couldn't add that. Try again.");
+    if (contact.tax) taxWhy(sentence);
+    else toast(sentence);
+  }
   async function addIt(kind, byHandle) {
     if (STATE.busy) return;
     STATE.busy = true;
@@ -196,9 +211,7 @@
     try {
       await addDoors(kind, byHandle, contact);
     } catch (failure) {
-      var why = (failure && failure.message) || catalogueText("Couldn't add that. Try again.");
-      if (contact.tax && /tax|ABN|GSTIN|TRN/i.test(why)) taxWhy(why);
-      else toast(why);
+      refused(failure, contact);
     }
     STATE.busy = false;
   }
