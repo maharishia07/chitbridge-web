@@ -109,7 +109,7 @@
   function onSave(found) {
     var fresh = valueOf('sx_lock_new'),
       again = valueOf('sx_lock_again');
-    if (fresh !== again) return sayOut('The two PINs do not match.', true);
+    if (fresh !== again) return sayOut('The two new PINs do not match.', true);
     var job = found.has_pin ? root.CBLock.call('PUT', '/pin', Object.assign({ new_pin: fresh, confirm_pin: again }, proofBody())) : root.CBLock.call('POST', '/pin', { pin: fresh, confirm_pin: again });
     return job.then(function (reply) {
       return afterCall(reply, found.has_pin ? 'PIN changed.' : 'PIN set. The screen locks after the time you choose.');
@@ -130,7 +130,7 @@
   /** the idle choice is saved to the one policy flag, owner only */
   function onIdleChosen() {
     return callOther('PATCH', '/api/entities/policy', { screen_lock_idle: valueOf('sx_lock_idle') }).then(function (reply) {
-      if (reply.status !== 200) return sayOut('Could not save that. Try again.', true);
+      if (reply.status !== 200) return sayOut('The lock PIN was not saved. Try again.', true);
       sayOut('Saved.');
       return root.CBLock.start();
     });

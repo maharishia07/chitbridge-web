@@ -261,7 +261,7 @@ function regLockHtml(state) {
 /** Set PIN: the api checks the length, the weak patterns and the repeat; its sentence is shown as it is, and Skip is always there */
 async function regLockGo(state) {
   const typed = String(val('r_lockpin') || ''), again = String(val('r_lockpin2') || '');
-  state.err = typed === again ? '' : tx('The two PINs do not match.');
+  state.err = typed === again ? '' : tx('The two PINs differ. Type the same PIN twice.');
   if (state.err) return renderRegister();
   state.busy = true;
   renderRegister();
