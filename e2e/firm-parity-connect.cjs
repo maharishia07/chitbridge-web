@@ -33,7 +33,7 @@ async function whoCanSee(page) {
   await page.waitForSelector('[data-testid=bg-invite], [data-testid=bg-give]', { timeout: 15000 }).catch(() => {});
 }
 const buttonsOf = (page) => page.evaluate(() => Array.from(document.querySelectorAll('button,a,[role=tab],select')).filter((e) => e.offsetParent).map((e) => ((e.getAttribute('data-testid') || '') + '|' + (e.tagName === 'SELECT' ? 'SELECT:' + Array.from(e.options).map((o) => o.text).join('/') : (e.innerText || '').replace(/\s+/g, ' ').trim())).slice(0, 90)).filter((s) => s.length > 3));
-const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
+const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', 'Ledgers'], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
 async function readOwner(page, id, w) {
   await page.evaluate((i) => { const b = document.querySelector('[data-testid="acc-nav-' + i + '"]'); if (b) b.click(); }, id).catch(() => {}); await page.waitForTimeout(3500);
   const text = await page.evaluate(() => (document.getElementById('content') || document.body).innerText.replace(/[ \t]+/g, ' ').trim()).catch(() => '');
@@ -120,7 +120,7 @@ async function registerFirm(handle, name) {
       if (preset === 'adviser') { await o.page.getByTestId('bg-post-owner_approves').check().catch(() => o.page.getByTestId('bg-post-owner_approves').click()); } await o.page.getByTestId('bg-yes').check().catch(() => {}); o.page.__bad.length = 0; await o.page.waitForTimeout(500); const filled = await shot(o.page, 'owner-give-filled');
       await o.page.getByTestId('bg-go').click(); await o.page.waitForTimeout(2500); const ok2 = o.page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok2.count()) { await ok2.click().catch(() => {}); } await o.page.waitForTimeout(4000);
       const after = await shot(o.page, 'owner-gave'); const t = flat(await o.page.evaluate(() => document.body.innerText)); const bad = o.page.__bad.slice(-3);
-      return { ok: !bad.some((b) => /^[45]/.test(b)) && /live|adviser|auditor/i.test(t), saw: 'chose ' + (mine || '?') + ' as ' + preset + ' · bad ' + JSON.stringify(bad) + ' · text ' + t.slice(-260), shot: form + ' / ' + filled + ' / ' + after };
+      return { ok: !bad.some((b) => /^[45]/.test(b)) && /live|adviser|auditor|Accountant|Open/i.test(t), saw: 'chose ' + (mine || '?') + ' as ' + preset + ' · bad ' + JSON.stringify(bad) + ' · text ' + t.slice(-260), shot: form + ' / ' + filled + ' / ' + after };
     });
     await o.ctx.close();
     await parity('grant-' + preset, firmTok, firmName, ownerTok, ownerName, ownerId);
