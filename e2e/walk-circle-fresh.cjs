@@ -390,6 +390,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const row = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).first();
     if (!(await row.count())) return { ok: false, saw: 'the fee line is not listed: ' + (await body()).slice(0, 160) };
     if (CC !== 'AU') { const closed = await page.evaluate(() => { let n = 0; const seen = []; document.querySelectorAll('[data-caret][aria-expanded="true"]').forEach((c) => { const r = c.closest('[data-testid^=bank-row-]') || c.parentElement.parentElement.parentElement; const t = (r && r.innerText || '').slice(0, 200); seen.push(t.replace(/\s+/g, ' ').slice(0, 50)); if (/SERVICING/i.test(t)) return; c.click(); n++; }); window.__openSeen = seen; return n; }); findings.push('NOTE C07: open bank lines before answering: ' + JSON.stringify(await page.evaluate(() => window.__openSeen || []))); if (closed) { findings.push('NOTE C07: another bank line was already open (' + closed + '); closed it so the answers go to the fee line'); await page.waitForTimeout(800); } }
+    let FEE_SCOPED = false;
     const caret = row.locator('[data-caret]').first(); if (await caret.count()) await caret.click(); else await row.click(); await page.waitForTimeout(1200);
     if (CC === 'AE' || CC === 'NZ') {   /* AE and NZ: the fee line asks "Does this carry VAT/GST? Say what kind it is" (Choose: Standard-rated or Taxable / Zero-rated / Exempt, then "Use this"): answer the standard kind, as the hand figures assume (11 Dec) */
       const q = page.getByText(/Does this carry (VAT|GST)\?/).first();
@@ -398,31 +399,31 @@ W.run('circle-fresh', Object.assign(async (w) => {
         if (await sel.count()) { const opts = await sel.locator('option').allInnerTexts(); const want = opts.find((o) => /Standard-rated|Taxable/.test(o)); await sel.selectOption({ label: want }).catch(() => {}); await page.waitForTimeout(800); }
         else findings.push('NOTE C07: the tax-kind question shows but no select holds Standard-rated or Taxable');
         const useBtn = page.locator('button:visible').filter({ hasText: /^\s*Use this\s*$/ }).first(); if (await useBtn.count()) { await snap('c07-taxkind-chosen'); await useBtn.click().catch(() => {}); await page.waitForTimeout(2500); }
-        findings.push('C07 tax-kind question answered: Standard-rated/Taxable then Use this');
+        FEE_SCOPED = true; findings.push('C07 tax-kind question answered: Standard-rated/Taxable then Use this (the fee row carries its own suggestion; the other open line is left alone)');
         await snap('c07-taxkind-used');
       }
     }
     const cardNames = () => page.evaluate(() => { const q = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^Pick one\.?$/.test((e.textContent || '').trim()) && e.offsetParent); if (!q) return []; const y = q.getBoundingClientRect().y; return [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().y >= y - 2).map((b) => b.innerText.split('\n')[0].trim()).filter((x) => x && !/^Collapse$/.test(x)); });
     const saveBtn = () => page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const names = [], picked = [];
-    for (let round = 0; round < 5 && !(await saveBtn().count()); round++) {
+    for (let round = 0; round < 5 && !(await saveBtn().count()) && !FEE_SCOPED; round++) {
       const here = await cardNames(); names.push(here.join(' | '));
       const pick = here.find((n) => /fee|charge|cost/i.test(n)) || here.find((n) => /something else|other/i.test(n)) || here.find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Back|Cancel)/i.test(n));
       if (!pick) break;
       picked.push(pick); const card = page.locator('button:visible').filter({ hasText: pick }).first(); await card.scrollIntoViewIfNeeded().catch(() => {}); await card.click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-after-' + pick);
     }
-    for (let extra = 0; extra < 3 && !(await saveBtn().count()); extra++) {
+    for (let extra = 0; extra < 3 && !(await saveBtn().count()) && !FEE_SCOPED; extra++) {
       const next = (await cardNames()).find((n) => !/^(Moved between|Cash taken|Tax paid|A loan repayment|Something else|Back|Cancel)/i.test(n));
       if (next) { picked.push(next); await page.locator('button:visible').filter({ hasText: next }).first().click().catch(() => {}); await page.waitForTimeout(2000); } else break;
     }
-    for (let q2 = 0; q2 < 3 && !(await saveBtn().count()); q2++) {
+    for (let q2 = 0; q2 < 3 && !(await saveBtn().count()) && !FEE_SCOPED; q2++) {
       const btns = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^=bank-row-] button, [data-testid=bank-list] button, [data-testid=bank-list] [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 90));
       findings.push('C07 round ' + q2 + ' buttons: ' + btns.slice(0, 24).join(' | '));
       const want = btns.find((t) => /bank fee|fee|charge|bank cost|expense|cost/i.test(t) && !/something else|speak|^back|cancel/i.test(t)) || btns.find((t) => /^(I paid|Money paid|A payment|I bought|A purchase)/i.test(t));
       if (!want) break;
       picked.push(want); await page.locator('button:visible').filter({ hasText: want }).first().click().catch(() => {}); await page.waitForTimeout(2200); await snap('c07-q2-' + q2);
     }
-    if (!(await saveBtn().count())) {
+    if (!(await saveBtn().count()) && !FEE_SCOPED) {
       const nm = page.locator('button:visible').filter({ hasText: /^\s*Name the party or account yourself/ }).first();
       if (await nm.count()) {
         await nm.scrollIntoViewIfNeeded().catch(() => {}); await nm.click().catch(() => {}); await page.waitForTimeout(1500); await snap('c07-name-open');
@@ -442,7 +443,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       }
     }
     if (!(await saveBtn().count())) {
-      const am = page.locator('button:visible').filter({ hasText: /^\s*Add missing/ }).first();
+      const feeBlock = page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING/i }).first(), am = (FEE_SCOPED ? feeBlock.locator('button:visible') : page.locator('button:visible')).filter({ hasText: /^\s*Add missing/ }).first();
       if (await am.count()) { await am.scrollIntoViewIfNeeded().catch(() => {}); await am.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-add-missing'); picked.push('Add missing'); findings.push('C07 after Add missing, buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button, [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60).slice(0, 30).join(' | ')))); }
     }
     if (CC !== 'AU') {   /* a rated pack holds the line for the supplier number: answer it with the sample number ("Use this number"), else press "No number" (finance lane, 11 Dec) */
