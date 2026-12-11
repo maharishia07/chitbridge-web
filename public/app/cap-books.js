@@ -1940,11 +1940,6 @@ var BK_KINDS = ['Sales', 'Receipts', 'Purchases', 'Payments', 'Expenses', 'Retur
 function bkDvGist(e) {
   return dayBookGist(e, typeof packWord === 'function' ? packWord('taxName') : '');
 }
-/** the entry's total: the api's total_minor (DAYBOOK ONE READER, 10 Dec), never a sum of the lines; null when the api sent none (nothing is drawn, never a made-up 0) */
-function bkDvTotal(entry) {
-  var total = entry && entry.total_minor;
-  return typeof total === 'number' ? total : null;
-}
 function bkDvParty(e) {
   var l = dayBookPartyLine(e);
   return l ? bkPartyLabel(l.party_id, l.party_name) : '';
@@ -2018,7 +2013,7 @@ function bkSaveCsv(name, text) {
 /** one CSV line of the Day book: the entry's fields in the header's order; money cells are typed wrappers (see bkDvCsv), never a bare number */
 function bkDvCsvRow(entry, currency, decimalText) {
   var source = entry.source || {},
-    total = bkDvTotal(entry); /* an entry balances: its Debit and Credit are the one stored total */
+    total = dayBookTotal(entry); /* an entry balances: its Debit and Credit are the one stored total */
   return [
     String(entry.posting_date).slice(0, 10),
     entry.entry_no,
@@ -2073,7 +2068,7 @@ function bkDvDownload(rows) {
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
 function bkDvText(e, c) {
-  var tot = bkDvTotal(e) || 0,
+  var tot = dayBookTotal(e) || 0,
     pow = Math.pow(10, bkDec(c));
   return [e.entry_no, e.source && e.source.ref, e.narration, bkDvParty(e), dayBookKind(e)]
     .concat(
@@ -2234,7 +2229,7 @@ function bkDvCols(c) {
       w: 130,
       html: true,
       cell: function (e) {
-        return '<b data-testid="db-total-' + no(e) + '">' + esc(bkDvTotal(e) == null ? '' : bkMoney(bkDvTotal(e), c)) + '</b>';
+        return '<b data-testid="db-total-' + no(e) + '">' + esc(dayBookTotal(e) == null ? '' : bkMoney(dayBookTotal(e), c)) + '</b>';
       }
     }
   ];
@@ -2349,7 +2344,7 @@ function bkDvJournalLines(entry, currency, noParty, mine) {
 }
 /** ACC-463: the journal's Total row under an entry's lines - Debit and Credit, no signs (both the api's one total_minor; an entry balances) */
 function bkDvJournalTotal(entry, currency) {
-  var total = bkDvTotal(entry), shown = total == null ? '' : esc(bkMoney(total, currency)), cells = [esc(tx('Total')), shown, shown];
+  var total = dayBookTotal(entry), shown = total == null ? '' : esc(bkMoney(total, currency)), cells = [esc(tx('Total')), shown, shown];
   return '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' + CBList.nextRow(cells, [110, 110]) + '</div>';
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
@@ -2694,7 +2689,7 @@ function bkDvSorts() {
         return bkDvParty(e);
       })
     },
-    { key: 'amount', label: tx('Amount'), cmp: by(bkDvTotal, true) }
+    { key: 'amount', label: tx('Amount'), cmp: by(dayBookTotal, true) }
   ].concat(BK.ev ? [{ key: 'evidence', label: tx('Evidence'), cmp: by(bkDvEvRank, true) }] : []);
 }
 var BK_DV_GROUPS = [

@@ -45,7 +45,8 @@ t('the mark and its sheet share one kit; the mark keeps its public keys', () => 
 t('recordName: a record with no number has no name; the name is number · day · amount, never the record id', () => {
   assert.strictEqual(kit.recordName({ posting_date: '2026-10-12' }, {}), '');
   assert.strictEqual(kit.recordName({ entry_no: 'JV-1', posting_date: '2026-10-12', total_minor: 88000, currency: 'AUD' }, {}), 'JV-1 · D2026-10-12 · AUD 88000');
-  assert.strictEqual(kit.recordName({ entry_no: 'JV-2', lines: [{ dr_minor: 100 }, { dr_minor: 250 }, { cr_minor: 350 }] }, { currency: 'AUD' }), 'JV-2 · AUD 350', 'the amount is the debit side of the lines');
+  assert.strictEqual(kit.recordName({ entry_no: 'JV-2', lines: [{ dr_minor: 100 }, { dr_minor: 250 }, { cr_minor: 350 }] }, { currency: 'AUD' }), 'JV-2', 'lines carry no amount: the name never sums them (dup audit 11 Dec, finding 1)');
+  assert.strictEqual(kit.recordName({ entry_no: 'JV-2', total_minor: 360, lines: [{ dr_minor: 100 }, { dr_minor: 250 }, { cr_minor: 360 }] }, { currency: 'AUD' }), 'JV-2 · AUD 360', 'the amount is the api total, not the debit lines (350)');
   assert.strictEqual(kit.recordName({ entry_no: 'JV-3', cr_minor: 700 }, { currency: 'AUD' }), 'JV-3 · AUD 700');
   assert.strictEqual(kit.recordName({ entry_no: 'JV-4' }, {}), 'JV-4', 'no amount and no currency: only what the row carries');
 });

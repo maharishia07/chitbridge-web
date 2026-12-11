@@ -254,7 +254,7 @@
   /** the owner's "Counted as Sales A$300.00 Cr" line, drawn through the same helper with the firm's own money and tax words */
   function daybookGist(entry) {
     var answer = grantKit.viewState.answer || {};
-    return root.dayBookCountedAs(entry, function (minor) { return root.CBBooksActing.figure(minor, answer.currency); }, typeof root.packWord === 'function' ? root.packWord('taxName', answer.country) : '' /* the CLIENT's country, not the firm's page */);
+    return root.dayBookCountedAs(entry, function (minor) { return root.CBBooksActing.figure(minor, answer.currency); }, grantKit.taxWord(answer) /* the CLIENT's country, not the firm's page */);
   }
   /** the Day book only: the owner's phone look (lines, each with its gist), from the ONE helper (day-book-kind.js) */
   function daybookLook(report) {

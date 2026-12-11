@@ -26,10 +26,10 @@
     var amount = minor != null && currencyCode ? moneyText(minor, currencyCode) : '';
     return [no, dayText(e.posting_date || e.date), amount].filter(Boolean).join(' · ');
   }
-  /** the record's amount in minor units: the row's own total, else the debit side of its lines (the Day book's own amount), else its one side */
+  /** the record's amount in minor units: the Day book entry's one total (dayBookTotal), else the row's own total or amount, else its one side; never a sum of lines */
   function recordMinor(e) {
-    var minor = e.total_minor != null ? e.total_minor : e.amount_minor;
-    if (minor == null && Array.isArray(e.lines)) minor = e.lines.reduce(function (sum, l) { return sum + Number(l.dr_minor || 0); }, 0); /* the Day book's own amount: the debit side of its lines */
+    var minor = typeof root.dayBookTotal === 'function' ? root.dayBookTotal(e) : null;
+    if (minor == null) minor = e.total_minor != null ? e.total_minor : e.amount_minor;
     if (minor == null) minor = Number(e.dr_minor) > 0 ? e.dr_minor : Number(e.cr_minor) > 0 ? e.cr_minor : null;
     return minor;
   }

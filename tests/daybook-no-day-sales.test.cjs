@@ -12,7 +12,7 @@ assert(head && !/Sales|tender|bkMoney\(x\.amount_minor/.test(head), 'the group h
 const head2 = src.slice(src.indexOf('\nfunction bkDvHead('), src.indexOf('\nfunction bkDvHead(') + 3000);
 assert(!/strip-counter|strip-tender|\.tenders|amount_minor/.test(head2), 'the head draws no per-counter or per-tender chip');
 for (const gone of ['bkDayClose', 'bkNoCloseNotice', 'bkEvCounts', 'bkEvSummary', 'bkMarkChips', 'bkNothingWaiting', 'bkTodoNone', 'bkDvSides']) assert(!src.includes(gone), gone + ' is gone: totals and needs come from the api (DAYBOOK ONE READER, api #1780)');
-const total = fn('bkDvTotal');
+const total = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8').split('function dayBookTotal(')[1] || '';
 assert(/total_minor/.test(total) && !/reduce|\+=|lines/.test(total), 'an entry total is the api total_minor, never a sum of the lines');
 assert(!/CBAttention\.mount\(document\.getElementById\('bk_attn_db'\)/.test(src) && !src.includes("bk_attn_db"), 'the Day book mounts no second needs strip');
 const needs = fn('bkDvNeeds');

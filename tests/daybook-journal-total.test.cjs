@@ -13,17 +13,20 @@ const check = (what, fn) => { try { fn(); pass++; console.log('  ok  ' + what); 
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8').replace(/\r\n/g, '\n');
 const NL = '\n';
 const fn = (text, name) => { const i = text.indexOf(NL + 'function ' + name + '('); if (i < 0) return ''; const j = text.slice(i + 1).indexOf(NL + '}'); return text.slice(i, i + 1 + j + 2); };
-const load = (text) => {
+const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8').replace(/
+/g, '
+');
+const load = (text, kind) => {
   const box = { esc: (x) => String(x), tx: (x) => x, bkMoney: (v) => (Number(v) / 100).toFixed(2), CBList: { nextRow: (cells) => '<row>' + cells.join('|') + '</row>' } };
   vm.createContext(box);
-  vm.runInContext(fn(text, 'bkDvTotal') + fn(text, 'bkDvJournalTotal'), box);
+  vm.runInContext((kind || kindSrc) + fn(text, 'bkDvJournalTotal'), box);
   return box;
 };
 const entry = { entry_no: 'MJ/1', total_minor: 118000, lines: [{ code: '1010', dr_minor: 118000, cr_minor: 0 }, { code: '4100', dr_minor: 0, cr_minor: 100000 }, { code: '2310', dr_minor: 0, cr_minor: 18000 }] };
 const box = load(src);
 check('golden: Total row says 1180.00 | 1180.00', () => assert.ok(/<row>Total\|1180\.00\|1180\.00<\/row>/.test(box.bkDvJournalTotal(entry, 'AUD')), box.bkDvJournalTotal(entry, 'AUD')));
-check('Debit and Credit are the api\'s one total_minor, never a sum of the lines', () => { assert.strictEqual(box.bkDvTotal(entry), 118000); assert.strictEqual(box.bkDvTotal(Object.assign({}, entry, { total_minor: 5 })), 5); });
-check('no total_minor from the api: nothing is drawn, never a made-up 0', () => { const bare = { entry_no: 'MJ/2', lines: entry.lines }; assert.strictEqual(box.bkDvTotal(bare), null); assert.ok(/<row>Total\|\|<\/row>/.test(box.bkDvJournalTotal(bare, 'AUD')), box.bkDvJournalTotal(bare, 'AUD')); });
+check('Debit and Credit are the api\'s one total_minor, never a sum of the lines', () => { assert.strictEqual(box.dayBookTotal(entry), 118000); assert.strictEqual(box.dayBookTotal(Object.assign({}, entry, { total_minor: 5 })), 5); });
+check('no total_minor from the api: nothing is drawn, never a made-up 0', () => { const bare = { entry_no: 'MJ/2', lines: entry.lines }; assert.strictEqual(box.dayBookTotal(bare), null); assert.ok(/<row>Total\|\|<\/row>/.test(box.bkDvJournalTotal(bare, 'AUD')), box.bkDvJournalTotal(bare, 'AUD')); });
 check('no sign in the total row', () => assert.ok(!/<row>Total\|[+-]|\|[+-]/.test(box.bkDvJournalTotal(entry, 'AUD'))));
 check('bkDvNext draws the Total row and no line carries a sign', () => {
   const nx = fn(src, "bkDvNext") + fn(src, "bkDvJournalLines");
@@ -31,9 +34,9 @@ check('bkDvNext draws the Total row and no line carries a sign', () => {
   assert.ok(!/(dr|cr)_minor\s*\?\s*'[+-]/.test(nx), 'a line carries a sign');
 });
 check('MUTATION: a Total row of the wrong side turns it red', () => {
-  const bad = load(src.replace("return typeof total === 'number' ? total : null;", 'return 0;'));
+  const bad = load(src, kindSrc.replace("return typeof total === 'number' ? total : null;", 'return 0;'));
   assert.notStrictEqual(bad.bkDvJournalTotal(entry, 'AUD'), box.bkDvJournalTotal(entry, 'AUD'));
-  assert.ok(!/Total\|1180\.00\|1180\.00/.test(bad.bkDvJournalTotal(entry, 'AUD')) || bad.bkDvTotal(entry) === 0);
+  assert.ok(!/Total\|1180\.00\|1180\.00/.test(bad.bkDvJournalTotal(entry, 'AUD')) || bad.dayBookTotal(entry) === 0);
 });
 console.log(`\n  ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
