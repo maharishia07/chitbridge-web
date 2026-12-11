@@ -37,9 +37,10 @@ function runSample(themes) {
     esc: (text) => String(text == null ? '' : text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     CBScreen: { APP_THEMES: themes },
+    fmtMoney: (amount, code) => code + ' ' + amount, /* helpers.js: the one formatter, which the ACC-460 demo panel reads */
     document: {
       createElement: () => { const panel = fakePanel(); panels.push(panel); return panel; },
-      getElementById: (id) => (id === 'summary' ? summary : { appendChild: () => {} }),
+      getElementById: (id) => (id === 'summary' ? summary : { appendChild: () => {}, setAttribute: () => {}, addEventListener: () => {}, innerHTML: '', ownerDocument: null }),
       documentElement: {}
     },
     getComputedStyle: (element) => ({
@@ -49,7 +50,7 @@ function runSample(themes) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  ['engine/chart-draw.js', 'engine/chart-draw-status.js', 'engine/chart-draw-rows.js'].forEach((file) => vm.runInContext(pub(file), ctx, { filename: file }));
+  ['engine/chart-draw.js', 'engine/chart-draw-status.js', 'engine/chart-draw-rows.js', 'app/chart-draw-views.js'].forEach((file) => vm.runInContext(pub(file), ctx, { filename: file }));
   ctx.CBUiStandard = { contrastRatio: ctx.CBDraw.contrastRatio };
   const originalCreate = ctx.document.createElement;
   ctx.document.createElement = () => {

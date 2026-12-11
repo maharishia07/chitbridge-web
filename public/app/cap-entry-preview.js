@@ -56,32 +56,40 @@ function enAskWords() {
 /* ── the server's journal ── */
 /* the app's api() refuses a second POST to the same route while one is out, so the page asks one preview at a time and the newest answer wins (EN.seq) */
 function enAsk(body) {
-  var go = function () {
-    return api('booksPreview', { body: body });
-  };
-  var p = (EN.q || Promise.resolve()).then(go, go);
-  EN.q = p.catch(function () {});
-  return p;
+  var queued = (EN.q || Promise.resolve()).then(function () { return enRead(body); }); /* EN.q never rejects (enSettled), so a failed ask never blocks the next one */
+  EN.q = enSettled(queued);
+  return queued;
 }
-/** the POST body for preview and save: the typed fields, with the amount parsed to minor units */
+/** the one preview read (its failure goes to the asker: enPreview and enCheckDate paint it) */
+function enRead(body) { return api('booksPreview', { body: body }); }
+/** the queue only waits for a turn: the asker (enPreview, enCheckDate) paints the failure of its own ask */
+function enSettled(ask) { return ask.then(null, function () { return null; }); }
+/** the keys of this event's money boxes: the plain `amount` plus every field the server declares kind 'amount' (a pay run's gross, withheld, super) */
+function enMoneyKeys() {
+  return ['amount'].concat((EN.ev.fields || []).filter(function (field) { return field.kind === 'amount' && field.key !== 'amount'; }).map(function (field) { return field.key; }));
+}
+/** the POST body for preview and save: the typed fields, with every money box parsed to minor units */
 function enBody() {
   /* the sheet's ONE client_ref (bkRef, minted at open) rides the preview too: the server's debit/credit-note preview refuses a call without it, and the save sends the same one */
-  var b = { event: EN.ev.kind || EN.ev.id, client_ref: EN.ref };
+  var previewBody = { event: EN.ev.kind || EN.ev.id, client_ref: EN.ref };
   Object.keys(EN.v).forEach(function (item) {
-    if (EN.v[item] !== '' && EN.v[item] != null) b[item] = EN.v[item];
+    if (EN.v[item] !== '' && EN.v[item] != null) previewBody[item] = EN.v[item];
   });
-  if (EN.v.amount != null && EN.v.amount !== '') {
-    b.amount_minor = bkMoneyMinor(EN.v.amount);
-    delete b.amount;
-  }
+  enMoneyKeys().forEach(function (key) {
+    /* every money box (amount, and a pay run's gross, withheld, super) leaves as minor units through the ONE reader, never as typed text: the server refuses text (majorOnly) */
+    if (EN.v[key] != null && EN.v[key] !== '') {
+      previewBody[key + '_minor'] = bkMoneyMinor(EN.v[key]);
+      delete previewBody[key];
+    }
+  });
   if (EN.ev.kind === 'journal')
-    b.lines = EN.lines.map(function (item) {
-      var o = { code: item.code };
-      o[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
-      return o;
+    previewBody.lines = EN.lines.map(function (item) {
+      var journalLine = { code: item.code };
+      journalLine[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
+      return journalLine;
     });
-  else if (EN.items.length) b.lines = enItemsBody(); /* R106: the item lines, as typed */
-  return b;
+  else if (EN.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */
+  return previewBody;
 }
 /** the server's refusals are plain sentences (and `code` for the first); give each a button back to the form. Nothing here decides anything. */
 function enWords(list, code, dateStep, needs) {
@@ -129,9 +137,9 @@ async function enPreview() {
   EN.err = null;
   enPaint2();
   try {
-    var r = await enAsk(enBody());
+    var seen = await enAsk(enBody());
     if (seq !== EN.seq) return;
-    EN.pv = enSeen(r);
+    EN.pv = enSeen(seen);
   } catch (e) {
     if (seq !== EN.seq) return;
     EN.pv = {
@@ -230,4 +238,29 @@ function enWarnHTML(list) {
       );
     })
     .join('');
+}
+/** the Paid by pick for a field, and the cheque number and date it asks for when the answer is cheque (wrap puts the label round the control) */
+function enPaidByField(field, controlId, value, wrap) {
+  var methods = field.options && field.options.length ? enOptions(field) : enPaidByFallback();
+  var cheque = value === 'cheque';
+  return (
+    wrap(enSelect(controlId, methods, value, "enSet('paid_by',this.value);enPaintKeep()")) +
+    (cheque
+      ? '<label class="en-f"><span>' +
+        esc(tx('Cheque no.')) +
+        '</span><input data-cbsid="SCR022-I03" data-testid="en-f-cheque_no" value="' +
+        esc(EN.v.cheque_no || '') +
+        '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
+        esc(tx('Cheque date')) +
+        '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
+        esc(EN.v.cheque_date || '') +
+        '" onchange="enSet(\'cheque_date\',this.value)"></label>'
+      : '')
+  );
+}
+/** the two fields a server-driven sheet may ask beyond the plain ones: a pasted table (kind paste) and a day (kind day) */
+function enTypedField(field, controlId, value, onChange, wrap) {
+  if (field.kind === 'paste')
+    return wrap('<textarea data-cbsid="SCR022-I09" data-testid="' + controlId + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + onChange + '">' + esc(value) + '</textarea>');
+  return wrap('<input data-cbsid="CMP040-I01" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
 }

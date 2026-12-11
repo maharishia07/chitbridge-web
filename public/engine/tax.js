@@ -1,7 +1,13 @@
-/* ADOPTED BUNDLE from chitbridge-engines · pack-kit v1.112.1 + reg-in-bank v1.99.0 + reg-in-movein v1.110.0 + reg-in v1.112.1 + reg-au-movein v1.98.0 + reg-au-adjust v1.110.15 + reg-au-v104 v1.120.1 + reg-au v1.115.0 + reg-ae-law v1.116.0 + reg-ae v1.116.0 + reg-sg v1.110.0 + reg-my v1.110.0 + reg-us v1.110.0 + reg-jp v1.110.0 + reg-nz-data v1.116.0 + reg-nz v1.116.0 + regulation v1.112.0 + country v1.110.0 + tax-packs v1.111.4 + tax-slab-words v1.112.0 + tax-slab v1.112.0 + tax-export v1.99.0 + tax v1.111.4 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.112.1 · pack-kit · sha256 3359c0c40947e79ad4b13ff28c1a6b4aaad5e0623c764ed2fd45e9a76d7cd2d6 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · pack-kit v1.136.0 + reg-in-bank v1.99.0 + reg-in-movein v1.110.0 + reg-in v1.112.1 + reg-au-movein v1.98.0 + reg-au-adjust v1.110.15 + reg-au-v104 v1.128.0 + reg-au-v105 v1.128.0 + reg-au-v106 v1.128.0 + reg-au-v107 v1.128.0 + reg-au-v108 v1.136.0 + reg-au-v109 v1.143.0 + reg-au v1.143.0 + reg-ae-law v1.116.0 + reg-ae v1.116.0 + reg-sg v1.110.0 + reg-my v1.110.0 + reg-us v1.110.0 + reg-jp v1.110.0 + reg-nz-data v1.116.0 + reg-nz-movein v1.136.0 + reg-nz v1.136.0 + regulation v1.136.0 + country v1.136.0 + tax-packs v1.111.4 + tax-slab-words v1.112.0 + tax-slab v1.112.0 + tax-export v1.99.0 + tax v1.111.4 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.136.0 · pack-kit · sha256 d1fe18781e2f31894c1c7cb9d0a959c0c7f968a899870399ba9ccbd0e03756a8 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · pack-kit. Edited ONLY in chitbridge-engines/src/pack-kit.js; every platform adopts a released version of it.
  * CALLED BY src/reg-ae.js, src/reg-au.js, src/reg-jp.js, src/reg-my.js, src/reg-sg.js (+1 more)   [from the knowledge graph, 2026-10-18 - regenerate: node tools/graph/trace.cjs]
+ */
+/*
+ * OWNS      the country helpers every pack calls: refuse · pad2 · ymd · lastDay · int · netOf · straightLine · lineExtras · inclusiveTaxMinor · moneyUnit (an amount in a pack sentence, grouped) · returnRow
+ * CALLED BY src/reg-ae.js, src/reg-au.js, src/reg-jp.js, src/reg-my.js, src/reg-nz.js, src/reg-sg.js (a change here re-runs every country's golden)
+ * FLOW      a pack's own rule (numbers in whole minor units) ──▶ a helper here ──▶ the same answer shape for every country
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
  */
 (function (root) {
   'use strict';
@@ -22,6 +28,7 @@
    *   inclusiveTaxMinor(gross, rate)          → the tax inside a tax-inclusive total, rounded once, half away from zero (NZ box totals)
    *   singleHeadSetOff(o, minor, { head, negative, leftover }) → { utilised, payable, carried, [leftover] } for a ONE-head tax (GST AU, VAT AE)
    *   noCreditSetOff(o, minor, { head, negative }) → { utilised: [], payable, carried } for a SINGLE-STAGE tax with NO input credit (SST, US sales tax): the whole output is payable
+   *   moneyUnit(minor, unit, decimals?)        → an amount in a sentence as the pack writes it, grouped: moneyUnit(13043546052, 'NZ$') = 'NZ$130,435,460.52'; a negative reads '-NZ$1,234.50' (W-86)
    *   returnRow(code, label, amount, tax, roles, note)  → one box of a return in the shape gst-returns.returnFor hands a screen (R2)
    *
    * ── ZERO DEPENDENCIES · NO CLOCK · NO STORAGE ──────────────────────────────────────────────────────────────
@@ -107,6 +114,11 @@
    * inclusiveTaxMinor(grossMinor, rate) → the tax inside a TAX-INCLUSIVE whole number of minor units, rounded ONCE half away from zero, in integers: round(gross x rate / (100 + rate)).
    * It is the form's rule for a BOX TOTAL (NZ GST101A Boxes 8 and 12: x 3 / 23 = x 15 / 115), where tax.determine rounds per line: the two can differ by a few cents on many small bills.
    */
+  function moneyUnit(minor, unit, decimals) {
+    var places = decimals == null ? 2 : decimals,
+      whole = Math.abs(Number(minor)) / Math.pow(10, places);
+    return (Number(minor) < 0 ? '-' : '') + unit + whole.toLocaleString('en', { minimumFractionDigits: places, maximumFractionDigits: places });
+  }
   function inclusiveTaxMinor(grossMinor, rate) {
     var g = Number(grossMinor), r = Number(rate);
     if (!Number.isInteger(g)) throw refuse('A tax-inclusive amount is a whole number of minor units.');
@@ -208,6 +220,7 @@
     termOf: termOf,
     singleHeadSetOff: singleHeadSetOff,
     inclusiveTaxMinor: inclusiveTaxMinor,
+    moneyUnit: moneyUnit,
     returnRow: returnRow,
     unknownKind: unknownKind
   };
@@ -2514,7 +2527,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBRegAUAdjust = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.120.1 · reg-au-v104 · sha256 199fde66d9e903998463c7f71d3c46bbaf4a2ad78f7e1d14ec7ba339f69e2614 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.128.0 · reg-au-v104 · sha256 199fde66d9e903998463c7f71d3c46bbaf4a2ad78f7e1d14ec7ba339f69e2614 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* src/reg-au-v104.js — Australia's pack 1.0.4 members; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
 /*
  * OWNER     cb-country
@@ -2621,7 +2634,592 @@
   if (root && typeof root.window !== 'undefined') root.window.CBRegAUV104 = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.115.0 · reg-au · sha256 a14c99eb61449f02ca916b5123d5bcae9e2a5046b79507f72b2b0cbe542c0313 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.128.0 · reg-au-v105 · sha256 c2e279cec41b0623843d61ba0ed3dfdf5ddc9ee99e146a76c346508ab4da01f8 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/reg-au-v105.js — Australia's pack 1.0.5 members; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
+/*
+ * OWNER     cb-accounting
+ * RISK      money
+ * COUNTRY   AU
+ * OWNS      the members AU pack 1.0.5 adds to 1.0.4: returns.creditWaits (a GST credit waits for the tax invoice, GST Act 1999 s.29-10(3)), the one claim-period rule (claimIn) and the BAS answer's `credit_waiting`
+ * CALLED BY reg-au.js (overlay → the 1.0.5 pack). Kept out of reg-au.js so that file does not grow past its size baseline (MNT-58), as reg-au-v104 is.
+ * FLOW      reg-au.js builds the 1.0.4 pack exactly as written ──▶ overlay(PACK_1_0_4) ──▶ returns.bas wraps the 1.0.4 bas() and adds `credit_waiting`; 1.0.0 to 1.0.4 stay registered as written (previous)
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note AU 1.0.5 (4 Dec 2026, DECISIONS "Morning decisions" 4 Dec and "Re-walk decisions" (2) of 3 Dec). Pure; no clock. The host re-tags the waiting entries' GST lines to the waiting role; 1B (gst_paid) then leaves them out by itself.
+  var WAITING_ROLE = 'gst_paid_waiting';
+  /**
+   * returns.creditWaits: the rule as DATA. A purchase over the tax-invoice threshold (tax.taxInvoice, more than A$82.50 incl. GST) with no tax invoice held is not claimed: its GST sits at `waiting_role`
+   * until the invoice is held. The credit is claimed in the first period whose return is given while the invoice is held (s.29-10(3)); the 4-year limit (s.93-5) runs from the period it was FIRST attributable
+   * (`limit_years`), so the host stores that period with the entry.
+   */
+  var CREDIT_WAITS = Object.freeze({
+    tax_role: 'gst_paid',
+    waiting_role: WAITING_ROLE,
+    limit_years: 4,
+    cite: 'GST Act 1999 s.29-10(3) (no tax invoice held when the return is given: the credit is not attributable to that period but to the first period whose return is given while you hold it); s.93-5(1) (entitlement ceases to the extent the credit has not been taken into account within 4 years after the day the return was required for the period it would be attributable to under s.29-10(1) or (2), not the period the invoice arrives in)',
+    status: 's.29-10(3) and s.93-5(1) quoted by cb-country 4 Dec 2026 from the Federal Register of Legislation, Compilation No. 96, C2026C00081; s.93-10 exceptions not read; the ATO pages answered 403 and are not cited; G10 and G11 move WITH the credit (DECISIONS 4 Dec 2026, a recommendation adopted, not verified law)'
+  });
+  /** a day text 'YYYY-MM-DD' or null */
+  function day_(value) {
+    var text = String(value == null ? '' : value).slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
+  }
+  /**
+   * claimIn({ posting, held, periods }) → the key of the period whose return claims the credit, or null while it waits.
+   *   posting  the entry's posting day · held  the day the tax invoice has been held since (null = not held)
+   *   periods  the periods still OPEN (not closed; the tax close is the lodgement proxy, nothing stores a lodgement date), each { key, start, end }
+   * DECISIONS 4 Dec 2026: the entry's OWN period (the one holding its posting day) when that period is still open (its return not yet given, so the invoice is held when it is given); else the first open period whose last day is on or after the later of posting and held.
+   * A claim already stored on a close is the host's to honour first and never reaches this function.
+   */
+  function claimIn(input) {
+    var given = input || {},
+      posting = day_(given.posting),
+      held = day_(given.held);
+    if (!posting || !held) return null;
+    var list = (given.periods || []).filter(function (p) { return p && day_(p.start) && day_(p.end); }),
+      ownPeriod = list.filter(function (p) { return p.start <= posting && posting <= p.end; })[0];
+    if (ownPeriod) return ownPeriod.key;
+    var from = posting > held ? posting : held,
+      open = list.filter(function (p) { return p.end >= from; });
+    open.sort(function (a, b) { return a.end < b.end ? -1 : a.end > b.end ? 1 : 0; });
+    return open.length ? open[0].key : null;
+  }
+  /**
+   * lostBy({ first_end, due_after_days? , on }) — the four-year limit as a yes/no: `first_end` is the last day of the period the credit was first attributable to; `due` is that return's due day when the host knows it
+   * (input.due), else the pack's own BAS due rule is the host's to hand in. The credit is lost when `on` is more than `limit_years` after `due`.
+   */
+  function lostBy(input) {
+    var given = input || {},
+      due = day_(given.due),
+      on = day_(given.on);
+    if (!due || !on) return false;
+    var y = Number(due.slice(0, 4)) + CREDIT_WAITS.limit_years;
+    return on > String(y) + due.slice(4);
+  }
+  /** overlay(pack104) → { returns }: bas() wrapped so the answer also says what waits (a role the host re-tagged), nothing else about it changes */
+  function overlay(pack104) {
+    var base = pack104.returns.bas;
+    function basWithWaiting(options, rows) {
+      var out = base(options, rows),
+        waiting = 0;
+      (rows || []).forEach(function (item) {
+        if (item && item.role === WAITING_ROLE) waiting += Number(item.dr_minor || 0) - Number(item.cr_minor || 0);
+      });
+      out.credit_waiting_minor = Math.max(0, waiting);
+      return out;
+    }
+    return { returns: Object.assign({}, pack104.returns, { bas: basWithWaiting, creditWaits: Object.assign({ claimIn: claimIn, lostBy: lostBy }, CREDIT_WAITS) }) };
+  }
+
+  var EXPORTS = { overlay: overlay, claimIn: claimIn, lostBy: lostBy, WAITING_ROLE: WAITING_ROLE };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegAUV105 (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegAUV105 = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.128.0 · reg-au-v106 · sha256 c03bbb87edb404fe0e6951760a83cf03ffb8afa40619d73ffdac919e98e790b8 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/reg-au-v106.js — Australia's pack 1.0.6 members; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
+/*
+ * OWNER     cb-accounting
+ * RISK      money
+ * COUNTRY   AU
+ * OWNS      the members AU pack 1.0.6 adds to 1.0.5: returns.basis (CASH-BASIS GST: the ONE reader that turns documents and their payments into the ledger rows reg-au bas() reads, the held cases and their words)
+ * CALLED BY reg-au.js (overlay → the 1.0.6 pack); gst-returns.returnFor reads returns.basis when opts.basis is 'cash'. Kept out of reg-au.js so that file does not grow past its size baseline (MNT-58).
+ * FLOW      reg-au.js builds the 1.0.5 pack exactly as written ──▶ overlay(PACK_1_0_5) ──▶ returns.basis; 1.0.0 to 1.0.5 stay registered as written (previous)
+ *           host (api) hands documents + allocations + the dated basis timeline ──▶ attribute() ──▶ { rows, waiting } ──▶ bas({ period }, rows): the box arithmetic is NOT touched
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note AU 1.0.6 (4 Dec 2026, REQ-CASH-BASIS-GST-AU-2026-12-04). Pure; no clock. Only the READ rules are coded; every other case is HELD and named in `waiting`, never guessed.
+  /**
+   * THE RULES, as data. status 'read' = the text was opened by cb-country on 4 Dec 2026 (GST Act 1999, compilation 96, legislation.gov.au C2004A00446/2026-01-01);
+   * status 'held' = no primary text was read (the ATO pages answered 403): no code reads them, the case is listed in `waiting` and shown in words.
+   */
+  var RULES = Object.freeze({
+    R1: { status: 'read', cite: 's 29-5(2)(a)-(c) GST Act 1999: cash basis, GST on a taxable supply is attributable to the period of receipt, to the extent the consideration is received in it' },
+    R2: { status: 'read', cite: 's 29-10(2)(a)-(c): cash basis, the input tax credit is attributable to the period in which the consideration is provided, to the extent provided' },
+    R4: { status: 'page', cite: 'ATO, Identify your accounting basis (last updated 14 Sep 2026): cash reports GST, credits, sales and purchases in the period of payment or part payment' },
+    R5: { status: 'read', cite: 's 21-5(2) and s 21-15(2): no bad-debt adjustment for a supply accounted on a cash basis' },
+    R7: { status: 'read', cite: 's 29-40(1) (effect from the first day of the tax period chosen), s 29-50(2) (ceasing: from the first day of the next tax period)' },
+    R8: { status: 'read', cite: 'Division 159: s 159-5(1) and s 159-10 (cash to accrual: the unattributed part goes to the transition period), s 159-20(1) (accrual to cash: amounts already attributable to earlier periods stay there)' }
+  });
+  /** the held cases: code → { rule, words }. A document in one of these states is attributed NOTHING and is listed. */
+  var HELD = Object.freeze({
+    mixed_part_paid: { rule: 'R10', words: 'Part paid, and the sale has more than one kind of line (taxable, GST-free or input-taxed). How a part payment is split between them is not confirmed yet (ATO GSTR 2000/29 not read), so it is not counted.' },
+    credit_note: { rule: 'R9', words: 'A credit note or refund is on this document. How it counts on the cash basis, and the BAS box it goes at, is not confirmed yet (ATO adjustments page not read), so the document is not counted.' },
+    reversed: { rule: 'R9', words: 'A payment or the document itself was reversed. A reversal on the cash basis is not confirmed yet, so the document is not counted.' },
+    credit_wait: { rule: 'R6', words: 'A purchase with no tax invoice held. On the cash basis its credit waits and is not counted yet.' },
+    opening: { rule: 'R11', words: 'Carried in from another system and not confirmed as reported on cash there, so it is not counted.' },
+    unallocated: { rule: 'R13', words: 'A payment not yet allocated to an invoice (payment on account or advance). It is not counted until it is.' },
+    foreign: { rule: 'R13', words: 'Paid in a foreign currency. Not counted on the cash basis yet.' },
+    unbalanced: { rule: 'R13', words: 'Its lines do not add up to what is owed on it (a rounding or an extra line), so it is not counted on the cash basis.' },
+    overpaid: { rule: 'R13', words: 'More was allocated to this document than it is worth. Not counted until it is corrected.' }
+  });
+  var TAX_ROLES = ['gst_collected', 'gst_paid'];
+
+  /** a day text 'YYYY-MM-DD' or null */
+  function day_(value) {
+    var text = String(value == null ? '' : value).slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
+  }
+  /** the day before a day: YYYY-MM-DD, by the calendar (UTC arithmetic only) */
+  function before_(day) {
+    var d = new Date(day + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+  /** the basis in force on a day: the last dated row whose `from` is on or before it; accrual when none (an absent value reads accrual) */
+  function basisOn(timeline, day) {
+    var found = 'accrual', best = '';
+    (timeline || []).forEach(function (row) {
+      var from = day_(row && row.from);
+      if (from && from <= day && from >= best && (row.basis === 'cash' || row.basis === 'accrual')) { best = from; found = row.basis; }
+    });
+    return found;
+  }
+  /** the first day of the cash stretch that holds `day`, or null when `day` is not on cash: the dated rows are walked in order and a stretch starts at a cash row that follows accrual (or nothing) */
+  function cashStart_(timeline, day) {
+    var rows = (timeline || []).filter(function (r) { return day_(r && r.from) && (r.basis === 'cash' || r.basis === 'accrual'); }).sort(function (x, y) { return day_(x.from) < day_(y.from) ? -1 : 1; });
+    var start = null;
+    rows.forEach(function (r) {
+      if (day_(r.from) > day) return;
+      if (r.basis === 'cash') { if (start === null) start = day_(r.from); } else start = null;
+    });
+    return start;
+  }
+  /** round-half-up of (amount x part / whole) with BigInt (an A$90 million amount passes 2^53 once multiplied), sign kept; whole 0 → 0 */
+  function share_(amount, part, whole) {
+    if (!whole) return 0;
+    var a = BigInt(amount), neg = a < 0n, mag = neg ? -a : a, p = BigInt(part), w = BigInt(whole),
+      q = (2n * mag * p + w) / (2n * w);
+    return Number(neg ? -q : q);
+  }
+  /** a line's amount in its natural direction: a sale's lines are credits, a purchase's are debits */
+  function nat_(line, kind) {
+    return kind === 'purchase' ? Number(line.dr_minor || 0) - Number(line.cr_minor || 0) : Number(line.cr_minor || 0) - Number(line.dr_minor || 0);
+  }
+  /** what has been paid to the document on or before `day` (never negative); null when the allocations name a reversal or an over-allocation (held) */
+  function paidBy_(allocs, day) {
+    var sum = 0;
+    allocs.forEach(function (item) { if (day_(item.on) && day_(item.on) <= day) sum += Number(item.amount_minor || 0); });
+    return sum;
+  }
+  /** the first day any part of the document counts on the accrual basis: the earlier of its invoice day and its first payment (s 29-5(1)) */
+  function accrualDay_(doc, allocs) {
+    var days = allocs.map(function (a) { return day_(a.on); }).filter(Boolean);
+    days.push(day_(doc.date));
+    return days.filter(Boolean).sort()[0] || null;
+  }
+  /** the ex-GST lines' labels: the distinct ones (a line with no label is 'taxable') */
+  function labelsOf_(doc) {
+    var seen = {};
+    doc.lines.forEach(function (line) { if (TAX_ROLES.indexOf(line.role) < 0 && String(line.role) !== 'debtors' && String(line.role) !== 'creditors') seen[line.label || 'taxable'] = 1; });
+    return Object.keys(seen);
+  }
+  /** the document's money lines: the ex-GST lines and the GST lines, the party control lines left out */
+  function moneyLines_(doc) {
+    return doc.lines.filter(function (line) { return line.role !== 'debtors' && line.role !== 'creditors'; });
+  }
+  /** a held code for a document, or null: the host's own flag first, then the cases the engine can see itself */
+  function heldCode_(doc, allocs) {
+    if (doc.held && HELD[doc.held]) return doc.held;
+    if (allocs.some(function (a) { return a.reversed; }) || doc.reversed) return 'reversed';
+    if (doc.gross_minor != null && Number(doc.gross_minor) !== grossOf_(doc)) return 'unbalanced';
+    if (allocs.some(function (a) { return a.currency && doc.currency && a.currency !== doc.currency; })) return 'foreign';
+    return null;
+  }
+  /**
+   * documentRows_(doc, allocs, upTo, from) → the rows the document carries for the days [from..upTo]: the paid share to `upTo` minus the paid share to the day before `from`.
+   * The GROSS paid is the paid amount itself; each GST line is rounded half up from its own amount; the ex-GST lines take the rest (so G1, ex-GST plus GST, equals what was paid
+   * to the cent), shared out by their own sizes with the last line taking the remainder. The shares are CUMULATIVE, so every period adds up to the document exactly.
+   */
+  function documentRows_(doc, allocs, from, upTo, excludeBefore) {
+    var lines = moneyLines_(doc), gross = 0;
+    lines.forEach(function (line) { gross += nat_(line, doc.kind); });
+    if (!(gross > 0)) return { rows: [], held: 'reversed' };
+    var paidTo = Math.min(paidBy_(allocs, upTo), gross + 1), paidFrom = from ? paidBy_(allocs, before_(from)) : 0;
+    if (paidTo > gross || paidFrom > gross) return { rows: [], held: 'overpaid' };
+    var cumAt = function (paid) { return cumulative_(lines, doc.kind, gross, paid); };
+    var cumulativeEnd = cumAt(paidTo), cumulativeStart = cumAt(paidFrom), rows = [];
+    lines.forEach(function (line, index) {
+      var delta = cumulativeEnd[index] - cumulativeStart[index];
+      if (!delta) return;
+      var row = { role: line.role, dr_minor: 0, cr_minor: 0, ref: doc.ref };
+      if (line.for) row.for = line.for;
+      var debit = (doc.kind === 'purchase') === (delta > 0);
+      row[debit ? 'dr_minor' : 'cr_minor'] = Math.abs(delta);
+      rows.push(row);
+    });
+    return { rows: rows, held: null, excludeBefore: excludeBefore };
+  }
+  /** the cumulative natural amount of each line once `paid` of `gross` is paid: GST lines rounded from their own amount, ex-GST lines share the rest, the last taking the remainder */
+  function cumulative_(lines, kind, gross, paid) {
+    var out = lines.map(function () { return 0; }), taxIdx = [], exIdx = [], taxSum = 0, exTotal = 0;
+    lines.forEach(function (line, index) {
+      if (TAX_ROLES.indexOf(line.role) >= 0) taxIdx.push(index); else exIdx.push(index);
+    });
+    taxIdx.forEach(function (index) { out[index] = share_(nat_(lines[index], kind), paid, gross); taxSum += out[index]; });
+    exIdx.forEach(function (index) { exTotal += nat_(lines[index], kind); });
+    var exShare = paid - taxSum, used = 0;
+    exIdx.forEach(function (index, k) {
+      if (k === exIdx.length - 1) out[index] = exShare - used;
+      else { out[index] = share_(nat_(lines[index], kind), exShare, exTotal); used += out[index]; }
+    });
+    return out;
+  }
+  /** the amount of GST + ex-GST the document is worth (for a held document's listing) */
+  function grossOf_(doc) {
+    var gross = 0;
+    moneyLines_(doc).forEach(function (line) { gross += nat_(line, doc.kind); });
+    return gross;
+  }
+  /** a document dated or allocated after the period is not this period's */
+  function started_(doc, allocs, end) {
+    var first = accrualDay_(doc, allocs);
+    return !!first && first <= end;
+  }
+  /**
+   * attribute({ period: {start,end}, timeline: [{ from, basis }], documents: [{ ref, kind: 'sale'|'purchase', date, currency?, held?, reversed?, lines: [{ role, dr_minor, cr_minor, label?, for? }] }],
+   *             allocations: [{ doc, on, amount_minor, reversed?, currency? }] })
+   *   → { ok, mode: 'cash' | 'transition' | 'accrual', basis, rows, waiting: [{ ref, code, rule, words, amount_minor }], cite }
+   * mode 'cash'        the period is on cash: `rows` REPLACE the period's rows of the credit documents; the host keeps the rest of its posted rows (immediate sales and purchases are cash already).
+   * mode 'transition'  the period is the first after a cash stretch (s 159-5): `rows` are ADDED to the period's accrual rows (what cash left unattributed, once).
+   * mode 'accrual'    nothing here: the accrual rows are the posted ones.
+   * A document whose accrual day (invoice or first payment) is before the cash stretch began was attributed then and stays there (s 159-20(1)).
+   */
+  function attribute(input) {
+    var given = input || {}, period = given.period || {}, start = day_(period.start), end = day_(period.end), timeline = given.timeline || [];
+    if (!start || !end || start > end) return { ok: false, why: 'The cash basis reads one period: { start, end } as days.' };
+    var basis = basisOn(timeline, start), before = basisOn(timeline, before_(start));
+    var out = { ok: true, mode: 'accrual', basis: basis, rows: [], waiting: [], cite: [RULES.R1.cite, RULES.R2.cite, RULES.R8.cite] };
+    if (basis === 'accrual' && before !== 'cash') return out;
+    var byDoc = {};
+    (given.allocations || []).forEach(function (item) { if (item && item.doc != null) (byDoc[item.doc] = byDoc[item.doc] || []).push(item); });
+    var cashFrom = basis === 'cash' ? cashStart_(timeline, start) : cashStart_(timeline, before_(start));
+    out.mode = basis === 'cash' ? 'cash' : 'transition';
+    (given.documents || []).forEach(function (doc) {
+      if (!doc || !Array.isArray(doc.lines)) return;
+      var allocs = byDoc[doc.ref] || [], first = accrualDay_(doc, allocs);
+      if (!started_(doc, allocs, basis === 'cash' ? end : before_(start))) return;
+      if (first < cashFrom) return; /* attributed on accrual before the cash stretch: it stays in those periods (s 159-20(1)) */
+      var code = heldCode_(doc, allocs);
+      if (!code && labelsOf_(doc).length > 1) {
+        var gross = grossOf_(doc), paidEnd = paidBy_(allocs, end), paidBefore = paidBy_(allocs, before_(start));
+        var whole = basis === 'cash' && paidBefore === 0 && paidEnd === gross, none = paidEnd === 0 && basis === 'cash';
+        if (!whole && !none && basis === 'cash') code = 'mixed_part_paid';
+      }
+      if (code) { if (basis === 'cash') out.waiting.push(waiting_(doc, code)); return; }
+      if (basis === 'cash') {
+        var cash = documentRows_(doc, allocs, start, end);
+        if (cash.held) out.waiting.push(waiting_(doc, cash.held)); else out.rows = out.rows.concat(cash.rows);
+      } else {
+        var rest = remainder_(doc, allocs, before_(start));
+        if (rest) out.rows = out.rows.concat(rest);
+      }
+    });
+    return out;
+  }
+  /** what cash left unattributed up to `through` (the day before the transition): the document's whole less its paid share, as rows (R8, s 159-5(1), s 159-10) */
+  function remainder_(doc, allocs, through) {
+    var lines = moneyLines_(doc), gross = grossOf_(doc);
+    if (!(gross > 0)) return null;
+    var paid = Math.min(paidBy_(allocs, through), gross), cumulativeEnd = cumulative_(lines, doc.kind, gross, gross), cumulativeStart = cumulative_(lines, doc.kind, gross, paid), rows = [];
+    lines.forEach(function (line, index) {
+      var delta = cumulativeEnd[index] - cumulativeStart[index];
+      if (!delta) return;
+      var row = { role: line.role, dr_minor: 0, cr_minor: 0, ref: doc.ref };
+      if (line.for) row.for = line.for;
+      row[(doc.kind === 'purchase') === (delta > 0) ? 'dr_minor' : 'cr_minor'] = Math.abs(delta);
+      rows.push(row);
+    });
+    return rows;
+  }
+  /** one waiting entry: the document, the held code, its rule number and words, its gross */
+  function waiting_(doc, code) {
+    return { ref: doc.ref, code: code, rule: HELD[code].rule, words: HELD[code].words, amount_minor: grossOf_(doc) };
+  }
+
+  /**
+   * pending({ asOf, timeline, documents, allocations }) → { ok, rows }: what is NOT yet attributed on the cash basis at `asOf`, as the rows the documents posted (the GST still sitting in the tax ledgers for unpaid
+   * sales and purchases). The GST close reads the ledger balance, which holds all invoiced GST, so a cash shop's close takes THESE rows off the balance (balance less pending = attributed and not yet set off).
+   * A held document is wholly pending; a mixed document counts only when paid in full; a document the accrual basis already attributed before the cash stretch is pending nothing (s 159-20(1)).
+   */
+  function pending(input) {
+    var given = input || {}, asOf = day_(given.asOf), timeline = given.timeline || [];
+    if (!asOf) return { ok: false, why: 'The cash basis reads pending GST as at a day.' };
+    var cashFrom = cashStart_(timeline, asOf), byDoc = {}, rows = [];
+    if (cashFrom === null) return { ok: true, rows: rows };
+    (given.allocations || []).forEach(function (item) { if (item && item.doc != null) (byDoc[item.doc] = byDoc[item.doc] || []).push(item); });
+    (given.documents || []).forEach(function (doc) {
+      if (!doc || !Array.isArray(doc.lines)) return;
+      var allocs = byDoc[doc.ref] || [], first = accrualDay_(doc, allocs);
+      if (!first || first > asOf || first < cashFrom) return;
+      var held = heldCode_(doc, allocs) || (labelsOf_(doc).length > 1 && paidBy_(allocs, asOf) !== grossOf_(doc) ? 'mixed_part_paid' : null);
+      var rest = remainder_(doc, held ? [] : allocs, asOf);
+      if (rest) rows = rows.concat(rest);
+    });
+    return { ok: true, rows: rows };
+  }
+  /**
+   * merge(movements, documents, result) → the period's rows the BAS reads. cash: the posted rows LESS the lines the credit documents posted in this period (`doc.posted`, [{ role, dr_minor, cr_minor }]),
+   * PLUS the attributed rows (a sale or purchase paid at once is not a credit document: its posted rows stay, it is cash already); transition: the posted rows plus what cash left unattributed;
+   * accrual: the posted rows as they are.
+   */
+  function merge(movements, documents, result) {
+    var rows = (movements || []).slice();
+    if (!result || result.mode === 'accrual') return rows;
+    if (result.mode === 'cash') {
+      (documents || []).forEach(function (doc) {
+        (doc.posted || []).forEach(function (line) { rows.push({ role: line.role, dr_minor: Number(line.cr_minor || 0), cr_minor: Number(line.dr_minor || 0), for: line.for }); });
+      });
+    }
+    return rows.concat(result.rows);
+  }
+  /**
+   * read(movements, given) → { ok, rows, answer: { tax_basis, cash_waiting } } | { ok: false, why }: what gst-returns.returnFor asks of opts.basis 'cash'. given = { start, end, timeline, documents, allocations };
+   * rows = merge() of the posted movements; the box arithmetic stays the pack's bas(). No documents is a refusal in words.
+   */
+  function read(movements, given) {
+    if (!given || !Array.isArray(given.documents)) return { ok: false, why: 'The cash basis reads the documents and their payments: pass opts.cash = { start, end, timeline, documents, allocations }.' };
+    var result = attribute({ period: { start: given.start, end: given.end }, timeline: given.timeline, documents: given.documents, allocations: given.allocations });
+    if (!result.ok) return { ok: false, why: result.why };
+    var held = result.waiting || [];
+    return { ok: true, rows: merge(movements || [], given.documents, result), answer: { tax_basis: result.basis, cash_waiting: { count: held.length, amount_minor: held.reduce(function (sum, item) { return sum + item.amount_minor; }, 0), items: held } } };
+  }
+  /** overlay(pack105) → { returns }: returns.basis added, nothing else changes; bas() is the 1.0.5 one */
+  function overlay(pack105) {
+    var basis = Object.freeze({ bases: Object.freeze(['accrual', 'cash']), attribute: attribute, pending: pending, merge: merge, read: read, basisOn: basisOn, rules: RULES, held: HELD, status: 'rules R1 R2 R5 R7 R8 read from the Act; R4 from the ATO page; R6 R9 R10 R11 R12 R13 held' });
+    return { returns: Object.assign({}, pack105.returns, { basis: basis }) };
+  }
+
+  var EXPORTS = { overlay: overlay, attribute: attribute, pending: pending, merge: merge, basisOn: basisOn, RULES: RULES, HELD: HELD };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegAUV106 (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegAUV106 = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.128.0 · reg-au-v107 · sha256 a282ef70230f9671eca352f9c7765d366280d8ab8a77373d70c8d8f0ea755491 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/reg-au-v107.js — Australia's pack 1.0.7 members; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
+/*
+ * OWNER     cb-accounting
+ * RISK      money
+ * COUNTRY   AU
+ * OWNS      the members AU pack 1.0.7 adds to 1.0.6: BAS W1 (total salary, wages and other payments) and W2 (amount withheld) read from the lines of a PAY RUN, as a dated row (`returns.payg`)
+ * CALLED BY reg-au.js (overlay → the 1.0.6 pack). Kept out of reg-au.js so that file does not grow past its size baseline (MNT-58), as reg-au-v104, v105 and v106 are.
+ * FLOW      reg-au.js builds the 1.0.6 pack exactly as written ──▶ overlay(PACK_1_0_6) ──▶ returns.bas wraps the 1.0.6 bas() (the cash-basis rows pass through unchanged): rows tagged `for: 'pay_run'` are taken OUT of the rows (never the wages/PAYG ledgers' own movement) and tallied into W1 / W2; 1.0.0 to 1.0.6 stay registered as written (previous)
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note AU 1.0.7 (4 Dec 2026, REQ-BAS-WAGES-W1-W2, docs PR 327; Athi "follow the leaders"). Pure; no clock. Label 4 and any change to label 9 are NOT here: held for the ATO text.
+  /** the tag the host puts on the lines of a pay run (the `for:` precedent of gst_paid) */
+  var PAY_RUN_TAG = 'pay_run';
+  var LABELS = Object.freeze({ W1: 'Total salary, wages and other payments', W2: 'Amount withheld from payments shown at W1' });
+  /**
+   * returns.payg: W1 / W2 as DATED rows, read by the period's first day, so a return already shown never changes. W1 = the Dr − Cr on wages and salary of the period's pay-run lines
+   * (a reversal's swapped lines net it; superannuation is not W1); W2 = the Cr − Dr on PAYG withholding payable of the same lines (a remittance is not tagged, so never counted).
+   */
+  var PAYG = Object.freeze({
+    tag: PAY_RUN_TAG,
+    w1_roles: Object.freeze(['wages', 'salary']),
+    w2_roles: Object.freeze(['payg_withholding_payable']),
+    rows: Object.freeze([
+      Object.freeze({
+        from: '2026-10-01',
+        to: null,
+        basis: 'pay_run',
+        cite: 'QuickBooks Online AU help (BAS-W1 on the wage expense line, BAS-W2 on the PAYG liability line, the journal dated to the pay day), read 4 Dec 2026. ATO PAYG withholding labels: NOT VERIFIED (ato.gov.au answered 403); the pay-day basis, super outside W1 and salary sacrifice are NOT VERIFIED against the ATO',
+        status: 'unconfirmed'
+      })
+    ])
+  });
+  /** the first day of a BAS period id: '2026-Q1' (Jul-Sep 2026) → 2026-07-01 · '2027-Q3' → 2027-01-01 · '2026-07' → 2026-07-01; null when unreadable */
+  function periodStart_(period) {
+    var q = /^(\d{4})-Q([1-4])$/.exec(String(period)),
+      m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(period));
+    if (q) return q[1] + '-' + ['07', '10', '01', '04'][Number(q[2]) - 1] + '-01';
+    return m ? m[1] + '-' + m[2] + '-01' : null;
+  }
+  /** the PAYG row in force for a period's first day; null before the first row (no W1 / W2 is claimed) */
+  function rowFor(period) {
+    var day = periodStart_(period),
+      found = null;
+    PAYG.rows.forEach(function (row) {
+      if (day != null && row.from <= day && (row.to == null || day <= row.to)) found = row;
+    });
+    return found;
+  }
+  /** a whole number of minor units, else a refusal in words (money is never a float) */
+  function whole_(value, role) {
+    var n = Number(value == null || value === '' ? 0 : value);
+    if (!Number.isInteger(n)) throw new Error('A pay-run amount on ' + String(role).slice(0, 40) + ' must be a whole number of cents.');
+    return n;
+  }
+  /** split the rows: the pay-run lines → { w1, w2 }, every other row goes on to the 1.0.6 bas() untouched */
+  function split_(rows) {
+    var rest = [],
+      tally = { w1: 0, w2: 0 };
+    (rows || []).forEach(function (item) {
+      if (!item || item.for !== PAY_RUN_TAG) return rest.push(item);
+      var net = whole_(item.dr_minor, item.role) - whole_(item.cr_minor, item.role);
+      if (PAYG.w1_roles.indexOf(item.role) >= 0) tally.w1 += net;
+      else if (PAYG.w2_roles.indexOf(item.role) >= 0) tally.w2 -= net;
+    });
+    return { rest: rest, tally: tally };
+  }
+  /** overlay(pack106) → { returns }: bas() wrapped so the answer also carries W1 / W2; nothing else about it changes (label 9 stays 1A − 1B) */
+  function overlay(pack106) {
+    var base = pack106.returns.bas;
+    function basWithPayg(options, rows) {
+      var parts = split_(rows),
+        out = base(options, parts.rest),
+        row = rowFor(options && options.period);
+      if (!row) return out;
+      out.labels.W1 = { label: LABELS.W1, minor: parts.tally.w1, roles: PAYG.w1_roles.slice() };
+      out.labels.W2 = { label: LABELS.W2, minor: parts.tally.w2, roles: PAYG.w2_roles.slice() };
+      out.payg_basis = row.basis;
+      return out;
+    }
+    return { returns: Object.assign({}, pack106.returns, { bas: basWithPayg, payg: PAYG }) };
+  }
+
+  var EXPORTS = { overlay: overlay, rowFor: rowFor, PAY_RUN_TAG: PAY_RUN_TAG };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegAUV107 (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegAUV107 = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.136.0 · reg-au-v108 · sha256 811c909a58486c47f4bb2d58c07740d368a4b9cb089b1892c87387a01d9ff8cc — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/reg-au-v108.js — Australia's pack 1.0.8 members; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
+/*
+ * OWNER     cb-accounting
+ * RISK      money
+ * COUNTRY   AU
+ * OWNS      the members AU pack 1.0.8 adds to 1.0.7: the ATO payment also clears PAYG withholding (`remitHeads`, taxLedgers.payg_withholding) and the BAS answer carries what is owed per liability (payg_payable_minor, total_payable_minor)
+ * CALLED BY reg-au.js (overlay → the 1.0.7 pack). Kept out of reg-au.js so that file does not grow past its size baseline (MNT-58), as reg-au-v104 to v107 are.
+ * FLOW      reg-au.js builds the 1.0.7 pack exactly as written ──▶ overlay(PACK_1_0_7) ──▶ remitHeads + the PAYG ledger on taxLedgers (taxHeads and payHeads stay ['gst']: tax determination and the set-off do not see PAYG) · returns.bas wraps the 1.0.7 bas(): payable_minor stays GST only (1A − 1B), payg_payable_minor = W2 (never negative), total_payable_minor = their sum; 1.0.0 to 1.0.7 stay registered as written (previous)
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note AU 1.0.8 (5 Dec 2026, W-32, Athi M6b). The ATO label numbers (4, 9, W5) are NOT VERIFIED against a primary source (ato.gov.au answered 403), so this uses only W1/W2 and the existing label 9 = 1A − 1B; no ATO citation is written here. Pure; no clock.
+  /** the head a BAS payment names for the tax withheld from wages, and the chart role it clears */
+  var PAYG_HEAD = 'payg_withholding';
+  var PAYG_LEDGER = Object.freeze({ output: 'payg_withholding_payable', input: null, rcm: null });
+  /** what one BAS answer owes by liability, in minor units: { gst, payg, total }; GST is the answer's own payable_minor, PAYG is W2 when the period claims it (a refund-side or negative W2 owes nothing) */
+  function dueOf(answer) {
+    var gst = Number(answer && answer.payable_minor) || 0,
+      w2 = answer && answer.labels && answer.labels.W2 ? Number(answer.labels.W2.minor) || 0 : 0,
+      payg = w2 > 0 ? w2 : 0;
+    return { gst: gst, payg: payg, total: gst + payg };
+  }
+  /** overlay(pack107) → { remitHeads, taxLedgers, returns }: nothing of 1.0.7 changes except that the BAS answer also says what is owed per liability */
+  function overlay(pack107) {
+    var base = pack107.returns.bas;
+    function basWithDue(options, rows) {
+      var out = base(options, rows),
+        due = dueOf(out);
+      out.payg_payable_minor = due.payg;
+      out.total_payable_minor = due.total;
+      return out;
+    }
+    var ledgers = {};
+    Object.keys(pack107.taxLedgers).forEach(function (head) {
+      ledgers[head] = pack107.taxLedgers[head];
+    });
+    ledgers[PAYG_HEAD] = PAYG_LEDGER;
+    return {
+      remitHeads: Object.freeze([PAYG_HEAD]),
+      taxLedgers: Object.freeze(ledgers),
+      returns: Object.assign({}, pack107.returns, { bas: basWithDue, dueOf: dueOf, totalNote: 'Total to pay = GST + PAYG withheld (W2)' })
+    };
+  }
+
+  var EXPORTS = { overlay: overlay, dueOf: dueOf, PAYG_HEAD: PAYG_HEAD };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegAUV108 (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegAUV108 = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.143.0 · reg-au-v109 · sha256 a0836955306c65452ecff9e9cb15cbc53527026068da2cdbb7a50a24db11097e — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* src/reg-au-v109.js — Australia's pack 1.0.9 members; edited ONLY here in chitbridge-engines, every platform adopts a released version (tools/adopt.cjs). */
+/*
+ * OWNER     cb-accounting (rule text: cb-country)
+ * RISK      tax
+ * COUNTRY   AU
+ * OWNS      the members AU pack 1.0.9 adds to 1.0.8 (CTRY-149): tax.timing.eligibility (who may choose the GST cash basis: four grounds, two turnover limits, ALL UNCONFIRMED) and returns.basis.eligibility() (a pure ADVISORY that warns, never refuses)
+ * CALLED BY reg-au.js (overlay → the 1.0.8 pack). Kept out of reg-au.js so that file does not grow past its size baseline (MNT-58), as reg-au-v104 to v108 are.
+ * FLOW      reg-au.js builds the 1.0.8 pack exactly as written ──▶ overlay(PACK_1_0_8) ──▶ tax.timing (cite corrected + eligibility) and returns.basis (the 1.0.6 members + eligibility); 1.0.0 to 1.0.8 stay registered as written (previous)
+ *           host hands { ground, turnover: { previous_year_minor, likely_year_minor } } ──▶ eligibility() ──▶ { ok:true, warn:false } | { ok:true, warn:true, code, words }. NO second BAS path: it reads no ledger and moves no figure.
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note AU 1.0.9 (10 Dec 2026, CTRY-149; Athi 10 Dec: WARN ONLY, never refuse). The two limits (A$10m aggregated, A$2m non-business) are from GST Act 1999 s 29-40 and ITAA 1997 s 328-110, text read by cb-country on 10 Dec 2026 from the Federal Register of Legislation (PM/country/AU-RULES-UNSURE-2026-11-28.md section 5a); the ATO page was not read (403). Every figure and cite carries the status 'law text read; ATO page unread'. Pure; no clock.
+  var LAW_READ = 'law text read; ATO page unread';
+  var CITE = 'GST Act 1999 s 29-40 (who may account on a cash basis) and ITAA 1997 s 328-110 (small business entity); text read by cb-country on 10 Dec 2026 (Federal Register of Legislation); ATO page unread';
+  var GROUND_SMALL_BUSINESS = 'small_business_entity', GROUND_NO_BUSINESS = 'no_business_under_2m';
+  /* over: how the ground's test is failed. SBE is "aggregated turnover LESS than $10m" so the limit itself fails it; (ab) is "NOT OVER $2m" so the limit itself passes. Both read in the Act text by cb-country on 10 Dec 2026: s 328-110(1) "less than $10 million"; s 29-40(1)(ab) "does not exceed" the s 29-40(3) threshold. */
+  var GROUNDS = Object.freeze([
+    Object.freeze({ id: GROUND_SMALL_BUSINESS, words: 'An entity that carries on a business and whose aggregated turnover (with connected and affiliated entities) is under A$10 million for the previous income year or likely for this one. Our books cannot see the aggregation.', cite: 'GST Act s 29-40(1)(a); ITAA 1997 s 328-110 (' + LAW_READ + ', 10 Dec 2026)', limit_minor: 1000000000, over: 'at_or_above', status: LAW_READ }),
+    Object.freeze({ id: GROUND_NO_BUSINESS, words: 'Applies only where no business is carried on, and GST turnover does not exceed A$2 million.', cite: 'GST Act s 29-40(1)(ab) and (3) (' + LAW_READ + ', 10 Dec 2026)', limit_minor: 200000000, over: 'above', status: LAW_READ }),
+    Object.freeze({ id: 'receipts_method', words: 'Income tax is worked on a receipts method. Declared by the owner; never checked here.', cite: 'GST Act s 29-40(1)(b) (' + LAW_READ + ', 10 Dec 2026)', limit_minor: null, over: null, status: LAW_READ }),
+    Object.freeze({ id: 'commissioner_kind', words: 'An enterprise of a kind the Commissioner has determined. Declared by the owner; never checked here.', cite: 'GST Act s 29-40(1)(c) (' + LAW_READ + ', 10 Dec 2026)', limit_minor: null, over: null, status: LAW_READ })
+  ]);
+  /** what a screen calls the GST part of the return beside its total (1A less 1B, the form's own box codes): TEXT ONLY, in no figure; the Dashboard tax tile paints it (the api sends it as cash.gst.gst_label) */
+  var LINE_LABEL = 'GST 1A − 1B';
+  var ELIGIBILITY = Object.freeze({ status: LAW_READ, cite: CITE, grounds: GROUNDS });
+  /** the timing cite as 1.0.9 words it: s 29-40 is the CHOICE; when the tax is attributable is s 29-5(2) and s 29-10(2) (read 4 Dec, see returns.basis rules) */
+  var TIMING_CITE = 'GST Act 1999 s 29-5(1) (non-cash: attributable on the earlier of invoice or payment); s 29-5(2) and s 29-10(2) (cash: attributable to the period of receipt or payment); s 29-40 (who may CHOOSE the cash basis, see eligibility); ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/accounting-for-gst-in-your-business/choosing-an-accounting-method';
+
+  function ground_(id) {
+    for (var index = 0; index < GROUNDS.length; index++) if (typeof id === 'string' && GROUNDS[index].id === id) return GROUNDS[index];
+    return null;
+  }
+  /** a turnover figure is known only when it is a non-negative whole number of minor units; anything else (null, a string, a negative, a fraction, NaN) is UNKNOWN and never warns */
+  function known_(minor) { return typeof minor === 'number' && isFinite(minor) && Math.floor(minor) === minor && minor >= 0 ? minor : null; }
+  function over_(ground, minor) { return minor !== null && (ground.over === 'at_or_above' ? minor >= ground.limit_minor : minor > ground.limit_minor); }
+  var OK = Object.freeze({ ok: true, warn: false });
+  /**
+   * eligibility({ ground, turnover: { previous_year_minor, likely_year_minor } }) → { ok:true, warn:false } | { ok:true, warn:true, code:'cash_basis_limit'|'cash_basis_ground_missing', words }. NEVER refuses (ok is always true).
+   * A limit ground warns only when BOTH years are known and over the limit: either under, or either unknown, says nothing. receipts_method and commissioner_kind are never warned on. Pure.
+   */
+  function eligibility(input) {
+    var given = input && typeof input === 'object' ? input : {},
+      ground = ground_(given.ground);
+    if (!ground) return { ok: true, warn: true, code: 'cash_basis_ground_missing', words: 'No cash-basis ground is on file, or it is not one this pack knows. Pick the ground you rely on and ask your accountant.' };
+    if (ground.limit_minor === null) return OK;
+    var turnover = given.turnover && typeof given.turnover === 'object' ? given.turnover : {},
+      previous = known_(turnover.previous_year_minor),
+      likely = known_(turnover.likely_year_minor);
+    if (over_(ground, previous) && over_(ground, likely)) return { ok: true, warn: true, code: 'cash_basis_limit', words: 'Your recorded sales look over the limit for the ground you chose (' + ground.id + '), for both the previous year and this year. This is a warning, not a refusal: aggregated turnover includes connected entities we cannot see. Ask your accountant.' };
+    return OK;
+  }
+  /** overlay(pack108) → { tax, returns }: tax.timing gains eligibility and a corrected cite (1.0.8 keeps its words in `previous`); returns.basis keeps every 1.0.6 member and adds eligibility; bas() and everything else are 1.0.8's */
+  function overlay(pack108) {
+    var timing = Object.freeze(Object.assign({}, pack108.tax.timing, { cite: TIMING_CITE, status: 'unconfirmed', eligibility: ELIGIBILITY })),
+      basis = Object.freeze(Object.assign({}, pack108.returns.basis, { eligibility: eligibility }));
+    return {
+      tax: Object.freeze(Object.assign({}, pack108.tax, { timing: timing })),
+      returns: Object.assign({}, pack108.returns, { basis: basis, lineLabel: LINE_LABEL })
+    };
+  }
+
+  var EXPORTS = { overlay: overlay, eligibility: eligibility, ELIGIBILITY: ELIGIBILITY, GROUNDS: GROUNDS };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegAUV109 (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegAUV109 = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.143.0 · reg-au · sha256 5654596943291144df20b9b603638955417a590cf3360807217fe21cbf4c710b — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · reg-au. Edited ONLY in chitbridge-engines/src/reg-au.js; every platform adopts a released version of it. */
 /*
  * OWNS      the Australia regulation pack: its chart, AASB 101 lines, Division 40 depreciation, GST 10% with its supply kinds, the BAS periods and labels, the dated penalty unit and records rules, as data.
@@ -2639,7 +3237,7 @@
     lastDay_ = KIT.lastDay;
   /* Australia's Xero / QBO move-in map (src/reg-au-movein.js), loaded before this pack */
   var MOVE_IN_MAP = (root && root.CBRegAUMoveIn) || (typeof require === 'function' ? require('./reg-au-movein') : null);
-  var ADJUST = (root && root.CBRegAUAdjust) || (typeof require === 'function' ? require('./reg-au-adjust') : null); var V104 = (root && root.CBRegAUV104) || (typeof require === 'function' ? require('./reg-au-v104') : null); /* 1.0.4 members (src/reg-au-v104.js) */ /* 1.0.1: GST adjustments (src/reg-au-adjust.js), loaded before this pack */
+  var ADJUST = (root && root.CBRegAUAdjust) || (typeof require === 'function' ? require('./reg-au-adjust') : null); var V104 = (root && root.CBRegAUV104) || (typeof require === 'function' ? require('./reg-au-v104') : null); var V105 = (root && root.CBRegAUV105) || (typeof require === 'function' ? require('./reg-au-v105') : null); var V106 = (root && root.CBRegAUV106) || (typeof require === 'function' ? require('./reg-au-v106') : null); var V107 = (root && root.CBRegAUV107) || (typeof require === 'function' ? require('./reg-au-v107') : null); var V108 = (root && root.CBRegAUV108) || (typeof require === 'function' ? require('./reg-au-v108') : null); var V109 = (root && root.CBRegAUV109) || (typeof require === 'function' ? require('./reg-au-v109') : null); /* 1.0.4 members (src/reg-au-v104.js) */ /* 1.0.1: GST adjustments (src/reg-au-adjust.js), loaded before this pack */
   // @stage tested
   // @stage-note [BOOKS · REGULATION PACK] Australia: the chart of accounts, the statement lines, GST (10%, three supply kinds), the tax-invoice rule,
   // @stage-note the ABN check, BAS periods and labels, Division 40 depreciation. DATA first, small rule functions beside it — the SHAPE of reg-in, not its content.
@@ -3783,7 +4381,7 @@
   };
 
   /* ⭐ AU pack 1.0.1 (28 Nov 2026, Athi): 1.0.0 (PACK_1_0) stays registered EXACTLY as written, in `previous`; the new members are src/reg-au-adjust.js overlay() */ const OVER = ADJUST.overlay(PACK_1_0), PACK_1_0_1 = Object.assign({}, PACK_1_0, { version: '1.0.1', tax: OVER.tax, returns: OVER.returns, previous: Object.freeze([PACK_1_0]) }); /* ⭐ AU pack 1.0.2 (29 Nov 2026, Athi: "fix the bad-debt issue"): 1.0.1 stays registered EXACTLY as written; 1.0.2 releases only the bad-debt GST adjustment (reg-au-adjust badDebtRelease) */ const BAD_DEBT = ADJUST.badDebtRelease(PACK_1_0_1), PACK = Object.assign({}, PACK_1_0_1, { version: '1.0.2', tax: BAD_DEBT.tax, returns: BAD_DEBT.returns, previous: Object.freeze([PACK_1_0, PACK_1_0_1]) });
-  /* ⭐ AU pack 1.0.3 (1 Dec 2026, REQ-DEPRECIATION-METHOD): 1.0.2 stays as written in `previous`; the depreciation member declares that the OWNER chooses prime cost or diminishing value (no default), the legacy words slm and wdv read only as a shop preselect, and buildings (Div 43) the ONE method prime cost. The arithmetic is 1.0.2's compute. */ const PACK_1_0_3 = KIT.methodVersion(PACK, '1.0.3', { base: { owner_must_choose: true, source: 'ITAA 1997 Division 40, prime cost and diminishing value (section numbers NOT verified: ato.gov.au not read)', source_status: 'unverified', from: null }, aliases: { slm: 'prime_cost', wdv: 'diminishing_value' }, fixed: { buildings: { method: 'prime_cost', source: 'Div 43 ITAA 1997 s.43-25: capital works 2.5% a year (the pack row cite)' } } }); /* ⭐ AU pack 1.0.4 (2 Dec 2026): 1.0.3 stays as written in `previous`; the new members (bank.suggest, returns.outside_rows, the tax-invoice correction to MORE THAN A$82.50) are src/reg-au-v104.js overlay() */ const EXPORTS = Object.assign({}, PACK_1_0_3, V104.overlay(PACK_1_0_3, PACK_1_0_3.taxInvoice), { version: '1.0.4', previous: Object.freeze(PACK_1_0_3.previous.concat([PACK_1_0_3])) });
+  /* ⭐ AU pack 1.0.3 (1 Dec 2026, REQ-DEPRECIATION-METHOD): 1.0.2 stays as written in `previous`; the depreciation member declares that the OWNER chooses prime cost or diminishing value (no default), the legacy words slm and wdv read only as a shop preselect, and buildings (Div 43) the ONE method prime cost. The arithmetic is 1.0.2's compute. */ const PACK_1_0_3 = KIT.methodVersion(PACK, '1.0.3', { base: { owner_must_choose: true, source: 'ITAA 1997 Division 40, prime cost and diminishing value (section numbers NOT verified: ato.gov.au not read)', source_status: 'unverified', from: null }, aliases: { slm: 'prime_cost', wdv: 'diminishing_value' }, fixed: { buildings: { method: 'prime_cost', source: 'Div 43 ITAA 1997 s.43-25: capital works 2.5% a year (the pack row cite)' } } }); /* ⭐ AU pack 1.0.4 (2 Dec 2026): 1.0.3 stays as written in `previous`; the new members (bank.suggest, returns.outside_rows, the tax-invoice correction to MORE THAN A$82.50) are src/reg-au-v104.js overlay() */ const PACK_1_0_4 = Object.assign({}, PACK_1_0_3, V104.overlay(PACK_1_0_3, PACK_1_0_3.taxInvoice), { version: '1.0.4', previous: Object.freeze(PACK_1_0_3.previous.concat([PACK_1_0_3])) }); /* ⭐ AU pack 1.0.5 (4 Dec 2026): 1.0.4 stays as written in `previous`; the new members (returns.creditWaits, the BAS answer's credit_waiting) are src/reg-au-v105.js overlay() */ const PACK_1_0_5 = Object.assign({}, PACK_1_0_4, V105.overlay(PACK_1_0_4), { version: '1.0.5', previous: Object.freeze(PACK_1_0_4.previous.concat([PACK_1_0_4])) }); /* ⭐ AU pack 1.0.6 (4 Dec 2026): 1.0.5 stays as written in `previous`; the new member returns.basis (cash-basis GST, src/reg-au-v106.js) */ const PACK_1_0_6 = Object.assign({}, PACK_1_0_5, V106.overlay(PACK_1_0_5), { version: '1.0.6', previous: Object.freeze(PACK_1_0_5.previous.concat([PACK_1_0_5])) }); /* ⭐ AU pack 1.0.7 (4 Dec 2026): 1.0.6 stays as written in `previous`; BAS W1 / W2 (PAYG withholding) from the pay-run lines are src/reg-au-v107.js overlay() */ const PACK_1_0_7 = Object.assign({}, PACK_1_0_6, V107.overlay(PACK_1_0_6), { version: '1.0.7', previous: Object.freeze(PACK_1_0_6.previous.concat([PACK_1_0_6])) }); /* ⭐ AU pack 1.0.8 (5 Dec 2026, W-32): 1.0.7 stays as written in `previous`; the ATO payment also clears PAYG withholding (remitHeads) and the BAS answer says what is owed per liability — src/reg-au-v108.js overlay() */ const PACK_1_0_8 = Object.assign({}, PACK_1_0_7, V108.overlay(PACK_1_0_7), { version: '1.0.8', previous: Object.freeze(PACK_1_0_7.previous.concat([PACK_1_0_7])) }); /* ⭐ AU pack 1.0.9 (10 Dec 2026, CTRY-149): 1.0.8 stays as written in `previous`; tax.timing.eligibility and returns.basis.eligibility (a WARN-ONLY advisory, limits unconfirmed) are src/reg-au-v109.js overlay() */ const EXPORTS = Object.assign({}, PACK_1_0_8, V109.overlay(PACK_1_0_8), { version: '1.0.9', previous: Object.freeze(PACK_1_0_8.previous.concat([PACK_1_0_8])) });
 
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page, the TV and the shop PC take window.CBRegAU. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
@@ -8467,12 +9065,116 @@ if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
 if (root && typeof root.window !== 'undefined') root.window.CBRegNZData = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.116.0 · reg-nz · sha256 af52373f93b1d4fbbdabd05bee87bc6530b8f8d711eb27f76550d877c0ceb508 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.136.0 · reg-nz-movein · sha256 1e41fc8b3a6934edf79bfb79ac647ba09fac7a9da05a939e7ba9b05298c79600 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* chitbridge-engines · reg-nz-movein. Edited ONLY in chitbridge-engines/src/reg-nz-movein.js; every platform adopts a released version of it. */
+/*
+ * reg-nz-movein.js — New Zealand's Xero move-in map for the regulation pack: account types, system accounts and three GST tax codes
+ * OWNER     cb-country
+ * RISK      money
+ * OWNS      where a Xero account type lands in the chart (a group key), which Xero system account is one of our role ledgers, and which Xero tax code is which GST supply kind. DATA and small readers (groupFor, roleFor, supplyKindFor, recognises); guesses nothing.
+ * CALLED BY reg-nz.js (pack.moveIn from pack 1.0.2: read by country.moveInFor, country.fingerprint and the api's move-in gate).
+ * FLOW      reg-nz.js requires this file ──▶ moveIn(supplyKinds) ──▶ pack.moveIn
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
+ * COUNTRY   NZ
+ */
+(function (root) {
+  'use strict';
+  // @stage tested
+  // @stage-note New Zealand's Xero move-in map (W-57); same readers as reg-au-movein.js (tests/reg-nz-movein.test.js proves it over AU's whole table).
+  /**
+   * Sources (read 2026-12-05): Xero Developer "Accounting API Types and Codes", New Zealand tax types: INPUT2 15.00 "GST on Expenses" · OUTPUT2 15.00 "GST on Income" ·
+   * ZERORATED 0.00 "Zero Rated" · NONE 0.00 "No GST" (system) · GSTONIMPORTS 0.00 "GST on Imports" (system); the Xero Accounting OpenAPI Account.Type and SystemAccount enums
+   * (github.com/XeroAPI/Xero-OpenAPI); IRD "Zero-rated supplies" (ird.govt.nz/gst/charging-gst/zero-rated-supplies: GST charged at 0% where certain requirements are met).
+   * MAPPED: the three whose meaning the table and IRD state. NOT MAPPED, UNVERIFIED meaning: NONE "No GST" (exempt or out of scope: the page does not say; a null would drop the row from the return)
+   * and GSTONIMPORTS (a null would drop NZ's claim on imports). GSTONIMPORTS is `recognised`: ours, unmapped, so the file is HELD and never called another country's. No QBO or MYOB table was found: none built.
+   * ⚠️ The NAMES "GST on Income" / "GST on Expenses" are also Australia's: a name alone cannot tell the country; the CODES (OUTPUT2 / INPUT2) can, and the shop's stated source country is the gate.
+   *   groupFor(source, type)       → the group key, or null (a type with no home here: the row is SKIPPED and said)
+   *   roleFor(source, systemName)  → the role ledger their system account IS, or null
+   *   supplyKindFor(source, code)  → the supply-kind row, or undefined when the code is not one this table maps (the person picks)
+   *   recognises(source, code)     → true for a code this country's own table names but does not map
+   */
+  const XERO_NZ = {
+    accountTypes: {
+      BANK: 'bank_accounts', CURRENT: 'current_assets', CURRLIAB: 'current_liabilities', DEPRECIATN: 'non_current_assets', DIRECTCOSTS: 'cost_of_sales',
+      EQUITY: 'equity', EXPENSE: 'operating_expenses', FIXED: 'non_current_assets', INVENTORY: 'inventory', LIABILITY: 'current_liabilities',
+      NONCURRENT: 'non_current_assets', OTHERINCOME: 'other_income', OVERHEADS: 'operating_expenses', PREPAYMENT: 'advances', REVENUE: 'sales',
+      SALES: 'sales', TERMLIAB: 'non_current_liabilities'
+    },
+    /* Xero SystemAccount → the role ledger it IS; Xero keeps ONE net GST account, its balance lands on Output GST and the importer says so */
+    systemAccounts: { DEBTORS: 'debtors', CREDITORS: 'creditors', GST: 'output_gst', RETAINEDEARNINGS: 'retained', ROUNDING: 'round_off', WAGEPAYABLES: 'wages_payable' },
+    taxCodes: { INPUT2: 'taxable', OUTPUT2: 'taxable', 'GST ON EXPENSES': 'taxable', 'GST ON INCOME': 'taxable', ZERORATED: 'zero_rated', 'ZERO RATED': 'zero_rated' },
+    recognised: ['GSTONIMPORTS', 'GST ON IMPORTS'],
+    cite: 'developer.xero.com › Accounting API Types and Codes (New Zealand tax types; read 2026-12-05) · Xero OpenAPI Account.Type / SystemAccount enums · ird.govt.nz › Zero-rated supplies'
+  };
+  const MOVE_IN_SOURCES = { xero: XERO_NZ };
+  const has_ = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
+  /** "Accounts receivable (A/R)" · "ACCPAY" → letters and digits only, upper case, the bracketed part dropped */
+  function typeKey_(text) {
+    return String(text == null ? '' : text).replace(/\([^)]*\)/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  }
+  /** the type's row in a table; the plural ("Other Current Assets") reads as the singular */
+  function lookup_(table, key) {
+    if (has_(table, key)) return table[key];
+    const singular = key.replace(/IES$/, 'Y').replace(/S$/, '');
+    return singular !== key && has_(table, singular) ? table[singular] : null;
+  }
+  function codeKey_(text) {
+    return String(text == null ? '' : text).toUpperCase().replace(/\s+/g, ' ').trim();
+  }
+  function sourceOf_(source) {
+    const key = String(source == null ? '' : source).trim().toLowerCase();
+    return has_(MOVE_IN_SOURCES, key) ? MOVE_IN_SOURCES[key] : null;
+  }
+  function groupFor(source, type) {
+    const table = sourceOf_(source);
+    return table ? lookup_(table.accountTypes, typeKey_(type)) : null;
+  }
+  function roleFor(source, systemName) {
+    const table = sourceOf_(source);
+    return table ? lookup_(table.systemAccounts, typeKey_(systemName)) : null;
+  }
+  /** the code as the table spells it: exact, or with "-" read as a space; undefined when the table lacks it */
+  function codeIn_(table, code) {
+    const text = codeKey_(code), spaced = text.replace(/-/g, ' ');
+    return has_(table, text) ? text : has_(table, spaced) ? spaced : undefined;
+  }
+  function supplyKindFor(source, code, supplyKinds) {
+    const table = sourceOf_(source), found = table ? codeIn_(table.taxCodes, code) : undefined;
+    return found === undefined ? undefined : supplyKinds[table.taxCodes[found]];
+  }
+  function recognises(source, code) {
+    const table = sourceOf_(source);
+    return !!table && table.recognised.indexOf(codeKey_(code)) >= 0;
+  }
+  /** the move-in map as the pack carries it (`moveIn`): the tables and readers, with the GST supply kinds (the pack's tax.supplyKinds) the tax codes resolve to */
+  function moveIn(supplyKinds) {
+    return {
+      sources: Object.keys(MOVE_IN_SOURCES),
+      xero: XERO_NZ,
+      groupFor: groupFor,
+      roleFor: roleFor,
+      supplyKindFor: function (source, code) {
+        return supplyKindFor(source, code, supplyKinds);
+      },
+      recognises: recognises,
+      cite: XERO_NZ.cite
+    };
+  }
+
+  var EXPORTS = { moveIn: moveIn };
+  /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBRegNZMoveIn (loaded before the pack that reads it). */
+  if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
+  if (root && typeof root.window !== 'undefined') root.window.CBRegNZMoveIn = EXPORTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* ADOPTED from chitbridge-engines v1.136.0 · reg-nz · sha256 f26899c8953aa4f12366933891f487b92999c1404a0efff240ebd6c726255036 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · reg-nz. Edited ONLY in chitbridge-engines/src/reg-nz.js; every platform adopts a released version of it. */
 (function (root) {
 'use strict';
 /* the shared country helpers (R1) — src/pack-kit.js, loaded before this pack */
 var KIT = (root && root.CBPackKit) || (typeof require === 'function' ? require('./pack-kit') : null);
+/* New Zealand's Xero move-in map (src/reg-nz-movein.js), loaded before this pack */
+var MOVE_IN_MAP = (root && root.CBRegNZMoveIn) || (typeof require === 'function' ? require('./reg-nz-movein') : null);
 var refuse_ = KIT.refuse, pad2_ = KIT.pad2, ymd_ = KIT.ymd, lastDay_ = KIT.lastDay;
 // @stage poc
 // @stage-note [BOOKS · REGULATION PACK] New Zealand · GST: the chart of accounts, the statement lines, GST as data, and the country's own rule functions.
@@ -8956,16 +9658,24 @@ const PACK = {
   numbering: SM.numbering, creditNote: SM.creditNote, language: SM.language, holidays: SM.holidays, formats: SM.formats, /* penalties: under returns.penalties; round 3 members: each row cites its official page */
 };
 
-/* NZ pack 1.0.1 (2 Dec 2026, W-43): 1.0.0 stays as written in `previous`; the one new member is returns.periodChoices (src/reg-nz-data.js) */ const EXPORTS = Object.assign({}, PACK, { version: '1.0.1', returns: Object.assign({}, PACK.returns, { periodChoices: DATA.PERIOD_CHOICES }), previous: Object.freeze((PACK.previous || []).concat([PACK])) });
+/* NZ pack 1.0.1 (2 Dec 2026, W-43): 1.0.0 stays as written in `previous`; the one new member is returns.periodChoices (src/reg-nz-data.js) */ const PACK_1_0_1 = Object.assign({}, PACK, { version: '1.0.1', returns: Object.assign({}, PACK.returns, { periodChoices: DATA.PERIOD_CHOICES }), previous: Object.freeze((PACK.previous || []).concat([PACK])) });
+
+/* ⭐ NZ pack 1.0.2 (5 Dec 2026, W-57): 1.0.0 and 1.0.1 stay as written in `previous`; the one new member is `moveIn`, the Xero NZ map (src/reg-nz-movein.js). Data only, no tax rule: it says where a Xero export's code and account land; a code it does not map is held. */
+const EXPORTS = Object.assign({}, PACK_1_0_1, { version: '1.0.2', moveIn: MOVE_IN_MAP.moveIn(PACK.tax.supplyKinds), scope: Object.assign({}, PACK.scope, { out: Object.assign({}, PACK.scope.out, { moveIn: 'a Xero NZ map (accounts, system accounts, three tax codes); NONE and GST on Imports are recognised but unmapped; MYOB NZ and QBO have no sourced table: none built' }) }), previous: Object.freeze(PACK_1_0_1.previous.concat([PACK_1_0_1])) });
 
 /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page, the TV and the shop PC take window.CBRegNZ. */
 if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
 if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.112.0 · regulation · sha256 e5cdc1df25c068b00ffb0c63ee644f08202b85f6733a279dc34a2a48960a650c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.136.0 · regulation · sha256 0a441d57287874d5201eaca819ad0e94e14338f8b36f6d5aee621eb0806d1b10 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · regulation. Edited ONLY in chitbridge-engines/src/regulation.js; every platform adopts a released version of it.
+ * OWNER     cb-accounting
+ * RISK      money
+ * OWNS      the registry of country regulation packs and the contract a pack must meet: register · packFor · lookup · resolve · list · validate · status; the REQUIRED and OPTIONAL member lists (OPTIONAL gained remitHeads in AU 1.0.8)
  * CALLED BY src/accounts-packs.js, src/tax-packs.js, src/tax.js   [from the knowledge graph, 2026-10-18 - regenerate: node tools/graph/trace.cjs]
+ * FLOW      a pack object ──▶ validate (REQUIRED present and typed, OPTIONAL typed when present, every tax ledger names a chart role) ──▶ register ──▶ packFor / lookup / resolve hand it to the core by country and date
+ * CARD      15-tax-and-country-packs/country-packs-jurisdiction
  */
 (function (root) {
   'use strict';
@@ -9134,8 +9844,9 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
     ['locale', 'object'],
     ['timeZones', 'array'],
     ['fx', 'object'],
-    ['moveInNoTax', 'boolean']
-  ]; /* moveIn: v1.38.0 (IM1) — their account types / tax codes → this chart, as data. scope: v1.41.0 (CPS1) — { out, partial }: what the pack leaves out and why, in its own words (docs/COUNTRY-STANDARD.md A10). locale · timeZones: v1.42.0 (CS2) — the country's { format, langs, cur } and its IANA zones (A1 · A3), so the Country setup step reads the PACK and not locale.js / govcontext.js */
+    ['moveInNoTax', 'boolean'],
+    ['remitHeads', 'array']
+  ]; /* remitHeads: AU 1.0.8 — heads a statutory payment may ALSO name that are not part of tax determination (AU: payg_withholding, paid with the BAS); each needs taxLedgers[head].output */ /* moveIn: v1.38.0 (IM1) — their account types / tax codes → this chart, as data. scope: v1.41.0 (CPS1) — { out, partial }: what the pack leaves out and why, in its own words (docs/COUNTRY-STANDARD.md A10). locale · timeZones: v1.42.0 (CS2) — the country's { format, langs, cur } and its IANA zones (A1 · A3), so the Country setup step reads the PACK and not locale.js / govcontext.js */
 
   function typeOk_(v, t) {
     if (t === 'array') return Array.isArray(v);
@@ -9431,7 +10142,7 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBRegulation = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.110.0 · country · sha256 4940f96f9b0d187f0503962c874f44b4c3922ac098e65fdc6fc85891ff1b789c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.136.0 · country · sha256 053e83c8f11c43e20e931a5c4db1f477437370c9b1a04003121adc4c3cd57732 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · country. Edited ONLY in chitbridge-engines/src/country.js; every platform adopts a released version of it. */
 /*
  * OWNS      the country table a screen draws (rulesTable, meta, packFor, taxId, returnInfo): each pack's words and rules, read from the registered packs, never decided here.
@@ -9467,15 +10178,15 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
    *
    * ── NEEDS regulation (the pack registry) · NO CLOCK · NO STORAGE ─────────────────────────────────────────────
    */
-  var G = typeof globalThis !== 'undefined' ? globalThis : root;
+  var globalRef = typeof globalThis !== 'undefined' ? globalThis : root;
   /** the pack registry, found when asked (a page may load this file before regulation) */
   function reg_() {
-    return G.CBRegulation && G.CBRegulation.packFor ? G.CBRegulation : typeof require === 'function' ? require('./regulation') : null;
+    return globalRef.CBRegulation && globalRef.CBRegulation.packFor ? globalRef.CBRegulation : typeof require === 'function' ? require('./regulation') : null;
   }
 
   /** the tax-pack readers (menuAsOf), found when asked */
   function packs_() {
-    return G.CBTaxPacks && G.CBTaxPacks.menuAsOf ? G.CBTaxPacks : typeof require === 'function' ? require('./tax-packs') : null;
+    return globalRef.CBTaxPacks && globalRef.CBTaxPacks.menuAsOf ? globalRef.CBTaxPacks : typeof require === 'function' ? require('./tax-packs') : null;
   }
 
   /* ⭐ LEGACY ADAPTERS — the three packs written before this door; their members keep their own names (abn · trn; India's check is the profile-map engine's).
@@ -9537,66 +10248,65 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
       };
     };
   }
+  /** taxId's sources, in order: the pack's own `taxId` object, a legacy row (LEGACY_), the scheme's word alone */
+  function taxIdOfRule_(pack, idRule) {
+    var check = typeof idRule.check === 'function' ? normalCheck_(idRule.check, 'value') : null;
+    return { word: idRule.name || (pack.tax && pack.tax.idName) || null, hint: idRule.hint || null, check: check, registers: idRule.registers !== false /* A-F-14: false = a business number; typing it does not make the shop registered */, legacy: false };
+  }
+  function taxIdOfLegacy_(pack, legacyRow) {
+    var member = legacyRow.member && pack[legacyRow.member];
+    return { word: legacyRow.word, hint: legacyRow.hint, check: member && typeof member.check === 'function' ? normalCheck_(member.check, legacyRow.member) : null, legacy: true };
+  }
+  function legacyRowOf_(pack) { return pack.id && Object.prototype.hasOwnProperty.call(LEGACY_, pack.id) ? LEGACY_[pack.id] : null; }
+  /** taxId(x) → { word, hint, check, legacy }: the pack's own tax-ID rule, else the legacy row, else only the scheme's word */
   function taxId(x) {
-    var p = packOf_(x);
-    if (!p) return { word: null, hint: null, check: null, legacy: false };
-    if (p.taxId && typeof p.taxId === 'object') {
-      var t = p.taxId;
-      return {
-        word: t.name || (p.tax && p.tax.idName) || null,
-        hint: t.hint || null,
-        check: typeof t.check === 'function' ? normalCheck_(t.check, 'value') : null,
-        registers: t.registers !== false /* A-F-14: false = a business number; typing it does not make the shop registered */,
-        legacy: false
-      };
-    }
-    var L = Object.prototype.hasOwnProperty.call(LEGACY_, p.id) ? LEGACY_[p.id] : null;
-    if (L) {
-      var m = L.member && p[L.member];
-      return { word: L.word, hint: L.hint, check: m && typeof m.check === 'function' ? normalCheck_(m.check, L.member) : null, legacy: true };
-    }
-    return { word: (p.tax && p.tax.idName) || null, hint: null, check: null, legacy: false };
+    var pack = packOf_(x);
+    if (!pack) return { word: null, hint: null, check: null, legacy: false };
+    if (pack.taxId && typeof pack.taxId === 'object') return taxIdOfRule_(pack, pack.taxId);
+    var legacyRow = legacyRowOf_(pack);
+    if (legacyRow) return taxIdOfLegacy_(pack, legacyRow);
+    return { word: (pack.tax && pack.tax.idName) || null, hint: null, check: null, legacy: false };
   }
   function returnInfo(x) {
-    var p = packOf_(x),
-      R = p && p.returns;
-    if (!R || !R.id) return null;
+    var pack = packOf_(x),
+      returns = pack && pack.returns;
+    if (!returns || !returns.id) return null;
     return {
-      form: R.id,
-      short: R.short || R.id,
-      name: R.name || R.id,
-      authority: R.authority || null,
-      portal: R.portal || null,
-      frequencies: Array.isArray(R.frequencies) ? R.frequencies.slice() : [],
-      builds: typeof R.build === 'function' || typeof R.bas === 'function' /* VERIFY-TAX-01 row 27: the pack's own builder (AU names it `bas`), never a form id */
+      form: returns.id,
+      short: returns.short || returns.id,
+      name: returns.name || returns.id,
+      authority: returns.authority || null,
+      portal: returns.portal || null,
+      frequencies: Array.isArray(returns.frequencies) ? returns.frequencies.slice() : [],
+      builds: typeof returns.build === 'function' || typeof returns.bas === 'function' /* VERIFY-TAX-01 row 27: the pack's own builder (AU names it `bas`), never a form id */
     };
   }
+  function listOrNull_(value) { return Array.isArray(value) ? value.slice() : null; }
+  /** meta(x) → the pack's invoice, connectors, numbering, words, payments and slip members (null for each it lacks; legacy rows fill invoice and words) */
   function meta(x) {
-    var p = packOf_(x) || {};
-    var pick = function (k) {
-      return p[k] && typeof p[k] === 'object' ? p[k] : null;
-    };
-    var L = p.id && Object.prototype.hasOwnProperty.call(LEGACY_, p.id) ? LEGACY_[p.id] : null;
+    var pack = packOf_(x) || {};
+    var pick = function (k) { return pack[k] && typeof pack[k] === 'object' ? pack[k] : null; };
+    var legacyRow = legacyRowOf_(pack);
     return {
-      invoice: pick('invoice') || (L ? { requiredLines: L.requiredLines.slice(), legacy: true } : null),
-      connectors: Array.isArray(p.connectors) ? p.connectors.slice() : null,
+      invoice: pick('invoice') || (legacyRow ? { requiredLines: legacyRow.requiredLines.slice(), legacy: true } : null),
+      connectors: listOrNull_(pack.connectors),
       numbering: pick('numbering'),
-      words: pick('words') || (L && L.words ? Object.assign({ legacy: true }, L.words) : null),
-      payments: Array.isArray(p.payments) ? p.payments.slice() : null,
+      words: pick('words') || (legacyRow && legacyRow.words ? Object.assign({ legacy: true }, legacyRow.words) : null),
+      payments: listOrNull_(pack.payments),
       slip: pick('slip')
     };
   }
   var STANDARD_ = ['taxId', 'returns', 'invoice', 'connectors', 'numbering', 'words'];
   function contractGaps(x) {
-    var p = packOf_(x);
-    if (!p) return STANDARD_.slice();
-    var t = taxId(p),
-      r = returnInfo(p),
-      m = meta(p);
+    var pack = packOf_(x);
+    if (!pack) return STANDARD_.slice();
+    var idInfo = taxId(pack),
+      returnsInfo = returnInfo(pack),
+      metaInfo = meta(pack);
     return STANDARD_.filter(function (item) {
-      if (item === 'taxId') return !t.check && !(t.legacy && p.id === 'IN');
-      if (item === 'returns') return !r;
-      return m[item] == null;
+      if (item === 'taxId') return !idInfo.check && !(idInfo.legacy && pack.id === 'IN');
+      if (item === 'returns') return !returnsInfo;
+      return metaInfo[item] == null;
     });
   }
 
@@ -9637,19 +10347,19 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
     return p.currency + ' ' + (Number(minor) / Math.pow(10, d)).toLocaleString('en', { maximumFractionDigits: d });
   }
   /** does the pack credit input tax, and what is an excess called — asked of its own setOff (100 out, 150 in) */
-  function creditOf_(p) {
-    var h = (p.taxHeads || [])[0];
-    if (!h || typeof p.setOff !== 'function') return { credit: null, excess: null };
-    var o = {},
+  function creditOf_(pack) {
+    var head = (pack.taxHeads || [])[0];
+    if (!head || typeof pack.setOff !== 'function') return { credit: null, excess: null };
+    var outputTax = {},
       i = {};
-    o[h] = 100;
-    i[h] = 150;
+    outputTax[head] = 100;
+    i[head] = 150;
     try {
-      var r = p.setOff({ output: o, input: i }, function (v) {
+      var result = pack.setOff({ output: outputTax, input: i }, function (v) {
         return Number(v || 0);
       });
-      if (!r.utilised || !r.utilised.length) return { credit: 'No — single-stage; tax on a purchase is its cost', excess: null };
-      var extra = Object.keys(r).filter(function (item) {
+      if (!result.utilised || !result.utilised.length) return { credit: 'No — single-stage; tax on a purchase is its cost', excess: null };
+      var extra = Object.keys(result).filter(function (item) {
         return ['utilised', 'payable', 'carried'].indexOf(item) < 0;
       });
       return { credit: 'Yes — input tax set off against output', excess: extra.length ? extra[0] + ' (or carried)' : 'carried forward' };
@@ -9678,25 +10388,25 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
     if (rows.length) return rows.map((row) => row.years + ' years (' + row.label + ')').join(' · ');
     return pack.retentionYears ? pack.retentionYears + ' years' : null;
   }
-  function depreciationOf_(p) {
-    var d = p.depreciation || {},
-      bases = d.entityBases || {},
-      classes = d.assetClasses || [],
+  function depreciationOf_(pack) {
+    var depRule = pack.depreciation || {},
+      bases = depRule.entityBases || {},
+      classes = depRule.assetClasses || [],
       laws = [],
-      who = {};
+      whoInfo = {};
     Object.keys(bases).forEach(function (item) {
       var code = bases[item].basis || bases[item].method;
       var words = bases[item].label || BASIS_WORDS_[code] || (code ? spelled_(code) : 'not stated by the pack');
-      if (!who[words]) {
-        who[words] = [];
+      if (!whoInfo[words]) {
+        whoInfo[words] = [];
         laws.push(words);
       }
-      who[words].push(spelled_(item));
+      whoInfo[words].push(spelled_(item));
     });
     return {
       how: laws
         .map(function (words) {
-          return words + ' — ' + who[words].join(', ');
+          return words + ' — ' + whoInfo[words].join(', ');
         })
         .join('; '),
       lives: classes
@@ -9706,13 +10416,13 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
         .join(', ')
     };
   }
-  function filingOf_(p, year) {
-    var info = returnInfo(p),
-      L = Object.prototype.hasOwnProperty.call(LEGACY_, p.id) ? LEGACY_[p.id] : null;
-    if (!info) return { form: L && L.returnText ? L.returnText : null, when: null };
-    var stag = p.returns.staggers ? Object.keys(p.returns.staggers)[0] : undefined,
+  function filingOf_(pack, year) {
+    var info = returnInfo(pack),
+      legacyRow = Object.prototype.hasOwnProperty.call(LEGACY_, pack.id) ? LEGACY_[pack.id] : null;
+    if (!info) return { form: legacyRow && legacyRow.returnText ? legacyRow.returnText : null, when: null };
+    var stag = pack.returns.staggers ? Object.keys(pack.returns.staggers)[0] : undefined,
       first = null;
-    first = (p.returns.periods({ year: year, fy: year, frequency: info.frequencies[0], stagger: stag }) ||
+    first = (pack.returns.periods({ year: year, fy: year, frequency: info.frequencies[0], stagger: stag }) ||
       [])[0]; /* a refusal is shown in the cell by rulesTable */
     return {
       form: info.name + ' — ' + [info.authority, info.portal].filter(Boolean).join(' · '),
@@ -9748,14 +10458,14 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
     [
       'rounding',
       'Rounding',
-      function (p) {
-        var d = decimals_(p.currency),
-          unit = p.tax && p.tax.invoice_round_to;
+      function (pack) {
+        var places = decimals_(pack.currency),
+          unit = pack.tax && pack.tax.invoice_round_to;
         return (
           'line tax to ' +
-          (d === 0 ? 'whole ' + p.currency : d + ' decimals') +
+          (places === 0 ? 'whole ' + pack.currency : places + ' decimals') +
           ' · invoice total to ' +
-          (unit == null ? 'the line sum' : unit >= 1 ? 'whole ' + p.currency : unit + ' ' + p.currency) +
+          (unit == null ? 'the line sum' : unit >= 1 ? 'whole ' + pack.currency : unit + ' ' + pack.currency) +
           ' (half up)'
         );
       }
@@ -9865,8 +10575,8 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
     [
       'kinds',
       'Supply kinds (rate · input credit)',
-      function (p) {
-        var k = (p.tax && p.tax.supplyKinds) || {};
+      function (pack) {
+        var k = (pack.tax && pack.tax.supplyKinds) || {};
         return (
           Object.keys(k)
             .map(function (item) {
@@ -9980,13 +10690,13 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
     [
       'voucher',
       'Voucher number',
-      function (p) {
+      function (pack) {
         return (
-          p.voucherFormat +
+          pack.voucherFormat +
           ' · series ' +
-          Object.keys(p.voucherSeries || {})
+          Object.keys(pack.voucherSeries || {})
             .map(function (item) {
-              return p.voucherSeries[item];
+              return pack.voucherSeries[item];
             })
             .join(' ')
         );
@@ -10012,9 +10722,9 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
    */
   function rulesTable(opts) {
     /* VERIFY-TAX-01 row 27: no clock here and no guessed year: a caller that hands none gets the pack's silence (a dash) on the rows that need one */
-    var o = { year: opts && Number.isInteger(opts.year) && opts.year > 0 ? opts.year : null },
-      R = reg_(),
-      packs = R ? R.list() : [];
+    var options = { year: opts && Number.isInteger(opts.year) && opts.year > 0 ? opts.year : null },
+      registry = reg_(),
+      packs = registry ? registry.list() : [];
     return {
       countries: packs.map(function (item) {
         return { id: item.id, name: item.name, verified: !!item.verified };
@@ -10024,7 +10734,7 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
         packs.forEach(function (p) {
           var v;
           try {
-            v = item[2](p, o);
+            v = item[2](p, options);
           } catch (e) {
             if (!e || !e.refused) throw e; /* a bug is a bug, not a sentence in a cell; only a pack's own refusal is shown there */
             v = 'error: ' + e.message;
@@ -10045,17 +10755,17 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
   /** moveInFor(code) → { id, pack, map, noTax } — pack null for a country we do not hold, map null for a pack that has no move-in map yet. Never India for an unknown.
    *  noTax (v1.68.0): true only for a pack with NO map that says `moveInNoTax: true` — its owner decided the lanes that carry no tax may move in before the map. */
   function moveInFor(code) {
-    var p = packOf_(code == null ? '' : code),
-      map = mapOf_(p);
+    var pack = packOf_(code == null ? '' : code),
+      map = mapOf_(pack);
     return {
-      id: p
-        ? p.id
+      id: pack
+        ? pack.id
         : String(code == null ? '' : code)
             .trim()
             .toUpperCase() || null,
-      pack: p || null,
+      pack: pack || null,
       map: map,
-      noTax: !!(p && !map && p.moveInNoTax === true)
+      noTax: !!(pack && !map && pack.moveInNoTax === true)
     };
   }
   /** the registered packs other than `shopId`, each with its own check / map */
@@ -10067,9 +10777,9 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
         })
       : [];
   }
-  /** a tax code OUR map does not know but another pack's map does → which packs know it (exact, as each map matches) */
-  function codePacks_(own, rest, source, code) {
-    if (own && own.supplyKindFor(source, code) !== undefined) return [];
+  /** a tax code OUR map does not know (neither maps nor `recognises` it: a code of ours whose meaning is not sourced is held, never foreign) but another pack's map does → which packs know it (exact, as each map matches) */
+  function codePacks_(ownMap, rest, source, code) {
+    if (ownMap && (ownMap.supplyKindFor(source, code) !== undefined || (typeof ownMap.recognises === 'function' && ownMap.recognises(source, code)))) return [];
     return rest
       .filter(function (item) {
         var m = mapOf_(item);
@@ -10095,11 +10805,12 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
    * fingerprint(shopCode, { source, codes, taxIds }) → { codes: [{ value, packs }], taxIds: [{ value, packs }] } — the file's own words that belong to ANOTHER
    * country (C3): a tax code another pack's map knows and ours does not, a tax ID another pack's check passes and ours refuses. Empty lists = nothing foreign.
    */
-  function fingerprint(shopCode, o) {
-    var own = moveInFor(shopCode),
-      rest = others_(own.id),
-      opt = o || {},
-      ownCheck = own.pack ? taxId(own.pack).check : null;
+  function fingerprint(shopCode, options) {
+    var ownRules = moveInFor(shopCode),
+      rest = others_(ownRules.id),
+      opt = options || {},
+      ownCheck = ownRules.pack ? taxId(ownRules.pack).check : null;
+    /** the distinct, trimmed, non-empty words of a list, in order */
     var uniq = function (list) {
       var seen = {};
       return (list || [])
@@ -10113,15 +10824,15 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
         });
     };
     var codes = uniq(opt.codes).map(function (item) {
-      return { value: item, packs: codePacks_(own.map, rest, opt.source, item) };
+      return { value: item, packs: codePacks_(ownRules.map, rest, opt.source, item) };
     });
     var ids2 = uniq(opt.taxIds).map(function (item) {
       return { value: item, packs: idPacks_(ownCheck, rest, item) };
     });
-    var hit = function (x) {
+    var isForeign = function (x) {
       return x.packs.length > 0;
     };
-    return { codes: codes.filter(hit), taxIds: ids2.filter(hit) };
+    return { codes: codes.filter(isForeign), taxIds: ids2.filter(isForeign) };
   }
 
   /**
@@ -10138,7 +10849,7 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
       var p = packOf_(id),
         c = taxId(p).check;
       if (c) return !!c(text).ok;
-      var PM = G.CBProfileMap || (typeof require === 'function' ? require('./profilemap') : null);
+      var PM = globalRef.CBProfileMap || (typeof require === 'function' ? require('./profilemap') : null);
       var TP = packs_(),
         tp = TP && TP.packFor ? TP.packFor(id) : null;
       return !!(tp && tp.registrationForm && tp.registrationForm.idCheck === 'profilemap' && PM && PM.gstinChecksum(text).ok);
@@ -10151,7 +10862,7 @@ if (root && typeof root.window !== 'undefined') root.window.CBRegNZ = EXPORTS;
    * The caller that holds a number and maybe no country asks HERE; null when it cannot be told.
    */
   function countryOfParty(o) {
-    var J = G.CBJurisdiction || (typeof require === 'function' ? require('./jurisdiction') : null),
+    var J = globalRef.CBJurisdiction || (typeof require === 'function' ? require('./jurisdiction') : null),
       stated = J ? J.countryOf(o) : null;
     return stated || (o && o.gstin ? countryOfTaxId(o.gstin) : null);
   }

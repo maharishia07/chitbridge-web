@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.119.0 · bank-recon · sha256 a0f1c72ba5e0f86bac34ba6cdf58904b3ffaeaefdfb8d406ed4e6a3ec957c2b5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.141.0 · bank-recon · sha256 8d700bf237bf688ee8735e822312a4f219a4c5e5a320f326c1fd989a51a39b6d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -613,13 +613,13 @@
     return opening;
   }
   /**
-   * B5-06: the rows a reader could not take, as data a screen paints and a reconciliation reads: [{ row, why }] from the warnings that say a row or item was skipped.
-   * A statement with any skipped row is never "tied" (bank-project): its computed closing leaves those rows out.
+   * B5-06: the rows a reader could not take, as data a screen paints and a reconciliation reads: [{ row, why }] from the warnings that say a row, item, transaction or record was skipped (each reader's own word: CSV row · JSON item · OFX transaction · QIF record).
+   * A statement with any skipped row is never "tied" (bank-project): its computed closing leaves those rows out. An OFX / QIF number is the reader's count of lines so far + 1, so two skips in a row can share one: that still blocks tied.
    */
   function skippedOf_(warnings) {
     return warnings
       .map(function (warning) {
-        var found = /^(row|item) (\d+): (.*?)\s+—\s+(?:row )?skipped$/.exec(warning);
+        var found = /^(row|item|transaction|record) (\d+): ([\s\S]*?)\s+—\s+(?:row )?skipped$/.exec(warning); /* [\s\S]: a quoted cell with a line break cannot hide the skip */
         return found ? { row: +found[2], why: found[3] } : null;
       })
       .filter(Boolean);
@@ -639,6 +639,8 @@
     }
     if (opening != null) out.opening_minor = opening;
     var last = lines.length ? lines[lines.length - 1] : null;
+    if (res.opening_worked_minor != null) out.opening_worked_minor = res.opening_worked_minor;
+    if (res.closing_date) out.closing_date = res.closing_date;
     if (res.closing_minor != null) out.closing_minor = res.closing_minor;
     else if (last && last.balance_minor != null) out.closing_minor = last.balance_minor;
     return out;
@@ -779,7 +781,7 @@
       event.amount = minor / Math.pow(10, decimals);
       if (ref) event.ref = String(ref);
       event.narration = 'Bank statement ' + date + ': ' + String(line.narration || '').slice(0, 120);
-      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, input_credit: options.input_credit });
+      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, supplier: options.supplier, heads: options.heads, input_credit: options.input_credit });
       return finish_(taxed.event, rule, confidence, reason, minor, Object.assign({ tax: taxed.tax, confirmed: !!options.confirmed }, extra), currency, bankRules.pack);
     };
     return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none, currency: currency, decimals: decimals };
@@ -800,9 +802,9 @@
    * B5-01: a PARTY is tried before the words ("SMITH LEGAL PROFESSIONAL FEE" is a payment to Smith, not a bank charge); a proposal that only the words made is never ready on its own (see basisOf_).
    */
   function ruleSuggestion_(situation) {
-    var taught = learnedSuggestion_(situation);
+    var taught = withOpenInvoice_(situation, learnedSuggestion_(situation));
     if (taught && taught.rule_flag) taught = openItemSuggestion_(situation) || taught; /* a taught rule that only part-fits never outranks an exact open-item match */
-    return taught || openItemSuggestion_(situation) || partySuggestion_(situation) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation);
+    return taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation);
   }
   /**
    * l16-bank-rules: a narration the pack's own words call a tax-office payment or a card settlement is no supplier or customer: it is PROPOSED as that answer of bank-entry.whatIsThis (tax paid against the tax head, card takings into the card account),
@@ -865,6 +867,13 @@
       (learnedRule.source && learnedRule.source.date ? ' (' + learnedRule.source.date + ')' : '')
     );
   }
+  /** ACC-487: the pack's other bank-fee list (bank.charge_classes, read by the one chargeClass) names a charge too, so such a line is a bank charge and no payee: { word, class } where class is the row's own account role when the pack has that ledger, else bank_charges; null when none is named */
+  function chargeWordOf_(situation) {
+    var found = bankEntry_().chargeClass(situation.pack, situation.line.narration);
+    if (!found) return null;
+    var has = (situation.pack.ledgers || []).some(function (ledger) { return ledger.role === found.role; });
+    return { word: found.word, class: has ? found.role : 'bank_charges' };
+  }
   /** money out of the bank, by the words of the narration: a bank charge, a returned cheque, cash drawn at an ATM; null when none is named */
   function debitWordSuggestion_(situation) {
     var word;
@@ -873,6 +882,8 @@
     if ((word = hasWord_(situation.text, situation.rules.cheque_return))) return chequeReturnSuggestion_(situation, word);
     if ((word = hasWord_(situation.text, situation.rules.atm)))
       return situation.base({ type: 'contra', from: 'bank', to: 'cash' }, 'atm', 'high', 'narration says "' + word + '" — cash drawn from the bank');
+    var fee = chargeWordOf_(situation);
+    if (fee) return situation.base({ type: 'expense', class: fee.class, paid_from: 'bank' }, 'charges', 'high', 'narration says "' + fee.word + '" — a bank charge');
     return null;
   }
   /** money into the bank, by the words of the narration: cash paid in, interest credited; null when neither is named */
@@ -943,6 +954,28 @@
    * (proposal.against = [{ against_ref, bill_no, amount_minor }]), the way a bank reconciliation suggests a match. More than one fit, or none, is no proposal here: the party rule below still speaks.
    * Nothing is guessed: the party must be named in the narration (by name, VPA or account) or the document number must be; the amount must be the document's open amount to the minor unit.
    */
+  /**
+   * a receipt from a customer the OWNER named (a taught rule or an answer: the party is known, the narration need not name it) that is exactly ONE open invoice of that customer for this very amount is pre-selected against it (the same open-item reader, restricted by the party; never a second matcher).
+   * Money in only. Two such invoices, a different amount (a part payment, an overpayment) or no open invoice (one raised as a journal entry is not an open document) change nothing: the receipt stays on account. Low confidence: the owner ticks it, it is never ready on its own (basisOf_).
+   */
+  function withOpenInvoice_(situation, proposal) {
+    var event = proposal && proposal.event;
+    if (situation.out || !event || event.type !== 'payment_received' || !event.party) return proposal;
+    var mine = openCandidates_(situation).filter(function (item) { return String(item.party) === String(event.party); });
+    if (mine.length !== 1) return withOpenBills_(situation, proposal, event.party);
+    var answer = situation.base({ type: 'payment_received', mode: 'bank', party: event.party }, 'open_item_party', 'low', 'same amount as invoice ' + (mine[0].bill_no || mine[0].ref) + ' of this customer. Picked for you, check it');
+    answer.against = [{ against_ref: mine[0].ref, bill_no: mine[0].bill_no || null, amount_minor: situation.minor }];
+    return answer;
+  }
+  /** the named customer's open invoices (the same open_items rows, side and currency as openCandidates_, any amount), oldest due first: carried on the proposal as `open_bills` for the owner to pick the one the receipt settles; the proposal itself is unchanged (nothing is guessed) */
+  function withOpenBills_(situation, proposal, party) {
+    var rows = (situation.options.open_items || []).filter(function (item) {
+      return item && item.side === 'customer' && String(item.party) === String(party) && +item.open_minor > 0 && (!item.currency || item.currency === situation.pack.currency);
+    });
+    if (!rows.length) return proposal;
+    rows.sort(function (left, right) { return String(left.due_date || left.date || '').localeCompare(String(right.due_date || right.date || '')); });
+    return Object.assign({}, proposal, { open_bills: rows.map(function (item) { return { ref: item.ref, bill_no: item.bill_no || null, open_minor: +item.open_minor, date: item.date || null, due_date: item.due_date || null }; }) });
+  }
   function openItemSuggestion_(situation) {
     var found = openCandidates_(situation);
     if (!found.length) return null;
@@ -954,7 +987,41 @@
     var event = { type: situation.out ? 'payment_made' : 'payment_received', mode: 'bank', party: pick.party },
       answer = situation.base(event, 'open_item', 'high', 'the amount is exactly the open ' + (situation.out ? 'bill ' : 'invoice ') + (pick.bill_no || pick.ref) + ' — ' + (byDoc.length === 1 ? 'the narration names it' : 'the narration names its party'));
     answer.against = [{ against_ref: pick.ref, bill_no: pick.bill_no || null, amount_minor: situation.minor }];
+    answer.sure = true; /* ACC-461: the ONE sure match: exactly one open document of the amount, named by its number or its party. A screen may offer a one-press add only on this flag; every other rule that sets `against` (a taught rule, an owner's pick) leaves it off */
     return answer;
+  }
+  /**
+   * B2 (laneBankAnswers): money in from a NAMED, EXISTING customer (kind customer) who has NO open invoice in options.open_items is a new sale paid by bank (bank-entry.customerSale: the sale_bill event, tax through the one splitter), when the caller opts in (options.bank_sales === true, the Bank sheet).
+   * A customer with an open invoice keeps the receipt (exactly one open invoice is paid against it first: openItemSuggestion_); low confidence, so the owner ticks it. null otherwise: the receipt on account as before.
+   */
+  function customerSaleSuggestion_(situation, partyHit) {
+    var pid = partyHit.p.id || partyHit.p.name;
+    if (situation.out || partyHit.p.kind !== 'customer' || situation.options.bank_sales !== true) return null;
+    var open = (situation.options.open_items || []).some(function (item) {
+      return item && item.side === 'customer' && String(item.party) === String(pid);
+    });
+    if (open) return null;
+    var sale = bankEntry_().customerSale({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false, party: pid });
+    if (!sale) return null;
+    return situation.base(sale.event, 'customer_sale', 'low', 'a credit from ' + pid + ' and no open invoice of theirs: recorded as a new sale, numbered from your invoice series', { tax: sale.tax });
+  }
+  /**
+   * salesReturn(line, answers, opts) → the proposal for money OUT to a customer the owner calls a refund (whatIsThis 'sales_return', FIN-new-2): the existing `return` event with the bank as the refund, composed by posting.post, low confidence so the owner ticks it;
+   * { ok: false, why } with no customer, a credit line, or a pack that cannot split on one rate. answers { party: the customer's id }. Nothing is posted here.
+   */
+  function salesReturn(line, answers, opts) {
+    var options = opts || {},
+      bankRules = bankOf_(options),
+      none = function (reason) {
+        return { ok: false, why: reason };
+      };
+    if (!line || !bankRules) return none('no statement line, or the regulation pack has no bank-statement rules');
+    var situation = situationOf_(line, options, bankRules, none);
+    if (!situation.out) return none('a refund to a customer is money out of the bank, and this line is money in');
+    if (!answers || !answers.party) return none('say which customer was paid back');
+    var sale = bankEntry_().salesReturn({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: line.date, basis: options.gst_basis, collects: options.input_credit !== false, party: answers.party });
+    if (!sale) return none('this country gives the tax back against the sale it came from: name the sale on the books door');
+    return Object.assign({ ok: true, taught: null, learned: false }, situation.base(sale.event, 'sales_return', 'low', 'money paid back to ' + answers.party + ': a sales return, the sale and its tax both fall', { tax: sale.tax }));
   }
   /** a transfer naming a party: 'many' parties is no proposal; one party gives a received / paid proposal; null when the narration names none */
   function partySuggestion_(situation) {
@@ -963,7 +1030,7 @@
     var partyHit = partyIn_(situation.line.narration, options.parties);
     if (partyHit === 'many') return situation.none('the narration names more than one party');
     if (!partyHit) return null;
-    return partyProposal_(situation, partyHit);
+    return customerSaleSuggestion_(situation, partyHit) || partyProposal_(situation, partyHit);
   }
   /** the proposal for a party the narration names: a credit is received from a customer, a debit paid to a supplier; null when the party's kind is the other way */
   function partyProposal_(situation, partyHit) {
@@ -990,27 +1057,40 @@
    * Taught and party proposals may be ready; a 'words' proposal is a guess about WHICH account, so it waits for the person's tick (bank-project: needs_tick).
    */
   function basisOf_(rule) {
-    return rule === 'learned' ? 'taught' : rule === 'party_credit' || rule === 'party_debit' || rule === 'open_item' ? 'party' : 'words';
+    return rule === 'learned' ? 'taught' : rule === 'party_credit' || rule === 'party_debit' || rule === 'open_item' || rule === 'customer_sale' ? 'party' : 'words';
   }
   /** B5-03: a tax credit is claimed on this line, the pack says a tax invoice is required for it, and the person has not said whether they hold one */
   function taxInvoiceUnanswered_(tax) {
     return !!(tax.credit && tax.tax_minor > 0 && tax.invoice && tax.invoice.required && !tax.invoice_answer);
+  }
+  /** what a taxed proposal still waits for, in the order it is asked: a rated purchase's own questions (the bank-entry engine), the cash-or-accrual word, the tax invoice; undefined when nothing */
+  function taxNeedOf_(tax) {
+    var billNeed = bankEntry_().billNeed(tax);
+    if (billNeed) return billNeed; /* FIN-new-1: a rated pack's purchase asks the supplier before anything else, then waits for the books' split of the tax */
+    if (tax.tax_minor > 0 && !tax.basis) return 'gst_basis'; /* cash or accrual is in no pack: the owner says once, never defaulted */
+    if (taxInvoiceUnanswered_(tax)) return 'tax_invoice'; /* B5-03: the credit waits for the person's word on the tax invoice */
+    return undefined;
+  }
+  /** what a proposal carries only when its source line had it: the question to ask (W-56), what the pack's words said the line is (l16-bank-rules), the rule that made it (source, learned_id), and a taught rule that does not fully fit */
+  function addExtras_(res, extra) {
+    if (!extra) return;
+    if (extra.ask) res.ask = extra.ask; /* W-56: the question the owner answers (card_sales_in_books) */
+    if (extra.what) res.what = extra.what; /* l16-bank-rules: the pack's words said what the line is (tax_payment · card_settlement) */
+    if (extra.source !== undefined) {
+      res.source = extra.source;
+      res.learned_id = extra.learned_id;
+    }
+    if (extra.rule_flag) res.rule_flag = extra.rule_flag; /* a taught rule that does not fully fit: the screen says why, bank-project holds the line (blocker rule_check) */
   }
   /** the proposal: the event, composed by posting.post so it carries the entry that would be posted */
   function finish_(event, rule, confidence, reason, minor, extra, currency, pack) {
     var res = { event: event, confidence: confidence, why: reason, rule: rule, basis: basisOf_(rule), confirmed: !!(extra && extra.confirmed), proposal: true, needs_confirm: true, amount_minor: minor, currency: currency };
     if (extra && extra.tax) {
       res.tax = extra.tax;
-      if (extra.tax.tax_minor > 0 && !extra.tax.basis) res.needs = 'gst_basis'; /* cash or accrual is in no pack: the owner says once, never defaulted */
-      else if (taxInvoiceUnanswered_(extra.tax)) res.needs = 'tax_invoice'; /* B5-03: the credit waits for the person's word on the tax invoice */
+      var needs = taxNeedOf_(extra.tax);
+      if (needs) res.needs = needs;
     }
-    if (extra && extra.ask) res.ask = extra.ask; /* W-56: the question the owner answers (card_sales_in_books) */
-    if (extra && extra.what) res.what = extra.what; /* l16-bank-rules: the pack's words said what the line is (tax_payment · card_settlement) */
-    if (extra && extra.source !== undefined) {
-      res.source = extra.source;
-      res.learned_id = extra.learned_id;
-    }
-    if (extra && extra.rule_flag) res.rule_flag = extra.rule_flag; /* a taught rule that does not fully fit: the screen says why, bank-project holds the line (blocker rule_check) */
+    addExtras_(res, extra);
     if (extra && extra.needs) {
       res.needs = extra.needs;
       res.entry = null;
@@ -1714,6 +1794,7 @@
     match: match,
     nearMatches: nearMatches,
     suggest: suggest,
+    salesReturn: salesReturn,
     brs: function (x) {
       return bankBrs_().statement(x, { bankOf: bankOf_, decimalsOf: decimalsOf_, rulesFor: rulesFor_, hasWord: hasWord_, dateOf: dateOf_ });
     },

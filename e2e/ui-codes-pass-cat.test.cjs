@@ -60,6 +60,7 @@ const PINS = {
     ["SCR022-I04"," data-testid=\"en-f-cheque_date\" ty"],
     ["SCR022-I05"," data-testid=\"' + tid + '\" type=\"f"],
     ["SCR022-I06"," data-testid=\"' + tid + '\" value=\""],
+    ["SCR022-I09"," data-testid=\"' + controlId + '\" rows=\"7\""],
     ["SCR022-S02"," data-testid=\"' +"],
     ["SCR022-S03"," data-testid=\"en-line-side-' +"],
     ["SCR022-B03"," type=\"button\" class=\"en-btn\" data"],
@@ -93,8 +94,8 @@ const PINS = {
     ["CMP003"," onclick=\"ruleDraftCancel()\" style"]
   ]
 };
-/** ACC002-B25 in cap-shop.js and CMP048-B01 in avatar.js: one pin each */
-const EXTRA = { 'cap-shop': [['ACC002-B25', ' type="button" data-testid="vault-copy"']], avatar: [['CMP048-B01', '']] };
+/** CMP048-B01 in avatar.js: one pin (ACC002-B25, Your identity's Copy, is now passed to the shared icon: cap-shop.js CBCopy.field cbsid, ui-select.js (CBCopy) CMP074; tests/ui-copy-inline.test.cjs guards it) */
+const EXTRA = { avatar: [['CMP048-B01', '']] };
 const REMOVED = /^(SCR022-B01|SCR004-C01|CTG001-|CTG003-|ACC002-B25|CMP048-B01)/;
 
 const srcOf = {};
@@ -117,7 +118,7 @@ for (const file of Object.keys(srcOf)) {
 }
 const own = (file, re) => (srcOf[file].match(re) || []).length;
 check(own('cap-catalogue', /data-cbsid="CTG001-[A-Z][0-9]{2}"/g) === 9 && own('cap-catalogue', /data-cbsid="CTG003-[A-Z][0-9]{2}"/g) === 7, 'cap-catalogue.js: 9 Items and 7 Import codes (CTG003-B04, the rejects download, ux1129) (the Categories ones are the 5 CTG002 beside them)');
-check(own('cap-entry', /data-cbsid="SCR022-B[0-9]{2}"|data-cbsid="SCR022-[ISBT][0-9]{2}"/g) === 19, 'cap-entry.js: 19 Entry codes of SCR022 (none of BKS002)');
+check(own('cap-entry', /data-cbsid="SCR022-B[0-9]{2}"|data-cbsid="SCR022-[ISBT][0-9]{2}"/g) === 20, 'cap-entry.js: 20 Entry codes of SCR022 (none of BKS002)');
 check(srcOf['cap-entry'].indexOf('BKS002') < 0, 'cap-entry.js: no leftover BKS002 code');
 check(own('cap-folders', /data-cbsid="SCR004-[A-Z][0-9]{2}"/g) === 19, 'cap-folders.js: 19 Folders codes of SCR004');
 

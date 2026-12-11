@@ -11,6 +11,7 @@ const cx = vm.createContext({
   crmPlural: (count, one, many) => count + ' ' + (count === 1 ? one : many), document: { getElementById: () => null, querySelector: () => null }
 });
 cx.window = cx;
+vm.runInContext(/function partyNameOf[^\n]*/.exec(fs.readFileSync(__dirname + '/../public/app/helpers.js', 'utf8'))[0], cx); /* the one shared name reader, from helpers.js itself */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-crm-leads.js', 'utf8'), cx);
 const run = (code) => vm.runInContext(code, cx);
 const json = (code) => JSON.stringify(run(code));

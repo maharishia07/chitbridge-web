@@ -58,8 +58,9 @@ assert.deepStrictEqual({ minor: un.minor, currency: un.currency, why: un.why, le
 assert.strictEqual(hsb.words(un), 'A$354.32 unexplained');
 assert.strictEqual(hsb.un({ account_id: 'a1' }, '2026-09'), null);
 ok('October signed with A$354.32 unexplained says so; September signed clean says nothing');
-assert.ok(home.includes("(remainder ? '✓!' : '✓')") && home.includes("tx('Signed off') + ' · ' + bkhUnexplainedWords(remainder)"), 'the grid cell title and mark carry it');
-ok('the grid cell title and mark carry the remainder');
+const chartSrc = fs.readFileSync(path.join(root, 'app', 'cap-bank-chart.js'), 'utf8');
+assert.ok(chartSrc.includes("bankHomeLapsed(") && chartSrc.includes("tx('Books changed')"), 'the chart names a signed month that still carries a remainder');
+ok('the chart names a signed month that still carries the remainder');
 require(path.join(root, 'app', 'bank-tb-line.js'));
 const line = globalThis.CBBankTbLine.wordsOf;
 assert.strictEqual(line({ state: 'no_run' }, { tx: (t) => t, txf: (t) => t }), 'Months are signed off, none in an unbroken run from the first bank entry');

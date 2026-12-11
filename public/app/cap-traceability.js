@@ -118,13 +118,14 @@ function traceabilityScreen() {
 // clickable, so a demo works on any machine without pasting a key. RLS-scoped server-side (you see only yours).
 async function loadTraceBatches() {
   try {
-    var reply = await api('traceBatches');
+    var reply = await apiEveryPage('traceBatches', 'batches');
     UI.traceBatches = (reply && reply.batches) || [];
   } catch (e) {
     UI.traceBatches = [];
   }
   if (typeof renderApp === 'function') bgRenderApp();
 }
+/** the batch picker: its rows, or the loading line while the batches are first read */
 function _traceBatchPicker() {
   if (UI.traceBatches === undefined) {
     loadTraceBatches();

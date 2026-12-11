@@ -4,6 +4,8 @@
  */
 'use strict';
 const { chromium } = require('@playwright/test');
+/* ACC-509 option A: a statement opens on the summary; the walks that read its lines press "See all lines" first */
+const seeAll = async (page) => { await page.waitForSelector('[data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await page.locator('[data-testid="bank-summary-all"]').count()) await page.click('[data-testid="bank-summary-all"]'); await page.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); };
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -82,9 +84,9 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
   let prefill = null;
   const load = async (p) => {
     await p.setInputFiles('[data-testid="bank-file"]', { name: 'Harbour-Oct2026.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
-    await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+    await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
     if (await p.locator('[data-testid="bank-currency"]').count()) { prefill = await p.inputValue('[data-testid="bank-currency"]'); await p.click('[data-testid="bank-currency-go"]'); }
-    await p.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
+    await seeAll(p);
     await p.waitForTimeout(400);
   };
 
@@ -97,7 +99,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     const band = (await p.textContent('[data-testid="bank-finish"]')).replace(/\s+/g, ' ');
     ok(/18,280\.75/.test(band) && !/18,280\.75 Dr/.test(band) && /19,963\.00/.test(band), tag + ': the band gives the statement and the books figures, no "Dr" on the statement (' + band.slice(0, 120) + ')');
     /* CHANGED ON PURPOSE (W15-18, W15-27): the band is the shared one (bank-band.js): W-20: summary figures name the currency; the Difference tile holds the figure only, the count is its own line under the tiles ("10 lines to go"), "Unexplained" shows only when it is not 0.00 */
-    ok(/Difference\s*A?\$?1,682\.25/.test(band) && /Your books show A?\$?1,682\.25 more/.test(band) && /10 lines to go/.test(band) && !/Unexplained/.test(band), tag + ': Difference 1,682.25, "10 lines to go" on its own line, no Unexplained while it is 0.00');
+    ok(/Difference\s*A?\$?1,682\.25/.test(band) && /Your books show A?\$?1,682\.25 more/.test(band) && /10 of 12 lines to answer./.test(band) && !/Unexplained/.test(band), tag + ': Difference 1,682.25, "10 of 12 lines to answer." on its own line, no Unexplained while it is 0.00');
     ok(/2 of 12 in your books/.test(band) && await p.locator('[data-testid="bank-finish-tiles"] .lk-fig').count() === 3, tag + ': three tiles and the progress "2 of 12 in your books"');
     ok(/All amounts in Australian dollars \(AUD\)/.test(band) && /Right account\?/.test(band) && /Business bank account/.test(band) && /2 Oct to 31 Oct 2026 · 12 lines/.test(band), tag + ': the band names the account, the period and the lines, says the currency once and asks "Right account?" (W15-20, W15-21)');
     ok(/Opening A\$18,500\.00 agrees with your books/.test(band) || tag === 'phone', tag + ': the opening agrees with the books (read from the engine check, not worked again)');
@@ -128,7 +130,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(m.bottom >= m.vh - 20 && m.listH >= (vp.width > 700 ? 330 : 200 /* was 240, then 230: AD-F-02's greyed sentence under the primary takes a line on a phone (238 px measured), and web #892's statement totals line (Money in · Money out, FIG-r02/r03) takes one more (213 px measured); still 3+ rows and the list ends at the bottom edge */), tag + ': the lines list fills the screen (' + m.listH + ' px, ends at ' + m.bottom + ' of ' + m.vh + ')');
     /* CHANGED ON PURPOSE (W15-18): the band now carries Wrong account? Change as well as the file line's Load another statement, the primary and More: four, not three (still 17 before FIN-27) */
     /* CHANGED ON PURPOSE (W15-84): a statement's lines wear the trail's Back (← Bank); where the Statements box is not ready the picker's Load another statement stays beside it: five, not four */
-    ok(m.above <= 5, tag + ': ' + m.above + ' controls above the list besides its own toolbar and its chips (was 17 in all)');
+    ok(m.above <= 6, tag + ': ' + m.above + ' controls above the list besides its own toolbar and its chips (was 17 in all; 6 since ACC-509: the "← Summary" link is the way back to screen 1)');
     /* Fiori density (Athi 15 Nov): rows about 32 px, the head one line; at least 12 statement lines show at 1366x768 with no page scroll */
     const rowsShown = await p.evaluate(() => { const l = document.querySelector('[data-testid="bank-list"] .cbl-list'), lr = l.getBoundingClientRect(); return [...l.querySelectorAll('[data-row]')].filter((n) => { const r = n.getBoundingClientRect(); return r.top >= lr.top - 1 && r.bottom <= lr.bottom + 1; }).length; });
     console.log('  ROWS-VISIBLE ' + tag + ' ' + rowsShown);
@@ -210,7 +212,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     await w.p.screenshot({ path: path.join(ASHOTS, 'bank-laptop-wrong-account.png') });
     await w.p.click('[data-testid="bank-opening-go"]');
     /* AD-F-02: with no line ready the primary stays greyed, with ITS sentence; the hold is lifted when that sentence is no longer the opening question */
-    ok(!/Answer the question above first/.test(await w.p.locator('[data-testid="bank-sheet-open"]').getAttribute('title') || '') && await w.p.locator('[data-testid="bank-opening-check"]').count() === 0, 'wrong account: "It is right, go on" lifts the hold');
+    ok(!/First record the opening balance|First confirm this is the right bank account/.test(await w.p.locator('[data-testid="bank-sheet-open"]').getAttribute('title') || '') && await w.p.locator('[data-testid="bank-opening-check"]').count() === 0, 'wrong account: "It is right, go on" lifts the hold');
     await w.ctx.close();
     globalThis.__opening = null;
   }

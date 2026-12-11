@@ -7,7 +7,7 @@ const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-ba
 const pick = (name) => { const at = text.indexOf('function ' + name + '('); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
 const ctx = { tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), BKST: { mode: 'ok', data: {}, fileTotal: 2, last: '2026-08' }, BKH: {}, bkstMonth: () => 'Aug', bkstMissing: () => 6, bkstSignedLine: () => '', bkstEmptyWords: () => 'empty', bksCostBlindSay: () => 'blind' };
 vm.createContext(ctx);
-vm.runInContext(pick('bkstSummary') + ';this.sum=bkstSummary;', ctx);
+vm.runInContext(pick('bkstFailedLine') + pick('bkstSummary') + ';this.sum=bkstSummary;', ctx);
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };
 ok('a kept month with 6 missing reads "Aug kept · 6 missing" and no tick', () => {

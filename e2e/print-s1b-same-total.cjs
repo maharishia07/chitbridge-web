@@ -19,7 +19,7 @@ const say = (l, ok, d) => { n++; console.log(String(l).padEnd(30) + '· ' + d + 
 const SHOPS = [
   { country: 'IN', currency: 'INR', gstin: '33AABCK1234F1Z6', state_code: '33', tax_id_word: 'GSTIN', split: true, word: 'GST', rate: 18, hand: { total: 441, taxable: 384.74, tax: 56.26 },
     lines: [{ name: 'Shirt', qty: 2, price: 118, rate: 18 }, { name: 'Belt', qty: 1, price: 100, rate: 18 }, { name: 'Soap', qty: 1, price: 105, rate: 5 }] },
-  { country: 'AU', currency: 'AUD', gstin: '51824753556', tax_id_word: 'ABN', split: false, word: 'GST', rate: 10, hand: { total: 210, taxable: 200, tax: 10 },
+  { country: 'AU', currency: 'AUD', gstin: '12345679016', tax_id_word: 'ABN', split: false, word: 'GST', rate: 10, hand: { total: 210, taxable: 200, tax: 10 },
     lines: [{ name: 'Fresh food', qty: 2, price: 50, rate: 0 }, { name: 'Gadget', qty: 1, price: 110, rate: 10 }] },
 ];
 

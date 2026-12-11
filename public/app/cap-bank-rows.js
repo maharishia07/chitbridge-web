@@ -36,7 +36,7 @@ function bkbLineRows() {
 function bkbLinePanel(row) {
   const answers = !bkbReadOnly() && row.item && BKB.ui && (row.status === 'need' || row.status === 'ready' || row.status === 'lock') ? BKB.ui.panel(row.item, row.result) : '';
   const booked = row.item && row.status === 'in' && row.item.alreadyWhy ? '<div class="pe-note" data-testid="bank-in-why">' + bkbE(tx('In your books') + ' · ' + row.item.alreadyWhy) + '</div>' : ''; /* W15-85: a line posted in a later month says so on its own row */
-  return booked + answers + bankNext(row.raw);
+  return booked + answers + bankNext(row.raw, answers.indexOf('data-testid="bd-flow"') >= 0); /* W-116: while the flow asks, the generic Why / Next rows of a line nobody told us about are not drawn (the flow says it once); a chit's or the books' own rows stay */
 }
 /** an answer was given under a line on this page: the band and the chips follow (the same controller), the open row and the filters stay, and after an answer the next line that needs one opens */
 function bkbAnswered(key, what) {
@@ -152,10 +152,10 @@ function bankList() {
   const host = bkbEl('bkl_bank');
   if (!host) return;
   const mayAct = bkbMayAct() && !bkbSeatNoPost(); /* FIN-129: the row's Add missing is left to the page button, greyed there with the server's sentence (bankPrimaryHtml) */
-  const askRight = (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
+  const askRight = bkbAskRight();
   const notices = [];
   if (BKB.rail && BKB.rail.failed)
-    notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: tx('Could not read what parties told you. Lines are matched to your books only.') });
+    notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: BKB.rail.said || tx('Could not read what parties told you. Lines are matched to your books only.') });
   BKB.ui = typeof bkshPageUi === 'function' ? bkshPageUi(host, bkbAnswered) : null; /* the answers painter, on this list's host (null until the controller has read the file) */
   BKB.lines = CBBankLines.mount(host, {
     key: 'bank',
@@ -168,7 +168,7 @@ function bankList() {
       head: () => ({ notices }),
       wrapStatus: (row, icon) => '<span data-testid="bank-chip-' + bkbE(row.id) + '" data-status="' + bkbE(row.raw.status) + '">' + icon + '</span>' /* the rail's mayAct state (Settled by chit · Party told us · …) stays readable on the row; the icon is the line's standing */,
       columns: bkbRailColumns(),
-      actions: bkbReadOnly() ? [] : bkbRailActionsFor(askRight).concat(bkbBookActions(mayAct)).map(bkbOnRaw)
+      actions: bkbReadOnly() ? [] : bkbRowActions(mayAct, askRight).map(bkbOnRaw).map(bkbFoldIntoFlow)
     }
   });
 }
@@ -487,9 +487,9 @@ function bkbNextNotes(line) {
   );
 }
 /** the open row of a rail line (BR1): what the chit says, what the books say, and the one next step — the words only; no money is worked out here */
-function bankNext(line) {
+function bankNext(line, flowShown) {
   const accepted = line.accepted && line.accepted.by
     ? bkbNextRow('Accepted by', bkbE(txf('{who} · {date}', { who: line.accepted.by, date: bkDate(bankStoreDayOf(line.accepted.at)) }))) /* W15-71: who matched it and when, whatever its state before */
     : '';
-  return '<div data-testid="bank-next-' + bkbE(line.id) + '">' + bkbNextByStatus(line) + accepted + bkbNextNotes(line) + '</div>';
+  return '<div data-testid="bank-next-' + bkbE(line.id) + '">' + (flowShown && !BKB_NEXT_BY_KEY[bkbNextKey(line)] ? '' : bkbNextByStatus(line)) + accepted + bkbNextNotes(line) + '</div>';
 }

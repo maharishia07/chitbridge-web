@@ -61,12 +61,12 @@ function csuPackOf(code) {
 function csuCountryName(code, list) {
   if (!code) return '';
   /* STD2 (additive): `list` = another holder of the server's pack rows (the register panel's REG.spin.countries) — the one name reader, never a copy */
-  var pk = null;
+  var found = null;
   if (Array.isArray(list)) {
     for (var index = 0; index < list.length; index++)
-      if (list[index] && String(list[index].code).toUpperCase() === String(code).toUpperCase()) pk = list[index];
-  } else pk = csuPackOf(code);
-  if (pk && pk.name) return pk.name;
+      if (list[index] && String(list[index].code).toUpperCase() === String(code).toUpperCase()) found = list[index];
+  } else found = csuPackOf(code);
+  if (found && found.name) return found.name;
   try {
     var R = window.CBLocale && CBLocale.REGIONS;
     if (R && R[code] && R[code].name) return R[code].name;
@@ -123,8 +123,8 @@ function csuCurrencies(country) {
       out.push(code);
     }
   };
-  var pk = csuPackOf(country);
-  if (pk) add(pk.currency);
+  var packRow = csuPackOf(country);
+  if (packRow) add(packRow.currency);
   try {
     var R = window.CBLocale && CBLocale.REGIONS;
     if (R && R[country]) (R[country].cur || []).forEach(add);
@@ -267,8 +267,8 @@ function csuYearFromPack(edit, sources) {
   var packRow = csuPackOf(edit.country),
     regulation = csuPack(edit.country);
   if (edit.fy) return;
-  edit.fy = (packRow && packRow.fy_start_month) || (regulation && regulation.fiscalYear && regulation.fiscalYear.startMonth) || 1; /* ACC-363: no pack says → the calendar year, never India's April */
-  sources.fy_start_month = packRow || regulation ? txf('the {c} pack', { c: csuCountryName(edit.country) }) : tx('the usual year');
+  edit.fy = (packRow && packRow.fy_start_month) || (regulation && regulation.fiscalYear && regulation.fiscalYear.startMonth) || 0; /* W6-25: no pack says → not answered (0), never a year of our own (not January, not India's April) */
+  sources.fy_start_month = packRow || regulation ? txf('the {c} pack', { c: csuCountryName(edit.country) }) : tx('not set yet');
 }
 /** the prefill: the server's answer first (it knows what registration stored), else what the browser worked out (M196) — each with its source */
 function csuPrefill() {
@@ -595,6 +595,7 @@ function csuOpen(rowKey) {
 }
 /** WALK-REG R10c: a row is ANSWERED once the step was done (the server holds the owner's answer), the shop holds it (supplies), or it was chosen here */
 function csuAnswered(key) {
+  if (key === 'tax' && CSU.edit && CSU.edit.registered === true && !CSU.edit.number) return false; /* W-03: registered with no number is still being answered: the number box must show, never a closed row with no way to type it */
   if (CSU.answered[key]) return true;
   if (key === 'supplies') return !!csuStoredSupplies();
   if (/^ask_/.test(key)) return !!((CSU.edit && CSU.edit.asked) || {})[key.slice(4)];
@@ -664,10 +665,10 @@ var CSU_SEL_NAME = {
   'cs-timezone': 'Time zone',
   'cs-supplies': 'What you sell',
   'cs-tax-reg': 'Registered',
-  'cs-tax-scheme': 'Regular'
+  'cs-tax-scheme': 'Regular', 'cs-warn-pick': 'Why the cash basis may be used'
 };
 /** a select for one registration field: options are { v, t, title, off }, the current value is selected, a change goes to csuSet */
-function csuSel(id, k, opts, cur) {
+function csuSel(id, k, opts, current) {
   return (
     '<select data-cbsid="ACC002-S04" class="inp" id="' +
     id +
@@ -686,7 +687,7 @@ function csuSel(id, k, opts, cur) {
           '"' +
           (item.title ? ' title="' + esc(item.title) + '"' : '') +
           (item.off ? ' disabled' : '') +
-          (String(item.v) === String(cur) && !item.off ? ' selected' : '') +
+          (String(item.v) === String(current) && !item.off ? ' selected' : '') +
           '>' +
           esc(item.t) +
           '</option>'
@@ -768,48 +769,40 @@ function csuCountryMoneyRows(e, sources, fixed) {
     )
   );
 }
-/** all the step's rows: country · money (+ how it looks) · year · time zone · tax · supplies */
+/** all the step's rows: tax (with its number) · the pack's questions · supplies, then the folded facts (country · money · year · time zone) */
 function csuRowsHTML(e, sources, fixed) {
-  return (
-    csuCountryMoneyRows(e, sources, fixed) +
-    (e.currency ? csuMoneyConfirmHTML(e) : '') +
-    csuRow(
-      'fy',
-      tx('Year starts'),
-      esc(csuMonthNames('long')[(e.fy || 1) - 1] || ''),
-      sources.fy_start_month,
-      csuSel(
-        'cs-fy',
-        'fy',
-        csuMonthNames('long').map(function (name, index) {
-          return { v: index + 1, t: name };
-        }),
-        e.fy
-      )
-    ) +
-    csuTimezoneRow(e, sources) +
-    csuTaxRow(e, sources) +
-    /* W27(a): the supplies live beside the registration — a tax attribute, not a bill line */
-    csuSuppliesRow(e) +
-    csuAskRows(e)
-  );
+  /* A2 (designer's pick, 5 Dec): the questions that matter come first (registered · the tax number inside it · basis · period · what you sell); the facts nobody changes fold to one line */
+  return csuTaxRow(e, sources) + csuAskRows(e) + csuSuppliesRow(e) /* W27(a): the supplies live beside the registration, a tax attribute, not a bill line */ + csuFactsFold(e, sources, fixed);
+}
+/** the Year starts row */
+function csuYearRow(edit, sources) {
+  var months = csuMonthNames('long'), options = months.map(function (name, index) { return { v: index + 1, t: name }; });
+  return csuRow('fy', tx('Year starts'), esc(edit.fy ? months[edit.fy - 1] || '' : ''), sources.fy_start_month, csuSel('cs-fy', 'fy', options, edit.fy));
+}
+/** the one line the folded facts say: country · money · year start · zone (what is known; nothing is invented) */
+function csuFactsLine(e) {
+  var zone = e.timezone ? csuZoneNames()[e.timezone] || e.timezone : '', year = e.fy ? txf('year from {m}', { m: csuMonthNames('long')[e.fy - 1] || '' }) : '';
+  return [e.country ? csuCountryName(e.country) : '', e.currency, year, zone].filter(Boolean).join(' · ');
+}
+/** the facts nobody changes (country · money · formats · year · zone) as ONE line behind "Change"; open while any is still unknown, and every row stays on the page for its own testid */
+function csuFactsFold(e, sources, fixed) {
+  var rows = csuCountryMoneyRows(e, sources, fixed) + (e.currency ? csuMoneyConfirmHTML(e) : '') + csuYearRow(e, sources) + csuTimezoneRow(e, sources);
+  var open = CSU.factsOpen || !e.country || !e.currency || !e.fy;
+  return '<details class="csu-facts" data-testid="cs-facts"' + (open ? ' open' : '') + ' ontoggle="CSU.factsOpen = this.open">' +
+    '<summary data-testid="cs-facts-line">' + esc(csuFactsLine(e)) + ' · <span style="color:var(--blue)">' + esc(tx('Change')) + '</span></summary>' +
+    rows + csuLinksHTML(e) /* W-62: the Country Standard and readiness links ride inside the folded facts, not as a strip under Save */ + '</details>';
 }
 /** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
-function csuAskRows(e) {
+function csuAskRows(edit) {
   var asks = (CSU.p && CSU.p.asks) || [];
-  if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return '';
+  if (!asks.length || !CSU.p.country || CSU.p.country.code !== edit.country) return '';
   return asks
     .map(function (setupAsk) {
-      var current = (e.asked || {})[setupAsk.key] || '',
+      var current = (edit.asked || {})[setupAsk.key] || '',
         chosen = setupAsk.options.filter(function (choice) {
           return choice.value === current;
         })[0];
-      var options = [{ v: '', t: tx('Pick one'), off: !!current }].concat(
-        setupAsk.options.map(function (choice) {
-          return { v: choice.value, t: tx(choice.label) + (choice.coming ? ' (' + tx('coming') + ')' : ''), off: !!choice.coming }; /* W-06: a choice the books cannot read yet is shown, not takeable */
-        })
-      );
-      return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, options, current));
+      return csuRow('ask_' + setupAsk.key, tx(setupAsk.label), chosen ? esc(tx(chosen.label)) : '', setupAsk.why ? tx(setupAsk.why) : '', csuSel('cs-ask-' + setupAsk.key, 'ask:' + setupAsk.key, csuAskOptions(setupAsk, current), current));
     })
     .join('');
 }
@@ -865,7 +858,7 @@ function csuAssumedHTML(e, answer) {
   );
 }
 /** the step's body once read: the rows, the pack's refusal or the read failure if any, the one action, the rule, the links */
-function csuBodyHTML(e, answer) {
+function csuBodyHTML(edit, answer) {
   var fixed = csuConstituted(),
     noPack = answer && answer.pack && answer.pack.books === false && answer.pack.why;
   /* WALK-REG R16: the first setup saves and moves on ("Save & continue"); a later visit saves and STAYS, with "Saved ✓" on the page */
@@ -875,7 +868,7 @@ function csuBodyHTML(e, answer) {
       esc(tx(CSU.host ? 'Done' : 'Open the app')) +
       ' <span class=arw>→</span></button>'
     : '<button data-cbsid="ACC002-B13" class="btn" id="cs-save" data-testid="cs-save"' +
-      (CSU.taxErr && e.registered ? ' disabled aria-disabled="true"' : '') + /* W-34: a number that fails its pack's rule waits */
+      (CSU.taxErr && edit.registered ? ' disabled aria-disabled="true"' : '') + /* W-34: a number that fails its pack's rule waits */
       '>' +
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
@@ -883,26 +876,26 @@ function csuBodyHTML(e, answer) {
       (CSU.saved
         ? ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
           esc(tx('Saved ✓')) +
-          '</span>'
+          '</span>' +
+          (CSU.host ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
         : '');
   return (
     '<div class="body">' +
-    csuAssumedHTML(e, answer) +
+    csuAssumedHTML(edit, answer) +
     '<div class="govbox" data-testid="cs-rows">' +
-    csuRowsHTML(e, CSU.src, fixed) +
+    csuRowsHTML(edit, CSU.src, fixed) +
     '</div>' +
     (noPack ? '<div class="hint" data-testid="cs-nopack" style="color:var(--warn-2)">' + esc(answer.pack.why) + '</div>' : '') +
     (CSU.readErr ? '<div class="hint" data-testid="cs-readerr">' + esc(tx('Saved values not read — showing this device’s.')) + '</div>' : '') +
-    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') +
+    (CSU.err ? '<div class="err" data-testid="cs-err">' + esc(CSU.err) + '</div>' : '') + csuWarningsHTML(edit) +
     action +
     /* WALK-REG R14: what locks is the 🔒 on the Country and Money rows (its ⓘ says when, or why once fixed) — no paragraph here */
     /* CPS1: the Country Standard — what a country pack carries and what each pack still lacks (standards.html opens on that row's search) */
-    csuLinksHTML(e) +
     '</div>'
   );
 }
-/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card */
-function renderCountrySetup() {
+/** paint the step: read once, prefill once, then the body (or "Reading…") in the host page's pane or in the sign-in card (renderCountrySetup below runs it one at a time) */
+function paintCountrySetup() {
   if (!SESSION.token && !CSU.host) return go('#/login'); /* a host page holds its own sign-in window (CBFrame) */
   if (!CSU.p && !CSU.loading && !CSU.readErr) {
     csuRead();
@@ -936,6 +929,7 @@ function renderCountrySetup() {
     };
   }
 }
+var renderCountrySetup = onePaint(paintCountrySetup); /* SET-95: ONE render at a time: replacing the pane removes the focused field, whose blur → change → csuSet → render ran a second innerHTML inside the first */
 /** the body of the one write, from the edit record; CS2: the zone picked of the pack's several (a one-zone pack: the server sets it anyway) */
 function csuSaveBody(e, confirmed) {
   var body = {
@@ -960,28 +954,28 @@ function csuFirstSetup() {
 function csuSave() {
   CSU.savePressed = false;
   var btn = document.getElementById('cs-save'),
-    e = CSU.edit;
-  if (!e) return;
+    edit = CSU.edit;
+  if (!edit) return;
   var first = csuFirstSetup();
   CSU.err = '';
   CSU.saved = false;
   /* SET-49: Tax the owner opened or touched needs an answer before it is sent; Tax left alone goes as null (unknown), never false */
-  if (csuTaxNeedsPick(e)) {
+  if (csuTaxNeedsPick(edit)) {
     CSU.err = tx('Pick registered or not registered for tax.');
     return renderCountrySetup();
   }
-  var dayWhy = e.registered ? csuRegisteredOnWhy(e.registeredOn) : ''; /* SET-87: a registration day in the future is said here, never sent */
+  var dayWhy = edit.registered ? csuRegisteredOnWhy(edit.registeredOn) : ''; /* SET-87: a registration day in the future is said here, never sent */
   if (dayWhy) {
     CSU.err = dayWhy;
     return renderCountrySetup();
   }
-  var deregisters = csuDeregisters(e);
-  var body = csuSaveBody(e, deregisters);
+  var deregisters = csuDeregisters(edit);
+  var body = csuSaveBody(edit, deregisters);
   CBAction.run(
     btn,
     function () {
       return api('countrySetupSave', { body: body }).then(function (reply) {
-        return csuSaveBeside(e).then(function () {
+        return csuSaveBeside(edit).then(function () {
           return reply;
         });
       });
@@ -991,14 +985,12 @@ function csuSave() {
       busy: tx('Saving…'),
       confirm: deregisters ? csuDeregisterConfirm() : undefined,
       /* what the save says once it is done: the saved note, or the refusal in the shop's words */
-      outcome: function (p) {
+      outcome: function (saved) {
         CSU.touched = false;
-        CSU.p = p || CSU.p;
-        try {
-          if (p && p.pack) SESSION.booksOn = false;
-        } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+        CSU.p = saved || CSU.p;
+        if (saved && saved.pack) SESSION.booksOn = false;
         /* CS2: a correction before the shop was constituted — the server says what it set again from the new pack */
-        if (p && p.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(p.rederived.to) }));
+        if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
         else if (first) toast(tx('Country set.'));
         /* WALK-REG R16: the first setup moves on; a later save stays here and says so on the page */
         if (first) return csuDone();
@@ -1007,9 +999,9 @@ function csuSave() {
         renderCountrySetup();
       },
       onFail: function (words, err) {
-        var st = err && err.status;
+        var status = err && err.status;
         /* before the database update that holds this step: say so, and let the shop in — selling and the rail work meanwhile */
-        if (st === 503) {
+        if (status === 503) {
           CSU.later = true;
           CSU.err = (err.data && err.data.message) || words;
         } else CSU.err = words;

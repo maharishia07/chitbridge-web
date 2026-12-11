@@ -127,7 +127,7 @@ const walk = async (w) => {
     const b = posts(/POST \/api\/crm\/groups$/), body = b.length ? b[b.length - 1].body : {}, count = await txt('[data-testid="crm-grp-count-group_VIP"]'), toast = await txt('#toast');
     return { ok: b.length === 1 && body.name === 'VIP' && (body.add || []).length === 2 && count === '2' && /VIP: 2 members/.test(toast) && /2 members/.test(n), saw: b.length + ' POST ' + JSON.stringify(body) + ' · row count ' + count + ' · toast "' + toast + '"' };
   });
-  await w.step('G4', 'VIP -> Send offer message -> Who may be sent?: the SERVER\'s dry answer by code (1 may · 1 not — no consent yet); Send -> the one sender\'s outcome per member, in words', async () => {
+  await w.step('G4', 'VIP -> Send offer message -> Who may be sent?: the SERVER\'s dry answer by code (1 may · 1 left out: no consent yet); Send -> the one sender\'s outcome per member, in words', async () => {
     await openRow('crm-grp-group_VIP');
     await inRow('group:VIP', '[data-testid="crm-grp-send"]').click(); await page.waitForSelector('[data-testid="crm-send-sheet"]', { timeout: 5000 });
     await page.fill('#crm_send_text', 'Diwali offer: 10% off this week');
@@ -140,7 +140,7 @@ const walk = async (w) => {
     const afterCancel = posts(/\/send$/).filter((b) => b.body && !b.body.dry).length;   /* Cancel sends nothing */
     await page.click('[data-testid="crm-send-go"]'); await page.waitForSelector('[data-testid="confirm-ok"]'); await page.click('[data-testid="confirm-ok"]'); await page.waitForSelector('[data-testid="crm-send-done"]', { timeout: 8000 });
     const done = await txt('[data-testid="crm-send-done"]'), lines = await txt('[data-testid="crm-send-lines"]'), real = posts(/\/send$/).filter((b) => b.body && !b.body.dry);
-    const ok = /Send this WhatsApp offer to 1 customer\?/.test(ask) && /Diwali offer: 10% off this week/.test(ask) && /WhatsApp/.test(ask) && afterCancel === 0 && goBefore && dry === 1 && /1 may be sent offers/.test(who) && /1 not — 1 no consent yet/.test(who) && /Big Buyer/.test(who) && goLabel === 'Send to 1' && real.length === 1 && real[0].body.text === 'Diwali offer: 10% off this week' && /0 sent · 1 not sent · 1 not asked — no consent/.test(done) && /WHATSAPP_TOKEN/.test(lines);
+    const ok = /Send this WhatsApp offer to 1 customer\?/.test(ask) && /Diwali offer: 10% off this week/.test(ask) && /WhatsApp/.test(ask) && afterCancel === 0 && goBefore && dry === 1 && /1 may be sent offers/.test(who) && /1 left out: 1 no consent yet/.test(who) && /Big Buyer/.test(who) && goLabel === 'Send to 1' && real.length === 1 && real[0].body.text === 'Diwali offer: 10% off this week' && /0 sent · 1 not sent · 1 not asked — no consent/.test(done) && /WHATSAPP_TOKEN/.test(lines);
     return { ok, saw: 'check: "' + who.slice(0, 90) + '" · button "' + goLabel + '" · outcome "' + done + '" · ' + lines.slice(0, 80) };
   });
   await w.step('G5', 'VIP -> Delete group: asks first, then ONE DELETE; the row is gone and the Parties list no longer carries the name', async () => {

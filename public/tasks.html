@@ -292,9 +292,9 @@ function go() {
       });
       var node = side.querySelector('.brand-name');
       if (node) node.textContent = tx('Tasks & Orders');
-      var tg = document.getElementById('toggleNav'),
-        tl = tg && tg.querySelector('.label');
-      if (tl) tl.textContent = tx('Collapse');
+      var toggle = document.getElementById('toggleNav'),
+        label = toggle && toggle.querySelector('.label');
+      if (label) label.textContent = tx('Collapse');
     };
     if (frame.session) SESSION = Object.assign({}, SESSION, frame.session);
     if (!frame.token) {

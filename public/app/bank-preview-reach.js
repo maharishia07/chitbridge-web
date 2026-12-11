@@ -14,10 +14,10 @@
   var minorOf = Line.minorOf,
     moneyText = Line.moneyText,
     dateText = Line.dateText;
-  /** the lines a press would post: ready, and not already added in this session */
-  function readyItems(preview) {
+  /** the lines a press would post: ready, and not already added in this session. `wholeStatement` (the page's count, the header and the Add button) ignores the one line a dialog is answering alone: ONE readiness for every reader (W-12) */
+  function readyItems(preview, wholeStatement) {
     return preview.items.filter(function (item) {
-      return (!preview.only || item.key === preview.only) && item.ready && !(preview.results[item.key] && preview.results[item.key].ok);
+      return (wholeStatement || !preview.only || item.key === preview.only) && item.ready && !(preview.results[item.key] && preview.results[item.key].ok);
     });
   }
   /** how many NEW parties the press would make: one per distinct name and kind among the ready lines (two lines naming one payee make it once) */
@@ -65,7 +65,23 @@
     };
   }
 
-  var reachKit = { readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
+  /** W-13: forget the person's answer on one line (account, tax kind, supplier number, tax heads, the api's question); the caller works the line out again */
+  function takeAnswerBack(preview, key) {
+    ['resolved', 'resolveRefusal', 'supplier', 'heads'].forEach(function (name) { delete preview[name][key]; });
+    if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
+  }
+  /** ACC-518: the per-line answer maps (the person's own words about a line, keyed by the line's ref: fingerprint + occurrence, so a ref survives other lines being left out); the statement-wide answers are read again, never carried */
+  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
+  function carryAnswers(preview) {
+    var kept = {};
+    LINE_ANSWERS.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });
+    return kept;
+  }
+  /** ACC-518: put carried answers back (never over one given since); the caller projects again */
+  function adoptAnswers(preview, kept) {
+    if (kept) LINE_ANSWERS.forEach(function (name) { preview[name] = Object.assign({}, kept[name], preview[name]); });
+  }
+  var reachKit = { carryAnswers: carryAnswers, adoptAnswers: adoptAnswers, takeAnswerBack: takeAnswerBack, readyItems: readyItems, newPartyCount: newPartyCount, oneLineReach: oneLineReach, reachOf: reachOf, confirmWords: confirmWords };
   root.CBBankPreviewReach = reachKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = reachKit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

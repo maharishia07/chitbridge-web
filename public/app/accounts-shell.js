@@ -66,6 +66,8 @@ var CB_BOOKS_EP = {
   taxGstr: { m: 'GET', p: '/api/tax/gstr', ok: '✓' }, // ?month=YYYY-MM&form=gstr1|gstr3b → the offline-tool JSON (tax-lines gstr1 · gstr3b), downloaded by helpers.js gstrDownload
   booksStatus: { m: 'GET', p: '/api/books/status', ok: 'y' }, // owner: { migrated, enabled, walkin_grain } — answers while off
   booksEnable: { m: 'POST', p: '/api/books/enable', ok: 'y' }, // owner: the switch (Settings › Your business › Ledger)
+  booksBackfill: { m: 'POST', p: '/api/books/backfill', ok: 'y' }, // owner: { start_date } moves the books' start earlier (W-05)
+  booksBackfillStatus: { m: 'GET', p: '/api/books/backfill', ok: 'y' }, // owner: { enabled, start_day, before_start, words }
   booksSetting: { m: 'POST', p: '/api/books/setting', ok: 'y' }, // owner: { enabled:false } switches it off; nothing deleted
   booksDues: { m: 'GET', p: '/api/books/dues', ok: 'y' }, // every party's balance + oldest due in one read (the row chips)
   booksStatement: { m: 'GET', p: '/api/books/party/:id/statement', ok: 'y' },
@@ -90,9 +92,31 @@ var CB_PARTY_EP = {
   /* ⭐ T3-P1-MONEY: written by BOTH CB CRM (the follow-up sheet) and CB Finance › Cheques (Remind me = a follow-up due on the cheque's date) — one name, one place */
   crmFollowAdd: { m: 'POST', p: '/api/crm/followups', ok: 'y' } // { party_id, what, due_at, source: manual|dues|interaction, assignee_user_id? } → 201 { followup }
 };
+/** cbRefusalError(res, body, fallback) → the Error a page that calls fetch() itself throws for a refused answer (laneRefusalShown, 5 Dec): the server's own words (bodyWords, or core.js answerWords where the page has it),
+   its status and body, and the register code, hint and request id, so the ONE card (scrErr below) and the ONE toast carry data-cb-error-code. Where core.js is loaded it is refusalFacts that sets them (one path); the pages
+   without core.js (network, employees: no api()) set the same fields here. e2e/guard-raw-fetch.cjs holds every other screen to this. */
+function cbRefusalError(res, body, fallback) {
+  var b = body || {}, rate = typeof answerWords === 'function' ? answerWords(b, res.status) : '';
+  var er = new Error(rate || bodyWords(b, fallback || 'API ' + res.status)), rid = res.headers && res.headers.get ? res.headers.get('X-Request-Id') : '';
+  er.status = res.status;
+  er.data = b; er.fix = b.fix || null; /* the register's fix {action | link | none, label}: scrErr draws it when present */
+  if (typeof refusalFacts === 'function') return refusalFacts(er, b, rid);
+  er.code = String(b.code || ''); er.hint = String(b.hint || ''); er.requestId = b.request_id || rid || ''; er.kind = ''; er.at = Date.now();
+  /* no window.CB_LAST_REFUSAL here: one owner (core.js refusalFacts, guard-static 6); a page without core.js gets the code on its cards (scrErr), not on plain lines */
+  return er;
+}
+/** cbRefusalRead(res, fallback) → Promise<Error>: reads a refused answer's body (JSON or not) and builds cbRefusalError from it; the one place a download or a retry path reads a refusal */
+function cbRefusalRead(res, fallback) {
+  return res.clone().json().catch(function (failure) { cbQuiet('refusal: the body was not JSON, its status words are used', failure); return {}; }).then(function (body) { return cbRefusalError(res, body, fallback); });
+}
 /** CRM-261: GET /api/crm/parties answers 500 a page ({ total, page, limit, next }); a screen that holds the whole list follows `next` until it is null, so no list is ever silently cut. `api` is the page's own caller; `query` narrows (view, q). The first page's other keys (walk_ins, alerts, may) are kept. */
 async function crmPartiesAll(api, query) {
-  var first = await api('crmParties', query ? { query: query } : undefined);
+  var headsRefused = null, headsWhy = null,
+    first = await api('crmParties', query ? { query: query } : undefined).catch(function (refusal) {
+      if (!(query && query.heads && refusal && refusal.status === 422)) throw refusal;
+      headsRefused = refusal.code || 'REFUSED'; headsWhy = refusal; /* the refusal itself: its sentence, code and hint reach the head line (cap-crm-dues.js) */ /* the books' totals (?heads=1) are refused 422 (COUNTRY_SETUP_PENDING · NO_COUNTRY · NO_COUNTRY_PACK) while the country setup is unfinished: the list still loads, and the screen says why its totals are missing */
+      return api('crmParties');
+    });
   var page = first,
     parties = ((first && first.parties) || []).slice(),
     guard = 0;
@@ -100,7 +124,7 @@ async function crmPartiesAll(api, query) {
     page = await api('crmParties', { query: Object.assign({}, query || {}, { page: page.next, heads: undefined }) }); /* the head (?heads=1) is asked once, with the first page */
     parties = parties.concat((page && page.parties) || []);
   }
-  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties });
+  return Array.isArray(first) ? first : Object.assign({}, first, { parties: parties, headsRefused: headsRefused, headsWhy: headsWhy });
 }
 
 /* ── the shop's policy flags (b130) — the workshop's Settings › Policy AND CB CRM's Shop window (showcase_template, T3-P2-CRM) read and write them; MOVED from app.html's EP ── */
@@ -145,6 +169,7 @@ var CB_SETTINGS_EP = {
   sessionsList: { m: 'GET', p: '/api/signin/sessions', ok: 'y' }, // { sessions:[{ jti, device_id, surface, iat, exp, current, device:{ label, kind, seen } }], legacy, may:{ devices } }
   devicesList: { m: 'GET', p: '/api/signin/devices', ok: 'y' }, // owner only (lib/owner.gate): every device of the shop with its live count
   /* SSO-1129 connect (SEC-112 P1a): a signed-in person links Google to their own account; re-proof (the PIN) rides in each write */
+  signinAsk: { m: 'POST', p: '/api/signin/ask', ok: 'y' }, // { mode:'login', id } -> the blind answer; a code is mailed to that person's own address (Settings re-proof for Connect Google)
   providerLinks: { m: 'GET', p: '/api/signin/provider/links', ok: 'y' }, // { links:[{ link_id, provider, email, email_verified, linked_at, last_used_at }], providers:[{ key, label, live, accepted }] }
   providerLinkStart: { m: 'POST', p: '/api/signin/provider/link/start', ok: '✓' }, // { provider, pin, next } -> { url } the address that starts the provider round trip
   providerLinkFinish: { m: 'POST', p: '/api/signin/provider/link/finish', ok: '✓' }, // { code } the one-time #k= code -> { ok, linked }; only the session that started the link can spend it
@@ -269,27 +294,30 @@ var CBLedger = (function () {
   function words(on) {
     return {
       title: on ? tx('Switch the books on?') : tx('Switch the books off?'),
-      body: esc(
-        on
-          ? tx('From today every bill, payment and expense is recorded. Nothing before today is.')
-          : tx('Nothing is deleted. Recording stops until it is switched on again.')
-      ),
+      body:
+        esc(
+          on
+            ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.')
+            : tx('Nothing is deleted. Recording stops until it is switched on again.')
+        ) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
       ok: on ? tx('Switch on') : tx('Switch off')
     };
   }
   /** the one call, over the host's api() ({ api: api }): on → POST enable · off → POST setting { enabled:false } */
   function ledgerCall(host, on) {
-    return on ? host.api('booksEnable', { body: {} }) : host.api('booksSetting', { body: { enabled: false } });
+    var start = on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.take() : ''; /* W-05: a past day chosen in the dialog; none = today */
+    return on ? host.api('booksEnable', { body: start ? { start_date: start } : {} }) : host.api('booksSetting', { body: { enabled: false } });
   }
   function run(on, io) {
-    var w = words(on),
+    var said = words(on),
       busy = false;
     io.ask(
-      w.title,
-      w.body,
-      w.ok,
+      said.title,
+      said.body,
+      said.ok,
       async function () {
         if (busy) return;
+        if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
         busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
         try {
           io.working();
@@ -345,10 +373,10 @@ var CBAction = (function () {
   function actKey(btn, o) {
     return (o && o.key) || (btn && (btn.getAttribute('data-testid') || btn.id)) || null;
   }
-  function actMark(btn, st) {
+  function actMark(btn, state) {
     if (!btn || !btn.setAttribute) return;
-    btn.setAttribute('data-action-state', st);
-    if (st === 'busy') {
+    btn.setAttribute('data-action-state', state);
+    if (state === 'busy') {
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
       return;
@@ -368,22 +396,22 @@ var CBAction = (function () {
     actMark(btn, st);
   }
   /** the page's own dialog → true (yes) / false (cancel). No dialog on the page = no irreversible write (never confirm()). */
-  function actAsk(c) {
+  function actAsk(dialog) {
     return new Promise(function (res) {
-      var f = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
-      if (!f) {
+      var askDialog = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
+      if (!askDialog) {
         if (typeof cblog === 'function') cblog('error', 'CBAction: no confirm dialog on this page — nothing sent');
         res(false);
         return;
       }
-      f(
-        c.title,
-        c.body || '',
-        c.yes || tx('Confirm'),
+      askDialog(
+        dialog.title,
+        dialog.body || '',
+        dialog.yes || tx('Confirm'),
         function () {
           res(true);
         },
-        c.danger !== false,
+        dialog.danger !== false,
         function () {
           res(false);
         }
@@ -468,3 +496,4 @@ var CBAction = (function () {
   }
   return { run: actRun, once: actOnce, words: actWords, ask: actAsk };
 })();
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-start.js'; document.head.appendChild(tag); })(); /* W-05: the books-start day box and Settings line (app/books-start.js), loaded beside the shell on every page that uses the switch */

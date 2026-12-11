@@ -70,6 +70,7 @@ const home = fs.readFileSync(path.join(root, 'app', 'cap-bank-home.js'), 'utf8')
 assert(/kept\.length > 1/.test(home) && /function bankHomeChosen/.test(home));
 ok('R7-08: a month with several statements opens a chooser');
 /* R7-09: a sign-off the books moved past is marked, its old figures still shown as signed */
-assert(home.includes('function bkhOvertakenIn') && home.includes("late = state === 'signed' && bkhOvertakenIn(account, month)") && home.includes('✓⟳'));
-ok('R7-09: a month signed off and then overtaken wears its own mark and words');
+const chart = fs.readFileSync(path.join(root, 'app', 'cap-bank-chart.js'), 'utf8');
+assert(home.includes('function bkhOvertakenIn') && chart.includes('bankHomeLapsed(BKST.data, account, month)') && home.includes('bankHomeLapsed(data, account, month)') && home.includes('function bankHomeLapsed') && chart.includes("tx('Books changed')"));
+ok('R7-09: a month signed off and then overtaken wears its own words on the chart');
 console.log(ran + ' checks');

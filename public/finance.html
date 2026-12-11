@@ -340,7 +340,7 @@ function go() {
 <script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
 <script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>   <!-- CBShell: THE ONE HEADER (SHELL-ONE) — mounted into #shell by CBFrame -->
 <script src="/app/page-frame.js"></script>   <!-- CBFrame.mount({ host }): the frame every page wears; this page's own sidebar stays -->
-<script src="/app/ui.js"></script>   <!-- ui.action: the standard action set (UX-137); chit-sheet.js draws its Try again with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
+<script src="/app/ui.js"></script><script src="/app/sheet-keys.js"></script>   <!-- ui.action: the standard action set (UX-137); chit-sheet.js draws its Try again with it; AFTER accounts-shell (tx, CBAction) and helpers (esc) -->
 <script src="/app/ui-field.js"></script><script src="/app/ui-date-face.js"></script>   <!-- CMP055 Field: ui.field.error draws a sheet's missing-field line (aria-invalid + aria-describedby); AFTER ui.js -->
 <script src="/app/sheet-dialog.js"></script>   <!-- the keyboard contract of every dialog.sheet: first field, focus back, Enter saves, empty save names the field, Esc asks (rules 1b 2c 4 5 8) -->
 <script src="/app/chit-sheet-sample.js"></script><script src="/app/chit-doc-head.js"></script><script src="/app/chit-sheet.js"></script>
@@ -363,7 +363,7 @@ function go() {
 <script type="cb-late" data-late-group="tabs" src="/app/step-flow.js"></script>   <!-- CBSteps: the one step flow ("Repeat this…" composes on it) -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-repeat.js"></script>   <!-- Repeat supply tab (RI1): the agreements, "Repeat this…", the agreement panel in the chit sheet -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-finance-cheques.js"></script>   <!-- Cheques tab (T3-P1-MONEY): the cheques held (cap-books.js's list and steps), the post-dated reminders, the owner's switch -->
-<script type="cb-late" data-late-group="tabs" src="/app/cap-finance-returns.js"></script>   <!-- Returns tab (T3-P1-MONEY): country-first — India downloads the GSTR files the server builds; AU/AE are told where their return is prepared -->
+<script type="cb-late" data-late-group="tabs" src="/app/tax-registration.js"></script><script type="cb-late" data-late-group="tabs" src="/app/cap-finance-returns.js"></script>   <!-- Returns tab (T3-P1-MONEY): country-first — India downloads the GSTR files the server builds; AU/AE are told where their return is prepared -->
 <script type="cb-late" data-late-group="tabs" src="/engine/chart-draw.js"></script><script type="cb-late" data-late-group="tabs" src="/engine/chart-draw-status.js"></script><script type="cb-late" data-late-group="tabs" src="/engine/chart-draw-rows.js"></script>   <!-- CBDraw (RPT2): the one small chart helper — inline SVG bars and sparklines, no library -->
 <script type="cb-late" data-late-group="tabs" src="/app/mis-charts.js"></script><script type="cb-late" data-late-group="tabs" src="/app/cap-mis-pictures.js"></script>   <!-- MC (MISCH): the MIS pictures' adapters — the server's answers to CBDraw shapes, no calculation; Trend reads its period words -->   <!-- Reports › Pictures (MISCH): sales · dues by age · income and expense · cash 30 days, each with its table -->
 <script type="cb-late" data-late-group="tabs" src="/app/cap-mis-trend.js"></script>   <!-- Reports › Trend (RPT2): sales by week · month · quarter · year beside last year — rollup.series on the server, drawn here -->
@@ -397,7 +397,6 @@ function openChit(id) {
   openChitSheet(id);
 }
 const confirmAsk = CBConfirm;
-
 /* ── a sheet: the app's modal(html) / closeModal() signature on a native <dialog> (payOpen and Remind open here unchanged) ── */
 function modal(html) {
   const node = $('fin_sheet');
@@ -410,6 +409,7 @@ function modal(html) {
     }
   }
 }
+/** close the open sheet (the sheet host the Dues pieces draw into) */
 function closeModal() {
   const node = $('fin_sheet');
   try {
@@ -477,13 +477,13 @@ function finCard(html, bad) {
   $('screen').className = 'screen';
   $('screen').innerHTML = `<div class="card${bad ? ' bad' : ''}" data-testid="fin-card">${html}</div>`;
 }
-function signedOut(why) {
+function signedOut(reason) {
   SESS = null;
   MINE = null;
   FIN.gen++;
   whoPaint();
   $('crumb').innerHTML = ''; /* the frame stays: its avatar is the Sign in door to the card below */
-  finCard(`<h2>${esc(why || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
+  finCard(`<h2>${esc(reason || 'You are signed out')}</h2><div id="signin-host" data-testid="signin-host"></div>`);
   CBSignin.mount($('signin-host'), {
     apiBase: CFG.API_BASE,
     surface: 'finance',
@@ -509,8 +509,8 @@ function closeFirst(r) {
       item.onclick = () => {
         $('screen')
           .querySelectorAll('button')
-          .forEach((x) => {
-            x.disabled = true;
+          .forEach((shown) => {
+            shown.disabled = true;
           });
         item.textContent = 'Signing it out…';
         CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
@@ -537,17 +537,17 @@ async function start() {
       shop: SESS.shop
     }
   );
-  const g = ++FIN.gen;
+  const generation = ++FIN.gen;
   whoPaint();
   finMount(true); /* the whole frame at once; only the rows change when the data arrives */
-  let t;
+  let traces;
   try {
-    t = await CBOnePerson.traces(MINE);
+    traces = await CBOnePerson.traces(MINE);
   } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); t = { others: [] };
+    if (typeof cbQuiet === 'function') cbQuiet('finance: an optional step failed, the default applies', failure); traces = { others: [] };
   }
-  if (g !== FIN.gen || !MINE) return;
-  if (t.others.length) return closeFirst(t);
+  if (generation !== FIN.gen || !MINE) return;
+  if (traces.others.length) return closeFirst(traces);
   if (window.CBKural) CBKural.set('accounts');
   finLoad();
 }

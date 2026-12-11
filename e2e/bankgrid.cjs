@@ -44,6 +44,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
       if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
       if (p === '/api/books/accounts') return json(r, 200, { accounts: [{ code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null }, { code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true }].map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: null, nature: 'asset', active: true }, a)) });
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, { under_review: { fy: '2026-27', from: '2026-07-01', to: '2027-06-30' }, years: [{ fy: '2026-27', from: '2026-07-01', to: '2027-06-30', months: 12, locked: 0, entries: 0, checked: null, of: null }], periods: [1, 2, 3, 4].map((n) => Object.assign(books.periodRow('2026-27', n, 'open'), { start_date: '2026-' + String(n + 6).padStart(2, '0') + '-01', end_date: '2026-' + String(n + 6).padStart(2, '0') + '-28' })) });
+      if (p === '/api/books/ledger/1500') return json(r, 200, books.ledger('1500', 'Bank', [], { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 })); /* ACC-459: the Bank home's chart reads the ledger */
       if (p === '/api/books/bank/log') return json(r, 200, { currency: 'AUD', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], marks_next: null, statements: (opt.wide ? [{ period_from: '2025-07-01', period_to: '2026-10-31', currency: 'AUD', difference_minor: 0, closing_bank_minor: 20286000, closing_books_minor: 20286000, opening_minor: 0, by_name: 'Pat', at: '2026-11-02T01:00:00Z' }] : []).concat([{ period_from: '2026-10-01', period_to: '2026-10-31', currency: 'AUD', difference_minor: 35432, closing_bank_minor: 99900, closing_books_minor: 64468, opening_minor: 0, by_name: 'Pat', at: '2026-11-02T01:00:00Z' }, { period_from: '2026-06-01', period_to: '2026-06-30', currency: 'AUD', difference_minor: 0, closing_bank_minor: 20336000, closing_books_minor: 20286000, opening_minor: 0, by_name: 'Pat', at: '2026-07-02T01:00:00Z' }]), posted: [], exceptions: [] });
       if (p === '/api/books/bank/statement-files') {
         const to = u.searchParams.get('to') || '2026-11', ty = Number(to.slice(0, 4)), tm = Number(to.slice(5, 7)), months = [5, 4, 3, 2, 1, 0].map((k) => { const t = ty * 12 + tm - 1 - k; return Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0'); });
@@ -69,18 +70,18 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   for (const width of [1366, 390]) {
     const wide = await open('auditor', '#/bank', '[data-testid="bank-stmts-sum"]', { q: '&fy=2025-26', width, wide: true });
     const t = await text(wide.p);
-    ok(await wide.p.locator('[data-testid="bank-home-folded"]').count() === 1, width + ' · signed year, no file: ONE folded line');
-    ok(await wide.p.locator('[data-testid="bank-stmts-grid"]').count() === 0, width + ' · no grid of cells');
-    ok(!/Missing/.test(t) && /Signed off for 6 months, no statement file kept/.test(t), width + ' · no Missing; the line says all 6 months shown are signed, no file: ' + (t.match(/Signed off for[^.]*/) || [''])[0]);
+    ok(await wide.p.locator('[data-testid="bank-home-folded"]').count() === 0, width + ' · the folded line is gone: the chart carries the year');
+    ok(await wide.p.locator('.bks-grid').count() === 0, width + ' · no grid of cells');
+    ok(!/Missing/.test(t), width + ' · a signed year with no file says no Missing');
     ok(/No statement file kept/.test(t) && !/Nothing kept yet/.test(t), width + ' · summary reads No statement file kept');
     await wide.p.screenshot({ path: path.join(SHOTS, 'bankgrid-' + width + '.png') });
     ok(wide.threw.length === 0, width + ' · no page error');
     await wide.ctx.close();
   }
   {
-    const part = await open('auditor', '#/bank', '[data-testid="bank-stmts-grid"]', { q: '&fy=2025-26' });
+    const part = await open('auditor', '#/bank', '[data-testid="bank-home-chart"]', { q: '&fy=2025-26' });
     const t = await text(part.p);
-    ok(/Not signed off/.test(t) && await part.p.locator('[data-testid="bank-home-folded"]').count() === 0, 'sign-off for one month only: the other months say Not signed off, grid kept (nothing invented)');
+    ok(/Sign off/.test(t) && await part.p.locator('[data-testid="bank-home-folded"]').count() === 0, 'sign-off for one month only: the other months say Sign off on the chart (nothing invented)');
     await part.ctx.close();
   }
   ok(...C.finish());

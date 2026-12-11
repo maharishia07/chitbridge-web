@@ -29,7 +29,7 @@ assert.ok(/onclick="bkLockDo\('lock',3\)"/.test(ownerBar) && !/disabled/.test(ow
 assert.ok(!/This month is not over yet/.test(ownerBar), 'the other months repeat no sentence');
 /* a seat the server grants may but the screen does not call the owner: still greyed */
 assert.ok(/disabled/.test(lockCx(ok, {}).bar(false)));
-assert.ok(src('app/cap-books-lock.js').includes('bkLockBarHTML(own) +'), 'the bar is painted above the months');
+assert.ok(src('app/cap-books-lock.js').includes('bkLockBarHTML(isOwner) +'), 'the bar is painted above the months');
 
 /* ── BAS: not registered ── */
 const sentence = 'This shop is not registered for GST, so there is no BAS to lodge.';
@@ -43,8 +43,8 @@ assert.ok(!/registration|\bAU\b|'AU'/.test(src('app/cap-period.js').split('\n').
 
 /* ── Bank grid: the repeated label ── */
 const bank = src('app/cap-bank-home.js');
-const missLines = bank.split('\n').filter((l) => l.includes('bank-stmts-miss-'));
-assert.strictEqual(missLines.length, 2);
-missLines.forEach((l) => { assert.ok(l.includes('class="sr-only"') && l.includes('aria-hidden="true">○'), 'a gap cell shows a mark, the words stay for a screen reader: ' + l.slice(0, 60)); });
-assert.ok(/<div class="pe-note bkh-key"[^\n]*○ ' \+ bkhE\(tx\('no statement kept'\)\)/.test(bank), 'the key says it once (RW3-24: the gap cell and the key read the same words)');
+const chart = src('app/cap-bank-chart.js');
+assert.ok(!bank.includes('bank-stmts-miss-') && !bank.includes('bkh-key'), 'ACC-459: the gap cells and the symbol key are gone');
+assert.ok(/state === 'missing' \? tx\('Missing'\)/.test(chart), 'a missing month says Missing once, in the chart note');
+
 console.log('grey-au-1129: all passed');

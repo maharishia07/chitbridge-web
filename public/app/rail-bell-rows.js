@@ -171,6 +171,16 @@
     return true;
   }
   bellKit.pressRow = pressRow;
+  /** the panel's way out (ACC-466): the Close button (node given) or Escape (node null) shuts it, saves nothing, and the focus goes back to the bell button; true when it was this press */
+  bellKit.closeBell = function (bell, node, host, repaint) {
+    var pressed = !node || !!(node.closest && node.closest('[data-testid="bell-close"]'));
+    if (!pressed || !bell.open) return false;
+    bell.open = false;
+    repaint();
+    var opener = host.querySelector('[data-testid="bell-btn"]');
+    if (opener && opener.focus) opener.focus();
+    return true;
+  };
   bellKit.readQuery = readQuery;
   bellKit.take = take;
   bellKit.countOf = countOf;

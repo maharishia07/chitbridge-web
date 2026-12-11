@@ -134,6 +134,12 @@
       search: whoLine,
       empty: { title: words('No requests'), body: words('Ask to connect, then give access.') }
     });
+    openWaiting(root.CBList.get('books-asks')); /* a request waiting for my answer shows its Accept and Refuse without Expand all */
+  }
+  /** open the rows waiting for my answer once, as the list is drawn (the list's own open(id, true)); a row the person closes stays closed until the next read */
+  function openWaiting(list) {
+    if (!list || typeof list.open !== 'function') return;
+    rows().filter(forMe).forEach(function (a) { list.open(a.edge_id, true); });
   }
   function forMe(a) {
     return a.g === 'me' && !panel.why;
@@ -154,12 +160,13 @@
       }
     );
   }
-  function askAccept(request) {
-    answer(request, 'netApprove', { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' });
-  }
-  function askRefuse(request) {
-    answer(request, 'netDecline', { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true });
-  }
+  /** the words of the two answers, the ONE set: this view and the practice Home strip (the Home "Waiting for you" strip) both read it */
+  var ANSWER_TEXT = {
+    netApprove: { title: 'Accept?', body: 'You are connected. They cannot see your books until you give access.', yes: 'Accept', failed: "Couldn't accept", done: 'Connected.' },
+    netDecline: { title: 'Refuse?', body: 'Nothing is connected. They can ask again after an hour.', yes: 'Refuse', failed: "Couldn't refuse", done: 'Request refused.', danger: true }
+  };
+  function askAccept(request) { answer(request, 'netApprove', ANSWER_TEXT.netApprove); }
+  function askRefuse(request) { answer(request, 'netDecline', ANSWER_TEXT.netDecline); }
   function askCancel(request) {
     answer(request, 'netDecline', { title: 'Cancel request?', body: 'You can ask again.', yes: 'Cancel request', failed: "Couldn't cancel", done: 'Request cancelled.', danger: true });
   }
@@ -293,5 +300,5 @@
       return { reload: reload };
     });
   }
-  root.CBBooksGrantAsks = { mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
+  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
 })(typeof window !== 'undefined' ? window : globalThis);

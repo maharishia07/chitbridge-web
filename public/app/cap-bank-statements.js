@@ -16,7 +16,7 @@ if (typeof EP !== 'undefined') {
     booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' }
   });
 }
-const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, all: false, allRows: null, cards: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
+const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
 const BKST_MONTHS = 12; /* one financial year at a time (W15-100) */
 const BKST_PAGE = 25;
 const bkstE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
@@ -126,11 +126,10 @@ function bkstFailureMode(failure) {
   if (failure && failure.status === 503) return 'device';
   return bksCostBlind(failure) ? 'blind' : 'error';
 }
-/** after a load: the sign-offs are read, then the All-years list or the home is painted, and a deep address opens its statement once */
+/** after a load: the sign-offs are read, then the home is painted, and a deep address opens its statement once */
 async function bkstAfterLoad() {
   if (BKST.data && typeof bankHomeSigned === 'function') await bankHomeSigned().catch((failure) => bkQuiet('bank-stmts-signed', failure));
-  if (BKST.data && BKST.all) await bankStmtAllLoad();
-  else bankStmtPaint();
+  bankStmtPaint();
   if (typeof bankHomeDeepOnce === 'function') bankHomeDeepOnce(); /* a reload on #bank/<account>/<month> reopens that statement once the list is in */
 }
 /** read the box for the shown year (the first time: the year holding the newest statement, found by stepping back from this year); the files start again at page 1 with no search */
@@ -142,33 +141,18 @@ async function bankStmtLoad() {
   } catch (failure) {
     BKST.data = null;
     BKST.mode = bkstFailureMode(failure);
+    BKST.said = cbRefusalSaid(failure, tx('Could not read the statements kept.')); /* the api's code rides on this line */
   }
   await bkstAfterLoad();
-}
-/** All years: the counts of each year the pack says to keep (a one-file read per year: cells only), newest first */
-async function bankStmtAllLoad() {
-  BKST.allRows = null;
-  bankStmtPaint();
-  const years = bkhRetention();
-  try {
-    const list = [];
-    for (let at = 0; at < years; at++) list.push(BKST.cur - at);
-    const answers = await Promise.all(list.map((fy) => (fy === BKST.fy && BKST.data ? Promise.resolve(BKST.data) : bkstFetch(fy, { limit: 1 }))));
-    BKST.allRows = list.map((fy, at) => ({ fy, tally: bkhTally(answers[at], answers[at].accounts) }));
-  } catch (failure) {
-    bkQuiet('bank-stmts-all', failure);
-    BKST.allRows = [];
-    BKST.all = false;
-  }
-  bankStmtPaint();
 }
 /** the files list asked for another search or page: only the files are read again (the cells stay) */
 async function bkstFilesGo() {
   try {
     const answer = await bkstFetch(BKST.fy, Object.assign({}, BKST.q ? { q: BKST.q } : {}, BKST.cursors[BKST.ix] ? { after: BKST.cursors[BKST.ix] } : {}));
     BKST.data = Object.assign({}, BKST.data, { files: answer.files, total: answer.total, next: answer.next });
-  } catch (_) {
+  } catch (failure) {
     BKST.data = Object.assign({}, BKST.data, { files: [], total: 0, next: null });
+    toast(cbRefusalSaid(failure, tx('Could not be read'))); /* an empty files list after a failed read is said, never silent */
   }
   const pager = bkstEl('bks_pager');
   if (pager) pager.innerHTML = bkstFilesFoot();
@@ -203,11 +187,18 @@ function bkstEmptyWords(data) {
   const said = data && data.older ? txf('{n} older statements kept', { n: data.older }) : bkstSignedLine() ? tx('No statement file kept') : tx('Nothing kept yet');
   return said + bkstSignedLine();
 }
+/** the line said when the read failed: the other panel's refusal first, else this panel's own (the api's code rides on it); '' when nothing failed */
+function bkstFailedLine() {
+  const said = (typeof BKH !== 'undefined' ? BKH : {}).said;
+  if (said) return said;
+  return BKST.mode === 'error' ? BKST.said || tx('Could not read the statements kept.') : '';
+}
 /** one line: what the box holds, said as the gap the person should fix */
 function bkstSummary() {
   if (BKST.mode === 'device') return tx('Starts after an update. Your statement is still read on this device.');
   if (BKST.mode === 'blind' || (typeof BKH !== 'undefined' && BKH.blind)) return bksCostBlindSay();
-  if (BKST.mode === 'error') return tx('Could not read the statements kept.');
+  const failed = bkstFailedLine();
+  if (failed) return failed;
   const data = BKST.data;
   if (!data || !BKST.fileTotal) return bkstEmptyWords(data);
   const gaps = bkstMissing(data),
@@ -247,23 +238,14 @@ function bkstBarInner(open, ready) {
 }
 /** the body of a ready box: the cards and the grid (or All years), the Add form when open, the kept files, the quiet "just read a file" and the note on where statements are kept */
 function bkstBodyHtml(open) {
-  return '<div class="bkh-body">' + (BKST.all ? bankHomeAllHtml() : bankHomeCardsHtml() + bankHomeGridHtml()) + (bankHomeMayAdd() ? (open ? bkstAddHtml() : '') : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + (BKST.all ? '' : bkstFilesHtml()) + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
+  return '<div class="bkh-body">' + bankHomeGridHtml() + (bankHomeMayAdd() ? (open ? bkstAddHtml() : '') : '') + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + bkstFilesHtml() + (bankHomeMayAdd() ? bkstJustReadHtml() : '') + '<div class="pe-note" data-testid="bank-stmts-kept">' + bkstE(tx('Kept on our server for the record period; visible to the accountant or auditor you give access.')) + '</div></div>';
 }
-/** the home's page: the bar, the year steps, the balance line and (when the box is ready) the cards, the grid, the kept files and the quiet "just read a file" */
+/** the home's page: the bar, the figure (cap-bank-chart.js), the sign-off line with the statement's figure and (when the box is ready) the lines owed, the chart, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(open, ready) {
-  const year = ready && BKST.data ? bankHomeFyHtml() : '';
   return (
-    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + year + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
+    '<div class="bks-bar">' + bkstBarInner(open, ready) + '</div>' + (ready && BKST.data && BKST.data.accounts.length ? bkcHeroHtml(BKST.data) : '') + (ready && BKST.data && BKH.known ? bkstBalanceHtml() : '') +
     (ready ? bkstBodyHtml(open) : '')
   );
-}
-/** on a phone the newest month that has begun shows first, not the months to come */
-function bkstScrollGrids(host) {
-  host.querySelectorAll('.bks-wrap').forEach((node) => {
-    const days = Array.from(node.querySelectorAll('tbody tr:first-child td:not(.bkh-future):not(.bkh-tally)')),
-      last = days[days.length - 1]; /* on a phone the newest month that has begun shows first, not the months to come */
-    node.scrollLeft = last ? Math.max(0, last.offsetLeft + last.offsetWidth - node.clientWidth + 40) : node.scrollWidth;
-  });
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {
@@ -289,8 +271,8 @@ function bankStmtPaint() {
     open = BKST.open === null ? !hasFiles : BKST.open; /* open on a bare page; folded once there is a grid to read */
   host.style.display = '';
   host.innerHTML = bkstHomeHtml(open, ready);
-  bkstScrollGrids(host);
-  if (ready && !BKST.all) bkstFilesMount();
+  if (ready) bkstFilesMount();
+  if (ready && BKST.data) bankChartMount(host).catch((failure) => bkQuiet('bank-chart', failure));
   bkstRefocus(host);
 }
 /** W15-62: while the box is the door, the plain picker's file field and its sentence step aside (one "Add statement" door); the file input stays for "Just read a file", the quiet choice inside the box. Box not ready (503, error): the picker is the only door and stays. */
@@ -319,6 +301,8 @@ function bankStmtToggle() {
   const press = document.querySelector('[data-testid="bank-stmts-toggle"]');
   if (press) press.focus({ preventScroll: true }); /* the paint drew a new button: the keyboard stays on Add statement (Enter closed the box, focus must not fall to the page) */
 }
+/** FIN-169: Escape closes the open Add statement form through the one helper (CBSheetKeys.exitWhen), by the same bankStmtToggle the button runs, so the focus lands back on the button; open = the toggle says aria-expanded true */
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('bk_stmts', function () { bankStmtToggle(); }, function () { return !!document.querySelector('[data-testid="bank-stmts-toggle"][aria-expanded="true"]') && !!document.getElementById('bks_label'); });
 
 /* ── the files: a CBList the SERVER pages (25 a page, newest first, searched by account, month or file name), then Read and Download ── */
 function bkstFilesHtml() {
@@ -402,7 +386,7 @@ function bkstFetchFile(id, use) {
   });
 }
 /** W4-03: a 403 is worded by its own code: only an ended grant says "ended"; a door the access does not include says what it is */
-const bkstRefusalCode = (res) => res.clone().json().then((j) => String((j && j.code) || ''), () => '');
+const bkstRefusalCode = (res) => res.clone().json().then((j) => ((typeof cbRefusalError === 'function' ? cbRefusalError(res, j) : null), String((j && j.code) || '')), () => ''); /* cbRefusalError keeps the code for the toast and the card (accounts-shell.js) */
 const bkstRefusedWords = async (res) => ((await bkstRefusalCode(res)) === 'GRANT_ROUTE_NOT_LISTED' ? tx('This is not part of this access.') : tx('This access has ended.'));
 const bkstWhyNot = async (res) => (res.status === 403 && (await bkstBlind(res)) ? bksCostBlindSay() : res.status === 403 ? await bkstRefusedWords(res) : res.status === 404 ? CBBankWords.say('statementGone') : tx('The statement could not be opened. Nothing was lost; try again in a minute.'));
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */

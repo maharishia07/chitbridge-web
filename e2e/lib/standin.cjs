@@ -145,7 +145,7 @@ function leadRow(L, l) {
     kind: 'local', on_chitbridge: false, may_trade: { ok: false, why: 'local' }, roles: { customer: true, supplier: false }, party_no: l.party_no, last_activity: l.last_at || null,
     customer: { list_id: 'cl-' + l.party_id, segment: 'new', segment_override: null, txn_count: l.txn, last_txn_at: l.txn ? l.last_txn_at : null, groups: [], customer_type: 'entity', added_via: 'lead' },
     lead: { stage, since: l.since }, legal_name: null, nickname: null, state_code: null, tax_ids: [], terms: { customer: { credit_days: null, credit_limit_minor: null } },
-    dues: { balance_minor: 0, net_minor: 0, owes_us_minor: 0, we_owe_minor: 0, net_label: 'they owe you', customer_oldest_due: null, customer_no_terms: false, side: 'customer', open_side: false, overdue: false }, gstin: { value: null, source: null, theirs: null, differs: false }, name: l.name };
+    dues: { balance_minor: 0, net_minor: 0, owes_us_minor: 0, we_owe_minor: 0, net_label: 'they owe you', customer_oldest_due: null, customer_no_terms: false, side: 'customer', open_side: false, overdue: false, overdue_days: null }, gstin: { value: null, source: null, theirs: null, differs: false }, name: l.name };
 }
 const findLead = (L, id) => L.leads.find((l) => l.party_id === id || l.party_no === id);
 const isLead = (l) => l.txn === 0;
@@ -249,7 +249,7 @@ function l2cRoute(L, r, q, u, p, m, body) {
     const row = leadRow(L, l), stage = row.lead.stage;
     row.lead = Object.assign({}, row.lead, { moves: STAGES.filter((g) => g !== stage), may: L.migrated ? { ok: true } : { ok: false, why: NOT_READY } });
     /* contact_prefs: a lead has no consent rows yet — the same answer the record builder gives (crm-api prefsBefore: service allowed, offers need consent) */
-    return J(r, 200, Object.assign(row, { may: crmApi.mayOf(r), merged_from: null, relationship: null, points: null, migrated: true, unbilled: row.unbilled || { n: 0, minor: 0, currency: null }, bills: row.bills || { n: 0, last_at: null }, contact_prefs: crmApi.prefsBefore(), followups: fuRows(L).filter((f) => f.party_id === l.party_id && !f.done_at).map(fuShape) }));
+    return J(r, 200, Object.assign(row, { is_lead: isLead(l), may: crmApi.mayOf(r), merged_from: null, relationship: null, points: null, migrated: true, unbilled: row.unbilled || { n: 0, minor: 0, currency: null }, bills: row.bills || { n: 0, last_at: null }, contact_prefs: crmApi.prefsBefore(), followups: fuRows(L).filter((f) => f.party_id === l.party_id && !f.done_at).map(fuShape) }));
   }
   if (p === '/api/crm/followups' && m === 'GET') {
     const done = u.searchParams.get('done') === '1';
@@ -283,7 +283,7 @@ async function route(S, r) {
   if (p === '/api/books/cheques') return J(r, 200, books.cheques());
   if (p === '/api/books/returns') return J(r, 200, { form: null, pack: 'IN', code: 'RETURN_FROM_RAIL', why: "Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month's GST here.", rail: '/api/tax/gstr' });   /* an INR shop: the contract's `GET /api/books/returns #rail` example (status 200), as the api sends it */
   if (p === '/api/books/daybook') return J(r, 200, books.daybook((S.noClose ? [{ entry_id: 'e0', entry_no: 'SI/1', posting_date: TODAY, event_type: 'bill', narration: 'Counter bill', source: { kind: 'bill', counter: 'C1' }, lines: [{ code: '1400', name: 'Cash', dr_minor: 5000, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 5000 }] }] : [{ entry_id: 'e1', entry_no: 'JV/1', posting_date: TODAY, event_type: 'walkin_day', narration: 'Walk-in sales',
-    source: { kind: 'day', counter: 'C1', count: 11, how: 'Cash', split: [{ how: 'Cash', amount_minor: 124000 }] }, lines: [{ code: '1400', name: 'Cash', dr_minor: 124000, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 124000 }] }]).map(books.entry)));
+    source: { kind: 'day', counter: 'C1', count: 11, how: 'Cash', split: [{ how: 'Cash', amount_minor: 124000 }] }, lines: [{ code: '1400', name: 'Cash', dr_minor: 124000, cr_minor: 0 }, { code: '4000', name: 'Sales', dr_minor: 0, cr_minor: 124000 }] }]).map(books.entry), S.noClose ? { day_close: [{ counter: 'C1', day: TODAY, bills: 1 }], needs: 1, needs_by_day: {} } : undefined));
   if (p === '/api/books/pl') return J(r, 200, books.pl([], []));
   if (p === '/api/books/periods') return J(r, 200, books.periods([]));
   if ((x = p.match(/^\/api\/books\/party\/([^/]+)\/statement$/))) return J(r, 200, books.statement(decodeURIComponent(x[1])));   /* the record's Ledger section (as crm.cjs answers it) */

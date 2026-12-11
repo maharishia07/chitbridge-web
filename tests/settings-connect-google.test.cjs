@@ -3,7 +3,7 @@
  * (public/app/accounts-shell.js), read as source, no browser (the row's closures are not exported).
  *   · the row says WHICH Google account is connected (the e-mail the api returns), never a subject or issuer
  *   · Connect and Disconnect each carry the person's PIN (the api re-proves it) and each has its control id (ACC002-B62 / B63) and the PIN box (ACC002-I31)
- *   · both buttons are greyed with a sentence, never hidden and never a dead click: not switched on · not accepted by the business · no PIN yet · loading · error
+ *   · both buttons are greyed with a sentence, never hidden and never a dead click: not switched on · not accepted by the business · loading · error
  *   · Disconnect asks first; the api doors are the three declared ones; no door is called on a link the person did not list
  *   · a link is never made from the page: the page only follows the address the api gives (window.location.assign(url)); the result word and the confirm code are read by CBSignin.takeLanded
  * Run: node tests/settings-connect-google.test.cjs
@@ -33,15 +33,16 @@ check('Connect and Disconnect are library buttons with control ids, and the PIN 
   assert.ok(/btn\('sx_prov_off'.*?'ACC002-B62'\)/.test(row) && /btn\('sx_prov_on'.*?'ACC002-B63'\)/.test(row) && /data-cbsid="ACC002-I31"/.test(row));
 });
 check('both carry the PIN in the body (the api re-proves it) and run through CBAction', () => {
-  assert.ok(/api\('providerLinkStart', \{ body: \{ provider: 'google', pin: pinOf\(\)/.test(row));
-  assert.ok(/api\('providerUnlink', \{ params: \{ link_id: row\.link\.link_id \}, body: \{ pin: pinOf\(\) \} \}\)/.test(row));
-  assert.strictEqual((row.match(/CBAction\.run\(/g) || []).length, 2);
+  assert.ok(/api\('providerLinkStart', \{ body: Object\.assign\(\{ provider: 'google'.*proofOf\(\)/.test(row));
+  assert.ok(/api\('providerUnlink', \{ params: \{ link_id: row\.link\.link_id \}, body: proofOf\(\) \}\)/.test(row));
+  assert.ok(/pinOf\(\) \? \{ pin: pinOf\(\) \} : \{ otp: codeOf\(\) \}/.test(row), 'a PIN as pin, else the mailed code as otp');
+  assert.strictEqual((row.match(/CBAction\.run\(/g) || []).length, 3, 'connect, disconnect and Send me a code');
 });
-check('greyed with a sentence in every state that cannot work (not on, not accepted, no PIN, loading, error)', () => {
-  for (const words of ['Google sign-in is being switched on.', 'This business does not accept Google sign-in.', 'Set a PIN first.', 'Checking.', 'Could not read this. Try again.']) {
+check('greyed with a sentence in every state that cannot work (not on, not accepted, loading, error); a person with no PIN is NOT greyed (the mailed code is their re-proof)', () => {
+  for (const words of ['Google sign-in is being switched on.', 'This business does not accept Google sign-in.', 'Checking.', 'Could not read this. Try again.']) {
     assert.ok(row.includes("inWords('" + words + "')"), words);
   }
-  assert.ok(/row\.host\.live !== true/.test(row) && /row\.reproof === 'code'/.test(row));
+  assert.ok(/row\.host\.live !== true/.test(row) && !/Set a PIN first/.test(row));
 });
 check('Disconnect asks first, in words, with a danger yes', () => {
   assert.ok(/confirm: \{ title: inWords\('Disconnect Google\?'\)/.test(row) && /danger: true/.test(row));

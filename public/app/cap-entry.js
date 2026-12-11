@@ -172,10 +172,8 @@ function enReset(preset) {
   EN.after = enAfterOf(preset);
   EN.items = [];
 }
-async function enOpen(preset) {
-  var node = enDlg();
-  enReset(preset);
-  enPaint();
+/** show the entry sheet: the page stops scrolling behind it and the dialog opens (modal where the browser can) */
+function enShowDialog(node) {
   try {
     document.documentElement.style.overflow = 'hidden';
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
@@ -183,11 +181,19 @@ async function enOpen(preset) {
     if (node.showModal) { node.setAttribute('data-pop', 'POP120'); node.showModal(); }
     else node.setAttribute('open', '');
   }
+}
+/** open the entry sheet: reset, paint, show it, then read the events and accounts (a refusal is said, a preset kind starts straight away) */
+async function enOpen(preset) {
+  var node = enDlg();
+  enReset(preset);
+  enPaint();
+  enShowDialog(node);
   if (enSeatDenied()) return;
   try {
     var rr = await Promise.all([
       api('booksEvents'),
-      api('booksAccounts').catch(function () {
+      api('booksAccounts').catch(function (failure) {
+        toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
         return { accounts: [] };
       }),
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(function () {}) : null
@@ -607,7 +613,8 @@ async function enBillsLoad(partyId) {
     var reply = await api('booksPayPreview', { body: { party_id: partyId, direction: 'out', amount_minor: 1, currency: bkCur(), allocate: 'none' } });
     EN.bills[partyId] = (reply && reply.proposal) || [];
   } catch (e) {
-    EN.bills[partyId] = bkQuiet('entry bills', e, []);
+    bkFailedRead('entry bills', e, tx("Could not read this supplier's open bills."), {});
+    EN.bills[partyId] = [];
   }
   enPaint();
 }
@@ -671,23 +678,8 @@ function enFieldHTML(f) {
       enRefusalHTML(EN.dateRef) +
       '</div>'
     );
-  if (f.kind === 'paid_by') {
-    var m = f.options && f.options.length ? enOptions(f) : enPaidByFallback();
-    return (
-      wrap(enSelect(tid, m, v, "enSet('paid_by',this.value);enPaintKeep()")) +
-      (v === 'cheque'
-        ? '<label class="en-f"><span>' +
-          esc(tx('Cheque no.')) +
-          '</span><input data-cbsid="SCR022-I03" data-testid="en-f-cheque_no" value="' +
-          esc(EN.v.cheque_no || '') +
-          '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
-          esc(tx('Cheque date')) +
-          '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
-          esc(EN.v.cheque_date || '') +
-          '" onchange="enSet(\'cheque_date\',this.value)"></label>'
-        : '')
-    );
-  }
+  if (f.kind === 'paid_by') return enPaidByField(f, tid, v, wrap);
+  if (f.kind === 'paste' || f.kind === 'day') return enTypedField(f, tid, v, on, wrap);
   if (f.kind === 'photo')
     return (
       wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +

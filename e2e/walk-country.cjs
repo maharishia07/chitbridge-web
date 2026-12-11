@@ -83,7 +83,8 @@ async function register(page, base) {
   await page.click('[data-testid="reg-agree"]');
   await page.fill('[data-testid="reg-otp"]', '123456');
   await page.click('[data-testid="reg-submit"]');
-  await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 });
+  await page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await page.click('[data-testid="reg-second-later"]'); /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
+  await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
 }
 const text = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? el.textContent.trim() : ''; }, sel);
 
@@ -180,7 +181,7 @@ W.run('country', async (w) => {
     await register(pAu3, base);
     const g = (sentAu3.register && sentAu3.register.context) || {};
     await pAu3.goto(base + '/settings.html#/country');
-    await pAu3.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 });
+    await pAu3.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 }); await pAu3.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
     const c = await text(pAu3, '[data-testid="cs-val-country"]'), src = await text(pAu3, '[data-testid="cs-src-country"]');
     const ok = g.country === 'AU' && g.currency_code === 'AUD' && g.timezone === 'Australia/Sydney' && /Australia/.test(c) && /your time zone/.test(src) && !/registration/.test(src);
     return { ok, saw: 'register sent ' + JSON.stringify({ country: g.country, currency: g.currency_code, tz: g.timezone }) + ' · settings: ' + c + ' from ' + src };
@@ -194,7 +195,7 @@ W.run('country', async (w) => {
   await w.step('C16', 'FX-AU1: Settings > Country for a shop holding only the default India (no source, not done) -> "not confirmed yet", never "your registration"', async () => {
     await register(pAu4, base);
     await pAu4.goto(base + '/settings.html#/country');
-    await pAu4.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 });
+    await pAu4.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 }); await pAu4.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
     const c = await text(pAu4, '[data-testid="cs-val-country"]'), src = await text(pAu4, '[data-testid="cs-src-country"]'), csrc = await text(pAu4, '[data-testid="cs-src-currency"]');
     const ok = !/your registration/.test(src + ' ' + csrc) && src.length > 0;
     return { ok, saw: c + ' from ' + src + ' · money from ' + csrc };
@@ -244,7 +245,7 @@ W.run('country', async (w) => {
        page had no session yet, and it went to #/login before the reload (a race - green or red by timing) */
     await p5.evaluate((s) => { localStorage.setItem('cb_sess', s); history.replaceState(null, '', '/app.html#/country'); }, W.session('Walk Owner', 'Walk Shop'));
     await p5.reload();
-    await p5.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 });
+    await p5.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 }); await p5.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
     await p5.waitForSelector('[data-testid="cs-row-country"][data-locked="1"]', { timeout: 8000 });
     const noCountryChange = !(await p5.$('[data-testid="cs-change-country"]')), noMoneyChange = !(await p5.$('[data-testid="cs-change-currency"]'));
     const fyChange = !!(await p5.$('[data-testid="cs-change-fy"]')), taxChange = !!(await p5.$('[data-testid="cs-change-tax"]'));
@@ -268,7 +269,7 @@ W.run('country', async (w) => {
   const readyHref = () => page.$eval('[data-testid="cs-ready-link"]', (a) => a.getAttribute('href')).catch(() => '');
   await w.step('C12', 'The step is not a readiness table any more: no readiness block, ONE link to Standards › Country readiness for India', async () => {
     await page.goto(base + '/app.html#/country');
-    await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 });
+    await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
     const block = await page.$('[data-testid="cs-ready-title"]'), href = await readyHref();
     return { ok: !block && /standards\.html\?std=country&ready=IN$/.test(href), saw: (block ? 'a readiness block is still on the step' : 'no block') + ' · ' + href };
   });
@@ -285,7 +286,7 @@ W.run('country', async (w) => {
     await w.step('C14', 'Rule 13 on the step, ' + th + ' at ' + wd + ' px: AA · nothing clipped · no sideways scroll · the last row scrolls clear of the pinned buttons · the budget', async () => {
       /* loaded fresh at each width: app.html's own phone/laptop switch re-renders the app shell on a resize, whatever the route (a workshop
          behaviour outside this round — noted in the CL3 report), so a resize would walk away from the step rather than show it narrower */
-      await page.setViewportSize({ width: wd, height: ht }); await page.reload(); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 });
+      await page.setViewportSize({ width: wd, height: ht }); await page.reload(); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 15000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */
       await page.evaluate((k) => { CBAvatar.applyTheme(k); }, th); await page.waitForTimeout(250);
       const where = await page.evaluate(() => location.hash + ' · ' + (document.getElementById('root') || {}).textContent.slice(0, 80));
       if (!(await page.$('[data-testid="cs-rows"]'))) return { ok: false, saw: 'no block at ' + where };

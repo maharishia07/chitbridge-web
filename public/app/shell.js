@@ -57,7 +57,6 @@
     return typeof root.txn === 'function' ? root.txn('Too many tries; wait {count} second', 'Too many tries; wait {count} seconds', wait) : 'Too many tries; wait ' + wait + ' second' + (wait === 1 ? '' : 's');
   }
   root.cbRateWords = rateWords;
-
   /* a page that did not load shell-facts.js (promo.html is a till copy, bar mode): no cards to read, nothing to lead */
   var NO_FACTS = {
     create: function (ctx) { return { isFirm: function () { return false; }, read: function () {}, once: ctx.get }; },
@@ -149,7 +148,6 @@
      paintMoneyGlyphs() re-swaps what was painted before the header arrived. No currency known → ¤ stays. */
   var MONEY_GLYPH = '¤';
   var ICON = { home: '⌂', selling: '▤', money: MONEY_GLYPH, running: '▣', trade: '⇆', labs: '◈', setup: '⚙', more: '⋯' };
-
   /* a manifest entry's name and line go through the catalogue (tx, accounts-shell.js — English is the key); a page without it shows the English */
   function T(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
@@ -186,7 +184,6 @@
       return null;
     }
   }
-
   /** the API base, decided the way the pages decide it (CFG.API_BASE) — here once, so a page that mounts the shell need not copy it.
       HX1: the deploy's address is window.CB_API (/config.js, loaded first by every page) — never a host in code */
   function apiBase() {
@@ -204,7 +201,7 @@
 
   /* ── CSS: the prototype's, prefixed, on private tokens that fall back list names → theme names → the design's values ── */
   var CSS = [
-    '.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
+    '@import url(/app/rhythm.css);.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
     '--sh-line:var(--line,#DDD6C6);--sh-soft:var(--line-soft,var(--line,#E6E0D2));--sh-hair:var(--hair,var(--gold-soft,#F0ECE2));',
     '--sh-ink:var(--ink,#1D1B16);--sh-muted:var(--muted,var(--grey,#5E594D));--sh-ghost:var(--ghost,var(--grey-4,#A8A295));',
     '--sh-green:var(--green,var(--ok,#16693F));--sh-green-d:var(--green-d,var(--ok-2,#0D4A2B));--sh-green-t:var(--green-t,var(--ok-tint,#E8F4ED));--sh-green-b:var(--green-b,var(--ok-3,#A9D3BC));',
@@ -213,6 +210,7 @@
     '--sh-blue-t:var(--blue-t,var(--blue-tint-bg,#E4EEFA));--sh-blue-b:var(--blue-b,var(--blue-tint-line,#B9D2EF));--sh-blue-i:var(--blue-i,var(--blue-d,#174A87));',
     '--sh-on:var(--on-ok,var(--on-accent,#FFFFFF));--sh-scrim:rgba(29,27,22,.32);--sh-shadow:rgba(29,27,22,.18);--sh-hover:rgba(0,0,0,.04);',
     '--sh-bar:44px;--sh-navw:58px;',
+    '--sh-sp-1:var(--sp-1,4px);--sh-sp-2:var(--sp-2,8px);--sh-sp-3:var(--sp-3,12px);--sh-sp-4:var(--sp-4,16px);--sh-sp-5:var(--sp-5,24px);--sh-sp-6:var(--sp-6,32px);', /* the ONE gap scale (Athi 5 Dec: chips and options too tight): every shell gap is a step of it */
     'box-sizing:border-box;color:var(--sh-ink);font-family:var(--f-ui,"IBM Plex Sans",system-ui,sans-serif);font-size:calc(14.5px * var(--k,1));line-height:1.42;text-align:start}',
     ':root[data-themed] .cbsh{--sh-green-d:color-mix(in srgb,var(--ok-2,#0D4A2B) 80%,var(--ink,#1D1B16))}',
     '.cbsh *,.cbsh *::before,.cbsh *::after{box-sizing:border-box}',
@@ -298,7 +296,7 @@
     '.cbsh-nv{position:relative}.cbsh-nv[data-go=more]{display:none}',
     '.cbsh-nv .bd{position:absolute;top:1px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--sh-amber-t);border:1px solid var(--sh-amber-b);color:var(--sh-amber-i);font-size:10px;font-weight:700;line-height:14px;text-align:center}',
     '.cbsh-nv .bd.dot{min-width:10px;width:10px;height:10px;padding:0;top:3px}',
-    '.cbsh-hint{display:inline-block;margin-left:6px;padding:0 6px;border:1px dashed var(--sh-line,#c9bfa8);border-radius:9px;font-size:11px;font-weight:500;line-height:16px;color:var(--sh-muted,#6f6753);background:transparent;white-space:nowrap;vertical-align:middle;max-width:100%;overflow:hidden;text-overflow:ellipsis}td .cbsh-hint,th .cbsh-hint,.cbsh-hint.dot{box-sizing:border-box;width:10px;height:10px;margin-left:4px;padding:0;border-radius:50%;font-size:0;line-height:0}.cbsh-box.off{border-style:dashed;background:var(--sh-panel);color:var(--sh-muted);cursor:default}.cbsh-box.off:hover{border-color:var(--sh-line)}.cbsh-box.off .no{display:block;clear:left;font-size:13px;margin-top:9px;padding-top:7px;border-top:1px solid var(--sh-hair)}',
+    '.cbsh-hint{display:inline-block;margin-left:var(--sh-sp-2);padding:0 var(--sh-sp-2);border:1px dashed var(--sh-line,#c9bfa8);border-radius:9px;font-size:11px;font-weight:500;line-height:16px;color:var(--sh-muted,#6f6753);background:transparent;white-space:nowrap;vertical-align:middle;flex:none}td .cbsh-hint,th .cbsh-hint,.cbsh-hint.dot{box-sizing:border-box;width:10px;height:10px;margin-left:4px;padding:0;border-radius:50%;font-size:0;line-height:0}.cbsh-box.off{border-style:dashed;background:var(--sh-panel);color:var(--sh-muted);cursor:default}.cbsh-box.off:hover{border-color:var(--sh-line)}.cbsh-box.off .no{display:block;clear:left;font-size:13px;margin-top:9px;padding-top:7px;border-top:1px solid var(--sh-hair)}',
     '.cbsh-note{font-size:13px;color:var(--sh-muted);padding:6px 0}',
     /* cards (max three columns, DECISIONS.md) */
     '.cbsh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}',
@@ -350,6 +348,7 @@
     '.cbsh-sc .g{font-size:13px;color:var(--sh-ghost)}.cbsh-sc b{font-size:13px;font-weight:600}',
     '.cbsh-sc .tag{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sh-muted);background:var(--sh-panel);border-radius:5px;padding:1px 6px}',
     '.cbsh-alerts:empty,.cbsh-home:empty,.cbsh-signin:empty{display:none}.cbsh-alerts{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}',
+    '.cbsh:has(.cbsh-signin:not(:empty)) .cbav-signin,.cbsh:has(.cbsh-signin:not(:empty)) [data-testid="ix2-door-signin"]{display:none}',
     '.cbsh-foot{flex:0 0 auto}.cbsh-foot:empty{display:none}.cbsh-pfoot{display:none}',
     '.cbsh-slotwork{min-height:100%}',
     /* TOUR-FIX1: the drawer buttons sit at the top of the work and scroll WITH it — a sticky row covered the cards scrolled under it (shell-card-documents) */
@@ -373,7 +372,7 @@
     /* BF-F-02 (22 Nov): on a phone the decorative ▣ mark gives its room to the shop's name (aria-hidden; the name says which shop) - the name showed "cbt-…" in 42 of the 88 px it needs */
     '.cbsh-bar:has(.cbsh-who) .cbsh-mark{display:none}.cbsh-who{gap:4px}',
     /* YE-F-15 (21 Nov): the person must always see which shop they are in — a narrow bar (a pane beside the sidebar) keeps the name, cut with an ellipsis (the button's title and aria-label carry the whole name); it is never hidden */
-    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}',
+    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}}',
     '.cbsh-tohome .hw{display:none}.cbsh-tohome{padding:0 8px}.cbsh-title{font-size:13px}' /* TAP RULE (Athi 10 Nov): every control of the header is 44 px on a phone */,
     '.cbsh-hdr .cbsh-who,.cbsh-hdr .cbsh-swb,.cbsh-hdr .cbsid,.cbsh-hdr .cbb-btn,.cbsh-hdr .cbav-btn,.cbsh-hdr .cbav-signin{min-height:44px;min-width:44px}' /* one level more specific: the bell's and the chip's own stylesheets load after this one */ /* a phone: ⌂ alone (aria-label keeps the word) */,
     '.cbsh-swb .sn{display:none}' /* a phone: the switcher is its icon — the screen chip names the screen; with ⌂ Home beside it the app's name no longer fits a 390 px pane (INT7b, walk-returns R6) */,
@@ -628,12 +627,14 @@
   /* ── the money glyph: the shop's own currency sign once the header names its currency; ¤ before that or with none.
      CW3-03: the sign a BILL prints (CBLocale.moneySign, the currency's own convention, the same path as every amount on the page: AED, A$, ₹), never the reader's-language symbol
      (an Arabic reader's header said د.إ. while the body said AED). symbol() stays the fallback for a locale build without moneySign. ── */
+  /** the currency's sign from the locale build: moneySign when it has one, else symbol */
+  function localeSign(locale, currency) { return typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency); }
   function moneySymbol(header) {
     var currency = header && header.business && header.business.currency,
       locale = root.CBLocale;
     if (!currency || !locale || (typeof locale.moneySign !== 'function' && typeof locale.symbol !== 'function')) return MONEY_GLYPH;
     try {
-      return (typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency)) || MONEY_GLYPH;
+      return localeSign(locale, currency) || MONEY_GLYPH;
     } catch (err) {
       if (root.console) root.console.warn('shell moneySymbol: the locale could not name ' + currency, err);
       return MONEY_GLYPH;
@@ -849,21 +850,21 @@
   function hintLinks(doc, manifest, win) {
     if (!doc.querySelectorAll || !manifest) return 0;
     var hinted = 0;
-    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (b) {
-      var where = { pathname: win.location.pathname, hash: '#/' + b.getAttribute('data-sec'), search: '' };
+    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec]:not([data-cbsh-hint])'), function (menuButton) {
+      var where = { pathname: win.location.pathname, hash: '#/' + menuButton.getAttribute('data-sec'), search: '' };
       var entry = entryOfAddress(manifest.entries, where);
       if (readyAt(entry, where)) return;
-      hintOne(b, entry);
+      hintOne(menuButton, entry);
       hinted++;
     });
-    [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (a) {
+    [].forEach.call(doc.querySelectorAll('a[href]:not([data-cbsh-hint])'), function (link) {
       var url;
-      try { url = new win.URL(a.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
-      if (url.origin !== win.location.origin || url.pathname === win.location.pathname || a.closest('.cbsh-box')) return;
+      try { url = new win.URL(link.getAttribute('href'), win.location.href); } catch (failure) { if (root.cbQuiet) root.cbQuiet('shell:hintLinks', failure); return; }
+      if (url.origin !== win.location.origin || url.pathname === win.location.pathname || link.closest('.cbsh-box')) return;
       var where = { pathname: url.pathname, hash: url.hash, search: url.search };
       var target = entryOfAddress(manifest.entries, where);
       if (readyAt(target, where)) return;
-      hintOne(a, target);
+      hintOne(link, target);
       hinted++;
     });
     return hinted;
@@ -932,14 +933,14 @@
   }
   /** the switcher's three facts for this page: the area it sits in, its icon and its name (the app's manifest entry; else the page's own title (SHELL-ONE: a lab, a page with no card); else the area) */
   function switcherFacts(manifest, options, host, pageTitleFor) {
-    var me = ((manifest && manifest.entries) || []).filter(function (e) {
-      return e && e.id === host.app;
+    var entry = ((manifest && manifest.entries) || []).filter(function (candidate) {
+      return candidate && candidate.id === host.app;
     })[0];
-    var areaId = (me && me.area) || options.area || 'home';
+    var areaId = (entry && entry.area) || options.area || 'home';
     return {
       cur: areaId,
-      icon: (me && me.icon) || (options.title && options.title.icon) || ICON[areaId],
-      name: (me && me.name) || (options.title && options.title.name) || pageTitleFor(areaId) || W.areas[areaId]
+      icon: (entry && entry.icon) || (options.title && options.title.icon) || ICON[areaId],
+      name: (entry && entry.name) || (options.title && options.title.name) || pageTitleFor(areaId) || W.areas[areaId]
     };
   }
   /** one area's link in the switcher: back to Home at that area, marked when it is the page's own area */
@@ -987,9 +988,7 @@
     /* CB Sides: only on Home, only signed in, only if the page loaded sides.js (the same rule as the avatar, bell and kural) */
     var sides = mode === 'home' && !!person && !!(root.CBSides && root.CBSides.mount);
     if (sides) el.classList.add('has-sides');
-
     el.innerHTML = frameHTML({ mode: mode, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
-
     var $ = function (s) {
       return el.querySelector(s);
     };
@@ -1014,18 +1013,18 @@
       }
       if (sheet) sheet.setAttribute('aria-label', shopName());
       var element = $('.cbsh-lic'),
-        w = S.header ? worstOf(S.header.licences) : null;
-      element.innerHTML = w
+        worst = S.header ? worstOf(S.header.licences) : null;
+      element.innerHTML = worst
         ? '<button type="button" class="cbsh-chip ' +
-          w.band +
+          worst.band +
           '" data-cbsid="CMP033-B01"' + shellMount('CMP033') + ' data-testid="shell-licence-chip" data-band="' +
-          w.band +
+          worst.band +
           '">' +
-          (w.band === 'due' ? '●' : '⚠') +
+          (worst.band === 'due' ? '●' : '⚠') +
           ' <span class="lbl">' +
-          esc(w.label) +
+          esc(worst.label) +
           '</span> <span class="d">' +
-          (w.days_left < 0 ? '<span class="lg">' + esc(W.expired(-w.days_left)) + '</span><span class="sm">' + esc(W.lapsed) + '</span>' : esc(daysWord(w))) +
+          (worst.days_left < 0 ? '<span class="lg">' + esc(W.expired(-worst.days_left)) + '</span><span class="sm">' + esc(W.lapsed) + '</span>' : esc(daysWord(worst))) +
           '</span></button>'
         : '';
     }
@@ -1034,6 +1033,7 @@
     function edition() {
       return root.CBEdition && S.manifest ? root.CBEdition.info(S.manifest) : null;
     }
+    /* repaint the edition strip from the manifest and the saved edition */
     function paintEdition() {
       var ed = edition(),
         spot = $('.cbsh-ed');
@@ -1211,6 +1211,7 @@
         '"></span></a>'
       );
     }
+    /* one chip of the edition strip: its label, its state, and the press that switches to it */
     function chip(e) {
       /* H14/P2-5: a workshop row whose function WORKS today (manifest `works`, the roadmap's rule) says so - never the word workshop */
       var st = e.state === 'workshop' ? (e.works ? 'works' : 'workshop') : 'coming';
@@ -1591,7 +1592,7 @@
       mode !== 'bar' && o.kural !== false && root.CBKural && root.CBKural.mount
         ? root.CBKural.mount({ route: o.kural || 'planning', host: phone.matches && mode === 'home' ? $('.cbsh-pfoot') : $('.cbsh-foot') })
             .then(placeKural)
-            .catch(function () {})
+            .catch(function (failure) { if (root.cbQuiet) root.cbQuiet('shell:kural', failure); })
         : Promise.resolve();
 
     var manP = loadManifest()
@@ -1720,7 +1721,7 @@
      readFailed(host, { what, status, detail, retry, back })
        what    the thing that could not be read, already in the person's words ("Your practice", "Your client list")
        status  the HTTP status (0 / absent = no answer): 403 says access and uses the server's own sentence (detail); 429, 5xx and no answer say "could not be read, nothing was changed"
-       detail  the server's sentence for a 403 (never invented here); anything else is not printed
+       detail  the server's sentence for a 403 or any 4xx that names a code (never invented here); anything else is not printed · code  its register code, painted as data-cb-error-code
        retry   a function: draws Try again (CMP009-B01), never on a 403 refusal (asking again does nothing), only 429/5xx/offline; next = what to do about a refusal, in words; back  { href, label } or a list of them: the way out
      A 401 is not a failed read: the caller sends the person to the signed-out window. An empty list is not a failed read: it draws its own empty state. */
   /** the ONE sentence for a 429 (M-F-07): how long to wait when the server said, else "a moment" — the failed-read frame and a list's own error state both say it */
@@ -1738,15 +1739,17 @@
   function readFailedBack(options) {
     return [].concat(options.back || []).filter(function (way) { return way && way.href; }).map(function (way, at) { return '<a class="cbsh-rf-back" href="' + esc(way.href) + '" data-testid="read-failed-back' + (at ? '-' + at : '') + '" style="margin-inline-start:12px">' + esc(way.label || T('Back')) + '</a>'; }).join('');
   }
+  function readFailedRefused(status, options) { return status === 403 || (status >= 400 && status < 500 && status !== 429 && !!options.code && !!options.detail); } /* a refusal the server worded: a 403, or another 4xx (not the busy 429) that came with its register code and sentence */
+  function readFailedCode(options) { return options.code ? ' data-cb-error-code="' + esc(options.code) + '"' : ''; } /* the frame's data-cb-error-code (laneRefusalShown): the server's register code, or nothing */
   function readFailed(host, options) {
     if (!host) return null;
     options = options || {};
     var status = Number(options.status) || 0,
-      refused = status === 403,
+      refused = readFailedRefused(status, options),
       sentence = readFailedSentence(options, refused),
       back = readFailedBack(options);
     host.innerHTML =
-      '<div class="cbsh-readfail" data-testid="read-failed" data-status="' + (refused ? '403' : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
+      '<div class="cbsh-readfail" data-testid="read-failed"' + readFailedCode(options) + ' data-status="' + (refused ? String(status) : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
       '<p style="margin:0 0 10px">' + esc(sentence) + '</p>' + (refused && options.next ? '<p style="margin:0 0 10px" data-testid="read-failed-next">' + esc(options.next) + '</p>' : '') + /* W19: what to do about it, only on a refusal */
       (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
     var again = host.querySelector('[data-testid="read-failed-retry"]');

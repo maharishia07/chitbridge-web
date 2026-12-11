@@ -1,7 +1,7 @@
 /* cap-crm-timeline.js — CB CRM: a party's whole history, answered 50 at a time by the server (the record's Timeline tab).
  * OWNS      the When cell (crmWhenCell, crmDocDay, crmDocWord) · the ledger entry's line (crmLedgerLine) · the failed-read state (crmTimelineFailure) · the timeline's kind filter (CRM_TAB_KINDS, crmTlWant) · the paged read (crmTlLoad) · its Filters (crmTlFilters) · the CBList mount (crmTimelineView); moved out of cap-crm-record.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY crm.html (<script src>, after cap-crm-record.js) · cap-crm-record.js (crmRecordPaint → crmTimelineView; the click door → crmTlLoad)
- * FLOW      crmTimelineView(p, tok) → CBList mount → crmTlLoad(more) reads the next page (crmTimeline) → rows are drawn by crmEntryFrom / crmTlCols (cap-crm-record.js)
+ * FLOW      crmTimelineView(party, token) → CBList mount → crmTlLoad(more) reads the next page (crmTimeline) → rows are drawn by crmEntryFrom / crmTlCols (cap-crm-record.js)
  * CARD      11-crm-and-marketing/crm-record
  * The server decides what a tab holds; nothing is added up here.
  */
@@ -19,20 +19,20 @@ function crmDocDay(day) {
   return day === shop ? tx('Today') : day === crmDayPlus(shop, -1) ? tx('Yesterday') : bkDate(day);
 }
 /** the When cell: a document shows ITS date, with the day it was entered smaller beneath when that differs */
-function crmWhenCell(e) {
-  if (!e.doc_date) return esc(crmWhen(e.at));
-  var entered = e.at ? crmLocalISO(new Date(e.at)) : '';
+function crmWhenCell(entry) {
+  if (!entry.doc_date) return esc(crmWhen(entry.at));
+  var entered = entry.at ? crmLocalISO(new Date(entry.at)) : '';
   return (
-    '<span data-testid="crm-docdate-' + esc(e.id) + '">' + esc(crmDocDay(e.doc_date)) + '</span>' +
-    (entered && entered !== e.doc_date ? '<br><span class="sub" data-testid="crm-entered-' + esc(e.id) + '">' + esc(tx('entered')) + ' ' + esc(crmDocDay(entered)) + '</span>' : '')
+    '<span data-testid="crm-docdate-' + esc(entry.id) + '">' + esc(crmDocDay(entry.doc_date)) + '</span>' +
+    (entered && entered !== entry.doc_date ? '<br><span class="sub" data-testid="crm-entered-' + esc(entry.id) + '">' + esc(tx('entered')) + ' ' + esc(crmDocDay(entered)) + '</span>' : '')
   );
 }
 /** the document in its own words: kind (an Invoice to a customer, a Bill from a supplier) + its print number; the date is the document's, in the When column */
-function crmLedgerLine(e, kind) {
-  var word = tx(e.ledger_kind === 'bill' ? crmDocWord() : 'Payment'),
-    number = cbIsRawId(e.ref) || !e.ref ? '' : e.ref;
+function crmLedgerLine(entry, kind) {
+  var word = tx(entry.ledger_kind === 'bill' ? crmDocWord() : 'Payment'),
+    number = cbIsRawId(entry.ref) || !entry.ref ? '' : entry.ref;
   if (kind !== 'payment') return word + (number ? ' ' + number : '');
-  return word + (number ? ' · ' + number : e.amount_minor != null ? ' ' + bkMoney(e.amount_minor, e.currency) : '');
+  return word + (number ? ' · ' + number : entry.amount_minor != null ? ' ' + bkMoney(entry.amount_minor, entry.currency) : '');
 }
 /** R70: a history that could not be read is NOT an empty history: the list says so (the record's other sections still show) and offers Try again */
 function crmTimelineFailure(rec) {
@@ -60,114 +60,116 @@ var CRM_TAB_KINDS = {
   mail: ['mail'],
   followups: ['followup']
 };
-function crmTlWant(T, e) {
-  if (T.kind && T.kind !== 'all' && (CRM_TAB_KINDS[T.kind] || []).indexOf(e.kind) < 0) return false;
-  return (
-    !T.q ||
-    String(e.line || '')
-      .toLowerCase()
-      .indexOf(String(T.q).toLowerCase()) >= 0
-  );
+/** is the entry's kind one the open tab shows? ('all' or no tab shows every kind) */
+function crmTlKindWanted(timeline, entry) {
+  if (!timeline.kind || timeline.kind === 'all') return true;
+  return (CRM_TAB_KINDS[timeline.kind] || []).indexOf(entry.kind) >= 0;
 }
+/** does the entry's line contain the search text (any case)? an empty search matches all */
+function crmTlTextWanted(timeline, entry) {
+  if (!timeline.q) return true;
+  return String(entry.line || '').toLowerCase().indexOf(String(timeline.q).toLowerCase()) >= 0;
+}
+/** does this entry belong on the open tab (its kind) and match the search box (its line)? */
+function crmTlWant(timeline, entry) {
+  return crmTlKindWanted(timeline, entry) && crmTlTextWanted(timeline, entry);
+}
+/** Reads pages of 50 from `next` (a time cursor) until a screenful of wanted entries or the end of the history: { list, next, reply } — or null when a newer load took over. */
+async function crmTlReadPages(timeline, generation, next) {
+  var list = [],
+    pages = 0,
+    reply;
+  do {
+    reply = await api('crmTimeline', { params: { id: timeline.p.party_id }, query: { before: next || '', limit: 50 } });
+    if (generation !== timeline.gen) return null;
+    list = list.concat(
+      crmEntriesFrom(reply).filter(function (entry) {
+        return crmTlWant(timeline, entry);
+      })
+    );
+    next = (reply && reply.next_before) || null;
+    pages++;
+  } while (next && list.length < 30 && pages < 8);
+  return { list: list, next: next, reply: reply };
+}
+/** Marks the timeline as loading a first page (more = false: the entries are cleared and the list shows its loading state) or a further one. */
+function crmTlBegin(timeline, more) {
+  timeline.busy = !!more;
+  if (more) return;
+  timeline.state = 'loading';
+  timeline.entries = [];
+  if (CRMR.tlApi) CRMR.tlApi.refresh();
+}
+/** Loads the timeline's first page (more = false) or the next one (more = true) and repaints the list; a failed read leaves the 'error' state with Try again. */
 async function crmTlLoad(more) {
-  var T = CRMR.tl;
-  if (!T || (more && (T.busy || !T.next))) return;
-  var g = ++T.gen;
-  T.busy = !!more;
-  if (!more) {
-    T.state = 'loading';
-    T.entries = [];
-    if (CRMR.tlApi) CRMR.tlApi.refresh();
-  }
+  var timeline = CRMR.tl;
+  if (!timeline || (more && (timeline.busy || !timeline.next))) return;
+  var generation = ++timeline.gen;
+  crmTlBegin(timeline, more);
   try {
     /* the API pages by time only (?before=<iso>&limit=<n>): it has no kind or text filter and sends no per-kind counts. The page keeps the entries that fit
        the tab and the search, and asks for the next page until it has a screenful or the history ends. */
-    var list = [],
-      next = more ? T.next : '',
-      pages = 0,
-      r;
-    do {
-      r = await api('crmTimeline', { params: { id: T.p.party_id }, query: { before: next || '', limit: 50 } });
-      if (g !== T.gen) return;
-      list = list.concat(
-        crmEntriesFrom(r).filter(function (e) {
-          return crmTlWant(T, e);
-        })
-      );
-      next = (r && r.next_before) || null;
-      pages++;
-    } while (next && list.length < 30 && pages < 8);
-    T.entries = (more ? T.entries : []).concat(list);
-    T.next = next;
-    T.counts = (r && r.counts) || T.counts || {};
-    T.state = 'ready';
-  } catch (e) {
-    if (g !== T.gen) return;
-    T.state = 'error';
-    T.err = e;
+    var pageRead = await crmTlReadPages(timeline, generation, more ? timeline.next : '');
+    if (!pageRead) return;
+    timeline.entries = (more ? timeline.entries : []).concat(pageRead.list);
+    timeline.next = pageRead.next;
+    timeline.counts = (pageRead.reply && pageRead.reply.counts) || timeline.counts || {};
+    timeline.state = 'ready';
+  } catch (failure) {
+    if (generation !== timeline.gen) return;
+    timeline.state = 'error';
+    timeline.err = failure;
   }
-  T.busy = false;
-  if (CRMR.tlApi) CRMR.tlApi.refresh({ filters: crmTlFilters(T) });
+  timeline.busy = false;
+  if (CRMR.tlApi) CRMR.tlApi.refresh({ filters: crmTlFilters(timeline) });
 }
-function crmTlFilters(T) {
+/** the one Filters entry of the timeline: the kind picker, each option with its count (a kind with none is left out). */
+function crmTlFilters(timeline) {
   return [
     {
       key: 'kind',
       label: tx('Show'),
-      all: tx('All') + (T.counts.all != null ? ' (' + T.counts.all + ')' : ''),
+      all: tx('All') + (timeline.counts.all != null ? ' (' + timeline.counts.all + ')' : ''),
       match: function () {
         return true;
       },
       options: CRM_TABS.filter(function (item) {
-        return item[0] !== 'all' && (T.counts[item[0]] == null || T.counts[item[0]] > 0);
+        return item[0] !== 'all' && (timeline.counts[item[0]] == null || timeline.counts[item[0]] > 0);
       }).map(function (item) {
-        return { v: item[0], label: tx(item[1]) + (T.counts[item[0]] != null ? ' (' + T.counts[item[0]] + ')' : '') };
+        return { v: item[0], label: tx(item[1]) + (timeline.counts[item[0]] != null ? ' (' + timeline.counts[item[0]] + ')' : '') };
       })
     }
   ];
 }
-function crmTimelineView(p, tok) {
-  var node = document.getElementById('screen'),
-    f = (CRM.route.params || {}).f;
-  var T = (CRMR.tl = { p: p, kind: 'all', q: '', entries: [], next: null, counts: {}, state: 'loading', gen: 0, err: null, busy: false });
+/** The page bar of the timeline: back to the record, and the Log button (or why it is view-only). */
+function crmTlBar(party) {
   crmBar(
-    '<a href="#/party/' + esc(crmKey(p)) + '" data-testid="crm-back">‹ ' + esc(p.display_name) + '</a>',
+    '<a href="#/party/' + esc(crmKey(party)) + '" data-testid="crm-back">‹ ' + esc(party.display_name) + '</a>',
     crmEdit()
       ? '<button data-cbsid="CRM006-B19" type="button" class="act sm" data-crm="rlog" data-testid="crm-act-log">+ ' + esc(tx('Log a call or note')) + '</button>'
       : crmViewOnlyBtn('crm-act-log', '+ ' + tx('Log a call or note'), crmViewWhy()),
     true
   );
-  node.className = 'screen flush';
-  node.innerHTML = '<div id="crm_tl" data-testid="crm-timeline"></div>';
-  if (CRMR.tlApi) {
-    try {
-      CRMR.tlApi.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
-  }
-  var el = document.getElementById('crm_tl');
-  CRMR.tlApi = CBList.mount(el, {
-    key: 'crm-timeline',
-    t: tx,
-    rows: function () {
-      return T.state === 'ready' ? T.entries : [];
-    },
-    id: function (e) {
-      return e.id;
-    },
-    rowTid: function (e) {
-      return 'crm-tl-' + e.id;
-    },
-    columns: crmTlCols,
-    defaultCols: ['what', 'when', 'state', 'amount'],
-    view: 'grid',
+}
+/** The list head: the title and, once ready and counted, "n of total" for the open tab. */
+function crmTlHead(timeline, party) {
+  return {
+    title: tx('Timeline') + ' · ' + party.display_name,
+    chips: timeline.state === 'ready' && timeline.counts[timeline.kind] != null ? [{ text: timeline.entries.length + ' ' + tx('of') + ' ' + timeline.counts[timeline.kind], tid: 'crm-tl-of' }] : []
+  };
+}
+/** The list's state word for the CBList: loading, error, or null when it can show rows. */
+function crmTlListState(timeline) {
+  return timeline.state === 'loading' ? 'loading' : timeline.state === 'error' ? 'error' : null;
+}
+/** The timeline list's states and words for the CBList: the head, loading/error state with Try again, the empty message, the search box. */
+function crmTlListStates(timeline, party) {
+  return {
     head: function () {
-      return {
-        title: tx('Timeline') + ' · ' + p.display_name,
-        chips: T.state === 'ready' && T.counts[T.kind] != null ? [{ text: T.entries.length + ' ' + tx('of') + ' ' + T.counts[T.kind], tid: 'crm-tl-of' }] : []
-      };
+      return crmTlHead(timeline, party);
     },
     state: function () {
-      return T.state === 'loading' ? 'loading' : T.state === 'error' ? 'error' : null;
+      return crmTlListState(timeline);
     },
     error: function () {
       return { title: tx("Couldn't load the history."), sub: tx('The record’s other sections still show.') };
@@ -176,22 +178,58 @@ function crmTimelineView(p, tok) {
       crmTlLoad(false);
     },
     empty: { title: tx('Nothing yet with this party.'), sub: tx('Use Log a call or note.') },
-    filters: crmTlFilters(T),
     search: function () {
-      var element = el.querySelector('[data-cbl-q]');
+      var element = document.getElementById('crm_tl').querySelector('[data-cbl-q]');
       return element ? element.value : '';
     },
-    searchHint: tx('Search this history'),
+    searchHint: tx('Search this history')
+  };
+}
+/** The CBList options of the timeline: rows, columns, filters, day groups, scroll-to-load, and what a row opens (its states and words come from crmTlListStates). */
+function crmTlListOptions(timeline, party) {
+  return Object.assign(crmTlListStates(timeline, party), {
+    key: 'crm-timeline',
+    t: tx,
+    rows: function () {
+      return timeline.state === 'ready' ? timeline.entries : [];
+    },
+    id: function (entry) {
+      return entry.id;
+    },
+    rowTid: function (entry) {
+      return 'crm-tl-' + entry.id;
+    },
+    columns: crmTlCols,
+    defaultCols: ['what', 'when', 'state', 'amount'],
+    view: 'grid',
+    filters: crmTlFilters(timeline),
     group: { default: 'on', tid: 'crm-tl', by: crmDayGroup },
     onScroll: function (box) {
-      if (T.next && box.scrollTop + box.clientHeight >= box.scrollHeight - 160) crmTlLoad(true);
+      if (timeline.next && box.scrollTop + box.clientHeight >= box.scrollHeight - 160) crmTlLoad(true);
     },
     onOpen: crmEntryOpen,
     next: crmEntryNext
   });
-  crmWatch(el, function (c) {
-    T.kind = c.filt.kind || 'all';
-    T.q = c.q;
+}
+/** Mounts the timeline page for party `p`: the bar, a CBList (kind filter, search, day groups, scroll-to-load) and the first read. `token` is the router's token (unused here). */
+function crmTimelineView(party, token) {
+  var node = document.getElementById('screen');
+  var timeline = (CRMR.tl = { p: party, kind: 'all', q: '', entries: [], next: null, counts: {}, state: 'loading', gen: 0, err: null, busy: false });
+  crmTlBar(party);
+  node.className = 'screen flush';
+  node.innerHTML = '<div id="crm_tl" data-testid="crm-timeline"></div>';
+  if (CRMR.tlApi) {
+    try {
+      CRMR.tlApi.destroy();
+    } catch (failure) {
+      cbQuiet('crm timeline: the old list was not torn down, the new one mounts anyway', failure);
+    }
+  }
+  var host = document.getElementById('crm_tl');
+  CRMR.tlApi = CBList.mount(host, crmTlListOptions(timeline, party));
+  crmWatch(host, function (change) {
+    timeline.kind = change.filt.kind || 'all';
+    timeline.q = change.q;
     crmTlLoad(false);
   });
   crmTlLoad(false);

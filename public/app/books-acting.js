@@ -129,7 +129,7 @@
     return function (method, path, payload, extra) {
       return root.fetch(base + path, { method: method, cache: 'no-store', headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, extra || {}), body: payload ? JSON.stringify(payload) : undefined }).then(function (reply) {
         return reply.json().catch(function (e) { return { message: String(e && e.message) }; }).then(function (j) {
-          if (!reply.ok) throw Object.assign(new Error(j.message || 'API ' + reply.status), { status: reply.status, code: j.code });
+          if (!reply.ok) throw root.cbRefusalError ? root.cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status);
           return j;
         });
       });
@@ -425,7 +425,7 @@
   /**
    * V2-03 (DECISIONS 3 Dec, Money & tax item 4): WHO MADE AN ENTRY, said ONE way on every screen that shows an entry (Day books, the practice door's entry panel, its "Made by" filter). Read ONLY
    * from the api's posted_by { name, role, firm } (api #1682): never made_by (an owner's is the COMPANY's name), never the till's source.by (a sign-in handle). role owner | staff | adviser | system;
-   * a null name is "name not recorded" (owner option A); posted_by null = a row from before V2-03: "not recorded", never guessed; no posted_by key = the reader sends no stamp: nothing is said.
+   * an owner made-by is never said (ACC-501), a null name says the role alone; posted_by null = a row from before V2-03: "not recorded", never guessed; no posted_by key = the reader sends no stamp: nothing is said.
    */
   /** the shop's own name as the SIGN-IN says it: the token's display_name of an entity seat (a saved session may carry only the seat handle, never the name the api writes) */
   function signedInShop() {
@@ -448,24 +448,23 @@
     if (!stamp || !ROLE_WORDS[stamp.role] && stamp.role !== 'system') return { said: true, known: false };
     return { said: true, known: true, system: stamp.role === 'system', name: stamp.name ? String(stamp.name).trim() : '', role: stamp.role, firm: stamp.firm ? String(stamp.firm).trim() : '' };
   }
-  /** a stamped person → "Pat Lee (adviser, Bayside Bookkeeping)", or with no name "<lead>owner (name not recorded)" (lead: 'the ' inside a sentence, '' for a filter option) (pure) */
+  /** a stamped person → "Pat Lee (adviser, Bayside Bookkeeping)", or with no name the role alone: "the staff" inside a sentence (lead 'the '), "Staff" for a filter option (lead ''); "(name not recorded)" is never said (ACC-501) (pure) */
   function personWords(maker, lead) {
     var role = words(ROLE_WORDS[maker.role]), seat = maker.role === 'adviser' && maker.firm && maker.firm !== maker.name ? role + ', ' + maker.firm : role;
     if (maker.name) return fill('{name} ({role})', { name: maker.name, role: seat });
-    var unnamed = fill('{role} (name not recorded)', { role: seat });
-    return lead ? words(lead) + unnamed : unnamed.charAt(0).toUpperCase() + unnamed.slice(1);
+    return lead ? words(lead) + seat : seat.charAt(0).toUpperCase() + seat.slice(1);
   }
-  /** the person part, for a "Made by" filter option (ui-copy 4 Dec): "Pat Lee (adviser, Bayside Bookkeeping)" · "Owner (name not recorded)" · "Automatic" · "Not recorded"; '' when the reader sent no stamp */
+  /** the person part, for a "Made by" filter option (ui-copy 4 Dec): "Pat Lee (adviser, Bayside Bookkeeping)" · "Owner" · "Automatic" · "Not recorded"; '' when the reader sent no stamp */
   function madeByWho(entry) {
     var maker = makerOf(entry);
     if (!maker.said) return '';
     if (!maker.known) return words('Not recorded');
     return maker.system ? words('Automatic') : personWords(maker, '');
   }
-  /** the sentence: "Made by Pat Lee (adviser, Bayside Bookkeeping)" · "Made by the owner (name not recorded)" · "Made automatically" · "Maker not recorded"; inside a client's books " for <client>" follows */
+  /** the sentence: "Made by Pat Lee (adviser, Bayside Bookkeeping)" · "Made by Ravi Kumar (staff)" · "Made automatically" · "Maker not recorded"; NOTHING when the owner made it (ACC-501: the owner's own entries carry no "made by"); inside a client's books " for <client>" follows */
   function madeByWords(entry) {
     var maker = makerOf(entry);
-    if (!maker.said) return '';
+    if (!maker.said || maker.role === 'owner') return '';
     if (!maker.known) return words('Maker not recorded');
     var client = context && context.role !== 'owner' && context.store && context.store.name ? fill(' for {client}', { client: context.store.name }) : '';
     return (maker.system ? words('Made automatically') : fill('Made by {name}', { name: personWords(maker, 'the ') })) + client;

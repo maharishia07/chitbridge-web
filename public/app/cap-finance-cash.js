@@ -101,7 +101,7 @@ async function fcLoad(quiet) {
       finDenied(FC_OWNER_ONLY);
       return;
     } /* the server said who may see it */
-    FC.state = 'error';
+    FC.state = 'error'; cbRefusalSaid(e, tx('Could not read your cash position.')); /* the api's code rides on the line painted below */
   }
   fcPaintTop();
   if (FC.api) FC.api.refresh();
@@ -128,6 +128,7 @@ function fcWhereHtml() {
   var row = fcWhere(FC.r, FC.r.currency);
   return row ? '<div data-testid="fc-where-top" style="margin:2px 20px 0">' + row + '</div>' : '';
 }
+/** the cash position head: the day-range buttons and the summary line, drawn from what the read holds */
 function fcPaintTop() {
   var el = document.getElementById('fc_top');
   if (!el) return;

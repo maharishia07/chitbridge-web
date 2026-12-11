@@ -52,7 +52,7 @@ const steps = (p) => /data-testid="acc-steps"/.test(p.painted.html);
     assert.ok(!steps(p)); assert.ok(/id="switchOn"/.test(p.painted.html));
   });
   await ok('the To do list Switch on goes through the up-front read (offCardChecked), not the bare button', () => {
-    assert.ok(/if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(\)/.test(html));
+    assert.ok(/if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(undefined, true\)/.test(html));
   });
   await ok('the switch 422 COUNTRY_SETUP_PENDING (setup changed after the page read it) paints the checklist, no toast, labels capitalised', async () => {
     const p = page(html, new Error('x')); vm.runInContext('offCard({})', p.ctx); p.node.onclick();
@@ -72,10 +72,10 @@ const steps = (p) => /data-testid="acc-steps"/.test(p.painted.html);
     const ctx = vm.createContext({ tx: (s) => s, esc: (s) => String(s), txf: (s) => s, csuSchemeInfo: () => '', csuTaxIdShown: (c, n) => String(n || ''), csuDayShown: (d) => d });
     vm.runInContext(fn(taxSrc, 'function csuTaxSummary('), ctx);
     assert.strictEqual(vm.runInContext("csuTaxSummary({ registered: true, number: '', country: 'AU' }, false)", ctx), 'Registered');
-    assert.strictEqual(vm.runInContext("csuTaxSummary({ registered: true, number: '51 824 753 556', country: 'AU' }, false)", ctx), 'Registered · 51 824 753 556');
+    assert.strictEqual(vm.runInContext("csuTaxSummary({ registered: true, number: '12 345 679 016', country: 'AU' }, false)", ctx), 'Registered · 12 345 679 016');
   });
   await ok('MUTATION: the To do list straight to offCard() is caught by the source check', () => {
-    assert.ok(!/if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(\)/.test(html.replace('offCardChecked(); /* ask', 'offCard(); /* ask')));
+    assert.ok(!/if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(undefined, true\)/.test(html.replace('offCardChecked(undefined, true); /* ask', 'offCard(); /* ask')));
   });
   await ok('MUTATION: no up-front read (the answer ignored) → no checklist, so the checks above go red', async () => {
     const p = page(html.replace('pending = answer ? answer.done === false :', 'pending = false ? answer.done === false :'), SETUP_AU); await vm.runInContext('offCardChecked()', p.ctx); assert.ok(!steps(p));

@@ -37,6 +37,20 @@ function fqRemind() {
   return rm ? Object.assign({ known: true }, rm) : { known: false, on: true, lead_days: 7, from: null, may_set: false, why_not: FQ_NOT_YET };
 }
 
+/** keep one answer of the cheques read in FQ: the whole answer, each post-dated cheque's reminder by payment, and the rows in the server's order */
+function fqKeepLoaded(loaded) {
+  FQ.r = loaded || {};
+  FQ.pdc = {};
+  ((loaded && loaded.pdc_reminders) || []).forEach(function (x) {
+    FQ.pdc[x.payment_id] = x;
+  });
+  /* the server's rows, in its order — never this session's leftovers (bkChequeList keeps a cleared one until the page reloads) */
+  FQ.rows = ((loaded && loaded.cheques) || [])
+    .map(function (item) {
+      return BK.cheques[item.payment_id] || bkChequeKeep(item);
+    })
+    .filter(Boolean);
+}
 /** the Cheques page's read: the workshop's cheques kept in FQ with each post-dated one's reminder state; a late answer is dropped, and Ledger-off or not-allowed is said in the page's own words */
 async function fqLoad(quiet) {
   var generation = ++FQ.gen;
@@ -47,30 +61,14 @@ async function fqLoad(quiet) {
   try {
     var loaded = await bkChequesLoad(); /* the workshop's own read: GET /api/books/cheques, each row kept in BK.cheques (the steps read it there) */
     if (generation !== FQ.gen) return;
-    FQ.r = loaded || {};
-    FQ.pdc = {};
-    ((loaded && loaded.pdc_reminders) || []).forEach(function (x) {
-      FQ.pdc[x.payment_id] = x;
-    });
-    /* the server's rows, in its order — never this session's leftovers (bkChequeList keeps a cleared one until the page reloads) */
-    FQ.rows = ((loaded && loaded.cheques) || [])
-      .map(function (item) {
-        return BK.cheques[item.payment_id] || bkChequeKeep(item);
-      })
-      .filter(Boolean);
+    fqKeepLoaded(loaded);
     FQ.state = 'ready';
     ftNav();
   } catch (e) {
     if (generation !== FQ.gen) return;
-    if (e && e.status === 404) {
-      finOff();
-      return;
-    } /* the Ledger is off for this shop (M212) */
-    if (e && e.status === 403) {
-      finDenied(FQ_SEE, 'Cheques');
-      return;
-    } /* the server said who may see it */
+    if (finRefusalSaid(e, FQ_SEE, 'Cheques')) return; /* Ledger off (M212), or the server said who may see it */
     FQ.state = 'error';
+    cbRefusalSaid(e, tx('Could not read the cheques.')); /* the list's error title: the api's code rides on it */
   }
   fqPaintTop();
   if (FQ.api) FQ.api.refresh();

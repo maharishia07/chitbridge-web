@@ -71,8 +71,17 @@
     if (parsed && typeof parsed.balance_breaks === 'number') return parsed.balance_breaks; /* the reader's own count, when it carries one (an engines ask: the English match below is the fallback) */
     return ((parsed && parsed.warnings) || []).filter(function (words) { return /does not follow from the line before/.test(words); }).length;
   }
+  /** AU4-01: an OFX file states no opening; it works out to the closing in the file less the lines. Said so, and set against the books like a stated one */
+  function workedOpeningFact(fact, parsed, check, books) {
+    var said = sayText('Opening works out to') + ' ' + fact.fmt(parsed.opening_worked_minor);
+    var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_worked_minor));
+    if (differs) return item('opening', 'bad', said + ' ' + sayText('differs from your books') + (books != null ? ' (' + fact.fmt(books) + ')' : ''));
+    if (books == null) return item('opening', 'none', said + ' ' + sayText('(not compared with your books)'));
+    return item('opening', 'ok', said + ' ' + sayText('agrees with your books'));
+  }
   /** 1 · the opening against the books */
   function openingFact(fact, parsed, check, books) {
+    if (parsed.opening_minor == null && parsed.opening_worked_minor != null) return workedOpeningFact(fact, parsed, check, books);
     if (parsed.opening_minor == null) return item('opening', 'none', sayText('The file does not state its opening balance'));
     var differs = checkItem(check, 'opening_not_books') || (!check && books != null && Number(books) !== Number(parsed.opening_minor));
     if (differs) return item('opening', 'bad', sayText('Opening') + ' ' + fact.fmt(parsed.opening_minor) + ' ' + sayText('differs from your books') + (books != null ? ' (' + fact.fmt(books) + ')' : ''));
@@ -173,17 +182,28 @@
     if (typeof bankMinusBooks !== 'number' || !isFinite(bankMinusBooks) || bankMinusBooks === 0 || !amountText) return '';
     return sayText(bankMinusBooks > 0 ? 'The bank shows' : 'Your books show') + ' ' + amountText + ' ' + sayText('more');
   }
+  /** D-1 (walk round 4): the demo's Difference, ONE helper for the band and the report: { amount: the unsigned gap as written, words: who shows more } from a reconciliation's three carried figures (closing_statement, closing_books_before, difference_before); minorOf reads a carried figure, amountText writes one */
+  function reconDifference(recon, minorOf, amountText) {
+    var amount = amountText(recon.difference_before).replace(/^-/, '');
+    return { amount: amount, words: differenceWords(minorOf(recon.closing_statement) - minorOf(recon.closing_books_before), amount) };
+  }
   /** the bar of lines already in the books, or '' when the statement has no lines */
   function progressHtml(fact, prefix) {
     return fact.total
       ? '<div class="bb-progress"><div class="lk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + fact.total + '" aria-valuenow="' + (fact.inBooks || 0) + '" aria-label="' + root.esc((fact.inBooks || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText('in your books')) + '"><i style="width:' + Math.round(((fact.inBooks || 0) / fact.total) * 100) + '%"></i></div><span class="bb-pnote" data-testid="' + root.esc(prefix) + '-progress">' + root.esc((fact.inBooks || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText('in your books')) + '</span></div>'
       : '';
   }
+  /** ACC-510: the one sentence of what is left: the host's words when every line is before the books start, else "N of M lines to answer." (no total: the old "n lines to go") */
+  function goWords(fact) {
+    if (fact.beforeWords) return fact.beforeWords;
+    if (!fact.total) return many(fact.toGo || 0, 'line to go', 'lines to go');
+    return (fact.toGo || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText(fact.total === 1 ? 'line to answer.' : 'lines to answer.');
+  }
   /** the go row: the lines to go (or "Nothing left to add"), what is unexplained, the progress bar and the currency line */
   function goRowHtml(fact, prefix, tied, curHtml) {
-    var go = tied ? sayText('Nothing left to add') : many(fact.toGo || 0, 'line to go', 'lines to go');
+    var go = tied ? sayText('Nothing left to add') : goWords(fact);
     return (
-      '<div class="bb-gorow">' + (fact.differenceWords && !fact.compact ? '<span class="bb-dir" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</span>' : '') + '<span class="bb-go" data-cbsid="CMP065-D03" data-testid="' + root.esc(prefix) + '-togo" aria-live="polite">' + root.esc(go) + (fact.unexplained ? ' · ' + root.esc(sayText('Unexplained')) + ' ' + root.esc(fact.unexplained) : '') + '</span>' + (fact.compact ? '' : progressHtml(fact, prefix)) + '</div>' + (fact.compact ? '' : curHtml) + '</div>'
+      '<div class="bb-gorow">' + (fact.differenceWords && !fact.compact ? '<span class="bb-dir" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</span>' : '') + '<span class="bb-go" data-cbsid="CMP065-D03" data-testid="' + root.esc(prefix) + '-togo" aria-live="polite">' + root.esc(go) + (fact.unexplained && !fact.difference ? ' · ' + root.esc(sayText('Unexplained')) + ' ' + root.esc(fact.unexplained) : '') /* ACC-510: with a Difference tile, "Unexplained" says the same thing twice */ + '</span>' + (fact.compact ? '' : progressHtml(fact, prefix)) + '</div>' + (fact.compact ? '' : curHtml) + '</div>'
     );
   }
   /** W-50: what the compact band keeps out of the way (the bar of lines in the books · the currency said once · who shows more): the page's More menu carries it, said once */
@@ -286,6 +306,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, reconDifference: reconDifference, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -64,7 +64,8 @@ async function finDuesRead() {
     function (facts) {
       return (facts && facts.figures && facts.figures.unbilled) || null;
     },
-    function () {
+    function (failure) {
+      bkFailedRead('unbilled', failure, tx('Could not read the unpaid orders.'), {}); /* the line is left out and the toast says why */
       return null;
     }
   );
@@ -94,11 +95,8 @@ async function finLoad(quiet) {
   try {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
-    bkDuesStore(dues);
-    FIN.cur = (dues && dues.currency) || bkCur();
-    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION)
-      SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
-    FIN.rows = finCollectRows(dues && dues.parties);
+    finKeepDues(FIN, dues);
+    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
     FIN.state = 'ready';
     FIN.err = null;
     ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
@@ -107,6 +105,7 @@ async function finLoad(quiet) {
     if (e && e.status === 404) return finOff(); /* the Ledger is off for this shop (M212) */
     FIN.state = e && e.status === 403 ? 'denied' : 'error';
     FIN.err = e;
+    if (FIN.state === 'error') cbRefusalSaid(e, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
     if (FIN.state === 'denied') return finDenied();
   }
   if (FIN.api) FIN.api.refresh();
@@ -134,8 +133,8 @@ function finOff() {
     (owner ? '' : '<p data-testid="fin-off-why">' + esc(tx('Ask the owner to switch it on')) + '</p>') +
     '</div>';
   var switchOn = document.getElementById('fin_on');
-  /** the owner's Turn on button: asks, then switches the Ledger on */
   if (owner)
+    /** the owner's Turn on button: asks, then switches the Ledger on */
     switchOn.onclick = function () {
       CBLedger.run(true, {
         ask: confirmAsk,
@@ -234,9 +233,7 @@ function finFilterMatch(party, value) {
 }
 /* ── the columns: every figure is the server's ── */
 function finCols() {
-  var currencyOf = function () {
-    return FIN.cur;
-  };
+  var currencyOf = function () { return FIN.cur; };
   var dash = '<span style="color:var(--grey)">—</span>';
   return [
     {
@@ -330,6 +327,7 @@ function finCols() {
       pin: 'end',
       w: 130,
       html: true,
+      /* the row buttons: Receive (opens the pay sheet) and Remind (opens the reminder thread) */
       cell: function (party) {
         var id = esc(party.party_id);
         return (
@@ -356,6 +354,7 @@ function finCols() {
   ];
 }
 
+function finDoor(el) { if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections'); }
 /** the Collections screen: its frame, the Ledger-off card, or the tab's own mounter when a tab holds the page */
 function finMount(frame) {
   var node = document.getElementById('screen');
@@ -390,7 +389,7 @@ function finMount(frame) {
     head: function () {
       var said = finUnbilledWords(FIN.unbilled);
       return {
-        title: tx('Collections'),
+        title: tx('Collections'), slot: finDoor,
         chips: finAgeChips(),
         notices: finTermsNotice().concat(
           said

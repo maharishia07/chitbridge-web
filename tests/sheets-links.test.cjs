@@ -36,7 +36,7 @@ assert.strictEqual(SID.row('tasks', 'disputes').screen, 'Disputes');
 assert.strictEqual(SID.row('tasks', 'assist').screen, 'Assist');
 assert.strictEqual(SID.row('tasks', 'orders_in').screen, 'Orders in');
 
-/* ACC-175 · every view of the Accounts NAV has a menu button; Dues is one; Waiting is retired (DECISIONS 2026-10 line 397): no button, no badge, an old link lands on To do */
+/* ACC-175 · every view of the Accounts MENU_VIEWS has a menu button; Dues is one; Waiting is retired (DECISIONS 2026-10 line 397): no button, no badge, an old link lands on To do */
 const acc = P('accounts.html'), shell = P('app/accounts-shell.js');
 const groups = acc.slice(acc.indexOf('const NAV_GROUPS'), acc.indexOf('const navFolded'));
 assert(/'dues'/.test(groups), 'dues is in a menu group');
@@ -46,12 +46,12 @@ const books = P('app/cap-books.js');
 /* iter1: the pass wraps lines and renames locals, so the source checks compare without comments and whitespace */
 const flat = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, '');
 
-assert(flat(acc).includes(flat("accept: () => { ACC.billTab = 'B-2100'; ACC.billPicked = true; show('bills'); }")), 'accept opens the Received bills'); /* the notice names the Received side, so the tab is picked, not defaulted */
+assert(flat(acc).includes(flat("accept: () => { ACCOUNTS_PAGE.billTab = 'B-2100'; ACCOUNTS_PAGE.billPicked = true; show('bills'); }")), 'accept opens the Received bills'); /* the notice names the Received side, so the tab is picked, not defaulted */
 assert(flat(acc).includes(flat('supplier: () => { location.href = CB_HOMES.suppliers; }')) && shell.indexOf("suppliers: '/crm.html#/parties?role=supplier'") >= 0, 'suppliers to add opens the CRM supplier list');
 assert(acc.indexOf("waiting: 'waiting'") >= 0 && acc.indexOf('waiting: (body)') < 0, 'the failed-posting list stays reachable from its To do row only');
 assert(books.split("bkNoticeGo('accept')").length === 2 && books.indexOf("bkNoticeGo('supplier')") >= 0 && flat(books).includes(flat("text: todoCounts.waiting + ' ' + tx('waiting to be recorded'), onOpen: function () { bkTab('waiting')")), 'accept and supplier go through bkNoticeGo; waiting keeps its list');
-const navIds = [...acc.slice(acc.indexOf('const NAV = ['), acc.indexOf('const KURAL_OF')).matchAll(/^\s*\['(\w+)', '/gm)].map((m) => m[1]);
-navIds.forEach((id) => assert(new RegExp("'" + id + "'").test(groups), 'NAV view ' + id + ' has a menu button'));
+const navIds = [...acc.slice(acc.indexOf('const MENU_VIEWS = ['), acc.indexOf('const KURAL_OF')).matchAll(/^\s*\['(\w+)', '/gm)].map((m) => m[1]);
+navIds.forEach((id) => assert(new RegExp("'" + id + "'").test(groups), 'MENU_VIEWS view ' + id + ' has a menu button'));
 
 /* FIN-29 · Returns points at a view that exists */
 assert(/href="\/accounts\.html#gstclose"/.test(P('app/cap-finance-returns.js')) && !/accounts\.html#gst"/.test(P('app/cap-finance-returns.js')));

@@ -32,6 +32,7 @@ const UNIT = new Set(['app/list-ctl.js']);
 
 /* ── EXCEPTIONS: printed documents and rendered content — file::function → why ── */
 const EXCEPTIONS = {
+  'app/cap-period-year.js::peReturnPrintHtml': 'the RETURN (BAS, VAT return) PRINTED: every box the server answered in the order the return gives them (Box · Label · Amount · Tax), a printed document read top to bottom, like the final accounts. Not a list a person sorts or resizes. (SPEC-DOC-GALLERY 8.1)',
   'app/chit-sheet.js::linesHTML': 'the BILL SLIP: the lines of one frozen invoice (Item · Qty · Price · Total), a printed document. Not a list a person sorts or resizes.',
   'app/chit-sheet.js::gstHTML': 'the BILL SLIP: the GST summary of one frozen invoice (rate · taxable · CGST · SGST), a printed document.',
   'app/cap-books.js::bkTable': 'the FINAL ACCOUNTS printout: trial balance, profit and loss and balance sheet are statements with a totals foot, read top to bottom and printed.',
@@ -39,9 +40,9 @@ const EXCEPTIONS = {
   'app/country-profiles.js::invoiceHTML': 'the sample e-invoice a country pack would issue (Item · Qty · Price · Rate · Tax · Total): a printed-document preview of one frozen sample, like the bill slip.',
   'app/cap-finance-returns.js::frViewHTML': 'the GST of the running month BY HEAD (CGST · SGST · IGST x sales · credit · to pay · kept) with its set-off line: a fixed-row statement the server works out, read top to bottom, like the final accounts. Not a list a person sorts or resizes. (IN-F-08; red1128 web, for cb-ux-locale to confirm or move to a CBList mount)',
   'app/cap-books.js::bkPlHeadHTML': 'the PROFIT AND LOSS statement on screen (income, costs, profit with this year and last year): a statement with a totals foot read top to bottom, like bkTable. Not a list a person sorts or resizes. (Athi 17 Nov)',
+  'app/cap-books-plcols.js::plcTable': 'P&L by period: a financial statement read top to bottom, fixed period order + total column; Athi 10 Dec',
   'app/cap-books.js::bkBS': 'the BALANCE SHEET on screen (assets, liabilities, equity with a check line): a statement, like bkTable. (Athi 17 Nov)',
   'app/cap-books-lock.js::bkLockRowsPaint': 'the 12-MONTH lock calendar: one fixed row per month of the year in calendar order. Not a list a person sorts or resizes. (Athi 17 Nov)',
-  'app/cap-bank-home.js::bankHomeGridHtml': 'the bank ACCOUNT-BY-MONTH matrix: accounts down, months across, a fixed grid. Not a list a person sorts or resizes. (Athi 17 Nov)',
   'app/cap-books-overview.js::ovTable': 'the data table under an MIS chart (the chart in figures, for screen readers): fixed order of the chart. (Athi 17 Nov)',
   'app/cap-mis-pictures.js::pcTable': 'the data table under an MIS picture (the picture in figures): fixed order of the chart. (Athi 17 Nov)',
   'app/bank-preview-ui.js::painter': 'the statement lines of the Bank-to-books preview (the no-login demo and the in-app Add sheet): the lines of ONE statement, a read-only preview in a fixed order with the questions each asks, like a printed statement. Not a list a person sorts or resizes.',

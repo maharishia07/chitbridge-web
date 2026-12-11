@@ -135,12 +135,16 @@ function peAssetAsk(body, paidBox) {
     yes: tx('Add asset')
   };
 }
+/** the setup's period key for the stagger the person picked: the pack's own stagger, else (W-51) its period choice, kept the same way under the same setup answer; undefined when it names none */
+function peSetupPeriodKey(returnAnswer, stagger) {
+  const table = (returnAnswer && returnAnswer.staggers) || {};
+  return Object.keys(table).find((item) => item === String(stagger) || (stagger === 'monthly' && table[item].monthly)) || (((returnAnswer && returnAnswer.period_choices) || []).find((item) => item.value === stagger) || {}).value;
+}
 /** ACC-410: the owner's VAT period and Emirate are kept as the shop's setup answers (PUT country-setup particulars, the one home: asked.period · asked.region), so the return reads them for the owner, the adviser and the auditor alike.
  *  `stagger` is the pack's stagger key ('monthly' maps to the key that is monthly); '' leaves it unchanged. → the reloaded return, or null when the save was refused (not the owner) */
 async function peSetupKeep(returnAnswer, stagger, emirate) {
   if (!peOwner()) return null; /* ONEP-1: a seat reading the owner's return never writes the shop's setup (a firm's device picks are not the client's answers) */
-  const table = (returnAnswer && returnAnswer.staggers) || {},
-    key = Object.keys(table).find((item) => item === String(stagger) || (stagger === 'monthly' && table[item].monthly)),
+  const key = peSetupPeriodKey(returnAnswer, stagger),
     particulars = {};
   if (key) particulars.period = key;
   if (emirate) particulars.region = emirate;
@@ -150,8 +154,31 @@ async function peSetupKeep(returnAnswer, stagger, emirate) {
     await api('countrySetupSave', { body: { country: held.country && held.country.code, currency: held.currency, fy_start_month: held.fy_start_month, particulars } });
     return await peReturnLoad();
   } catch (failure) {
-    bkQuiet('setup-keep', failure, null);
+    bkFailedRead('setup-keep', failure, tx('Could not keep that choice in the shop setup.'), {});
     return null;
+  }
+}
+
+/** W-51: "How often" for a pack that names its period choices (NZ: every month · every two months A/B · six-monthly): the server's list, the choice the shop holds selected; nothing typed here */
+function peReturnCadenceFields(returnAnswer) {
+  const asked = returnAnswer.asked || {},
+    choices = returnAnswer.period_choices || [],
+    held = choices.find((item) => item.frequency === asked.frequency && (item.stagger || '') === String(asked.stagger || ''));
+  return peField('pr_f', 'How often', peSel('pr_f', [['', '—']].concat(choices.map((item) => [item.value, item.label])), held ? held.value : '', ' onchange="peReturnCadence(this.value)"'));
+}
+/** a "How often" pick: the owner's pick is kept as the shop's setup answer (peSetupKeep); a seat's stays this view's own (the choice's frequency and stagger), then the periods are asked again */
+async function peReturnCadence(value) {
+  const choice = ((PE_RET.r && PE_RET.r.period_choices) || []).find((item) => item.value === value);
+  if (!choice) return;
+  const kept = await peSetupKeep(PE_RET.r, value, '');
+  PE_RET.q.frequency = kept ? null : choice.frequency;
+  PE_RET.q.stagger = kept ? null : choice.stagger;
+  delete PE_RET.q.period; /* the choice changes WHICH periods exist */
+  try {
+    const answer = await peReturnLoad();
+    if (answer) peReturnPaint(answer);
+  } catch (failure) {
+    peBad('pr_out', failure, tx('Could not be read'));
   }
 }
 

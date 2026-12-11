@@ -27,7 +27,7 @@ const walk = async (w) => {
   const { page, ctx, base } = w;
   const S = { calls: [], cc: 'AU', conflict: false, version: '1001', testing: false, legacy: true, paired: false };
   const ME = () => S.cc === 'AU'
-    ? { display_name: 'Austore One', gstn: '51824753556', address: '12 Pitt Street, Sydney', phone: '02 9000 0000', business_status: 'active', currency_code: 'AUD', country_code: 'AU', country: 'AU', supplies: 'both' }
+    ? { display_name: 'Austore One', gstn: '12345679016', address: '12 Pitt Street, Sydney', phone: '02 9000 0000', business_status: 'active', currency_code: 'AUD', country_code: 'AU', country: 'AU', supplies: 'both' }
     : { display_name: 'Fixture Shop', gstn: '33AABCK1234F1Z6', address: '12 Bazaar Street, Madurai', phone: '044 2259 2632', business_status: 'active', currency_code: 'INR', country_code: 'IN', country: 'IN', supplies: 'goods' };
   const VAULT = () => ({ sections: [{ type: 'identity', label: '', rows: [
     { name: 'Legal name', tag: 'legal_name', value: S.cc === 'AU' ? 'Austore One Pty Ltd' : 'Fixture Shop Pvt Ltd' }, { name: 'Address', tag: 'address', value: ME().address },
@@ -76,11 +76,11 @@ const walk = async (w) => {
 
   const txt = (sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).first().count().then((n) => n > 0);
-  const go = async (sec, ready) => { await page.goto(base + '/settings.html?cc=' + S.cc + '&t=' + Date.now() + '#/' + sec); await page.waitForSelector(ready, { timeout: 20000 }); await page.waitForTimeout(350); }; // clock-ok: cache-buster suffix on the URL, not a business date
+  const go = async (sec, ready) => { await page.goto(base + '/settings.html?cc=' + S.cc + '&t=' + Date.now() + '#/' + sec); await page.waitForSelector(ready, { timeout: 20000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */ await page.waitForTimeout(350); }; // clock-ok: cache-buster suffix on the URL, not a business date
   const puts = () => S.calls.filter((c) => c.m === 'PUT' && c.p === '/api/governance/profile/vault');
 
   /* ── W28 · W10 · W12 · W27(a): Country, on the AU shop ── */
-  await page.goto(base + '/settings.html'); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 20000 }); await page.waitForTimeout(300);
+  await page.goto(base + '/settings.html'); await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 20000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */ await page.waitForTimeout(300);
   await w.step('A1', 'Settings opens on COUNTRY (the first section); the sidebar lists Country before Your shop', async () => {
     const first = await page.$$eval('[data-testid^="skel-nav-"]', (b) => b.map((x) => x.getAttribute('data-sec')));
     return { ok: /#\/country$/.test(page.url()) && first[0] === 'country' && first[1] === 'shop' && first.indexOf('print') > 0, saw: page.url().replace(base, '') + ' · ' + first.join(' › ') };
@@ -127,7 +127,7 @@ const walk = async (w) => {
   });
   await w.step('A9', 'W25 · change the legal name → Save → ONE PUT carrying the version and a merge-patch of that row only (identity|, t:legal_name), nothing else', async () => {
     const before = puts().length;
-    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(1);   /* WALK-REG 2026-10-16: no section label input on Your shop — the legal-name row's NAME, then its VALUE */
+    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(0);   /* SET-96: a label is plain text now, so the first input is the legal-name VALUE */
     await inp.fill('Austore One Pty Ltd (new)'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: the field saves itself on change (no Save button) */
     const put = puts().slice(before)[0], b = (put && put.body) || {};
     const sec = b.patch && b.patch.sections && b.patch.sections['identity|'], rows = sec && sec.rows ? Object.keys(sec.rows) : [];
@@ -135,10 +135,10 @@ const walk = async (w) => {
   });
   await w.step('A10', 'W25 · the server says 409 (another screen saved first) → "Changed since you opened it — reload?" painted with a Reload button; Reload re-reads the vault', async () => {
     S.conflict = true;
-    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(1); await inp.fill('Austore Two'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: autosave on change */
+    const inp = page.locator('[data-testid="vault-only-identity"] input').nth(0); await inp.fill('Austore Two'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: autosave on change */
     const said = await txt('[data-testid="vault-conflict"]'), btn = await has('[data-testid="vault-reload"]');
     await page.click('[data-testid="vault-reload"]'); await page.waitForTimeout(500);
-    const after = await page.locator('[data-testid="vault-only-identity"] input').nth(1).inputValue();
+    const after = await page.locator('[data-testid="vault-only-identity"] input').nth(0).inputValue();
     return { ok: /Changed since you opened it/.test(said) && btn && /Austore One Pty Ltd/.test(after), saw: '"' + said + '" · reload ' + btn + ' · now "' + after + '"' };
   });
   await w.step('A11', 'W14b · a shop with NO identity section opens one prefilled from the shop\'s own details (the address, the ABN) — nothing saved until Save', async () => {
@@ -146,7 +146,7 @@ const walk = async (w) => {
     await go('shop', '[data-testid="vault-only-identity"]');
     const vals = await page.$eval('[data-testid="vault-only-identity"]', (n) => [...n.querySelectorAll('input')].map((i) => i.value).join(' | '));
     S.vault = VAULT();
-    return { ok: /12 Pitt Street/.test(vals) && /51824753556/.test(vals) && puts().length === before, saw: vals.slice(0, 120) };
+    return { ok: /12 Pitt Street/.test(vals) && /12345679016/.test(vals) && puts().length === before, saw: vals.slice(0, 120) };
   });
 
   /* ── W21 · W18 · W22 · W23: Account ── */
@@ -198,14 +198,14 @@ const walk = async (w) => {
     const addrFree = (await page.locator('[data-testid="pr-show-address"]').count()) === 0;   /* AU: the address is optional, so it keeps its tick box (!addrFree) */
     await page.waitForTimeout(800); const f = slip();
     const head = f ? await f.locator('[data-testid="slip-head-trade_name"]').innerText().catch(() => '') : '';
-    return { ok: name === 'Austore One' && abn === '51824753556' && lockedName && lockedAbn && /always on a tax invoice/i.test(why) && !addrFree && /Austore One/.test(head), saw: name + ' · ' + abn + ' · locked ' + lockedName + '/' + lockedAbn + ' · "' + why.slice(0, 50) + '" · slip head "' + head + '"' };
+    return { ok: name === 'Austore One' && abn === '12345679016' && lockedName && lockedAbn && /always on a tax invoice/i.test(why) && !addrFree && /Austore One/.test(head), saw: name + ' · ' + abn + ' · locked ' + lockedName + '/' + lockedAbn + ' · "' + why.slice(0, 50) + '" · slip head "' + head + '"' };
   });
   await w.step('A19', 'W27 · AU: the sample says TAX INVOICE, ABN on the head, GST 10 % on ONE line (no CGST/SGST, no HSN table); typing a footer line shows on the paper at once', async () => {
     /* WALK-REG 2026-10-16: the footer is an optional line — it reaches the paper only once ticked ("Tick to print (optional)") */
     if (!(await page.locator('[data-testid="pr-show-footer"]').isChecked())) await page.locator('[data-testid="pr-show-footer"]').check();
     await page.fill('[data-testid="pr-in-footer"]', 'Thanks for shopping at Austore'); await page.waitForTimeout(500);
     const f = slip(), text = f ? (await f.locator('#slip').innerText().catch(() => '')).replace(/\s+/g, ' ') : '';
-    return { ok: /TAX INVOICE/.test(text) && /ABN 51824753556/.test(text) && /GST 10%/.test(text) && !/CGST/.test(text) && !/HSN/.test(text) && /Thanks for shopping at Austore/.test(text), saw: text.slice(0, 160) };
+    return { ok: /TAX INVOICE/.test(text) && /ABN 12345679016/.test(text) && /GST 10%/.test(text) && !/CGST/.test(text) && !/HSN/.test(text) && /Thanks for shopping at Austore/.test(text), saw: text.slice(0, 160) };
   });
   await w.step('A20', 'W27 · Save → one PUT of the vault merge-patch carrying the `signature|` section (the rows by tag, the order, the paper)', async () => {
     const before = puts().length; await page.selectOption('[data-testid="pr-paper"]', '58'); await page.click('[data-testid="pr-save"]'); await page.waitForTimeout(1200);   /* PRINT-1 slice 0: Save + confirm, no autosave */

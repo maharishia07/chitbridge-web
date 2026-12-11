@@ -23,6 +23,7 @@ const PE_ACCR = [
   ['accrued_income', 'Earned, not yet received'],
   ['income_in_advance', 'Received in advance']
 ];
+/** the Repeating / Accruals page: the owner's two tabs (a seat that may not is told why), then the tab the person was on */
 async function peAccrualsView(body) {
   const refused = await CBMay.gate('accruals', 'GET /recurring', tx('Only the owner sees repeating entries and accruals')); if (refused) {
     body.innerHTML = peNoOwner(refused);
@@ -73,6 +74,7 @@ async function peEntryKinds() {
   PE.kinds = ((reply && reply.events) || []).filter((e) => e.preview !== false && !e.route && e.kind !== 'journal' && (e.fields || []).length);
   return PE.kinds;
 }
+/** the form fields the server lists for one repeating-entry kind */
 function peKindFields(kind) {
   const ev = (PE.kinds || []).filter((e) => e.kind === kind)[0];
   if (!ev) return '';
@@ -108,11 +110,12 @@ async function peRecBody(node) {
     '</div><div id="pr_form" class="pe-slot"></div><div id="pr_out" class="pe-slot"></div><div id="bkl_rec" data-testid="recurring-list"></div>';
   await peRecList();
 }
+/** the recurring entries as a list: every page read, then each row with its next date and its due mark */
 async function peRecList() {
   const host = peEl('bkl_rec');
   if (!host) return;
   try {
-    PE.rec = peList(await api('perRecList'), 'recurring');
+    PE.rec = peList(await CBPageMore.readAllPages(function (next, limit) { return api('perRecList', { query: { page: next || 1, limit: limit } }); }, 'recurring'), 'recurring'); /* PG-3: a page at a time, following `next` while `more` */
   } catch (e) {
     const w = peWhy(e, tx('Could not be read'));
     host.innerHTML = '<div class="' + (w.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (w.calm ? '⏳ ' : '') + esc(w.text) + '</div>';
@@ -306,6 +309,7 @@ async function peAccrBody(node) {
     list = (t && t.items) || [];
   } catch (failure) {
     readFailed = failure; /* a failed read never says "nothing due" (EL-12 M8): the page says it could not read */
+    cbRefusalSaid(failure, tx('Could not read what is due to turn back. Try again.')); /* the line peBad paints below carries the api's code */
     if (typeof cbQuiet === 'function') cbQuiet('period:accruals-todo', failure);
   }
   const seen = {};

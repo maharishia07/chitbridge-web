@@ -82,44 +82,40 @@
   }
 
   /* ── its own memory: browser storage under its own prefix, an in-memory fallback when storage throws ── */
-  var MEM = {};
-  function lsGet(k) {
-    try {
-      var v = root.localStorage.getItem(k);
-      return v == null ? null : JSON.parse(v);
-    } catch (_) {
-      return MEM[k] === undefined ? null : MEM[k];
-    }
+  var memoryFallback = {};
+  function lsGet(key) {
+    try { var stored = root.localStorage.getItem(key); return stored == null ? null : JSON.parse(stored); }
+    catch (_) { return memoryFallback[key] === undefined ? null : memoryFallback[key]; }
   }
-  function lsSet(k, v) {
-    MEM[k] = v;
+  function lsSet(key, value) {
+    memoryFallback[key] = value;
     try {
-      root.localStorage.setItem(k, JSON.stringify(v));
+      root.localStorage.setItem(key, JSON.stringify(value));
     } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: storage blocked or full: the page works without it', failure); }
   }
 
   /* ── the look: injected ONCE (#cblist_css), design tokens only, a fallback for every one, so a bare page renders right ── */
   if (!root.CBListParts || !root.CBListParts.css) throw new Error('app/list-ctl-css.js must load before app/list-ctl.js');
-  var CSS = root.CBListParts.css(PHONE_MAX); /* the stylesheet text lives in app/list-ctl-css.js (shrink W2, 2026-11-17) */
+  var listStyles = root.CBListParts.css(PHONE_MAX); /* the stylesheet text lives in app/list-ctl-css.js (shrink W2, 2026-11-17) */
   function injectCss() {
-    var d = root.document;
-    if (!d || !d.head || d.getElementById('cblist_css')) return;
-    var node = d.createElement('style');
+    var doc = root.document;
+    if (!doc || !doc.head || doc.getElementById('cblist_css')) return;
+    var node = doc.createElement('style');
     node.id = 'cblist_css';
-    node.textContent = CSS.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
-    d.head.appendChild(node);
+    node.textContent = listStyles.replace(/\.cbl(?![\w-])/g, '.cbl:not(#_)');
+    doc.head.appendChild(node);
   }
   /* ── small helpers ── */
-  function px(w, dflt) {
+  function pixelsOf(w, dflt) {
     if (typeof w === 'number') return w;
-    var m = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
-    return m ? parseFloat(m[1]) : dflt || 140;
+    var found = /(\d+(?:\.\d+)?)\s*px/.exec(String(w || ''));
+    return found ? parseFloat(found[1]) : dflt || 140;
   }
   function val(x) { return typeof x === 'function' ? safe(x, undefined) : x; }
   function safe(fn, dflt) {
     try {
-      var v = fn();
-      return v === undefined ? dflt : v;
+      var got = fn();
+      return got === undefined ? dflt : got;
     } catch (err) {
       if (root.__CB_SAFE_LOG && root.__CB_SAFE_LOG.push) root.__CB_SAFE_LOG.push({ w: 'list-ctl.safe', e: err }); /* test-only flag (e2e/walk-probe-faults.cjs): a swallowed throw is written down; nothing changes for a user */
       return dflt;
@@ -169,6 +165,7 @@
       refresh: function (x) {
         return refresh(inst, x);
       },
+      /** take the list down: tear its parts down, then paint the box again */
       destroy: function () {
         teardown(inst);
         INST = INST.filter(function (y) {
@@ -443,12 +440,13 @@
       .filter(Boolean)
       .concat(pinned(I));
   }
-  function minW(I, c) {
-    return Math.max(64, c.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(c.label || c.key).length * 9 + 40, c.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
+  function figCol(column) { return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end'); } /* a figure column (money, count, pinned amount): never broken or cut (W-70) */
+  function minW(list, column) {
+    return Math.max(64, Math.min(AUTO_MAX, (list && list.figInk && list.figInk[column.key]) || 0) /* a figure column never goes below the ink of its widest figure over the WHOLE set, at most AUTO_MAX (W-70/W-71: 9,999,999,999.99 on a later page; a long text in a num column cannot widen the table) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
   }
   /* L16-M7 (Athi, walk 15 Nov): a column is sized from what it holds, between its minimum and a maximum, and ONE column (the name / description) takes the rest of the row.
      A width the person dragged always wins; a column that has not been measured yet (no rows) keeps its declared width. */
-  var AUTO_CHAR = 8.4, AUTO_PAD = 32, AUTO_FIRST = 32 /* the first cell also holds the expand caret: 32 px box, -9 and +6 margin = 29 px, plus a pixel of slack (24 cut the first letters of a name, walk 18 Nov) */, AUTO_MAX = 260, STRETCH_MAX = 420, STRETCH_FLOOR = 28, STRETCH_FLOOR_PX = 240 /* a longer name wraps to a second line rather than hide a column */, AUTO_SAMPLE = 200;
+  var AUTO_CHAR = 8.4, AUTO_PAD = 32, AUTO_FIRST = 32 /* the first cell also holds the expand caret: 32 px box, -9 and +6 margin = 29 px, plus a pixel of slack (24 cut the first letters of a name, walk 18 Nov) */, AUTO_MAX = 260, FIG_ROWS = 5000, STRETCH_MAX = 420, STRETCH_FLOOR = 28, STRETCH_FLOOR_PX = 240 /* a longer name wraps to a second line rather than hide a column */, AUTO_SAMPLE = 200;
   function plainText(html) {
     return String(html).replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, 'x');
   }
@@ -526,33 +524,32 @@
     if (over > 0 && stretchCol && auto[stretchCol.key] != null) auto[stretchCol.key] = Math.max(minW(list, stretchCol), auto[stretchCol.key] - over); /* last resort: below its floor */
     return hide;
   }
+  function measureChars(inst, cols, sample) { /* characters each column needs: its heading with its sort marks, or its longest cell over the sample (a button counts wider than its words) */
+    var chars = {};
+    cols.forEach(function (column) {
+      chars[column.key] = sample.reduce(function (longest, row) { var cell = cellOf(inst, column, row); return Math.max(longest, plainText(cell).trim().length + (column.html ? (String(cell).match(/<(?:button|a)[\s>]/g) || []).length * 7 : 0)); }, String(column.label || column.key).length + 3);
+    });
+    return chars;
+  }
+  function stretchKeyOf(cols, chars) { /* the column that takes the free width: the page's named one, else the text column that holds the most, else the widest non-number; null when none */
+    var named = cols.filter(function (item) { return item.stretch; })[0], best = null, widest = function (column) { if (!best || chars[column.key] > chars[best.key]) best = column; };
+    if (named) return named.key;
+    cols.filter(stretchable).forEach(widest);
+    if (!best) cols.filter(function (column) { return !column.num && !column.money && column.pin !== 'end'; }).forEach(widest);
+    return best ? best.key : null;
+  }
   /** measure the rows once per paint: I.auto = { width per column key, stretch: key }; returns the columns that fit.
    *  The column that stretches is the one the page names (stretch: true), else the text column that holds the most (the name or description: the data decides). */
   function autoFit(inst, cols, rows, avail) {
     var auto = {},
       sample = rows.slice(0, AUTO_SAMPLE),
-      chars = {},
-      named = cols.filter(function (item) { return item.stretch; })[0],
-      best = null;
-    cols.forEach(function (c) {
-      var n = String(c.label || c.key).length + 3; /* the header also carries its sort and filter marks */
-      sample.forEach(function (row) {
-        var cell = cellOf(inst, c, row),
-          len = plainText(cell).trim().length + (c.html ? (String(cell).match(/<(?:button|a)[\s>]/g) || []).length * 7 : 0); /* a button in the cell is wider than its words: its padding counts */
-        if (len > n) n = len;
-      });
-      chars[c.key] = n;
-      if (!named && stretchable(c) && (!best || n > chars[best.key])) best = c;
-    });
-    if (!named && !best)
-      cols.forEach(function (c) {
-        if (!c.num && !c.money && c.pin !== 'end' && (!best || chars[c.key] > chars[best.key])) best = c; /* no text column at all: the widest that is not a number */
-      });
-    auto.stretch = named ? named.key : best ? best.key : null;
+      chars = measureChars(inst, cols, sample);
+    auto.stretch = stretchKeyOf(cols, chars);
     var shortPx = inkWidths(inst, cols.filter(function (c) { return c.key !== auto.stretch && c.pin !== 'end'; }), sample);
+    inst.figInk = inkWidths(inst, cols.filter(function (column) { return figCol(column) && column.pin !== 'end'; }), rows.slice(0, FIG_ROWS)); /* every row, not the 200-row sample: the widest figure sets the floor, so the column does not jump when a later page brings a bigger one */
     cols.forEach(function (c) {
       if (typeof inst.s.widths[c.key] === 'number') return;
-      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, px(c.w, 0));
+      var cap = c.key === auto.stretch ? STRETCH_MAX : Math.max(AUTO_MAX, pixelsOf(c.w, 0));
       auto[c.key] = Math.round(Math.min(cap, Math.max(minW(inst, c), chars[c.key] * AUTO_CHAR + AUTO_PAD + (c === cols[0] ? AUTO_FIRST : 0))));
       if (c.key !== auto.stretch && c.pin !== 'end' && shortPx[c.key]) auto[c.key] = Math.min(auto[c.key], Math.max(minW(inst, c), (String(c.label || c.key).length + 3) * AUTO_CHAR + AUTO_PAD /* the heading with its sort and filter marks stays on one line */, shortPx[c.key] + (c === cols[0] ? AUTO_FIRST : 0))); /* a short column takes its content */
     });
@@ -571,7 +568,7 @@
   function widthOf(I, c) {
     var w = I.s.widths[c.key];
     if (typeof w !== 'number' && I.auto && typeof I.auto[c.key] === 'number') w = I.auto[c.key];
-    if (typeof w !== 'number') w = Math.max(px(c.w, 140), minW(I, c));
+    if (typeof w !== 'number') w = Math.max(pixelsOf(c.w, 140), minW(I, c));
     return Math.max(minW(I, c), w);
   }
   function leadOn(I) {
@@ -1051,16 +1048,9 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function needsRows(inst) {
     var spec = needsOf(inst);
     if (!spec) return [];
-    var rows = allRows(inst).filter(function (row) {
-      return safe(function () {
-        return spec.match(row);
-      }, false);
-    });
-    if (typeof spec.rank === 'function')
-      rows = rows.slice().sort(function (first, second) {
-        return (Number(spec.rank(second)) || 0) - (Number(spec.rank(first)) || 0);
-      });
-    return rows;
+    var rows = allRows(inst).filter(function (row) { return safe(function () { return spec.match(row); }, false); });
+    if (typeof spec.rank === 'function') rows = rows.slice().sort(function (first, second) { return (Number(spec.rank(second)) || 0) - (Number(spec.rank(first)) || 0); });
+    return typeof spec.extra === 'function' ? rows.concat(safe(spec.extra, [])) : rows; /* spec.extra: items that need the person but are no row of the list (a missed day close): Next steps onto them too, carried like a row (they bring their own id) */
   }
   /** FW2-13: the " · n" after Needs you; nothing while the count is unknown (null) */
   function needsTally(n) { return n === null ? '' : ' · ' + n; }
@@ -1070,7 +1060,8 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
     var n = needsCount(I),
       on = needsOn(I),
       k = esc(I.key),
-      clear = n === 0 && !on;
+      clear = n === 0 && !on, quiet = typeof spec.quiet === 'function' ? safe(spec.quiet, '') : '', tail = quiet ? '<span class="cbl-needs-quiet" data-testid="cbl-needs-quiet-' + k + '" style="color:var(--grey)">' + esc(quiet) + '</span>' : ''; /* spec.quiet: a muted note kept APART from the count; spec.hideClear: no "All clear" button when nothing asks */
+    if (clear && spec.hideClear) return tail;
     var html =
       '<button type="button" data-cbsid="CMP034-B01"' + mountAttribute('CMP034') + ' class="cbl-tbtn cbl-needs' + (clear ? ' clear' : '') + (on ? ' on' : '') + '" data-cbl-needs aria-pressed="' + on + '"' + (clear ? ' aria-disabled="true"' : '') +
       ' data-testid="cbl-needs-' + k + '" title="' + esc(T(I, 'Show only what needs you')) + '">' +
@@ -1084,7 +1075,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
         '<button type="button" data-cbsid="CMP037-B07"' + mountAttribute('CMP037') + ' class="cbl-tbtn cbl-needs-next" data-cbl-needs-next data-testid="cbl-needs-next-' + k + '"' + (left ? '' : ' disabled') + '>' + esc(T(I, 'Next')) + ' ›</button>' +
         '<span class="cbl-needs-prog" data-testid="cbl-needs-prog-' + k + '" aria-live="polite">' + esc(T(I, '{n} of {m} done', { n: done, m: total })) + '</span>';
     }
-    return html;
+    return html + tail;
   }
   function fopts(f) {
     return (typeof f.options === 'function' ? f.options() || [] : f.options || []).map(function (x) {
@@ -1147,9 +1138,13 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function foldsHead(list) {
     return isPhone() || !!list.o.foldHead;
   }
+  /** the circle's small apps keep every list's tools under one View menu instead of five loose ones (5 Dec declutter, the ONE list of pages); a list's own foldHead still wins */
+  var FOLD_PAGES = /\/(finance|crm|settings|accounts)(\.html)?$/;
+  function pageFoldsLists() { return !!(root.location && FOLD_PAGES.test(root.location.pathname)); }
+  /** the TOOLS of a searchable list fold on a circle page too (a small result list keeps its Download CSV in sight); the head's figures and notices never do (a notice such as "not counted" must stay in plain sight): list.narrow stays the head's answer */
   function isNarrowList(list) {
     list.narrow = foldsHead(list);
-    return list.narrow;
+    return list.narrow || (list.o.foldHead === undefined && !!list.o.search && pageFoldsLists());
   }
   /** the one View button of a phone and its popover: Group by, Grid / Lines, Columns and CSV inside it (a list opener and its popover, CMP033); Columns opens its own sheet in its place */
   function viewMenuHTML(list, keyText, inner) {
@@ -1497,31 +1492,17 @@ ctx.se = null;
   }
   /* the saved views: tabs that set the list's own filters. A tab is lit when the filters in force are exactly its own. */
   function viewMatches(I, v, row) {
-    var list = I.o.filters || [],
-      ok = true;
+    var list = I.o.filters || [], ok = true;
     Object.keys(v.filt || {}).forEach(function (item) {
-      var text = list.filter(function (x) {
-        return x.key === item;
-      })[0];
-      if (
-        text &&
-        ok &&
-        !safe(function () {
-          return text.match ? text.match(row, v.filt[item]) : row[item] === v.filt[item];
-        }, true)
-      )
-        ok = false;
+      var text = list.filter(function (x) { return x.key === item; })[0];
+      if (text && ok && !safe(function () { return text.match ? text.match(row, v.filt[item]) : row[item] === v.filt[item]; }, true)) ok = false;
     });
     return ok;
   }
   /** every filter key some view of the list sets */
   function viewKeys(inst) {
     var keys = [];
-    ((inst.o.views && inst.o.views.items) || []).forEach(function (view) {
-      Object.keys(view.filt || {}).forEach(function (item) {
-        if (keys.indexOf(item) < 0) keys.push(item);
-      });
-    });
+    ((inst.o.views && inst.o.views.items) || []).forEach(function (view) { Object.keys(view.filt || {}).forEach(function (item) { if (keys.indexOf(item) < 0) keys.push(item); }); });
     return keys;
   }
   function viewOn(inst, view) {
@@ -1583,7 +1564,7 @@ ctx.vt = inst.o.views.tid || 'views';
   }
   /** paintViews, step 3 of 3 (part 3, lines 1766-1797 of the one function): runs on, nothing here ends the call */
   function paintViewsStep3(inst, ctx) {
-    ctx.box.innerHTML = ctx.list
+    var tabs = ctx.list
       .map(function (item) {
         var n = (
             typeof item.rows === 'function'
@@ -1615,6 +1596,12 @@ ctx.vt = inst.o.views.tid || 'views';
         );
       })
       .join('');
+    ctx.box.innerHTML = ctx.list.length > 3 && pageFoldsLists() ? viewFold(inst, ctx.list, tabs) : tabs;
+  }
+  /** more than three saved views on a circle page fold behind ONE button that names the one in force (5 Dec declutter; the tabs inside are the same buttons, a pick repaints and closes it) */
+  function viewFold(inst, list, tabs) {
+    var lit = list.filter(function (item) { return viewOn(inst, item); })[0];
+    return '<details class="cbl-vfold"><summary data-cbsid="CMP036-K02"' + mountAttribute('CMP036') + ' class="cbl-tbtn" data-testid="cbl-vfold">' + esc(T(inst, 'Show')) + ': ' + esc(T(inst, lit ? lit.label : list[0].label)) + ' ▾</summary>' + tabs + '</details>';
   }
   function paintViews(I) {
   var ctx = {},
@@ -2062,20 +2049,20 @@ ctx.limit = inst.limit;
       if (it.group != null) {
         ctx.count = 0; /* the stripe starts again under each group head */
         var shut = !!ctx.R.gcol[it.gkey],
-          gt = ctx.o.group && ctx.o.group.tid;
+          groupTestid = ctx.o.group && ctx.o.group.tid;
         ctx.body +=
           '<div class="cbl-group" role="row" tabindex="0" aria-expanded="' +
           !shut +
           '" data-g="' +
           esc(it.gkey) +
           '"' +
-          (gt || ctx.o.group.headTid ? ' data-testid="' + esc(ctx.o.group.headTid ? ctx.o.group.headTid(it.gkey) : gt + '-ghead-' + esc(it.gkey)) + '"' : '') +
+          (groupTestid || ctx.o.group.headTid ? ' data-testid="' + esc(ctx.o.group.headTid ? ctx.o.group.headTid(it.gkey) : groupTestid + '-ghead-' + esc(it.gkey)) + '"' : '') +
           ' style="cursor:pointer"><span class="cbl-tw" aria-hidden="true">' +
           (shut ? '▸' : '▾') +
           '</span><b role="gridcell">' +
           esc(it.group) +
           '</b> <span class="fig" role="gridcell"' +
-          (gt ? ' data-testid="' + esc(gt) + '-gsum-' + esc(it.gkey) + '"' : '') +
+          (groupTestid ? ' data-testid="' + esc(groupTestid) + '-gsum-' + esc(it.gkey) + '"' : '') +
           '>' +
           esc(it.fig) +
           '</span></div>';
@@ -2132,10 +2119,11 @@ ctx.limit = inst.limit;
     ctx.box.scrollTop = ctx.keepTop;
   }
   /** ONE LINE keeps a cell on one line while its words fit; a cell whose words do NOT fit its column wraps instead of being cut (standard: no clipped text; a person who cannot read well must never meet half a word). Read all, then write, so the paint costs one layout. */
+  function isFigureCell(cell) { var text = String(cell.textContent || '').trim(); return cell.classList.contains('fig') && /\d/.test(text) && text.length <= 30 && text.split(/\s+/).length <= 2; }
   function wrapCut(box) {
-    var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], i;
-    for (i = 0; i < cells.length; i++) if (cells[i].scrollWidth > cells[i].clientWidth + 1) cut.push(cells[i]);
-    for (i = 0; i < cut.length; i++) cut[i].classList.add('cbl-wrap');
+    var cells = box.querySelectorAll('.cbl-row .cbl-cell'), cut = [], at;
+    for (at = 0; at < cells.length; at++) if (cells[at].scrollWidth > cells[at].clientWidth + 1 && !isFigureCell(cells[at])) cut.push(cells[at]); /* a figure is never wrapped: its column floor is its own ink; a long text in a figure column still wraps */
+    for (at = 0; at < cut.length; at++) cut[at].classList.add('cbl-wrap');
   }
   /** paintList, step 10 of 10 (the data-cbl-sentinel part, lines 2205-2228 of the one function): runs on, nothing here ends the call */
   function paintListCblSentinel(inst, ctx) {
@@ -2323,13 +2311,13 @@ var o = inst.o;
       (ctx.row && ctx.row._total ? ' cbl-total' : '') /* P1-2: a total line the page appends stays in view at the foot of the window */ +
       (entry.g != null ? ' ing' : '');
   }
+  /** a figure cell's classes: the pinned action column strong and right, numbers and money right in mono, every figure a fig (never wrapped, W-70) */
+  function figureClasses(item) { return item.pin === 'end' ? ' r mono strong amt fig' : figCol(item) ? ' r mono fig' : ''; }
   /** the extra classes of a body cell: the first one, the pinned action column strong and right, numbers and money right in mono, mono, the line a card gives an action */
   function cellClasses(item, index) {
-    var amt = item.pin === 'end';
     return (
       (index === 0 ? ' first' : '') +
-      (amt ? ' r mono strong amt' : '') +
-      ((item.num || item.money || item.type === 'num' || item.type === 'money') && !amt ? ' r mono' : '') +
+      figureClasses(item) +
       (item.mono ? ' mono' : '') + (item.wrap ? ' cbl-wrap' : '') /* wrap:true = this column always wraps, never ends in … (a sign-in name, an address: the whole word is the point) */ +
       (item.cardAct ? ' cbl-actline' : '') + (item.cl ? ' cl' + item.cl : '') /* cl: a phone card line, 1 = head (name, amount), 2 = under it, the rest follow as chips; nl: no label on the card */
     );
@@ -2465,12 +2453,17 @@ ctx.pin = cols.filter(function (item) {
   }
   /** lineHTML, step 3 of 5 (part 3, lines 2545-2550 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep3(inst, it, cols, zb, ctx) {
-    ctx.gist = ctx.o.gist
+    ctx.gist = ctx.o.gist || ctx.o.gistHtml
       ? safe(function () {
-          return ctx.o.gist(ctx.row);
+          return ctx.o.gistHtml ? ctx.o.gistHtml(ctx.row) : ctx.o.gist(ctx.row); /* gistHtml: an optional row template, trusted markup the caller has already escaped (Day book View as A) */
         }, '')
       : '';
     ctx.lead = leadOn(inst) ? '<span class="cbl-lead" style="padding:0 8px 0 0">' + leadCell(inst, ctx.row, ctx.id) + '</span>' : '';
+  }
+  /** the gist line under a record: its text escaped, or the caller's own markup when it gave a row template (gistHtml) */
+  function gistCellHTML(ctx) {
+    var tid = ctx.o.gistTid ? ' data-testid="' + esc(ctx.o.gistTid(ctx.row)) + '"' : '';
+    return ctx.gist ? '<div class="cbl-lgist" role="gridcell"' + tid + '>' + (ctx.o.gistHtml ? ctx.gist : esc(ctx.gist)) + '</div>' : '';
   }
   /** lineHTML, step 4 of 5 (part 4, lines 2551-2571 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep4(inst, entry, cols, zebra, ctx) {
@@ -2492,13 +2485,14 @@ ctx.pin = cols.filter(function (item) {
       '</span>' +
       (ctx.pin ? '<span class="cbl-lamt">' + cellOf(inst, ctx.pin, ctx.row) + '</span>' : '') +
       '</div>' +
-      (ctx.gist ? '<div class="cbl-lgist" role="gridcell"' + (ctx.o.gistTid ? ' data-testid="' + esc(ctx.o.gistTid(ctx.row)) + '"' : '') + '>' + esc(ctx.gist) + '</div>' : '') +
+      gistCellHTML(ctx) +
       '</div>';
   }
   /** lineHTML, step 5 of 5 (part 5, lines 2572-2572 of the one function): runs on, nothing here ends the call */
   function lineHTMLStep5(inst, it, cols, zb, ctx) {
     if (ctx.open) ctx.out += nextHTML(inst, ctx.row, ctx.id);
   }
+  /** one record of the Lines view: its flow line, its amount and the gist under it (the five steps above build it) */
   function lineHTML(I, it, cols, zb) {
   var ctx = {},
     steps = [lineHTMLStep1, lineHTMLStep2, lineHTMLStep3, lineHTMLStep4, lineHTMLStep5];
@@ -2894,7 +2888,7 @@ ctx.pin = cols.filter(function (item) {
         .map(function (item, index) {
           return index === 0
             ? '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + item + '</span>'
-            : '<span style="width:' + ((widths && widths[index - 1]) || 110) + 'px;text-align:end">' + item + '</span>';
+            : '<span style="flex:none;width:' + ((widths && widths[index - 1]) || 110) + 'px;min-width:min-content;overflow-wrap:normal;word-break:keep-all;text-align:end">' + item + '</span>'; /* W-70: a figure is never split inside; the column grows to its longest word, a text still wraps at its spaces */
         })
         .join('') +
       '</div>'

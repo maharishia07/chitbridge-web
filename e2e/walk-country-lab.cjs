@@ -98,9 +98,9 @@ const walk = async (w) => {
   });
 
   await w.step('L3', 'IN -> AU: the ABN box answers from the pack (a wrong digit is said); the GSTIN box from the profile-map engine', async () => {
-    await page.fill('[data-testid="cl-id-to"]', '51 824 753 556');
+    await page.fill('[data-testid="cl-id-to"]', '12 345 679 016');
     const good = await text(page, '[data-testid="cl-idres-to"]');
-    await page.fill('[data-testid="cl-id-to"]', '51 824 753 557');
+    await page.fill('[data-testid="cl-id-to"]', '12 345 679 017');
     const bad = await text(page, '[data-testid="cl-idres-to"]');
     await page.fill('[data-testid="cl-id-from"]', '33AABCK1234F1Z6');
     const gst = await text(page, '[data-testid="cl-idres-from"]');
@@ -351,7 +351,7 @@ const walk = async (w) => {
     await pick(page, 'to', 'JP');
     const b = await text(page, '[data-testid="cl-what"]');
     const n = await page.evaluate(() => CBRegulation.list().length);
-    const words = (s) => s.split(/s+/).filter(Boolean).length;
+    const words = (s) => s.split(/\s+/).filter(Boolean).length;
     const ok = /^Side by side: India with Australia./.test(a) && /^Side by side: India with Japan./.test(b) && new RegExp('any of the ' + n + ' packs on either side').test(b) && words(b) <= 16;
     await pick(page, 'to', 'AU');
     return { ok, saw: '"' + a + '" → "' + b + '"' };

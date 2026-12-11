@@ -1,0 +1,7 @@
+{
+ "_what": "Files that open without a way out (e2e/way-out-guard.cjs). Only shrinks.",
+ "violations": [
+  "public/app/device-id.js A",
+  "public/engine/screen.js A"
+ ]
+}

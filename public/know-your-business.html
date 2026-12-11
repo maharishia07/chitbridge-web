@@ -60,6 +60,7 @@
   .note{ font-size:10.5px; color:var(--grey); }
   .netpill{ position:fixed; top:62px; right:12px; font-size:11px; font-weight:700; border-radius:999px; padding:4px 11px; z-index:50; border:1px solid var(--line); background:var(--card,#fff); color:var(--ok); }
   .netpill.off{ background:#fdf6e9; color:var(--warn); border-color:#e8d9b8; }
+  @media (max-width:600px){ .wrap{ padding:8px 12px; } .card{ padding:12px; } }   /* phone: the 44 px floor made the page 19 px taller than its pane: the room comes from the padding */
   @media print{ #shell{ display:none; } }
 </style>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -92,6 +93,7 @@ var API = cbApiParam(new URLSearchParams(location.search).get('api')) || (window
 var TOK = null,
   TAB = 'yourself',
   _stage = 'email';
+/** the little online/offline pill: its words and colour from the connection state */
 function paintPill(s) {
   var node = el('netpill');
   if (!node) return;
@@ -251,6 +253,7 @@ async function renderYourself(node) {
     esc((reply.j && reply.j.note) || '') +
     '</div>';
 }
+/** add the typed credential name as a declared credential, then repaint the list (it rises to documented when an owned document is attached) */
 async function addCred() {
   var t = ((el('nc_title') || {}).value || '').trim();
   if (!t) {

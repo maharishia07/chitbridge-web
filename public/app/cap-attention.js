@@ -61,7 +61,7 @@
     var slot = key(host.id),
       counts = slot.counts;
     if (slot.failed) {
-      host.innerHTML = '<div class="attn-strip" data-b="attn-failed">' + esc(translate('failed')) + '</div>';
+      host.innerHTML = '<div class="attn-strip" data-b="attn-failed"' + (slot.err && slot.err.code ? ' data-cb-error-code="' + esc(slot.err.code) + '"' : '') + '>' + esc(root.failWords(slot.err, translate('failed'))) + '</div>'; /* the server's refusal sentence and its code (MARK_*), else 'failed' */
       return;
     }
     if (!counts) {
@@ -147,8 +147,9 @@
         draw(host);
         if (typeof onCounts === 'function') onCounts(reply);
       },
-      function () {
+      function (failure) {
         slot.failed = true;
+        slot.err = failure;
         draw(host);
       }
     );
@@ -164,8 +165,9 @@
         slot.list = reply;
         draw(host);
       },
-      function () {
+      function (failure) {
         slot.failed = true;
+        slot.err = failure;
         draw(host);
       }
     );

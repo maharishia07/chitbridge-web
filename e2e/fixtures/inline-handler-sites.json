@@ -497,6 +497,7 @@
   "|esc(node.onclick || '')",
   "|esc(retry)"
  ],
+ "app/home2-first.js": [],
  "app/home2.js": [],
  "app/kbd-press.js": [],
  "app/kural.js": [],

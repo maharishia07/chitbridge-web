@@ -1,8 +1,9 @@
 /* bank-preview-line.js — BANK STATEMENT → BOOKS: the words and the shape of ONE statement line for public/app/bank-preview.js.
  * OWNS      the state and blocker words a line shows (STATE_WORDS · NEEDS_WORDS · ASKED), the amount and date as text (moneyText · dateText · minorOf) and lineOf — the statement line joined to
- *           what the engine said about it (its entry, its state, the blocker a person answers next, the month lock), ready to paint and to post. It computes no money: every figure is carried.
+ *           what the engine said about it (its entry, its state, the blocker a person answers next, the month lock), ready to paint and to post · supplierAnswer (FIN-new-1: a purchase line's supplier number answered, the books split the tax). It computes no money: every figure is carried.
  * CALLED BY public/app/bank-preview.js (the one controller; node: required when the global is absent) · e2e/bank-preview.test.cjs through it. Loaded BEFORE bank-preview.js by public/accounts.html and public/bank-demo.html.
  * FLOW      the engine's projected line + the parsed statement line + the proposal → lineOf → one item the page paints (bank-preview-ui.js) and posts (the injected adapter)
+ * FIN-new-2 (5 Dec 2026): refundMethods — money paid back to a customer (a sales return): the customers it may name, their PAID sales (read once), the answer, and the sale kept in billPick for the post (against_ref)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * Split out of bank-preview.js (shrink W2, 2026-11-17): behaviour unchanged, the same functions.
  */
@@ -22,6 +23,8 @@
     refused: 'The books refused this entry',
     bank_leg_mismatch: "Entry does not match the bank line's amount",
     tax_kind: 'Tax needed',
+    supplier_gstin: "Supplier's tax number needed",
+    tax_heads: 'Waiting for the books to split the tax',
     closed_month: 'Month closed',
     not_here: 'Not added from a bank line yet: record it in Books, then load the statement again',
     balance_break: 'Balance does not follow',
@@ -35,7 +38,7 @@
     no_entry: 'Needs you'
   };
   /** the blockers a person answers on the line, in the order they are asked (is it new at all? then the tax, then the tick); every other blocker is only shown */
-  var ASKED_ = ['may_be_in_books', 'tax_kind', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
+  var ASKED_ = ['may_be_in_books', 'tax_kind', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
   /** the plain sentence the ENGINE gives a blocker (bank-project BLOCKER_WORDS, the one register); '' when this engine copy has none, so the short label shows alone and no sentence is written here */
   function sentenceOf(code) {
     var words = root.CBBankProject && root.CBBankProject.BLOCKER_WORDS;
@@ -95,7 +98,34 @@
   }
   /** BB-P1-3: the bill the owner said yes to ("same amount as an open bill, use it?") is the bill this payment settles */
   function withBillPick(proposal, pick) {
-    return pick && proposal && proposal.event && proposal.event.type === 'payment_made' ? Object.assign({}, proposal, { against: [pick] }) : proposal;
+    var type = pick && proposal && proposal.event && proposal.event.type;
+    if (type === 'payment_made') return Object.assign({}, proposal, { against: [pick] });
+    if (type !== 'payment_received') return proposal;
+    var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
+    return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
+  }
+  /** the owner picked an open invoice for a customer receipt (Which invoice did they pay?): { ok } and the pick kept by line (the row's open figure; the allocation is capped when the proposal is built), or { ok: false, why } */
+  function pickBill(preview, key, ref) {
+    var item = preview.items.filter(function (one) { return one.key === key; })[0],
+      row = item && (item.openBills || []).filter(function (bill) { return bill.ref === ref; })[0];
+    if (!row) return { ok: false, line: true, why: BankWords.say('pickInvoice') };
+    preview.billPick[key] = { against_ref: row.ref, bill_no: row.bill_no || null, amount_minor: row.open_minor };
+    return { ok: true };
+  }
+  /**
+   * ONE invoice is settled once across the lines of a statement (the running open, like the card takings): a receipt's allocation that the lines before it already used up is dropped (the receipt stays on account, never a refusal at Add), and the invoices a line still offers are the open figure less what earlier lines used.
+   * Money in only; the proposal is returned (a copy when it changes).
+   */
+  function billsUsed(preview, opts, proposal) {
+    if (!proposal || !proposal.event || proposal.event.type !== 'payment_received') return proposal;
+    var used = preview.billUsed || (preview.billUsed = {}), open = (opts.suggestOpts && opts.suggestOpts.open_items) || [], out = proposal;
+    (proposal.against || []).forEach(function (one) {
+      var row = open.filter(function (item) { return item && item.ref === one.against_ref; })[0];
+      if (row && (used[one.against_ref] || 0) + one.amount_minor > +row.open_minor) out = Object.assign({}, proposal, { against: null, on_account_minor: 0 });
+      else used[one.against_ref] = (used[one.against_ref] || 0) + one.amount_minor;
+    });
+    if (!out.open_bills) return out;
+    return Object.assign({}, out, { open_bills: out.open_bills.map(function (bill) { return Object.assign({}, bill, { open_minor: bill.open_minor - (used[bill.ref] || 0) }); }).filter(function (bill) { return bill.open_minor > 0; }) });
   }
   /** W-56: the card takings the books hold are cleared ONCE: a settlement of this statement that the engine settles against the card ledger (a contra from it to the bank) uses its amount; returns the proposal */
   function cardUsed(preview, proposal) {
@@ -134,6 +164,7 @@
       openBills: proposalField_(proposal, 'open_bills'),
       allocateRefusal: proposalField_(proposal, 'allocate_refusal'),
       onAccount: +proposalField_(proposal, 'on_account_minor') || 0,
+      sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
       event: proposalField_(proposal, 'event')
     };
   }
@@ -158,7 +189,75 @@
     return Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
   }
 
+  /**
+   * FIN-new-1: the person's answer on the supplier of a purchase line in a RATED pack (a pack that takes the purchase tax by rate): { gstin } (their number: the BOOKS split the tax by the two states, asked through the adapter's taxHeads, never here) or { none: true } ("no number, no credit": the whole figure is the expense).
+   * Async because the books answer; refused in words (kept on the line) when the books refuse the number. The number may default from the party's own record (item.party.gstin), the screen offers it, the person presses.
+   */
+  function supplierAnswer(opts, preview, key, answer, answerLine) {
+    var item = preview.items.filter(function (one) { return one.key === key; })[0],
+      asked = supplierAsk_(opts, item, answer);
+    if (asked.why) return Promise.resolve({ ok: false, line: true, why: asked.why });
+    if (asked.none) return Promise.resolve(answerLine(opts, preview, key, function () { preview.supplier[key] = { none: true }; delete preview.heads[key]; }));
+    return Promise.resolve(opts.post.taxHeads({ class: item.event && item.event.class, date: item.event && item.event.date, gross_minor: item.tax.gross_minor, rate: item.tax.rate, gstin: asked.gstin, ref: key })).then(function (reply) {
+      if (!reply || !reply.ok) return { ok: false, line: true, why: (reply && reply.why) || 'The books could not take this number.' };
+      return answerLine(opts, preview, key, function () { preview.supplier[key] = { gstin: asked.gstin }; preview.heads[key] = reply.bill; });
+    });
+  }
+  /** what a supplier answer says before the books are asked: { none } (no number, no credit) · { gstin } (the number, trimmed and upper case) · or { why } when the line cannot take it */
+  function supplierAsk_(opts, item, answer) {
+    if (!item) return { why: 'That line is not on this statement.' };
+    if (answer && answer.none) return { none: true };
+    var gstin = String((answer && answer.gstin) || '').trim().toUpperCase();
+    return gstin ? supplierTaken_(opts, item, gstin) : { why: "Type the supplier's tax number, or say there is none." };
+  }
+  /** a typed number is taken only by a purchase line that asks one (door 'bill') in a host that can ask the books */
+  function supplierTaken_(opts, item, gstin) {
+    var asks = !!item.tax && item.tax.door === 'bill' && !!(opts.post && opts.post.taxHeads);
+    return asks ? { gstin: gstin } : { why: 'This line takes no supplier number.' };
+  }
+  /** FIN-new-2: what the sheet asks of the controller for money paid back to a customer: the customers it may name, their paid sales (loaded once), and the answer itself */
+  function refundMethods(opts, preview, resolveLine) {
+    return {
+      customers: function () { return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.kind === 'customer' && one.id; }); },
+      salesOf: function (partyId) { return preview.paidSales[partyId] || []; },
+      loadSales: function (partyId) { return loadPaidSales(opts, preview, partyId); },
+      refund: function (key, partyId, saleRef) { return refundLine(opts, preview, resolveLine, key, partyId, saleRef); }
+    };
+  }
+  /** the paid sales of one customer from the host (opts.paidSales), kept by customer; a failure leaves the list empty and the sale optional */
+  function loadPaidSales(opts, preview, partyId) {
+    var load = opts.paidSales || (opts.post && opts.post.paidSales);
+    if (!load || preview.paidSales[partyId]) return Promise.resolve(preview.paidSales[partyId] || []);
+    return Promise.resolve(load(partyId)).then(function (rows) { preview.paidSales[partyId] = rows || []; return preview.paidSales[partyId]; }, function () { return []; });
+  }
+  /** the refund answer: the customer (as the party list names them) and the sale it reverses, kept in billPick so the post names it (against_ref) */
+  function refundLine(opts, preview, resolveLine, key, partyId, saleRef) {
+    var customer = customerOf_(opts, partyId);
+    if (!customer) return { ok: false, line: true, why: 'Choose which customer was paid back.' };
+    keepSale_(preview, key, partyId, saleRef);
+    var said = resolveLine(opts, preview, key, { kind: 'sales_return', party: { status: 'existing', id: customer.id, name: customer.name } });
+    return said && said.ok === false ? Object.assign({ line: true }, said) : said;
+  }
+  /** the shop's customer with this id (the party list the engine reads), or undefined */
+  function customerOf_(opts, partyId) {
+    return ((opts.suggestOpts && opts.suggestOpts.parties) || []).filter(function (one) { return one.id === partyId && one.kind === 'customer'; })[0];
+  }
+  /** keep the paid sale the owner named (its ref rides to the post as against); none named clears it */
+  function keepSale_(preview, key, partyId, saleRef) {
+    var sale = saleRef && (preview.paidSales[partyId] || []).filter(function (row) { return row.ref === saleRef; })[0];
+    if (sale) preview.billPick[key] = { against_ref: sale.ref, bill_no: sale.bill_no || null, amount_minor: sale.amount_minor };
+    else delete preview.billPick[key];
+  }
+  /** the name of the party an event names, read from the ONE party list the engine was given (opts.suggestOpts.parties: every customer and supplier of the shop, on the network or not); '' when the list has none by that id */
+  function partyNameOf(opts, item) {
+    var id = item && item.event && item.event.party,
+      list = (opts && opts.suggestOpts && opts.suggestOpts.parties) || [];
+    if (id === undefined || id === null) return '';
+    var hit = list.filter(function (one) { return String(one.id || one.name) === String(id); })[0];
+    return hit ? String(hit.name || hit.id) : '';
+  }
   var lineKit = {
+    partyNameOf: partyNameOf,
     STATE_WORDS: STATE_WORDS,
     NEEDS_WORDS: NEEDS_WORDS,
     ASKED: ASKED_,
@@ -170,8 +269,12 @@
     MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS,
     lockHold: lockHold,
     withBillPick: withBillPick,
+    pickBill: pickBill,
+    refundMethods: refundMethods,
+    billsUsed: billsUsed,
     cardUsed: cardUsed,
-    cardSalesLeft: cardSalesLeft
+    cardSalesLeft: cardSalesLeft,
+    supplierAnswer: supplierAnswer
   };
   root.CBBankPreviewLine = lineKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = lineKit;

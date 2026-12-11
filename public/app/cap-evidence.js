@@ -211,7 +211,7 @@
           pressLink(page, file.name, false);
         });
       },
-      function () { fail(evidenceText(EVIDENCE_WORDS.failed)); }
+      function (refusal) { fail(cbRefusalSaid(refusal, refusal && refusal.status === 403 ? evidenceText(EVIDENCE_WORDS.ended) : evidenceText(EVIDENCE_WORDS.failed))); }
     );
   }
 

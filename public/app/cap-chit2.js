@@ -155,6 +155,7 @@ async function c2LoadRoster() {
     UI.actors = [];
   }
 }
+/** read the open chit and every message of its thread (a separate fetch, page by page), then its roster, and paint; an answer for another chit is dropped */
 async function loadChit2() {
   var asked = C2.id; /* the chit this read is for: an answer for another chit is never kept (GF-07 M3) */
   C2.busy = true;
@@ -165,9 +166,7 @@ async function loadChit2() {
        worse than an error, because nobody investigates an empty screen. */
     var both = await Promise.all([
       api('chit', { params: { id: C2.id } }),
-      api('messages', { params: { id: C2.id } }).catch(function () {
-        return [];
-      })
+      apiEveryPage('messages', 'messages', { params: { id: C2.id } }).catch(function () { return []; })
     ]);
     if (asked !== C2.id) return; /* another chit was opened while this read was out: its own read paints */
     C2.data = both[0];
@@ -492,13 +491,13 @@ function c2PaneOrd(d) {
   lines.forEach(function (e, index) {
     var l = e.live || e.original || {};
     var id = String(e.line_id || l.line_id || l.item_id || 'ln' + index);
-    var q = Number(l.quantity != null ? l.quantity : l.qty) || 0,
+    var quantity = Number(l.quantity != null ? l.quantity : l.qty) || 0,
       p = c2RecordedPrice(l),
       off =
         l.offer && l.offer.line_off != null
           ? Number(l.offer.line_off)
           : Number(l.discount) || (l.offer && Number(l.offer.off)) || 0; /* decision 3: the row shows its own offers */
-    var unit = isFinite(p) && q > 0 && off > 0 ? CBMoney.round(p - off / q) : null;
+    var unit = isFinite(p) && quantity > 0 && off > 0 ? CBMoney.round(p - off / quantity) : null;
     var nestedD = {
       name: l.particulars || l.name || 'line',
       unit: l.unit || 'unit',
@@ -1484,7 +1483,7 @@ function c2MatSources() {
         C2.matSrcs = [{ id: C2_OWN, name: tx('Our own stock') }].concat(
           sups
             .map(function (item) {
-              return { id: item.supplier_entity_id, name: item.nickname || item.display_name || tx('supplier'), listId: item.supplier_list_id };
+              return { id: item.supplier_entity_id, name: partyNameOf(item) || tx('supplier'), listId: item.supplier_list_id };
             })
             .filter(function (item) {
               return item.id;

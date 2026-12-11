@@ -49,15 +49,14 @@
       .then(function (reply) {
         return reply
           .json()
-          .catch(function () {
+          .catch(function (failure) {
+            if (root.cbQuiet) root.cbQuiet('network: the answer was not JSON', failure);
             return {};
           })
           .then(function (j) {
             if (reply.status === 401 && N.o.onEnded) N.o.onEnded(j);
             if (!reply.ok) {
-              var e = new Error(j.message || j.error || 'API ' + reply.status);
-              e.status = reply.status; e.code = j.code; /* a refusal's code: books-grant-api.js says it in a plain sentence */
-              throw e;
+              throw root.cbRefusalError ? root.cbRefusalError(reply, j) : new Error(j.message || 'API ' + reply.status); /* the server's words + its code and hint (books-grant-api.js may say the code in a plain sentence) */
             }
             return j;
           });

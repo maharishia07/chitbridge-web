@@ -1,0 +1,155 @@
+/* cap-bank-chart.js — the BANK HOME's one figure and its one month-end balance chart (ACC-459, BKS014; design FROZEN by Athi 6 Dec 2026, mock docs/walks/mocks/journey/01-bank.html).
+ * ID        BKS014
+ * OWNER     cb-accounting
+ * RISK      money
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * OWNS      "In your books today" (one figure per bank account) · the compact control line ‹ [period ▾] › … [chart type ▾] · the month-end balance chart (Line · Columns · Bars · Table) with the currency on every value ·
+ *           the status word under a month only where something is owed (Sign off · N to answer · Missing) · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
+ * CALLED BY cap-bank-statements.js (bkstHomeHtml draws the figure, bankStmtPaint calls bankChartMount) · cap-bank-home.js (bankHomeGridHtml draws the slot). Loaded after cap-bank-home.js (accounts.html); CBDraw (engine/chart-draw.js + app/chart-draw-views.js) and the list control (CBList) load with the overview group.
+ * FLOW      paint → bankChartMount → per account: ONE small ledger read of this month (the figure) + ONE ledger read of the shown period (the months) → CBDraw.periodMount (‹ period ›) → CBDraw.seriesMount (view) → a step to another financial year reloads the box for that year (bankHomePickFy) so the links and words follow.
+ * ⭐ ONE READER, NO NEW SUM: every figure is the ledger's OWN running balance in the one reply, cut by the page's one reader bkbAsAt (cap-bank.js): the books figure of a statement's days, the Trial balance bank line and the Balance sheet read the same ledger, so
+ *   the figure ties to them (tests/bank-chart-ties.test.cjs holds it against a trial-balance reply). A month-end is that balance at the month's last day (or today); nothing here adds, rounds or compares money.
+ * ⭐ THE YEAR'S FIRST MONTH is the shop's own: bkhStartMonth → bkYearStart (the registration setting, defaulted from the country pack); no month is written here.
+ * ⭐ THE BANK'S SIDE of the gap is the sign-off line the page already says (bkstBalanceHtml: the statement figure and what is unexplained), drawn under the figure; no second difference is worked out.
+ */
+'use strict';
+const BANK_CHART = { step: null, tokens: {}, data: null, reads: {} };
+const bkcE = (text) => (typeof bkhE === 'function' ? bkhE(text) : String(text));
+/** the last day 'YYYY-MM-DD' of a month 'YYYY-MM' */
+const bkcMonthEnd = (month) => month + '-' + bkhPad(new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate());
+/** the balance at the end of a day as the one reader gives it (the ledger's running balance), or null when the reply cannot be read that way */
+function bkcBalanceAt(reply, from, day) {
+  const at = bkbAsAt(reply, from, day);
+  return at.ok ? at.closing_minor : null;
+}
+/** { 'YYYY-MM': minor|null } for each month key up to this month: its last day (today for this month), read from the one period reply; a month the reply cannot answer stays null */
+function bkcMonthEnds(reply, keys, today) {
+  const from = keys[0] + '-01',
+    values = {};
+  keys.forEach((key) => {
+    if (key > today.slice(0, 7)) return;
+    values[key] = bkcBalanceAt(reply, from, key === today.slice(0, 7) ? today : bkcMonthEnd(key));
+  });
+  return values;
+}
+/** a read of one account's ledger over days (every page, the page's own whole-range read; cached for the answer on screen) */
+function bkcRead(account, from, to) {
+  if (BANK_CHART.data !== BKST.data) Object.assign(BANK_CHART, { data: BKST.data, reads: {} }); /* a reloaded box is a new answer: nothing carried */
+  const key = account.code + '|' + from + '|' + to;
+  if (!BANK_CHART.reads[key]) {
+    BANK_CHART.reads[key] = CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: String(account.code) }, query: Object.assign({ from, to, limit }, after ? { after } : {}) }));
+  }
+  return BANK_CHART.reads[key];
+}
+const bkcToday = () => String((BKST.data && BKST.data.today) || (typeof bkToday === 'function' ? bkToday() : new Date().toISOString())).slice(0, 10);
+/** the figure of the home: one block per bank account, filled when its ledger is read */
+function bkcHeroHtml(data) {
+  const many = data.accounts.length > 1;
+  return data.accounts
+    .map((account) => '<div class="bkc-hero" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx('In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
+    .join('');
+}
+/** where each account's controls and chart go (filled by bankChartMount) */
+function bkcSlotsHtml(data) {
+  return data.accounts.map((account) => '<div class="bkc" data-bkc="' + bkcE(account.account_id) + '" data-testid="bank-chart-' + bkcE(account.account_id) + '"></div>').join('');
+}
+/** the device's own count of lines to answer, when it was counted for this account and month (bankTodoItem's record; never invented) */
+function bkcToAnswer(account, month) {
+  const todo = typeof bkbLoad === 'function' ? bkbLoad('todo', null) : null;
+  return todo && Number(todo.n) > 0 && String(todo.acct) === String(account.code) && String(todo.to || '').slice(0, 7) === month ? Number(todo.n) : 0;
+}
+/** the status of a month the box's answer covers; '' for a month outside it (nothing is known, nothing is said) */
+function bkcStateOf(account, month) {
+  const data = BKST.data;
+  return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
+}
+/** the status word under a month, only where something is owed: "3 to answer" · "Sign off" · "Missing" */
+function bkcNoteOf(account, month) {
+  const owed = bkcToAnswer(account, month);
+  if (owed) return txf('{n} to answer', { n: owed });
+  const state = bkcStateOf(account, month);
+  if (bkcLapsed(account, month)) return tx('Books changed');
+  return state === 'open' ? tx('Sign off') : state === 'missing' ? tx('Missing') : '';
+}
+/** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */
+const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);
+const bkcColourOf = (account, month) => (bkcToAnswer(account, month) || bkcLapsed(account, month) || bkcStateOf(account, month) === 'missing' ? 'var(--amber,#E0A020)' : bkcStateOf(account, month) === 'open' ? 'var(--blue,#2468BD)' : '');
+/** a month links to its statement when one is kept; no kept statement, no link */
+function bkcHrefOf(account, month) {
+  const cell = BKST.data && BKST.data.months.indexOf(month) >= 0 ? bkhCellOf(account, month) : null;
+  return cell && !cell.missing ? '#bank/' + encodeURIComponent(account.code) + '/' + month : null;
+}
+/** the figure of today and the months of the shown period, both read from the ledger through the one reader: { now, values, currency } (now is null when the books could not be read that way) */
+async function bkcFigures(account, keys, today) {
+  const monthKey = today.slice(0, 7),
+    [nowReply, periodReply] = await Promise.all([bkcRead(account, monthKey + '-01', today), keys[0] > monthKey ? Promise.resolve(null) : bkcRead(account, keys[0] + '-01', bkcMonthEnd(keys[keys.length - 1]) > today ? today : bkcMonthEnd(keys[keys.length - 1]))]),
+    now = bkcBalanceAt(nowReply, monthKey + '-01', today),
+    values = periodReply ? bkcMonthEnds(periodReply, keys, today) : {};
+  if (now !== null && values[monthKey] !== undefined) values[today.slice(0, 7)] = now; /* this month's point IS the figure above it */
+  return { now, values, currency: nowReply.currency || BKST.data.currency };
+}
+/** the figure of today, then the months of the shown period, painted into the account's hero and chart */
+async function bkcFill(account, keys, view, token) {
+  const today = bkcToday(),
+    hero = document.querySelector('[data-testid="bank-chart-now-' + account.account_id + '"]');
+  try {
+    const figures = await bkcFigures(account, keys, today);
+    if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
+    if (hero) hero.textContent = figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency);
+    const first = BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null;
+    view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
+  } catch (failure) {
+    if (hero) hero.textContent = cbRefusalSaid(failure, tx('Could not read your books')); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
+    bkQuiet('bank-chart', failure);
+    BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
+  }
+}
+/** one account: the control line and the chart */
+function bkcMountOne(host, account) {
+  const slot = host.querySelector('[data-bkc="' + account.account_id + '"]');
+  if (!slot) return;
+  const now = bkcToday(),
+    currency = BKST.data.currency,
+    id = String(account.account_id);
+  slot.innerHTML = '<div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
+  const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
+    tid: 'bank-chart-' + id,
+    storeKey: 'cb.bank.chartView',
+    codes: { view: 'BKS014-S02' },
+    aria: tx('Month-end balance in your books'),
+    fmt: (minor) => bkMoney(minor, currency),
+    hrefOf: (month) => bkcHrefOf(account, month),
+    colourOf: (month) => bkcColourOf(account, month),
+    noteOf: (month) => bkcNoteOf(account, month),
+    firstKey: BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null,
+    monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
+    words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
+  });
+  const loaded = { first: true };
+  CBDraw.periodMount(slot.querySelector('[data-bkc-per]'), {
+    tid: 'bank-chart-period-' + id,
+    storeKey: 'cb.bank.chartPeriod',
+    codes: { period: 'BKS014-S03', step: 'BKS014-B70' },
+    today: { year: Number(now.slice(0, 4)), month: Number(now.slice(5, 7)) },
+    fyStartMonth: bkhStartMonth(),
+    step: BANK_CHART.step,
+    monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
+    words: { fy: tx('FY'), to: tx('to'), earlier: tx('Earlier'), later: tx('Later'), group: tx('Period'), last13: tx('Last 13 months'), calendar: tx('Calendar year') },
+    onChange: (period) => (BANK_CHART.step = period.step),
+    onPeriod: (keys) => {
+      const year = bkhFyOf(keys[keys.length - 1]);
+      if (!loaded.first && year !== BKST.fy && !BKST.busy) return bankHomePickFy(year); /* another financial year: the box is read for it, then the chart is painted again on that step */
+      loaded.first = false;
+      BANK_CHART.tokens[id] = (BANK_CHART.tokens[id] || 0) + 1;
+      return bkcFill(account, keys, view, BANK_CHART.tokens[id]);
+    }
+  });
+}
+/** after the home is painted: the picker's first position is the year on screen, then every account's chart is drawn (CBDraw loads with the overview group: waited for, never skipped) */
+async function bankChartMount(host) {
+  if (!BKST.data || !BKST.data.accounts.length) return;
+  if (BANK_CHART.step === null) BANK_CHART.step = BKST.fy - BKST.cur;
+  if (!(window.CBDraw && CBDraw.periodMount) && window.CBLate) await CBLate.ready('overview');
+  if (!(window.CBDraw && CBDraw.periodMount)) return bkQuiet('bank-chart', new Error('the chart helper did not load'));
+  BKST.data.accounts.forEach((account) => bkcMountOne(host, account));
+}

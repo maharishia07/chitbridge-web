@@ -1,0 +1,1 @@
+{"files":{},"note":"7 Dec 2026 (laneErrWeb1207): the circle is at 0 leaks, 166/166 calls captured; a file not listed is held at 0, so any new uncaptured call in a circle file fails CI. Never add a file back: route its failure through the one renderer."}

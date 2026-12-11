@@ -137,6 +137,7 @@ function crmChangeLine(e, word) {
   else label = word(field);
   return label + (e.old != null || e.new != null ? ': ' + show(e.old) + ' → ' + show(e.new) : '');
 }
+/** the entry the page's own grammar reads from one timeline row of the server's answer */
 function crmEntryFrom(e, i) {
   if (e && e.line != null && e.id != null) return e; // already the page's grammar (the design stand-in's) — accepted as is
   var at = e.at || '',
@@ -163,7 +164,7 @@ function crmEntryFrom(e, i) {
     o.theirs = e.direction === 'in';
     /* WHO and by which door: the party placed it ("athi · online shop"), or you did */
     var pp = CRMR.p,
-      who = pp ? pp.nickname || pp.display_name || '' : '',
+      who = pp ? partyNameOf(pp) : '',
       ch = o.theirs && /order/i.test(e.purpose || '') ? CRM_CHANNEL[CRMR.added] : '';
     o.by = o.theirs ? who + (ch ? ' · ' + tx(ch) : '') : tx('You');
   } else if (k === 'message') {
@@ -308,6 +309,7 @@ function crmTlCols() {
     }
   ];
 }
+/** the expanded part of a timeline entry: its full text (call, visit, WhatsApp, note) and who wrote it and when */
 function crmEntryNext(e) {
   var long = /^(call|visit|whatsapp|note)$/.test(e.kind);
   return (
@@ -350,6 +352,18 @@ function crmRecordOpenFailed(node) {
     else node.innerHTML = '<div class="content">' + html + '</div>';
   }
 }
+/** the two reads behind a record: [the record, its timeline head]; a walk-in has neither; a refused timeline is said with its code and calls onTimelineFailed */
+function crmRecordReads(party, onTimelineFailed) {
+  if (party.kind === 'walk-in') return Promise.resolve([{}, null]);
+  return Promise.all([
+    api('crmParty', { params: { id: party.party_id } }),
+    api('crmTimeline', { params: { id: party.party_id }, query: { limit: 100 } }).catch(function (failure) {
+      cbRefusalSaid(failure, tx("Couldn't load the history.")); /* the history card says exactly this: the api's code rides on it */
+      onTimelineFailed();
+      return null;
+    })
+  ]);
+}
 async function crmRecordOpen(route) {
   var tok = ++CRMR.tok,
     node = document.getElementById('screen');
@@ -367,7 +381,7 @@ async function crmRecordOpen(route) {
     p = CRM.byKey[route.key];
   } /* a lead opened from a link: the Leads read first */
   if (!p) return crmRecordFold(route, tok);
-  crmNav(p.lead ? 'leads' : 'parties');
+  crmNav(crmIsLead(p) ? 'leads' : 'parties'); /* W-47: the one lead test (cap-crm.js crmIsLead): a lead moved to Customer is on Parties */
   CRMR.p = p;
   CRMR.rec = null;
   var back =
@@ -375,7 +389,7 @@ async function crmRecordOpen(route) {
     esc(tx('Parties')) +
     '</a>' +
     (p.party_no ? ' <span class="sub">/</span> <span class="mono">' + esc(p.party_no) + '</span>' : '');
-  crmBar(back, route.sub === 'timeline' ? '' : '');
+  crmBar(back, ''); /* no page action on a record */
   if (route.sub === 'timeline') return crmTimelineView(p, tok);
   node.className = 'screen';
   /* header from the list row at once (no flash); the sections fill as the record read returns */
@@ -390,16 +404,9 @@ async function crmRecordOpen(route) {
     tlFailed = false;
   try {
     /* a walk-in is a phone that holds points, not a party: the API has no record of it (its party_id is null) - the row is all there is */
-    var got =
-      p.kind === 'walk-in'
-        ? [{}, null]
-        : await Promise.all([
-            api('crmParty', { params: { id: p.party_id } }),
-            api('crmTimeline', { params: { id: p.party_id }, query: { limit: 100 } }).catch(function () {
-              tlFailed = true; /* R70: a history that could not be read is NOT an empty history: the card says so and offers Try again */
-              return null;
-            })
-          ]);
+    var got = await crmRecordReads(p, function () {
+      tlFailed = true; /* R70: a history that could not be read is NOT an empty history: the card says so and offers Try again */
+    });
     rec = got[0];
     head = got[1];
     crmMaySet(crmMayOf(rec)); /* the server's may/why for this login rides the record (W2-CRM) */
@@ -438,7 +445,7 @@ async function crmRecordFold(route, tok) {
         route.key;
       return crmGo('#/party/' + encodeURIComponent(crmKey(keeper)), true);
     }
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  } catch (failure) { crmReadSaid(failure); /* a folded party that cannot be looked up: a refusal changes nothing, a failed read is said */ }
   if (tok !== CRMR.tok) return;
   crmBar('<a href="#/parties">‹ ' + esc(tx('Parties')) + '</a>', '');
   node.className = 'screen';
@@ -449,6 +456,11 @@ async function crmRecordFold(route, tok) {
     esc(tx('Back to parties')) +
     '</a></div></div>';
 }
+/** a refusal (403, or 404: the ledger is off) says nothing more; a read that failed (5xx, no answer) is said, with the api code */
+function crmReadSaid(failure) {
+  if (!(failure && failure.status < 500)) toast(cbRefusalSaid(failure, tx('Could not be read')));
+}
+/** the chip on a party row: what is unbilled, what is due, or settled (the ledger figures the books send) */
 function crmDueChip(p) {
   var said = crmUnbilledSaid(p.billFacts && p.billFacts.unbilled, CRM.currency);
   if (!CRM.ledger || p.balance_minor == null) return said ? '<span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '';
@@ -464,11 +476,12 @@ function crmDueChip(p) {
     );
   return crmDueCell(p) + (said ? ' <span class="tag amber" data-testid="crm-unbilled">' + esc(said) + '</span>' : '');
 }
+/** the record's head: the party's one name (partyNameOf), its legal name when it differs, and the role chips */
 function crmHeaderHTML(p) {
-  var legal = p.legal_name && p.legal_name !== p.display_name ? '<div class="legal" data-testid="crm-legal">' + esc(p.legal_name) + '</div>' : '';
+  var legal = p.legal_name && p.legal_name !== partyNameOf(p) ? '<div class="legal" data-testid="crm-legal">' + esc(p.legal_name) + '</div>' : '';
   return (
     '<div class="rhead"><h1 data-testid="crm-rec-name">' +
-    esc(p.display_name) +
+    esc(partyNameOf(p)) +
     '</h1>' +
     legal +
     '<div class="rchips">' +
@@ -760,6 +773,11 @@ function crmPayButton(party) {
         '</button>'
   );
 }
+/** FIN-172: a customer's own page offers the ONE New sales invoice door (app/books-start.js), the form opening with this customer filled in; '' for a lead, a supplier-only party or a page without the books files */
+function crmInvoiceDoor(p, rec) {
+  if (!rec.customer || crmIsLead(p) || typeof CBBooksStart === 'undefined') return '';
+  return CBBooksStart.docDoor('sale_invoice', 'customer', { id: p.party_id, name: p.name });
+}
 function crmActionsHTML(p, rec) {
   if (!crmEdit()) return crmViewerActionsHTML(p, rec);
   var c = rec.contacts || {},
@@ -869,7 +887,7 @@ function crmActionsHTML(p, rec) {
     esc(tx('Actions')) +
     '" data-testid="crm-actions">' +
     primary +
-    inline.join('') +
+    inline.join('') + crmInvoiceDoor(p, rec) +
     '<button data-cbsid="CRM006-B16" type="button" class="act quiet" data-crm="rlog" data-testid="crm-act-log">' +
     icon('note') +
     esc(tx('Log')) +
@@ -957,7 +975,7 @@ function crmRecordPaint(p, rec) {
   );
   /* Who & contact (contact preferences moved to the Consent section — T3-P3-CONSENT, one place) */
   var who =
-    crmKV('Legal name', R.legal_name && R.legal_name !== R.display_name ? esc(R.legal_name) : '') +
+    crmKV('Legal name', R.legal_name && R.legal_name !== partyNameOf(R) ? esc(R.legal_name) : '') +
     crmKV('Phone', (c.phones || []).map(esc).join('<br>')) +
     crmKV(
       'E-mail',
@@ -1007,37 +1025,7 @@ function crmRecordPaint(p, rec) {
     )
   );
   /* Customer · Supplier */
-  var bf = R.billFacts || crmBillFacts([]);
-  var ufact = bf.unbilled.n
-    ? crmPlural(bf.unbilled.n, 'order not billed yet', 'orders not billed yet') + ' \u00b7 ' + crmUnbilledMoney(bf.unbilled)
-    : '';
-  if (cu)
-    secs.push(
-      crmSec(
-        'customer',
-        'Customer',
-        esc(bf.bills ? crmPlural(bf.bills, 'bill', 'bills') : ufact || tx('No bills yet')),
-        crmKV('Bills', esc(String(bf.bills))) +
-          crmKV('Last bill', bf.lastBill ? esc(bkDate(bf.lastBill)) : '') +
-          crmKV('Not billed yet', ufact ? esc(ufact) : '') +
-          crmKV('Customer since', cu.since ? esc(bkDate(cu.since)) : '') +
-          crmKV('Added from', cu.added_via ? esc(tx(CRM_ADDED[cu.added_via] || cu.added_via)) : '') +
-          crmKV(
-            'Segment',
-            cu.segment && cu.segment !== 'new' ? esc(tx(CRM_SEG[cu.segment] || cu.segment)) + (cu.segment_override ? ' · ' + esc(tx('set by you')) : '') : ''
-          ) +
-          crmKV(
-            'Groups',
-            (cu.groups || [])
-              .map(function (item) {
-                return '<span class="tag">' + esc(item) + '</span>';
-              })
-              .join(' ')
-          ) +
-          crmKV('Points', rec.points ? esc(String(rec.points.balance)) + (rec.points.programme ? ' · ' + esc(rec.points.programme) : '') : ''),
-        one
-      )
-    );
+  if (cu && !crmIsLead(R)) secs.push(crmCustomerSec(R, rec, cu, one));
   /* T3-P2-CRM: Rewards — the engine's pane (app/cap-rewards.js, ONE copy with the workshop): the fact is the record's own points figure; the pane reads when the fold opens */
   if (cu && p.kind !== 'walk-in')
     secs.push(
@@ -1188,8 +1176,8 @@ async function crmTermsFill(pid, side) {
   var r;
   try {
     r = await api('booksTerms', { query: { party_id: pid, side: side } });
-  } catch (_) {
-    return;
+  } catch (failure) {
+    return crmReadSaid(failure);
   } /* ledger off / no read → the record says nothing more */
   el = document.getElementById('crm_terms');
   if (!el || !(CRM.route && CRM.route.view === 'party')) return;
@@ -1466,10 +1454,10 @@ async function crmAlsoRole(p, rec) {
       body: toSup
         ? p.on_chitbridge
           ? { supplier_bridge_id: p.bridge_id }
-          : { name: p.display_name }
+          : { name: partyNameOf(p) }
         : p.on_chitbridge
           ? { handle: p.user_id }
-          : { name: p.display_name, phone: p.phone }
+          : { name: partyNameOf(p), phone: p.phone }
     });
     CRMR.menu = false;
     toast(tx('Added'));
@@ -1483,7 +1471,7 @@ async function crmAlsoRole(p, rec) {
 function crmRemove(p, rec) {
   confirmAsk(
     tx('Remove from my parties?'),
-    esc(txf('{name} is hidden from your parties. Nothing is deleted.', { name: p.display_name })),
+    esc(txf('{name} is hidden from your parties. Nothing is deleted.', { name: partyNameOf(p) })),
     tx('Remove'),
     async function () {
       try {

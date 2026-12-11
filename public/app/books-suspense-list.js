@@ -66,7 +66,14 @@
     if (!host || !selected || roleOfCode(selected.code) !== 'suspense') return;
     var panel = document.createElement('div');
     panel.id = 'lt_suspense';
-    var answer = await api('booksSuspenseItems', { query: { as_at: reply.to } });
+    var answer;
+    try {
+      answer = await api('booksSuspenseItems', { query: { as_at: reply.to } });
+    } catch (failure) {
+      panel.innerHTML = scrErr(failure, tx('the aged list')); /* the ONE failure card (data-cb-error-code): the ledger's lines stay, the list says why it is missing */
+      host.parentNode.insertBefore(panel, host);
+      return;
+    }
     panel.innerHTML = html(answer, pageOptions());
     if (panel.innerHTML) host.parentNode.insertBefore(panel, host);
     if (answer.items_total > answer.parked.length) pageMore(panel, answer, reply.to);
@@ -97,13 +104,19 @@
     view.pager.watch(view.box, function () { paintList(view); });
   }
   /** the rest of the list: ONE pager (page-more.js), two reading modes (page-more-nav.js, page-more-ui.js); the open total and the balance stay the api's first answer: nothing is summed here */
+  /** a later page that could not be read: the ONE failure card under the rows, replaced by the next failure, never a second one */
+  function moreFailed(panel, failure) {
+    var slot = panel.querySelector('[data-testid="suspense-more-failed"]');
+    if (!slot) { slot = root.document.createElement('div'); slot.setAttribute('data-testid', 'suspense-more-failed'); panel.appendChild(slot); }
+    slot.innerHTML = scrErr(failure, tx('the next page of the aged list'));
+  }
   function pageMore(panel, answer, asAt) {
     if (!root.CBPageMore || !root.CBPageUI || !panel.querySelector) return;
     var box = panel.querySelector('[data-testid="suspense-rows"]'), bar = root.document.createElement('div');
     box.parentNode.insertBefore(bar, box);
     var pager = root.CBPageMore.create({
       keyOf: function (item) { return String(item.entry_no); }, first: { rows: answer.parked, total: answer.items_total }, pageSize: answer.limit, store: modeStore(), listKey: 'books-suspense',
-      fetch: function (page) { return api('booksSuspenseItems', { query: { as_at: asAt, page: page, limit: answer.limit } }).then(function (reply) { return { rows: reply.parked || [], total: reply.items_total }; }); }
+      fetch: function (page) { return api('booksSuspenseItems', { query: { as_at: asAt, page: page, limit: answer.limit } }).then(function (reply) { return { rows: reply.parked || [], total: reply.items_total }; }).catch(function (failure) { moreFailed(panel, failure); throw failure; /* painted in place first, then handed to the pager so it knows the page failed */ }); }
     });
     var view = { panel: panel, box: box, bar: bar, note: panel.querySelector('[data-testid="suspense-rest"]'), pager: pager, reading: pager.nav(), answer: answer, options: pageOptions(), justSwitched: false };
     root.CBPageUI.bind(panel, view.reading, function () { view.justSwitched = true; paintList(view); });

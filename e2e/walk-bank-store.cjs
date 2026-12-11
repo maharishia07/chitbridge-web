@@ -17,6 +17,8 @@
  */
 'use strict';
 const TD = require('./lib/today.cjs');
+/* ACC-509 option A: a statement opens on the summary; the walks that read its lines press "See all lines" first */
+const seeAll = async (page) => { await page.waitForSelector('[data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await page.locator('[data-testid="bank-summary-all"]').count()) await page.click('[data-testid="bank-summary-all"]'); await page.waitForSelector('[data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); };
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
@@ -106,6 +108,7 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
     await pg.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-store-line"]', { state: 'attached', timeout: 15000 }); /* the currency is asked only when the account has none on record */
     if (await pg.locator('[data-testid="bank-currency"]').count()) { await pg.fill('[data-testid="bank-currency"]', 'INR'); await pg.click('[data-testid="bank-currency-go"]'); }
     await pg.waitForSelector('[data-testid="bank-store-line"]', { state: 'attached', timeout: 15000 });
+    await seeAll(pg);
   };
   const status = (pg, i) => pg.getAttribute('[data-testid="bank-chip-s' + i + '"]', 'data-status');
   const accept = async (pg, i) => {

@@ -51,7 +51,7 @@ function finTab() {
   return FIN_TABS[word] || 'unknown'; /* BF-F-07: an address that names no tab is said so (finUnknownMount), never opened as Collections */
 }
 function ftNav() {
-  var t = finTab();
+  var activeTab = finTab();
   [
     ['collect', 'fin-nav-collections'],
     ['pay', 'fin-nav-payables'],
@@ -64,8 +64,8 @@ function ftNav() {
   ].forEach(function (x) {
     var node = document.querySelector('[data-testid="' + x[1] + '"]');
     if (!node) return;
-    node.classList.toggle('active', x[0] === t);
-    if (x[0] === t) node.setAttribute('aria-current', 'page');
+    node.classList.toggle('active', x[0] === activeTab);
+    if (x[0] === activeTab) node.setAttribute('aria-current', 'page');
     else node.removeAttribute('aria-current');
     /* the tab's word through the catalogue (INT4: the walk-locale ratchet counts a hard-wired label); the page's English is kept as the key */
     var l = node.querySelector('.label');
@@ -87,17 +87,17 @@ function ftNum(v) {
   return v == null ? '' : String(v);
 }
 /* the label is a for= label on the control `id` (axe label, WCAG 4.1.2); bold kept as the old <b> had it */
-function ftField(id, label, input) {
-  return '<div class="kv"><label for="' + id + '" style="flex:1 1 150px;font-weight:700">' + esc(label) + '</label><span style="flex:1 1 150px">' + input + '</span></div>';
+function ftField(id, label, input, note) {
+  return '<div class="kv"><label for="' + id + '" style="flex:1 1 150px;font-weight:700">' + esc(label) + (note ? ' <span class="hint" data-testid="terms-new-bills-note" style="font-weight:400">' + esc(note) + '</span>' : '') + '</label><span style="flex:1 1 150px">' + input + '</span></div>';
 }
-function ftInput(id, v, ph, off) {
+function ftInput(id, typed, ph, off) {
   return (
     '<input data-cbsid="FIN004-I01" class="inp" id="' +
     id +
     '" data-testid="' +
     id +
     '" inputmode="numeric" autocomplete="off" value="' +
-    esc(ftNum(v)) +
+    esc(ftNum(typed)) +
     '" placeholder="' +
     esc(ph == null ? '' : String(ph)) +
     '"' +
@@ -126,7 +126,7 @@ function ftForm(prefix, ownTerms, inherited, greyed, side) {
   FT.inherited[prefix] = inherited;
   var heading = FT_QUESTIONS[side || 'customer'];
   return (
-    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed))) +
+    ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), tx('applies to new bills'))) +
     ftGroup(heading[1], ftLimitRow(prefix, ownTerms, inherited, greyed)) +
     ftGroup(heading[2], ftLateRows(prefix, ownTerms.interest || {}, inherited.interest || {}, greyed)) +
     ftGroup(heading[3], ftEarlyRows(prefix, ownTerms.early || {}, inherited.early || {}, greyed)) +
@@ -566,7 +566,7 @@ async function ftLoad(quiet) {
       return { r: reply };
     },
     function (e) {
-      return { e: e };
+      return { e: (cbRefusalSaid(e, tx('Could not read terms. Try again.')), e) };
     }
   );
   var list = crmPartiesAll(api).then(
@@ -646,7 +646,7 @@ async function ftOpen(pid) {
     r = await api('booksTerms', { query: { party_id: pid, side: 'customer' } });
   } catch (e) {
     var node = document.getElementById('ft_sheet_body');
-    if (node) node.innerHTML = '<p data-testid="ft-sheet-error">' + esc(tx('Could not read terms. Try again.')) + '</p>';
+    if (node) node.innerHTML = '<p data-testid="ft-sheet-error">' + esc(cbRefusalSaid(e, tx('Could not read terms. Try again.'))) + '</p>';
     return;
   }
   var body = document.getElementById('ft_sheet_body');

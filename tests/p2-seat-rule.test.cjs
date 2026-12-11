@@ -57,7 +57,7 @@ ok('P2-6: the "not closed yet" and to-do notices are left out for a seat that ca
   assert.deepStrictEqual(JSON.parse(JSON.stringify(chores('auditor'))), { day: false, todo: false });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(chores('adviser'))), { day: false, todo: true });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(chores(null))), { day: true, todo: true });
-  assert.ok(cap.includes('bkDvChoreNotices(sales, stripDay, todoCounts, chores)') && cap.includes('!sales.day_closed && chores.day') && cap.includes('chores.todo ? notices.concat'), 'the head asks bkSeatChores');
+  assert.ok(cap.includes('bkDvChoreNotices(reply && reply.day_close, todoCounts, bkSeatChores())') && cap.includes('chores.day ? (dayClose || [])') && cap.includes('chores.todo ? notices.concat'), 'the head asks bkSeatChores');
 });
 ok('P2-7 guard: every write control of the Day book asks the seat rule', () => {
   ['db-add', 'db-credit', 'db-reverse', 'lg-reverse'].forEach((tid) => {
@@ -91,6 +91,6 @@ ok('P2-8: no pill is ever empty; a word only on the exception rows; the head car
   assert.ok(!/No receipt/.test(label(html('n0'))), 'a state repeated six times is not worded on each row');
   assert.ok(/No file/.test(label(html('f1'))), 'the exception row carries its word');
   const sum = read('public/app/cap-books.js');
-  assert.ok(sum.includes("tid: 'ev-summary'") && sum.includes('function bkEvSummary(notices)') && sum.includes('bkEvSummary(notices);') && sum.includes('BK.dvEv ? shown.filter'), 'the head chip is the filter');
+  assert.ok(!sum.includes("tid: 'ev-summary'") && sum.includes('needs: bkDvNeeds()'), 'the ONE strip is the list pill (the needs filter); no second head chip');
 });
 console.log(n + ' passed');

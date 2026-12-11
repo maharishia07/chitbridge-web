@@ -975,7 +975,6 @@ function _subjectTabHtml() {
     '</div>'
   );
 }
-
 /* ── FOUNDATIONS tab — the trust floor as maturity + PROOF (core hardening + atomicity now first-class). ── */
 function _foundTabHtml() {
   const lvlBadge = (l, t) => {
@@ -987,6 +986,7 @@ function _foundTabHtml() {
       '</span>'
     );
   };
+  /** one feature as a card: its name, its status mark and what it does */
   const card = (f) =>
     '<div style="border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px">' +
     '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:var(--fs-3)">' +
@@ -1013,7 +1013,6 @@ function _foundTabHtml() {
     '</div>'
   );
 }
-
 /* ── GOVERNANCE STACK tab — the full architecture, universe → chit (the governance-stack.svg). ── */
 function _stackTabHtml() {
   return (
@@ -1548,6 +1547,7 @@ function _stdTabHtml() {
   );
 }
 
+if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('lbhost', closeLegend); /* Escape closes the legend, once per page (ACC-466) */
 function _openLegendImpl() {
   let host = document.getElementById('lbhost');
   if (!host) {

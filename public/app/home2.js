@@ -8,13 +8,11 @@
 (function (root) {
   'use strict';
   if (root.CBHome2) return;
-  var OPEN_KEY = 'cb_home2_open';
-  var doc = root.document;
+  var OPEN_KEY = 'cb_home2_open', doc = root.document;
   var PLAIN_WORDS = { compare: 'Compare with your old books' };
   var ALIAS = { selling: 'sell', money: 'money', running: 'buy', trade: 'trade', sell: 'sell', customers: 'customers', buy: 'buy', people: 'people' };
   var ROW_SHAPE = { items: '.ix-item', key: 'data-pillar', row: '.ix-row', panel: '.ix-panel' };
-  var live = null;
-  var pending = null;
+  var live = null, pending = null;
   /** a label through the page's string layer (English until a pack lands) */
   function sayText(label) {
     return typeof root.tx === 'function' ? root.tx(label) : label;
@@ -23,20 +21,11 @@
   function quiet(where, failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet(where, failure); }
   /** one stored word of this viewer, '' when the browser refuses or keeps none */
   function lsGet(key) {
-    try {
-      return root.localStorage.getItem(key) || '';
-    } catch (failure) {
-      quiet('home2:read', failure);
-      return '';
-    }
+    try { return root.localStorage.getItem(key) || ''; } catch (failure) { quiet('home2:read', failure); return ''; }
   }
   /** store one word for this viewer; a browser that keeps nothing: the choice simply does not stick */
   function lsSet(key, value) {
-    try {
-      root.localStorage.setItem(key, value);
-    } catch (failure) {
-      quiet('home2:write', failure);
-    }
+    try { root.localStorage.setItem(key, value); } catch (failure) { quiet('home2:write', failure); }
   }
   /** a card's state rank: needs you 0, in use 1, anything else 2, not started 3 (UX-221: the seat's lead card, the Till for Counter staff, is never folded: not started counts as in use for it) */
   function rank(card) {
@@ -235,16 +224,24 @@
     paintLines(home, id, want, hideOverflow(home, want, full), full);
     return want;
   }
-  /* never scroll: if the open row does not fit, drop its last line (the fold and "All of" lines carry the rest) */
+  /** HOME-CLIP (walk 10 Dec): true when the panel cuts a line off, the last included (scrollHeight leaves the bottom padding out, so the lowest child's own edge is measured too) */
+  function clipped(panel) {
+    var edge = panel.getBoundingClientRect().bottom - (parseFloat(root.getComputedStyle(panel).paddingBottom) || 0);
+    return panel.scrollHeight > panel.clientHeight + 1 || [].some.call(panel.children, function (child) { return !child.hidden && child.getBoundingClientRect().bottom > edge + 1; });
+  }
+  /** a card that still cuts a line gives up its quiet lines (Coming soon, then the fold line), never the "All of …" link */
+  function dropQuiet(panel) {
+    ['ix-soon', 'ix-fold'].forEach(function (cls) { var line = panel.querySelector('.' + cls); if (line && !line.hidden && clipped(panel)) line.hidden = true; });
+  }
+  /* never scroll and never cut a line: if the open row does not fit, drop its last card, then the quiet lines; the "All of …" line is first in the card (CSS order) and stays */
   function fitRow(home, id) {
-    var panel = home.panels[id];
-    if (panel.hidden || panel.parentNode === home.dlg.querySelector('.ix-sh-b')) return;
+    var panel = home.panels[id];   if (panel.hidden || panel.parentNode === home.dlg.querySelector('.ix-sh-b')) return;
     var cards = layout(home, id, false), visible = cards.filter(function (card) { return !card.hidden; });
-    while (visible.length > 1 && panel.scrollHeight > panel.clientHeight + 1) {
-      visible.pop().hidden = true;
-      lineOf(panel, 'ix-all').hidden = false;
+    while (visible.length > 1 && clipped(panel)) {
+      visible.pop().hidden = true; lineOf(panel, 'ix-all').hidden = false;
       setText(lineOf(panel, 'ix-all'), sayText('All of') + ' ' + sayText(home.byId[id].name) + ' (' + cards.length + ') ›');
     }
+    dropQuiet(panel);
   }
   /** a row's closed line: its one figure and word, the amber count of what needs you; the row hides while it has no card */
   function paintRow(home, group) {
@@ -294,20 +291,14 @@
   function doorLinkHTML(door) {
     return '<a href="' + esc(door.h || '#') + '">' + esc(door.t) + ' ›</a>';
   }
-  /* AW-06 (walk 3 Dec): a new shop was told "Add what you sell · Not ready yet". The first steps are the first three READY ones (the shell's readyAt over manifest `ready`) */
-  var FIRST_STEPS = [['shop', 'Add your business'], ['catalogue', 'Add what you sell'], ['till', 'Make the first bill'], ['accounts', 'Switch on your books'], ['bank', 'Add a bank statement']];
-  /** the first three steps a new shop can take today: [{ id, words, entry }] (an entry missing, with no route or not ready is skipped) */
-  function firstSteps(home) {
-    var ready = home.shell.readyAt || function (entry) { return entry.ready !== false; }, entries = home.manifest.entries || [];
-    return FIRST_STEPS.map(function (step) { return { id: step[0], words: step[1], entry: entries.filter(function (candidate) { return candidate.id === step[0]; })[0] }; })
-      .filter(function (step) { return step.entry && step.entry.route && ready(step.entry, { search: '' }); }).slice(0, 3);
-  }
-  /** the first steps of a shop with nothing started */
+  /** the Start here card of a shop with nothing started: a done step shows a tick (states: app/home2-first.js), the one primary is the first step still to do (W-61) */
   function firstRunHTML(home) {
-    var steps = firstSteps(home).map(function (step, index) {
-      return '<a href="' + esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + step.id + '"><i>' + (index + 1) + '</i>' + esc(sayText(step.words)) + '</a>';
+    var all = root.CBHome2First.states(home), next = all.next && all.next.step, href = function (step) { return esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route); };
+    var steps = all.rows.map(function (row, index) {
+      return '<a href="' + href(row.step) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + row.step.id + '"' + (row.done ? ' class="done" data-done="1"' : row === all.next ? ' class="next"' : '') + '><i>' + (row.done ? '✓' : index + 1) + '</i>' + esc(sayText(row.step.words)) + '</a>';
     });
-    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>';
+    var nextHTML = next ? '<a class="df-next" href="' + href(next) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
+    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>' + nextHTML;
   }
   /** the needs-you count as the biggest digit, then up to 3 doors (1 on a phone), then "+n" for the rest */
   function doorsHTML(home, doors) {
@@ -319,8 +310,8 @@
   /* Do first: the needs-you count as the biggest digit, then up to 3 doors (verb + count + door); nothing = one quiet line; a shop with nothing started = its first steps */
   function doFirst(home) {
     if (!home.df) return; /* the host was replaced (a signed-out row over Home, ?cleaned=1): nothing to paint into */
-    var allCards = pillarCards(home), doors = doorsOf(home, allCards);
-    var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length;
+    var allCards = pillarCards(home), doors = doorsOf(home, allCards); root.CBHome2First.learn(home, later); /* ACC-513: the bank step's tick comes from the Bank card's own facts */
+    var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length && !!root.CBHome2First.states(home).next; /* every step done = the card hides */
     home.host.classList.toggle('first', firstRun);
     var html = firstRun ? firstRunHTML(home) : !doors.length ? '<span class="df-t q">' + esc(sayText('Nothing needs you')) + '</span>' : doorsHTML(home, doors);
     if (home.df.getAttribute('data-sig') !== html) {
@@ -343,10 +334,19 @@
       panel.insertBefore(node, panel.querySelector('.ix-ln'));
     });
   }
+  /** W-61 (5 Dec): a pillar's not-ready cards (the shell's grey tile, or a card with the one not-ready hint) sit behind ONE greyed "Coming soon" line, hidden until asked; the cards stay in the panel */
+  function paintSoon(panel) {
+    var coming = cardsOf(panel).filter(function (card) { return card.classList.contains('off') || !!card.querySelector('.cbsh-hint[data-ready="no"]'); }), line = lineOf(panel, 'ix-soon'), open = panel.classList.contains('soon-open');
+    coming.forEach(function (card) { card.classList.add('ix-soon-item'); });
+    line.hidden = !coming.length;
+    line.onclick = function () { panel.classList.toggle('soon-open'); paintSoon(panel); };
+    line.textContent = (typeof root.txf === 'function' ? root.txf('Coming soon · {n}', { n: coming.length }) : 'Coming soon · ' + coming.length) + (open ? ' ▾' : ' ▸');
+  }
   /** every group's cards in plain words, every row's figure and fit, and the foot words that have a card behind them */
   function repaintGroups(home) {
     home.groups.forEach(function (group) {
       cardsOf(home.panels[group.id]).forEach(plainName);
+      paintSoon(home.panels[group.id]);
       if (home.items[group.id]) paintRow(home, group);
       if (home.items[group.id] && !home.panels[group.id].hidden) fitRow(home, group.id);
     });
@@ -446,7 +446,7 @@
     home.dlg.addEventListener('click', function (event) { if (event.target === home.dlg) closeSheet(home); });
     home.host.addEventListener('click', function (event) { onHostClick(home, event); });
     home.host.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !home.dlg.open) open(home, ''); });
-    root.addEventListener('resize', function () { later(home); });
+    root.addEventListener('resize', function () { later(home); });   if (doc.addEventListener) doc.addEventListener('cb:me', function () { later(home); }); /* ACC-513: the /me answer (country, books on) lands after Home is drawn: repaint the Start here ticks */
   }
   /** the first paint: adopt the cards, then open the row the address (or the last visit) names, or its sheet when it is a foundation word */
   function openFromAddress(home) {
@@ -496,5 +496,5 @@
     if (live && live.setWork) live.setWork(figures);
     else pending = figures;
   }
-  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: firstSteps };
+  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: function (home) { return root.CBHome2First.firstSteps(home); }, firstRunHTML: firstRunHTML };
 })(window);

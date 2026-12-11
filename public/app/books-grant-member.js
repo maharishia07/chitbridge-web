@@ -108,7 +108,7 @@
         return root.CBBooksGrantFirms.asking(firmsCtx()).then(weekly);
       },
       function (failure) {
-        panel.why = failure.status === 403 || failure.status === 503 ? failure.message : null;
+        panel.why = failure.status === 403 || failure.status === 503 ? failure.message : null; panel.whyCode = failure.code || ''; /* the refusal's code is painted on its line (data-cb-error-code) */
         if (!panel.why) throw failure;
         panel.given = []; panel.parents = []; panel.looks = []; /* a refused read leaves no list behind: the empty state below says it was refused, never "nobody" (UX-218) */
       }
@@ -122,7 +122,7 @@
     return api('actionsList', { query: { state: 'accepted', delegated: 'true', since: since, limit: 100 } }).then(function (answer) {
       panel.posted = (answer && answer.actions) || [];
       if ((answer && answer.total) || panel.posted.length) { panel.notice = [root.CBBooksGrantWords.weekly(panel.posted, answer && answer.total, words)]; panel.seeThem = true; }
-    }, function () {});
+    }, function (failure) { panel.notice = [cbRefusalSaid(failure, words('Could not be read'))]; /* a failed read is said, with its code, never a quiet week */ });
   }
   /* ── the screen ── */
   /** the two view buttons, the one in use marked pressed */
@@ -151,7 +151,7 @@
       (panel.view === 'given' ? root.CBBooksGrantFirms.html(firmsCtx()) : '') +
       '<div class="sub" data-testid="bg-note">' + esc(words('You choose who, in which role, and until when. Every look and every step is recorded.')) + '</div>' +
       noticeHtml() +
-      (panel.why ? '<div class="nw-why" id="bg_why" role="status" data-testid="bg-why">' + esc(panel.why) + '</div>' : '') +
+      (panel.why ? '<div class="nw-why" id="bg_why" role="status"' + (panel.whyCode ? ' data-cb-error-code="' + esc(panel.whyCode) + '"' : '') + ' data-testid="bg-why">' + esc(panel.why) + '</div>' : '') +
       '<div class="nw-list" id="bg_list" data-testid="bg-list"></div>';
     Array.prototype.forEach.call(panel.host.querySelectorAll('[data-view]'), function (button) {
       button.onclick = function () {
@@ -255,10 +255,11 @@
       '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' +
       '<div id="bg_consent" class="bg-consent" role="status" data-testid="bg-consent"><span class="spin"></span></div>' +
       '<div id="bg_posting" class="bg-consent" role="group" hidden data-testid="bg-posting"></div>' +
+      '<div class="bg-foot" data-testid="bg-foot" style="position:sticky;bottom:0;background:var(--card,#fff);padding-top:6px;border-top:1px solid var(--line,#DDD6C6)">' + /* W-20: the yes, the button and the refusal stay in view however long the consent words are */
       '<label class="bg-tick"><input data-cbsid="NET004-I04" id="bg_yes" type="checkbox" data-testid="bg-yes"> ' + esc(words('I have read this, and I say yes')) + '</label>' +
       '<div class="nw-out" id="bg_out" data-testid="bg-out" role="status"></div>' +
       '<div class="nw-acts"><button data-cbsid="NET004-B04" type="button" class="act" id="bg_go" data-testid="bg-go" disabled aria-disabled="true" title="' + esc(words('Tick yes to go on.')) + '">' + esc(words('Give access')) + '</button>' +
-      '<button data-cbsid="NET004-B05" type="button" class="act quiet" id="bg_cancel" data-testid="bg-cancel">' + esc(words('Cancel')) + '</button></div></div>'
+      '<button data-cbsid="NET004-B05" type="button" class="act quiet" id="bg_cancel" data-testid="bg-cancel">' + esc(words('Cancel')) + '</button></div></div></div>'
     );
   }
   /** open the Give access sheet for the network parents this store may open its books to */
@@ -305,7 +306,7 @@
         paintPosting(consent);
       },
       function (failure) {
-        $('bg_consent').textContent = failure.message || words("Couldn't load the words. Try again.");
+        $('bg_consent').innerHTML = scrErr(failure, words('the words'), '', 'books-grant-api'); /* the register card: the server's sentence, its next step and data-cb-error-code */
       }
     );
   }
@@ -349,18 +350,17 @@
       consent: $('bg_yes').checked
     };
   }
-  /** the confirm's sentence: who, which role and what it may do, until when */
-  function giveQuestion(who, adviser, until, posting) {
-    var when = '<b>' + esc(until ? dayWords(until + 'T12:00:00') : words('12 months from today')) + '</b>. ';
-    return adviser && posting === 'adviser_posts'
-      ? '<b>' + esc(who) + '</b> ' + esc(words('will be able to post, lock, unlock and close the year in your books until')) + ' ' + when + esc(words('You do not approve each one and nobody else checks it first. Every action is recorded, you are told at once of an unlock or a year close, and you can switch this back or end it any time.'))
-      : adviser
-      ? '<b>' + esc(who) + '</b> ' + esc(words('will be able to prepare entries in your books until')) + ' ' + when + esc(words('Nothing is posted until you accept it. Every step is recorded.'))
-      : '<b>' + esc(who) + '</b> ' + esc(words('will be able to read your books until')) + ' ' + when + esc(words('Read only: they cannot change anything. Every look is recorded.'));
-  }
   /** the server's warnings on a new grant, each in the server's words */
   function warningsOf(answer) {
     return ((answer && answer.warnings) || []).map(function (w) { return w.words; });
+  }
+  /** say a refusal where the person is looking: in the open sheet, in view, and the button back to what the yes allows */
+  function sayInSheet(said) {
+    var out = $('bg_out');
+    out.textContent = said;
+    out.setAttribute('data-tone', 'error');
+    tickYes();
+    if (out.scrollIntoView) out.scrollIntoView({ block: 'nearest' });
   }
   /** send the grant once the owner confirms who, which role, until when and what that role may do */
   function askGive() {
@@ -368,6 +368,7 @@
     var until = $('bg_until').value;
     var body = giveBody();
     var adviser = body.preset === 'adviser';
+    if (!body.consent || (adviser && !body.posting)) return sayInSheet(words(body.consent ? 'Say who posts, then tick yes.' : 'Tick yes to go on.')); /* W-20: never a confirm without the yes (CBAction puts a button back to enabled after any run) */
     root.CBAction.run(
       $('bg_go'),
       function () {
@@ -377,11 +378,12 @@
         key: 'bg-give',
         confirm: {
           title: words(adviser ? 'Let this firm act in your books?' : 'Give read-only access?'),
-          body: giveQuestion(parentBox.options[parentBox.selectedIndex].text, adviser, until, body.posting),
+          body: root.CBBooksGrantEdit.giveQuestion(parentBox.options[parentBox.selectedIndex].text, adviser, until, body.posting, dayWords),
           yes: words('Give access')
         },
         failed: words("Couldn't give access"),
         out: 'bg_out',
+        onFail: sayInSheet, /* W-20: a refusal stays in the open sheet, in view, with the server's sentence */
         outcome: function (answer) {
           panel.o.closeSheet();
           panel.view = 'given';
@@ -411,10 +413,10 @@
     $('bg_save').onclick = function () {
       var ids = { until: $('bg_until2').value, posting: pickedPosting('bg_post2'), costs: $('bg_costs2').checked };
       var switching = ids.posting === 'adviser_posts' && grant.posting !== 'adviser_posts'; /* switching to "your adviser posts" removes your approval: the same question as giving it */
-      if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts') : '');
+      if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '');
       api('grantsConsent', { query: { can_see_costs: 'true', preset: grant.preset } }).then(
-        function (consent) { saveChange(grant, ids, (switching ? giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts') : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
-        function (failure) { $('bg_out2').textContent = failure.message || words("Couldn't load the words. Try again."); }
+        function (consent) { saveChange(grant, ids, (switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
+        function (failure) { $('bg_out2').innerHTML = scrErr(failure, words('the words'), '', 'books-grant-api'); }
       );
     };
   }
@@ -471,15 +473,15 @@
   }
 
   /** the list could not be read: say so and offer Try again */
-  function paintFail() {
+  function paintFail(failure) {
     panel.host.innerHTML =
-      emptyState('⚠️', words("Couldn't read who can see your books")) +
+      scrErr(failure, words('who can see your books')) + /* the ONE failure card, with the api's code */
       '<button data-cbsid="NET004-B08" type="button" class="act" id="bg_retry" data-testid="bg-retry">' + esc(words('Try again')) + '</button>';
     $('bg_retry').onclick = reload;
   }
   /** read the current view from the server and paint it */
   function reload() {
-    return readView().then(paint, paintFail);
+    return readView().then(paint).catch(function (failure) { paintFail(failure); });
   }
   /** start the screen in the host the page gives */
   function mount(host, o) {

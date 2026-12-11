@@ -35,3 +35,37 @@ function dayBookKind(entry) {
   if (hit) return hit[0];
   return sourceKind === 'bill' ? 'Sales' : 'Other';
 }
+
+/** ONE rule: the entry's lines merged by ledger, credit side first (Sales · GST · Debtors); the GST lines 2200-2212 are one tax line named by the caller (the page's own tax word, GST / VAT; 'Tax' when none). The owner's Day book gist (cap-books.js bkDvGist) and the firm's phone card both read it */
+function dayBookGist(entry, taxName) {
+  var merged = {},
+    order = [];
+  ((entry && entry.lines) || []).forEach(function (item) {
+    var gst = /^22(0\d|1[0-2])$/.test(String(item.code)),
+      key = gst ? 'tax' : String(item.code);
+    if (!merged[key]) {
+      merged[key] = { name: gst ? taxName || 'Tax' : item.name, amt: 0, cr: 0 };
+      order.push(key);
+    }
+    merged[key].amt += Number(item.dr_minor || 0) + Number(item.cr_minor || 0);
+    merged[key].cr += Number(item.cr_minor || 0) - Number(item.dr_minor || 0);
+  });
+  var all = order.map(function (key) {
+    return merged[key];
+  });
+  return all
+    .filter(function (part) {
+      return part.cr > 0;
+    })
+    .concat(
+      all.filter(function (part) {
+        return part.cr <= 0;
+      })
+    );
+}
+/** ONE sentence: 'Counted as Sales A$300.00 Cr' - the first merged line, its amount through the caller's money formatter (the owner's bkMoney, the firm's CBBooksActing.figure); '' when the entry has no lines */
+function dayBookCountedAs(entry, money, taxName) {
+  var first = dayBookGist(entry, taxName)[0];
+  if (!first) return '';
+  return txf('Counted as {a} {m} {s}', { a: first.name, m: money(first.amt), s: tx(first.cr > 0 ? 'Cr' : 'Dr') });
+}

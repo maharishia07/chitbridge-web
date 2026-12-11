@@ -1,7 +1,7 @@
 /* app/accounts-start.js — CB Accounts: small first-paint helpers split out of accounts.html's inline script (file-size ratchet, batch 1128), code moved verbatim.
  * OWNS      addBankTodo (the bank row of To do) · wordBankUnexplained (the bank-difference row's words) · todoNoneHtml (the empty To do line) · startTodoEarly (the To do read that leaves with the health call) · otherShopTraces · knownLedgerOn
  * CALLED BY accounts.html (script tag, after accounts-shell.js); accTodo and start() in the page's inline script call them when they run, so load order is free
- * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACC.todoEarly; accTodo → addBankTodo
+ * FLOW      start() → otherShopTraces / knownLedgerOn → startTodoEarly → ACCOUNTS_PAGE.todoEarly; accTodo → addBankTodo
  * CARD      14-accounting/books-ledger
  * ID        SCR045
  * OWNER     cb-accounting
@@ -29,8 +29,8 @@ function wordBankUnexplained(list) {
 }
 /** startTodoEarly(known) → SPEED (batch 1128, speed2): when the Ledger is known on and To do is the first view, the To do read leaves with the health read */
 function startTodoEarly(known) {
-  if (known === true && (hashPageOf() === 'todo' || (!NAV.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
-    ACC.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
+  if (known === true && (hashPageOf() === 'todo' || (!MENU_VIEWS.some((item) => item[0] === hashPageOf()) && CBBooksActing.firstTab() === 'todo'))) {
+    ACCOUNTS_PAGE.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
   }
 }
 /** otherShopTraces() → the other shops' fingerprints this browser holds; none when the read fails */
@@ -47,8 +47,16 @@ function knownLedgerOn() {
   return window.CBAvatar && CBAvatar.ledgerOn ? CBAvatar.ledgerOn() : null;
 }
 /** W-33 · todoNoneHtml(booksOn) → the To do line when nothing is waiting: "up to date" only when the Ledger is ON; a shop whose books are not switched on has nothing up to date yet, so it says "Not started yet" and offers the switch (the avatar's /me answer false = off, a blank answer is not "off") */
+/** the Day book's own boolean, asked once when the To do line says "up to date": the api's nothing_waiting (the same function the Day book and Home read). false = something still asks the owner (a missing tax invoice, an open query, a missed day close): the line says so and opens the Day book; a failed read leaves the line as it was */
+function todoCheckWaiting() {
+  api('booksDaybook', { query: { limit: 1, waiting: 1 } }).then((reply) => {
+    const line = document.querySelector('[data-testid="todo-none"]');
+    if (line && reply && reply.nothing_waiting === false) line.innerHTML = '⚑ ' + esc(tx('Needs you')) + ' · <a href="#daybook" data-testid="todo-open-daybook">' + esc(tx('Day book')) + '</a>';
+  }, (failure) => { if (typeof cbQuiet === 'function') cbQuiet('accounts: the Day book could not say whether anything waits, the To do line stays as it was', failure); });
+}
 function todoNoneHtml(booksOn) {
   if (booksOn === false) return '<div class="todo-ok off" data-testid="todo-not-started">⏳ ' + esc(tx('Not started yet · switch on')) + ' <button data-cbsid="BKS001-B07" type="button" class="act" data-testid="todo-switch-on">' + esc(tx('Switch on')) + '</button></div>';
+  if (typeof setTimeout === 'function' && typeof api === 'function') setTimeout(todoCheckWaiting, 0); /* a page with no timers or no api (a unit sandbox) just keeps the line */
   return '<div class="todo-ok" data-testid="todo-none">✓ ' + esc(tx('Books up to date')) + '</div>';
 }
 /** UX-221 (C3): a seat that /me says may not read the shop's money (Counter staff) is shown ONE sentence and the way back, never the owner's menu of pages that only refuse. The api still refuses every route by its own gate. true = said */
@@ -60,3 +68,12 @@ function moneyClosed() {
   CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner and the shop’s accountant. Your login sells at the till.'), back: { href: '/', label: tx('Back to Home') } });
   return true;
 }
+/** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself, and cap-books-lgchart.js is the Ledgers page's chart (ACC-470); loaded here so accounts.html needs no new tag */
+function loadFocusPopups() {
+  ['/app/cap-books-focus.js', '/app/cap-books-lgchart.js', '/app/cap-books-plcols.js', '/app/cap-books-paypattern.js', '/app/cap-daybook-view.js'].forEach((src) => {
+    const node = document.createElement('script');
+    node.src = src;
+    document.head.appendChild(node);
+  });
+}
+if (typeof document !== 'undefined') loadFocusPopups(); /* the guards that evaluate this file in a bare vm have no page to add a script to */

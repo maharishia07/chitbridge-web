@@ -112,9 +112,7 @@ function rpSaysHTML(agreement, verbs) {
     })
     .join('');
 }
-
 /* ── the Finance tab: the seller's agreements ─────────────────────────────────────────────────────────────── */
-
 /** fetch the agreements into RP.rows (denied on a 403, error otherwise); quiet = no loading state, a stale reply is dropped */
 async function rpLoad(quiet) {
   var generation = ++RP.gen;
@@ -182,6 +180,7 @@ function rpSweep(btn) {
       key: 'rp-sweep',
       out: 'rp_why',
       failed: rpT('Could not run them'),
+      /** the sentence the page shows after a run: how many ran and which had a problem */
       outcome: function (reply) {
         var ranCount = ((reply && reply.ran) || []).length,
           problemCount = ((reply && reply.problems) || []).length;
@@ -430,7 +429,7 @@ function rpStepSchedule() {
         esc(rpT('month(s)')) +
         '</option></select>'
     ) +
-    rpField(rpT('From'), '<input data-cbsid="FIN005-I02" class="inp" type="date" id="rp_start" data-testid="rp-start" value="' + esc(list.start_on) + '" onchange="CBRepeat.read()">') +
+    rpField(rpT('From'), '<input data-cbsid="FIN005-I02" class="inp" type="date" data-cbdate id="rp_start" data-testid="rp-start" value="' + esc(list.start_on) + '" onchange="CBRepeat.read()">') +
     rpField(
       rpT('Until'),
       '<label><input data-cbsid="FIN005-I03" type="radio" name="rp_until" value="none" data-testid="rp-until-none"' +
@@ -447,7 +446,7 @@ function rpStepSchedule() {
         '</label> ' +
         '<label><input data-cbsid="FIN005-I06" type="radio" name="rp_until" value="on" data-testid="rp-until-on"' +
         checkedIf('until', 'on') +
-        ' onchange="CBRepeat.read()"> <input data-cbsid="FIN005-I07" class="inp" type="date" id="rp_on" data-testid="rp-on" value="' +
+        ' onchange="CBRepeat.read()"> <input data-cbsid="FIN005-I07" class="inp" type="date" data-cbdate id="rp_on" data-testid="rp-on" value="' +
         esc(list.on) +
         '" onchange="CBRepeat.read()"></label>'
     ) +
@@ -585,6 +584,7 @@ function rpStart(chitId, model) {
     onCancel: function () {
       closeModal();
     },
+    /** Send now: the one write goes through CBAction.run so the button shows its state */
     onSend: function () {
       var btn = document.querySelector('[data-testid="rp-send"]');
       return CBAction.run(
@@ -743,7 +743,7 @@ function rpCounterForm(panel) {
     '</select></span></div>' +
     '<div class="cs-row"><span>' +
     esc(rpT('From')) +
-    '</span><input data-cbsid="FIN005-I12" class="inp" type="date" id="rp_c_start" data-testid="rp-c-start" value="' +
+    '</span><input data-cbsid="FIN005-I12" class="inp" type="date" data-cbdate id="rp_c_start" data-testid="rp-c-start" value="' +
     esc(list.next_on || '') +
     '"></div>' +
     '<input data-cbsid="FIN005-I13" class="inp" id="rp_c_note" data-testid="rp-c-note" placeholder="' +

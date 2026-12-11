@@ -70,11 +70,11 @@ CBS.C = {
     exportRows: [{ k: 'port', n: 'Port you ship from' }],
     bankLine: 'Westpac · BSB 032-000 ••4521', payLine: 'PayID · hello@harbourbean.com.au', payName: 'PayID',
     shop: {
-      name: 'Harbour Bean Café', kind: 'tea', nature: ['Retailer'], supply: 'Goods', taxReg: 'yes', taxNo: '51 824 753 556',
-      structureWord: 'Company', acn: '824 753 556', regd: 'Harbour Bean Pty Ltd', tagline: 'Roasted on the harbour',
+      name: 'Harbour Bean Café', kind: 'tea', nature: ['Retailer'], supply: 'Goods', taxReg: 'yes', taxNo: '12 345 679 016',
+      structureWord: 'Company', acn: '000 000 019', regd: 'Harbour Bean Pty Ltd', tagline: 'Roasted on the harbour',
       phone: '+61 2 9123 4567', email: 'hello@harbourbean.com.au', addr: '24 George St, The Rocks NSW 2000', parts: ['24', 'George St', 'The Rocks', 'NSW', '2000'],
       fssai: 'FBL-2026-0412', trade: '', signer: 'Emma Walsh', signerAs: 'Director',
-      wrongTaxNo: '51 824 753 557', wrongWhy: 'The check digits do not match — a digit is wrong or two are swapped'
+      wrongTaxNo: '12 345 679 017', wrongWhy: 'The check digits do not match — a digit is wrong or two are swapped'
     },
     search: ['24 George St, The Rocks NSW 2000', 'George St, Sydney NSW 2000'],
     bill: {

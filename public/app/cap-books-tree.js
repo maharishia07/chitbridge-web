@@ -30,7 +30,7 @@ async function bkBalances(range) {
   var reads = await Promise.all([
     api('booksTB', { query: { asOf: asOf } }),
     api('booksTB', { query: { asOf: bkDayBefore(period.from || asOf) } }).catch(function (failure) {
-      return bkQuiet('balances-opening', failure, null);
+      toast(cbRefusalSaid(failure, tx('Could not be read'))); return bkQuiet('balances-opening', failure, null); /* the opening comparison is left out, and said */
     })
   ]);
   var reply = reads[0],
@@ -51,7 +51,7 @@ async function bkLtBalReload() {
   try {
     BK.lt.bal = await bkBalances(bkRange('lg'));
   } catch (failure) {
-    bkQuiet('balances-reload', failure);
+    bkFailedRead('balances-reload', failure, tx('Could not read the balances for this period.'), {});
   }
   bkLtTreePaint();
 }
@@ -61,17 +61,17 @@ async function bkLtBalReload() {
  * and with its legal form shortened ("Private Limited" → "Pvt Ltd"). DISPLAY ONLY — never stored, never sent; the full name is the
  * tooltip, and stays on bills and in CB CRM.
  */
-function bkShort(o, name) {
-  var s = o && (o.short_name || o.short);
-  if (s) return String(s);
+function bkShort(source, name) {
+  var shortName = source && (source.short_name || source.short);
+  if (shortName) return String(shortName);
   var text = String(name == null ? '' : name).trim();
-  var t = text
+  var trimmed = text
     .replace(/\s*\([^)]*\)\s*$/, '')
     .replace(/\bPrivate Limited\b/i, 'Pvt Ltd')
     .replace(/\bLimited\b/i, 'Ltd')
     .replace(/\s{2,}/g, ' ')
     .trim();
-  return t || text;
+  return trimmed || text;
 }
 /** a ledger's figure in the tree: "₹12,400.00 Dr" — from the ONE trial-balance read; "—" when the trial balance does not list it, never a made-up nil */
 function bkLtBal(code) {
@@ -127,6 +127,7 @@ function bkLtPrefsRead() {
   if (typeof v.folded === 'boolean') BK.lt.folded = v.folded;
   if (v.last && v.last.code) BK.lt.last = v.last;
 }
+/** remembers on this device which ledger groups are open, the column widths, the folded groups and the last ledger picked */
 function bkLtPrefsSave() {
   var s = BK.lt.sel;
   try {

@@ -29,7 +29,7 @@
 'use strict';
 /** the name a supplier is shown by: your label first, then their registered name */
 function supName(x) {
-  return (x && (x.nickname || x.display_name)) || '—';
+  return partyNameOf(x) || '—';
 }
 /** Trade (resale: goods to sell on) or Other (own_use: what the shop consumes) — the flag decides what a delivery from them does (lib/adopt.js) */
 function supKindOf(x) {
@@ -70,7 +70,8 @@ var CBSuppliers = (function () {
       tone: 'amber'
     };
   }
-  function taxCell(x) {
+  /** the tax-id cell of the suppliers table */
+function taxCell(x) {
     var f = x.facts || {};
     if (!f.gstin) return '<span class="sub">—</span>';
     var word = typeof taxIdWord === 'function' ? taxIdWord(f.country || '') : t('Tax number');

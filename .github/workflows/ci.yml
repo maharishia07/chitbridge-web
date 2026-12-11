@@ -56,6 +56,12 @@ jobs:
         run: node e2e/guard-walk-today.cjs
       - name: Static guards
         run: node e2e/guard-static.cjs
+      - name: Every way in has a way out (ACC-462; a new opener without its exit fails, the baseline only shrinks)
+        run: node e2e/way-out-guard.cjs
+      - name: Every date is the one date field (Athi 10 Dec; a raw type=date without data-cbdate fails, the baseline only shrinks)
+        run: node e2e/date-field-guard.cjs
+      - name: Circle error capture (every api read and write of the auditor circle paints its failure through the one renderer; leaks only fall)
+        run: node e2e/guard-circle-errors.cjs --leaks --all --table
       - name: No function declared and never called (a split that drops a call; orphan ratchet)
         run: node e2e/guard-orphan-fns.cjs
       - name: The keyboard-shortcut register is well formed (MNT-63)
@@ -94,6 +100,25 @@ jobs:
         run: node tests/books-start-bank-grid.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
+      - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
+        run: node tests/print-no-threshold.test.cjs
+      - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
+        run: node tests/test-files-parse.test.cjs
+      - name: 1206 repaired test - bank card-sales ask
+        if: ${{ !cancelled() }}
+        run: node e2e/bank-card-sales-ask.test.cjs
+      - name: 1206 repaired test - bank sale send door
+        if: ${{ !cancelled() }}
+        run: node e2e/bank-sale-send-door.test.cjs
+      - name: 1206 repaired test - bank preview build calls
+        if: ${{ !cancelled() }}
+        run: node tests/bank-preview-build-calls.test.cjs
+      - name: 1206 repaired test - currency words one reader
+        if: ${{ !cancelled() }}
+        run: node tests/currency-words-one-reader-1204.test.cjs
+      - name: 1206 repaired test - dep method label
+        if: ${{ !cancelled() }}
+        run: node tests/dep-method-label.test.cjs
       - name: FIT390 phone fold rules (AU R8-09, R8-17)
         run: node e2e/fit390-css.test.cjs
       - name: Proofs 2026-11-14 (AI-13 promptAsk · DOC-5/68 seams and MODULES · DOC-7 glossary tap · JAN-7 method models · MNT-16 checklist anchor · PM-8 verdict+incident build · PM-53 edition chip)
@@ -119,6 +144,7 @@ jobs:
       - name: Offline guards no runner reached before 18 Nov (RECON-QA-1)
         run: |
           node tests/bas-claim-warning.test.cjs
+          node tests/bas-print-layout.test.cjs
           node tests/bill-print-sample.test.cjs
           node tests/bills-read-books.test.cjs
           node tests/bk-dv-no-source-dash.test.cjs
@@ -213,6 +239,7 @@ jobs:
           node e2e/signin-code.test.cjs
           node e2e/tax-dropped-line.test.cjs
           node e2e/entry-preview-ref.test.cjs
+          node e2e/entry-keyed-money.test.cjs
           node e2e/pay-day.test.cjs
           node e2e/supply-use-idem.test.cjs
           node e2e/lazy-screen-guard.cjs
@@ -378,6 +405,9 @@ jobs:
           node e2e/gov-zone-first.test.cjs
           node e2e/icon-map-guard.cjs
           node e2e/index-not-app.cjs
+          node e2e/declutter-ratchet.cjs
+          node e2e/money-sign-one.test.cjs
+          node e2e/crm-parties-heads-refused.test.cjs
           node e2e/customer-delink.cjs
           node e2e/iot-agent-retry.test.cjs
           node e2e/offer-live-confirm.test.cjs
@@ -433,6 +463,9 @@ jobs:
           node e2e/ui-field-dense.test.cjs
           node e2e/ui-field-w3.test.cjs
           node e2e/startfix-signup-shopname.test.cjs
+          node e2e/g1-tax-registration.test.cjs
+          node e2e/g1-catalogue-tax-fields.test.cjs
+          node e2e/g1-accounts-tax-ledgers.test.cjs
           node e2e/w3-01-register-keeps-typing.test.cjs
           node e2e/walks-register-email-code.test.cjs
           node e2e/walks-bell-popup-inside.test.cjs
@@ -441,6 +474,9 @@ jobs:
           node e2e/af-home-money-card.test.cjs
           node e2e/walks-p3-testids.test.cjs
           node tests/startfix-country-save-once.test.cjs
+          node tests/ctry-149-cash-warnings.test.cjs
+          node tests/ctry-149-warning-card.test.cjs
+          node tests/readab-adopted-bundle-head.test.cjs
           node tests/startfix-shop-name-box.test.cjs
           node e2e/ui-codes-w2-net.test.cjs
           node e2e/ui-codes-g5.test.cjs
@@ -458,12 +494,15 @@ jobs:
           node e2e/ui-codes-pass-cat.test.cjs
           node e2e/ui-codes-labs.test.cjs
           node e2e/bank-preview.test.cjs
+          node e2e/bank-rated-supplier-fin-new-1.test.cjs
           node e2e/locale-pack-tag.test.cjs
           node e2e/accounts-todo-not-started.test.cjs
+          node e2e/accounts-switch-on-wired.test.cjs
           node e2e/bank-add-batch.test.cjs
           node e2e/bank-party-post.test.cjs
           node e2e/bank-rules-1129.test.cjs
           node e2e/bank-ui-answers.test.cjs
+          node e2e/bank-answer-flow.test.cjs
           node e2e/bank-add-party-w26.test.cjs
           node e2e/bank-add-flow-w54-57.test.cjs
           node e2e/web02-fixes.test.cjs
@@ -488,6 +527,7 @@ jobs:
           node e2e/tx-key.test.cjs
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
+          node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
           node e2e/p2-small-2.test.cjs
@@ -525,6 +565,7 @@ jobs:
           node tests/shrink-w4-parts.test.cjs
           node e2e/books-parts.test.cjs
           node e2e/assign-bar.test.cjs
+          node e2e/cap-cmdb-way-out.test.cjs
           node tests/chit-pay-ask.test.cjs
           node tests/chit-pay-qr.test.cjs
           node tests/cap-chit2-reprice.test.cjs
@@ -568,12 +609,17 @@ jobs:
           node tests/acc342-todo-no-action.test.cjs
           node tests/shop-bookkeeper.test.cjs
           node tests/p2-seat-rule.test.cjs
-          node tests/evidence-one-count.test.cjs
+          node tests/daybook-no-day-sales.test.cjs
+          node tests/daybook-view-as.test.cjs
+          node tests/daybook-css-390.test.cjs
+          node tests/todo-nothing-waiting.test.cjs
+          node tests/daybook-journal-total.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
+          node tests/circle-small-1210.test.cjs
+          node tests/ui-copy-inline.test.cjs
           node tests/aw17-need-rules.test.cjs
           node tests/aw16-aw19-text-cut.test.cjs
-          node tests/fw2-13-needs-unknown.test.cjs
           node tests/w22-w23-tb-lines.test.cjs
           node tests/nw14-opening-saved-day.test.cjs
           node tests/nw01-statement-accept.test.cjs
@@ -597,6 +643,8 @@ jobs:
         run: node e2e/lenssec-dispute-name.test.cjs
       - name: No page reads ?api= except through cbApiParam; evil origin refused (SEC-FIX 1129)
         run: node e2e/guard-api-param.cjs
+      - name: No raw fetch() outside api() that drops the refusal's code (shrink-only allow list; laneRefusalShown 5 Dec)
+        run: node e2e/guard-raw-fetch.cjs
       - name: No NEW raw colour in a page or app file (ratchet; e2e/token-guard.baseline.json)
         run: node e2e/token-guard.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)

@@ -81,7 +81,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(58) + '· ' + d 
     withMods: (typeof modLabModsTotals === 'function') ? modLabModsTotals().withMods : -1,
     addOther: /Add to another product/.test(document.getElementById('modLabBarExtra').innerHTML),
     emptySays: /No modifiers yet|Nothing here yet/.test(document.getElementById('modLabBody').innerText),
-    emptyText: document.getElementById('modLabBody').innerText.replace(/s+/g, ' ').trim().slice(0, 52),
+    emptyText: document.getElementById('modLabBody').innerText.replace(/\s+/g, ' ').trim().slice(0, 52),
     total: P.length,
   }));
   /* ⚠️ AT THIS POINT THE FIXTURE HAS NO MODIFIERS YET — the test adds one further down. So the honest
@@ -421,7 +421,7 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(58) + '· ' + d 
     };
   });
   say('the list NAMES a product’s groups before it is even opened', existing.countedInPicker,
-    '"' + existing.pickerRowText.replace(/s+/g, ' ').slice(0, 58) + '"');
+    '"' + existing.pickerRowText.replace(/\s+/g, ' ').slice(0, 58) + '"');
   say('Edit pre-fills the real group name', existing.hasChoiceGroup, 'found');
   say('and its real, existing options — not a blank form', existing.hasIdli && existing.hasDosa, 'both found');
   say('editing an EXISTING option really changes it, in place', existing.afterEdit.price === 8, JSON.stringify(existing.afterEdit));

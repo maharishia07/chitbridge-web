@@ -36,8 +36,18 @@ function regZoneSelect(zones, offered) {
   );
   return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
+/** the form starts fresh (an opened form never carries a pending code); a provider ticket this tab holds prefills the e-mail and a suggested User ID */
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
+  var held = regTicketOfTab();
+  if (held) {
+    /* prefilled from the provider's own claims: e-mail and a suggested User ID (nothing is made until the person confirms) */
+    REG.sso = held;
+    REG.email = String((held.hint && held.hint.email) || '');
+    REG.name = String((held.suggestions && held.suggestions[0]) || '');
+    REG.shop = '';
+  }
+  regAskProviders();
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
@@ -48,6 +58,15 @@ function regExistingWords(reply) {
 }
 /** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
 function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
+/** the steps after the proof: the second contact (C10), or the host's next step once an existing sign-in's sentence was read (W3-03) */
+function regLaterStep(R) { return R.step === 'second' ? regSecondGo(R) : regContinue(R); }
+/** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked of EVERY new owner, e-mail code or provider alike (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
+async function regAfterProof(R, reply) {
+  await regSpendTicket(reply);
+  if (regHoldOnExisting(R, reply)) return renderRegister();
+  if (reply && reply.token) { Object.assign(R, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
+  if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
+}
 function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }
 function regBack() {
   REG.step = 'form';
@@ -123,15 +142,14 @@ function regFirstCountry() {
 /** a language's English name, and its own name beside it — isolated in <bdi lang dir=auto> so the browser's bidi gives a right-to-left script its
     direction and the row never flips ([[project-arabic-rtl]]). STD2: no hand-kept RTL list here (CBLocale.dir answers only for the page's own language) */
 function regLangHTML(code) {
-  var text = code,
-    own = '';
+  var text = code, ownName = '';
   try {
     text = new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code;
   } catch (_) { /* browser feature missing: the default applies */ }
   try {
-    own = new Intl.DisplayNames([code], { type: 'language' }).of(code) || '';
+    ownName = new Intl.DisplayNames([code], { type: 'language' }).of(code) || '';
   } catch (_) { /* browser feature missing: the default applies */ }
-  var label = esc(text) + (own && own.toLowerCase() !== text.toLowerCase() ? ' <bdi dir="auto" lang="' + esc(code) + '">' + esc(own) + '</bdi>' : '');
+  var label = esc(text) + (ownName && ownName.toLowerCase() !== text.toLowerCase() ? ' <bdi dir="auto" lang="' + esc(code) + '">' + esc(ownName) + '</bdi>' : '');
   return REG_LANGS_READY.indexOf(code) < 0 ? '<span style="color:var(--grey)" data-testid="reg-lang-coming-' + esc(code) + '">' + label + ' · ' + esc(tx('coming')) + '</span>' : label;
 }
 /** AE-F-21: the screens are English today; a language the pack lists but the app does not offer yet is shown greyed "coming", never promised (the readiness rule) */
@@ -146,7 +164,6 @@ function regFormatSample(locale, currency) {
   var sample = formatSample(currency, locale);
   return { money: '<bdi dir="auto">' + esc(sample.money) + '</bdi>', date: '<bdi dir="auto">' + esc(sample.date) + '</bdi>' };
 }
-/** the rows when the server sent its countries: the country (with its source), then what that country's pack applies */
 /** the tax's display name the api sends (countries[].tax.name: Consumption tax, not JCT), else its scheme */
 function taxNameOf(countryRow) {
   return countryRow.tax && (countryRow.tax.name || countryRow.tax.scheme);
@@ -163,51 +180,39 @@ function regZoneRow(packRow, zone) {
   var zoneList = Array.isArray(packRow.zones) ? packRow.zones : [],
     asksCity = zoneList.length > 1 ? regZoneSelect(zoneList, zone.value) : '';
   return {
-    key: 'timezone',
-    what: tx('Time zone'),
+    key: 'timezone', what: tx('Time zone'),
     value: asksCity || esc(zone.value ? CBShopTime.zoneName(zone.value) : zoneList.length > 1 ? tx('set in Country setup, next') : ''), /* a several-zone country is never "not known": the city is asked here, or said to be asked next */
     from: asksCity || (!zone.value && zoneList.length > 1) ? '' : zone.from,
     known: !!(asksCity || zone.value || zoneList.length > 1)
   };
 }
+/** the pack's three facts a registrant checks besides the country: money, year starts, tax (with its return) */
+function regPackFacts(pack) {
+  var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · '), year = pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : '';
+  return [
+    { key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency },
+    { key: 'year', what: tx('Year starts'), value: esc(year), from: '', known: !!pack.fy_start_month },
+    { key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list }
+  ];
+}
+/** the pack's formats and language, as rows (they fold behind "More details") */
+function regFormatFacts(pack) {
+  var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' }, langs = pack.languages;
+  return [
+    { key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) },
+    { key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) },
+    { key: 'language', what: tx('Language'), value: regLangsOrdered(langs).slice(0, 2).map(regLangHTML).join(' · '), from: '', known: !!(langs && langs.length) }
+  ];
+}
+/** the zone the server offers for this country (STD2), with the words for where it came from */
+function regOfferedZone(pack) {
+  return { value: (pack.offer || {}).timezone || '', from: (pack.offer || {}).from || tx('you pick it after signing in') };
+}
 /** the Register step-2 rows: what the chosen country's pack applies (currency, tax, year start, zone, format, language) */
 function regSpinRows() {
-  var chosenCountry = REG.country,
-    installationCountry = regInstCountry(),
-    pack = regPackOf(chosenCountry),
-    name = regCountryName(chosenCountry),
-    out = [];
-  out.push({ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, installationCountry, name), known: !!chosenCountry });
-  if (pack) {
-    var list = [taxNameOf(pack), pack.tax && pack.tax.id].filter(Boolean).join(' · ');
-    var offer = pack.offer || {},
-      zone = { value: offer.timezone || '', from: offer.from || tx('you pick it after signing in') }; /* the server's offer (STD2) */
-    out.push({ key: 'currency', what: tx('Money'), value: esc(pack.currency || ''), from: '', known: !!pack.currency });
-    out.push({
-      key: 'year',
-      what: tx('Year starts'),
-      value: esc(pack.fy_start_month ? monthNames('long')[pack.fy_start_month - 1] || String(pack.fy_start_month) : ''),
-      from: '',
-      known: !!pack.fy_start_month
-    });
-    out.push({ key: 'tax', what: tx('Tax'), value: esc(list), from: pack.tax && pack.tax.return ? txf('returns: {r}', { r: pack.tax.return }) : '', known: !!list });
-    var looks = pack.locale ? regFormatSample(pack.locale, pack.currency) : { money: '', date: '' };
-    out.push({ key: 'moneylooks', what: tx('Money format'), value: looks.money, from: '', known: !!(pack.locale && looks.money) });
-    out.push({ key: 'dates', what: tx('Date format'), value: looks.date, from: '', known: !!(pack.locale && looks.date) });
-    out.push({
-      key: 'language',
-      what: tx('Language'),
-      value: regLangsOrdered(pack.languages).slice(0, 2).map(regLangHTML).join(' · '),
-      from: '',
-      known: !!(pack.languages && pack.languages.length)
-    });
-    out.push(regZoneRow(pack, zone));
-  }
-  /* the device row as the browser reads it (CBGov.rows) — the rest above replace its guesses */
-  govRows().forEach(function (item) {
-    if (item.key === 'device') out.push({ key: item.key, what: item.what, value: esc(item.value), from: item.from, known: item.known });
-  });
-  return out;
+  var chosenCountry = REG.country, pack = regPackOf(chosenCountry), name = regCountryName(chosenCountry);
+  var out = [{ key: 'country', what: tx('Country'), value: esc(name), from: regCountrySource(chosenCountry, regInstCountry(), name), known: !!chosenCountry }];
+  return pack ? out.concat(regPackFacts(pack), regFormatFacts(pack), [regZoneRow(pack, regOfferedZone(pack))]) : out; /* W-60: no "This device" row: the screen size is not something to check */
 }
 /** the line beside the country: the browser's differing guess, the choice the server allows, or why there is none */
 function regCountryChoice() {
@@ -217,6 +222,20 @@ function regCountryChoice() {
   if (inst && br && br !== inst) h += '<div data-testid="reg-gov-browser">' + esc(txf('Your browser says {c}', { c: regCountryName(br) })) + '</div>';
   return h;
 }
+/** W-60: the rows split into the four facts (plus a zone still to pick: an answer) and the ones folded behind "More details" (formats, language, a known zone) */
+function regSplitRows(rows) {
+  var stays = function (item) { return ['country', 'currency', 'year', 'tax'].indexOf(item.key) >= 0 || (item.key === 'timezone' && /<select|<div|<button/.test(String(item.value))); };
+  return { main: rows.filter(stays), more: rows.filter(function (item) { return !stays(item); }) };
+}
+/** W-60: "More details ▸" — the folded rows, painted as the same rows (same testids) */
+function regMoreDetails(more) {
+  if (!more.length) return '';
+  return '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + ' ▸</summary>' +
+    more.map(function (item) {
+      return '<div class="govrow' + (item.known ? '' : ' unknown') + '" data-testid="reg-gov-' + item.key + '"><span class="gw">' + esc(item.what) + '</span><span class="gv">' + (item.known ? item.value : esc(tx('not known'))) + '</span>' + (item.known && item.from ? '<span class="gf">' + esc(item.from) + '</span>' : '') + '</div>';
+    }).join('') +
+    '</details>';
+}
 /** the "what your country sets" panel: the pack's rows (or the governance rows before the server answers), with the heading and its ⓘ */
 function govPanel() {
   var spin = !!(REG.spin && Array.isArray(REG.spin.countries) && REG.spin.countries.length);
@@ -225,7 +244,9 @@ function govPanel() {
     : govRows().map(function (item) {
         return { key: item.key, what: item.what, value: esc(item.value), from: item.from, known: item.known };
       });
+  rows = rows.filter(function (item) { return item.key !== 'device'; }); /* W-60: the device row is gone from both readings */
   if (!rows.length) return '';
+  var split = regSplitRows(rows);
   /* walk 2026-10-16: ONE heading; what it means (and that a "not known" row is set after sign-in) behind ⓘ — never a line under every row */
   var reason = regInstCountry()
     ? tx('They set your tax and money. Set any “not known” one after you sign in.')
@@ -237,7 +258,7 @@ function govPanel() {
     ' <span title="' +
     esc(reason) +
     '" style="cursor:help;font-weight:400">ⓘ</span></div>' +
-    rows
+    split.main
       .map(function (item) {
         return (
           '<div class="govrow' +
@@ -259,6 +280,7 @@ function govPanel() {
         );
       })
       .join('') +
+    regMoreDetails(split.more) +
     '</div>' +
     /* ⚠️⚠️ THE GATE. Not a notice — a question about the country that decides their tax. GOV-SPIN: the same one control accepts the country. */
     ui.field({ mount: 'SCR053-U01', kind: 'checkbox', id: 'r_agree', testid: 'reg-agree', label: 'These are right, and I accept the terms of use.', value: !!REG.agreed, onChange: regAgreeChanged })
@@ -280,6 +302,7 @@ function regPayload() {
 }
 /** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
 function regCodeStep(R, who) {
+  if (R.step === 'second') return regSecondHtml(R); /* C10: the second contact, a stop before Home */
   const meetsExisting = R.step === 'existing';
   let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
      ${regVerticalChooser()}
@@ -297,7 +320,8 @@ function renderRegister() {
     /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
-    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    const door = regProviderDoor(R);
+    form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -305,7 +329,7 @@ function renderRegister() {
        ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: R.email })}
        ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
        <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> ' + esc(tx('Registering…')) : esc(tx('Register')) + ' <span class=arw>→</span>'}</button>
-       ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
+       ${door.more}
     `;
   } else {
     form = regCodeStep(R, who);
@@ -333,40 +357,11 @@ function renderRegister() {
   </div></div>`;
   const node = document.getElementById('r_go');
   if (node) node.onclick = doRegister;
-}
-/** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
-function regUserIdWhy(uid) {
-  if (uid.indexOf('@') >= 0) {
-    return 'A User ID cannot contain "@". That separator makes an employee sign-in — ravi@yourbusiness.';
-  }
-  if (uid.indexOf('.') >= 0) {
-    return 'A User ID cannot contain ".". That separator makes a network store — yourbusiness.clothing.';
-  }
-  if (uid.length < 8) {
-    return 'A User ID is at least 8 characters. "' + uid + '" is ' + uid.length + '.';
-  }
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(uid) || /-$/.test(uid)) {
-    /* ⚠ SAY WHICH CHARACTER. "letters, numbers and dashes" makes the person re-read their own typing to find
-       what offended; the first bad character is something we already know. */
-    var badch = (uid.match(/[^a-z0-9-]/) || [])[0];
-    return badch
-      ? badch === ' '
-        ? 'A User ID cannot contain a space. Use a dash instead — corner-hardware.'
-        : 'A User ID cannot contain "' + badch + '". Letters, numbers and dashes only — the rest are kept for internal use.'
-      : 'A User ID starts and ends with a letter or number — not a dash.';
-  }
-  return '';
-}
-/** the sign-up form's own checks: the sentence for the first thing wrong, or '' (business name, User ID, email address) — said before the round trip */
-function regFormWhy(shop, name, email) {
-  /* A-F-01: the shop's name prints on every bill and is the name everywhere — asked here, not left to the User ID */
-  if (shop.length < 2) return 'Type your business name (2 letters or more) — it prints on every bill.';
-  if (!name || !email) return 'A User ID and an email address are required.';
-  /* ⚠️ THE SAME RULE AS THE SERVER, SAID BEFORE THE ROUND TRIP — not INSTEAD of it. handleLib.checkRoot is the
-       authority (routes/entities.js refuses on its own); this only spares someone a wasted OTP request. It is
-       deliberately the same three sentences, so a person never sees two different explanations of one rule. */
-  /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
-  return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
+  const later = document.getElementById('r_later');
+  if (later) later.onclick = function () { regContinue(REG); };
+  document.querySelectorAll('[data-testid="reg-screen"] [data-cbsi="provider"], #root [data-cbsi="provider"]').forEach(function (button) {
+    button.onclick = function () { regProviderClicked(button); };
+  });
 }
 /** the Country select's change: keep what was typed, then repaint */
 function regCountryPicked(code) {
@@ -379,38 +374,37 @@ function regCountryPicked(code) {
 }
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
-  const formState = REG;
-  if (formState.step === 'existing') return regContinue(formState); /* W3-03: the person read the sentence; now the host's next step */
-  const typedShop = val('r_shop'),
-    typedName = val('r_name'),
-    typedEmail = val('r_email'),
-    typedCode = val('r_otp');
-  if (formState.step === 'form') {
-    formState.shop = (typedShop || '').trim();
-    formState.name = typedName; /* W3-01: a refusal repaints the form from REG, so what was typed in the User ID and Email boxes is kept as typed, never emptied */
-    formState.email = typedEmail;
-    const refusal = regCountryWhy(REG) || regFormWhy(formState.shop, typedName, typedEmail);
+  const R = REG;
+  if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
+  const v_shop = val('r_shop'),
+    v_name = val('r_name'),
+    v_email = val('r_email'),
+    v_otp = val('r_otp');
+  if (R.step === 'form') {
+    R.shop = (v_shop || '').trim();
+    R.name = v_name; R.email = v_email; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
+    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
     if (refusal) {
-      formState.err = refusal;
+      R.err = refusal;
       return renderRegister();
     }
-    formState.name = typedName.trim().toLowerCase();
-    formState.email = typedEmail.trim();
+    R.name = v_name.trim().toLowerCase();
+    R.email = v_email.trim();
   }
-  formState.err = '';
-  formState.busy = true;
+  R.err = '';
+  R.busy = true;
   renderRegister();
   try {
-    if (formState.step === 'form') {
+    if (R.step === 'form') {
       /* user_id is the permanent one; display_name is the business name typed above (A-F-01) and is free to change after. */
       /* ⭐ FX-AU1: the guess the governance panel SHOWED travels with the registration — the server names it in the write that creates the
          shop (routes/entities.registerNew), so the column default never decides a Sydney shop is Indian. Verify still sends it (COALESCE). */
       const response = await api('register', {
-        body: { user_id: formState.name, display_name: formState.shop || formState.name, email: formState.email, country: formState.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
+        body: { user_id: R.name, display_name: R.shop || R.name, email: R.email, country: R.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
       });
-      formState.email = (response && response.email) || formState.email;
-      formState.busy = false;
-      formState.step = 'otp';
+      R.email = (response && response.email) || R.email;
+      R.busy = false;
+      R.step = 'otp';
       return renderRegister();
     }
     /**
@@ -419,46 +413,26 @@ async function doRegister() {
      * ⚠️ `agreed_at` IS THE EVIDENCE, not the tick. A boolean says somebody ticked a box; a timestamp says when.
      */
     const reply = await api('ownerVerify', {
-      body: { email: formState.email, otp: typedCode, constitution: formState.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
+      body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
-    formState.busy = false;
-    if (regHoldOnExisting(formState, reply)) return renderRegister();
-    /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
-    if (REG_AT.onDone) return REG_AT.onDone(reply, formState.name);
-  } catch (failure) {
-    formState.busy = false;
-    formState.err = tx('Could not register: ') + failWords(failure, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
+    R.busy = false;
+    return regAfterProof(R, reply);
+  } catch (e) {
+    R.busy = false;
+    R.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
     renderRegister();
   }
 }
-/* The vertical/blueprint chooser at sign-up — showcases the available constitutions (verticals) so the registrant
-   picks one; their entity is minted onto it (verify → entity_governance). "None fits" → tailor / contact the team. */
+/** the setup chooser at sign-up: the ready setups as tiles, the not-ready ones behind "Other setups" (W-60); "None fits" tailors or contacts the team */
 function regVerticalChooser() {
   const list = REG.verticals || [];
   if (!list.length) return '';
+  const ready = list.filter(function (item) { return item.ready !== false; });
+  const later = list.filter(function (item) { return item.ready === false; });
   return (
-    '<div style="margin:10px 0 4px"><div class="fl">' +
-    esc(tx('Choose your setup')) +
-    ' <span style="font-weight:400;color:var(--grey);cursor:help" title="' +
-    esc(tx('You can change it later.')) +
-    '">ⓘ</span></div>' +
-    list
-      .map(function (item) {
-        const isPicked = (REG.constitution || '') === item.key;
-        /* GREY-VERT (Athi, 21 Nov): a setup the api says is not ready is the same grey tile as the Home card (cbsh-box off, "Being finished · not ready yet") and cannot be chosen; ONE element, two states, so the one code SCR053-C03 is written once */
-        const greyedOut = item.ready === false;
-        return (
-          '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '"' +
-          (greyedOut
-            ? ' class="cbsh-box off" aria-disabled="true" data-ready="no" style="border:1px dashed var(--line);background:var(--card);color:var(--grey);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:default"><div style="font-weight:700;font-size:var(--fs-2)">○ ' +
-              esc(regSetupLabel(item)) + '</div><span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '" style="display:block;font-size:var(--fs-1);margin-top:4px">' + esc(tx('Being finished · not ready yet')) + '</span>'
-            : ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
-              ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) +
-              ' <span data-testid="reg-vertical-why" style="font-weight:400;color:var(--grey);cursor:help" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '">ⓘ</span></div>') +
-          '</div>'
-        );
-      })
-      .join('') +
+    '<div style="margin:10px 0 4px"><div class="fl" title="' + esc(tx('You can change it later.')) + '">' + esc(tx('Choose your setup')) + '</div>' +
+    ready.map(regSetupTile).join('') +
+    regOtherSetups(later) +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin:2px 0 4px">' +
     txf('None fits? {tailor} · {contact}', {
       tailor: '<a data-cbsid="SCR053-C04" onclick="regTailor();return false" style="color:var(--blue);cursor:pointer;font-weight:600">' + tx('Tailor one') + '</a>',
@@ -468,10 +442,24 @@ function regVerticalChooser() {
     '</div>'
   );
 }
+/** a setup: the ONE element SCR053-C03 in its two states: choosable (a tile, what it includes on hover; no ⓘ: the panel keeps one) or not ready (a plain disabled line, never a dashed card) */
+function regSetupTile(item) {
+  const isPicked = (REG.constitution || '') === item.key, head = '<div data-cbsid="SCR053-C03" data-testid="reg-vertical-' + esc(item.key) + '"';
+  if (item.ready === false) return head + ' aria-disabled="true" data-ready="no" style="color:var(--grey);padding:4px 11px">' + esc(regSetupLabel(item)) + ' · <span class="no" data-testid="reg-vertical-off-' + esc(item.key) + '">' + esc(tx('Being finished · not ready yet')) + '</span></div>';
+  return head + ' onclick="REG.constitution=\'' + escJs(item.key) + '\';renderRegister()" title="' + esc(txf('Includes: {caps}', { caps: (item.capabilities || []).join(' · ') || 'core' })) + '"' +
+    ' style="border:1px solid ' + (isPicked ? 'var(--blue)' : 'var(--line)') + ';background:' + (isPicked ? 'var(--blue-tint)' : 'var(--card)') +
+    ';color:var(--on-card);border-radius:9px;padding:9px 11px;margin-bottom:7px;cursor:pointer"><div data-testid="reg-vertical-why" style="font-weight:700;font-size:var(--fs-2);color:var(--ink)">' + (isPicked ? '● ' : '○ ') + esc(regSetupLabel(item)) + '</div></div>';
+}
+/** W-60: setups the api says are not ready sit behind "Other setups ▸" as plain lines, never an empty dashed card; none cannot be chosen */
+function regOtherSetups(later) {
+  if (!later.length) return '';
+  return '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' + later.map(regSetupTile).join('') + '</details>';
+}
 /** R3 (WALK-REG 2026-10-16): a setup's name in a shopkeeper's words — the default is "Standard", a vertical is its own name
     (service-desk → Service desk); never the server's internal label ("Base constitution — any currency", "… vertical"). Painted only. */
 function regSetupLabel(setup) {
   if (setup.is_default) return tx('Standard (any business)');
+  if (setup.declares_firm && setup.label) return tx(setup.label); /* the api marks a declared firm and words it itself (constitution row label) */
   const words = String(setup.vertical || setup.key || '')
     .replace(/[-_]+/g, ' ')
     .trim();
@@ -497,4 +485,6 @@ var CBRegistration = {
 };
 try {
   window.CBRegistration = CBRegistration;
-} catch (_) { /* best effort: failing here changes nothing the user sees */ }
+} catch (failure) {
+  if (typeof cbQuiet === "function") cbQuiet("register: the registration form could not be published on window", failure);
+}
