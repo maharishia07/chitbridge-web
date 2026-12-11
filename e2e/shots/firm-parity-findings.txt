@@ -1,0 +1,26 @@
+PARITY shop: Daintree Decorators - demo (f5f844e7-5790-4941-9281-19d1eeba3bd7) · grant role auditor · owner entity Harbour Plumbing Pty Ltd - demo 6ba090ef-258f-4627-9ec6-59dd8f0321f8 · base https://34-100-222-202.sslip.io
+PARITY 1366 firm landed on /network.html?open=f5f844e7-5790-4941-9281-19d1eeba3bd7 · bad []
+PARITY 1366 firm banner: 
+DIFF 1366 Bank · owner 4 figs, firm 4 figs · only owner [18500.00, 19963.00, 19992.00] · only firm [18260.80, 7174.20, 7952.65] · periods owner [FY 2026-27 (Jul 2026 to Jun 2027) | Line | FY 2026-27 (Jul 2026 to Jun 2027) | Line | Business bank account] firm [FY 2026-27 (Jul 2026 to Jun 2027) | Line | FY 2026-27 (Jul 2026 to Jun 2027) | Line] · shots parity-1366-owner-bank.png / parity-1366-firm-bank.png
+DIFF 1366 Day book · owner 13 figs, firm 24 figs · only owner [15.00, 1606.00, 1650.00, 1705.00, 18500.00, 220.00, 242.00, 2750.00, 330.00, 44.00] · only firm [10176.00, 10674.00, 11032.45, 11122.95, 12492.45, 13200.00, 13459.95, 13561.05, 16755.00, 19007.40] · periods owner [A · Table | Every ledger] firm [A · Table | Every ledger] · shots parity-1366-owner-daybook.png / parity-1366-firm-daybook.png
+NO-FIRM-TAB 1366 Ledgers · the firm workspace has no tab for it · owner shot parity-1366-owner-ledgers.png
+DIFF 1366 Trial balance · owner 11 figs, firm 12 figs · only owner [15.00, 17038.00, 1942.00, 19992.00, 220.00, 2300.00, 252.00, 2530.00, 26310.00, 3531.00] · only firm [11181.18, 149789.60, 16755.00, 23459.05, 27762.55, 36618.09, 4398.51, 70691.95, 7174.20, 7367.05] · periods owner [Today, 11 Dec 2026 | Vs last year | All lines | Export] firm [Today, 11 Dec 2026 | Vs last year | All lines | Export] · shots parity-1366-owner-tb.png / parity-1366-firm-tb.png
+DIFF 1366 Profit and loss · owner 7 figs, firm 8 figs · only owner [15.00, 220.00, 2265.00, 2300.00, 2500.00, 2535.00, 4800.00] · only firm [23459.05, 26565.93, 36618.09, 43985.14, 67524.94, 7367.05, 80.75, 94090.87] · periods owner [This year to date | Same days last year | Whole period] firm [Custom dates | Same days last year | Whole period] · shots parity-1366-owner-pl.png / parity-1366-firm-pl.png
+DIFF 1366 Balance sheet · owner 9 figs, firm 9 figs · only owner [1690.00, 17038.00, 19303.00, 19992.00, 2265.00, 23523.00, 2530.00, 3531.00, 4220.00] · only firm [16755.00, 23537.67, 26565.93, 27762.55, 54328.48, 6782.67, 70691.95, 7174.20, 77866.15] · periods owner [Today | Compare dates] firm [Today | Compare dates] · shots parity-1366-owner-bs.png / parity-1366-firm-bs.png
+NO-FIRM-TAB 1366 How we are doing · the firm workspace has no tab for it · owner shot parity-1366-owner-overview.png
+NO-FIRM-TAB 1366 Receivables · the firm workspace has no tab for it (chip "Who owes whom" not found) · owner shot parity-1366-owner-receivables.png
+NO-FIRM-TAB 1366 Payables · the firm workspace has no tab for it (chip "Who owes whom" not found) · owner shot parity-1366-owner-payables.png
+NO-FIRM-TAB 1366 BAS · the firm workspace has no tab for it (chip "BAS" not found) · owner shot parity-1366-owner-gstclose.png
+PARITY 390 firm landed on /network.html?open=f5f844e7-5790-4941-9281-19d1eeba3bd7 · bad []
+PARITY 390 firm banner: 
+NO-FIRM-TAB 390 Bank · the firm workspace has no tab for it (chip "Bank" not found) · owner shot parity-390-owner-bank.png
+NO-FIRM-TAB 390 Day book · the firm workspace has no tab for it (chip "Day book" not found) · owner shot parity-390-owner-daybook.png
+NO-FIRM-TAB 390 Ledgers · the firm workspace has no tab for it · owner shot parity-390-owner-ledgers.png
+NO-FIRM-TAB 390 Trial balance · the firm workspace has no tab for it (chip "Trial balance" not found) · owner shot parity-390-owner-tb.png
+NO-FIRM-TAB 390 Profit and loss · the firm workspace has no tab for it (chip "Profit and loss" not found) · owner shot parity-390-owner-pl.png
+NO-FIRM-TAB 390 Balance sheet · the firm workspace has no tab for it (chip "Balance sheet" not found) · owner shot parity-390-owner-bs.png
+NO-FIRM-TAB 390 How we are doing · the firm workspace has no tab for it · owner shot parity-390-owner-overview.png
+NO-FIRM-TAB 390 Receivables · the firm workspace has no tab for it (chip "Who owes whom" not found) · owner shot parity-390-owner-receivables.png
+NO-FIRM-TAB 390 Payables · the firm workspace has no tab for it (chip "Who owes whom" not found) · owner shot parity-390-owner-payables.png
+NO-FIRM-TAB 390 BAS · the firm workspace has no tab for it (chip "BAS" not found) · owner shot parity-390-owner-gstclose.png
+PARITY total 20 cells · equal 0 · other 20

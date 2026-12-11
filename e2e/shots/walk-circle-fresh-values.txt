@@ -1,0 +1,11 @@
+F1 4770.50: Bank=ok Day book=· Ledger 1300=· Ledger 2100=· Trial balance=· Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+F2 5000.00: Bank=ok Day book=· Ledger 1300=· Ledger 2100=· Trial balance=· Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+F3 22.00: Bank=· Day book=ok Ledger 1300=· Ledger 2100=· Trial balance=· Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+F3b 22.00: Bank=· Day book=· Ledger 1300=· Ledger 2100=· Trial balance=ok Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+F9 4978.00: Bank=· Day book=· Ledger 1300=· Ledger 2100=· Trial balance=ok Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+F4 330.00: Bank=· Day book=ok Ledger 1300=ok Ledger 2100=· Trial balance=ok Profit and loss=· Balance sheet=ok GST / BAS=· How we are doing=ok To do=· Home=· Receivables=ok Payables=· CRM customer=ok CRM supplier=· Finance cash=ok
+F5 220.00: Bank=· Day book=ok Ledger 1300=· Ledger 2100=ok Trial balance=ok Profit and loss=· Balance sheet=ok GST / BAS=· How we are doing=ok To do=· Home=· Receivables=· Payables=ok CRM customer=· CRM supplier=ok Finance cash=·
+F8 5088.00: Bank=· Day book=· Ledger 1300=· Ledger 2100=· Trial balance=· Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=ok
+F6 30.00: Bank=· Day book=· Ledger 1300=· Ledger 2100=· Trial balance=· Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+F7 20.00: Bank=· Day book=· Ledger 1300=· Ledger 2100=· Trial balance=· Profit and loss=· Balance sheet=· GST / BAS=· How we are doing=· To do=· Home=· Receivables=· Payables=· CRM customer=· CRM supplier=· Finance cash=·
+figures 10 · cells required 21 · mismatches 0 · not reached 0

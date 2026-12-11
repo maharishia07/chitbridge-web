@@ -42,6 +42,7 @@ if (!T) { console.error('--country must be one of ' + Object.keys(CTRY).join('|'
 const taxOf = (g) => Math.round(g * T.rate / (100 + T.rate) * 100) / 100;   /* tax-inclusive price: tax = gross x rate / (100 + rate), exact for the amounts in the table */
 const BOXTZ = { 'sit-au': 'Australia/Sydney', 'sit-in': 'Asia/Kolkata', 'sit-grund': 'Etc/UTC', 'sit-x3': 'Etc/UTC', 'sit-root': 'Asia/Kolkata', 'sit-ae2': 'Asia/Dubai' };   /* the zone each box's daily tester code is cut in (~/.cb-sit-users.json tester_code_rule, read 11 Dec) */
 const m2 = (n) => Number(n).toFixed(2);
+const FEE_NORATE = process.argv.includes('--fee-norate');   /* IN run 2 (11 Dec): picking GST 18% on the bank fee read "No GST (gst 18)" and left Add disabled (APP, shot diag-09-c07-no-save); --fee-norate keeps the walk going with the first non-rate answer, and the hand figure for the input tax then counts the bill only */
 const DIAG = process.argv.includes('--diag'), READY = process.argv.includes('--ready-shop') || process.argv.includes('--crm422'), CRM422 = process.argv.includes('--crm422');   /* --ready-shop: register + country + books on (start 1 July) through the app's own api routes, the browser opens signed in and walks C05-C20 */
 const FROM = Number((/^C?(\d+)$/.exec(arg('from', '')) || [])[1] || 0);   /* --ready-shop --from=C16: skip the steps before it (the api-made shop has no statement then) */
 const SHOW_FROM = Number((/^C?(\d+)$/.exec(arg('show-from', '')) || [])[1] || 0);   /* --show-from=C07: steps before it run quick (no looking time), from it on the panel's Speed applies (default 10 s) */
@@ -144,6 +145,14 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (!ok) { await page.evaluate(() => { Array.from(document.querySelectorAll('button, a, summary, [role="button"]')).filter((e) => /^(Coming|All of)/.test((e.innerText || '').trim())).forEach((e) => e.click()); }); await page.waitForTimeout(2500); await snap('goapp-' + pillar + '-all'); ok = await find(); via = 'pillar ' + pillar + ' > All of / Coming > tile'; }
     if (!ok) { findings.push('NAV: after opening ' + pillar + ' and its All of / Coming buttons no visible a[href="' + href + '"] on Home'); return ''; }
     await page.waitForTimeout(2500); await settle(); return via;
+  };
+  /** the bill / invoice form's own Tax select (books-doc.js bd_tax): the pack's one taxed rate is the default (AU, AE, NZ); India lists several, so the person picks; says what the form offered */
+  const pickDocTax = async (which) => {
+    const sel = page.locator('#bd_tax'); if (!(await sel.count())) { findings.push('NOTE ' + which + ': the form has no Tax select (n/a-why: the default rate applies)'); return; }
+    const opts = await sel.locator('option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()])), cur = await sel.inputValue().catch(() => '');
+    findings.push('NOTE ' + which + ' Tax select offers ' + opts.map((o) => o[0] + '=' + o[1]).join(' | ') + ' · value before: [' + cur + ']');
+    if (cur !== '' && Number(cur) === T.rate) return;
+    const hit = opts.find((o) => o[0] !== '' && Number(o[0]) === T.rate); if (hit) { await sel.selectOption(hit[0]).catch(() => {}); findings.push('NOTE ' + which + ': picked the pack rate ' + hit[1] + ' (the form did not default it)'); } else findings.push('APP? ' + which + ': the Tax select has no ' + T.rate + '% option');
   };
   const typeName = async (name) => {
     const q = page.getByTestId('crm-addq'); await q.fill(name, { timeout: 10000 }); await page.waitForTimeout(1200);
@@ -404,7 +413,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
           const g = o1.find((t) => /bank.*(fee|charge)|merchant fee/i.test(t)) || o1.find((t) => /^(?!.*not an expense).*(expense|cost)/i.test(t)) || o1.find((t) => t && !/^Choose/.test(t));
           if (g) { await s1.selectOption({ label: g }).catch(() => {}); await page.waitForTimeout(1200); }
           const o2 = await s2.locator('option').allInnerTexts(); findings.push('C07 account options after "' + g + '": ' + o2.slice(0, 30).join(' | '));
-          const a2 = (CC !== 'AU' && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
+          const a2 = (CC !== 'AU' && !FEE_NORATE && o2.find((t) => new RegExp('^' + T.taxWord + ' ' + T.rate + '(\.0+)?%$', 'i').test(t))) || o2.find((t) => /bank (fees?|charges?)|bank/i.test(t)) || o2.find((t) => /fees?|charges?/i.test(t)) || o2.find((t) => t && !/^Choose/.test(t));
           if (a2) { await s2.selectOption({ label: a2 }).catch(() => {}); await page.waitForTimeout(1000); picked.push(g + ' > ' + a2); }
           await snap('c07-account-chosen');
           const use = page.locator('button:visible').filter({ hasText: /^\s*Use this account/ }).first(); if (await use.count()) { await use.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-used'); }
@@ -483,7 +492,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await page.getByTestId('en-door-sale_invoice').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
     if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Customer/ }).first().click().catch(() => {}); }
-    await page.getByTestId('doc-amount').fill(m2(T.inv)); await page.waitForTimeout(400);
+    await pickDocTax('C16'); await snap('c16-invoice-form'); await page.getByTestId('doc-amount').fill(m2(T.inv)); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save invoice/ }).first().click(); await page.waitForTimeout(4000);
     const said = await txt('[data-testid=doc-said]'); const b = await body();
     made.invoice = !said;
@@ -503,7 +512,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
     if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
-    await page.getByTestId('doc-amount').fill(m2(T.bill)); await page.waitForTimeout(400);
+    await pickDocTax('C18'); await snap('c18-bill-form'); await page.getByTestId('doc-amount').fill(m2(T.bill)); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
     let said = await txt('[data-testid=doc-said]'); let b = await body();
     const IDRE = new RegExp(T.idWord, 'i');
@@ -591,12 +600,12 @@ W.run('circle-fresh', Object.assign(async (w) => {
      a screen that does not have to show a figure is "·" (never a mismatch). A cell the walk could not reach says "n/r" (SCRIPT), never ✗. ══ */
   const CM = (() => { try { return require('C:/dev/toolset/pathcheck/compare.cjs'); } catch (_) { return null; } })();
   const moneyOf = (t) => [...new Set((String(t).match(/-?\(?\s?(?:A?\$)?\s?\d[\d,]*\.\d\d\)?/g) || []).map((m) => (CM ? CM.norm(m.replace(/[()\-]/g, ''), true) : m.replace(/[^\d.]/g, ''))))];
-  const FEE_TAX = taxOf(T.fee), INV_TAX = taxOf(T.inv), BILL_TAX = taxOf(T.bill), IN_TAX = FEE_TAX + BILL_TAX;
+  const FEE_TAX_BOOKED = FEE_NORATE ? 0 : taxOf(T.fee), FEE_TAX = taxOf(T.fee), INV_TAX = taxOf(T.inv), BILL_TAX = taxOf(T.bill), IN_TAX = FEE_TAX + BILL_TAX;
   const HAND = [   /* id, what, hand value, computed here from the table (the statement lines are in statementFile(); the invoice and the bill are typed in C16 / C18); the same figures are written in the walk doc BEFORE the run */
     { id: 'F1', what: 'statement closing balance', v: (5000 + 1100 - 1650 - T.fee + 12.5 + T.inv).toFixed(2), on: made.statement ? ['Bank'] : [] },
     { id: 'F2', what: 'statement opening balance', v: (5000).toFixed(2), on: made.statement ? ['Bank'] : [] },
     { id: 'F3', what: 'bank fee entry total (Dr fees ' + m2(T.fee - FEE_TAX) + ' + Dr ' + T.taxWord + ' paid ' + m2(FEE_TAX) + ' = Cr bank ' + m2(T.fee) + ')', v: m2(T.fee), on: made.fee ? ['Day book'] : [] },
-    { id: 'F3b', what: T.taxAccWord + ' at the end: fee ' + m2(T.fee) + ' x ' + T.rate + '/' + (100 + T.rate) + ' = ' + m2(FEE_TAX) + ' plus the bill ' + m2(T.bill) + ' x ' + T.rate + '/' + (100 + T.rate) + ' = ' + m2(BILL_TAX) + (T.halves ? ', in two equal halves (CGST = SGST)' : ''), v: m2(T.halves ? IN_TAX / 2 : IN_TAX), on: made.fee && made.bill ? ['Trial balance'] : [] },
+    { id: 'F3b', what: T.taxAccWord + ' at the end: fee ' + m2(T.fee) + ' x ' + T.rate + '/' + (100 + T.rate) + ' = ' + m2(FEE_TAX) + ' plus the bill ' + m2(T.bill) + ' x ' + T.rate + '/' + (100 + T.rate) + ' = ' + m2(BILL_TAX) + (T.halves ? ', in two equal halves (CGST = SGST)' : ''), v: m2(T.halves ? (FEE_TAX_BOOKED + BILL_TAX) / 2 : FEE_TAX_BOOKED + BILL_TAX), on: made.fee && made.bill ? ['Trial balance'] : [] },
     { id: 'F9', what: 'bank account 1500 after the fee (5,000.00 - ' + m2(T.fee) + ')', v: (5000 - T.fee).toFixed(2), on: made.fee && made.opening ? ['Trial balance'] : [] },
     { id: 'F4', what: 'invoice to Example Customer (tax incl.)', v: m2(T.inv), on: made.invoice ? ['Receivables', 'Day book', 'Ledger 1300', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM customer', 'Finance cash'] : [] },
     { id: 'F5', what: 'bill from Example Supplies (tax incl.)', v: m2(T.bill), on: made.bill ? ['Payables', 'Day book', 'Ledger 2100', 'Trial balance', 'Balance sheet', 'How we are doing', 'CRM supplier'] : [] },
@@ -613,11 +622,11 @@ W.run('circle-fresh', Object.assign(async (w) => {
   await screen('C21', 'VALUES: hand figures first, then every screen that shows them is read and compared', async () => {
     await viaMenu('Bank', 'bank', 'Bank'); await viaMenu('Day book', 'daybook', 'Day book');
     for (const [nm, code] of [['Ledger 1300', '1300'], ['Ledger 2100', '2100']]) { try { await toAcc(); await menu('ledgers', 'Ledgers'); const row = page.getByText(new RegExp('^\\s*' + code + '\\b')).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(1800); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
-    await viaMenu('Trial balance', 'tb', 'Trial balance'); await viaMenu('Profit and loss', 'pl', 'Profit and loss'); await viaMenu('Balance sheet', 'bs', 'Balance sheet');
-    await viaMenu(T.retMenu, 'gstclose', 'Tax close & pay'); await viaMenu('How we are doing', 'overview', 'How we are doing'); await viaMenu('To do', 'todo', 'To do');
+    await viaMenu('Trial balance', 'tb', 'Trial balance'); await snap('values-trial-balance'); await viaMenu('Profit and loss', 'pl', 'Profit and loss'); await viaMenu('Balance sheet', 'bs', 'Balance sheet');
+    await viaMenu(T.retMenu, 'gstclose', 'Tax close & pay'); await snap('values-return'); findings.push('RETURN screen text (' + T.retWord + '): ' + ((SEEN[T.retMenu] && SEEN[T.retMenu].text) || '').slice(0, 200)); await viaMenu('How we are doing', 'overview', 'How we are doing'); await viaMenu('To do', 'todo', 'To do');
     await viaMenu('Receivables', 'receivables', 'Receivables'); await viaMenu('Payables', 'payables', 'Payables');
     try { const home = page.locator('button:visible, a:visible').filter({ hasText: /^\s*⌂?\s*Home\s*$/ }).first(); await home.click({ timeout: 8000 }); await page.waitForTimeout(2200); await settle(); SEEN.Home = await readHere(); } catch (e) { SEEN.Home = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
-    for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await page.goto(BASE + '/crm.html'); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
+    for (const [nm, who] of [['CRM customer', 'Example Customer'], ['CRM supplier', 'Example Supplies']]) { try { await page.goto(BASE + '/crm.html'); await page.waitForSelector('[data-testid=crm-add]', { timeout: 20000 }); const row = page.locator('a:visible, [data-testid^=crm-row]:visible, tr:visible, li:visible').filter({ hasText: who }).first(); await row.click({ timeout: 8000 }); await page.waitForTimeout(2500); await settle(); SEEN[nm] = await readHere(); await snap('values-' + nm.replace(/s+/g, '-')); } catch (e) { SEEN[nm] = { err: String(e.message).split('\n')[0].slice(0, 90) }; } }
     try { await openApp('finance.html', /Finance|Cash/i); const c = page.locator('a:visible, button:visible, [role=tab]:visible').filter({ hasText: /^\s*Cash/i }).first(); if (await c.count()) { await c.click(); await page.waitForTimeout(1800); } await settle(); await page.waitForFunction(() => /\d[\d,]*\.\d\d/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await snap('finance-cash'); { const t = await page.evaluate(() => document.body.innerText.replace(/[ 	]+/g, ' ').trim()).catch(() => ''); SEEN['Finance cash'] = { amounts: moneyOf(t), text: t.slice(0, 200) }; } } catch (e) { SEEN['Finance cash'] = { err: String(e.message).split('\n')[0].slice(0, 90) }; }
     let cells = 0, bad = 0, nr = 0; const lines = [];
     for (const sc of SCREENS) if (!SEEN[sc] || SEEN[sc].err) findings.push('VALUES screen not read: ' + sc + ' · ' + ((SEEN[sc] && SEEN[sc].err) || 'never visited'));
