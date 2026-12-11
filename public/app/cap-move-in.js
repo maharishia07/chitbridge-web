@@ -115,7 +115,12 @@ function miNeedsSide(kind) {
   return kind === 'contacts' || kind === 'open_bills';
 }
 function miNeedsDate(kind) {
-  return kind === 'trial_balance' || kind === 'open_bills';
+  return kind === 'trial_balance' || kind === 'open_bills' || kind === 'general_ledger'; /* the journals file: the last day it covers */
+}
+/** the side the api wants: a contacts file says customer or supplier, an open-items file receivable or payable */
+function miSideWord(form) {
+  if (form.kind === 'contacts') return form.side;
+  return form.side === 'supplier' ? 'payable' : 'receivable';
 }
 /** the body every move-in call carries: the file, which export, which system, the side, the move date */
 function miBody() {
@@ -123,7 +128,7 @@ function miBody() {
     body = { kind: form.kind, source: form.source };
   if (form.xlsx) body.xlsx = form.xlsx;
   else body.csv = form.csv || '';
-  if (miNeedsSide(form.kind)) body.side = form.kind === 'contacts' ? form.side : form.side === 'supplier' ? 'payable' : 'receivable';
+  if (miNeedsSide(form.kind)) body.side = miSideWord(form);
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
   body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
   if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
