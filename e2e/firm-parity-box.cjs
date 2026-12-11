@@ -10,7 +10,7 @@ const BASE = (process.argv.find((a) => a.startsWith('--base=')) || '').slice(7) 
 const OWNER = process.env.OWNER_HANDLE || 'harbour-plumbing-au', FIRM = process.env.FIRM_HANDLE || 'coastal-advisers-au';
 const SHOTS = path.join(__dirname, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const DEV = 'parity-' + '0123456789abcdef0123456789abcdef';
-const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS'], ['Month lock', 'lock', 'Months']];
+const TABS = [['Bank', 'bank', 'Bank'], ['Day book', 'daybook', 'Day book'], ['Ledgers', 'ledgers', null], ['Trial balance', 'tb', 'Trial balance'], ['Profit and loss', 'pl', 'Profit and loss'], ['Balance sheet', 'bs', 'Balance sheet'], ['How we are doing', 'overview', null], ['Receivables', 'receivables', 'Who owes whom'], ['Payables', 'payables', 'Who owes whom'], ['BAS', 'gstclose', 'BAS']];
 const ymd = (off) => { const d = new Date(Date.now() + off * 864e5 + 5.5 * 36e5); return d.toISOString().slice(2, 10).replace(/-/g, ''); };
 async function call(m, p, t, b) { const r = await fetch(BASE + p, { method: m, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': DEV }, t ? { authorization: 'Bearer ' + t } : {}), body: b ? JSON.stringify(b) : undefined }); const x = await r.text(); let j; try { j = JSON.parse(x); } catch (_) { j = x; } return { status: r.status, body: j }; }
 async function login(h) {
@@ -49,12 +49,13 @@ const moneyOf = (t) => (String(t).match(/-?\d[\d,]*\.\d\d/g) || []).map((m) => m
 async function ownerCells(page, id) {
   await page.evaluate((i) => { const b = document.querySelector('[data-testid="acc-nav-' + i + '"]'); if (b) b.click(); }, id).catch(() => {});
   await page.waitForTimeout(3500);
-  if (id === 'daybook') return page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="db-total-"]')).map((e) => [e.getAttribute('data-testid').slice(9), e.innerText.trim()]));
+  if (id === 'daybook') return page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="db-debit-"], [data-testid^="db-total-"]')).map((e) => [e.getAttribute('data-testid').replace(/^db-(debit|credit|total)-/, ''), e.innerText.trim()]));
   return page.evaluate(() => Array.from(document.querySelectorAll('tr[data-testid^="lk-row-"]')).map((r) => [r.innerText.split('\n')[0].trim(), (r.querySelector('td.lk-sales') || {}).innerText || '']));
 }
-async function firmRows(page, chipLabel) {
-  const chip = page.locator('button:visible').filter({ hasText: new RegExp('^\s*' + chipLabel + '\s*$') }).first();
+async function firmRows(page, report) {
+  const chip = page.locator('[data-testid="bv-tab-' + report + '"]:visible').first(); /* 1366: a button per read; 390: one select (bv-tab-select) */
   if (await chip.count()) await chip.click().catch(() => {});
+  else { const pick = page.locator('select:visible[data-testid="bv-tab-select"], [data-testid="bv-tab-select"]:visible select').first(); if (await pick.count()) await pick.selectOption(report).catch(() => {}); }
   await page.waitForTimeout(3500);
   return page.evaluate(() => Array.from(document.querySelectorAll('tr, [role="row"], li, .bv-row, .list-row')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean));
 }
@@ -100,8 +101,8 @@ function compareCells(w, what, ownerList, firmList, say, result) {
       result.push({ w, label, eq });
       say((eq ? 'EQUAL ' : (ow.figs.length === 0 && frm.figs.length === 0 ? 'NO-FIGURES ' : 'DIFF ')) + w + ' ' + label + ' · owner ' + ow.figs.length + ' figs, firm ' + frm.figs.length + ' figs · only owner [' + onlyO.slice(0, 10).join(', ') + '] · only firm [' + onlyF.slice(0, 10).join(', ') + '] · periods owner [' + ow.period + '] firm [' + frm.period + '] · shots ' + ow.shot + ' / ' + frm.shot);
     }
-    compareCells(w, 'Day book Amount', ownCells.daybook, await firmRows(f.page, 'Day book'), say, result);
-    compareCells(w, 'Months Profit', ownCells.lock, await firmRows(f.page, 'Months'), say, result);
+    compareCells(w, 'Day book Amount', ownCells.daybook, await firmRows(f.page, 'daybook'), say, result);
+    compareCells(w, 'Months Profit', ownCells.lock, await firmRows(f.page, 'periods'), say, result);
     await f.ctx.close();
   }
   await browser.close();
