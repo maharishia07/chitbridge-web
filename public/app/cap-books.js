@@ -1770,6 +1770,10 @@ function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
   if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
 }
+/** does this view open on the books' start, so it waits once for its one read (bkPeriodsLoad)? PATTERN-A (W-51): the Day book, the P&L and the Ledgers (its "With activity" count asks the same window: a firm opening Ledgers first counted the opening-only equity ledger as moved) wait; an older api or a refused read opens them on the year's first day */
+function bkTabWaitsForBooksStart(tabName) {
+  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined;
+}
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
   bkCloseSheetOnMove(tabName);
@@ -1803,7 +1807,7 @@ function bkTab(tabName, silent) {
       opening: bkOpeningView,
       accounts: bkAccounts
     }[tabName];
-  var needStart = ['daybook', 'pl'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined; /* PATTERN-A (W-51): the Day book and the P&L open on the books' start: they wait once for its one read (bkPeriodsLoad); an older api or a refused read opens them on the year's first day */
+  var needStart = bkTabWaitsForBooksStart(tabName);
   if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
 }
 function bkRange(id) {
@@ -1940,11 +1944,6 @@ var BK_KINDS = ['Sales', 'Receipts', 'Purchases', 'Payments', 'Expenses', 'Retur
 function bkDvGist(e) {
   return dayBookGist(e, typeof packWord === 'function' ? packWord('taxName') : '');
 }
-/** the entry's total: the api's total_minor (DAYBOOK ONE READER, 10 Dec), never a sum of the lines; null when the api sent none (nothing is drawn, never a made-up 0) */
-function bkDvTotal(entry) {
-  var total = entry && entry.total_minor;
-  return typeof total === 'number' ? total : null;
-}
 function bkDvParty(e) {
   var l = dayBookPartyLine(e);
   return l ? bkPartyLabel(l.party_id, l.party_name) : '';
@@ -2018,7 +2017,7 @@ function bkSaveCsv(name, text) {
 /** one CSV line of the Day book: the entry's fields in the header's order; money cells are typed wrappers (see bkDvCsv), never a bare number */
 function bkDvCsvRow(entry, currency, decimalText) {
   var source = entry.source || {},
-    total = bkDvTotal(entry); /* an entry balances: its Debit and Credit are the one stored total */
+    total = dayBookTotal(entry); /* an entry balances: its Debit and Credit are the one stored total */
   return [
     String(entry.posting_date).slice(0, 10),
     entry.entry_no,
@@ -2072,17 +2071,17 @@ function bkDvDownload(rows) {
   if (note && typeof toast === 'function') toast(note);
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
-function bkDvText(e, c) {
-  var tot = bkDvTotal(e) || 0,
-    pow = Math.pow(10, bkDec(c));
-  return [e.entry_no, e.source && e.source.ref, e.narration, bkDvParty(e), dayBookKind(e)]
+function bkDvText(entry, currency) {
+  var tot = dayBookTotal(entry) || 0,
+    pow = Math.pow(10, bkDec(currency));
+  return [entry.entry_no, entry.source && entry.source.ref, entry.narration, bkDvParty(entry), dayBookKind(entry)]
     .concat(
-      (e.lines || []).map(function (item) {
+      (entry.lines || []).map(function (item) {
         return [item.name, item.party_name, bkPartyLabel(item.party_id, item.party_name)].join(' ');
       }),
-      [(tot / pow).toFixed(bkDec(c)), String(Math.floor(tot / pow)), bkMoney(tot, c)],
-      bkDvGist(e).map(function (x) {
-        return (x.amt / pow).toFixed(bkDec(c));
+      [(tot / pow).toFixed(bkDec(currency)), String(Math.floor(tot / pow)), bkMoney(tot, currency)],
+      bkDvGist(entry).map(function (part) {
+        return (part.amt / pow).toFixed(bkDec(currency));
       })
     )
     .join(' ');
@@ -2234,7 +2233,7 @@ function bkDvCols(c) {
       w: 130,
       html: true,
       cell: function (e) {
-        return '<b data-testid="db-total-' + no(e) + '">' + esc(bkDvTotal(e) == null ? '' : bkMoney(bkDvTotal(e), c)) + '</b>';
+        return '<b data-testid="db-total-' + no(e) + '">' + esc(dayBookTotal(e) == null ? '' : bkMoney(dayBookTotal(e), c)) + '</b>';
       }
     }
   ];
@@ -2349,7 +2348,7 @@ function bkDvJournalLines(entry, currency, noParty, mine) {
 }
 /** ACC-463: the journal's Total row under an entry's lines - Debit and Credit, no signs (both the api's one total_minor; an entry balances) */
 function bkDvJournalTotal(entry, currency) {
-  var total = bkDvTotal(entry), shown = total == null ? '' : esc(bkMoney(total, currency)), cells = [esc(tx('Total')), shown, shown];
+  var total = dayBookTotal(entry), shown = total == null ? '' : esc(bkMoney(total, currency)), cells = [esc(tx('Total')), shown, shown];
   return '<div data-testid="db-jtotal-' + esc(entry.entry_no) + '" style="font-weight:600;border-top:1px dashed var(--line,#ddd)">' + CBList.nextRow(cells, [110, 110]) + '</div>';
 }
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
@@ -2694,7 +2693,7 @@ function bkDvSorts() {
         return bkDvParty(e);
       })
     },
-    { key: 'amount', label: tx('Amount'), cmp: by(bkDvTotal, true) }
+    { key: 'amount', label: tx('Amount'), cmp: by(dayBookTotal, true) }
   ].concat(BK.ev ? [{ key: 'evidence', label: tx('Evidence'), cmp: by(bkDvEvRank, true) }] : []);
 }
 var BK_DV_GROUPS = [
@@ -5796,23 +5795,23 @@ async function bkPeriodsLoad() {
     rows = {},
     info = {},
     yrs = {};
-  ((reply && reply.periods) || []).forEach(function (x) {
-    var p = Number(x.period);
-    if (p >= 1 && p <= 12) {
-      rows[x.fiscal_year + '|' + p] = x.status;
-      info[x.fiscal_year + '|' + p] = x;
-      yrs[x.fiscal_year] = 1;
+  ((reply && reply.periods) || []).forEach(function (periodRow) {
+    var month = Number(periodRow.period);
+    if (month >= 1 && month <= 12) {
+      rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
+      info[periodRow.fiscal_year + '|' + month] = periodRow;
+      yrs[periodRow.fiscal_year] = 1;
     }
   });
   yrs[bkFyNow()] = 1;
-  var L = (BK.lk = BK.lk || {});
-  L.rows = rows;
-  L.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
-  L.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
-  L.info = info;
-  L.years = Object.keys(yrs).sort().reverse();
-  if (!L.fy || !yrs[L.fy]) L.fy = bkFyNow();
-  return L;
+  var lockState = (BK.lk = BK.lk || {});
+  lockState.rows = rows;
+  lockState.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
+  lockState.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
+  lockState.info = info;
+  lockState.years = Object.keys(yrs).sort().reverse();
+  if (!lockState.fy || !yrs[lockState.fy]) lockState.fy = bkFyNow();
+  return lockState;
 }
 /** the newest hard-locked month in the periods list the screen already holds, as 'fy|month' ('' when none): only it may be reopened (the server refuses the rest in words) */
 function bkLastHardKey() {

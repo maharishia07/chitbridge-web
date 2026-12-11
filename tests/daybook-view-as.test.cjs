@@ -9,7 +9,7 @@ const ctx = {
   console, window: undefined, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } },
   BK: { dv: { range: { from: '2026-04-01', to: '2026-12-10' }, r: { entries: [] }, api: { refresh: () => { ctx.refreshed++; } } } }, refreshed: 0,
   esc: (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), bkDvParty: () => '', bkMountAttribute: () => '', tx: (v) => v, txf: (v, o) => v.replace(/\{(\w+)\}/g, (_, k) => o[k]), bkMoney: (m) => 'M' + m, bkDrCr: (m) => 'DR' + m,
-  bkQuiet: () => {}, bkCur: () => 'AUD', bkDec: () => 2, bkDvTotal: (e) => (typeof e.total_minor === 'number' ? e.total_minor : null), CBLocale: { number: (n, o) => n.toFixed(o.minimumFractionDigits) }, bkPostedByText: (e) => (e.posted_by && e.posted_by.role !== 'owner' ? 'Made by ' + e.posted_by.name : ''),
+  bkQuiet: () => {}, bkCur: () => 'AUD', bkDec: () => 2, dayBookTotal: (e) => (typeof e.total_minor === 'number' ? e.total_minor : null), CBLocale: { number: (n, o) => n.toFixed(o.minimumFractionDigits) }, bkPostedByText: (e) => (e.posted_by && e.posted_by.role !== 'owner' ? 'Made by ' + e.posted_by.name : ''),
   bkDvGist: (e) => (e.lines || []).map((l) => ({ name: l.name, amt: l.cr_minor || l.dr_minor, cr: l.cr_minor ? 1 : -1 })),
   api: async (name, o) => { calls.push([name, o]); return { account: { name: 'Rent' }, closing_minor: 4200, currency: 'NZD' }; }
 };

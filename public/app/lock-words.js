@@ -5,7 +5,7 @@
  * CALLED BY cap-books.js (Month lock) · books-grant-view.js (the auditor's Months) · loaded by accounts.html and network.html
  * FLOW      whoOf(row, state) → { line, note, all[] } · whyOf(row, 'lock'|'reopen', monthNames) → the sentence
  * ⭐ NOTHING IS RE-DERIVED: names, days and reasons are the server's rows; a month locked before the trail existed has only locked_at, so the line says "Locked · day" and leaves the name out rather than guess it.
- *   CBLockWords.eventWords · .whoOf · .whyOf · .stateWord
+ *   CBLockWords.eventWords · .whoOf · .whyOf · .stateWord · .profitMinor
  * CARD      16-finance/month-lock
  */
 (function (root) {
@@ -70,5 +70,10 @@
     if (kind === 'lock') return sayWords('Lock {month} first.', { month: name });
     return /closed for good/.test(part.why) ? sayWords(part.why) : sayWords('Open {month} first.', { month: name });
   }
-  root.CBLockWords = { eventWords: eventWords, whoOf: whoOf, whyOf: whyOf, stateWord: stateWord };
+  /** ONE reader of a month's profit (the owner's Month lock page and the firm's Months): the server's profit_minor, or null when it sent none (a dash is drawn, never the sales under the word Profit) */
+  function profitMinor(info) {
+    var profit = info && info.profit_minor;
+    return profit === undefined || profit === null || profit === '' ? null : profit;
+  }
+  root.CBLockWords = { eventWords: eventWords, whoOf: whoOf, whyOf: whyOf, stateWord: stateWord, profitMinor: profitMinor };
 })(typeof window !== 'undefined' ? window : globalThis);

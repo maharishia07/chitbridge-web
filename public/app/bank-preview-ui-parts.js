@@ -252,7 +252,7 @@
     /** the state a row is painted in: what happened to it when added, else its state; a proposal something still holds back is never painted "Ready to add" */
     function stateKeyOf(item, result) {
       if (result) return result.ok ? 'posted' : 'failed';
-      return item.state === 'proposed' && !item.ready ? 'check' : item.state;
+      return item.state === 'proposed' && ctx.lineHeld(item) ? 'check' : item.state;
     }
     /** a line still waiting for a person: no result yet, not in the books, and not a proposal ready to post */
     function needsAnswer(item, results) {

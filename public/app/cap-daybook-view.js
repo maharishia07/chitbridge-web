@@ -48,7 +48,7 @@
   function tableCols(cols, currency) {
     if (mode() !== 'A') return cols.filter(function (c) { return c.key === 'date' || c.pin === 'end' || c.key === 'mark' || c.key === 'evidence' || c.key === 'flag'; }); /* Words, List and Accounts read the entry from the gist line: the flow keeps the date, the chips and the pinned amount */
     var amount = function (key, label) {
-      return { key: key, label: label, prio: 1, num: true, keep: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.bkDvTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
+      return { key: key, label: label, prio: 1, num: true, keep: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.dayBookTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
     var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e); } };
     cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240 }) : c; }); /* Debit and Credit say the amount: no third copy, and the date keeps its room; Debit and Credit are `keep`: a narrow box squeezes the description, never leaves the amount out (walk run 15: they were dropped first, being last of the same priority) */

@@ -25,9 +25,15 @@
   function minorWords(minor) {
     return root.CBBooksActing.figure(minor, (grantKit.viewState.answer && grantKit.viewState.answer.currency) || (root.CBBooksActing.current() || {}).currency);
   }
+  /** the tax word (GST, VAT) of the CLIENT's country (the answer's), never the firm page's own: the ONE reader for every figure the firm shows */
+  function taxWord(answer) {
+    var read = answer || grantKit.viewState.answer || {};
+    return typeof root.packWord === 'function' ? root.packWord('taxName', read.country) || '' : '';
+  }
+  grantKit.taxWord = taxWord;
   /** a group key (trade_debtors, gst_and_statutory) as words */
   function groupWords(key) {
-    var tax = (typeof root.packWord === 'function' && root.packWord('taxName')) || '';
+    var tax = taxWord();
     var ACRONYMS = ['gst', 'vat', 'tds', 'tcs', 'payg', 'abn', 'bas']; /* YE-F-13: a tax name is capitals whichever country's page this is (the client's, not the firm's) */
     var text = String(key).split('_').map(function (part) { return tax && part === tax.toLowerCase() ? tax : ACRONYMS.indexOf(part) >= 0 ? part.toUpperCase() : part; }).join(' ');
     return grantKit.words(text.charAt(0).toUpperCase() + text.slice(1));
@@ -119,7 +125,8 @@
   /** a money cell: a nil debit or credit is blank; a supplier's balance is what is owed (no minus) */
   function moneyCell(row, key, value) {
     var nothing = isBlank(value);
-    if ((key === 'sales_minor' || key === 'profit_minor') && nothing) return grantKit.words('No income');
+    if (key === 'profit_minor' && nothing) return '—'; /* none sent: a dash, as the owner's Month lock */
+    if (key === 'sales_minor' && nothing) return grantKit.words('No income');
     if ((key === 'dr_minor' || key === 'cr_minor') && (nothing || String(value) === '0')) return '';
     if (/^age_/.test(key)) return agedMoney(key, value);
     return minorWords(owedValue(row, key, value));
