@@ -44,6 +44,7 @@ const BOXTZ = { 'sit-au': 'Australia/Sydney', 'sit-in': 'Asia/Kolkata', 'sit-gru
 const m2 = (n) => Number(n).toFixed(2);
 const FEE_NORATE = process.argv.includes('--fee-norate');   /* IN run 2 (11 Dec): picking GST 18% on the bank fee read "No GST (gst 18)" and left Add disabled (APP, shot diag-09-c07-no-save); --fee-norate keeps the walk going with the first non-rate answer, and the hand figure for the input tax then counts the bill only */
 const DIAG = process.argv.includes('--diag'), READY = process.argv.includes('--ready-shop') || process.argv.includes('--crm422'), CRM422 = process.argv.includes('--crm422');   /* --ready-shop: register + country + books on (start 1 July) through the app's own api routes, the browser opens signed in and walks C05-C20 */
+const PROVE_ONLY = process.argv.includes('--prove-only');   /* register + country + books on + the prove rows only (C23-C25 skip what they do not need) */
 const FROM = Number((/^C?(\d+)$/.exec(arg('from', '')) || [])[1] || 0);   /* --ready-shop --from=C16: skip the steps before it (the api-made shop has no statement then) */
 const SHOW_FROM = Number((/^C?(\d+)$/.exec(arg('show-from', '')) || [])[1] || 0);   /* --show-from=C07: steps before it run quick (no looking time), from it on the panel's Speed applies (default 10 s) */
 const DWELL = Number(arg('dwell', W.SHOW ? 30000 : 0));
@@ -88,7 +89,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const settle = async () => { await page.waitForFunction(() => !document.querySelector('.bk-skel,.loadwrap,[aria-busy="true"]'), null, { timeout: 25000 }).catch(() => {}); await page.waitForTimeout(900); };
 
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
+  let NODOCK = false;   /* C24/C25 measure the app alone at 390: the panel must not come back after a navigation */
   const dock = async () => {
+    if (NODOCK) return;
     try {
       await page.evaluate((dwellMs) => { try { if (!localStorage.walk_speed_ms) localStorage.walk_speed_ms = String(dwellMs); } catch (_) {} try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } }, SHOW_FROM ? 10000 : (DWELL || 30000));
       if (!(await page.evaluate(() => !!document.getElementById('walkpanel') || !document.body))) { await page.evaluate(PANEL_CODE); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) Object.assign(p.style, { left: '75vw', top: '0', width: '25vw', height: '100vh', right: 'auto', bottom: 'auto', borderRadius: '0' }); }); }
@@ -103,6 +106,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
   let enableBody = '';   /* ACC-512: what the screen sent to POST /api/books/enable */
   const made = { invoice: false, bill: false, fee: false, statement: false };
   async function screen(id, text, fn, allow) {
+    if (PROVE_ONLY && !/^C(0[123]b?|06b?|2[345])$/.test(id)) return;
     if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
     W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
     await say('Step ' + n + ' · ' + id + '\n' + text);
@@ -376,6 +380,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
     made.statement = rows >= 5 || /EXAMPLE|RENT|INTEREST/.test(b) || (/\b5 lines\b/.test(b) && b.includes(CLOSE_TXT)); PRE.bankText = await page.evaluate(() => document.body.innerText); await snap('c06-statement');
     return { ok: made.statement, saw: rows + ' lines; ' + b.slice(0, 200) };
   }, [/books-start|before/i]);
+  /* ACC-510 (permanent row; run with --books-start=today --stmt-back=7 so the 5 lines are dated BEFORE the books start): one story, not two */
+  await screen('C06b', 'Bank: lines dated before the books start say ONE thing (ACC-510)', async () => {
+    const b = await body(), before = /before your books start|dated before/i.test(b), toGo = /\b\d+ lines? (are |is )?to go\b|\bto go\b/i.test(b), unexpl = /unexplained/i.test(b);
+    await page.screenshot({ path: path.join(SHOTS, 'walk-circle-fresh-acc510-bank.png'), fullPage: false }).catch(() => {});
+    const applies = STMT_BACK > 0 && BOOKS_START.iso === new Intl.DateTimeFormat('en-CA', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const two = before && (toGo || unexpl);
+    findings.push((!applies ? 'NOT APPLICABLE (run without --books-start=today --stmt-back=7) ' : two ? 'STILL BROKEN ' : 'PROVEN ') + 'ACC-510: page says before-start=' + before + ', "to go"=' + toGo + ', "Unexplained"=' + unexpl + ' · text: ' + b.replace(/\s+/g, ' ').slice(0, 700));
+    return { ok: !two, saw: 'before-start ' + before + ' · to go ' + toGo + ' · unexplained ' + unexpl + ' · ' + b.replace(/\s+/g, ' ').slice(0, 300) };
+  });
+
   await screen('C07', 'Bank: answer one line through the flow (the account fee: pick its answer card), save', async () => {
     const recordOpening = async (why) => {
       const rec = page.locator('[data-testid=bank-opening-record]:visible').first();
@@ -688,9 +702,10 @@ W.run('circle-fresh', Object.assign(async (w) => {
     return { ok: ok1 && ok2, saw: how + ' · ' + out.join(' || ') };
   });
   /* ══ CIRCLE PROVE ROWS (laneCircleProve1211, 11 Dec: six rows a PR claimed to fix; each is now a permanent row, a verdict line PROVEN / STILL BROKEN in the findings) ══ */
-  const undock = async (w, h) => { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(1000); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = 'none'; const d = document.getElementById('__walkdock'); if (d) d.disabled = true; document.documentElement.style.width = '100%'; }).catch(() => {}); await page.waitForTimeout(600); };
-  const redock = async () => { await page.setViewportSize({ width: 1340, height: 800 }).catch(() => {}); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) p.style.display = ''; const d = document.getElementById('__walkdock'); if (d) d.disabled = false; }).catch(() => {}); };
-  const goHome = async () => { await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500); await settle(); };
+  const strip = () => page.evaluate(() => { for (const id of ['walkpanel', '__walkdock']) { const e = document.getElementById(id); if (e) e.remove(); } document.documentElement.style.width = '100%'; if (document.body) { document.body.style.width = ''; document.body.style.marginRight = ''; } }).catch(() => {});
+  const undock = async (w, h) => { NODOCK = true; await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(1000); await strip(); await page.waitForTimeout(600); };
+  const redock = async () => { NODOCK = false; await page.setViewportSize({ width: 1340, height: 800 }).catch(() => {}); await dock(); };
+  const goHome = async () => { await page.goto(BASE + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForTimeout(3500); if (NODOCK) await strip(); await settle(); };
 
   /* ACC-513: books on and the bank step done, the Home Start here card must tick every step (or go) from the same facts */
   await screen('C23', 'Home: the Start here card after books on + a bank statement (ACC-513)', async () => {
@@ -707,16 +722,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
     const heads = await page.locator('.ix-item:not([hidden]) .ix-row').count(), out = [];
     for (let i = 0; i < heads; i++) {
       const row = page.locator('.ix-item:not([hidden]) .ix-row').nth(i); const name = ((await row.innerText().catch(() => '')) + '').replace(/\s+/g, ' ').trim().slice(0, 24);
-      await row.scrollIntoViewIfNeeded().catch(() => {}); await row.click().catch(() => {}); await page.waitForTimeout(1500);
-      const m = await page.evaluate(() => {
-        const panel = document.querySelector('.ix-panel:not([hidden])'); if (!panel) return { none: true };
+      await row.scrollIntoViewIfNeeded().catch(() => {}); await row.click().catch(() => {}); await page.waitForTimeout(1500); if (NODOCK) await strip();
+      const m = await page.evaluate((idx) => {
+        const item = document.querySelectorAll('.ix-item:not([hidden])')[idx], dlg = document.querySelector('dialog[open]'); let panel = (item && item.querySelector('.ix-panel:not([hidden])')) || dlg; if (!panel) return { none: true, why: 'no open panel or sheet for this row' };
         const all = [...panel.querySelectorAll('a,button,span,div')].filter((e) => /^\s*All of /.test((e.innerText || '').trim()) && e.getClientRects().length).sort((a, b) => (a.innerText || '').length - (b.innerText || '').length)[0];
         if (!all) return { panel: panel.getBoundingClientRect().height | 0, noAll: true, text: (panel.innerText || '').replace(/\s+/g, ' ').slice(0, 80) };
         all.scrollIntoView({ block: 'nearest' }); const r = all.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, top = document.elementFromPoint(cx, cy), clips = [];
         for (let p = all.parentElement; p && p !== document.documentElement; p = p.parentElement) { const cs = getComputedStyle(p), pr = p.getBoundingClientRect(); if ((cs.overflowY !== 'visible' || cs.overflowX !== 'visible') && (r.bottom > pr.bottom + 1 || r.top < pr.top - 1 || r.right > pr.right + 1 || p.scrollHeight > p.clientHeight + 1)) clips.push((p.className || p.tagName) + ' ov=' + cs.overflowY + ' box=' + Math.round(pr.top) + '-' + Math.round(pr.bottom) + ' scrollH=' + p.scrollHeight + ' clientH=' + p.clientHeight); }
         const pr = panel.getBoundingClientRect();
         return { text: (all.innerText || '').trim().slice(0, 30), link: Math.round(r.top) + '-' + Math.round(r.bottom), w: Math.round(r.width), panelBox: Math.round(pr.top) + '-' + Math.round(pr.bottom), vh: innerHeight, topmostIsLink: !!(top && (top === all || all.contains(top) || top.contains(all))), outsidePanel: r.bottom > pr.bottom + 1, clips };
-      });
+      }, i);
       out.push({ name, m });
     }
     const bad = out.filter((o) => o.m && !o.m.none && !o.m.noAll && (o.m.outsidePanel || !o.m.topmostIsLink || (o.m.clips && o.m.clips.length)));
