@@ -34,9 +34,9 @@ function pageWorld() {
   world.tx = (text) => text;
   world.esc = (text) => String(text);
   world.ui = { field: (options) => { world.handlers = { input: options.onInput, change: options.onChange }; world.alive = true; return '<input id="' + options.id + '">'; } };
-  world.document = { getElementById: (id) => (id === 'cbledger-start' && world.alive ? { value: world.typed || '' } : null) };
+  world.document = { createElement: () => ({}), head: { appendChild() {} }, getElementById: (id) => (id === 'cbledger-start' && world.alive ? { value: world.typed || '' } : null) };
   world.confirmAsk = (title, body, okLabel, onOk) => { world.ok = () => { world.alive = false; return onOk(); }; }; /* the box is gone before onOk */
-  world.api = async (key, opts) => { world.sent.push([key, JSON.stringify(opts || null)]); return { words: 'moved', enabled: true }; };
+  world.api = async (key, opts) => { world.sent.push([key, JSON.stringify(opts || null)]); return { words: 'moved', enabled: true, start_day: '2026-12-11' }; };
   world.toast = (said) => world.toasts.push(said);
   world.friendlyErr = (failure) => failure.message;
   world.bizLedgerLoad = async () => {};
@@ -46,7 +46,7 @@ function pageWorld() {
   vm.runInContext(read('public/app/books-start.js') + '\nthis.CBBooksStart = CBBooksStart;\n' + shell.slice(from, to) + '\nthis.CBLedger = CBLedger;', world);
   return world;
 }
-const type = (world, day) => { world.typed = day; world.handlers.input(day); world.handlers.change(day); }; /* what the shared field does as a person types, then leaves the box */
+const type = (world, day) => { world.typed = day; if (world.handlers.input) world.handlers.input(day); if (world.handlers.change) world.handlers.change(day); }; /* what the shared field does as a person types, then leaves the box */
 const open = (world) => { world.typed = ''; world.CBLedger.run(true, { ask: world.confirmAsk, working() {}, call: (on) => world.CBLedger.call(world, on), done: async () => {}, failed: (failure) => { throw failure; } }); };
 
 (async () => {
