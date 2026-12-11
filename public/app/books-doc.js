@@ -106,8 +106,14 @@ var CBBooksDoc = (function () {
       (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes), held.taxes) : '') +
       (kind === 'supplier_bill' && accounts.length ? select('ACC002-U08', 'bd_account', 'Account', defaultAccount(held.accounts || []), accounts) : '') +
       moreHTML(kind) +
+      stateAskHTML() +
       '<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>'
     );
+  }
+  /** the state picker, hidden until the server asks (ACC-524); only where the table is there */
+  function stateAskHTML() {
+    if (!(held.states || []).length) return '';
+    return '<div id="bd_state_ask" data-testid="doc-state-ask" hidden>' + select('ACC002-U17', 'bd_state', "Customer's state", '', [{ value: '', label: 'Pick one', words: true }].concat(held.states)) + '</div>';
   }
   function value(id) {
     var node = document.getElementById(id);
@@ -136,6 +142,37 @@ var CBBooksDoc = (function () {
     if (dueOn) body.due_date = dueOn;
     if (kind === 'supplier_bill') billExtras(body);
     return body;
+  }
+  /** ACC-524: the states a customer can be in, from the ONE state table (CBProfileMap.STATE_NAMES, loaded here when the page has not): [{ value: '29', label: '29 Karnataka' }]; [] when the table is not there */
+  async function stateChoices() {
+    if (typeof CBProfileMap === 'undefined' && typeof document.createElement === 'function') await new Promise(function (done) { var tag = document.createElement('script'); tag.src = '/engine/profilemap.js'; tag.onload = done; tag.onerror = done; document.head.appendChild(tag); });
+    var names = (typeof CBProfileMap !== 'undefined' && CBProfileMap.STATE_NAMES) || {};
+    return Object.keys(names).sort().map(function (code) { return { value: code, label: code + ' ' + names[code] }; });
+  }
+  /** the state question the server asked (PARTY_STATE_MISSING: no tax number, no saved state): the picker shows, the server's sentence stays under the button */
+  function askStateOf(failure) {
+    var body = failure && failure.data;
+    return !!(body && body.code === 'PARTY_STATE_MISSING') && !!document.getElementById('bd_state_ask');
+  }
+  /** the customer's row on the shop's party list (the list id the party door takes), from the list the form read */
+  function listIdOf(partyId) {
+    var row = (held.everyone || []).filter(function (item) { return item.party_id === partyId; })[0];
+    return (row && row.customer && row.customer.list_id) || '';
+  }
+  /** the chosen state is written to the customer's list row by the one party door (it checks the state against the number), once; false with the reason said when it could not be */
+  async function saveState() {
+    var code = value('bd_state');
+    if (!code) { sayInForm(tx("Choose the customer's state first.")); return false; }
+    var listId = listIdOf(value('bd_party'));
+    if (!listId) { sayInForm(tx("This customer's state could not be saved. Open the customer and add the state there.")); return false; }
+    try {
+      await api('custGroup', { params: { id: listId }, body: { state_code: code } });
+      held.askState = false;
+      return true;
+    } catch (failure) {
+      sayInForm(bkWhy(failure, tx("Could not save the customer's state.")));
+      return false;
+    }
   }
   function sayInForm(words) {
     var node = document.getElementById('bd_said');
@@ -168,6 +205,7 @@ var CBBooksDoc = (function () {
     if (held.saving) return;
     held.saving = true;
     sayInForm('');
+    if (held.askState && !(await saveState())) { held.saving = false; return; } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
     try {
       var reply = await api('booksEventPost', { body: bodyOf(kind, amountMinor) });
       held.saving = false;
@@ -178,6 +216,7 @@ var CBBooksDoc = (function () {
       held.saving = false;
       var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
       if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
+      if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; } /* ACC-524: nothing was posted; pick the state, press again */
       sayInForm(bkWhy(failure, tx('Could not save this.')));
     }
   }
@@ -203,6 +242,7 @@ var CBBooksDoc = (function () {
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
       held.everyone = read[2];
+      held.states = await stateChoices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
     } catch (failure) {
