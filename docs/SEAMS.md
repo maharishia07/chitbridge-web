@@ -15,7 +15,7 @@ of file each thing is; this says what already does the job.
 | 218 | `words` | `variant.browser.js` |  |
 | 178 | `answer` | `availability.js` | from March; then nearest. |
 | 172 | `withEntity` | `books-hooks.js` |  |
-| 160 | `item` | `bank-band.js` |  |
+| 161 | `item` | `bank-band.js` |  |
 | 155 | `money` | `bill-privacy.js` | the api's line money: |
 | 155 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 144 | `list` | `cap-flag.js` |  |
@@ -77,8 +77,8 @@ of file each thing is; this says what already does the job.
 | 64 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 63 | `name` | `role-names.js` | the one word for the role |
 | 61 | `statement` | `books-practice.js` | SPECBAL G2: |
+| 60 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 60 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
-| 59 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 58 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
 | 57 | `packs` | `books-engines.js` | let packsDoor = null; /* { raw, mod } — |
@@ -101,17 +101,17 @@ of file each thing is; this says what already does the job.
 | 51 | `amount` | `bounds.js` | below the ceiling of the named chit column (a cost is bounded by the chit total's column: |
 | 51 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 51 | `rules` | `docnumber.js` | the rule set for a country — |
-| 49 | `order` | `cap-iddocs.js` | var LIST = null; |
+| 50 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 49 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 48 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 47 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 47 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 46 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 46 | `opts` | `books-grant-filters.js` |  |
+| 46 | `money` | `cart.js` |  |
 | 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 45 | `load` | `books-grant-view.js` |  |
-| 45 | `money` | `cart.js` |  |
 | 45 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 45 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
