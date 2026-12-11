@@ -372,24 +372,29 @@ function regCountryPicked(code) {
   REG.err = '';
   renderRegister();
 }
+/** the form step's own check: keeps what was typed in REG (a refusal repaints from it) and says true when the form is refused, its sentence in formState.err */
+function regFormRefused(formState, typedShop, typedName, typedEmail) {
+  formState.shop = (typedShop || '').trim();
+  formState.name = typedName;
+  formState.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
+  const refusal = regCountryWhy(REG) || regFormWhy(formState.shop, typedName, typedEmail);
+  if (refusal) {
+    formState.err = refusal;
+    return true;
+  }
+  formState.name = typedName.trim().toLowerCase();
+  formState.email = typedEmail.trim();
+  return false;
+}
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
   if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
-  const v_shop = val('r_shop'),
-    v_name = val('r_name'),
-    v_email = val('r_email'),
-    v_otp = val('r_otp');
-  if (R.step === 'form') {
-    R.shop = (v_shop || '').trim();
-    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
-    if (refusal) {
-      R.err = refusal;
-      return renderRegister();
-    }
-    R.name = v_name.trim().toLowerCase();
-    R.email = v_email.trim();
-  }
+  const typedShop = val('r_shop'),
+    typedName = val('r_name'),
+    typedEmail = val('r_email'),
+    typedCode = val('r_otp');
+  if (R.step === 'form' && regFormRefused(R, typedShop, typedName, typedEmail)) return renderRegister();
   R.err = '';
   R.busy = true;
   renderRegister();
@@ -412,7 +417,7 @@ async function doRegister() {
      * ⚠️ `agreed_at` IS THE EVIDENCE, not the tick. A boolean says somebody ticked a box; a timestamp says when.
      */
     const reply = await api('ownerVerify', {
-      body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
+      body: { email: R.email, otp: typedCode, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
     return regAfterProof(R, reply);

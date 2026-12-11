@@ -189,7 +189,7 @@ async function regSecondCall(path, method, body) {
 }
 /** the second-contact step's html: ONE optional mobile box. No code is sent (Athi 10 Dec: phone optional, no SMS, none wired): Save keeps the number as a contact, Not now goes on to Home */
 function regSecondHtml(state) {
-  const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20 });
+  const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20, value: state.mobile || '' });
   const said = tx('Add a mobile number so we can reach you. It is for contact only, not for signing in, until text messages are offered. Sign in with your e-mail or User ID.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
@@ -199,6 +199,7 @@ function regSecondHtml(state) {
 /** Save: keep the number as a contact (no code is sent), then on to Home; the page says why when the server refuses */
 async function regSecondGo(state) {
   const typed = String(val('r_mobile') || '').trim();
+  state.mobile = typed; /* W3-01: a refusal repaints the step from the state, so the number stays as typed */
   state.err = typed ? '' : tx('Type your mobile number, with the country code.');
   if (!typed) return renderRegister();
   state.busy = true;
