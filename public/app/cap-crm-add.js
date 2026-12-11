@@ -16,7 +16,7 @@
   'use strict';
   var STATE = { role: 'customer', q: '', busy: false, found: null, mine: null, opts: {} };
   var timer = null;
-  var STORED_TAX_WORDS = ['ABN', 'GSTIN', 'TRN']; /* the tax-id kinds the party route stores (api lib/party-fields SCHEMES) */
+  var TAX_KIND_SHAPE = /^[A-Z]{3,5}$/; /* a pack's tax-id kind is a short upper-case word the party route stores as a scheme; the neutral "Tax number" is not */
   function catalogueText(text) {
     return typeof tx === 'function' ? tx(text) : text;
   }
@@ -63,10 +63,10 @@
     var other = STATE.second && STATE.second.supplier;
     if (contact.tax && other && other.supplier_list_id) await api('supPatch', { params: { id: other.supplier_list_id }, body: { tax_ids: [contact.tax] } });
   }
-  /** CRM-265: the pack's tax-id word when the server stores it (ABN · GSTIN · TRN), else '' (no pack, or a country whose number has no stored kind yet: the box is not drawn) */
+  /** CRM-265: the pack's tax-id word when the server stores it (a kind such as ABN or TRN), else '' (no pack, or a country whose number has no stored kind yet: the box is not drawn) */
   function taxWord() {
     var word = typeof taxIdWord === 'function' ? taxIdWord() : '';
-    return STORED_TAX_WORDS.indexOf(word) >= 0 ? word : '';
+    return TAX_KIND_SHAPE.test(word) ? word : '';
   }
   /** the phone, e-mail and tax number typed in the sheet: none for a party found on the network (it keeps its own) */
   function contactOf(kind) {
