@@ -3,7 +3,7 @@
    3  every books tab waits for the books' start while it is unread (no list to drift)
    4  the books' start has ONE reader (bkBooksStart) and ONE month key (bkBooksStartMonth); no BKB.booksStart, no BKST.data.books_start, no slice(0,7) of it
    5  the statement's running balance at the books' start is CBBankOpening.runningAt; the saved opening's adjuster calls it
-   7  "which month holds this day" is CBPeriodPick.holding; no second `period >= 1 && start_date <= day` test
+   7  "which month holds this day" is bkPeriodHolding (day-book-kind.js, loaded on every books host); no second `period >= 1 && start_date <= day` test
    A8/A9 the trial balance and balance sheet verdicts are the server's `balanced`, never a browser compare
    HAND (A$, books start 1 Jul 2026; statement from 20 Jun opens 100.00): lines 25 Jun +50.00, 28 Jun -20.00, 2 Jul +10.00 -> running balance at 1 Jul = 100 + 50 - 20 = 130.00 (13000), 2 lines before the start.
    Run: node tests/books-dup-1211.test.cjs */
@@ -63,7 +63,7 @@ assert.strictEqual(applied.left_in_opening, 2);
 ok('5: offered opening = applied opening = runningAt (13000), 2 lines left in it');
 
 /* 7 · one "which month holds this day" */
-const P = require(path.join(app, 'period-pick.js'));
+const P = {}; vm.runInThisContext(read('day-book-kind.js'), { filename: 'day-book-kind.js' }); P.holding = globalThis.bkPeriodHolding; P.booksMonths = globalThis.bkBooksMonths;
 const rows = [{ period: 0, fiscal_year: '2026-27', start_date: '2026-06-30', end_date: '2026-06-30' }, { period: 1, fiscal_year: '2026-27', start_date: '2026-07-01', end_date: '2026-07-31' }, { period: 2, fiscal_year: '2026-27', start_date: '2026-08-01', end_date: '2026-08-31', before_books: true }, { period: 3, fiscal_year: '2026-27', start_date: '2026-09-01', end_date: '2026-09-30' }];
 assert.strictEqual(P.holding(rows, '2026-07-31').period, 1, 'the last day belongs to its month');
 assert.strictEqual(P.holding(rows, '2026-08-01').period, 2);
@@ -73,10 +73,10 @@ assert.deepStrictEqual(P.booksMonths(rows).map((r) => r.period), [1, 3], 'the mo
 const lock = require(path.join(app, 'bank-lock.js'));
 assert.strictEqual(lock.rowOfDay(rows, '2026-09-15').period, 3, 'bank-lock asks the same helper');
 for (const f of files) {
-  if (f === 'period-pick.js') continue;
-  assert.ok(!/period\)\s*>=\s*1\s*&&[^\n]*start_date[^\n]*<=[^\n]*end_date/.test(strip(read(f))), f + ': a second "month holds this day" test (use CBPeriodPick.holding)');
+  if (f === 'day-book-kind.js') continue;
+  assert.ok(!/period\)\s*>=\s*1\s*&&[^\n]*start_date[^\n]*<=[^\n]*end_date/.test(strip(read(f))), f + ': a second "month holds this day" test (use bkPeriodHolding)');
 }
-ok('7: CBPeriodPick.holding and .booksMonths are the one reader; bank-lock and the Month lock use it');
+ok('7: bkPeriodHolding and bkBooksMonths (day-book-kind.js) are the one reader; bank-lock and the Month lock use it');
 
 /* A8 / A9 · the verdict is the server's */
 const code = strip(books);
@@ -84,4 +84,20 @@ assert.ok(!/total_dr_minor\)\s*===\s*Number\(reply\.total_cr_minor/.test(code), 
 assert.ok(!/total_assets_minor\)\s*===\s*Number\(reply\.total_liab_equity_minor/.test(code), 'A9: the balance sheet verdict is not a browser compare');
 assert.ok((code.match(/ok = !!reply\.balanced/g) || []).length === 2, 'A8 and A9 both read reply.balanced');
 ok('A8, A9: trial balance and balance sheet read the server verdict');
-console.log('books-dup-1211: ' + ran + ' ok');
+/* 3 · and the wait costs no extra trip: the painter's first periods read in the same turn takes the read the wait just made; any later read goes to the api */
+(async () => {
+  let trips = 0;
+  const c3 = { BK: {}, Object, Number, Array, api: async () => { trips++; return { periods: [{ period: 1, fiscal_year: '2026-27', status: 'open' }], books_start: { start_date: '2026-07-01' }, months_to_lock: 0 }; }, bkFyNow: () => '2026-27' };
+  vm.createContext(c3);
+  vm.runInContext('async ' + lift(books, 'bkPeriodsLoad'), c3);
+  await c3.bkPeriodsLoad();
+  assert.strictEqual(trips, 1, 'the wait reads the months once');
+  c3.BK.lkReuse = true;
+  await c3.bkPeriodsLoad();
+  assert.strictEqual(trips, 1, "the painter's own first read in that turn costs no trip");
+  await c3.bkPeriodsLoad();
+  assert.strictEqual(trips, 2, 'a later read (after a lock or an unlock) goes to the api again');
+  assert.ok(/BK\.lkReuse = true; try \{ painter\(body\)/.test(books), 'bkTab hands the read to the painter');
+  ok('3: the wait costs 0 extra trips (1 read shared with the painter; later reads are fresh)');
+  console.log('books-dup-1211: ' + ran + ' ok');
+})().catch((e) => { console.error(e); process.exit(1); });

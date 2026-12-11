@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      bkPeriodHolding · bkBooksMonths (DUP-7: the one month-of-a-day and months-of-the-books readers) · DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -68,4 +68,14 @@ function dayBookCountedAs(entry, money, taxName) {
   var first = dayBookGist(entry, taxName)[0];
   if (!first) return '';
   return txf('Counted as {a} {m} {s}', { a: first.name, m: money(first.amt), s: tx(first.cr > 0 ? 'Cr' : 'Dr') });
+}
+
+/** THE one "which month holds this day" (DUP-7): the server's month row (period 1-12, never the opening period 0) whose start_date...end_date holds the day, null when the rows do not cover it. The Bank's locked-month notice (bank-lock.js) and the Month lock (cap-books.js) ask here; this file is on every books host, so a second `period >= 1 && start_date <= day` is refused by tests/books-dup-1211.test.cjs. */
+function bkPeriodHolding(periods, day) {
+  var one = String(day || '').slice(0, 10);
+  return (periods || []).filter(function (row) { return Number(row.period) >= 1 && row.start_date && row.end_date && String(row.start_date).slice(0, 10) <= one && one <= String(row.end_date).slice(0, 10); })[0] || null;
+}
+/** THE one "the months of the books" (DUP-7): the month rows (period 1-12) that are not before the day the books start, by the server's own before_books flag */
+function bkBooksMonths(periods) {
+  return (periods || []).filter(function (row) { return Number(row.period) >= 1 && !row.before_books; });
 }

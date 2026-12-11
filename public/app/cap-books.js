@@ -1817,7 +1817,7 @@ function bkTab(tabName, silent) {
       accounts: bkAccounts
     }[tabName];
   var needStart = bkTabWaitsForBooksStart();
-  if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
+  if (painter) needStart ? bkPeriodsLoad().then(function () { BK.lkReuse = true; try { painter(body); } finally { BK.lkReuse = false; } }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
 }
 function bkRange(id) {
   if (id === 'db' && BK.dbp) return { from: BK.dbp.from, to: BK.dbp.to };
@@ -5755,17 +5755,17 @@ function bkFyPrev(fy) {
 }
 /** the year and month a day falls in — the server's own row first (GET /periods start_date…end_date), the shop's year start when the month has no row yet */
 function bkPeriodOfDay(dayKey, lockState) {
-  var held = CBPeriodPick.holding(Object.values((lockState && lockState.info) || {}), dayKey); /* DUP-7: the one "which month holds this day" */
+  var held = bkPeriodHolding(Object.values((lockState && lockState.info) || {}), dayKey); /* DUP-7: the one "which month holds this day" */
   if (held) return { fy: String(held.fiscal_year), p: Number(held.period) };
   var startMonth = bkYearStart(),
     month = Number(dayKey.slice(5, 7)),
-    y = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;
-  return { fy: bkFyName(y), p: ((month - startMonth + 12) % 12) + 1 };
+    firstYear = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;
+  return { fy: bkFyName(firstYear), p: ((month - startMonth + 12) % 12) + 1 };
 }
 /** "This FY (Jul–Jun)" / "Whole year (Jul–Jun)" — the word with the shop's own months, ONE catalogue sentence (CX2) */
-function bkFyWord(w) {
-  var m = bkMonths();
-  return txf((w || 'This FY') + ' ({a}–{b})', { a: tx(m[0]), b: tx(m[11]) });
+function bkFyWord(word) {
+  var months = bkMonths();
+  return txf((word || 'This FY') + ' ({a}–{b})', { a: tx(months[0]), b: tx(months[11]) });
 }
 /** the period's status is a server enum — it becomes a word through CBLockWords.stateWord (ONE word per state, E13), never shown raw */
 /** W15-71: the seat that only READS the client's books (an auditor under a grant): every write control is left out, not greyed; the server refuses the writes too */
@@ -5802,6 +5802,7 @@ var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
  * server makes a year's months the first time an entry lands in it). Month lock and Packs both read it; the year they show is one.
  */
 async function bkPeriodsLoad() {
+  if (BK.lkReuse && BK.lk && BK.lk.years) { BK.lkReuse = false; return BK.lk; } /* the tab that waited for the books' start has just read the months: the painter's own first call in the same turn takes that read (finding 3 costs no extra trip); any later call, after an await or another act, reads again */
   var reply = await api('booksPeriods'),
     rows = {},
     info = {},
