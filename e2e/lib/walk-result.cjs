@@ -15,7 +15,7 @@ function endpointKey(method, url) {
 const routeOf = (url, base) => { try { const u = new URL(url, base || 'http://x'); return u.pathname.replace(/^\//, '') + (u.hash || ''); } catch (_) { return ''; } };
 function create({ dir, name, base, box, country, seat }) {
   const run = { schema: 'walk-result/1', name, run_id: name + '-' + ISO().slice(0, 16).replace(/[-:T]/g, ''), started: ISO(), finished: null, base: base || '', box: box || '', country: country || '',
-    seat: seat || '', api_sha: process.env.WALK_API_SHA || '', web_sha: process.env.WALK_WEB_SHA || '', steps: [], values: [], parity: [], findings: [] };
+    seat: seat || '', api_sha: process.env.WALK_API_SHA || '', web_sha: process.env.WALK_WEB_SHA || '', steps: [], values: [], parity: [], screen_cells: [], screen_api: null, findings: [] };
   let cur = null, page = null;
   const listPng = () => { try { return fs.readdirSync(dir).filter((f) => /\.png$/.test(f)).map((f) => [f, fs.statSync(path.join(dir, f)).mtimeMs]); } catch (_) { return []; } };
   const api = {
@@ -51,6 +51,8 @@ function create({ dir, name, base, box, country, seat }) {
     row(id, text, verdict, saw, o) { run.steps.push(Object.assign({ id, text: String(text).slice(0, 240), verdict, saw: String(saw || '').slice(0, 300), route: '', url: '', testids: [], labels: [], endpoints: [], shots: [], secs: 0 }, o || {})); },
     /** one values cell: figure id, what it is, the hand value, the screen it was read on, the amounts read there, state ok|bad|nr */
     value(fig, what, hand, screen, seen, state) { run.values.push({ fig, what: String(what).slice(0, 120), hand, screen, seen: (seen || []).slice(0, 8), state }); },
+    /** SCREEN = API (11 Dec): every hooked figure a screen showed, with the api figure for the same shop, seat and as-at: { cells:[{screen,seat,shop,key,shown_minor,api_value,state,shot,window}], summary } (lib/screen-figures.cjs) */
+    screenApi(o) { run.screen_cells = o.cells.map((c) => ({ screen: c.screen, seat: c.seat, shop: c.shop, key: c.key, tid: c.tid, shown_minor: c.shown_minor, api_value: c.api_value || null, window: c.window || {}, state: c.state, why: c.why || '', shot: c.shot || '' })); run.screen_api = { summary: o.summary, hooks: o.hooks || [], missing_hooks: o.missing_hooks || [], api_routes: o.api_routes || [] }; },
     /** a parity cell: owner against firm, figure by figure */
     parity(o) { run.parity.push(o); },
     findings(list) {
