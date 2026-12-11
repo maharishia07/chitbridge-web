@@ -80,12 +80,16 @@
       return v[k] == null ? '' : v[k];
     });
   }
+  /** log a swallowed fault through the one logger when this page has it */
+  function quiet(where, failure) {
+    if (typeof cbQuiet === 'function') cbQuiet(where, failure);
+  }
   function when(ts) {
     if (!ts) return '';
     try {
       if (root.CBLocale) return root.CBLocale.datetime(ts);
-    } catch (_) {
-      /* CU4: the one date-time stamp; a locale fault falls through to the plain stamp below */
+    } catch (failure) {
+      quiet('advice: the locale stamp failed, the plain stamp is used', failure);
     }
     return String(ts).replace('T', ' ').slice(0, 16);
   }
@@ -197,7 +201,7 @@
     }
     var send = may(panel, 'send_advice'),
       share = may(panel, 'share_advice'),
-      st = stateWords(block.advice);
+      stateText = stateWords(block.advice);
     var sendBtn = sendButtonHtml(panel, send);
     var links = shareLinksHtml(block, share);
     /* ONE sentence on screen: the send refusal (off rail says "share the advice instead"; sent already; view-only…). A greyed Share carries its own sentence as its title. */
@@ -209,7 +213,7 @@
       '" data-state="' +
       esc((block.advice && block.advice.state) || 'none') +
       '">' +
-      (st ? '<span class="ra-st" data-testid="adv-state">' + esc(st) + '</span>' : '') +
+      (stateText ? '<span class="ra-st" data-testid="adv-state">' + esc(stateText) + '</span>' : '') +
       '<div class="ra-row">' +
       sendBtn +
       '<span class="ra-row" data-testid="adv-share-row">' +
@@ -227,8 +231,8 @@
   function emit(el, payment_id, result) {
     try {
       (el || doc).dispatchEvent(new CustomEvent('cb:rail', { bubbles: true, detail: { module: 'advice', payment_id: payment_id, result: result } }));
-    } catch (_) {
-      /* the repaint event is a courtesy to the host; a host that throws must not break the press */
+    } catch (failure) {
+      quiet('advice: the host threw on the repaint event, the press goes on', failure);
     }
   }
   function needAction() {
@@ -261,8 +265,8 @@
     if (typeof panel.o.onDone === 'function') {
       try {
         panel.o.onDone(result, panel.o);
-      } catch (_) {
-        /* the host's onDone is its own business; the advice is already settled */
+      } catch (failure) {
+        quiet('advice: the host onDone threw, the advice is already settled', failure);
       }
     }
   }
@@ -328,15 +332,15 @@
   function copyText(text) {
     try {
       if (root.navigator && root.navigator.clipboard)
-        root.navigator.clipboard.writeText(text).catch(function () {
-          /* copy is best effort: the share link and the record still go ahead */
+        root.navigator.clipboard.writeText(text).catch(function (failure) {
+          quiet('advice: copy failed, the share link and the record still go ahead', failure);
         });
-    } catch (_) {
-      /* no clipboard on this page: the same best-effort rule */
+    } catch (failure) {
+      quiet('advice: no clipboard on this page', failure);
     }
   }
   /** Share: the words left this page (copy · WhatsApp · e-mail) → the payment remembers when */
-  function sharePress(panel, btn, how) {
+  function sharePress(panel, btn, method) {
     needAction();
     ensureEP();
     var block = panel.a,
@@ -346,9 +350,9 @@
       return Promise.resolve({ ok: false });
     }
     var party = (block.party && block.party.name) || panel.o.party || T('the other party');
-    if (how === 'copy') copyText(block.share.text);
+    if (method === 'copy') copyText(block.share.text);
     return CBAction.run(
-      how === 'copy' ? btn : null,
+      method === 'copy' ? btn : null,
       async function () {
         var reply = await api('booksPayPatch', { params: { id: panel.o.payment_id }, body: { advice_shared_at: true } });
         return (reply && reply.advice) || { chit_id: null, state: 'shared', shared_at: new Date().toISOString() };
@@ -361,7 +365,7 @@
           settle(
             panel,
             { chit_id: res.chit_id || null, state: res.state || 'shared', shared_at: res.shared_at || null },
-            how === 'copy' ? fill(T(W.copied), { party: party }) : T(W.shared),
+            method === 'copy' ? fill(T(W.copied), { party: party }) : T(W.shared),
             'ok'
           );
         },
@@ -376,11 +380,12 @@
   /* ── mount ── */
   /** the one click listener of a mounted panel: Send, Copy, or a WhatsApp / e-mail link (the link opens; the patch rides beside it) */
   function clickHandler(panel) {
+    /** Click handler: runs the advice action on the clicked button. */
     return function onClick(event) {
       var node = event.target.closest ? event.target.closest('[data-ra-act]') : null;
       if (!node || !panel.el.contains(node)) return;
-      var act = node.getAttribute('data-ra-act');
-      if (act === 'send') {
+      var action = node.getAttribute('data-ra-act');
+      if (action === 'send') {
         event.preventDefault();
         if (node.classList.contains('off')) {
           say(panel, may(panel, 'send_advice').say || '', 'error');
@@ -389,12 +394,12 @@
         sendPress(panel, node);
         return;
       }
-      if (act === 'copy') {
+      if (action === 'copy') {
         event.preventDefault();
         sharePress(panel, node, 'copy');
         return;
       }
-      if (act === 'shared') sharePress(panel, node, node.getAttribute('data-testid') === 'adv-wa' ? 'wa' : 'mail');
+      if (action === 'shared') sharePress(panel, node, node.getAttribute('data-testid') === 'adv-wa' ? 'wa' : 'mail');
     };
   }
   /** mount the advice panel into `el` (an element or id); returns { refresh, destroy, state, el }, or null without a payment_id */

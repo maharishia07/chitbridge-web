@@ -52,18 +52,18 @@ function cmpView(body) {
 }
 /** reads the snapshot list, picks the one asked for (else the newest) and reads it; a refusal is painted by the one error card */
 function cmpLoadList(pick) {
-  var g = ++CMP.gen;
+  var generation = ++CMP.gen;
   return api('booksCompare').then(
     function (reply) {
-      if (g !== CMP.gen) return;
+      if (generation !== CMP.gen) return;
       CMP.list = reply || {};
-      var s = CMP.list.snapshots || [];
-      CMP.id = pick && s.some((x) => x.snapshot_id === pick) ? pick : s[0] ? s[0].snapshot_id : null;
+      var snaps = CMP.list.snapshots || [];
+      CMP.id = pick && snaps.some((x) => x.snapshot_id === pick) ? pick : snaps[0] ? snaps[0].snapshot_id : null;
       cmpPaint();
       if (CMP.id) cmpRead(CMP.id);
     },
     function (e) {
-      if (g !== CMP.gen) return;
+      if (generation !== CMP.gen) return;
       CMP.list = null;
       CMP.err = bkWhy(e, tx('Could not be read'));
       CMP.fail = e; /* the refusal itself, so the screen paints it through the ONE error card (scrErr), code and all */
@@ -82,48 +82,35 @@ function cmpSnap() {
     })[0] || null
   );
 }
+/** the snapshot picker: a select of the kept snapshots (label · period end), '' when there are none */
+function cmpPickHTML(snaps) {
+  if (!snaps.length) return '';
+  return (
+    '<select data-cbsid="BKS007-S01" class="inp" data-testid="cmp-pick" aria-label="' + esc(tx('Snapshot')) + '" onchange="cmpPick(this.value)" style="min-width:0;max-width:100%">' +
+    snaps.map(function (item) { return '<option value="' + esc(item.snapshot_id) + '"' + (item.snapshot_id === CMP.id ? ' selected' : '') + '>' + esc(item.label + ' · ' + item.period_to) + '</option>'; }).join('') +
+    '</select>'
+  );
+}
+/** the bar over the compare: the picker, Load their figures (greyed with its why), and Download CSV / Print once a snapshot is picked */
+function cmpBarHTML(snaps, allowed) {
+  return (
+    '<div class="supacts" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' + cmpPickHTML(snaps) +
+    '<button data-cbsid="BKS007-B01" type="button" data-testid="cmp-load" onclick="cmpLoadOpen()"' + (allowed.may ? '' : ' disabled title="' + esc(allowed.why || '') + '"') + '>' + esc(tx('Load their figures')) + '</button>' +
+    (CMP.id
+      ? '<button data-cbsid="BKS007-B02" type="button" data-testid="cmp-csv" onclick="cmpCsv(this)">' + esc(tx('Download CSV')) +
+        '</button><button data-cbsid="BKS007-B03" type="button" data-testid="cmp-print" onclick="window.print()">' + esc(tx('Print')) + '</button>'
+      : '') +
+    '</div>' +
+    (!allowed.may && allowed.why ? '<div data-testid="cmp-why" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px">' + esc(allowed.why) + '</div>' : '')
+  );
+}
+/** paints the bar and the pane under it: the error card, "no snapshot yet", or "Reading…" (the compare itself is painted when its read answers) */
 function cmpPaint() {
   var bar = document.getElementById('cmp_bar'),
     main = document.getElementById('cmp_main');
   if (!bar || !main) return;
-  var snaps = (CMP.list && CMP.list.snapshots) || [],
-    may = cmpMay();
-  var pick = snaps.length
-    ? '<select data-cbsid="BKS007-S01" class="inp" data-testid="cmp-pick" aria-label="' +
-      esc(tx('Snapshot')) +
-      '" onchange="cmpPick(this.value)" style="min-width:0;max-width:100%">' +
-      snaps
-        .map(function (item) {
-          return (
-            '<option value="' +
-            esc(item.snapshot_id) +
-            '"' +
-            (item.snapshot_id === CMP.id ? ' selected' : '') +
-            '>' +
-            esc(item.label + ' · ' + item.period_to) +
-            '</option>'
-          );
-        })
-        .join('') +
-      '</select>'
-    : '';
-  bar.innerHTML =
-    '<div class="supacts" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' +
-    pick +
-    '<button data-cbsid="BKS007-B01" type="button" data-testid="cmp-load" onclick="cmpLoadOpen()"' +
-    (may.may ? '' : ' disabled title="' + esc(may.why || '') + '"') +
-    '>' +
-    esc(tx('Load their figures')) +
-    '</button>' +
-    (CMP.id
-      ? '<button data-cbsid="BKS007-B02" type="button" data-testid="cmp-csv" onclick="cmpCsv(this)">' +
-        esc(tx('Download CSV')) +
-        '</button><button data-cbsid="BKS007-B03" type="button" data-testid="cmp-print" onclick="window.print()">' +
-        esc(tx('Print')) +
-        '</button>'
-      : '') +
-    '</div>' +
-    (!may.may && may.why ? '<div data-testid="cmp-why" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px">' + esc(may.why) + '</div>' : '');
+  var snaps = (CMP.list && CMP.list.snapshots) || [];
+  bar.innerHTML = cmpBarHTML(snaps, cmpMay());
   if (CMP.ld) return;
   if (CMP.err && !CMP.list) {
     main.innerHTML = cmpFailCard(CMP.fail, CMP.err);

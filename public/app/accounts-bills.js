@@ -94,15 +94,19 @@ function accBillDateCols(dash) {
     }
   ];
 }
-/** accBillNext(chit) → the next step of one bill row: who accepted it and what is left to do */
-function accBillNext(chit) {
-  const bill = chit.bill || {};
-  /* who accepted: the person's NAME (the field the other rows show), never their user id — the id is the last resort */
-  const by =
+/** who accepted a bill: the person's NAME (the field the other rows show), never their user id — the id is the last resort */
+function accBillBy(chit, bill) {
+  return (
     bill.by_name ||
     bill.by_display_name ||
     ((chit.all_recipients || []).find((x) => x && [x.user_id, x.handle, x.entity_handle, x.bridge_id].indexOf(bill.by) >= 0 && x.display_name) || {}).display_name ||
-    bill.by;
+    bill.by
+  );
+}
+/** accBillNext(chit) → the next step of one bill row: who accepted it and what is left to do */
+function accBillNext(chit) {
+  const bill = chit.bill || {};
+  const by = accBillBy(chit, bill);
   const rows = [
     chit.manual_subject || chit.auto_subject ? [tx('Subject'), esc(chit.manual_subject || chit.auto_subject)] : null,
     by ? [tx('By'), esc(by)] : null,
@@ -156,6 +160,54 @@ function accBillTabsHTML(systemFolders, sides) {
     `<button data-cbsid="BKS001-B04" type="button" class="tab" data-testid="bills-tab-${esc(item.code)}" data-code="${esc(item.code)}" aria-pressed="${item.code === ACCOUNTS_PAGE.billTab}">${word(item)}<span class="n">${sides[item.code].rowsAll.length}</span></button>`;
   return '<div class="tabs" role="group">' + systemFolders.map(tab).join('') + '</div>';
 }
+/** the sort choices of the Bills list (by date, name, bill no, amount, step) */
+function accBillSorts() {
+  const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
+  return [
+    { key: 'date', label: tx('Newest first'), cmp: (a, b) => String((b.bill || {}).bill_date || b.created_at || '').localeCompare(String((a.bill || {}).bill_date || a.created_at || '')) },
+    { key: 'who', label: tx('Name'), cmp: by((c) => c.counterparty_name || '') },
+    { key: 'no', label: tx('Bill no'), cmp: by((c) => c.bill_no || '') },
+    { key: 'amount', label: tx('Amount'), cmp: by((c) => (accBillOwed(c) ? accBillOwed(c).owed : Number(c.value) || 0), true) },
+    { key: 'step', label: tx('Step'), cmp: by((c) => (c.bill || {}).label || '') }
+  ];
+}
+/** reads one side's open bill chits and the books' dues beside them (rows, totals, and how many received bills still wait) */
+async function accBillLoadSide(folder) {
+  const rows = await apiEveryPage('folderChits', 'chits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
+  /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
+     A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
+  const built = await accBillsFromBooks(folder, billChitList(rows));
+  built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
+  return built;
+}
+/** the tab to show: the picked one, or (until the owner picks) the other side when the first has nothing open */
+function accBillShown(systemFolders, sides) {
+  let shownFolder = systemFolders.find((item) => item.code === ACCOUNTS_PAGE.billTab);
+  let side = sides[shownFolder.code];
+  /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
+  const other = systemFolders.find((item) => item.code !== shownFolder.code);
+  if (!ACCOUNTS_PAGE.billPicked && !side.rowsAll.length && other && sides[other.code].rowsAll.length) {
+    shownFolder = other;
+    side = sides[other.code];
+    ACCOUNTS_PAGE.billTab = other.code;
+  }
+  return { shownFolder, side };
+}
+/** the "nothing open" text of the Bills list, pointing at the books' dues when they hold some */
+function accBillEmpty(booksSide) {
+  return booksSide
+    ? { title: tx('No bill chits are open'), sub: ' ' + booksSide.words + ' (' + booksSide.n + '). ' + tx('See') + ' ' + tx(booksSide.supplier ? 'Payables' : 'Receivables') + '.' }
+    : { title: tx('Nothing open') };
+}
+/** the line that points at received bills not accepted yet (they are not owed, so not on this list): where to find them (To do) */
+function accBillWaitingLine(waiting) {
+  return waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
+}
+/** the "add a bill" door above the list, when the books-start widget is loaded */
+function accBillDoorHTML(shownFolder) {
+  return typeof CBBooksStart !== 'undefined' ? '<div style="margin:8px 0">' + CBBooksStart.docDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '';
+}
+/** paints the Unpaid bills screen: a Received and an Issued tab, the one list under the shown tab */
 async function accBills(body) {
   try {
     /* the folder list arrives through cap-folders.js's own splitter (_foldersFrom → UI.sysFolders), as the app reads it */
@@ -168,35 +220,12 @@ async function accBills(body) {
       return;
     }
     if (!systemFolders.some((item) => item.code === ACCOUNTS_PAGE.billTab)) ACCOUNTS_PAGE.billTab = systemFolders[0].code;
-    const loadSide = async (folder) => {
-      const rows = await apiEveryPage('folderChits', 'chits', { params: { id: folder.folder_id }, query: { state: 'open' } }); /* ⚠️ api() collapses {chits:[…]} to the array (see loadFolderChits) */
-      /* E19 (decided by practice: Xero's Bills to pay reads the payables ledger): the figure and the rows come from the BOOKS, the one GET /dues Dues paints (nothing is added up from chits).
-         A party with an open bill CHIT keeps its chit rows (pay, open the chit); a party the books owe or are owed that holds no open chit is a row of its own ("In your books"), so a loader's or a move-in's bills show here as they do in Dues. */
-      const built = await accBillsFromBooks(folder, billChitList(rows));
-      built.waiting = Number((rows && rows.counts && rows.counts.waiting) || 0); /* the api's count of received bills the books do not hold yet (api() keeps the envelope's counts on the array) */
-      return built;
-    };
-    let shownFolder = systemFolders.find((item) => item.code === ACCOUNTS_PAGE.billTab);
     /* RW2-10: a tab counts the rows of ITS list (the one the rows below are drawn from), never the folder's own count: both sides load together */
     const sides = {};
-    await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await loadSide(item); }));
-    let side = sides[shownFolder.code];
-    /* BD-F-02: the screen opened on Received (nothing open) beside an Issued tab and a Dues screen that owe 116.00. Until the owner picks a tab, open on the side that has something open. */
-    const other = systemFolders.find((item) => item.code !== shownFolder.code);
-    if (!ACCOUNTS_PAGE.billPicked && !side.rowsAll.length && other) {
-      const otherSide = sides[other.code];
-      if (otherSide.rowsAll.length) {
-        shownFolder = other;
-        side = otherSide;
-        ACCOUNTS_PAGE.billTab = other.code;
-      }
-    }
+    await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await accBillLoadSide(item); }));
+    const { shownFolder, side } = accBillShown(systemFolders, sides);
     const { rowsAll, booksSide, booksLine, waiting } = side;
-    /* a received bill that is not accepted yet is not owed, so it is not on this list: one line points to where it is (To do) */
-    const waitingLine = waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
-    const tabs = accBillTabsHTML(systemFolders, sides);
-    const by = (f, num) => (a, b) => (num ? f(a) - f(b) : String(f(a)).localeCompare(String(f(b)), undefined, { numeric: true }));
-    body.innerHTML = tabs + (typeof CBBooksStart !== 'undefined' ? '<div style="margin:8px 0">' + CBBooksStart.docDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '') + booksLine + waitingLine + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    body.innerHTML = accBillTabsHTML(systemFolders, sides) + accBillDoorHTML(shownFolder) + booksLine + accBillWaitingLine(waiting) + '<div id="bkl_bills" data-testid="bills-list"></div>';
     CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
     CBList.mount($('bkl_bills'), {
       key: 'bills',
@@ -211,17 +240,9 @@ async function accBills(body) {
       /* a bill's row opens its sheet; its caret opens who took it and when */
       onOpen: (c) => (c.books ? undefined : openChitSheet(c.chit_id)),
       search: (c) => [c.counterparty_name, c.bill_no, c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
-      sorts: [
-        { key: 'date', label: tx('Newest first'), cmp: (a, b) => String((b.bill || {}).bill_date || b.created_at || '').localeCompare(String((a.bill || {}).bill_date || a.created_at || '')) },
-        { key: 'who', label: tx('Name'), cmp: by((c) => c.counterparty_name || '') },
-        { key: 'no', label: tx('Bill no'), cmp: by((c) => c.bill_no || '') },
-        { key: 'amount', label: tx('Amount'), cmp: by((c) => (accBillOwed(c) ? accBillOwed(c).owed : Number(c.value) || 0), true) },
-        { key: 'step', label: tx('Step'), cmp: by((c) => (c.bill || {}).label || '') }
-      ],
+      sorts: accBillSorts(),
       next: accBillNext,
-      empty: booksSide
-        ? { title: tx('No bill chits are open'), sub: ' ' + booksSide.words + ' (' + booksSide.n + '). ' + tx('See') + ' ' + tx(booksSide.supplier ? 'Payables' : 'Receivables') + '.' }
-        : { title: tx('Nothing open') }
+      empty: accBillEmpty(booksSide)
     });
   } catch (failure) {
     body.innerHTML = bkErr(failure);

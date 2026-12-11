@@ -9,29 +9,29 @@
  */
 'use strict';
 /** a click on a tree row: a band or group folds, a ledger or party opens; true when the click was the tree's (else the click falls to the pane's buttons) */
-function bkLtClickTree(ev, element) {
+function bkLtClickTree(event, element) {
   var id = element.getAttribute('data-tn'),
     k = id.charAt(0),
-    v = id.slice(2),
-    exp = element.getAttribute('aria-expanded');
+    code = id.slice(2),
+    expanded = element.getAttribute('aria-expanded');
   if (k === 'B' || k === 'G') {
     bkLtSet(id, !bkLtOpenNow(id, true));
     bkLtTreePaint(id);
     return true;
   }
   if (k === 'L') {
-    if (exp != null && ev.target.closest('.tw')) {
-      bkLtSet(id, exp !== 'true');
+    if (expanded != null && event.target.closest('.tw')) {
+      bkLtSet(id, expanded !== 'true');
       bkLtTreePaint(id);
       return true;
     }
-    if (BK_CTRL[v]) bkLtPickCtrl(v);
-    else bkLtPick(v);
+    if (BK_CTRL[code]) bkLtPickCtrl(code);
+    else bkLtPick(code);
     bkLtFocus(id);
     return true;
   }
   if (k === 'P') {
-    bkLtPickParty(v, element.getAttribute('data-ctrl'));
+    bkLtPickParty(code, element.getAttribute('data-ctrl'));
     bkLtFocus(id);
     return true;
   }
@@ -75,10 +75,8 @@ function bkLtClickAction(action) {
   if (action === 'act-on' || action === 'act-all') { BK.lt.all = action === 'act-all'; bkLtTreePaint(); return; }
   if (action === 'stepback' || action === 'stepnext') { bkLgStep(action === 'stepback' ? -1 : 1); return; }
   if (action === 'fold' || action === 'unfold') { bkLtFoldSet(action === 'fold'); return; }
-  if (action === 'back') { bkLtBack(); return; }
-  if (action === 'backto') { bkLtBackToTab(); return; }
-  if (action === 'statement') { bkLgStatement(); return; }
-  if (action === 'pay') bkLtPayOpenParty();
+  var simple = { back: bkLtBack, backto: bkLtBackToTab, statement: bkLgStatement, pay: bkLtPayOpenParty };
+  if (simple[action]) simple[action]();
 }
 /** keys in the tree's find box: Escape clears it, ArrowDown steps into the tree; true when the key was handled */
 function bkLtKeySearch(event, element) {
@@ -97,11 +95,25 @@ function bkLtKeySearch(event, element) {
   }
   return false;
 }
+/** ArrowLeft on a tree row: close it when open, else step out to the nearest row of a lower level */
+function bkLtArrowLeft(id, element, expanded, at, all) {
+  if (expanded === 'true') {
+    bkLtSet(id, false);
+    bkLtTreePaint(id);
+    return;
+  }
+  var level = +element.getAttribute('aria-level');
+  for (var up = at - 1; up >= 0; up--) {
+    if (+all[up].getAttribute('aria-level') < level) {
+      bkLtFocus(all[up].getAttribute('data-tn'));
+      break;
+    }
+  }
+}
 /** the arrow keys on a tree row: ↑ ↓ move · → open / step in · ← close / step out (to the nearest row of a lower level) */
 function bkLtArrow(key, element, all) {
   var at = all.indexOf(element),
     expanded = element.getAttribute('aria-expanded'),
-    level = +element.getAttribute('aria-level'),
     id = element.getAttribute('data-tn');
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     var neighbour = all[at + (key === 'ArrowDown' ? 1 : -1)];
@@ -111,17 +123,7 @@ function bkLtArrow(key, element, all) {
       bkLtSet(id, true);
       bkLtTreePaint(id);
     } else if (expanded === 'true' && all[at + 1]) bkLtFocus(all[at + 1].getAttribute('data-tn'));
-  } else if (expanded === 'true') {
-    bkLtSet(id, false);
-    bkLtTreePaint(id);
-  } else {
-    for (var up = at - 1; up >= 0; up--) {
-      if (+all[up].getAttribute('aria-level') < level) {
-        bkLtFocus(all[up].getAttribute('data-tn'));
-        break;
-      }
-    }
-  }
+  } else bkLtArrowLeft(id, element, expanded, at, all);
 }
 /** keys on a tree row: arrows move and fold, Home / End jump, Enter or Space opens; true when the key was handled */
 function bkLtKeyTree(event, element) {
@@ -169,6 +171,29 @@ function bkLtBindDrag(root) {
     node.addEventListener('pointercancel', end);
   }
 }
+/** Escape while the tree is an overlay: close it and give the focus to its Unfold button; true when handled */
+function bkLtKeyOverlay(event) {
+  if (event.key !== 'Escape' || !BK.lt.over) return false;
+  BK.lt.over = false;
+  bkLtFoldPaint();
+  var localNode = document.querySelector('[data-lt="unfold"]');
+  if (localNode) localNode.focus();
+  return true;
+}
+/** ArrowLeft / ArrowRight on the resize handle: narrow or widen the tree by 16 px */
+function bkLtKeyResize(event) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  bkLtWidth(BK.lt.w + (event.key === 'ArrowRight' ? 16 : -16));
+}
+/** a key anywhere in the pane: the find box and tree rows first, then Escape closes the overlay, the resize handle's arrows widen or narrow the tree */
+function bkLtKeyDown(event) {
+  var element = event.target;
+  if (element.id === 'lt_q' && bkLtKeySearch(event, element)) return;
+  if (element.getAttribute && element.getAttribute('data-tn') && bkLtKeyTree(event, element)) return;
+  if (bkLtKeyOverlay(event)) return;
+  if (element.id === 'lt_rz') bkLtKeyResize(event);
+}
 /** the tree's three behaviours — click · keyboard · find box · fold · resize — bound ONCE on the pane that holds them */
 function bkLtBind(root) {
   root.addEventListener('click', function (ev) {
@@ -183,22 +208,7 @@ function bkLtBind(root) {
       bkLtTreePaint();
     }
   });
-  root.addEventListener('keydown', function (event) {
-    var element = event.target;
-    if (element.id === 'lt_q' && bkLtKeySearch(event, element)) return;
-    if (element.getAttribute && element.getAttribute('data-tn') && bkLtKeyTree(event, element)) return;
-    if (event.key === 'Escape' && BK.lt.over) {
-      BK.lt.over = false;
-      bkLtFoldPaint();
-      var localNode = document.querySelector('[data-lt="unfold"]');
-      if (localNode) localNode.focus();
-      return;
-    }
-    if (element.id === 'lt_rz' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      event.preventDefault();
-      bkLtWidth(BK.lt.w + (event.key === 'ArrowRight' ? 16 : -16));
-    }
-  });
+  root.addEventListener('keydown', bkLtKeyDown);
   bkLtBindDrag(root);
 }
 function bkLtWidth(w, quiet) {

@@ -52,9 +52,18 @@ var CALL_SCRIPT = {
 /** what a call write's failure says, in the shop's words (the server's message is never shown) */
 function crmCallWords(failure) {
   var code = failure && failure.data && failure.data.code;
+  var gate = crmCallGateWords(failure, code);
+  return gate !== null ? gate : crmCallDayWords(code);
+}
+/** the words for a call write refused by the migration or the level gate, or null when it was neither */
+function crmCallGateWords(failure, code) {
   if (code === 'LEADS_NOT_MIGRATED') return tx(CRM_LEADS_WAIT);
   if (code === 'CRM_NOT_MIGRATED') return tx('Calls and follow-ups start after an update. Nothing is lost.');
   if (failure && failure.status === 403) return crmViewWhy(); /* the server's level gate — the same sentence the greyed button carries (WX-L2C) */
+  return null;
+}
+/** the words for a call write refused for its day, its party, or anything else */
+function crmCallDayWords(code) {
   if (code === 'NEED_DAY') return tx('Pick a day.');
   if (code === 'BAD_DUE' || code === 'BAD_AFTER') return tx('Pick a day from today.');
   if (code === 'NOT_FOUND') return tx('Not your party.');
@@ -85,6 +94,14 @@ function crmCallsApply(read) {
   crmMaySet(head.may);
   if (head.shop_day) CRM.shopDay = head.shop_day; /* the server's may.write and its day, kept once for every CRM screen */
 }
+/** a failed read: keep showing what was loaded, else say 'not yet' (503) or 'error' */
+function crmCallsLoadFailed(failure) {
+  if (CALLS.loaded) CALLS.state = 'ready';
+  else {
+    CALLS.state = failure && failure.status === 503 ? 'notyet' : 'error';
+    CALLS.err = failure;
+  }
+}
 /** reads the whole queue and repaints the list; quiet = keep showing the rows while it re-reads; a failed re-read keeps what was loaded */
 async function crmCallsLoad(quiet) {
   var generation = ++CALLS.gen;
@@ -101,11 +118,7 @@ async function crmCallsLoad(quiet) {
     CALLS.err = null;
   } catch (failure) {
     if (generation !== CALLS.gen) return;
-    if (CALLS.loaded) CALLS.state = 'ready';
-    else {
-      CALLS.state = failure && failure.status === 503 ? 'notyet' : 'error';
-      CALLS.err = failure;
-    }
+    crmCallsLoadFailed(failure);
   }
   crmNav(CRM.route && CRM.route.nav);
   crmCallsRefresh();

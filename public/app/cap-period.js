@@ -93,12 +93,8 @@ function peBad(id, e, fallback) {
   if (!el) return;
   const words = typeof e === 'string' ? { text: e, calm: false, fix: null } : peWhy(e, fallback);
   el.innerHTML =
-    '<div class="pe-' +
-    (words.calm ? 'calm' : 'bad') +
-    '" data-testid="pe-refused" role="alert"><span>' +
-    (words.calm ? '⏳ ' : '⚠ ') +
-    esc(words.text) +
-    '</span>' +
+    '<div class="pe-' + (words.calm ? 'calm' : 'bad') + '" data-testid="pe-refused" role="alert"><span>' + (words.calm ? '⏳ ' : '⚠ ') +
+    esc(words.text) + '</span>' +
     (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + words.fix.tab + '\')">' + esc(words.fix.label) + '</button>' : '') +
     '</div>';
 }
@@ -113,24 +109,12 @@ const peNoOwner = (what) => peNote('pe-readonly', what);
 const peField = (id, label, inner) => '<label class="pe-f"><span>' + esc(tx(label)) + '</span>' + inner + '</label>';
 /** one text input of a Period-end form: its id, value, placeholder, type and any extra attributes */
 const peInput = (id, val, ph, type, extra) =>
-  '<input data-cbsid="BKS016-I01" class="inp" id="' +
-  id +
-  '" data-testid="' +
-  id +
-  '"' +
-  (type ? ' type="' + type + '"' : ' inputmode="text"') +
-  (ph ? ' placeholder="' + esc(ph) + '"' : '') +
-  ' value="' +
-  esc(val || '') +
-  '"' +
-  (extra || '') +
-  '>';
+  '<input data-cbsid="BKS016-I01" class="inp" id="' + id + '" data-testid="' + id + '"' + (type ? ' type="' + type + '"' : ' inputmode="text"') +
+  (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(val || '') + '"' + (extra || '') + '>';
 const peAmt = (id, text, hint) => bkMoneyInput({ id: id, text: text || '', ph: hint == null ? undefined : hint }); /* the one money input (cap-books bkMoneyInput) */
 const peSelTitle = (opts, chosen) => (opts.filter((item) => String(item[0]) === String(chosen))[0] || [])[1]; /* AW-16 (walk 3 Dec, BAS period cut at 75%): the chosen option whole on hover */
 const peSel = (id, opts, chosen, extra) =>
-  '<select data-cbsid="BKS016-S01" class="inp" id="' +
-  id +
-  '" data-testid="' +
+  '<select data-cbsid="BKS016-S01" class="inp" id="' + id + '" data-testid="' +
   id +
   '"' +
   (peSelTitle(opts, chosen) ? ' title="' + esc(tx(peSelTitle(opts, chosen))) + '"' : '') +
@@ -178,6 +162,7 @@ const PE_ENTITY = {
   sole_trader: 'sole trader',
   sole_establishment: 'sole establishment'
 };
+/** the asset register screen for the owner */
 async function peAssetsView(body) {
   const refused = await CBMay.gate('assets', 'GET /assets', tx('Only the owner sees the asset register')); if (refused) {
     body.innerHTML = peNoOwner(refused);
@@ -201,6 +186,7 @@ function peTerms(a) {
   if (a.life_years != null) parts.push(txf('life {n} years', { n: a.life_years }));
   return parts.join(' · ');
 }
+/** load and paint the asset list */
 async function peAssetsList() {
   const host = peEl('bkl_assets');
   if (!host) return;
@@ -264,6 +250,7 @@ async function peAssetsList() {
     empty: { title: tx('No assets yet') }
   });
 }
+/** the add-asset form */
 function peAssetForm() {
   PE.ref.asset = PE.ref.asset || bkRef();
   peEl('pa_form').innerHTML =
@@ -297,6 +284,7 @@ function peAssetForm() {
     peBtn('pa-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
     '</div><div id="pa_fout" class="pe-slot"></div></div>';
 }
+/** save a new asset from the form */
 async function peAssetSave(btn) {
   const cost = bkMoneyMinor(peVal('pa_cost'));
   if (!peVal('pa_name') || isNaN(cost)) return peBad('pa_fout', tx('Name the asset and say what it cost.'));
@@ -330,6 +318,7 @@ async function peAssetSave(btn) {
     }
   });
 }
+/** the sell-asset form for one asset */
 function peSellForm(id) {
   PE.ref['sell' + id] = PE.ref['sell' + id] || bkRef();
   const asset = (PE.assets || []).filter((x) => x.asset_id === id)[0] || {};
@@ -346,6 +335,7 @@ function peSellForm(id) {
     '</div><div id="pd_out" class="pe-slot"></div></div>';
   peEl('pa_form').scrollIntoView && peEl('pa_form').scrollIntoView({ block: 'nearest' });
 }
+/** save the sale of one asset */
 async function peSellSave(btn, id) {
   const body = { date: peVal('pd_date'), into: peVal('pd_into'), client_ref: PE.ref['sell' + id] };
   if (peVal('pd_get')) {
@@ -365,6 +355,7 @@ async function peSellSave(btn, id) {
     }
   });
 }
+/** the depreciation form for a fiscal year */
 async function peDepForm() {
   let L;
   try {
@@ -446,6 +437,7 @@ function peDepRunHtml(answer, fiscalYear) {
   if ((answer.by_class || []).length) html += peDepClassRows(answer.by_class);
   return html;
 }
+/** run depreciation for the chosen year and date */
 async function peDepRun(btn) {
   const fiscalYear = peVal('pdp_fy'),
     through = peVal('pdp_through');
@@ -616,6 +608,7 @@ function peGstPaintClose(answer, resId, outId) {
   peEl(resId).innerHTML = html;
   peEl(outId).innerHTML = '';
 }
+/** close a GST period for the chosen year and period */
 async function peGstClose(btn) {
   const fy = peVal('pg_fy'),
     period = Number(peVal('pg_p'));
@@ -725,8 +718,9 @@ function peRetRemember() {
         simpler: PE_RET.q.simpler || null
       })
     );
-  } catch (_) { /* storage blocked or full: the page works without it */ }
+  } catch (_) { cbQuiet('peRetRecall.store', _); }
 }
+/** read this device's remembered return picks (owner only) */
 function peRetRecall() {
   if (!peOwner()) return {}; /* ONEP-1: a seat reads the shop's own return, not this device's picks */
   try {
@@ -736,6 +730,7 @@ function peRetRecall() {
     });
     return parsed;
   } catch (_) {
+    cbQuiet('peRetRecall.read', _);
     return {};
   }
 }
@@ -1028,7 +1023,7 @@ function peReturnList(r) {
   if (PE_RET.api) {
     try {
       PE_RET.api.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (_) { cbQuiet('peReturnList.destroy', _); }
   }
   const rows = (r.boxes || []).map((item, index) => Object.assign({ i: index }, item));
   const cols = [
@@ -1143,6 +1138,7 @@ function peReturnBlock(r) {
   lines.push(peReturnStage(r).word + ' · ChitBridge');
   return lines.join('\n');
 }
+/** copy the return text to the clipboard */
 async function peReturnCopy(btn) {
   const r = PE_RET.r;
   if (!r) return;
@@ -1154,7 +1150,7 @@ async function peReturnCopy(btn) {
       await navigator.clipboard.writeText(text);
       done = true;
     }
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  } catch (_) { cbQuiet('peReturnCopy.copy', _); }
   if (!done) {
     try {
       const node = document.createElement('textarea');
@@ -1166,7 +1162,7 @@ async function peReturnCopy(btn) {
       node.select();
       done = !!(document.execCommand && document.execCommand('copy'));
       document.body.removeChild(node);
-    } catch (_) { /* cosmetic (focus/scroll): nothing to recover */ }
+    } catch (_) { cbQuiet('peReturnCopy.cleanup', _); }
   }
   if (done) peOk('pr_out', esc(txf('Copied {n} boxes · paste them into the {who} portal', { n: n, who: r.authority })));
   else peBad('pr_out', tx('Could not copy — select the figures and copy by hand.'));
@@ -1189,6 +1185,7 @@ function peCorpTaxGrey() {
     '</div></div>'
   );
 }
+/** the year-end screen */
 async function peYearView(body) {
   let L;
   try {
@@ -1216,6 +1213,7 @@ async function peYearView(body) {
     '<div id="py_res" data-testid="py-res"></div>';
   peYearStatus();
 }
+/** show whether the chosen year can be closed */
 async function peYearStatus() {
   const fy = peVal('py_fy'),
     host = peEl('py_res');
@@ -1280,6 +1278,7 @@ function peYearReopen(btn) {
       })
   });
 }
+/** close the chosen financial year */
 function peYearClose(btn) {
   const fy = peVal('py_fy'),
     tick = document.querySelector('[data-testid="py-lodged"]'),

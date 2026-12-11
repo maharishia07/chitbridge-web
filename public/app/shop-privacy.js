@@ -58,10 +58,10 @@
   };
 
   function req(method, path, body) {
-    var o = S.o;
-    return fetch(o.api + path, {
+    var opts = S.o;
+    return fetch(opts.api + path, {
       method: method,
-      headers: Object.assign({ Authorization: 'Bearer ' + o.token }, body ? { 'Content-Type': 'application/json' } : {}),
+      headers: Object.assign({ Authorization: 'Bearer ' + opts.token }, body ? { 'Content-Type': 'application/json' } : {}),
       body: body ? JSON.stringify(body) : undefined
     }).then(function (reply) {
       return reply.json().then(function (j) {
@@ -72,69 +72,73 @@
   var head = function (t) {
     return '<div class="sg" style="font-weight:800;font-size:17px;margin-bottom:6px" data-testid="shop-priv-title">' + esc(t) + '</div>';
   };
-  var sec = function (t, inner, tid) {
+  /** One titled section block. */
+  var sec = function (title, inner, testId) {
     return (
       '<div style="margin-top:14px" data-testid="' +
-      tid +
+      testId +
       '"><div style="font-weight:700;font-size:13.5px;margin-bottom:4px">' +
-      esc(t) +
+      esc(title) +
       '</div>' +
       inner +
       '</div>'
     );
   };
-  var chip = function (v, tid) {
-    var w = WORD[(v || {}).code] || ['Unknown', ''];
+  /** A chip showing a privacy status in words. */
+  var chip = function (value, testId) {
+    var word = WORD[(value || {}).code] || ['Unknown', ''];
     return (
       '<span style="display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;' +
-      CHIP[w[1]] +
+      CHIP[word[1]] +
       '" title="' +
-      esc((v || {}).why || '') +
+      esc((value || {}).why || '') +
       '" data-testid="' +
-      tid +
+      testId +
       '" data-code="' +
-      esc((v || {}).code || '') +
+      esc((value || {}).code || '') +
       '">' +
-      esc(w[0]) +
+      esc(word[0]) +
       '</span>'
     );
   };
-  var btn = function (label, data, tid, why) {
+  /** A small action button with its data and optional reason. */
+  var btn = function (label, data, testId, reason) {
     return (
       '<button type="button" ' +
       data +
       ' data-testid="' +
-      tid +
+      testId +
       '" style="' +
-      (why ? OFF : BTN) +
+      (reason ? OFF : BTN) +
       '"' +
-      (why ? ' disabled aria-disabled="true" title="' + esc(why) + '"' : '') +
+      (reason ? ' disabled aria-disabled="true" title="' + esc(reason) + '"' : '') +
       '>' +
       esc(label) +
       '</button>'
     );
   };
+  /** Paints an error message into the sheet. */
   var paintErr = function (msg) {
-    var o = S.o;
-    o.host.innerHTML = o.sheet(
+    var opts = S.o;
+    opts.host.innerHTML = opts.sheet(
       head('Your privacy') +
         '<div class="meta" data-testid="shop-priv-err" style="color:var(--disp,#b4453f)">' +
         esc(msg) +
         '</div><div style="display:flex;gap:8px;margin-top:14px"><button data-cbsid="CMP009" type="button" onclick="CBShopPrivacy.reload()" style="' +
         BTN +
         ';flex:1">Try again</button>' +
-        o.done +
+        opts.done +
         '</div>'
     );
   };
 
   function paint() {
-    var o = S.o,
-      d = S.d,
-      law = d.law || {},
-      shop = (d.shop && d.shop.name) || 'this shop';
-    var lawLine = law.known ? '<b>' + esc(law.short || law.law) + '</b> · ' + esc(law.consent || '') : esc(law.note || '');
-    var held = (d.held || [])
+    var opts = S.o,
+      data = S.d,
+      lawBlock = data.law || {},
+      shop = (data.shop && data.shop.name) || 'this shop';
+    var lawLine = lawBlock.known ? '<b>' + esc(lawBlock.short || lawBlock.law) + '</b> · ' + esc(lawBlock.consent || '') : esc(lawBlock.note || '');
+    var held = (data.held || [])
       .map(function (item) {
         return (
           '<div style="display:flex;gap:10px;font-size:13px;padding:3px 0;border-top:1px dashed var(--line,#e7e3d8)" data-testid="shop-priv-held-' +
@@ -149,12 +153,12 @@
         );
       })
       .join('');
-    var mc = d.may_consent || { may: true },
-      whyC = mc.may ? '' : mc.why || 'Not available yet.';
-    var may = (d.consent && d.consent.may) || {};
+    var mayConsent = data.may_consent || { may: true },
+      whyC = mayConsent.may ? '' : mayConsent.why || 'Not available yet.';
+    var consentMay = (data.consent && data.consent.may) || {};
     var offers = ORDER.map(function (item) {
-      var v = (may[item] || {}).marketing || { code: 'NO_CONSENT' };
-      var b = v.may
+      var verdict = (consentMay[item] || {}).marketing || { code: 'NO_CONSENT' };
+      var badge = verdict.may
         ? btn('No', 'data-cbsid="SHP001-B28" data-priv="consent" data-ch="' + item + '" data-v="0"', 'shop-priv-no-' + item, whyC)
         : btn('Yes', 'data-cbsid="SHP001-B29" data-priv="consent" data-ch="' + item + '" data-v="1"', 'shop-priv-yes-' + item, whyC);
       return (
@@ -163,17 +167,17 @@
         '"><span style="flex:1">' +
         esc(CH[item]) +
         '</span>' +
-        chip(v, 'shop-priv-chip-' + item) +
-        b +
+        chip(verdict, 'shop-priv-chip-' + item) +
+        badge +
         '</div>'
       );
     }).join('');
-    var mr = d.may_request || { may: true },
-      whyR = mr.may ? '' : mr.why || 'Not available yet.';
-    var kinds = (law.kinds || Object.keys(KIND)).filter(function (item) {
+    var mayRequest = data.may_request || { may: true },
+      whyR = mayRequest.may ? '' : mayRequest.why || 'Not available yet.';
+    var kinds = (lawBlock.kinds || Object.keys(KIND)).filter(function (item) {
       return KIND[item];
     });
-    var ask =
+    var askButton =
       '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
       kinds
         .map(function (item) {
@@ -183,9 +187,9 @@
       '</div>' +
       (whyR ? '<div class="meta" data-testid="shop-priv-ask-why">' + esc(whyR) + '</div>' : '') +
       '<div class="meta" style="margin-top:6px">' +
-      esc('The shop answers within ' + (law.due_days || 30) + ' days. Erasure runs through our lifecycle path.') +
+      esc('The shop answers within ' + (lawBlock.due_days || 30) + ' days. Erasure runs through our lifecycle path.') +
       '</div>';
-    var reqs = (d.requests && d.requests.requests) || [];
+    var reqs = (data.requests && data.requests.requests) || [];
     var made = reqs.length
       ? reqs
           .map(function (item) {
@@ -200,39 +204,39 @@
           .join('')
       : '';
     var msg = '<div class="meta" id="shop_priv_msg" role="status" data-testid="shop-priv-msg" style="min-height:1em"></div>';
-    o.host.innerHTML = o.sheet(
+    opts.host.innerHTML = opts.sheet(
       head('Your privacy') +
         '<div class="meta" data-testid="shop-priv-law">' +
         lawLine +
         '</div>' +
         sec('What ' + shop + ' holds', held, 'shop-priv-held') +
         sec('Offers from ' + shop, offers + (whyC ? '<div class="meta" data-testid="shop-priv-consent-why">' + esc(whyC) + '</div>' : ''), 'shop-priv-offers') +
-        sec('Ask the shop', ask, 'shop-priv-ask') +
+        sec('Ask the shop', askButton, 'shop-priv-ask') +
         (made ? sec('Your requests', made, 'shop-priv-made') : '') +
         msg +
         '<div style="display:flex;margin-top:14px">' +
-        o.done +
+        opts.done +
         '</div>'
     );
-    o.host.onclick = onClick;
+    opts.host.onclick = onClick;
   }
-  function onClick(ev) {
-    var node = ev.target.closest && ev.target.closest('[data-priv]');
+  function onClick(event) {
+    var node = event.target.closest && event.target.closest('[data-priv]');
     if (!node || node.disabled || S.busy) return;
-    var a = node.getAttribute('data-priv'),
+    var action = node.getAttribute('data-priv'),
       msg = function (s) {
         var element = root.document.getElementById('shop_priv_msg');
         if (element) element.textContent = s;
       };
     S.busy = true;
-    var p =
-      a === 'consent'
+    var prefix =
+      action === 'consent'
         ? req('POST', '/api/privacy/me/consent', { channel: node.getAttribute('data-ch'), purpose: 'marketing', allowed: node.getAttribute('data-v') === '1' })
         : req('POST', '/api/privacy/me/requests', { kind: node.getAttribute('data-kind') });
-    p.then(function (reply) {
+    prefix.then(function (reply) {
       S.busy = false;
       if (reply.status === 201) {
-        return load(a === 'consent' ? 'Noted.' : 'Recorded. The shop will answer.');
+        return load(action === 'consent' ? 'Noted.' : 'Recorded. The shop will answer.');
       }
       msg(typeof bodyWords === 'function' ? bodyWords(reply.j, 'Could not save that. Try again.') : 'Could not save that. Try again.'); /* reviews11 GF-19: the problem's own words, never raw markup or a stack */
     }).catch(function () {
@@ -241,8 +245,8 @@
     });
   }
   function load(note) {
-    var o = S.o;
-    o.host.innerHTML = o.sheet(head('Your privacy') + '<div class="meta" data-testid="shop-priv-loading">Loading…</div>');
+    var opts = S.o;
+    opts.host.innerHTML = opts.sheet(head('Your privacy') + '<div class="meta" data-testid="shop-priv-loading">Loading…</div>');
     return req('GET', '/api/privacy/me')
       .then(function (reply) {
         if (reply.status !== 200) return paintErr(typeof bodyWords === 'function' ? bodyWords(reply.j, 'Could not read your privacy page.') : 'Could not read your privacy page.');
