@@ -114,7 +114,7 @@ function lgcPickMonth(point) {
 function lgcWords() {
   return { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') };
 }
-const lgcFirstKey = () => (Object(BK.lk).booksStart ? String(BK.lk.booksStart).slice(0, 7) : null);
+const lgcFirstKey = () => bkBooksStartMonth();
 /** the chart-type dropdown and the chart under it; its figures are set by setPoints */
 function lgcMountView(slot, shown) {
   return CBDraw.seriesMount(slot, [], {

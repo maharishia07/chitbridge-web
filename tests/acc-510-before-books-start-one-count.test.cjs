@@ -14,7 +14,7 @@ const lines = [['2026-12-03', 0, 110000], ['2026-12-04', 165000, 0], ['2026-12-0
 function world(start, status) {
   const ctx = {
     BKB: { parsed: { lines }, rows: lines.map((line, i) => ({ i, status: (status && status[i]) || 'bank-only' })) }, CBBankOpening: require('../public/app/bank-opening-offer.js'),
-    booksStartOf: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
+    bkBooksStart: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
     txn: (one, other, n, v) => (n === 1 ? one : other).replace('{count}', n).replace('{date}', v.date)
   };
   vm.createContext(ctx);

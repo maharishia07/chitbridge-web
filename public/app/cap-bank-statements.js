@@ -51,7 +51,7 @@ async function bkstFetch(fy, extra) {
   const query = Object.assign({ accounts: bkstBanks().map((item) => item.code).join(','), months: BKST_MONTHS, to: bkhFyEnd(fy), limit: BKST_PAGE }, fy === BKST.fy ? { asOf: bkstPeriodEnd() } : {}, extra || {});
   const answer = await api('booksStmtList', { query, fresh: true });
   if (!answer || !Array.isArray(answer.cells) || !Array.isArray(answer.accounts) || !Array.isArray(answer.files)) throw new Error('the statements answer is not the statements box answer');
-  if (answer.books_start && typeof BKB !== 'undefined') BKB.booksStart = String(answer.books_start).slice(0, 10); /* W-16: the books' start day (api lib/books-start, #1629) for the opening-balance offer */
+  if (typeof bkPeriodsLoad === 'function' && bkBooksStart() === undefined) await bkPeriodsLoad().catch((failure) => bkQuiet('bank-books-start', failure)); /* the books' start has ONE reader (bkBooksStart, the periods read): the statements answer is held until it is read, so the offer, the band and the charts see one value; a refused read leaves the start unread (no start) */
   if (typeof bkSeatRead === 'function') bkSeatRead(answer); /* W26: what this seat may do, as the server says it (may.write, may.post) */
   return answer;
 }

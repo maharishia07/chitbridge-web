@@ -134,7 +134,7 @@ function bankHomeReopen(btn) {
 const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(un.legacy_minor, un.currency) });
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
 const bkhUnexplainedWords = (un) => (un.legacy ? bkhLegacyWords(un) : un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
-const bkhBeforeBooks = (month) => !!(BKST.data && BKST.data.books_start) && String(month) < String(BKST.data.books_start).slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
+const bkhBeforeBooks = (month) => !!bkBooksStartMonth() && String(month) < bkBooksStartMonth(); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
 /** FW2-08 (walk 27 Nov): a ledger the chart gives another payment role (card or UPI settlements: a clearing channel, api lib/cash-roles TRANSIT) is not a bank account; a user's own bank ledger has role 'bank' or none */
 const bkhClearingLedger = (account) => ((typeof BKB !== 'undefined' && BKB.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
 /** a clearing ledger is ASKED for no statement until one is kept or signed for it; from then on its gaps count like a bank's */

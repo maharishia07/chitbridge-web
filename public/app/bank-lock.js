@@ -34,8 +34,8 @@
   }
   /** the month row (1-12, never the opening period 0) that a day falls in, from the server's own start_date…end_date; null when the rows do not cover it */
   function rowOfDay(rows, iso) {
-    var one = dayOf(iso);
-    return (rows || []).filter(function (row) { return Number(row.period) >= 1 && dayOf(row.start_date) <= one && one <= dayOf(row.end_date); })[0] || null;
+    var pick = root.CBPeriodPick || (typeof require === 'function' ? require('./period-pick.js') : null); /* DUP-7: the one "which month holds this day" (period-pick.js) */
+    return pick ? pick.holding(rows, dayOf(iso)) : null;
   }
   /** the first month AFTER this one that is open → { date: its first day, name, label }; null when the rows know none (a year not started yet is the server's to start: nothing is offered then) */
   function nextOpen(rows, row) {

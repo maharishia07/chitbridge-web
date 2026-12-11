@@ -2,6 +2,7 @@
  * period-pick.js — THE PERIOD CONTROL of a firm looking at a client's books (Athi 16 Nov: W8 year switch, W14 one dropdown instead of 24 month chips, W15/W17 open on the year under review).
  *
  * OWNS      the ONE period {fy, from, to}: its words in the address (?fy=2025-26 or ?from=…&to=…), the dropdown lines ("Sep 2025 · 40 entries · Locked · 40/40 checked"), and the control itself (the library Select, ui-select.js)
+ * (DUP-7: .holding(periods, day) and .booksMonths(periods) are the one month-of-a-day and months-of-the-books readers; bank-lock.js and cap-books.js call them)
  * CALLED BY books-grant-view.js (the six reads of a client's books) · network-app.js (the address)
  * FLOW      GET /api/books/periods?marks=1 → { under_review, years, periods } → options → one pick → { fy, from, to } → every view reads it (tb: as at `to` · p&l, day book: from–to · bs, dues: as at `to`)
  * CARD      04-network/ACC-176-AUDITOR-GRANT
@@ -114,5 +115,15 @@
       onChange: function (value) { var picked = of(value, answer); if (picked) onPick(picked); }
     });
   }
-  root.CBPeriodPick = { fromAddress: fromAddress, toAddress: toAddress, valueOf: valueOf, same: same, of: of, filled: filled, optionsOf: optionsOf, control: control, words: words };
+  /** THE one "which month holds this day" (DUP-7): the server's month row (period 1-12, never the opening period 0) whose start_date...end_date holds the day, null when the rows do not cover it. The Bank's locked-month notice, the Month lock's year-and-month and the firm's lists all ask here; a second `period >= 1 && start <= day <= end` is refused by tests/books-dup-1211.test.cjs. */
+  function holding(periods, day) {
+    var one = String(day || '').slice(0, 10);
+    return (periods || []).filter(function (row) { return Number(row.period) >= 1 && row.start_date && row.end_date && String(row.start_date).slice(0, 10) <= one && one <= String(row.end_date).slice(0, 10); })[0] || null;
+  }
+  /** THE one "the months of the books" (DUP-7): the month rows (period 1-12) that are not before the day the books start, the server's own before_books flag */
+  function booksMonths(periods) {
+    return (periods || []).filter(function (row) { return Number(row.period) >= 1 && !row.before_books; });
+  }
+  root.CBPeriodPick = { holding: holding, booksMonths: booksMonths, fromAddress: fromAddress, toAddress: toAddress, valueOf: valueOf, same: same, of: of, filled: filled, optionsOf: optionsOf, control: control, words: words };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.CBPeriodPick; /* the unit checks and bank-lock.js require it */
 })(typeof window !== 'undefined' ? window : globalThis);

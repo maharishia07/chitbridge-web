@@ -98,7 +98,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     await p.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 });
     if (await p.locator('[data-testid="bank-currency"]').count()) await p.click('[data-testid="bank-currency-go"]');
     await p.waitForSelector('[data-testid="bank-summary"]', { timeout: 10000 });
-    await p.evaluate(() => { BKB.booksStart = '2026-10-02'; bankPaint(); }); /* the books start on the statement's first day, so the opening can be recorded */
+    await p.evaluate(() => { BK.lk = Object.assign(BK.lk || {}, { booksStart: '2026-10-02' }); bankPaint(); }); /* the books start on the statement's first day, so the opening can be recorded */
     await p.waitForTimeout(400);
     const tag = vp.tag, text = async (sel) => ((await p.locator(sel).first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
     const summary = await text('[data-testid="bank-summary"]');

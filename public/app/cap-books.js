@@ -1770,9 +1770,18 @@ function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
   if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
 }
-/** does this view open on the books' start, so it waits once for its one read (bkPeriodsLoad)? PATTERN-A (W-51): the Day book, the P&L and the Ledgers (its "With activity" count asks the same window: a firm opening Ledgers first counted the opening-only equity ledger as moved) wait; an older api or a refused read opens them on the year's first day */
-function bkTabWaitsForBooksStart(tabName) {
-  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined;
+/** THE one reader of the day the books start (api GET /periods books_start, kept by bkPeriodsLoad in BK.lk): undefined = not read yet · null = the books have no start · 'YYYY-MM-DD'. Every screen asks here (a source guard fails a second store or reader). */
+function bkBooksStart() {
+  return Object(BK.lk).booksStart;
+}
+/** the month key ('YYYY-MM') of the books' start, null when unread or none */
+function bkBooksStartMonth() {
+  var day = bkBooksStart();
+  return day ? String(day).slice(0, 7) : null;
+}
+/** does this view wait once for the books' start (its one read, bkPeriodsLoad)? EVERY books view does while the start is unread: one rule, no list to drift (the Day book, the P&L, Ledgers, the TB's day list and the months chart each read the start; a view added later cannot forget it). Once read, no tab waits again; an older api or a refused read opens the view on the year start. */
+function bkTabWaitsForBooksStart() {
+  return bkBooksStart() === undefined;
 }
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
@@ -1807,7 +1816,7 @@ function bkTab(tabName, silent) {
       opening: bkOpeningView,
       accounts: bkAccounts
     }[tabName];
-  var needStart = bkTabWaitsForBooksStart(tabName);
+  var needStart = bkTabWaitsForBooksStart();
   if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
 }
 function bkRange(id) {
@@ -2359,7 +2368,7 @@ function bkDvJournalTotal(entry, currency) {
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
 function bkDbPeriod(preset, custom) {
   var today = bkToday(), year = bkFyFrom(),
-    fy = [year, Object(BK.lk).booksStart || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
+    fy = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
@@ -4294,7 +4303,7 @@ async function bkTB(body) {
         return bkTbRowHTML(row, reply, monthly ? null : comparison, currency, asOf, monthly ? bkTbMonthCells(row, reply, comparison, currency) : '');
       })
       .join('');
-    var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
+    var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
@@ -4756,7 +4765,7 @@ async function bkBS(body) {
       asAt = reply.as_at || {},
       comparison = reply.compare || {},
       custom = BK_BS.kind === 'custom',
-      ok = reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor) /* the server's own verdict (routes/books.js balanced); the compare only for an older reply */,
+      ok = !!reply.balanced /* DUP-A9: the server's own verdict (routes/books.js /balance-sheet balanced), never a browser compare */,
       groups = reply.groups || {},
       fyFrom = reply.fy_from || bkFyFrom(),
       change = bkBsHasChange(reply);
@@ -5746,11 +5755,8 @@ function bkFyPrev(fy) {
 }
 /** the year and month a day falls in — the server's own row first (GET /periods start_date…end_date), the shop's year start when the month has no row yet */
 function bkPeriodOfDay(dayKey, lockState) {
-  var text = Object.keys((lockState && lockState.info) || {}).filter(function (item) {
-    var x = lockState.info[item];
-    return x.start_date && x.end_date && String(x.start_date).slice(0, 10) <= dayKey && dayKey <= String(x.end_date).slice(0, 10) && Number(x.period) >= 1;
-  })[0];
-  if (text) return { fy: text.split('|')[0], p: Number(text.split('|')[1]) };
+  var held = CBPeriodPick.holding(Object.values((lockState && lockState.info) || {}), dayKey); /* DUP-7: the one "which month holds this day" */
+  if (held) return { fy: String(held.fiscal_year), p: Number(held.period) };
   var startMonth = bkYearStart(),
     month = Number(dayKey.slice(5, 7)),
     y = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;

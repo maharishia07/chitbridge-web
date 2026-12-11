@@ -96,7 +96,7 @@ async function bkcFill(account, keys, view, token) {
     const figures = await bkcFigures(account, keys, today);
     if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
     if (hero) hero.textContent = figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency);
-    const first = BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null;
+    const first = bkBooksStartMonth();
     view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
   } catch (failure) {
     if (hero) hero.textContent = cbRefusalSaid(failure, tx('Could not read your books')); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
@@ -121,7 +121,7 @@ function bkcMountOne(host, account) {
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
     noteOf: (month) => bkcNoteOf(account, month),
-    firstKey: BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null,
+    firstKey: bkBooksStartMonth(),
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
   });

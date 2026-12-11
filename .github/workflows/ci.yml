@@ -100,6 +100,8 @@ jobs:
         run: node tests/books-start-bank-grid.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
+      - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
+        run: node tests/books-dup-1211.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
       - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
