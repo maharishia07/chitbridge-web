@@ -371,6 +371,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const ok = page.locator('[data-testid=confirm-ok]:visible').first(); if (await ok.count()) await ok.click().catch(() => {});
       await page.waitForTimeout(4000); made.opening = true; await snap('c07-opening-recorded'); return true;
     };
+    if (FEE_NORATE) findings.push('APP red, routed (laneInFin1211): C07 with the pack rate answer reads "No GST (gst 18)" and leaves Add disabled; this run uses --fee-norate so the walk goes on');
     await recordOpening('summary page');
     for (let go = 0; go < 3 && !(await page.locator('[data-testid^=bank-row-]').filter({ hasText: /SERVICING|FEE/i }).count()); go++) {
       const btn = page.locator('button:visible, a:visible').filter({ hasText: /^\s*See all \d+ lines/ }).first();
