@@ -154,6 +154,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (cur !== '' && Number(cur) === T.rate) return;
     const hit = opts.find((o) => o[0] !== '' && Number(o[0]) === T.rate); if (hit) { await sel.selectOption(hit[0]).catch(() => {}); findings.push('NOTE ' + which + ': picked the pack rate ' + hit[1] + ' (the form did not default it)'); } else findings.push('APP? ' + which + ': the Tax select has no ' + T.rate + '% option');
   };
+  let PARTYN = 0;
   const typeName = async (name) => {
     const q = page.getByTestId('crm-addq'); await q.fill(name, { timeout: 10000 }); await page.waitForTimeout(1200);
     const v = await q.inputValue().catch(() => '');
@@ -425,6 +426,13 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const am = page.locator('button:visible').filter({ hasText: /^\s*Add missing/ }).first();
       if (await am.count()) { await am.scrollIntoViewIfNeeded().catch(() => {}); await am.click().catch(() => {}); await page.waitForTimeout(2500); await snap('c07-add-missing'); picked.push('Add missing'); findings.push('C07 after Add missing, buttons: ' + (await page.evaluate(() => Array.from(document.querySelectorAll('button, [role=button]')).filter((e) => e.offsetParent && !e.disabled).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 60).slice(0, 30).join(' | ')))); }
     }
+    if (CC !== 'AU') {   /* a rated pack holds the line for the supplier number: answer it with the sample number ("Use this number"), else press "No number" (finance lane, 11 Dec) */
+      const use = page.locator('button:visible').filter({ hasText: /^\s*Use this number/ }).first(), none = page.locator('button:visible').filter({ hasText: /^\s*No number/ }).first();
+      if (await use.count() || await none.count()) { const box = page.locator('input:visible').filter({ hasNot: page.locator('[data-testid=crm-addq]') }).last(); let how = '';
+        if (await use.count()) { const inp = page.locator('input[data-testid*="number" i]:visible, input[data-testid*="tax" i]:visible, input[id*="tax" i]:visible, input[placeholder*="number" i]:visible').first(); if (await inp.count()) await inp.fill(T.supGstin).catch(() => {}); await use.click().catch(() => {}); how = 'Use this number ' + T.supGstin; } else { await none.click().catch(() => {}); how = 'No number'; }
+        await page.waitForTimeout(2500); await snap('c07-supplier-number'); findings.push('C07 supplier-number question answered: ' + how); }
+      else findings.push('NOTE C07: no supplier-number question showed on the fee line');
+    }
     const more = page.locator('[data-testid=bank-add]:visible, [data-testid=bank-sheet-add]:visible').first(); if ((await more.count()) && !/Press the Add button/.test(await body())) { await more.click().catch(() => {}); await page.waitForTimeout(1500); }
     const save = page.locator('button:visible:not([disabled])').filter({ hasText: /^(Save|Add to books|Add to your books|Add it|Add this|Add entry|Add \d+ lines?|Add$|Post|Done)/ }).first();
     const domDump = async (tag) => {
@@ -492,7 +500,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('receivables', 'Receivables');
     await page.getByTestId('en-door-sale_invoice').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
-    if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Customer/ }).first().click().catch(() => {}); }
+    if (tag === 'SELECT') { const want = (++PARTYN === 1) ? T.cust : T.sup; const lab = await party.locator('option').evaluateAll((o, w) => { const h = o.find((x) => x.textContent.indexOf(w) >= 0); return h ? h.value : null; }, want.replace(/ (Pvt |Pty )?Ltd$|LLC$/, '')); if (lab !== null) await party.selectOption(lab).catch(() => {}); else { findings.push('SCRIPT/APP? party select has no option holding "' + want + '"; options: ' + (await party.locator('option').allInnerTexts()).join(' | ').slice(0, 200)); await party.selectOption({ index: 1 }).catch(() => {}); } } else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Customer/ }).first().click().catch(() => {}); }
     await pickDocTax('C16'); await snap('c16-invoice-form'); await page.getByTestId('doc-amount').fill(m2(T.inv)); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save invoice/ }).first().click(); await page.waitForTimeout(4000);
     const said = await txt('[data-testid=doc-said]'); const b = await body();
@@ -512,7 +520,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await openApp('accounts.html', /Accounts|Books|Ledger/i); await page.waitForSelector('#content', { timeout: 25000 }); await menu('payables', 'Payables');
     await page.getByTestId('en-door-supplier_bill').click(); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 });
     const party = page.locator('#bd_party'); const tag = await party.evaluate((e) => e.tagName).catch(() => '');
-    if (tag === 'SELECT') await party.selectOption({ index: 1 }).catch(() => {}); else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
+    if (tag === 'SELECT') { const want = (++PARTYN === 1) ? T.cust : T.sup; const lab = await party.locator('option').evaluateAll((o, w) => { const h = o.find((x) => x.textContent.indexOf(w) >= 0); return h ? h.value : null; }, want.replace(/ (Pvt |Pty )?Ltd$|LLC$/, '')); if (lab !== null) await party.selectOption(lab).catch(() => {}); else { findings.push('SCRIPT/APP? party select has no option holding "' + want + '"; options: ' + (await party.locator('option').allInnerTexts()).join(' | ').slice(0, 200)); await party.selectOption({ index: 1 }).catch(() => {}); } } else { await party.click().catch(() => {}); await page.locator('[role=option]:visible').filter({ hasText: /Example Supplies/ }).first().click().catch(() => {}); }
     await pickDocTax('C18'); await snap('c18-bill-form'); await page.getByTestId('doc-amount').fill(m2(T.bill)); await page.waitForTimeout(400);
     await page.locator('button:visible').filter({ hasText: /^Save bill/ }).first().click(); await page.waitForTimeout(4000);
     let said = await txt('[data-testid=doc-said]'); let b = await body();
@@ -641,6 +649,16 @@ W.run('circle-fresh', Object.assign(async (w) => {
     fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-values.txt'), lines.join('\n') + '\nfigures ' + HAND.length + ' · cells required ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n');
     console.log('VALUES figures ' + HAND.length + ' · cells ' + cells + ' · mismatches ' + bad + ' · not reached ' + nr + '\n' + lines.join('\n'));
     return { ok: bad === 0 && nr === 0, saw: 'figures ' + HAND.length + ' · cells checked ' + cells + ' · mismatches ' + bad + ' · not reached (script) ' + nr + ' · matrix on the results page, rows in e2e/shots/walk-circle-fresh-values.txt' };
+  });
+  await screen('C23', 'ACC-514 (read only, nothing posted): open New sales invoice and New bill, record the Tax box starting value on each', async () => {
+    const out = [];
+    for (const [kind, mid, lab, door, nm] of [['invoice', 'receivables', 'Receivables', 'sale_invoice', 'C23-invoice'], ['bill', 'payables', 'Payables', 'supplier_bill', 'C23-bill']]) {
+      await toAcc(); await menu(mid, lab); await page.getByTestId('en-door-' + door).click({ timeout: 10000 }); await page.waitForSelector('[data-testid=doc-amount]', { timeout: 15000 }); await page.waitForTimeout(800);
+      const sel = page.locator('#bd_tax'); const has = await sel.count(); const val = has ? await sel.inputValue().catch(() => '?') : 'no Tax select'; const label = has ? await sel.evaluate((e) => e.options[e.selectedIndex] ? e.options[e.selectedIndex].text : '').catch(() => '') : '';
+      out.push(kind + ': Tax box starts at [' + val + '] "' + label + '"'); await snap(nm); await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(500);
+    }
+    findings.push('ACC-514 (' + CC + ', registered shop, pack rate ' + T.rate + '): ' + out.join(' | ') + (CC === 'IN' ? ' · expected per IN pack: the registered GST rate, not No GST' : ''));
+    return { ok: true, saw: out.join(' | ') };
   });
   await screen('C22', 'Settings › Your identity: the copy icon sits on the value row (web #1124), no separate Copy row; shots at 1366 and 390', async () => {
     const out = [];
