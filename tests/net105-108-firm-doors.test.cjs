@@ -33,7 +33,7 @@ ok('search finds firms by name or handle, alike names told apart', () => {
   assert.strictEqual(find('').length, 3);
 });
 /* the Who module run for real, with the list's own rule behind CBList.textHas */
-const wctx = { tx: (s) => s, CBList: { textHas: ctx.has } }; wctx.window = wctx; vm.createContext(wctx); vm.runInContext(who, wctx);
+const wctx = { tx: (s) => s, esc: (s) => String(s), CBList: { textHas: ctx.has } }; wctx.window = wctx; vm.createContext(wctx); vm.runInContext(who, wctx);
 const W = wctx.CBBooksGrantWho;
 ok('Who module: merge keeps one row per firm with the handle from either list; options label and filter', () => {
   const merged = W.merge([{ id: 'a', name: 'Acme Accounting', handle: '' }, { id: 'z', name: 'Zed Books', handle: '' }], [{ entity_id: 'a', name: 'Acme Accounting', bridge_id: 'ACME.AU' }, { entity_id: 'b', name: 'Acme Accounting', bridge_id: 'ACME.NZ' }]);

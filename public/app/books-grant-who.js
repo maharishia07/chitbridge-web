@@ -9,14 +9,12 @@
  * OWNER     cb-network
  * RISK      plain
  *
+ * esc is the page's (helpers.js).
  * One search rule: CBList.textHas (list-ctl.js), the rule every list asks. The handle is the server's (GET /api/books-grants parents[].bridge_id); nothing is worked out here.
  *   CBBooksGrantWho.merge(own, server) · .label(firm) · .options(parents, typed, picked) · .searchBox() · .wire(parents, then)
  */
 (function (root) {
   'use strict';
-  function escapeText(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
-  }
   function words(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
   }
@@ -37,13 +35,13 @@
   /** the <option> lines of the firms whose label holds what was typed; the pick stays selected while it still matches */
   function options(parents, typed, picked) {
     return parents.filter(function (firm) { return root.CBList.textHas(label(firm), typed); }).map(function (firm) {
-      return '<option value="' + escapeText(firm.id) + '"' + (String(firm.id) === String(picked) ? ' selected' : '') + '>' + escapeText(label(firm)) + '</option>';
+      return '<option value="' + esc(firm.id) + '"' + (String(firm.id) === String(picked) ? ' selected' : '') + '>' + esc(label(firm)) + '</option>';
     }).join('');
   }
   /** the search box and the line said when nothing matches (the list's search code, CMP045-I01) */
   function searchBox() {
-    return '<input data-cbsid="CMP045-I01" id="bg_who_q" class="inp" type="search" autocomplete="off" data-testid="bg-who-search" placeholder="' + escapeText(words('Search by name or handle')) + '">' +
-      '<div class="sub" id="bg_who_none" data-testid="bg-who-none" hidden>' + escapeText(words('No firm matches.')) + '</div>';
+    return '<input data-cbsid="CMP045-I01" id="bg_who_q" class="inp" type="search" autocomplete="off" data-testid="bg-who-search" placeholder="' + esc(words('Search by name or handle')) + '">' +
+      '<div class="sub" id="bg_who_none" data-testid="bg-who-none" hidden>' + esc(words('No firm matches.')) + '</div>';
   }
   /** typing narrows the options of the Who box; `then` runs after (the consent is read again) */
   function wire(parents, then) {
