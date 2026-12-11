@@ -105,6 +105,7 @@ function cartItems() {
     return { product_id: pid, qty: STATE.cart[pid], name: p.name, price: p.price };
   });
 }
+/** paint the cart bar: the count, the total and the Place order button */
 function renderCart() {
   var bar = document.getElementById('cartbar');
   var list = cartItems();
@@ -142,23 +143,20 @@ function placeOrder() {
   var total = list.reduce(function (sum, item) {
     return sum + (item.price || 0) * item.qty;
   }, 0);
-  var buyer = { name: '', email: '' };
   CBConfirm(
     'Place this order?',
     '<div>Order goes to <b>' + esc(NET) + '</b>.</div><div class="po-ask">' + orderLinesHtml(list) + '<div><b>Total ' + esc(rs(total)) + '</b></div>' +
       '<label for="po_name">Your name</label><input data-cbsid="STR001-I02" id="po_name" data-testid="po-name" autocomplete="name" placeholder="Customer">' +
       '<label for="po_email">Your email (optional)</label><input data-cbsid="STR001-I03" id="po_email" data-testid="po-email" type="email" autocomplete="email"></div>',
     'Place order',
-    function () {
-      sendOrder(list, buyer);
+    function (values) {
+      /* the confirm reads the two boxes before it closes (cbDialogValues), so nothing here mirrors them on every keystroke */
+      sendOrder(list, { name: values.po_name, email: values.po_email });
     }
   );
   ['po_name', 'po_email'].forEach(function (id) {
     var box = document.getElementById(id);
     if (!box) return;
-    box.addEventListener('input', function () {
-      buyer[id === 'po_name' ? 'name' : 'email'] = box.value;
-    });
     box.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') e.preventDefault(); /* Enter in a box never answers the question: only the Place order button does */
     });
