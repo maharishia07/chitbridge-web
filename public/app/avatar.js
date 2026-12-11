@@ -163,7 +163,6 @@
     } catch (_) {}
     return 'cream';
   }
-
   /* ── applying ── */
   /* ON-COLOURS (INT7b-GREEN, 2026-10-15): the ink that reads on a theme's accent and on its ok green. A theme that names the colour but not its
      on-colour gets it from the engine's ONE calculation (CBScreen.onColour, screen.js — never a second luminance sum here): Dark's --blue #6892DB
@@ -326,7 +325,6 @@
       console.warn('avatar: the kural band did not repaint', (e && e.message) || e);
     }
   }
-
   /* ── the person's appearance follows them (b166) — silent when there is nothing to reach ── */
   var pushTimer = null;
   function apiBaseOf(o) {
@@ -559,7 +557,6 @@
   }
   function shopCountry() { return SHOP_COUNTRY; }
   function ledgerOn() { return SHOP_LEDGER_ON; }
-
   function set(kind, value) {
     if (!has(KEY, kind) || !valid(kind, value)) return;
     if (OVERRIDE) return setFixed(kind, value);
@@ -593,7 +590,6 @@
       else root.location.replace(u.href);
     } catch (_) {}
   }
-
   /* ── the menu ── */
   var CSS =
     '.cbav{position:relative;display:inline-block;font-family:var(--f-ui,var(--font-ui,inherit));' +
@@ -701,7 +697,6 @@
         .join('')
     );
   }
-
   /** one heading and a row of pressable choices for a saved preference (`kind` names the pref, its data-av-<kind> attribute and its test ids) */
   /** one on/off switch of the menu, two to a line (Less motion · Shortcuts = the keyboard shortcuts, MNT-63, WCAG 2.2 SC 2.1.4): a label and a switch whose click picks the other value of its kind */
   function switchRow(label, kind, on, offValue, onValue) {
@@ -758,10 +753,17 @@
     /* W-19 (walk 5 Dec): the owner reaches the people of the business from the menu on every page: a firm's staff had no door but a typed address */
     if (showSettings)
       list.push('<a data-cbsid="CMP033-M01"' + avatarMount('CMP033') + ' data-testid="nav-people" data-av="people" href="' + esc(options.peopleHref || PEOPLE_HREF) + '">People<span aria-hidden="true">↗</span></a>');
-    return list.concat(root.CBLock ? root.CBLock.menuItems(avatarMount('CMP033')) : []); /* OWNER-LOCK L4: Lock now, only while the owner holds a lock PIN */
+    return list.concat(lockMenu(avatarMount('CMP033'))); /* OWNER-LOCK L4: Lock now, only while the owner holds a lock PIN */
   }
+  /** the Lock now item (OWNER-LOCK): the screen lock's own menu items, none until it is loaded */
+  function lockMenu(mount) { return root.CBLock ? root.CBLock.menuItems(mount) : []; }
+  /** OWNER-LOCK: an owner's page loads the screen lock and starts it with the stored session */
+  function bootLock(o, first) {
+    if (first && o.person && o.person.owner && o.sync !== false) doc.head.appendChild(Object.assign(doc.createElement('script'), { src: '/app/cb-lock.js', onload: function () { root.CBLock.start({ apiBase: apiBaseOf(o), token: function () { return tokenOf(o); } }); } }));
+  }
+  /** the whole open menu: the person line, the pick groups, the items and the sign-out row */
   function menuHtml(o) {
-    var P = o.person || {},
+    var member = o.person || {},
       items = o.items || ['profile', 'settings', 'support', 'signout'];
     var has_ = function (k) { return items.indexOf(k) >= 0; };
     var up = upItemsHtml(o, items);
@@ -801,12 +803,12 @@
     }
     return (
       '<div class="cbav-pop" role="dialog" data-pop="POP114" aria-label="Your menu" data-testid="avatar-menu">' + avatarChip('POP114', 'position:absolute;inset-inline-end:10px;top:8px') +
-      '<div class="cbav-who"><span class="l">' +
-      esc(letter(P)) +
+      '<div class="cbav-member"><span class="l">' +
+      esc(letter(member)) +
       '</span><div><b>' +
-      esc(P.name || P.entity || '') +
+      esc(member.name || member.entity || '') +
       '</b><span>' +
-      esc(P.role || '') +
+      esc(member.role || '') +
       '</span></div></div>' +
       (up.length ? '<div class="cbav-items">' + up.join('') + '</div>' : '') +
       '<div class="cbav-cols"><div class="cbav-c"><h4>Appearance</h4><div class="cbav-sw" role="group" aria-label="Theme">' +
@@ -902,7 +904,6 @@
         .toUpperCase() || '?'
     );
   }
-
   function paint() {
     if (!M || !M.el) return;
     var o = M.o,
@@ -1049,7 +1050,6 @@
       paint();
       return callback();
     };
-    if (action === 'lock' && root.CBLock) return closeThen(root.CBLock.lockNow);
     if (action === 'signout') {
       e.preventDefault();
       return signOut();
@@ -1142,8 +1142,7 @@
         if (openNow) paint();
       }); /* the Edition choice needs the manifest's list */
     if (first && o.person && o.sync !== false && o.pull !== false) pull(o);
-    /* OWNER-LOCK: an owner's page loads the screen lock and starts it with the stored session */
-    if (first && o.person && o.person.owner && o.sync !== false) doc.head.appendChild(Object.assign(doc.createElement('script'), { src: '/app/cb-lock.js', onload: function () { root.CBLock.start({ apiBase: apiBaseOf(o), token: function () { return tokenOf(o); } }); } }));
+    bootLock(o, first);
     return {
       update: function (p) {
         M.o.person = p;

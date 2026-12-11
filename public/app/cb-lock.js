@@ -287,7 +287,8 @@
   }
   /** a tap on the keypad or on "Forgot your PIN? Sign out" */
   function onClick(event) {
-    if (!lockState.locked || !event.target || !event.target.closest) return;
+    if (!event.target || !event.target.closest) return;
+    if (!lockState.locked) return event.target.closest('[data-av="lock"]') ? lock() : undefined; /* the menu's Lock now: this file owns its own press */
     var key = event.target.closest('[data-k]');
     if (key && key.getAttribute('data-k') === 'del') {
       lockState.typed = lockState.typed.slice(0, -1);
