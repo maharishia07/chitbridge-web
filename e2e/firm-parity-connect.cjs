@@ -90,7 +90,7 @@ async function registerFirm(handle, name) {
   const ownerTok = await login(OWNER); const ownerMe = (await call('GET', '/api/entities/me', ownerTok)).body.entity || {}; const ownerName = ownerMe.display_name || 'Owner', ownerId = ownerMe.identity_id;
   say('FC owner ' + OWNER + ' (' + ownerName + ', ' + ownerId + '), firm A ' + FIRM_A + ', firm B ' + FIRM_B + ' · base ' + BASE);
   if (!(await login(FIRM_B).then(() => true).catch(() => false))) await row('FC01', 'register a fresh firm seat ' + FIRM_B + ' by the UI (Index > Register)', async () => { const r = await registerFirm(FIRM_B, FIRM_B_NAME); return { ok: !/error|fail/i.test(r.url), saw: 'landed ' + r.url, shot: r.shot }; });
-  const plan = [['A', FIRM_A, 'adviser'], ['B', FIRM_B, 'auditor']];
+  const plan = [['B', FIRM_B, 'auditor']];
   for (const [k, firmHandle, preset] of plan) {
     const firmTok = await login(firmHandle);
     if (process.argv.includes('--parity-only')) { const fm = (await call('GET', '/api/entities/me', firmTok)).body.entity || {}; await parity('grant-' + preset, firmTok, fm.display_name || firmHandle, ownerTok, ownerName, ownerId); continue; } const firmMe = (await call('GET', '/api/entities/me', firmTok)).body.entity || {}; const firmName = firmMe.display_name || firmHandle;

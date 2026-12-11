@@ -57,13 +57,13 @@ async function firmRows(page, report) {
   if (await chip.count()) await chip.click().catch(() => {});
   else { const pick = page.locator('select:visible[data-testid="bv-tab-select"], [data-testid="bv-tab-select"]:visible select').first(); if (await pick.count()) await pick.selectOption(report).catch(() => {}); }
   await page.waitForTimeout(3500);
-  return page.evaluate(() => Array.from(document.querySelectorAll('tr, [role="row"], li, .bv-row, .list-row')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean));
+  return page.evaluate(() => Array.from(document.querySelectorAll('tr, [role="row"], li, .bv-row, .list-row')).map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).concat([((document.querySelector('[data-testid="bv-list"]') || {}).innerText || '').replace(/\s+/g, ' ').trim()]));
 }
 function compareCells(w, what, ownerList, firmList, say, result) {
   if (!ownerList.length) { say('NO-CELL ' + w + ' ' + what + ' · the owner screen showed no ' + what + ' cells (nothing compared)'); result.push({ w, label: what, eq: false, none: true }); return; }
   const bad = [];
   ownerList.forEach(([key, text]) => {
-    const row = firmList.filter((r) => r.indexOf(key) >= 0).sort((a, b) => a.length - b.length)[0] || '';
+    const hit = firmList.filter((r) => r.indexOf(key) >= 0).sort((a, b) => a.length - b.length)[0] || '', row = hit.length > 400 ? hit.slice(hit.indexOf(key), hit.indexOf(key) + 170) : hit; /* the firm's list rows are plain blocks: its whole list text, cut after the key, is the row */
     if (what === 'Months Profit') { const ownDash = !moneyOf(text).length, firmDash = !moneyOf(row).length; if (ownDash ? !firmDash : !moneyOf(row).includes(moneyOf(text)[0])) bad.push(key + ' owner "' + text.trim() + '" firm row "' + row.slice(0, 90) + '"'); }
     else if (!row || !moneyOf(row).includes(moneyOf(text)[0])) bad.push(key + ' owner ' + text.trim() + ' not in firm row "' + row.slice(0, 90) + '"');
   });
