@@ -105,6 +105,7 @@ function cartItems() {
     return { product_id: pid, qty: STATE.cart[pid], name: p.name, price: p.price };
   });
 }
+/** paint the cart bar: the count, the total and the Place order button */
 function renderCart() {
   var bar = document.getElementById('cartbar');
   var list = cartItems();

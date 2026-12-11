@@ -50,6 +50,8 @@ function runCbConfirm(src, press) {
   (press === 'ok' ? ok1 : cancel1).onclick();
   return got;
 }
+/* confirmAsk calls the global cbDialogValues that cb-words.js provides */
+const helperText = words.slice(words.indexOf('function cbDialogValues'), words.indexOf('/** how long a tap'));
 function runConfirmAsk(src) {
   const a = src.indexOf('function confirmAsk('), end = src.indexOf('/**\n * ⭐ In-app PROMPT', a);
   assert.ok(a > 0 && end > a, 'could not locate confirmAsk in app.html');
@@ -61,18 +63,16 @@ function runConfirmAsk(src) {
     document: { getElementById: (id) => (id === '_cfmok' ? okBtn : id === 'modalhost' ? host : null), querySelector: () => null }
   };
   vm.createContext(ctx);
-  vm.runInContext(src.slice(src.indexOf('function cbDialogValues'), src.indexOf('/** how long a tap')) + src.slice(a, end) + ';this.confirmAsk = confirmAsk;', ctx);
+  vm.runInContext(helperText + src.slice(a, end) + ';this.confirmAsk = confirmAsk;', ctx);
   ctx.confirmAsk('Q', 'body', 'OK', function (v) { got.push(arguments.length ? v : 'NOARG'); });
   okBtn.onclick();
   return got;
 }
-const helperText = words.slice(words.indexOf('function cbDialogValues'), words.indexOf('/** how long a tap'));
-const appWithHelper = (html) => helperText + html; /* confirmAsk calls the global cbDialogValues that cb-words.js provides */
 const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
 
 ok('CBConfirm: OK passes the values read before the dialog is removed', () => same(runCbConfirm(words, 'ok'), [WANT]));
 ok('CBConfirm: Cancel calls onCancel and never onOk', () => same(runCbConfirm(words, 'cancel'), ['CANCEL']));
-ok('confirmAsk: OK passes the values read before closeModal()', () => same(runConfirmAsk(appWithHelper(appHtml)), [WANT]));
+ok('confirmAsk: OK passes the values read before closeModal()', () => same(runConfirmAsk(appHtml), [WANT]));
 ok('MUTANT: CBConfirm collecting AFTER the remove fails the proof', () => {
   const late = words.replace("var values = yes ? cbDialogValues(node) : null;", 'var values = null;').replace('    node.remove();\n    if (yes) onOk(values);', '    node.remove();\n    values = yes ? cbDialogValues(node) : null;\n    if (yes) onOk(values);');
   assert.notStrictEqual(late, words, 'mutant did not apply');
@@ -81,11 +81,11 @@ ok('MUTANT: CBConfirm collecting AFTER the remove fails the proof', () => {
 ok('MUTANT: confirmAsk that never collects fails the proof', () => {
   const none = appHtml.replace("const values = cbDialogValues(document.getElementById('modalhost'));", 'const values = undefined;');
   assert.notStrictEqual(none, appHtml, 'mutant did not apply');
-  assert.throws(() => same(runConfirmAsk(appWithHelper(none)), [WANT]));
+  assert.throws(() => same(runConfirmAsk(none), [WANT]));
 });
 ok('a caller that ignores the argument keeps working', () => {
   assert.strictEqual(runCbConfirm(words, 'ok').length, 1);
-  assert.strictEqual(runConfirmAsk(appWithHelper(appHtml)).length, 1);
+  assert.strictEqual(runConfirmAsk(appHtml).length, 1);
 });
 
 /* ── source guard ── */

@@ -9751,6 +9751,7 @@ const ASSIST_PAGES = {
     ]
   }
 };
+/** the help page for one menu key (the groups of tips), or the menu assist when there is none */
 function assistPage(key) {
   const p = ASSIST_PAGES[key];
   if (!p) return menuAssist(key);

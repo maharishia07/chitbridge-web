@@ -349,13 +349,19 @@ function cbDialogValues(host) {
   var values = {};
   if (!host || !host.querySelectorAll) return values;
   var fields = host.querySelectorAll('input, select, textarea');
-  for (var i = 0; i < fields.length; i++) {
-    var field = fields[i], key = field.id || field.name;
-    if (!key || field.type === 'button' || field.type === 'submit') continue;
-    if (field.type === 'radio') { if (field.checked) values[key] = field.value; else if (!(key in values)) values[key] = ''; continue; }
-    values[key] = field.type === 'checkbox' ? !!field.checked : field.value;
-  }
+  for (var i = 0; i < fields.length; i++) cbDialogField(values, fields[i]);
   return values;
+}
+/** one field into the values: radios keep the checked one's value, a checkbox is true/false, a button is not an answer */
+function cbDialogField(values, field) {
+  var key = field.id || field.name;
+  if (!key || field.type === 'button' || field.type === 'submit') return;
+  if (field.type === 'radio') {
+    if (field.checked) values[key] = field.value;
+    else if (!(key in values)) values[key] = '';
+    return;
+  }
+  values[key] = field.type === 'checkbox' ? !!field.checked : field.value;
 }
 
 /** how long a tap on the backdrop is ignored after the question opens (milliseconds) */
@@ -398,13 +404,16 @@ function CBConfirm(title, bodyHtml, okLabel, onOk, danger, onCancel) {
     '</div></form>';
   document.body.appendChild(node);
   var done = false;
+  /** answer once: read the fields, take the dialog away, then call onOk(values) or onCancel */
   var close = function (yes) {
     if (done) return;
     done = true;
     var values = yes ? cbDialogValues(node) : null; /* read BEFORE node.remove(): the answer lives in the dialog */
     try {
       node.close();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (failure) {
+      cbQuiet('confirm:close', failure); /* best effort: failing here changes nothing the user sees */
+    }
     node.remove();
     if (yes) onOk(values);
     else if (onCancel) onCancel();
