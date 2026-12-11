@@ -51,9 +51,9 @@ ok(sorted[0].action === 'a', 'the action sort orders by the action word');
 run("MOVE_IN_VIEW.out = { added: 5, merged: 1, skipped: 2, held: 0, entry: { entry_no: 'JV-1', suspense_minor: 0 } };");
 const done = run('miRender("file")');
 ok(done.includes('mi-done') && done.includes('mi-done-add') && done.includes('Entered as JV-1.') && !done.includes('mi-done-hold'), 'once imported every step shows the result with the counts and the journal number');
-/* AP-F-06: MYOB is offered, greyed, with its sentence in the option; the other two stay choosable */
+/* MYOB is built (Australia, General Ledger [Detail]): a choosable option beside Xero and QuickBooks; the Journals export is in the list of exports */
 const srcHtml = run("miSel('mi-source', 'source', MI_SOURCES, 'xero')");
-ok(/<option value="myob" disabled>MYOB — not built yet/.test(srcHtml) && /<option value="xero" selected>/.test(srcHtml) && !/<option value="qbo"[^>]*disabled/.test(srcHtml), 'MYOB is a greyed option with its sentence; Xero and QuickBooks stay choosable');
+ok(srcHtml.includes('<option value="myob">MYOB (Business or AccountRight)') && /<option value="xero" selected>/.test(srcHtml) && !/<option value="(qbo|myob)"[^>]*disabled/.test(srcHtml) && run("miSel('mi-kind', 'kind', MI_KINDS, 'accounts')").includes('value="general_ledger"'), 'MYOB is a choosable option; Xero and QuickBooks stay choosable; the journals export is offered');
 /* CON-162 / CON-163 (batch 1136): the failed Import is said on the preview step; opening Move in again never shows the last run's result */
 run("MOVE_IN_VIEW.out = null; MOVE_IN_VIEW.err = 'No answer from the server in 90 s — try again.'; MOVE_IN_VIEW.plan = { counts: { add: 2, merge: 0, skip: 0, hold: 0 }, notes: [], rows: [] };");
 ok(run('miRender("preview")').includes('mi-error') && run('miRender("preview")').includes('90 s'), 'CON-162: a failed Import (the preview is still up) says why on the preview step');

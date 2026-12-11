@@ -38,13 +38,14 @@ var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, plan: null, out: nul
 var MI_SOURCES = [
   ['xero', 'Xero'],
   ['qbo', 'QuickBooks Online'],
-  ['myob', 'MYOB — not built yet, export a Xero-style CSV', true] /* AP-F-06: greyed with its sentence; the api refuses it in the same words (api lib/move-in sourcesFor) */
+  ['myob', 'MYOB (Business or AccountRight)'] /* Australia: its General Ledger [Detail] export is read as the chart, the opening balances and the journals (api lib/move-in-myob); the api's sourcesFor says which countries are offered it */
 ];
 var MI_KINDS = [
   ['accounts', 'Chart of accounts'],
   ['contacts', 'Contacts'],
   ['items', 'Items'],
   ['trial_balance', 'Trial balance'],
+  ['general_ledger', 'Journals (General Ledger, with history)'],
   ['open_bills', 'Open invoices or bills']
 ];
 var MI_ACTION = { add: 'Will add', merge: 'Will merge', skip: 'Will skip', hold: 'Held' };
@@ -114,7 +115,12 @@ function miNeedsSide(kind) {
   return kind === 'contacts' || kind === 'open_bills';
 }
 function miNeedsDate(kind) {
-  return kind === 'trial_balance' || kind === 'open_bills';
+  return kind === 'trial_balance' || kind === 'open_bills' || kind === 'general_ledger'; /* the journals file: the last day it covers */
+}
+/** the side the api wants: a contacts file says customer or supplier, an open-items file receivable or payable */
+function miSideWord(form) {
+  if (form.kind === 'contacts') return form.side;
+  return form.side === 'supplier' ? 'payable' : 'receivable';
 }
 /** the body every move-in call carries: the file, which export, which system, the side, the move date */
 function miBody() {
@@ -122,7 +128,7 @@ function miBody() {
     body = { kind: form.kind, source: form.source };
   if (form.xlsx) body.xlsx = form.xlsx;
   else body.csv = form.csv || '';
-  if (miNeedsSide(form.kind)) body.side = form.kind === 'contacts' ? form.side : form.side === 'supplier' ? 'payable' : 'receivable';
+  if (miNeedsSide(form.kind)) body.side = miSideWord(form);
   if (miNeedsDate(form.kind) && form.as_at) body.as_at = form.as_at;
   body.source_country = MOVE_IN_VIEW.conn ? MOVE_IN_VIEW.conn.country : form.country;
   if (MOVE_IN_VIEW.conn && MOVE_IN_VIEW.conn.id) body.source_company = MOVE_IN_VIEW.conn.id;
