@@ -72,6 +72,7 @@ function polDefsOf(schema, bound) {
 }
 /** a flag's value as a person reads it: a scaled number in its human unit (50 bp → 0.5), an enum's label */
 function polShown(definition, value) {
+  if (definition && definition.type === 'number' && (value === null || value === undefined)) return ''; /* ACC-514: a rate the pack names none of (no default) shows an empty box, never 0 */
   if (definition && definition.type === 'number' && definition.scale) return Number(value) / definition.scale;
   return value;
 }
@@ -86,9 +87,11 @@ function polStored(definition, value) {
   return value;
 }
 
-function _keySeenAt(k) {
-  return k && k.seen && k.seen.at ? new Date(k.seen.at).getTime() : 0;
+/** when a key was last seen, as epoch ms (0 = never) */
+function _keySeenAt(key) {
+  return key && key.seen && key.seen.at ? new Date(key.seen.at).getTime() : 0;
 }
+/** how long ago a key was seen, in words a shopkeeper reads (just now / n min / n h / n days) */
 function _keyAgo(isoDate) {
   if (!isoDate) return '';
   var schema = Math.round((Date.now() - new Date(isoDate).getTime()) / 1000);
@@ -125,6 +128,7 @@ var KEY_SCOPES = [
   ['connector', 'connector — products, orders, the bell, and the services'],
   ['testing', 'testing — a build posts test results to the board']
 ];
+/** the scopes a minted key carries: a connector key also evaluates the services */
 function keyScopesOf(scopes) {
   return scopes === 'connector' ? ['connector', 'services'] : [scopes || 'offers'];
 }
@@ -1932,6 +1936,7 @@ var CBSettings = (function () {
     function untilOf(schema) {
       return schema.exp ? dayText(new Date(Number(schema.exp) * 1000).toISOString()) : '';
     }
+    // paint the sessions toolbar (sign out others)
     function paintSesBar() {
       var data = H.data.ses || {},
         rows = sesRows();
@@ -1950,6 +1955,7 @@ var CBSettings = (function () {
           '</span>'
       );
     }
+    // load this person's signed-in sessions and paint them
     function readSes() {
       return load(
         'ses',
@@ -2096,7 +2102,6 @@ var CBSettings = (function () {
         }
       ]
     });
-
     /* every device of the shop — the owner's list (GET /signin/devices); anyone else sees it greyed with the server's sentence (may.devices), never hidden */
     function paintDevBar() {
       var meter = devMay(),
@@ -2120,6 +2125,7 @@ var CBSettings = (function () {
           '</span>'
       );
     }
+    // load this person's registered devices and paint them
     function readDev() {
       var meter = devMay();
       if (meter && meter.ok === false) {
@@ -2307,10 +2313,8 @@ var CBSettings = (function () {
     paintDevBar();
     CBSettingsProvider.mount({ H: H, bar: bar, btn: btn, load: load });
     readSes().then(readDev);
-
     /* SET-34 (Athi, 6 Nov 2026): the keys are SHOWN here, in the one list with Make a key, Copy and Revoke — no door to an empty Connectors page */
     keysSection();
-
     /* the vault: the workshop's own card (cap-shop.js), every section type here — Your shop shows the identity rows only */
     UI._vaultOnly = '';
     loadVault();
