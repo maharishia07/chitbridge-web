@@ -376,20 +376,20 @@ function regCountryPicked(code) {
 async function doRegister() {
   const R = REG;
   if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
-  const v_shop = val('r_shop'),
-    v_name = val('r_name'),
-    v_email = val('r_email'),
-    v_otp = val('r_otp');
+  const typedShop = val('r_shop'),
+    typedName = val('r_name'),
+    typedEmail = val('r_email'),
+    typedCode = val('r_otp');
   if (R.step === 'form') {
-    R.shop = (v_shop || '').trim();
-    R.name = v_name; R.email = v_email; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
-    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
+    R.shop = (typedShop || '').trim();
+    R.name = typedName; R.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
+    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, typedName, typedEmail);
     if (refusal) {
       R.err = refusal;
       return renderRegister();
     }
-    R.name = v_name.trim().toLowerCase();
-    R.email = v_email.trim();
+    R.name = typedName.trim().toLowerCase();
+    R.email = typedEmail.trim();
   }
   R.err = '';
   R.busy = true;
@@ -413,7 +413,7 @@ async function doRegister() {
      * ⚠️ `agreed_at` IS THE EVIDENCE, not the tick. A boolean says somebody ticked a box; a timestamp says when.
      */
     const reply = await api('ownerVerify', {
-      body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
+      body: { email: R.email, otp: typedCode, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
     return regAfterProof(R, reply);

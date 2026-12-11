@@ -72,7 +72,7 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   /* inside doRegister the typed User ID and Email are saved BEFORE the refusal repaint */
   const registerSource = read('app/register-form.js');
   const doRegisterSource = registerSource.slice(registerSource.indexOf('async function doRegister'));
-  check(doRegisterSource.indexOf('.email = v_email') > -1 && doRegisterSource.indexOf('.email = v_email') < doRegisterSource.indexOf('.err = refusal'), 'doRegister saves the typed User ID and Email before the refusal repaint');
+  check(doRegisterSource.indexOf('.email = typedEmail') > -1 && doRegisterSource.indexOf('.email = typedEmail') < doRegisterSource.indexOf('.err = refusal'), 'doRegister saves the typed User ID and Email before the refusal repaint');
   const countrySource = read('app/register-country.js'), secondGo = countrySource.slice(countrySource.indexOf('async function regSecondGo'));
   check(secondGo.indexOf('state.mobile = typed') > -1 && secondGo.indexOf('state.mobile = typed') < secondGo.indexOf('state.err = saved.words') && /value: state.mobile/.test(countrySource), 'regSecondGo keeps the typed mobile number across a refusal repaint');
   process.exit(failures ? 1 : 0);
