@@ -2067,17 +2067,17 @@ function bkDvDownload(rows) {
   if (note && typeof toast === 'function') toast(note);
 }
 /** what the search looks in: the entry, its bill, its party (by name AND by number — "P0007"), its lines, and its amounts the way they are read */
-function bkDvText(e, c) {
-  var tot = dayBookTotal(e) || 0,
-    pow = Math.pow(10, bkDec(c));
-  return [e.entry_no, e.source && e.source.ref, e.narration, bkDvParty(e), dayBookKind(e)]
+function bkDvText(entry, currency) {
+  var tot = dayBookTotal(entry) || 0,
+    pow = Math.pow(10, bkDec(currency));
+  return [entry.entry_no, entry.source && entry.source.ref, entry.narration, bkDvParty(entry), dayBookKind(entry)]
     .concat(
-      (e.lines || []).map(function (item) {
+      (entry.lines || []).map(function (item) {
         return [item.name, item.party_name, bkPartyLabel(item.party_id, item.party_name)].join(' ');
       }),
-      [(tot / pow).toFixed(bkDec(c)), String(Math.floor(tot / pow)), bkMoney(tot, c)],
-      bkDvGist(e).map(function (x) {
-        return (x.amt / pow).toFixed(bkDec(c));
+      [(tot / pow).toFixed(bkDec(currency)), String(Math.floor(tot / pow)), bkMoney(tot, currency)],
+      bkDvGist(entry).map(function (part) {
+        return (part.amt / pow).toFixed(bkDec(currency));
       })
     )
     .join(' ');

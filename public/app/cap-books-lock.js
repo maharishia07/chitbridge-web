@@ -311,6 +311,14 @@ function bkLockRefused(what, period, words, failure) {
   out.appendChild(document.createTextNode(' '));
   out.appendChild(amendButton);
 }
+/** does this action open a month again (unlock or reopen): it carries a reason and asks no Lock question */
+function bkLockIsOpening(what) {
+  return what === 'unlock' || what === 'reopen';
+}
+/** the body of the lock call: the reason, hard or not, and an amendment's tax flag */
+function bkLockBody(what, reason, amend) {
+  return amend && what === 'unlock' ? { reason: reason, hard: false, amend_tax: true } : { reason: reason, hard: what === 'hard' };
+}
 /* lock or unlock one month, asking the server and flipping only that row */
 async function bkLockDo(what, period, reason, amend) {
   var lockState = BK.lk,
@@ -319,20 +327,20 @@ async function bkLockDo(what, period, reason, amend) {
     out = document.getElementById('lk_out');
   var monthName = tx(bkMonths()[period - 1] || String(period)),
     calendarYear = String(((lockState.info || {})[fiscalYear + '|' + period] || {}).start_date || fiscalYear).slice(0, 4); /* C-F-02: the month's own year (Jul 2026), never the financial-year key (2026-27) */
-  if ((what === 'unlock' || what === 'reopen') && !node.trim()) return; /* the reason is asked in bkLockReopen, beside the button that sends it */
+  if (bkLockIsOpening(what) && !node.trim()) return; /* the reason is asked in bkLockReopen, beside the button that sends it */
   /* ⭐ M64: through CBAction — ONE write per month at a time (whichever of its buttons), Close month asks first in the
      page's own dialog (Cancel sends nothing), and the outcome is said in lk_out beside the months */
   var btn = document.querySelector('[data-testid="lk-' + what + '-' + period + '"]');
   return CBAction.run(
     btn,
     function () {
-      return api(bkLockRoute(what), { params: { fy: fiscalYear, p: period }, body: amend && what === 'unlock' ? { reason: node, hard: false, amend_tax: true } : { reason: node, hard: what === 'hard' } });
+      return api(bkLockRoute(what), { params: { fy: fiscalYear, p: period }, body: bkLockBody(what, node, amend) });
     },
     {
       key: 'lk-' + fiscalYear + '-' + period,
       out: 'lk_out',
       failed: tx('Could not change it'),
-      confirm: what === 'unlock' || what === 'reopen' ? undefined : bkLockConfirm(what, monthName, calendarYear), /* opening a month again asks for its REASON in its own popup (bkLockReopen): the Lock question ("Lock Nov 2026?") was being put to the person opening it */
+      confirm: bkLockIsOpening(what) ? undefined : bkLockConfirm(what, monthName, calendarYear), /* opening a month again asks for its REASON in its own popup (bkLockReopen): the Lock question ("Lock Nov 2026?") was being put to the person opening it */
       onFail: function (words, failure) { bkLockRefused(what, period, words, failure); },
       /* after the server answers: flip the one month row, then reload the periods */
       outcome: function (answer) {

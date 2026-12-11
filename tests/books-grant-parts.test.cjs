@@ -262,7 +262,7 @@ t('Months Profit: none sent is a dash, never the sales under the word Profit', (
   assert.strictEqual(kit.figure(rows[0], ['profit_minor', 'Profit', kit.MONEY]), '—');
   assert.strictEqual(rows[1].profit_minor, -400);
 });
-t('the tax word is read with the CLIENT's country (the answer's), not the firm page's', () => {
+t('the tax word is read with the client country (the answer one), not the firm page one', () => {
   const seen = [];
   const w = load({ packWord: (kind, cc) => { seen.push(kind + ':' + cc); return cc === 'IN' ? 'GST' : 'VAT'; } });
   assert.strictEqual(w.CBBooksGrantKit.taxWord({ country: 'IN' }), 'GST');

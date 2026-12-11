@@ -13,9 +13,7 @@ const check = (what, fn) => { try { fn(); pass++; console.log('  ok  ' + what); 
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8').replace(/\r\n/g, '\n');
 const NL = '\n';
 const fn = (text, name) => { const i = text.indexOf(NL + 'function ' + name + '('); if (i < 0) return ''; const j = text.slice(i + 1).indexOf(NL + '}'); return text.slice(i, i + 1 + j + 2); };
-const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8').replace(/
-/g, '
-');
+const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8').replace(/\r\n/g, '\n');
 const load = (text, kind) => {
   const box = { esc: (x) => String(x), tx: (x) => x, bkMoney: (v) => (Number(v) / 100).toFixed(2), CBList: { nextRow: (cells) => '<row>' + cells.join('|') + '</row>' } };
   vm.createContext(box);
