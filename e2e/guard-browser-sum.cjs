@@ -21,6 +21,8 @@
  *
  * RATCHET  e2e/guard-browser-sum.baseline.json: a count per FILE (a reintroduced identical line cannot hide behind a text key). A count may only FALL; a file not in the
  *          baseline, or a higher count, fails. --write lowers the baseline, never raises it. Other lanes lowering counts while this lands is fine.
+ * MONEY STANDARD  the --report mode classes every hit STD-OK (through the engines money operators or figure()), STD-FIX (bare arithmetic: +=, reduce, Math.round, toFixed, a bare compare or
+ *          count) or EXEMPT (a sum-ok line): CUR-1 + SPEC-FIGURES, PM/CODE-STANDARD.md section 8. The register PM/MONEY-STD-REGISTER.json (docs) tracks every item to its fix.
  * CRM      public/app/cap-crm*.js stays STRICT as before (the api tests/crm-no-money-arithmetic twin, REQ-CRM-PARTY-MONEY rule 9): no baseline, every breach fails unless REVIEWED.
  *
  *   node e2e/guard-browser-sum.cjs                check (exit 1 on a new hit)
@@ -92,11 +94,16 @@ function scanJs(code) {
   const lines = code.split('\n'), ok = new Set();
   comments.forEach((c) => { if (/sum-ok\s*:/.test(c.value)) { for (let l = c.loc.start.line; l <= c.loc.end.line; l++) ok.add(l); ok.add(c.loc.end.line + 1); } });
   lines.forEach((l, i) => { if (/sum-ok\s*:/.test(l)) ok.add(i + 1); });
+  /* MONEY STANDARD classification (CUR-1 + SPEC-FIGURES, Athi 11 Dec; PM/CODE-STANDARD.md section 8): STD-OK = the site goes through the engines money operators or a figure() helper;
+   * STD-FIX = bare arithmetic on money (+=, reduce, Math.round, toFixed, a bare compare or count); EXEMPT = a `sum-ok: <why>` line. A hit inside an allowed helper is counted as helper. */
+  const THROUGH = /(?:CBMoney|[Mm]oney)\.(?:add|subtract|sub|times|split|compare|round|format|sum|lineTotal)\s*\(|figure\s*\(/;
+  const skipped = { helper: 0, exempt: 0, sort: 0 };
   const add = (node, kind, ctx) => {
-    if (ctx.helper || ctx.sort) return;
+    if (ctx.helper) { skipped.helper++; return; }
+    if (ctx.sort) { skipped.sort++; return; }
     const line = node.loc.start.line;
-    if (ok.has(line)) return;
-    hits.push({ line, kind, text: (lines[line - 1] || '').trim().slice(0, 140) });
+    if (ok.has(line)) { skipped.exempt++; return; }
+    hits.push({ line, kind, std: (ctx.through || THROUGH.test(code.slice(node.start, node.end))) ? 'STD-OK' : 'STD-FIX', text: (lines[line - 1] || '').trim().slice(0, 140) });
   };
   const inHelper = (c) => Object.assign({}, c, { helper: true });
   (function visit(node, ctx) {
@@ -108,6 +115,7 @@ function scanJs(code) {
     if (node.type === 'Property' && /Function/.test(node.value.type) && HELPERS.test(keyName(node.key))) c = inHelper(c);
     if (node.type === 'CallExpression') {
       const cal = node.callee;
+      if ((cal.type === 'Identifier' && cal.name === 'figure') || (cal.type === 'MemberExpression' && /^(CBMoney|[Mm]oney)$/.test(cal.object.name || '') && /^(add|subtract|sub|times|split|compare|round|format|sum|lineTotal)$/.test(cal.property.name || ''))) c = Object.assign({}, c, { through: true });
       if (cal.type === 'MemberExpression' && !cal.computed && cal.property.type === 'Identifier') {
         const m = cal.property.name;
         if (m === 'sort') { node.arguments.forEach((a) => visit(a, Object.assign({}, c, { sort: true }))); visit(cal.object, c); return; }
@@ -131,7 +139,7 @@ function scanJs(code) {
     if (node.type === 'AssignmentExpression' && /^[-+*\/%]=$/.test(node.operator) && !(node.operator === '+=' && isStr(node.right)) && (moneyIn(node.left) || moneyIn(node.right)) && !(/^[*\/]=$/.test(node.operator) && isUnitLit(node.right))) add(node, 'ARITH', c);
     Object.keys(node).forEach((k) => { if (k === 'type' || k === 'loc') return; const v = node[k]; if (Array.isArray(v)) v.forEach((ch) => visit(ch, c)); else if (v && typeof v.type === 'string') visit(v, c); });
   })(ast, {});
-  return { hits };
+  return { hits, skipped };
 }
 const unent = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** the JS of a page: every <script> without src and with a JS (or no) type (kept at its page line), then every inline on...="" handler (parsed when cheap) */
@@ -150,31 +158,35 @@ function pageScripts(html) {
   return out;
 }
 function scanFile(rel, raw) {
-  const hits = []; let errors = 0;
-  const feed = (code, fix) => { const r = scanJs(code); if (!r.hits) { errors++; return; } r.hits.forEach((h) => hits.push(fix ? Object.assign(h, { line: fix }) : h)); };
+  const hits = [], skipped = { helper: 0, exempt: 0, sort: 0 }; let errors = 0;
+  const feed = (code, fix) => { const r = scanJs(code); if (!r.hits) { errors++; return; } Object.keys(skipped).forEach((k) => { skipped[k] += r.skipped[k]; }); r.hits.forEach((h) => hits.push(fix ? Object.assign(h, { line: fix }) : h)); };
   if (/\.html$/.test(rel)) pageScripts(raw).forEach((s) => feed(s.code, s.line)); else feed(raw);
-  return { hits, errors };
+  return { hits, errors, skipped };
 }
 const SKIP_DIR = /^(vendor|engine|fonts|data|docs|node_modules)$/;
-function files(root) {
-  const pub = path.join(root, 'public'), out = [];
-  (function walk(dir, top) {
-    fs.readdirSync(dir, { withFileTypes: true }).forEach((d) => {
-      const p = path.join(dir, d.name);
-      if (d.isDirectory()) { if (!(top && SKIP_DIR.test(d.name))) walk(p, false); }
-      else if (/\.(js|html)$/.test(d.name) && !/\.min\.js$/.test(d.name)) out.push(path.relative(root, p).split(path.sep).join('/'));
-    });
-  })(pub, true);
+function files(root, subs) {
+  const out = [];
+  (subs || ['public']).forEach((sub) => {
+    const base = path.join(root, sub);
+    if (!fs.existsSync(base)) return;
+    (function walk(dir, top) {
+      fs.readdirSync(dir, { withFileTypes: true }).forEach((d) => {
+        const p = path.join(dir, d.name);
+        if (d.isDirectory()) { if (!(top && SKIP_DIR.test(d.name)) && d.name !== 'node_modules' && d.name !== '.git') walk(p, false); }
+        else if ((sub === 'public' ? /\.(js|html)$/ : /\.(js|cjs|mjs)$/).test(d.name) && !/\.min\.js$/.test(d.name)) out.push(path.relative(root, p).split(path.sep).join('/'));
+      });
+    })(base, true);
+  });
   return out.sort();
 }
-function scanAll(root) {
-  const all = [], perFile = Object.create(null); let errors = 0, parsed = 0;
-  files(root).forEach((f) => {
+function scanAll(root, subs) {
+  const all = [], perFile = Object.create(null), skipped = { helper: 0, exempt: 0, sort: 0 }; let errors = 0, parsed = 0;
+  files(root, subs).forEach((f) => {
     const r = scanFile(f, fs.readFileSync(path.join(root, f), 'utf8'));
-    errors += r.errors; parsed++;
+    errors += r.errors; parsed++; Object.keys(skipped).forEach((k) => { skipped[k] += r.skipped[k]; });
     r.hits.forEach((h) => { all.push(Object.assign({ file: f }, h)); perFile[f] = (perFile[f] || 0) + 1; });
   });
-  return { all, perFile, errors, parsed };
+  return { all, perFile, errors, parsed, skipped };
 }
 /** the ratchet: counts per file, may only fall */
 function compare(perFile, known) {
@@ -259,6 +271,9 @@ function selfTest() {
   want('string join passes', "var s = 'Total: ' + row.total + ' due';", '');
   want('sort comparator passes', 'rows.sort(function (a, b) { return a.amount - b.amount; });', '');
   want('allowed helper passes', 'function fmtMoney(m) { return Math.round(m.amount_minor / 100) + ""; }\nvar bkMoney = function (x) { return x.total * 2; };', '');
+  const stds = (code) => scanJs(code).hits.map((h) => h.std).join(',');
+  if (stds('var l = CBMoney.round(item.qty * item.price);') !== 'STD-OK') bad.push('a hit inside a money operator call must be STD-OK');
+  if (stds('var l = Math.round(item.qty * item.price);') !== 'STD-FIX,STD-FIX') bad.push('bare Math.round / arithmetic on money must be STD-FIX');
   want('a plain count passes', 'var n = items.length + 1; var p = page * limit;', '');
   /* ratchet, both directions */
   const k = { 'public/a.js': 2 };
@@ -295,6 +310,11 @@ if (require.main === module) {
   const argv = process.argv.slice(2);
   if (argv.includes('--self-test')) { selfTest(); process.exit(0); }
   const res = scanAll(ROOT);
+  if (argv.includes('--report')) { /* MONEY STANDARD classification (CUR-1 + SPEC-FIGURES, PM/CODE-STANDARD.md section 8): counts by class and kind, JSON */
+    const by = {}; res.all.forEach((h) => { const k = h.std + ' ' + h.kind; by[k] = (by[k] || 0) + 1; });
+    console.log(JSON.stringify({ hits: res.all.length, files: Object.keys(res.perFile).length, parsed: res.parsed, exempt_sum_ok: res.skipped.exempt, in_helper: res.skipped.helper, in_sort: res.skipped.sort, by }));
+    process.exit(0);
+  }
   if (argv.includes('--list')) {
     res.all.forEach((h) => console.log(h.file + ':' + h.line + '  [' + h.kind + ']  ' + h.text.slice(0, 110)));
     const byKind = {}; res.all.forEach((h) => { byKind[h.kind] = (byKind[h.kind] || 0) + 1; });
