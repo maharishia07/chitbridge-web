@@ -661,6 +661,16 @@
         delete I.r.filt[item.key];
     });
   }
+  /** THE ONE search rule of a list: does this text hold what was typed (case ignored)? A sheet that finds a row in its own list (Give access: Who) asks CBList.textHas, so it never says a second rule */
+  function textHas(text, q) {
+    return String(text || '').toLowerCase().indexOf(String(q || '').trim().toLowerCase()) >= 0;
+  }
+  /** the text a search looks in for one row: the page's own search text, else every column's sort value */
+  function searchText(I, row) {
+    return I.o.search
+      ? safe(function () { return I.o.search(row); }, '')
+      : columns(I).map(function (item) { return sortVal(item, row); }).join(' ');
+  }
   function matched(I) {
     var rows = allRows(I),
       R = I.r;
@@ -671,23 +681,7 @@
       fl = I.o.filters || [];
     var out = rows.filter(function (row) {
       if (needsOn(I) && !safe(function () { return I.o.needs.match(row); }, false)) return false;
-      if (q) {
-        var text = I.o.search
-          ? safe(function () {
-              return I.o.search(row);
-            }, '')
-          : columns(I)
-              .map(function (item) {
-                return sortVal(item, row);
-              })
-              .join(' ');
-        if (
-          String(text || '')
-            .toLowerCase()
-            .indexOf(q) < 0
-        )
-          return false;
-      }
+      if (q && !textHas(searchText(I, row), q)) return false;
       for (var index = 0; index < fl.length; index++) {
         var v = R.filt[fl[index].key];
         if (
@@ -2991,5 +2985,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
+  root.CBList = { textHas: textHas, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager };
 })(typeof window !== 'undefined' ? window : this);

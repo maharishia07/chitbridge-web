@@ -33,11 +33,7 @@
   }
   /** who this member may give access to: the page's active network memberships plus the businesses the server named (governance, commercial or agency edge), once each */
   function allParents() {
-    var seen = {};
-    return (panel.o.parents() || []).concat((panel.parents || []).map(function (p) { return { id: p.entity_id, name: p.name }; })).filter(function (p) {
-      var id = String(p.id);
-      return seen[id] ? false : (seen[id] = true);
-    });
+    return root.CBBooksGrantWho.merge(panel.o.parents(), panel.parents);
   }
   function nameOf(entity) {
     var found = allParents().filter(function (item) {
@@ -248,8 +244,8 @@
       '<h2>' + esc(words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' +
       '<label class="sub" for="bg_preset">' + esc(words('Role')) + '</label><select data-cbsid="NET004-S02" id="bg_preset" class="inp" data-testid="bg-preset">' +
       Object.keys(ROLE).map(function (k) { return '<option value="' + k + '">' + esc(words(ROLE[k])) + '</option>'; }).join('') + '</select>' +
-      '<label class="sub" for="bg_who">' + esc(words('Who')) + '</label><select data-cbsid="NET004-S01" id="bg_who" class="inp" data-testid="bg-who">' +
-      parents.map(function (item) { return '<option value="' + esc(item.id) + '">' + esc(item.name) + '</option>'; }).join('') + '</select>' +
+      '<label class="sub" for="bg_who_q">' + esc(words('Who')) + '</label>' + root.CBBooksGrantWho.searchBox() + '<select data-cbsid="NET004-S01" id="bg_who" class="inp" data-testid="bg-who">' +
+      root.CBBooksGrantWho.options(parents, '', '') + '</select>' +
       '<label class="sub" for="bg_purpose">' + esc(words('Why (optional)')) + '</label><input data-cbsid="NET004-I01" id="bg_purpose" class="inp" maxlength="300" data-testid="bg-purpose" autocomplete="off" placeholder="' + esc(words('For example: year-end audit')) + '">' +
       '<label class="sub" for="bg_until">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I02" id="bg_until" class="inp" type="date" value="' + inAYear() + '" data-testid="bg-until">' +
       '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' +
@@ -271,6 +267,7 @@
     }
     panel.o.sheet(giveForm(parents));
     $('bg_cancel').onclick = panel.o.closeSheet;
+    root.CBBooksGrantWho.wire(parents, readConsent);
     $('bg_costs').onchange = readConsent;
     $('bg_preset').onchange = readConsent;
     $('bg_yes').onchange = tickYes;
@@ -291,10 +288,10 @@
   function tickYes() {
     var go = $('bg_go');
     var yes = $('bg_yes').checked;
-    var picked = $('bg_preset').value !== 'adviser' || !!pickedPosting('bg_post');
+    var picked = !!$('bg_who').value && ($('bg_preset').value !== 'adviser' || !!pickedPosting('bg_post'));
     go.disabled = !(yes && picked);
     go.setAttribute('aria-disabled', String(!(yes && picked)));
-    go.title = !picked ? words('Say who posts, then tick yes.') : yes ? '' : words('Tick yes to go on.');
+    go.title = !$('bg_who').value ? words('Pick a firm first.') : !picked ? words('Say who posts, then tick yes.') : yes ? '' : words('Tick yes to go on.');
   }
   /** read the consent words for the costs choice and clear the yes, so it is said again */
   function readConsent() {
@@ -368,6 +365,7 @@
     var until = $('bg_until').value;
     var body = giveBody();
     var adviser = body.preset === 'adviser';
+    if (!body.grantee) return sayInSheet(words('Pick a firm first.')); /* NET-105: the search can leave no firm shown */
     if (!body.consent || (adviser && !body.posting)) return sayInSheet(words(body.consent ? 'Say who posts, then tick yes.' : 'Tick yes to go on.')); /* W-20: never a confirm without the yes (CBAction puts a button back to enabled after any run) */
     root.CBAction.run(
       $('bg_go'),

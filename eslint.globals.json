@@ -94,6 +94,7 @@
  "public/app/books-grant-reports.js":["public/network.html"],
  "public/app/books-grant-view.js":["public/network.html"],
  "public/app/books-grant-visits.js":["public/accounts.html","public/network.html"],
+ "public/app/books-grant-who.js":["public/accounts.html","public/network.html"],
  "public/app/books-grant-words.js":["public/accounts.html","public/network.html"],
  "public/app/books-held-ok.js":["public/accounts.html"],
  "public/app/books-practice-band.js":"*",
