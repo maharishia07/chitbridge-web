@@ -372,23 +372,23 @@ function regCountryPicked(code) {
   REG.err = '';
   renderRegister();
 }
-/** the form step's own check: keeps what was typed in REG (a refusal repaints from it) and says true when the form is refused, its sentence in R.err */
-function regFormRefused(R, typedShop, typedName, typedEmail) {
-  R.shop = (typedShop || '').trim();
-  R.name = typedName;
-  R.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
-  const refusal = regCountryWhy(REG) || regFormWhy(R.shop, typedName, typedEmail);
+/** the form step's own check: keeps what was typed in REG (a refusal repaints from it) and says true when the form is refused, its sentence in formState.err */
+function regFormRefused(formState, typedShop, typedName, typedEmail) {
+  formState.shop = (typedShop || '').trim();
+  formState.name = typedName;
+  formState.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
+  const refusal = regCountryWhy(REG) || regFormWhy(formState.shop, typedName, typedEmail);
   if (refusal) {
-    R.err = refusal;
+    formState.err = refusal;
     return true;
   }
-  R.name = typedName.trim().toLowerCase();
-  R.email = typedEmail.trim();
+  formState.name = typedName.trim().toLowerCase();
+  formState.email = typedEmail.trim();
   return false;
 }
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
-  const R = REG;
+  const formState = REG;
   if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
   const typedShop = val('r_shop'),
     typedName = val('r_name'),
