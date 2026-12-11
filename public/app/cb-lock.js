@@ -52,25 +52,32 @@
     return String((give && give()) || '').slice(-12);
   }
   /** the answer of one fetch as { status, body } (a body that is not JSON is empty) */
+  /** a refused answer keeps its code, hint and request id on the page's one last-refusal slot (laneRefusalShown), then the { status, body } the caller reads */
   function answerOf(reply) {
     return reply.json().then(
       function (json) {
-        return { status: reply.status, body: json || {} };
+        var refusal = json || {};
+        if (reply.status >= 400 && typeof root.refusalFacts === 'function') root.refusalFacts(new Error(String(refusal.message || refusal.error || 'refused')), refusal, refusal.request_id || '');
+        return { status: reply.status, body: refusal };
       },
       function () {
         return { status: reply.status, body: {} };
       }
     );
   }
-  /** one call to the lock routes: { status, body } (a network fault is status 0, so the screen stays covered) */
-  function call(method, path, body) {
+  /** one call to the api with the owner's own token: { status, body } (a network fault is status 0, so the screen stays covered) */
+  function callApi(method, path, body) {
     var token = lockState.opts && lockState.opts.token ? lockState.opts.token() : '';
     var init = { method: method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } };
     if (body) init.body = JSON.stringify(body);
-    return Promise.resolve(root.fetch(((lockState.opts && lockState.opts.apiBase) || '') + '/api/session' + path, init)).then(answerOf, function (failure) {
+    return Promise.resolve(root.fetch(((lockState.opts && lockState.opts.apiBase) || '') + path, init)).then(answerOf, function (failure) {
       quiet('cb-lock:call', failure);
       return { status: 0, body: {} };
     });
+  }
+  /** one call to the lock routes under /api/session */
+  function call(method, path, body) {
+    return callApi(method, '/api/session' + path, body);
   }
 
   /* ── the idle clock: one shared "last used" time, so a busy second tab keeps this one uncovered ── */
@@ -385,6 +392,7 @@
   root.CBLock = {
     start: start,
     call: call,
+    callApi: callApi,
     available: function () {
       return !!lockState.hasPin;
     },

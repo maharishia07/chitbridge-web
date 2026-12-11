@@ -31,27 +31,9 @@
     out.textContent = text ? words(text) : '';
     out.style.color = isBad ? 'var(--danger,#b00020)' : '';
   }
-  /** a call outside /api/session (the policy flag, the code door) with the owner's own token, the same way CBLock calls */
+  /** a call outside /api/session (the policy flag, the code door) with the owner's own token: the one door, CBLock.callApi */
   function callOther(method, path, body) {
-    var lockOpts = root.CBLock.state.opts;
-    var init = { method: method, headers: { Authorization: 'Bearer ' + lockOpts.token(), 'Content-Type': 'application/json' } };
-    if (body) init.body = JSON.stringify(body);
-    return Promise.resolve(root.fetch((lockOpts.apiBase || '') + path, init)).then(
-      function (reply) {
-        return reply.json().then(
-          function (json) {
-            return { status: reply.status, body: json || {} };
-          },
-          function () {
-            return { status: reply.status, body: {} };
-          }
-        );
-      },
-      function (failure) {
-        if (root.cbQuiet) root.cbQuiet('settings-lock:call', failure);
-        return { status: 0, body: {} };
-      }
-    );
+    return root.CBLock.callApi(method, path, body);
   }
   /** one PIN box */
   function pinBox(id, label, testid, size) {
