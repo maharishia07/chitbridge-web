@@ -72,6 +72,7 @@ function polDefsOf(schema, bound) {
 }
 /** a flag's value as a person reads it: a scaled number in its human unit (50 bp → 0.5), an enum's label */
 function polShown(definition, value) {
+  if (definition && definition.type === 'number' && (value === null || value === undefined)) return ''; /* ACC-514: a rate the pack names none of (no default) shows an empty box, never 0 */
   if (definition && definition.type === 'number' && definition.scale) return Number(value) / definition.scale;
   return value;
 }
