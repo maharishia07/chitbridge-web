@@ -342,6 +342,7 @@
    *   cfg.amountText(money)  optional: the host's own money text; the default is moneyText ("AUD 2,200.00")
  *   cfg.entry(key)  the one step of a line the sheet cannot finish: opens its entry (the host's business); cfg.entryWords its button's words
  *   cfg.lineActions(key) → [{ id, label, tid, why }] · cfg.lineAct(key, id)  the host's actions on one line (Ask the party · Add missing · Note), drawn by the flow under "Something else…"
+ *   cfg.addBlocker() → { words, html } | null  optional (ACC-518): what holds the host's Add, said under a ready line instead of "Press the Add button"
  *   cfg.say(words)  where a refusal is shown                      cfg.changed(key, 'answered'|'asked')  called after every answer, so the host paints its other panes
    */
   function mount(cfg) {

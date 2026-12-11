@@ -87,6 +87,7 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .ix-panel .cbsh-box .facts>.f{font-family:inherit;font-size:13px;color:var(--muted)}.ix-panel .cbsh-box .facts>.f.dn{color:var(--amber-i);font-weight:600}
 .ix-panel .cbsh-sc{border:1px dashed var(--line);font-size:13px}
 .cbsh .ix-panel .ix-ln{all:unset;box-sizing:border-box;flex:none;min-height:34px;padding:0 10px;display:flex;align-items:center;font-size:13px;color:var(--green-d);font-weight:600;cursor:pointer}
+.cbsh .ix-panel .ix-all{order:-1}   /* HOME-CLIP: "All of …" is the card's first line, so a tight card cuts a card or a quiet line, never this link */
 .ix-panel .ix-ln[hidden]{display:none}.ix-panel .ix-fold{color:var(--muted);font-weight:500}
 .ix-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
 .df{flex:none;display:flex;align-items:center;gap:8px 12px;min-height:56px;padding:6px 14px;margin:0 0 8px;background:var(--amber-t);border:1px solid var(--amber-b);border-radius:12px;color:var(--amber-i)}
@@ -102,6 +103,7 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .ix.first .df{flex-direction:column;align-items:stretch;gap:var(--sp-3);padding:var(--sp-4)}
 .ix.first .df-i{flex-direction:column;flex-wrap:nowrap;gap:var(--sp-2)}
 .ix.first .df-i a{min-height:44px;border-radius:10px;padding:0 14px;white-space:normal;font-size:14px}
+.ix.first .df-i a.next{border-color:var(--green);font-weight:700}.ix.first .df-i a.done{color:var(--muted)}
 .df-next{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:10px;display:inline-flex;align-items:center;background:var(--green-d);color:var(--card);font-weight:700;font-size:14px;text-decoration:none}
 .ix.first .ix-panel{flex:0 1 auto}
 @media (max-width:600px){.ix.first .df-i{display:none}.ix.first .df{flex-direction:row;flex-wrap:wrap;align-items:center;min-height:0;gap:var(--sp-2);padding:6px var(--sp-3)}.ix.first .df-next{margin-left:auto;min-height:40px;padding:0 var(--sp-3)}}   /* phone: Start here is the title and the one primary, so four cards still touch the first screen (e2e/phone-card.cjs) */
@@ -179,7 +181,7 @@ html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): which entries this showing draws (?edition=auditor · the avatar's Edition choice); it hides, never grants -->
 <script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
 <script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/books-acting.js"></script><!-- A3P: the one builder of a client's addresses (the year-end sheet links on Home) --><script src="/app/books-practice-band.js"></script><script src="/app/books-practice-cells.js"></script><script src="/app/ui.js"></script><script src="/app/modal-host.js"></script><!-- ASSIGN-W2 (548d7a01): ui.dialog + its popup shell, so Assign to... opens its people list in place on the firm Home; the One Home fold (da838fd7) dropped both tags and the list said "cannot open on this page" --><script src="/app/assign-bar.js"></script><script src="/app/books-grant-asks.js"></script><script src="/app/books-practice-mine.js"></script><script src="/app/books-practice.js"></script>   <!-- ACC-176b: the firm's "Your clients" card on Home (it was only in app.html, which Home is not) -->
-<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
+<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/home2-first.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
 <script>
 'use strict';
 document.documentElement.classList.add('ix-on');   /* index2: its layout rules apply from the first paint, signed in or not */

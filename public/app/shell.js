@@ -57,7 +57,6 @@
     return typeof root.txn === 'function' ? root.txn('Too many tries; wait {count} second', 'Too many tries; wait {count} seconds', wait) : 'Too many tries; wait ' + wait + ' second' + (wait === 1 ? '' : 's');
   }
   root.cbRateWords = rateWords;
-
   /* a page that did not load shell-facts.js (promo.html is a till copy, bar mode): no cards to read, nothing to lead */
   var NO_FACTS = {
     create: function (ctx) { return { isFirm: function () { return false; }, read: function () {}, once: ctx.get }; },
@@ -149,7 +148,6 @@
      paintMoneyGlyphs() re-swaps what was painted before the header arrived. No currency known → ¤ stays. */
   var MONEY_GLYPH = '¤';
   var ICON = { home: '⌂', selling: '▤', money: MONEY_GLYPH, running: '▣', trade: '⇆', labs: '◈', setup: '⚙', more: '⋯' };
-
   /* a manifest entry's name and line go through the catalogue (tx, accounts-shell.js — English is the key); a page without it shows the English */
   function T(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
@@ -186,7 +184,6 @@
       return null;
     }
   }
-
   /** the API base, decided the way the pages decide it (CFG.API_BASE) — here once, so a page that mounts the shell need not copy it.
       HX1: the deploy's address is window.CB_API (/config.js, loaded first by every page) — never a host in code */
   function apiBase() {
@@ -351,6 +348,7 @@
     '.cbsh-sc .g{font-size:13px;color:var(--sh-ghost)}.cbsh-sc b{font-size:13px;font-weight:600}',
     '.cbsh-sc .tag{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sh-muted);background:var(--sh-panel);border-radius:5px;padding:1px 6px}',
     '.cbsh-alerts:empty,.cbsh-home:empty,.cbsh-signin:empty{display:none}.cbsh-alerts{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}',
+    '.cbsh:has(.cbsh-signin:not(:empty)) .cbav-signin,.cbsh:has(.cbsh-signin:not(:empty)) [data-testid="ix2-door-signin"]{display:none}',
     '.cbsh-foot{flex:0 0 auto}.cbsh-foot:empty{display:none}.cbsh-pfoot{display:none}',
     '.cbsh-slotwork{min-height:100%}',
     /* TOUR-FIX1: the drawer buttons sit at the top of the work and scroll WITH it — a sticky row covered the cards scrolled under it (shell-card-documents) */
@@ -374,7 +372,7 @@
     /* BF-F-02 (22 Nov): on a phone the decorative ▣ mark gives its room to the shop's name (aria-hidden; the name says which shop) - the name showed "cbt-…" in 42 of the 88 px it needs */
     '.cbsh-bar:has(.cbsh-who) .cbsh-mark{display:none}.cbsh-who{gap:4px}',
     /* YE-F-15 (21 Nov): the person must always see which shop they are in — a narrow bar (a pane beside the sidebar) keeps the name, cut with an ellipsis (the button's title and aria-label carry the whole name); it is never hidden */
-    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.15}}',
+    '@container (max-width:359px){.cbsh-hdr .cbsh-who{min-width:96px}.cbsh-who b{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}}',
     '.cbsh-tohome .hw{display:none}.cbsh-tohome{padding:0 8px}.cbsh-title{font-size:13px}' /* TAP RULE (Athi 10 Nov): every control of the header is 44 px on a phone */,
     '.cbsh-hdr .cbsh-who,.cbsh-hdr .cbsh-swb,.cbsh-hdr .cbsid,.cbsh-hdr .cbb-btn,.cbsh-hdr .cbav-btn,.cbsh-hdr .cbav-signin{min-height:44px;min-width:44px}' /* one level more specific: the bell's and the chip's own stylesheets load after this one */ /* a phone: ⌂ alone (aria-label keeps the word) */,
     '.cbsh-swb .sn{display:none}' /* a phone: the switcher is its icon — the screen chip names the screen; with ⌂ Home beside it the app's name no longer fits a 390 px pane (INT7b, walk-returns R6) */,
@@ -629,12 +627,14 @@
   /* ── the money glyph: the shop's own currency sign once the header names its currency; ¤ before that or with none.
      CW3-03: the sign a BILL prints (CBLocale.moneySign, the currency's own convention, the same path as every amount on the page: AED, A$, ₹), never the reader's-language symbol
      (an Arabic reader's header said د.إ. while the body said AED). symbol() stays the fallback for a locale build without moneySign. ── */
+  /** the currency's sign from the locale build: moneySign when it has one, else symbol */
+  function localeSign(locale, currency) { return typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency); }
   function moneySymbol(header) {
     var currency = header && header.business && header.business.currency,
       locale = root.CBLocale;
     if (!currency || !locale || (typeof locale.moneySign !== 'function' && typeof locale.symbol !== 'function')) return MONEY_GLYPH;
     try {
-      return (typeof locale.moneySign === 'function' ? locale.moneySign(currency) : locale.symbol(currency)) || MONEY_GLYPH;
+      return localeSign(locale, currency) || MONEY_GLYPH;
     } catch (err) {
       if (root.console) root.console.warn('shell moneySymbol: the locale could not name ' + currency, err);
       return MONEY_GLYPH;
@@ -1592,7 +1592,7 @@
       mode !== 'bar' && o.kural !== false && root.CBKural && root.CBKural.mount
         ? root.CBKural.mount({ route: o.kural || 'planning', host: phone.matches && mode === 'home' ? $('.cbsh-pfoot') : $('.cbsh-foot') })
             .then(placeKural)
-            .catch(function () {})
+            .catch(function (failure) { if (root.cbQuiet) root.cbQuiet('shell:kural', failure); })
         : Promise.resolve();
 
     var manP = loadManifest()

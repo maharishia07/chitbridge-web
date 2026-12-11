@@ -42,6 +42,7 @@ const OWNER = { token: tok({ identity_id: 'ent-M', identity_type: 'entity' }), r
         const p = new URL(r.request().url()).pathname;
         seen.push(p);
         if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Coastal Supplies', currency_code: 'AUD', country: 'AU', capabilities: [], ...(old ? {} : { ledger_on: on }) } });
+        if (p === '/api/books/daybook') return json(r, 200, books.daybook([]));
         if (p === '/api/books/health') return on ? json(r, 200, books.health()) : json(r, 404, { code: 'LEDGER_OFF', message: 'This shop has not switched the ledger on.' });
         if (p === '/api/books/todo') return json(r, 200, []);
         if (p === '/api/crm/parties') return json(r, 200, crmApi.listPage([]));

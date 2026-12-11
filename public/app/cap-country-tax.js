@@ -1,5 +1,5 @@
 /* app/cap-country-tax.js — Country setup, the tax row: registered or not, scheme, number and its check, registered-since, the tax body of the write (split from cap-country.js, moved verbatim).
- * OWNS      the tax registration row and its rules: csuTaxRow · csuTaxIdWhy · csuGstinWhy · csuRegisteredOnWhy · csuTaxBody · csuDeregisters · csuDeregisterConfirm · csuTaxNeedsPick (R49 number check, SET-49 pick, SET-86 stop-charging confirm, SET-87 registered-since)
+ * OWNS      the tax registration row and its rules: csuWarningsHTML (the save's warnings) · csuTaxRow · csuTaxIdWhy · csuGstinWhy · csuRegisteredOnWhy · csuTaxBody · csuDeregisters · csuDeregisterConfirm · csuTaxNeedsPick (R49 number check, SET-49 pick, SET-86 stop-charging confirm, SET-87 registered-since)
  * WHY HERE  one responsibility that changes when a country registration rules change; the rest of the Country step (country · money · year · zone · supplies · the save) changes for other reasons, so REQ-COUNTRY-FIRST lands in cap-country.js alone
  * CALLED BY cap-country.js (csuRowsHTML, csuSet, csuSaveBody, csuSave); loaded first through CAP_WITH.country (app.html) and a script tag before cap-country.js (settings.html)
  * DEPENDS ON one-way, at call time only (this file declares functions and runs nothing at load): csuRow · csuSel · csuSet · CSU · csuScheme · csuPack · csuTaxIdHint from cap-country.js; tx · txf · esc · packRegForm · taxIdWord from the shell; cap-country.js reads no field of this file
@@ -291,4 +291,37 @@ function csuDeregisterConfirm() {
 /** SET-49: Tax is unanswered (null) yet the owner opened or touched its row — Save asks instead of sending */
 function csuTaxNeedsPick(e) {
   return e.registered === null && !!(CSU.open.tax || CSU.answered.tax);
+}
+/** one setup question's choices as the select's options: Pick one first, a choice the books cannot read yet is shown, not takeable (W-06) */
+function csuAskOptions(setupAsk, current) {
+  return [{ v: '', t: tx('Pick one'), off: !!current }].concat(
+    setupAsk.options.map(function (choice) {
+      return { v: choice.value, t: tx(choice.label) + (choice.coming ? ' (' + tx('coming') + ')' : ''), off: !!choice.coming };
+    })
+  );
+}
+/**
+ * CTRY-149 (walk 17, C02): the warnings the save's answer put on its basis_ground question (asks[].warnings: AU cash basis with no stated ground, or sales over
+ * a limit). A warning is a notice, never the error card: no data-cb-error-code (refusals only), its code rides as data-cb-warning-code. ONE inline control
+ * picks the ground, the same ask field the question row draws (csuSet ask:basis_ground); once a ground is picked the missing-ground line goes quiet.
+ */
+function csuWarningsHTML(edit) {
+  var question = ((CSU.p && CSU.p.asks) || []).filter(function (ask) {
+      return ask.key === 'basis_ground';
+    })[0],
+    picked = ((edit && edit.asked) || {}).basis_ground || '',
+    lines = ((question && question.warnings) || []).filter(function (warning) {
+      return !(picked && warning.code === 'cash_basis_ground_missing');
+    });
+  if (!lines.length) return '';
+  return (
+    '<div class="hint" role="status" data-testid="cs-warning-box">' +
+    lines
+      .map(function (warning) {
+        return '<div data-testid="cs-warning" data-cb-warning-code="' + esc(warning.code) + '">' + esc(warning.words) + '</div>';
+      })
+      .join('') +
+    csuSel('cs-warn-pick', 'ask:basis_ground', csuAskOptions(question, picked), picked) +
+    '</div>'
+  );
 }

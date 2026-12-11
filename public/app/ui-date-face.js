@@ -71,7 +71,7 @@
   }
   /** hold a day (an ISO day, or '' for none) and show it */
   function putDay(face, next) {
-    face.iso = isoOk(next) ? String(next) : '';
+    face.iso = isoOk(next) ? String(next) : dateFromTyped(next) || ''; /* a day assigned in words ("1 July 2026") is read like a typed one */
     showFace(face);
   }
   /** the hidden native date input beside the box: it opens the picker and carries the box's min and max */
@@ -85,12 +85,17 @@
     ['min', 'max'].forEach(function (name) { if (box.hasAttribute(name)) picker.setAttribute(name, box.getAttribute(name)); });
     return picker;
   }
+  /** the day the box holds NOW: what is typed in it, read as on input (ISO, the shop's numeric order, or day-month-name-year); text that reads as no day leaves the day last held. So a value read before any input event still sees the typed day */
+  function currentDay(face) {
+    var raw = nativeValue().get.call(face.box).trim(), typed = raw ? dateFromTyped(raw) : '';
+    return typed === null ? face.iso : typed;
+  }
   /** the box's .value and .valueAsDate keep speaking in ISO days whatever the box shows */
   function defineBoxValue(face) {
-    Object.defineProperty(face.box, 'value', { configurable: true, get: function () { return face.iso; }, set: function (next) { putDay(face, next); } });
+    Object.defineProperty(face.box, 'value', { configurable: true, get: function () { return currentDay(face); }, set: function (next) { putDay(face, next); } });
     Object.defineProperty(face.box, 'valueAsDate', {
       configurable: true,
-      get: function () { return face.iso ? new Date(face.iso + 'T12:00:00Z') : null; },
+      get: function () { var day = currentDay(face); return day ? new Date(day + 'T12:00:00Z') : null; },
       set: function (when) { putDay(face, when ? when.toISOString().slice(0, 10) : ''); }
     });
   }

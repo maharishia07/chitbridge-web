@@ -35,7 +35,7 @@ function page(replyOverride, crmParties) {
     api: async (key, opts) => {
       calls.push([key, opts ? JSON.stringify(opts.body || null) : null]);
       if (key === 'booksEvents') return replyOverride || { may: { post: { ok: true } }, picks: { expense_class: [{ role: 'rent', name: 'Rent' }, { role: 'sundry_expense', name: 'Sundry expense' }] }, events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '10', l: '10% GST included' }] }] }] };
-      if (world.refuse) throw Object.assign(new Error(world.refuse), { needs: world.needs });
+      if (world.refuse) throw Object.assign(new Error(world.refuse), { data: world.needs ? { needs: world.needs } : null }); /* the shape core-answers.errorFacts gives: the answer's body is e.data */
       return { ok: true, entry_no: 'SAL/2026-27/000001' };
     },
     ui: {
@@ -43,7 +43,8 @@ function page(replyOverride, crmParties) {
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
       dialog: (o) => { dialogs.push(o); }
     },
-    document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => ({ open: false }) },
+    document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => world.more },
+    more: { open: false },
     minor: 110000
   };
   vm.createContext(world);
@@ -134,6 +135,24 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   const billSent = JSON.parse(bill.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
   assert.deepStrictEqual(billSent, { event: 'supplier_bill', client_ref: 'ref-1', date: '2026-11-05', price_includes_tax: 'true', lines: [{ name: 'Supplies', qty: 1, unit_price: 330, gst_rate: 10 }], supplier: 's1', doc_no: 'B-77', due_date: '2026-11-05', class: 'rent', supplier_gstin: '88100000109', tax_invoice: 'held' });
   ok('the bill sends supplier_bill with the account and the supplier number from More');
+
+  /* ACC-517: the api asks for the supplier's number (the answer's body names the field): the hidden box opens, the sentence stays under the button */
+  const asked = page();
+  await asked.CBBooksDoc.open('supplier_bill', 'payables');
+  Object.assign(asked.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10', bd_what: 'Supplies', bd_due: 'receipt', bd_no: '' });
+  asked.minor = 22000;
+  asked.refuse = "The supplier's ABN is needed to claim GST. Type it in the supplier number box above.";
+  asked.needs = 'supplier_gstin';
+  await press(asked);
+  assert.strictEqual(asked.more.open, true, 'More opens so the box the sentence points at is visible');
+  const other = page();
+  await other.CBBooksDoc.open('supplier_bill', 'payables');
+  Object.assign(other.values, { bd_party: 's1', bd_date: '2026-11-05', bd_tax: '10' });
+  other.minor = 22000;
+  other.refuse = 'Some other refusal.';
+  await press(other);
+  assert.strictEqual(other.more.open, false, 'a refusal that is not about the number leaves More shut');
+  ok('a supplier-number question opens More (the hidden box), another refusal does not');
 
   /* the tick starts UNTICKED in the form and without it no tax_invoice word is sent (the credit waits); ticked it sends 'held' */
   assert.ok(/id="bd_held"[^>]*>/.test(bill.dialogs[0].body) && !/checked/.test((bill.dialogs[0].body.match(/<input id="bd_held"[^>]*>/) || [''])[0]), 'the tick is not pre-ticked');

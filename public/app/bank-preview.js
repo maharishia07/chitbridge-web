@@ -431,6 +431,7 @@
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
       },
+      carry: function () { return Reach.carryAnswers(preview); }, adopt: function (kept) { Reach.adoptAnswers(preview, kept); projectAgain(opts, preview); }, /* ACC-518: the answers by line ref survive a re-read of the statement (the opening recorded) */
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */

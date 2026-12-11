@@ -87,10 +87,22 @@ W.run('statements', async (w) => {
   await w.step('S1', 'P&L: the Profit leads, one heading, a subtotal per head, Last year · Change · % of income, the period picker and the stepper', async () => {
     await A.page.waitForSelector('[data-testid="pl-table"]', { timeout: 15000 });
     const profit = await text(A.page, '[data-testid="pl-profit"]'), html = await A.page.content();
+    /* P-11 (Athi 10 Dec, SCREEN-DECISIONS): a section with ONE head shows no head subtotal (the section's own total says it); a section with 2+ heads shows one subtotal per head that holds more than one ledger. The expected count is derived from the shop's own sections, no magic number. */
     const heads = await A.page.locator('[data-testid="pl-table"] thead').count(), subs = await A.page.locator('[data-testid="pl-table"] tr.bk-sub').count();
+    const wantSubs = await A.page.evaluate(() => {
+      let want = 0, heads = [];
+      const close = () => { if (heads.length > 1) want += heads.filter((n) => n > 1).length; heads = []; };
+      document.querySelectorAll('[data-testid="pl-table"] tbody tr').forEach((row) => {
+        if (row.classList.contains('bk-sec')) close();
+        else if (row.classList.contains('bk-grp')) heads.push(0);
+        else if (!row.classList.contains('bk-sub') && !row.classList.contains('bk-tot') && heads.length) heads[heads.length - 1] += 1;
+      });
+      close();
+      return want;
+    });
     const nextOff = await A.page.locator('[data-testid="pl-next"]').isDisabled();
     await shot(A.page, 'pl-1366');
-    return { ok: /^Profit A\$79,284\.98/.test(profit) && /40\.7% of income/.test(profit) && heads === 1 && subs === 3 && /\+25\.0%/.test(html) && nextOff && (await A.page.locator('#pl_pick').count()) === 1 && (await A.page.locator('#pl_from').count()) === 0 && A.errs.length === 0, saw: profit + ' · heading x' + heads + ' · subtotals ' + subs };
+    return { ok: /^Profit A\$79,284\.98/.test(profit) && /40\.7% of income/.test(profit) && heads === 1 && subs === wantSubs && /\+25\.0%/.test(html) && nextOff && (await A.page.locator('#pl_pick').count()) === 1 && (await A.page.locator('#pl_from').count()) === 0 && A.errs.length === 0, saw: profit + ' · heading x' + heads + ' · subtotals ' + subs + ' (rule says ' + wantSubs + ')' };
   });
   await w.step('S2', 'a P&L ledger line opens its entries below; Open all goes to the Ledgers page for the same period; Back returns to the P&L', async () => {
     await A.page.click('[data-testid="pl-open-6010"]');

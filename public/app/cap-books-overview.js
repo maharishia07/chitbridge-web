@@ -64,7 +64,7 @@ var OV_PERIODS = [
   ['ytd', 'This year so far']
 ];
 /* UX-137: each control and picture wears its code (register BKS026-..., one row each in the docs SCREENS.json); a tile names its own */
-var OV_CODES = { retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', figSales: 'BKS026-B08', figProfit: 'BKS026-B09', head: 'BKS026-P01', picSales: 'BKS026-P02', picProfit: 'BKS026-P03', pick: 'BKS026-S01' };
+var OV_CODES = { retry: 'BKS026-B01', sales: 'BKS026-B02', income: 'BKS026-B03', profit: 'BKS026-B04', collect: 'BKS026-B05', pay: 'BKS026-B06', cash: 'BKS026-B07', figSales: 'BKS026-B08', figProfit: 'BKS026-B09', head: 'BKS026-P01', picSales: 'BKS026-P02', picProfit: 'BKS026-P03', pick: 'BKS026-S01', gst: 'BKS026-B06' };
 var OV_SAME = { week: 'the same weekdays last year', mtd: 'the same dates last year', quarter: 'the same dates last year', ytd: 'the same dates last year' };
 
 /** G1: a shop that said "not registered" has no tax in its figures, so a label drops ", tax in" / ", tax out"; unknown shows the words (CBTaxReg.showsTaxWords) */
@@ -132,7 +132,7 @@ function ovSalesByPeriod(deps) {
     points = MC.salesPoints(slots, want[0], deps);
   if (!ovHas(points)) return null;
   var title = ovTaxFree(want[2]);
-  return ovCard('sales', 'BKS026-P02', title, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
+  return ovCard('sales', 'BKS026-P02', ovMessageTitle(title, (OVERVIEW.answer || {}).sales, 'Sales'), ovChartSwitch('ov-sales', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(title) }), tx(title)), tx('Solid = sales · line = same time last year · hatched = the period so far'), MC.salesTable(slots, want[0], deps), 'BKS026-B08');
 }
 /** the top line: the lead figure (income, tax out; sales for a reader without costs), what it is, and its change on last year, all carried */
 function ovHeadline(a) {
@@ -172,6 +172,15 @@ function ovHeldNote(toPay) {
 }
 /** the headline tiles (sales · income · profit · to collect · to pay · cash): a figure the server did not send has no tile */
 function ovTiles(answer) {
+  /* W6-31: the tax owed is the return's OWN figure, carried by the api (cash.gst, from the cash view's one return reader); this page adds and works out nothing. The word is the pack's (GST · BAS · VAT), the date the return's due date; nothing when the api sent none */
+  var gstTile = function (cash) {
+    var gst = cash && cash.gst;
+    if (!gst || typeof gst.payable_minor !== 'number') return '';
+    var word = tx(gst.short || 'Tax') + ' ' + tx('owed'),
+      note = gst.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(gst.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : gst.why ? esc(gst.why) : '';
+    var gstLine = typeof gst.gst_minor === 'number' ? esc((gst.gst_label ? tx(gst.gst_label) + ' ' : '') + ovMoney(gst.gst_minor)) : ''; /* a BAS: the return's own GST beside its total (the api's gst_minor), named by the pack's own label (gst_label) when the api sends one */
+    return ovTile('gst', word, gst.payable_minor, ovNote(note, gstLine), '#returns');
+  };
   var salesFig = answer.sales || {},
     cash = answer.cash;
   var tiles = [
@@ -179,7 +188,8 @@ function ovTiles(answer) {
     answer.income ? ovTile('income', CBTaxReg.showsTaxWords(OVERVIEW.reg) ? MC.withBasis('Income', 'income', ovDeps()) : tx('Income'), answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
     answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
-    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : ''
+    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : '',
+    gstTile(cash)
   ];
   if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashNote(cash, answer.as_at, ovDeps())) + '</span></a>');
   return '<div class="ov-tiles">' + tiles.join('') + '</div>';
@@ -219,6 +229,54 @@ function ovCard(tid, code, title, svg, legend, table, tableCode) {
     (legend ? '<p class="ov-n" data-testid="ov-pic-' + tid + '-legend">' + esc(legend) + '</p>' : '') + ovTable(table, tableCode, tid) + '</section>'
   );
 }
+/* ═══ Journey 07 (W6-30/34): Chart ▾ on the sales and profit pictures — the existing bars with last year (the default) · Line · Columns · Bars · Table, ONE shared drawer (CBDraw.series); the choice is remembered ═══ */
+const OV_VIEWS = [['withlast', 'Columns with last year'], ['line', 'Line'], ['columns', 'Columns'], ['bars', 'Bars'], ['table', 'Table']];
+const OV_VIEW_KEY = 'cb.ov.chartView';
+const OV_CHARTS = {};
+/** the picture's body for the chosen view: the card's own bars (with last year), or the shared drawer's svg, or nothing (Table: the figures sit in the card's table under it) */
+function ovChartBody(chart, view) {
+  if (view === 'withlast') return chart.bars;
+  if (view === 'table') return '';
+  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), { fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria });
+}
+/** P-10: a picture's title says its MESSAGE ("Sales up 12.5% on the same dates last year"), from the api's own change (change_bp, carried); no change carried = the plain title. Nothing is worked out here but the word up / down / level */
+function ovMessageTitle(plain, fig, noun) {
+  var same = OV_SAME[((OVERVIEW.answer || {}).period || {}).word];
+  if (!fig || fig.change_bp == null || !same) return plain;
+  var bp = Number(fig.change_bp);
+  if (bp === 0) return tx(noun) + ' ' + tx('level with') + ' ' + tx(same);
+  return tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + CBUiMoney.percentText(Math.abs(bp), false) + ' ' + tx('on') + ' ' + tx(same);
+}
+/** the remembered view, or the default when none or one this page no longer offers */
+function ovChartView() {
+  var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, 'withlast') : 'withlast';
+  return OV_VIEWS.some(function (item) { return item[0] === view; }) ? view : 'withlast';
+}
+/** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
+function ovChartSwitch(tid, points, barsHtml, aria) {
+  if (!barsHtml) return '';
+  var view = ovChartView();
+  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria };
+  return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
+    OV_VIEWS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
+    '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
+}
+/** the one change listener on the pictures' area, put once (the area stays; its pictures are painted again) */
+function ovChartWire(main) {
+  if (main.getAttribute('data-ov-chart-on')) return;
+  main.setAttribute('data-ov-chart-on', '1');
+  main.addEventListener('change', ovChartChange);
+}
+/** one listener for every picture's dropdown: the picked view is remembered and redrawn in place */
+function ovChartChange(event) {
+  var select = event.target,
+    host = select && select.closest ? select.closest('[data-ov-chart]') : null;
+  if (!host || !select.matches('[data-testid=ov-chart-type]')) return;
+  var chart = OV_CHARTS[host.getAttribute('data-ov-chart')];
+  if (!chart) return;
+  if (CBDraw.remember) CBDraw.remember(OV_VIEW_KEY, select.value);
+  host.querySelector('[data-ov-body]').innerHTML = ovChartBody(chart, select.value);
+}
 function ovHas(points) {
   return points.some(function (point) { return point.value !== null && point.value !== undefined; });
 }
@@ -228,7 +286,7 @@ function ovSalesCards(a) {
     months = MC.monthPoints(a.bars, deps),
     days = MC.weekdayPoints(a.weekdays, deps);
   return (
-    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
+    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(a.weekdays, deps), 'BKS026-B10')
   );
 }
@@ -236,7 +294,7 @@ function ovProfitCard(a) {
   if (!a.profit_by_month) return '';
   var deps = ovDeps(),
     points = MC.profitPoints(a.profit_by_month, deps);
-  return ovCard('profit', 'BKS026-P03', 'Profit by month', ovHas(points) ? CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }) : '', tx('Hatched = the month so far'), MC.monthTable(a.profit_by_month, 'profit_minor', deps, false), 'BKS026-B09');
+  return ovCard('profit', 'BKS026-P03', ovMessageTitle('Profit by month', a.profit, 'Profit'), ovHas(points) ? ovChartSwitch('ov-profit', points, CBDraw.bars(points, { width: ovWidth(), height: ovHigh(), id: 'ovprofit', tid: 'ov-profit', aria: tx('Profit by month') }), tx('Profit by month')) : '', tx('Hatched = the month so far'), MC.monthTable(a.profit_by_month, 'profit_minor', deps, false), 'BKS026-B09');
 }
 /** what customers owe and what we owe, each by age (hbars); a side the server did not send has no card */
 function ovDuesCard(a, side) {
@@ -282,6 +340,7 @@ function ovPaint() {
   else {
     var answer = OVERVIEW.answer;
     main.innerHTML = ovHeadline(answer) + ovTiles(answer) + ovPictures(answer);
+    ovChartWire(main);
   }
 }
 window.addEventListener('resize', function () {

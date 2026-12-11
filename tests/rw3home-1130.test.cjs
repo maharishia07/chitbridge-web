@@ -15,9 +15,7 @@ const clock = (zone) => new Date(at).toLocaleTimeString('en-AU', { hour: 'numeri
 assert.strictEqual(clock('Australia/Brisbane'), '11:30 am', 'the client (Brisbane) reads 11:30 am');
 assert.strictEqual(clock('Australia/Sydney'), '12:30 pm', 'the firm (Sydney) would have read 12:30 pm: the two screens now take the client\'s zone');
 
-/* RW3-10 · a future day is not owed */
+/* RW3-10 · a future day is not owed: the api's day_close lists only the shop's today (no day in the future); the web no longer picks a strip day */
 const books = read('public/app/cap-books.js');
-assert(/var stripDay = dayRange\.to > bkToday\(\) \? bkToday\(\) : dayRange\.to;/.test(books), 'the strip day never passes the shop\'s today');
-assert(/bkNoCloseNotice\(sales, stripDay\)/.test(books) && /bkDaySales\(\(reply && reply\.entries\) \|\| \[\], stripDay\)/.test(books), 'the notice and the strip read the same clamped day');
-assert(!/bkNoCloseNotice\(sales, dayRange\.to\)/.test(books), 'no notice names the range end');
+assert(!/stripDay/.test(books) && /bkDvChoreNotices\(reply && reply\.day_close/.test(books), 'the notice is the api day_close, with no day picked by the screen');
 console.log('rw3home-1130: ok');

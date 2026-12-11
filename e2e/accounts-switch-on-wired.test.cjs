@@ -43,11 +43,13 @@ ok('pressing Switch on asks first: the confirm is open, no request is sent yet')
   const wired = (text) => ({
     card: /const node = \$\('switchOn'\);\s*\n\s*if \(node && !pending\) node\.onclick = \(\) => switchOnRun\(node\);/.test(text),
     run: /function switchOnRun\(node\) \{\s*\n\s*CBLedger\.run\(true, \{[\s\S]*?call: \(on\) => CBLedger\.call\(\{ api: api \}, on\)/.test(text),
-    todo: /todo-switch-on"\]'\);\s*\n\s*if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(\);/.test(text),
+    todo: /todo-switch-on"\]'\);\s*\n\s*if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(undefined, true\);/.test(text),
+    /* first press: the To do press asks the question itself; the card it draws is not a second Switch on to find */
+    asks: text.includes('if (pressed && !pending && node) switchOnRun(node);') && text.includes('async function offCardChecked(refusedItems, pressed)'),
     greyed: /switchButtonHTML\(greyed\)[\s\S]{0,300}\$\{greyed \? ' disabled aria-describedby="acc-switch-why"' : ''\}/.test(text) && /id="acc-switch-why"/.test(text)
   });
   const got = wired(page);
-  assert.deepStrictEqual(got, { card: true, run: true, todo: true, greyed: true }, JSON.stringify(got));
+  assert.deepStrictEqual(got, { card: true, run: true, todo: true, asks: true, greyed: true }, JSON.stringify(got));
   ok('the off card wires its Switch on to switchOnRun, which runs the confirm and the one call');
   ok('the To do row\'s Switch on is wired (it opens the checked card)');
   ok('the checklist\'s button is greyed ON PURPOSE while the country setup is to do, with its reason beside it');
@@ -59,9 +61,12 @@ ok('pressing Switch on asks first: the confirm is open, no request is sent yet')
   const noCall = page.replace("call: (on) => CBLedger.call({ api: api }, on),", "call: () => Promise.resolve(),");
   assert.notStrictEqual(noCall, page);
   assert.strictEqual(wired(noCall).run, false, 'a confirm that sends nothing is caught');
-  const noTodo = page.replace("if (switchOn) switchOn.onclick = () => offCardChecked();", "");
+  const noTodo = page.replace("if (switchOn) switchOn.onclick = () => offCardChecked(undefined, true);", "");
   assert.notStrictEqual(noTodo, page);
   assert.strictEqual(wired(noTodo).todo, false, 'a To do button that wires nothing is caught');
+  const noAsk = page.replace('if (pressed && !pending && node) switchOnRun(node);', '');
+  assert.notStrictEqual(noAsk, page);
+  assert.strictEqual(wired(noAsk).asks, false, 'a first press that only redraws the card (the lost first press) is caught');
   ok('MUTATION: the card handler, the call and the To do handler each removed are caught');
   console.log(ran + ' checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

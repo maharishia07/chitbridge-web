@@ -1,6 +1,6 @@
 /**
  * reviews6-books-money.test.cjs — reviews6 (21 Nov 2026) GF-05 M5 and M9, on the real cap-books.js functions (vm sandbox).
- * OWNS      the proof that (1) the day strip does not count a reversed bill (its mirror row has no source, so the original must drop out);
+ * OWNS      the proof that (1) [retired 10 Dec: the day strip sums no sales any more, the api sends none];
  *           (2) a balance-sheet ledger on no listed head is still drawn, so the lines foot to the server's total.
  * CALLED BY .github/workflows/ci.yml (Offline guards). No browser, no network.
  *   node e2e/reviews6-books-money.test.cjs
@@ -17,12 +17,7 @@ const cx = vm.createContext({
   bkStRow: (cls, label, cells) => '<tr>' + label + (cells || []).map((c) => '[' + c.v + ']').join('') + '</tr>',
   bkFig: (m) => String(m), bkChange: () => '', bkPct: () => '', bkDrillLink: (code, name) => name
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkDayEntryTotal', 'bkDayAddTender', 'bkDaySales', 'bkBsSide']) + '\nthis.f = { bkDaySales, bkBsSide };', cx);
-const bill = (id, rev) => ({ posting_date: '2026-11-20', entry_id: id, reversed_by: rev || null, source: { kind: 'bill', counter: 'C2', how: 'cash' }, lines: [{ dr_minor: 118000 }] });
-const live = cx.f.bkDaySales([bill(1), bill(2)], '2026-11-20');
-t('two live bills count 2', live.counters[0].bills === 2 && live.counters[0].amount_minor === 236000, JSON.stringify(live));
-const net = cx.f.bkDaySales([bill(1, 9), bill(2)], '2026-11-20');
-t('a reversed bill is not counted (1 bill, one amount)', net.counters[0].bills === 1 && net.counters[0].amount_minor === 118000 && net.tenders[0].amount_minor === 118000, JSON.stringify(net));
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkBsSide']) + '\nthis.f = { bkBsSide };', cx);
 const html = cx.f.bkBsSide('Assets', [{ code: '1000', name: 'Cash', amount_minor: 5, group: { code: 'cur' } }, { code: '1900', name: 'Odd ledger', amount_minor: 7, group: null }, { code: '1901', name: 'Other', amount_minor: 3, group: { code: 'zzz' } }], [{ code: 'cur', name: 'Current' }], 'inr', 15, null, 't', '2026-11-20', '2026-04-01', false);
 t('a ledger with no head still shows', html.includes('Odd ledger') && html.includes('Other') && html.includes('Cash'), html);
 t('with no heads at all every line shows', cx.f.bkBsSide('Assets', [{ code: '1', name: 'Lone', amount_minor: 1 }], undefined, 'inr', 1, null, 't', 'a', 'b', false).includes('Lone'));

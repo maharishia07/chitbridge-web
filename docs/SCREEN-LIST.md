@@ -75,6 +75,7 @@ Register: `public/app/screen-id.js` (declared rows, merged into `CBSCREENS`) + `
 | SET007 | Plan & usage | Settings | /settings.html | /settings.html#/plan · Settings › Plan & usage |
 | SET008 | Account | Settings | /settings.html | /settings.html#/account · Settings › Account |
 | SET009 | Print setup | Settings | /settings.html | what prints on the bill — the bill's signature, previewed live (SET-WALK1 W27) |
+| SET010 | Your identity | Settings | /settings.html | the Your business page opened on its identity block (SET-96) |
 | OPS001 | Stock | Operations | /operations.html | /operations.html#/stock · Operations › Stock |
 | OPS002 | Suppliers | Operations | /operations.html | /operations.html#/suppliers · Operations › Suppliers |
 | EMP001 | People | Employees | /employees.html | /employees.html · Employees › People |

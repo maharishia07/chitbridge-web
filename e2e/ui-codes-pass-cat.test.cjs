@@ -94,8 +94,8 @@ const PINS = {
     ["CMP003"," onclick=\"ruleDraftCancel()\" style"]
   ]
 };
-/** ACC002-B25 in cap-shop.js and CMP048-B01 in avatar.js: one pin each */
-const EXTRA = { 'cap-shop': [['ACC002-B25', ' type="button" data-testid="vault-copy"']], avatar: [['CMP048-B01', '']] };
+/** CMP048-B01 in avatar.js: one pin (ACC002-B25, Your identity's Copy, is now passed to the shared icon: cap-shop.js CBCopy.field cbsid, ui-select.js (CBCopy) CMP074; tests/ui-copy-inline.test.cjs guards it) */
+const EXTRA = { avatar: [['CMP048-B01', '']] };
 const REMOVED = /^(SCR022-B01|SCR004-C01|CTG001-|CTG003-|ACC002-B25|CMP048-B01)/;
 
 const srcOf = {};

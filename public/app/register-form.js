@@ -36,8 +36,18 @@ function regZoneSelect(zones, offered) {
   );
   return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
+/** the form starts fresh (an opened form never carries a pending code); a provider ticket this tab holds prefills the e-mail and a suggested User ID */
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
+  var held = regTicketOfTab();
+  if (held) {
+    /* prefilled from the provider's own claims: e-mail and a suggested User ID (nothing is made until the person confirms) */
+    REG.sso = held;
+    REG.email = String((held.hint && held.hint.email) || '');
+    REG.name = String((held.suggestions && held.suggestions[0]) || '');
+    REG.shop = '';
+  }
+  regAskProviders();
   renderRegister();
 }
 /** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
@@ -48,6 +58,15 @@ function regExistingWords(reply) {
 }
 /** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
 function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
+/** the steps after the proof: the second contact (C10), or the host's next step once an existing sign-in's sentence was read (W3-03) */
+function regLaterStep(R) { return R.step === 'second' ? regSecondGo(R) : regContinue(R); }
+/** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked of EVERY new owner, e-mail code or provider alike (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
+async function regAfterProof(R, reply) {
+  await regSpendTicket(reply);
+  if (regHoldOnExisting(R, reply)) return renderRegister();
+  if (reply && reply.token) { Object.assign(R, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
+  if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
+}
 function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }
 function regBack() {
   REG.step = 'form';
@@ -283,6 +302,7 @@ function regPayload() {
 }
 /** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
 function regCodeStep(R, who) {
+  if (R.step === 'second') return regSecondHtml(R); /* C10: the second contact, a stop before Home */
   const meetsExisting = R.step === 'existing';
   let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
      ${regVerticalChooser()}
@@ -300,7 +320,8 @@ function renderRegister() {
     /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
-    form = `${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    const door = regProviderDoor(R);
+    form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
        ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
@@ -308,7 +329,7 @@ function renderRegister() {
        ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: R.email })}
        ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
        <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> ' + esc(tx('Registering…')) : esc(tx('Register')) + ' <span class=arw>→</span>'}</button>
-       ${typeof CBSignin !== 'undefined' && CBSignin.soonRow ? CBSignin.soonRow('register') : ''}
+       ${door.more}
     `;
   } else {
     form = regCodeStep(R, who);
@@ -336,40 +357,11 @@ function renderRegister() {
   </div></div>`;
   const node = document.getElementById('r_go');
   if (node) node.onclick = doRegister;
-}
-/** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
-function regUserIdWhy(uid) {
-  if (uid.indexOf('@') >= 0) {
-    return 'A User ID cannot contain "@". That separator makes an employee sign-in — ravi@yourbusiness.';
-  }
-  if (uid.indexOf('.') >= 0) {
-    return 'A User ID cannot contain ".". That separator makes a network store — yourbusiness.clothing.';
-  }
-  if (uid.length < 8) {
-    return 'A User ID is at least 8 characters. "' + uid + '" is ' + uid.length + '.';
-  }
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(uid) || /-$/.test(uid)) {
-    /* ⚠ SAY WHICH CHARACTER. "letters, numbers and dashes" makes the person re-read their own typing to find
-       what offended; the first bad character is something we already know. */
-    var badch = (uid.match(/[^a-z0-9-]/) || [])[0];
-    return badch
-      ? badch === ' '
-        ? 'A User ID cannot contain a space. Use a dash instead — corner-hardware.'
-        : 'A User ID cannot contain "' + badch + '". Letters, numbers and dashes only — the rest are kept for internal use.'
-      : 'A User ID starts and ends with a letter or number — not a dash.';
-  }
-  return '';
-}
-/** the sign-up form's own checks: the sentence for the first thing wrong, or '' (business name, User ID, email address) — said before the round trip */
-function regFormWhy(shop, name, email) {
-  /* A-F-01: the shop's name prints on every bill and is the name everywhere — asked here, not left to the User ID */
-  if (shop.length < 2) return 'Type your business name (2 letters or more) — it prints on every bill.';
-  if (!name || !email) return 'A User ID and an email address are required.';
-  /* ⚠️ THE SAME RULE AS THE SERVER, SAID BEFORE THE ROUND TRIP — not INSTEAD of it. handleLib.checkRoot is the
-       authority (routes/entities.js refuses on its own); this only spares someone a wasted OTP request. It is
-       deliberately the same three sentences, so a person never sees two different explanations of one rule. */
-  /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
-  return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
+  const later = document.getElementById('r_later');
+  if (later) later.onclick = function () { regContinue(REG); };
+  document.querySelectorAll('[data-testid="reg-screen"] [data-cbsi="provider"], #root [data-cbsi="provider"]').forEach(function (button) {
+    button.onclick = function () { regProviderClicked(button); };
+  });
 }
 /** the Country select's change: keep what was typed, then repaint */
 function regCountryPicked(code) {
@@ -383,7 +375,7 @@ function regCountryPicked(code) {
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
   const R = REG;
-  if (R.step === 'existing') return regContinue(R); /* W3-03: the person read the sentence; now the host's next step */
+  if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
@@ -423,9 +415,7 @@ async function doRegister() {
       body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
     R.busy = false;
-    if (regHoldOnExisting(R, reply)) return renderRegister();
-    /* the host's next step: app.html's regIn (the session · a paired counter · #/country) or CB Settings' (keep the session, open Home) */
-    if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
+    return regAfterProof(R, reply);
   } catch (e) {
     R.busy = false;
     R.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
@@ -494,4 +484,6 @@ var CBRegistration = {
 };
 try {
   window.CBRegistration = CBRegistration;
-} catch (_) { /* best effort: failing here changes nothing the user sees */ }
+} catch (failure) {
+  if (typeof cbQuiet === "function") cbQuiet("register: the registration form could not be published on window", failure);
+}

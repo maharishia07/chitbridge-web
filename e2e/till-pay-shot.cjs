@@ -41,7 +41,7 @@ const ITEMS = [
   /* ⚠️ addItem() schedules the repaint rather than painting inline, so the button arrives a frame later.
      Reading it immediately says '(none)' about a control that is about to be perfectly fine. */
   await p.waitForSelector('[data-testid="till-paygo"]', { timeout: 5000 });
-  before.go = await p.evaluate(() => document.getElementById('paygo').innerText.replace(/s+/g, ' '));
+  before.go = await p.evaluate(() => document.getElementById('paygo').innerText.replace(/\s+/g, ' '));
   console.log('layout=' + before.layout + ' paySlot=' + before.paySlot + ' payAsCard=' + before.card);
   console.log('button · ' + before.go.replace(/\s+/g,' '));
 

@@ -133,11 +133,10 @@ const num = (s) => Number(String(s || '').replace(/[^0-9]/g, ''));
     }
     await fit('payables');
 
-    /* ── Day book: ⚑ is the /attention count ── */
-    await p.goto(base + '/accounts.html#daybook'); await p.waitForSelector('[data-testid="attn-strip"]', { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
-    const from = await p.locator('#bk_attn_db').getAttribute('data-from'), to = await p.locator('#bk_attn_db').getAttribute('data-to');
-    const att = await get('/api/books/attention?from=' + from + '&to=' + to);
-    ok(typeof att.needs === 'number', 'the Day book strip asks the server: needs = ' + att.needs + ' (' + att.no_tax_invoice + ' tax invoices + ' + att.open_queries + ' queries)');
+    /* ── Day book: ⚑ is the daybook's own `needs` (one reader) ── */
+    await p.goto(base + '/accounts.html#daybook'); await p.waitForSelector('[data-testid^="db-entry-"]', { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
+    const att = await get('/api/books/daybook?limit=1');
+    ok(typeof att.needs === 'number', 'the Day book carries the one needs count from the api: needs = ' + att.needs + ' (quiet ' + att.quiet + ')');
     ok((await toolbarFirst()) === 'first', 'Day book ' + vp.tag + ': ⚑ first in the toolbar');
     const dtoggle = p.locator('[data-cbl-needs]').first();
     const dlabel = flat(await dtoggle.innerText());
