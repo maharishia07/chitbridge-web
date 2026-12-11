@@ -115,24 +115,25 @@ var FM_ROWS = [
 ];
 var FM_COLS = ['all', 'received', 'sent'];
 
+/** Loads the figures for the chosen view, keeping only the latest answer. */
 async function fmLoad(quiet) {
   if (pcOn()) return pcLoad(); /* MISCH: #/reports/pictures (app/cap-mis-pictures.js) */
   if (trOn()) return trLoad(quiet); /* RPT2: #/reports/trend is the Trend view (app/cap-mis-trend.js) */
-  var g = ++FM.gen;
+  var generation = ++FM.gen;
   if (!quiet) {
     FM.state = 'loading';
     if (FM.api) FM.api.refresh();
   }
   try {
     var reply = await api('misMetrics', { query: { since: misWindow(FM.period) } });
-    if (g !== FM.gen) return;
+    if (generation !== FM.gen) return;
     FM.r = reply || null;
     FM.asOf = Date.now();
     FM.state = 'ready';
     FM.err = null;
     ftNav();
   } catch (e) {
-    if (g !== FM.gen) return;
+    if (generation !== FM.gen) return;
     if (typeof cblog === 'function') cblog('error', 'reports: ' + ((e && e.message) || e));
     FM.state = e && e.status === 403 ? 'denied' : 'error';
     FM.err = e;
@@ -144,13 +145,14 @@ function fmRetry() {
   fmLoad();
 }
 
+/** The report rows once the figures are ready, else none. */
 function fmRows() {
-  var r = FM.r;
-  if (!r || FM.state !== 'ready') return [];
+  var report = FM.r;
+  if (!report || FM.state !== 'ready') return [];
   return FM_ROWS.map(function (item) {
     var row = { key: item.key, label: item.label, door: item.door, opens: item.opens };
     FM_COLS.forEach(function (c) {
-      var m = r[c] || {};
+      var m = report[c] || {};
       var v = item.pick(m);
       row[c] = v === null || v === undefined ? null : Number(v);
     });
@@ -159,9 +161,9 @@ function fmRows() {
 }
 /** a figure, or a door into the list that holds it: never a 0 the server did not send (null → —) */
 function fmCell(row, col) {
-  var v = row[col];
-  if (v === null || v === undefined) return '<span class="fm-none" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">—</span>';
-  if (!row.door) return '<span data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">' + esc(String(v)) + '</span>';
+  var value = row[col];
+  if (value === null || value === undefined) return '<span class="fm-none" data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">—</span>';
+  if (!row.door) return '<span data-testid="fm-' + esc(row.key) + '-' + esc(col) + '">' + esc(String(value)) + '</span>';
   return (
     '<a class="fm-n" href="' +
     esc(row.door[col]) +
@@ -172,10 +174,11 @@ function fmCell(row, col) {
     '" title="' +
     esc(tx('Opens') + ' ' + row.opens) +
     '">' +
-    esc(String(v)) +
+    esc(String(value)) +
     '</a>'
   );
 }
+/** The columns of the figures table. */
 function fmCols() {
   var num = function (col) {
     return function (row) {
@@ -255,31 +258,34 @@ function fmNext(row) {
     '</div>'
   );
 }
+/** The page head with any notices about the figures. */
 function fmHead() {
-  var r = FM.r,
+  var report = FM.r,
     notices = [];
-  if (r && FM.state === 'ready') {
+  if (report && FM.state === 'ready') {
     notices.push({
       tid: 'fm-rule',
       text:
-        tx('Stuck = open for more than') + ' ' + txn('{count} day', '{count} days', Number(r.overdue_days)) + '. ' + tx('Change it under Settings › Policy.')
+        tx('Stuck = open for more than') + ' ' + txn('{count} day', '{count} days', Number(report.overdue_days)) + '. ' + tx('Change it under Settings › Policy.')
     });
-    if (r.truncated)
+    if (report.truncated)
       notices.push({ cls: 'warn', tid: 'fm-truncated', text: tx('Counted over the first 5,000 chits only — the rest are not in these figures.') });
   }
   return { title: tx('Reports'), notices: notices };
 }
+/** Paints the top controls of the figures view. */
 function fmPaintTop() {
   var el = document.getElementById('fm_top');
   if (!el) return;
-  var pill = function (p, words) {
+  /** One period button, marked pressed when it is the chosen one. */
+  var pill = function (periodKey, words) {
     return (
       '<button data-cbsid="FIN008-B02" type="button" class="tab" aria-pressed="' +
-      (FM.period === p ? 'true' : 'false') +
+      (FM.period === periodKey ? 'true' : 'false') +
       '" data-testid="fm-period-' +
-      p +
+      periodKey +
       '" onclick="fmSetPeriod(\'' +
-      p +
+      periodKey +
       '\')">' +
       esc(words) +
       '</button>'
@@ -300,6 +306,7 @@ function fmPaintTop() {
 }
 /** RPT2: the two Reports views as links — Measures (this list) · Trend (app/cap-mis-trend.js); the address decides which is drawn */
 function fmViews(current) {
+  /** One view link styled as a tab. */
   var link = function (view, href, words) {
     return (
       '<a class="tab" href="' +
@@ -328,6 +335,7 @@ function fmDeniedWords() {
     ? { title: (typeof CBRoles !== 'undefined' ? CBRoles.refusal('reports') : ''), sub: (FM.err && FM.err.message) || '' }
     : { title: tx('Could not read the reports.'), sub: tx('Nothing was lost. Try again.') };
 }
+/** Mounts the chosen view: Pictures, Trend or the plain figures. */
 function fmMount(frame) {
   if (pcOn()) return pcMount(); /* MISCH: the Pictures view (app/cap-mis-pictures.js) */
   if (trOn()) return trMount(frame); /* RPT2: the Trend view (app/cap-mis-trend.js) */

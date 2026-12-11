@@ -8,6 +8,22 @@
  * RISK      plain
  */
 'use strict';
+/** the skipped-rows list's Action column: a Held or Skipped chip */
+function miSkippedStateColumn() {
+  return {
+    key: 'state',
+    label: tx('Action'),
+    prio: 2,
+    w: 110,
+    html: true,
+    cell: function (row) {
+      var held = !!row.code;
+      return (
+        '<span class="step ' + (held ? 'amber' : '') + '" data-testid="mi-state-' + esc(row.line) + '">' + esc(tx(held ? 'Held' : 'Skipped')) + '</span>'
+      );
+    }
+  };
+}
 /** the skipped-rows list's columns: line · what · held or skipped chip · why */
 function miSkippedColumns() {
   return [
@@ -32,19 +48,7 @@ function miSkippedColumns() {
         return row.what || '';
       }
     },
-    {
-      key: 'state',
-      label: tx('Action'),
-      prio: 2,
-      w: 110,
-      html: true,
-      cell: function (row) {
-        var held = !!row.code;
-        return (
-          '<span class="step ' + (held ? 'amber' : '') + '" data-testid="mi-state-' + esc(row.line) + '">' + esc(tx(held ? 'Held' : 'Skipped')) + '</span>'
-        );
-      }
-    },
+    miSkippedStateColumn(),
     {
       key: 'why',
       label: tx('Why'),

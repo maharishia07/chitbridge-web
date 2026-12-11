@@ -285,8 +285,7 @@ function miColumnsStepHTML() {
         esc(item.incoming) +
         '"><td style="padding:4px 8px 4px 0;word-break:break-word"><b>' +
         esc(item.incoming) +
-        '</b></td>' +
-        '<td style="padding:4px 8px 4px 0"><select data-cbsid="BKS024-S02" class="inp" style="width:100%;max-width:100%" data-testid="mi-pick-' +
+        '</b></td>' + '<td style="padding:4px 8px 4px 0"><select data-cbsid="BKS024-S02" class="inp" style="width:100%;max-width:100%" data-testid="mi-pick-' +
         esc(item.incoming) +
         '" onchange="miPick(' +
         JSON.stringify(item.incoming).replace(/"/g, '&quot;') +
@@ -296,26 +295,22 @@ function miColumnsStepHTML() {
             return '<option value="' + esc(entry[0]) + '"' + (entry[0] === chosen ? ' selected' : '') + '>' + esc(entry[1]) + '</option>';
           })
           .join('') +
-        '</select></td>' +
-        '<td style="padding:4px 0;color:var(--grey);font-size:var(--fs-1);word-break:break-word">' +
+        '</select></td>' + '<td style="padding:4px 0;color:var(--grey);font-size:var(--fs-1);word-break:break-word">' +
         esc(item.how === 'known' || item.how === 'exact' ? '' : (item.field ? tx('A guess — check it') + ' · ' : '') + (item.why || '')) +
         '</td></tr>'
       );
     })
     .join('');
   return (
-    '<div data-testid="mi-columns-step">' +
-    '<div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:6px" data-testid="mi-rows-total">' +
+    '<div data-testid="mi-columns-step">' + '<div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:6px" data-testid="mi-rows-total">' +
     esc(txf('{n} rows in {f}', { n: preflight.rows_total, f: MOVE_IN_VIEW.f.name })) +
-    '</div>' +
-    '<table style="border-collapse:collapse;width:100%;max-width:820px;table-layout:fixed"><thead><tr style="text-align:left;color:var(--grey);font-size:var(--fs-1)"><th>' +
+    '</div>' + '<table style="border-collapse:collapse;width:100%;max-width:820px;table-layout:fixed"><thead><tr style="text-align:left;color:var(--grey);font-size:var(--fs-1)"><th>' +
     esc(tx('In the file')) +
     '</th><th>' +
     esc(tx('Read as')) +
     '</th><th></th></tr></thead><tbody>' +
     rows +
-    '</tbody></table>' +
-    '</div>'
+    '</tbody></table>' + '</div>'
   );
 }
 /** step 3 — what the import will do, counted: add · merge · skip · held, with the server's notes and the row list slot */
@@ -340,8 +335,7 @@ function miPreviewStepHTML() {
         return '<div data-testid="mi-note" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:6px">' + esc(item) + '</div>';
       })
       .join('') +
-    '<div id="mi_rows" data-testid="mi-rows" style="min-height:240px"></div>' +
-    '</div>'
+    '<div id="mi_rows" data-testid="mi-rows" style="min-height:240px"></div>' + '</div>'
   );
 }
 /** the body of the step the wizard is on */
@@ -361,6 +355,7 @@ function miFileGuard(form) {
   if (miNeedsSide(form.kind) && !form.side) return tx('Pick which list this file is for'); /* W-45: no customer/supplier flag in a Xero contacts file */
   return null;
 }
+/** The reason a move-in step cannot go on yet, or null when it can. */
 function miGuard(stepKey) {
   if (MOVE_IN_VIEW.out) return null;
   if (stepKey === 'file') return miFileGuard(MOVE_IN_VIEW.f);
@@ -434,6 +429,7 @@ function miDropRead() {
   MOVE_IN_VIEW.gen++;
   MOVE_IN_VIEW.busy = false;
 }
+/** Stores one typed field of the move-in form. */
 function miSet(field, value) {
   MOVE_IN_VIEW.f[field] = String(value || '');
   if (field !== 'as_at') {
@@ -468,6 +464,7 @@ function miOnStep(stepKey) {
       miPaintRows();
     });
 }
+/** Reads the move-in endpoint and keeps only the latest answer. */
 function miRead(endpoint, body, then) {
   var generation = ++MOVE_IN_VIEW.gen;
   MOVE_IN_VIEW.busy = true;
@@ -550,6 +547,7 @@ function miRowColumns() {
       w: 130,
       html: true,
       hfilter: 'action',
+      /** One step cell of the move-in table. */
       cell: function (row) {
         return (
           '<span class="step ' +
@@ -666,6 +664,7 @@ function miImport() {
     }
   );
 }
+/** The done screen after a move-in is booked. */
 function miDoneHTML() {
   var done = MOVE_IN_VIEW.out;
   var booked = done.entry || null,

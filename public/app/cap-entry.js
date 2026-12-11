@@ -30,7 +30,6 @@ if (typeof EP !== 'undefined') {
     booksReverse: { m: 'POST', p: '/api/books/entries/:id/reverse' }, booksActionPrepare: { m: 'POST', p: '/api/books-actions', idem: 'attempt' } /* ACC-176b: an adviser PREPARES, or posts under adviser_posts */
   });
 }
-
 /* the server names a band, an icon and a pick; the page only gives them words and a glyph (display, never a rule) */
 var EN_BAND = { paid: 'Paid', received: 'Received', owner: 'The owner', staff: 'Staff', money: 'Money moves', adjust: 'Your own journal', bought: 'Bought' };
 var EN_ICON = { receipt: '🧾', 'receipt-minus': '🧾', coins: '🪙', 'wallet-in': '👛', 'wallet-out': '💸', 'person-out': '🧑', 'person-in': '🧑', swap: '🔁', pen: '✍️' };
@@ -77,7 +76,6 @@ var EN = {
 };
 /* the four kinds of "who / what" field live on step 2; the rest are step 3 — a layout choice, never a rule of the books. A field may name its own step. */
 var EN_STEP2 = { party: 1, ledger: 1, bank: 1, asset_class: 1, loan: 1, lines: 1, choice: 1 };
-
 /** add the entry sheet's stylesheet to the page once */
 function enCss() {
   if (document.getElementById('en_css')) return;
@@ -119,8 +117,7 @@ function enDlg() {
   node.id = 'entrysheet';
   node.setAttribute('aria-label', tx('New entry'));
   node.innerHTML =
-    '<div class="en-top"><span data-testid="en-title"></span><button data-cbsid="CMP005" type="button" data-testid="en-close" aria-label="' +
-    esc(tx('Close')) +
+    '<div class="en-top"><span data-testid="en-title"></span><button data-cbsid="CMP005" type="button" data-testid="en-close" aria-label="' + esc(tx('Close')) +
     '" onclick="enClose()">✕</button></div><div class="en-dots" id="en_dots"></div><div class="en-body" id="en_body"></div><div class="en-acts" id="en_acts"></div>';
   node.addEventListener('close', function () {
     try {
@@ -142,7 +139,6 @@ function enClose() {
     document.documentElement.style.overflow = '';
   } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry: best effort: failing here changes nothing the user sees', failure); }
 }
-
 /* ── the one door ── */
 /** enOpen() opens the sheet at "What happened?". enOpen({ kind, v, ref }) opens it with an entry already suggested (Bank → "Add missing"): kind = the event, v = its
  *  answers (date · amount · class · paid_from …), ref = the client_ref the entry will carry. A suggestion with a kind goes straight to the server's preview; the person
@@ -176,7 +172,7 @@ function enReset(preset) {
 function enShowDialog(node) {
   try {
     document.documentElement.style.overflow = 'hidden';
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  } catch (failure) { cbQuiet('entry: the page could not be stopped from scrolling behind the sheet, it opens anyway', failure); }
   if (!node.open) {
     if (node.showModal) { node.setAttribute('data-pop', 'POP120'); node.showModal(); }
     else node.setAttribute('open', '');
@@ -192,38 +188,48 @@ async function enOpen(preset) {
   try {
     var rr = await Promise.all([
       api('booksEvents'),
-      api('booksAccounts').catch(function (failure) {
-        toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
-        return { accounts: [] };
-      }),
-      typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(function () {}) : null
+      api('booksAccounts').catch(function (failure) { return enAccountsRefused(failure); }),
+      typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(enDuesQuiet) : null
     ]);
     enReadDenial(rr[0]);
     EN.picks = (rr[0] && rr[0].picks) || {};
     EN.accounts = (rr[1] && rr[1].accounts) || [];
-    /* the events that POST /events can preview and save; the ones with a route of their own (asset, loan …) are not offered on this sheet */
-    EN.events = ((rr[0] && rr[0].events) || [])
-      .filter(function (e) {
-        return e.preview !== false && !e.route;
-      })
-      .map(enNorm);
-    if (
-      preset &&
-      preset.kind &&
-      EN.events.some(function (e) {
-        return e.id === preset.kind;
-      })
-    ) {
+    EN.events = enOfferedEvents(rr[0]);
+    if (enPresetKnown(preset)) {
       enPresetStart(preset.kind);
       return;
     }
   } catch (e) {
-    if (e && (e.status === 403 || /not allowed|forbidden|403/i.test(String(e.message)))) EN.denied = true;
-    else EN.err = bkWhy(e, tx('Could not be read'));
+    enOpenFailed(e);
   }
   enPaint();
 }
-
+/** the accounts read was refused: say so, and carry on with none */
+function enAccountsRefused(failure) {
+  toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
+  return { accounts: [] };
+}
+/** the dues read failed: logged, and the sheet opens without them */
+function enDuesQuiet(failure) {
+  cbQuiet('entry: the dues were not read, the sheet opens without them', failure);
+}
+/** the events that POST /events can preview and save, as the page lays them out; the ones with a route of their own (asset, loan …) are not offered on this sheet */
+function enOfferedEvents(first) {
+  return ((first && first.events) || [])
+    .filter(function (e) {
+      return e.preview !== false && !e.route;
+    })
+    .map(enNorm);
+}
+/** true when the opener named a kind of entry the server offers */
+function enPresetKnown(preset) {
+  return !!(preset && preset.kind && EN.events.some(function (e) { return e.id === preset.kind; }));
+}
+/** the events read failed: a 403 says the seat may not post, anything else is said in words */
+function enOpenFailed(failure) {
+  if (failure && (failure.status === 403 || /not allowed|forbidden|403/i.test(String(failure.message)))) EN.denied = true;
+  else EN.err = bkWhy(failure, tx('Could not be read'));
+}
 /** W25: the server says on the FIRST read whether this seat may post (may.post, the same test POST /events gates on); an acting adviser posts through the actions door, so is not stopped here */
 function enReadDenial(first) {
   var post = first && first.may && first.may.post;
@@ -258,7 +264,6 @@ function enNorm(e) {
 function enKind(f) {
   return f.kind === 'pick' ? (f.pick === 'ledger' ? 'ledger' : 'pick') : f.kind;
 }
-
 /* ── paint ── */
 function enSteps() {
   return EN.ev && enFields(2).length === 0 ? [1, 3, 4] : [1, 2, 3, 4];
@@ -281,74 +286,71 @@ function enStepWord(n) {
     4: 'Check and save'
   }[n];
 }
+/** the sheet's title: Saved, the picked event's words, or New entry */
+function enPaintTitle() {
+  var node = document.querySelector('#entrysheet [data-testid="en-title"]');
+  if (node) node.textContent = EN.saved ? tx('Saved') : EN.ev ? tx(EN.ev.label) : tx('New entry');
+}
+/** the step dots: one per step, lit up to the current one; none once saved or when this seat may not add entries */
+function enDotsHTML() {
+  if (EN.saved || EN.denied) return '';
+  return enSteps()
+    .map(function (item) {
+      return '<i class="' + (item <= EN.step ? 'on' : '') + '"></i>';
+    })
+    .join('');
+}
+/** the body of the sheet when it is not a step: this seat may not add entries, the read failed (with Try again), or it is still reading; '' when it is a step */
+function enStateHTML() {
+  if (EN.denied) {
+    return (
+      '<div class="en-warn" data-testid="en-denied">' +
+      esc(EN.deniedWhy ? tx(EN.deniedWhy) : tx('Only the owner and co-assists the owner has allowed can add entries. You can read everything.')) + '</div>'
+    );
+  }
+  if (EN.err) {
+    return (
+      '<div class="en-bad" data-testid="en-err">' + esc(EN.err) +
+      '<button data-cbsid="CMP009" type="button" data-testid="en-retry" onclick="enOpen()">' + esc(tx('Try again')) + '</button></div>'
+    );
+  }
+  if (!EN.events) return '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Reading…')) + '</div>';
+  return '';
+}
 /** paint the sheet for the current step: title, body, step dots and buttons */
 function enPaint() {
   var body = document.getElementById('en_body'),
     acts = document.getElementById('en_acts'),
     dots = document.getElementById('en_dots');
   if (!body) return;
-  var node = document.querySelector('#entrysheet [data-testid="en-title"]');
-  if (node) node.textContent = EN.saved ? tx('Saved') : EN.ev ? tx(EN.ev.label) : tx('New entry');
-  var order = enSteps();
-  dots.innerHTML =
-    EN.saved || EN.denied
-      ? ''
-      : order
-          .map(function (item) {
-            return '<i class="' + (item <= EN.step ? 'on' : '') + '"></i>';
-          })
-          .join('');
-  if (EN.denied) {
-    body.innerHTML =
-      '<div class="en-warn" data-testid="en-denied">' +
-      esc(EN.deniedWhy ? tx(EN.deniedWhy) : tx('Only the owner and co-assists the owner has allowed can add entries. You can read everything.')) +
-      '</div>';
-    acts.innerHTML = '<button data-cbsid="CMP005" class="en-btn" onclick="enClose()">' + esc(tx('Close')) + '</button>';
-    return;
-  }
-  if (EN.err) {
-    body.innerHTML =
-      '<div class="en-bad" data-testid="en-err">' +
-      esc(EN.err) +
-      '<button data-cbsid="CMP009" type="button" data-testid="en-retry" onclick="enOpen()">' +
-      esc(tx('Try again')) +
-      '</button></div>';
-    acts.innerHTML = '';
-    return;
-  }
-  if (!EN.events) {
-    body.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Reading…')) + '</div>';
-    acts.innerHTML = '';
+  enPaintTitle();
+  dots.innerHTML = enDotsHTML();
+  var state = enStateHTML();
+  if (state) {
+    body.innerHTML = state;
+    acts.innerHTML = EN.denied ? '<button data-cbsid="CMP005" class="en-btn" onclick="enClose()">' + esc(tx('Close')) + '</button>' : '';
     return;
   }
   if (EN.saved) return enPaintSaved(body, acts);
-  var h = '<h3 data-testid="en-step-' + EN.step + '">' + esc(tx(enStepWord(EN.step))) + '</h3>';
+  var heading = '<h3 data-testid="en-step-' + EN.step + '">' + esc(tx(enStepWord(EN.step))) + '</h3>';
   if (EN.step === 1) {
-    body.innerHTML = h + enGridHTML();
+    body.innerHTML = heading + enGridHTML();
     acts.innerHTML = '<button data-cbsid="CMP003" class="en-btn" onclick="enClose()">' + esc(tx('Cancel')) + '</button>';
     return;
   }
-  if (EN.step === 4) {
-    body.innerHTML = h + enPreviewHTML();
-  } else body.innerHTML = h + enFormHTML(EN.step);
+  body.innerHTML = heading + (EN.step === 4 ? enPreviewHTML() : enFormHTML(EN.step));
   enActs();
 }
 /** the button row: Back / Next, and Save only when enCanSave says the server allowed it (step 4) */
 function enActs() {
   var acts = document.getElementById('en_acts'),
     last = EN.step === 4,
-    can = enCanSave();
+    canSave = enCanSave();
   acts.innerHTML =
-    '<button data-cbsid="CMP006" data-cbmount="SCR022-U106" class="en-btn" data-testid="en-back" onclick="enBack()">‹ ' +
-    esc(tx('Back')) +
-    '</button>' +
-    (last
-      ? '<button data-cbsid="CMP001" class="en-btn pri" data-testid="en-save" id="en_save" onclick="enSave(this)"' + (can ? '' : ' disabled') + '>' + esc(tx(enActingAdviser() ? (CBBooksActing.posts() ? 'Post' : 'Prepare') : 'Save')) + '</button>'
-      : '<button data-cbsid="SCR022-B01" class="en-btn pri" data-testid="en-next" id="en_next" onclick="enNext()"' +
-        (enStepReady(EN.step) ? '' : ' disabled') +
-        '>' +
-        esc(tx('Next')) +
-        ' ›</button>');
+    '<button data-cbsid="CMP006" data-cbmount="SCR022-U106" class="en-btn" data-testid="en-back" onclick="enBack()">‹ ' + esc(tx('Back')) + '</button>' + (last
+      ? '<button data-cbsid="CMP001" class="en-btn pri" data-testid="en-save" id="en_save" onclick="enSave(this)"' + (canSave ? '' : ' disabled') + '>' + esc(tx(enActingAdviser() ? (CBBooksActing.posts() ? 'Post' : 'Prepare') : 'Save')) + '</button>'
+      : '<button data-cbsid="SCR022-B01" class="en-btn pri" data-testid="en-next" id="en_next" onclick="enNext()"' + (enStepReady(EN.step) ? '' : ' disabled') + '>' +
+        esc(tx('Next')) + ' ›</button>');
 }
 /* Save is on only when the SERVER said the journal balances and refused nothing — the page never works that out itself */
 function enCanSave() {
@@ -357,28 +359,40 @@ function enCanSave() {
 }
 /** step 1: the events the server offers, grouped, as a grid of buttons */
 function enGridHTML() {
+  var model = enGridModel();
+  return (
+    '<div class="en-bands">' + model.groups
+    .map(function (item, index) {
+      var tiles = model.by[item].concat(index === model.groups.length - 1 && model.last ? [model.last] : []);
+      return (
+        '<div class="en-band"><div class="en-sec">' + esc(item ? tx(item) : tx('Your own journal')) + '</div>' + '<div class="en-grid">' + tiles.map(enTileHTML).join('') + '</div></div>'
+      );
+    })
+    .join('') + '</div>'
+  );
+}
+/** one event tile of the step 1 grid: its icon and words, a press picks it */
+function enTileHTML(entry) {
+  return (
+    '<button data-cbsid="SCR022-B02" type="button" class="en-tile" data-testid="en-event-' + esc(entry.id) + '" onclick="enPick(\'' + escJs(entry.id) +
+    '\')"><span class="ic" aria-hidden="true">' + esc(entry.icon || '＋') + '</span><span>' + esc(tx(entry.label)) + '</span></button>'
+  );
+}
+/** the events grouped by band (in the server's order), the free journal added when the server has none, and the journal tile held back to go LAST wherever the server listed it */
+function enGridModel() {
   var groups = [],
     by = {};
+  var addTo = function (group, entry) {
+    if (!by[group]) {
+      by[group] = [];
+      groups.push(group);
+    }
+    by[group].push(entry);
+  };
   EN.events.forEach(function (item) {
-    var g = item.group || '';
-    if (!by[g]) {
-      by[g] = [];
-      groups.push(g);
-    }
-    by[g].push(item);
+    addTo(item.group || '', item);
   });
-  if (
-    !EN.events.some(function (e) {
-      return e.kind === 'journal';
-    })
-  ) {
-    if (!by['']) {
-      by[''] = [];
-      groups.push('');
-    }
-    by[''].push(enJournalEv());
-  }
-  /* the journal tile is the LAST tile, wherever the server listed it */
+  if (!EN.events.some(function (e) { return e.kind === 'journal'; })) addTo('', enJournalEv());
   var last = null;
   groups.forEach(function (item) {
     by[item] = by[item].filter(function (e) {
@@ -389,37 +403,7 @@ function enGridHTML() {
       return true;
     });
   });
-  return (
-    '<div class="en-bands">' +
-    groups
-    .map(function (item, index) {
-      var tiles = by[item].concat(index === groups.length - 1 && last ? [last] : []);
-      return (
-        '<div class="en-band"><div class="en-sec">' +
-        esc(item ? tx(item) : tx('Your own journal')) +
-        '</div>' +
-        '<div class="en-grid">' +
-        tiles
-          .map(function (entry) {
-            return (
-              '<button data-cbsid="SCR022-B02" type="button" class="en-tile" data-testid="en-event-' +
-              esc(entry.id) +
-              '" onclick="enPick(\'' +
-              escJs(entry.id) +
-              '\')"><span class="ic" aria-hidden="true">' +
-              esc(entry.icon || '＋') +
-              '</span><span>' +
-              esc(tx(entry.label)) +
-              '</span></button>'
-            );
-          })
-          .join('') +
-        '</div></div>'
-      );
-    })
-    .join('') +
-    '</div>'
-  );
+  return { groups: groups, by: by, last: last };
 }
 /* the free journal is the one tile the page may supply itself when the server's list has none: its fields are the CA's own (lines, date, paper, note) */
 function enJournalEv() {
@@ -437,24 +421,24 @@ function enJournalEv() {
 }
 /** choose an event (or the free journal) and start its first step */
 function enPick(id) {
-  var ev = EN.events.filter(function (e) {
+  var event = EN.events.filter(function (e) {
     return e.id === id;
   })[0];
-  if (!ev && id === 'journal') ev = enJournalEv();
-  if (!ev) return;
-  EN.ev = ev;
+  if (!event && id === 'journal') event = enJournalEv();
+  if (!event) return;
+  EN.ev = event;
   EN.v = Object.assign({ date: bkToday() }, EN.pre || {});
   EN.pv = null;
   EN.dateRef = null;
   EN.photo = null;
-  if (ev.kind === 'journal')
+  if (event.kind === 'journal')
     EN.lines = [
       { code: '', side: 'dr', amt: '' },
       { code: '', side: 'cr', amt: '' }
     ];
   /* R106: an event with item lines (a debit note) starts with one empty line */
-  EN.items = (ev.fields || []).some(function (field) {
-    return field && field.kind === 'lines' && ev.kind !== 'journal';
+  EN.items = (event.fields || []).some(function (field) {
+    return field && field.kind === 'lines' && event.kind !== 'journal';
   })
     ? [enItemNew()]
     : [];
@@ -476,31 +460,30 @@ function enNext() {
   enPaint();
   if (EN.step === 4) enPreview();
 }
-
 /* ── the fields ── */
-function enOptions(f) {
+function enOptions(field) {
   /* R106: the server's `pick: 'supplier'` / `'customer'` (books-manual debit_note) is the party list of that side — the one /dues read, as kind party */
-  if (f.kind === 'pick' && (f.pick === 'supplier' || f.pick === 'customer')) return enOptions({ kind: 'party', side: f.pick });
-  if (f.kind === 'pick' && f.pick !== 'ledger' && !(f.options && f.options.length))
-    return ((EN.picks || {})[f.pick] || []).map(function (item) {
+  if (field.kind === 'pick' && (field.pick === 'supplier' || field.pick === 'customer')) return enOptions({ kind: 'party', side: field.pick });
+  if (field.kind === 'pick' && field.pick !== 'ledger' && !(field.options && field.options.length))
+    return ((EN.picks || {})[field.pick] || []).map(function (item) {
       return { v: item.role || item.code, l: item.name };
     });
-  if (f.options && f.options.length)
-    return f.options
+  if (field.options && field.options.length)
+    return field.options
       .map(function (item) {
-        return typeof item === 'object' ? item : { v: item, l: tx((f.key === 'reason' ? EN_REASON : EN_MODE)[item] || item) };
+        return typeof item === 'object' ? item : { v: item, l: tx((field.key === 'reason' ? EN_REASON : EN_MODE)[item] || item) };
       })
       .map(function (item) {
         return { v: item.v != null ? item.v : item.code, l: item.l || item.label || item.name || item.v };
       });
-  if (f.kind === 'party') {
+  if (field.kind === 'party') {
     /* the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
     var list = Object.keys(BK.dues || {}).map(function (item) {
       return BK.dues[item];
     });
     return list
       .filter(function (item) {
-        return !f.side || item.side === f.side;
+        return !field.side || item.side === field.side;
       })
       .map(function (item) {
         return { v: item.party_id, l: bkPartyLabel(item.party_id, item.name) };
@@ -516,31 +499,25 @@ function enShopLedger(code) {
   return !!a && !a.role;
 }
 /** a ledger-account select built from the books accounts, banded and optionally limited to one group; testid (optional) is drawn on the select itself */
-function enLedgerSelect(id, cur, onch, onlyGroup, testid) {
+function enLedgerSelect(id, selectedCode, onch, onlyGroup, testid) {
   var bands = bkLtModel(EN.accounts || []),
-    h = '<option value="">' + esc(tx('Choose…')) + '</option>';
+    optionsHtml = '<option value="">' + esc(tx('Choose…')) + '</option>';
   bands.forEach(function (item) {
     var list = item.groups.filter(function (entry) {
       return !onlyGroup || entry.title === onlyGroup;
     });
     var inner = '',
-      own = onlyGroup === 'Stock & advances';
+      ownOnly = onlyGroup === 'Stock & advances';
     list.forEach(function (entry) {
       entry.accts.forEach(function (element) {
-        if (own && !enShopLedger(element.code)) return;
+        if (ownOnly && !enShopLedger(element.code)) return;
         inner +=
-          '<option value="' +
-          esc(element.code) +
-          '"' +
-          (element.code === cur ? ' selected' : '') +
-          '>' +
-          esc(element.code + ' · ' + element.name) +
-          '</option>';
+          '<option value="' + esc(element.code) + '"' + (element.code === selectedCode ? ' selected' : '') + '>' + esc(element.code + ' · ' + element.name) + '</option>';
       });
     });
-    if (inner) h += '<optgroup label="' + esc(tx(item.title)) + '">' + inner + '</optgroup>';
+    if (inner) optionsHtml += '<optgroup label="' + esc(tx(item.title)) + '">' + inner + '</optgroup>';
   });
-  return '<select data-cbsid="SCR022-S01"' + (testid ? ' data-testid="' + testid + '"' : '') + ' id="' + id + '" onchange="' + onch + '">' + h + '</select>';
+  return '<select data-cbsid="SCR022-S01"' + (testid ? ' data-testid="' + testid + '"' : '') + ' id="' + id + '" onchange="' + onch + '">' + optionsHtml + '</select>';
 }
 /** the shop's OWN cash and bank ledgers (the ones money moves between): [{ v, l }], v the ledger's payment mode when it has one, else its code (the server's contra takes either) */
 function enOwnOptions() {
@@ -583,10 +560,7 @@ function enOwnField(k, lab, tid, v, on, select) {
 /** add the account under the shop's bank group, read the accounts again, and put it in the field that asked */
 async function enOwnAdd(k) {
   var name = String(EN.addOwnName || '').trim(),
-    main = (EN.accounts || []).filter(function (a) {
-      return a.role === 'bank';
-    })[0],
-    parent = k === 'ledger' ? enStaffParent() : main ? main.parent_code : undefined;
+    parent = enOwnParent(k);
   if (!name) {
     EN.addOwnErr = tx('Type a name');
     return enPaint();
@@ -604,6 +578,13 @@ async function enOwnAdd(k) {
     EN.addOwnErr = bkWhy(e, tx('Could not add it'));
   }
   enPaint();
+}
+/** the group a new own account goes under: the staff advances group for a staff ledger, else the shop's bank group */
+function enOwnParent(k) {
+  var main = (EN.accounts || []).filter(function (a) {
+    return a.role === 'bank';
+  })[0];
+  return k === 'ledger' ? enStaffParent() : main ? main.parent_code : undefined;
 }
 /** F-10: the supplier's open bills — the ONE read the pay popup uses (booksPayPreview's proposal), kept per supplier */
 async function enBillsLoad(partyId) {
@@ -644,52 +625,60 @@ function enPickHTML(f, lab, tid, v, on) {
   return f.kind === 'ledger' ? label(enLedgerSelect(tid, v, on, undefined, tid)) : '';
 }
 /** the HTML of one field of the current step, by its kind (date, amount, party, ledger, lines, photo, narration…) */
-function enFieldHTML(f) {
-  var k = f.key,
-    v = enValueOf(k),
-    lab = enFieldLabel(f),
-    tid = 'en-f-' + k;
+function enFieldHTML(field) {
+  var key = field.key,
+    value = enValueOf(key),
+    label = enFieldLabel(field),
+    testId = 'en-f-' + key;
   var wrap = function (inner) {
-    return '<label class="en-f"><span>' + esc(lab) + '</span>' + inner + '</label>';
+    return '<label class="en-f"><span>' + esc(label) + '</span>' + inner + '</label>';
   };
-  var on = "enSet('" + escJs(k) + "',this.value)";
-  if (EN.ev && EN.ev.kind === 'contra' && (k === 'from' || k === 'to')) return enOwnField(k, lab, tid, v, on);
-  var picked = enPickHTML(f, lab, tid, v, on);
+  var on = "enSet('" + escJs(key) + "',this.value)";
+  if (EN.ev && EN.ev.kind === 'contra' && (key === 'from' || key === 'to')) return enOwnField(key, label, testId, value, on);
+  var picked = enPickHTML(field, label, testId, value, on);
   if (picked) return picked;
-  if (f.kind === 'bank')
-    return (
-      '<label class="en-f"><span>' +
-      esc(lab) +
-      '</span>' +
-      (enOptions(f).length
-        ? enSelect(tid, enOptions(f), v, on)
-        : enLedgerSelect(tid, v, on, 'Cash & bank', tid)) +
-      '</label>'
-    );
-  if (f.kind === 'party' || f.kind === 'asset_class' || f.kind === 'loan' || f.kind === 'choice') {
-    var o = enOptions(f);
-    return o.length ? wrap(enSelect(tid, o, v, on)) : wrap('<input data-cbsid="SCR022-I01" data-testid="' + tid + '" value="' + esc(v) + '" oninput="' + on + '">');
-  }
-  if (f.kind === 'amount') return wrap(bkMoneyInput({ id: tid, text: v == null ? '' : String(v), on: on, extra: 'onchange="enCheckDate()"' }));
-  if (f.kind === 'date')
-    return (
-      wrap('<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(v) + '" onchange="enSet(\'date\',this.value);enCheckDate()">') +
-      '<div id="en_dateref">' +
-      enRefusalHTML(EN.dateRef) +
-      '</div>'
-    );
-  if (f.kind === 'paid_by') return enPaidByField(f, tid, v, wrap);
-  if (f.kind === 'paste' || f.kind === 'day') return enTypedField(f, tid, v, on, wrap);
-  if (f.kind === 'photo')
+  return enFieldChoiceHTML(field, testId, value, on, wrap) || enFieldOtherHTML(field, testId, value, on, wrap);
+}
+/** a party, asset class, loan or choice field: a select of the options, else a plain box */
+function enChoiceFieldHTML(field, tid, value, on, wrap) {
+  var choices = enOptions(field);
+  return choices.length ? wrap(enSelect(tid, choices, value, on)) : wrap('<input data-cbsid="SCR022-I01" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
+}
+/** the bank field: the server's options as a select, else the books' own cash and bank ledgers */
+function enBankFieldHTML(field, tid, value, on) {
+  return (
+    '<label class="en-f"><span>' + esc(enFieldLabel(field)) + '</span>' +
+    (enOptions(field).length ? enSelect(tid, enOptions(field), value, on) : enLedgerSelect(tid, value, on, 'Cash & bank', tid)) +
+    '</label>'
+  );
+}
+/** the bank, party-like, amount, date and paid-by fields; '' for any other kind */
+function enFieldChoiceHTML(field, tid, value, on, wrap) {
+  if (field.kind === 'bank') return enBankFieldHTML(field, tid, value, on);
+  if (field.kind === 'party' || field.kind === 'asset_class' || field.kind === 'loan' || field.kind === 'choice') return enChoiceFieldHTML(field, tid, value, on, wrap);
+  if (field.kind === 'amount') return wrap(bkMoneyInput({ id: tid, text: value == null ? '' : String(value), on: on, extra: 'onchange="enCheckDate()"' }));
+  if (field.kind === 'date') return wrap(enDateInputHTML(tid, value)) + '<div id="en_dateref">' + enRefusalHTML(EN.dateRef) + '</div>';
+  if (field.kind === 'paid_by') return enPaidByField(field, tid, value, wrap);
+  return '';
+}
+/** the date box of a form: its value, and a pick re-checks the date against the server (a locked month is refused) */
+function enDateInputHTML(tid, value) {
+  return '<input data-cbsid="SCR022-I02" data-testid="' + tid + '" type="date" data-cbdate value="' + esc(value) + '" onchange="enSet(\'date\',this.value);enCheckDate()">';
+}
+/** the typed, photo, lines and plain-text fields (the last is the default for any other kind) */
+function enFieldOtherHTML(field, tid, value, on, wrap) {
+  if (field.kind === 'paste' || field.kind === 'day') return enTypedField(field, tid, value, on, wrap);
+  if (field.kind === 'photo') {
     return (
       wrap('<input data-cbsid="SCR022-I05" data-testid="' + tid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
       (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
     );
-  if (f.kind === 'lines') return enLinesField();
-  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(v) + '" oninput="' + on + '">');
+  }
+  if (field.kind === 'lines') return enLinesField();
+  return wrap('<input data-cbsid="SCR022-I06" data-testid="' + tid + '" value="' + esc(value) + '" oninput="' + on + '">');
 }
 /** a plain select from a list of options with the current value chosen */
-function enSelect(id, opts, cur, onch) {
+function enSelect(id, opts, chosen, onch) {
   return (
     '<select data-cbsid="SCR022-S02" data-testid="' +
     id +
@@ -700,7 +689,7 @@ function enSelect(id, opts, cur, onch) {
     '</option>' +
     opts
       .map(function (item) {
-        return '<option value="' + esc(item.v) + '"' + (String(item.v) === String(cur) ? ' selected' : '') + '>' + esc(item.l) + '</option>';
+        return '<option value="' + esc(item.v) + '"' + (String(item.v) === String(chosen) ? ' selected' : '') + '>' + esc(item.l) + '</option>';
       })
       .join('') +
     '</select>'
@@ -724,36 +713,44 @@ function enPaintKeep() {
 }
 /** true when every required field of the step has a value */
 function enStepReady(step) {
-  return enFields(step).every(function (item) {
-    if (item.kind === 'date') return !!EN.v.date && !(EN.dateRef && EN.dateRef.length);
-    if (item.required === false || item.kind === 'photo' || item.kind === 'narration' || item.kind === 'doc_no')
-      return !(item.kind === 'doc_no' && item.required);
-    if (item.kind === 'lines') return enLinesReady();
-    if (item.kind === 'amount') return String(EN.v[item.key] || '').trim() !== '';
-    if (item.kind === 'paid_by') return !!EN.v.paid_by && (EN.v.paid_by !== 'cheque' || !!EN.v.cheque_no);
-    return String(EN.v[item.key] == null ? '' : EN.v[item.key]).trim() !== '';
-  });
+  return enFields(step).every(enFieldReady);
+}
+/** a field the step can be left without: not required, a photo, a narration, or a document number (a REQUIRED doc number still counts) */
+function enFieldOptional(item) {
+  return item.required === false || item.kind === 'photo' || item.kind === 'narration' || item.kind === 'doc_no';
+}
+/** true when one field of the step has what it needs (a date not refused, lines complete, an amount typed, paid-by with its cheque number…) */
+function enFieldReady(item) {
+  if (item.kind === 'date') return !!EN.v.date && !(EN.dateRef && EN.dateRef.length);
+  if (enFieldOptional(item)) return !(item.kind === 'doc_no' && item.required);
+  if (item.kind === 'lines') return enLinesReady();
+  return enFieldValueReady(item);
+}
+/** an amount is typed, paid-by is picked (with its cheque number for a cheque), or any other value is not blank */
+function enFieldValueReady(item) {
+  if (item.kind === 'amount') return String(EN.v[item.key] || '').trim() !== '';
+  if (item.kind === 'paid_by') return !!EN.v.paid_by && (EN.v.paid_by !== 'cheque' || !!EN.v.cheque_no);
+  return String(EN.v[item.key] == null ? '' : EN.v[item.key]).trim() !== '';
 }
 /** read the chosen paper photo into EN.photo (or clear it) */
-function enPhoto(inp) {
-  var f = inp.files && inp.files[0];
-  if (!f) {
+function enPhoto(input) {
+  var file = input.files && input.files[0];
+  if (!file) {
     EN.photo = null;
     return;
   }
-  if (f.size > 6 * 1024 * 1024) {
-    toast(f.name + ' ' + tx('is over 6MB — skipped.'));
-    inp.value = '';
+  if (file.size > 6 * 1024 * 1024) {
+    toast(file.name + ' ' + tx('is over 6MB — skipped.'));
+    input.value = '';
     return;
   }
-  var r = new FileReader();
-  r.onload = function () {
-    EN.photo = { name: f.name, type: f.type, data: String(r.result) };
+  var reader = new FileReader();
+  reader.onload = function () {
+    EN.photo = { name: file.name, type: file.type, data: String(reader.result) };
     enPaint();
   };
-  r.readAsDataURL(f);
+  reader.readAsDataURL(file);
 }
-
 /* ── R106: the ITEM lines of a non-journal event (a debit note: what differs, how many, the rate difference per unit, its tax %) — typed as data, taxed and
    composed by the server (books-manual debit_note → taxedInvoice); the page adds nothing up ── */
 function enIsJournal() {
@@ -852,40 +849,41 @@ function enLineHTML(l, c) {
     '</div></div>'
   );
 }
+/* WX-R2R: a refused entry with no lines has no two sides — the refusal (with its fix) is the one thing said; "do not match" sent the owner to the amounts when the DATE was the fix */
+/** the verdict beside the voucher: both sides match, nothing (a refusal says it), or the two sides do not match */
+function enBalanceHTML(preview) {
+  if (preview.balanced === true) return '<span class="en-ok" data-testid="en-balanced">✓ ' + esc(tx('Both sides match')) + '</span>';
+  if ((preview.refusals || []).length && !(preview.lines || []).length) return '';
+  return '<b data-testid="en-unbalanced" style="color:var(--red-i,#8E3517)">' + esc(tx('The two sides do not match')) + '</b>';
+}
 /** step 4: the server's journal preview, its voucher, balanced or not, and its warnings */
 function enPreviewHTML() {
-  var pv = EN.pv;
-  if (!pv) return '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Checking…')) + '</div>';
-  var c = pv.currency,
-    v = pv.voucher || {};
+  var preview = EN.pv;
+  if (!preview) return '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Checking…')) + '</div>';
+  var currency = preview.currency,
+    voucher = preview.voucher || {};
   var grey = 'color:var(--grey);font-size:var(--fs-1);text-transform:uppercase';
   return (
     '<div style="margin-bottom:8px"><span class="en-chip" data-testid="en-voucher">' +
-    esc((v.series || 'MJ') + (v.kind ? ' · ' + tx(v.kind) : '')) +
+    esc((voucher.series || 'MJ') + (voucher.kind ? ' · ' + tx(voucher.kind) : '')) +
     '</span> ' +
-    /* WX-R2R: a refused entry with no lines has no two sides — the refusal (with its fix) is the one thing said; "do not match" sent the owner to the amounts when the DATE was the fix */
-    (pv.balanced === true
-      ? '<span class="en-ok" data-testid="en-balanced">✓ ' + esc(tx('Both sides match')) + '</span>'
-      : (pv.refusals || []).length && !(pv.lines || []).length
-        ? ''
-        : '<b data-testid="en-unbalanced" style="color:var(--red-i,#8E3517)">' + esc(tx('The two sides do not match')) + '</b>') +
+    enBalanceHTML(preview) +
     '</div>' +
-    enRefusalHTML(pv.refusals, 'refusals') +
-    enWarnHTML(pv.warnings) +
+    enRefusalHTML(preview.refusals, 'refusals') +
+    enWarnHTML(preview.warnings) +
     '<div style="' +
     grey +
     '">' +
     CBList.nextRow([esc(tx('Code')) + ' · ' + esc(tx('Ledger')), esc(tx('Debit')), esc(tx('Credit'))], [110, 110]) +
     '</div>' +
-    (pv.lines || [])
+    (preview.lines || [])
       .map(function (item) {
-        return enLineHTML(item, c);
+        return enLineHTML(item, currency);
       })
       .join('') +
-    (pv.narration ? '<div class="en-why" style="border:0;margin-top:8px">' + esc(pv.narration) + '</div>' : '')
+    (preview.narration ? '<div class="en-why" style="border:0;margin-top:8px">' + esc(preview.narration) + '</div>' : '')
   );
 }
-
 /* ── save: one tap, one record ── */
 async function enSave(btn) {
   if (!enCanSave() || !EN.ev) return;
@@ -920,13 +918,17 @@ async function enSaveWrite() {
 }
 /** this sheet is open on a page acting for a store as the adviser: Save PREPARES, or POSTS under the grant's adviser_posts (CBBooksActing is loaded only by the pages that act) */
 function enActingAdviser() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser(); }
+/** after a save: the to-do count is read again (a failure is logged) and an open Day book is read again */
+function enSavedRefresh() {
+  if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { cbQuiet('entry saved: the to-do count was not refreshed', failure); });
+  if (typeof BK !== 'undefined' && BK.tab === 'daybook' && typeof bkTab === 'function') bkTab('daybook', true);
+}
 /** after a save: the Day book, the Books to-do and the opener (R106: Payables) are told — a painter that fails is logged, the save stands */
 function enSavedTell(saved) {
   try {
     if (typeof BK !== 'undefined' && BK.onEntrySaved) BK.onEntrySaved(saved);
     if (EN.after) EN.after(saved);
-    if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function () {});
-    if (typeof BK !== 'undefined' && BK.tab === 'daybook' && typeof bkTab === 'function') bkTab('daybook', true);
+    enSavedRefresh();
   } catch (e) {
     if (typeof cblog === 'function') cblog('error', 'entry saved, a painter failed: ' + ((e && e.message) || e));
   }
@@ -944,30 +946,27 @@ function enPaintHeld(body, acts) {
 function enPaintSaved(body, acts) {
   if (EN.saved.held) return enPaintHeld(body, acts);
   if (EN.saved.prepared) return CBBooksActing.paintPrepared(body, acts, EN.saved, tx, esc);
-  var s = EN.saved,
-    no = s.entry_no || s.no || '';
+  var saved = EN.saved,
+    no = saved.entry_no || saved.no || '';
   body.innerHTML =
     '<h3 data-testid="en-saved"><span class="en-ok">✓</span> ' +
     esc(tx('Saved')) +
     '</h3><div data-testid="en-saved-no" class="en-chip">' +
     esc(no) +
-    '</div>' +
-    '<div class="en-why" style="border:0;margin-top:10px">' +
+    '</div>' + '<div class="en-why" style="border:0;margin-top:10px">' +
     esc(tx('It is now in the Day book, Ledgers and Trial balance.')) +
     '</div>';
   acts.innerHTML =
     '<button data-cbsid="SCR022-B07" class="en-btn" data-testid="en-reverse-now" onclick="enReverse(\'' +
-    escJs(s.entry_id || s.id || '') +
+    escJs(saved.entry_id || saved.id || '') +
     "','" +
     escJs(no) +
     '\',true)">↩ ' +
     esc(tx('Reverse this entry')) +
-    '</button>' +
-    '<button data-cbsid="CMP004" class="en-btn pri" data-testid="en-done" onclick="enClose()">' +
+    '</button>' + '<button data-cbsid="CMP004" class="en-btn pri" data-testid="en-done" onclick="enClose()">' +
     esc(tx('Done')) +
     '</button>';
 }
-
 /* ── Reverse this entry: a plain confirm, then the mirror entry (insert-only) ── */
 /** SHOPBK-B: the owner asked to OK entries first, so a Bookkeeper's Reverse answers 202 with the held reversal: nothing is reversed yet, the sheet says it was sent and the Day book is not repainted. true = held (the caller stops) */
 function enReverseHeld(reply, fromSheet) {

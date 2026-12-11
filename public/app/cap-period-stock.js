@@ -40,6 +40,24 @@ async function peStockLines() {
     throw failure;
   }
 }
+/** the closing-stock list's columns: month end · entry · change · stock after */
+function peStockColumns() {
+  return [
+    { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (l) => esc(bkDate(l.date)) },
+    { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (l) => '<span class="mono">' + esc(l.ref || '') + '</span>' },
+    {
+      key: 'change',
+      label: tx('Changed the stock by'),
+      prio: 2,
+      sort: 'change',
+      num: true,
+      w: 200,
+      html: true,
+      cell: (l) => esc(l.dr_minor ? peMoney(l.dr_minor) + ' ' + tx('Dr') : peMoney(l.cr_minor) + ' ' + tx('Cr'))
+    },
+    { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (l) => esc(bkDrCr(l.running_minor)) }
+  ];
+}
 /** the closing-stock counts of the last 400 days (the stock ledger's "closing stock" lines, newest first), painted as the shared list */
 async function peStockList() {
   const host = peEl('bkl_stock');
@@ -64,21 +82,7 @@ async function peStockList() {
     rows: () => PE_STOCK.lines,
     id: (l) => String(l.ref) + '#' + l.i,
     rowTid: (l) => 'stock-' + l.i,
-    columns: [
-      { key: 'date', label: tx('Month end'), prio: 1, sort: 'date', w: 150, html: true, cell: (l) => esc(bkDate(l.date)) },
-      { key: 'entry', label: tx('Entry'), prio: 3, sort: 'entry', w: 150, html: true, cell: (l) => '<span class="mono">' + esc(l.ref || '') + '</span>' },
-      {
-        key: 'change',
-        label: tx('Changed the stock by'),
-        prio: 2,
-        sort: 'change',
-        num: true,
-        w: 200,
-        html: true,
-        cell: (l) => esc(l.dr_minor ? peMoney(l.dr_minor) + ' ' + tx('Dr') : peMoney(l.cr_minor) + ' ' + tx('Cr'))
-      },
-      { key: 'after', label: tx('Stock after'), prio: 4, sort: 'after', num: true, w: 190, html: true, cell: (l) => esc(bkDrCr(l.running_minor)) }
-    ],
+    columns: peStockColumns(),
     search: (l) => [l.date, l.ref, l.what].join(' '),
     sorts: [{ key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.date).localeCompare(String(a.date)) }],
     empty: { title: tx('No counts yet') }
