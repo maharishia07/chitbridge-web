@@ -15,7 +15,13 @@ const ymd = (off) => { const d = new Date(Date.now() + off * 864e5 + 5.5 * 36e5)
 const testerCode = (off) => (process.env.TC || '').replace('{yymmdd}', ymd(off || 0)).replace('{yyyymmdd}', '20' + ymd(off || 0));
 async function call(m, p, t, b) { const r = await fetch(BASE + p, { method: m, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': DEV }, t ? { authorization: 'Bearer ' + t } : {}), body: b ? JSON.stringify(b) : undefined }); const x = await r.text(); let j; try { j = JSON.parse(x); } catch (_) { j = x; } return { status: r.status, body: j }; }
 async function login(h) { const email = h + '@test.chitbridge'; await call('POST', '/api/signin/ask', null, { mode: 'login', email, device_id: DEV }); for (const off of [0, -1]) { const v = await call('POST', '/api/signin/verify', null, { mode: 'login', otp: testerCode(off), email, device_id: DEV }); if (v.body && v.body.token) return v.body.token; } throw new Error('sign-in refused for ' + h); }
-const out = [], rows = []; const say = (l) => { out.push(l); console.log(l); };
+const RES = require('./lib/walk-result.cjs').create({ dir: SHOTS, name: 'firm-parity', base: BASE, box: 'sit-au', country: 'AU', seat: OWNER });   /* the walk feed (11 Dec): records only */
+const out = [], rows = [];
+const say = (l) => {
+  out.push(l); console.log(l);
+  const m = /^(EQUAL|DIFF) (\S+) (\d+) (.+?) · owner (\d+) figs, firm (\d+) · only owner \[(.*?)\] · only firm \[(.*?)\] · shots (.+?) \/ (.+)$/.exec(l);
+  if (m) RES.parity({ state: m[1], grant: m[2], width: Number(m[3]), tab: m[4], owner_figs: Number(m[5]), firm_figs: Number(m[6]), only_owner: m[7], only_firm: m[8], owner_shots: m[9].split('+'), firm_shot: m[10].trim() });
+};
 const flat = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const money = (t) => [...new Set((String(t).match(/-?\(?\s?(?:A?\$)?\s?\d[\d,]*\.\d\d\)?/g) || []).map((m) => m.replace(/[()\s$A\-]/g, '').replace(/,/g, '')))].sort();
 let browser;
@@ -26,7 +32,7 @@ async function seeded(token, name, vp) {
 }
 let shotN = 0;
 async function shot(page, tag) { const n = 'fpc-' + String(++shotN).padStart(2, '0') + '-' + tag + '.png'; await page.screenshot({ path: path.join(SHOTS, n) }).catch(() => {}); return n; }
-async function row(id, text, fn) { let r; try { r = await fn(); } catch (e) { r = { ok: false, saw: 'script stopped: ' + flat(e.message).slice(0, 220) }; } rows.push({ id, ok: !!r.ok }); say(id + ' · ' + text + ' · ' + (r.ok ? 'PASS' : 'FAIL') + ' (' + flat(r.saw).slice(0, 420) + ')' + (r.shot ? ' · shot ' + r.shot : '')); return r.ok; }
+async function row(id, text, fn) { let r; try { r = await fn(); } catch (e) { r = { ok: false, saw: 'script stopped: ' + flat(e.message).slice(0, 220) }; } rows.push({ id, ok: !!r.ok }); RES.row(id, text, r.ok ? 'PASS' : 'FAIL', flat(r.saw), { route: /^FC.-a/.test(id) || /^FC.-c/.test(id) ? 'network.html#books-grant' : 'network.html#requests', shots: String(r.shot || '').match(/fpc-[\w-]+\.png/g) || [] }); say(id + ' · ' + text + ' · ' + (r.ok ? 'PASS' : 'FAIL') + ' (' + flat(r.saw).slice(0, 420) + ')' + (r.shot ? ' · shot ' + r.shot : '')); return r.ok; }
 async function whoCanSee(page) {
   await page.goto(BASE + '/network.html', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3500);
   const nav = page.getByTestId('skel-nav-books'); if (await nav.count()) { await nav.click().catch(() => {}); await page.waitForTimeout(1800); }
@@ -126,5 +132,5 @@ async function registerFirm(handle, name) {
     await parity('grant-' + preset, firmTok, firmName, ownerTok, ownerName, ownerId);
   }
   say('FC rows ' + rows.filter((r) => r.ok).length + ' of ' + rows.length + ' PASS');
-  fs.writeFileSync(path.join(SHOTS, 'firm-parity-connect-findings.txt'), out.join('\n') + '\n'); await browser.close();
+  fs.writeFileSync(path.join(SHOTS, 'firm-parity-connect-findings.txt'), out.join('\n') + '\n'); RES.findings(out.filter((l) => /^(DIFF|FAIL|APP|NO-FIRM-TAB)/.test(l))); RES.write(); await browser.close();
 })().catch((e) => { console.log('FC STOPPED ' + e.message); fs.writeFileSync(path.join(SHOTS, 'firm-parity-connect-findings.txt'), out.concat(['STOPPED ' + e.message]).join('\n') + '\n'); process.exit(1); });

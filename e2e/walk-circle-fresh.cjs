@@ -75,6 +75,10 @@ const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC
 
 W.run('circle-fresh', Object.assign(async (w) => {
   const { page } = w, t0 = Date.now(), findings = [];
+  /* the walk feed (11 Dec): one JSON per run next to the findings file; it records only, nothing the walk tests changes */
+  const RES = require('./lib/walk-result.cjs').create({ dir: SHOTS, name: 'circle-fresh', base: BASE, box: BOX, country: CC, seat: EMAIL });
+  await RES.attach(page, w.ctx);
+  const STEP_ROUTE = { C01: 'index.html#register', C02: 'settings.html#/country', C03: 'index.html', C04: 'accounts.html#todo', C05: 'accounts.html#bank', C06: 'accounts.html#bank', C07: 'accounts.html#bank', C08: 'accounts.html#daybook', C09: 'accounts.html#ledgers', C10: 'accounts.html#tb', C11: 'accounts.html#pl', C12: 'accounts.html#bs', C13: 'accounts.html#gstclose', C14: 'accounts.html#overview', C15: 'accounts.html#receivables', C16: 'crm.html', C18: 'crm.html', C19: 'crm.html', C20: 'finance.html#cash', C21: 'accounts.html#values', C22: 'settings.html#/shop', C23: 'accounts.html#receivables' };
   /* the watch: everything the page said since the step began */
   let W_ = { cons: [], bad: [], pe: 0 };
   page.on('console', (m) => { if (m.type() === 'error') W_.cons.push(m.text().slice(0, 160)); });
@@ -103,6 +107,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     if (READY && Number(id.slice(1)) < (FROM || 5)) return;   /* --ready-shop: C01-C04 were done by api */
     W_ = { cons: [], bad: [], pe: w.errs.length }; n++;
     await say('Step ' + n + ' · ' + id + '\n' + text);
+    RES.begin(id, text); let stepOk = false, stepSaw = '';
     await w.step(id, text, async () => {
       let r, thrown = '';
       try { r = await fn(); } catch (e) { thrown = String(e && e.message || e).split('\n')[0].slice(0, 200); r = { ok: false, saw: 'script stopped: ' + thrown }; }
@@ -120,8 +125,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const saw = (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '');
       await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM) ? '\n(looking time: the Speed selector above)' : ''));
       if (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM)) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } }
-      return { ok, saw };
+      stepOk = ok; stepSaw = saw; return { ok, saw };
     });
+    await RES.end(stepOk ? 'PASS' : 'FAIL', stepSaw, STEP_ROUTE[id.replace(/b$/, '')]);
   }
 
   /** click through the app, never by URL: the Accounts left menu (by its id, else its words) */
@@ -643,6 +649,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     for (const h of HAND) if (NEEDS[h.id] && !made[NEEDS[h.id]]) { nr++; findings.push('VALUES ' + h.id + ' (' + h.what + ' = ' + h.v + ') not reached (script): ' + STEP[NEEDS[h.id]] + ' did not run or did not finish in this run'); }
     const cell = (h, sc) => { const r = SEEN[sc]; if (!h.on.includes(sc)) return { t: (r && r.amounts && r.amounts.includes(h.v)) ? h.v + ' (shown, not required)' : '·', k: '' }; cells++; if (!r || r.err) { nr++; return { t: 'n/r: ' + ((r && r.err) || 'not read'), k: 'nr' }; } if (r.amounts.includes(h.v)) return { t: h.v + ' ✓', k: 'ok' }; bad++; return { t: 'not shown ✗ (screen has ' + r.amounts.slice(0, 4).join(', ') + ')', k: 'bad' }; };
     const grid = HAND.map((h) => ({ h, row: SCREENS.map((sc) => cell(h, sc)) }));
+    for (const g of grid) SCREENS.forEach((sc, i) => { const k = g.row[i].k; if (k) RES.value(g.h.id, g.h.what, g.h.v, sc, (SEEN[sc] && SEEN[sc].amounts) || [], k === 'ok' ? 'ok' : k === 'bad' ? 'bad' : 'nr'); });   /* walk feed: every required cell, hand value against screen value */
     for (const g of grid) for (let i = 0; i < SCREENS.length; i++) if (g.row[i].k === 'bad') findings.push('VALUES ' + g.h.id + ' (' + g.h.what + ' = ' + g.h.v + ') not on ' + SCREENS[i] + ' — APP unless the screenshot shows the screen was not the one named (then SCRIPT); screen amounts: ' + (SEEN[SCREENS[i]].amounts || []).slice(0, 6).join(', '));
     matrixHTML = '<h2 style="padding:8px 24px;margin:0">Values: hand figures x screens (✓ equal · ✗ not shown · n/r not reached by the script · · not required)</h2><div style="overflow:auto;padding:0 24px 24px"><table style="font-size:13px"><tr><td></td>' + SCREENS.map((x) => '<td><b>' + x + '</b></td>').join('') + '</tr>' + grid.map((g) => '<tr><td><b>' + g.h.id + '</b> ' + g.h.what + ' = ' + g.h.v + '</td>' + g.row.map((c) => '<td style="color:' + (c.k === 'ok' ? '#157347' : c.k === 'bad' ? '#b02a37' : c.k === 'nr' ? '#7a6a00' : '#888') + '">' + String(c.t).replace(/</g, '&lt;') + '</td>').join('') + '</tr>').join('') + '</table></div>';
     for (const g of grid) lines.push(g.h.id + ' ' + g.h.v + ': ' + SCREENS.map((sc, i) => sc + '=' + (g.row[i].k === 'ok' ? 'ok' : g.row[i].k === 'bad' ? 'BAD' : g.row[i].k === 'nr' ? 'n/r' : '·')).join(' '));
@@ -696,5 +703,6 @@ W.run('circle-fresh', Object.assign(async (w) => {
   { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000);
   fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-findings.txt'), 'seat ' + EMAIL + ' · ' + secs + ' s\n' + findings.join('\n') + '\n');
+  RES.findings(findings); RES.write({ secs });
   console.log('total ' + secs + ' s · findings ' + findings.length + (findings.length ? '\n' + findings.join('\n') : ''));
 }, { opts: { base: BASE, locale: T.loc, timezoneId: TZ, viewport: { width: 1340, height: 800 } } }));
