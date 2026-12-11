@@ -52,7 +52,13 @@ async function ownerCells(page, id) {
   if (id === 'daybook') return page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="db-debit-"], [data-testid^="db-total-"]')).map((e) => [e.getAttribute('data-testid').replace(/^db-(debit|credit|total)-/, ''), e.innerText.trim()]));
   return page.evaluate(() => Array.from(document.querySelectorAll('tr[data-testid^="lk-row-"]')).map((r) => [r.innerText.split('\n')[0].trim(), (r.querySelector('td.lk-sales') || {}).innerText || '']));
 }
+const OWNER_TAB = { daybook: 'daybook', periods: 'lock' };
 async function firmRows(page, report, w) {
+  if (await page.evaluate((i) => !!document.querySelector('[data-testid="acc-nav-' + i + '"]'), OWNER_TAB[report]).catch(() => false)) { /* 1366: the firm works in the owner's own Accounts screens (acting): the same cells, read the same way */
+    const cells = await ownerCells(page, OWNER_TAB[report]);
+    await page.screenshot({ path: path.join(SHOTS, 'parity-' + w + '-firm-cell-' + report + '.png') }).catch(() => {});
+    return cells.map(([key, text]) => key + ' ' + text);
+  }
   const chip = page.locator('[data-testid="bv-tab-' + report + '"]:visible').first(); /* 1366: a button per read; 390: one select (bv-tab-select) */
   if (await chip.count()) await chip.click().catch(() => {});
   else { const pick = page.locator('select:visible[data-testid="bv-tab-select"], [data-testid="bv-tab-select"]:visible select').first(); if (await pick.count()) await pick.selectOption(report).catch(() => {}); }
