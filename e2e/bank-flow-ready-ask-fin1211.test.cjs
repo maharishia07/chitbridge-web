@@ -49,6 +49,11 @@ assert.strictEqual(ctx.stateKeyOf({ state: 'proposed', ready: true, needs: 'supp
 assert.strictEqual(ctx.stateKeyOf({ state: 'proposed', ready: true }, null), 'proposed');
 ok('the row chip says Needs you for a line with an open need, ready for one with none (one lineHeld)');
 
+const basis = step3(fee({ needs: 'gst_basis', tax: { door: 'bill', kind: 'gst_18', rate: 18, tax_minor: 900, supplier_answer: 'gstin', supplier_gstin: '27AABCK1234F1ZZ', heads: { rate: 18, cgst: 4.5, sgst: 4.5 }, basis: null } }));
+assert.ok(/data-act="gst" data-v="cash"/.test(basis) && /data-act="gst" data-v="accrual"/.test(basis), 'a line held for the GST basis draws the Cash / Accrual question itself');
+assert.ok(!/asked above/.test(basis) && !/Ready to add/.test(basis), 'never "asked above" with nothing above (a dead end), never ready');
+ok('IN run: after the number, the line waits on the GST basis: step 3 asks it inline (Cash / Accrual), no "asked above" dead end');
+
 const plain = step3(fee({ tax: null }));
 assert.ok(/Ready to add/.test(plain) && /It is ready/.test(plain), 'a line with nothing to ask is ready as before');
 ok('a line with no open ask reads Ready to add as before (both directions)');
