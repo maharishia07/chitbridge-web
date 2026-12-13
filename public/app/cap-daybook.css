@@ -36,3 +36,6 @@
   #bk_dvlist.cbl:not(#_) .cbl-lines .cbl-lgist .cbl-clamp2.open { display: block; -webkit-line-clamp: unset; overflow: visible !important; }
   #bk_dvlist.cbl:not(#_) .cbl-lgist[data-cut]::after { content: attr(data-more) " ›"; display: block; font-size: var(--fs-1); color: var(--grey); }
 }
+/* the classification, small, under the big reason; the auditor's open question in words under the entry (P-04, P-08) */
+#bk_dvlist .dbv-cls { display: block; margin-top: 2px; font-size: var(--fs-1); }
+#bk_dvlist .dbv-ask { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--amber-t); font-size: var(--fs-2); white-space: normal; }

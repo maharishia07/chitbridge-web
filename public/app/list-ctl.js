@@ -15,7 +15,7 @@
  * translator, its toast, its storage prefix, its stylesheet. A page that lacks every global it used to supply still gets a
  * working list (e2e/list-unit.cjs); a page that makes this file reach for one fails e2e/list-unit-breaks.cjs.
  *
- *   CBList.mount(el, { key, rows, columns, view, group, filters, sorts, search, next, actions, bulk, onOpen,
+ *   CBList.mount(el, { key, rows, columns, view, group, filters, sorts, search, next, actions, bulk, onOpen, onFilter(filt),
  *                      head:{ title, period, notices, slot(el) }, t, store, ... }) → { refresh, destroy, state, open(id, on) }
  *
  * THE AVATAR SLOT: `head.slot(el)` is called with an empty span at the END of the title row (pushed to the far edge) every time the
@@ -786,8 +786,18 @@
   }
 
   /* ═════ painting ═════ */
+  /** a page that wants to know its filters changed (the Day book's classification total) is told once per change: o.onFilter(filt) */
+  function tellFilter(I) {
+    var now = JSON.stringify(I.r.filt);
+    if (!I.o.onFilter || I.toldFilter === now) return;
+    I.toldFilter = now;
+    safe(function () {
+      I.o.onFilter(JSON.parse(now));
+    }, null);
+  }
   function paintAll(I) {
     cleanFilters(I);
+    tellFilter(I);
     paintTitle(I);
     paintTools(I);
     paintList(I);
