@@ -837,7 +837,7 @@
           unit_price: u.amount,
           asking_price: u.asking,
           offered: u.offered,
-          line_total: isFinite(u.amount) ? CBMoney.lineTotal(q, u.amount, 0, currencyOf(ns)) : null,
+          line_total: isFinite(u.amount) ? CBMoneyLineTotal.lineTotal(q, u.amount, 0, currencyOf(ns)) : null,
           // The MODEL travels with the line, so what was agreed can be read back later — a '4' means
           // something different on a pack of 12 than on a metre of cable.
           model: o.model || 'count',

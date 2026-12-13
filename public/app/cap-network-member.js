@@ -799,7 +799,7 @@ function netSendCart(isDraft) {
     subject: subj,
     schema_values: { subject: subj, delivery_by: o.by || '', deliver_to: o.addr || '', note: o.note || '' },
     line_items: picked.map(function (item) {
-      return { particulars: item.name, quantity: +item.qty || 0, price: amt(item), total: CBMoney.lineTotal(item.qty, amt(item), 0) };
+      return { particulars: item.name, quantity: +item.qty || 0, price: amt(item), total: CBMoneyLineTotal.lineTotal(item.qty, amt(item), 0) };
     }),
     priority: 'normal',
     onSent: function () {
