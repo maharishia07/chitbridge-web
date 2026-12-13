@@ -4984,28 +4984,33 @@ async function bkRemindTarget(pid) {
   })[0];
   if (!bill) throw new Error('nothing open');
   bill = Object.assign({}, bill, { due_minor: dueOf(bill) });
-  var line = null,
-    acts = null;
   var isChit = !/^ev:/i.test(String(bill.against_ref || '')); /* INV-new-1: a bill keyed in the books (ev:…) has no chit, so no chit read and no thread to read */
+  var chit = isChit ? await bkRemindChit(bill.against_ref) : { line: null, acts: null };
+  var reach = await bkRemindReach(pid);
+  return { chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
+}
+/** the chit behind a bill: its actions and its first live line; a failed read says so once and the reminder goes without them */
+async function bkRemindChit(chitId) {
   try {
-    if (!isChit) throw null;
-    var chitReply = await api('chit', { params: { id: bill.against_ref } });
-    acts = chitReply && chitReply.actions;
+    var chitReply = await api('chit', { params: { id: chitId } });
     var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) { return e && !e.removed && e.line_id; });
-    line = liveLines.length ? liveLines[0].line_id : null;
+    return { acts: chitReply && chitReply.actions, line: liveLines.length ? liveLines[0].line_id : null };
   } catch (failure) {
-    if (failure) bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
+    bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
+    return { line: null, acts: null };
   }
-  /* can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
-  var reach = null;
+}
+/** can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
+async function bkRemindReach(pid) {
   try {
     var rec = await api('crmParty', { params: { id: pid } });
-    if (rec) reach = !!(rec.phone || rec.email || rec.on_chitbridge);
+    return rec ? !!(rec.phone || rec.email || rec.on_chitbridge) : null;
   } catch (failure) {
     bkFailedRead('remind-reach', failure, tx('Could not check whether they can be reached.'), {});
+    return null;
   }
-  return { chit_id: isChit ? bill.against_ref : '', line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
+
 var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
   closeModal();

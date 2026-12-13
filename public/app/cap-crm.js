@@ -514,6 +514,7 @@ function crmIndex() {
         };
       })
   });
+  /** the row a party becomes in a group: the customer or the supplier side of it */
   var mk = function (p, kind) {
     return {
       customer_identity_id: kind === 'customer' ? p.party_id : undefined,
@@ -2130,22 +2131,21 @@ function crmFuPicker(q) {
       return [item.display_name, item.nickname, item.party_no].join(' ').toLowerCase().indexOf(q) >= 0 && item.kind !== 'walk-in';
     })
     .slice(0, 5);
-  box.innerHTML =
-    list
-      .map(function (item) {
-        return (
-          '<button data-cbsid="CRM001-B13" type="button" class="result" style="text-align:left;background:var(--surface)" data-crm="fupick" data-k="' +
-          esc(item.party_id) +
-          '" data-testid="crm-fu-pick-' +
-          esc(crmKey(item)) +
-          '"><span><b>' +
-          esc(partyNameOf(item)) +
-          '</b> <span class="pno mono">' +
-          esc(item.party_no || '') +
-          '</span></span></button>'
-        );
-      })
-      .join('') || '<span class="hint">' + esc(tx('Nobody matches.')) + '</span>';
+  box.innerHTML = list.map(crmFuPickRow).join('') || '<span class="hint">' + esc(tx('Nobody matches.')) + '</span>';
+}
+/** one person in the follow-up picker: a press that picks them */
+function crmFuPickRow(item) {
+  return (
+    '<button data-cbsid="CRM001-B13" type="button" class="result" style="text-align:left;background:var(--surface)" data-crm="fupick" data-k="' +
+    esc(item.party_id) +
+    '" data-testid="crm-fu-pick-' +
+    esc(crmKey(item)) +
+    '"><span><b>' +
+    esc(partyNameOf(item)) +
+    '</b> <span class="pno mono">' +
+    esc(item.party_no || '') +
+    '</span></span></button>'
+  );
 }
 /**
  * R81: the picker searches the Parties list, which only the Parties page used to load - opened straight at #/followups (a bookmark, a reload)
