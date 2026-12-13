@@ -1604,36 +1604,51 @@ function payAsk(amount) {
     );
   });
 }
+/** the body of the one payment write: who, which way, how much, how, the cheque fields when it is a cheque, and the bills it settles (as the preview proposed or the person edited them) */
+function payRecordBody(amount, acknowledged) {
+  var mode = payMode(),
+    intent = payIntent(true);
+  var body = {
+    party_id: PAY.partyId,
+    direction: payDirection(),
+    amount_minor: amount,
+    currency: bkCur(),
+    mode: mode,
+    reference: (document.getElementById('pay_ref') || {}).value || null,
+    received_at: bkToday(),
+    allocate: intent.allocate,
+    client_ref: PAY.ref,
+    cheque:
+      mode === 'cheque'
+        ? {
+            number: (document.getElementById('pay_chqno') || {}).value || null,
+            bank: (document.getElementById('pay_bank') || {}).value || null,
+            date: (document.getElementById('pay_chqdate') || {}).value || null
+          }
+        : null
+  };
+  if (intent.allocations) body.allocations = intent.allocations;
+  if (acknowledged.length) body.acknowledge = payAckList(acknowledged, PAY.preview && PAY.preview.warnings);
+  return body;
+}
+/** the write was refused: the server asked "Already paid?" (a warning the preview did not have) — nothing was written, the band takes its words; any other refusal is the line under the form */
+function payWriteFailed(w, e) {
+  if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
+    PAY.preview = Object.assign({}, PAY.preview || {}, { warnings: e.data.warnings });
+    PAY.ack = [];
+    payPaint();
+    return;
+  }
+  var el = document.getElementById('pay_why');
+  if (el) el.textContent = w;
+}
 /** the ONE write: POST /payments through CBAction (busy · one call per press · the outcome painted in the form); PAY.writing holds a second press off while it is out */
 function payWrite(amount, acknowledged, viaBand) {
   PAY.writing = true;
   return CBAction.run(
     document.querySelector('[data-testid="' + (viaBand === true ? 'pay_ack' : 'pay_record') + '"]'),
     async function () {
-      var mode = payMode(),
-        intent = payIntent(true);
-      var body = {
-        party_id: PAY.partyId,
-        direction: payDirection(),
-        amount_minor: amount,
-        currency: bkCur(),
-        mode: mode,
-        reference: (document.getElementById('pay_ref') || {}).value || null,
-        received_at: bkToday(),
-        allocate: intent.allocate,
-        client_ref: PAY.ref,
-        cheque:
-          mode === 'cheque'
-            ? {
-                number: (document.getElementById('pay_chqno') || {}).value || null,
-                bank: (document.getElementById('pay_bank') || {}).value || null,
-                date: (document.getElementById('pay_chqdate') || {}).value || null
-              }
-            : null
-      };
-      if (intent.allocations) body.allocations = intent.allocations;
-      if (acknowledged.length) body.acknowledge = payAckList(acknowledged, PAY.preview && PAY.preview.warnings);
-      var reply = await api('booksPayRecord', { body: body });
+      var reply = await api('booksPayRecord', { body: payRecordBody(amount, acknowledged) });
       PAY.amount = amount;
       return reply;
     },
@@ -1641,17 +1656,7 @@ function payWrite(amount, acknowledged, viaBand) {
       key: 'pay',
       out: 'pay_why',
       failed: tx('Could not record it'),
-      /* the server asked "Already paid?" (a warning the preview did not have): nothing was written — the band takes its words */
-      onFail: function (w, e) {
-        if (e && e.status === 409 && e.data && e.data.warnings && e.data.warnings.length) {
-          PAY.preview = Object.assign({}, PAY.preview || {}, { warnings: e.data.warnings });
-          PAY.ack = [];
-          payPaint();
-          return;
-        }
-        var el = document.getElementById('pay_why');
-        if (el) el.textContent = w;
-      },
+      onFail: payWriteFailed,
       outcome: payOutcomePaint
     }
   ).finally(function () {
