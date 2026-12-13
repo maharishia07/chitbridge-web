@@ -21,7 +21,8 @@ function world(start, status) {
   vm.runInContext(pick(opening, 'bankBeforeStart') + pick(opening, 'bankBeforeStartWords') + rowGroup + 'const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;this.api = { bankBeforeStart, bankBeforeStartWords, bkbCount };', ctx);
   return ctx.api;
 }
-const root = { esc: (s) => String(s), tx: (s) => s };
+/* CBLabKit.figure: the band draws its tiles and the go row beneath them only through the one label kit (bank-band.js tilesHtml); a minimal stand-in carries the label and the value */
+const root = { esc: (s) => String(s), tx: (s) => s, CBLabKit: { figure: (o) => '<div class="fig">' + o.label + ' ' + o.value + '</div>' } };
 /* month words come from helpers.js monthNames (the one list; bank-band.js no longer carries its own) */
 const monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root, monthNames });

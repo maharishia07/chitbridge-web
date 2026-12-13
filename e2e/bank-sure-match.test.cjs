@@ -121,7 +121,7 @@ function setup() {
   const sandbox = { BKSH, CBBankPreviewUIAsks: ASKS, tx: (s) => s, bkbE: (s) => s, fmtMoney: (o) => String(o.amount_minor), bkCur: () => 'AUD', bkshPaint: () => {}, bkshSay: (w, g) => said.push([w, g]), bkshNothingSent: () => false, bkshAfterPost: async () => {}, bkshAddedWords: () => '1 added', bkQuiet: () => {}, confirmAsk: (title, body, yes, onYes) => asked.push({ title, body, yes, onYes }) };
   vm.createContext(sandbox);
   vm.runInContext(src.slice(src.indexOf('/** the item of a key')) + ';this.add=bkshGuessAdd;', sandbox);
-  assert.deepStrictEqual(sandbox.add('k1'), { ok: true });
+  assert.strictEqual(JSON.stringify(sandbox.add('k1')), JSON.stringify({ ok: true })); /* compared as JSON: the vm context's object has its own Object.prototype, which deepStrictEqual (strict) refuses */
   assert.strictEqual(posts, 0, 'nothing is sent before the owner says yes');
   assert.ok(/Adds 110000 received from Harbour Cafe/.test(asked[0].body), 'the question carries the books effect');
   ok('the press asks first with the books effect in words; nothing is sent before the yes');

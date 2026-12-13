@@ -67,7 +67,9 @@ check(ctx.cbPartyPickHtml('a', '1200') === '', 'before the Dues read has arrived
 ctx.BK.dues = { b: { party_id: 'b', name: 'Bay Traders', balance_minor: 1, side: 'customer' } };
 ctx.cbPartyFind({ value: ' bay traders ' }, '1200');
 ctx.cbPartyFind({ value: 'bay' }, '1200');
-check(picked.join() === 'b@1200', 'Find opens the exactly matching customer only: ' + picked.join());
+/* ACC-486 (cap-books-party.js cbPartyFind): the exact name opens that customer; else the first customer whose words HOLD what was typed; a word nothing holds opens nothing */
+ctx.cbPartyFind({ value: 'zzz' }, '1200');
+check(picked.join() === 'b@1200,b@1200', 'Find opens the exact match, else the first customer holding the typed words, and nothing for a word no customer holds: ' + picked.join());
 
 console.log('the Balance sheet chart');
 check(vm.runInContext('cbBsChartDay("2026-11", "2026-12-06")', ctx) === '2026-11-30', 'a past month is read at its last day');

@@ -62,7 +62,7 @@ ok('W-02: the suggestion has a real signal, names it, and is hidden when there i
 
 /* W-01: the time zone is pre-filled whenever it can be known: the device zone rides to the server, the server's offer (the zone it will store) preselects the city pick; only then "Pick your city" */
 assert.ok(/query: \{ tz: deviceZone \}/.test(regCountry), 'the device zone is sent so each country row carries the zone the server will store');
-assert.ok(/zone = \{ value: offer\.timezone \|\| ''/.test(reg), 'the row takes the server offer');
+assert.ok(/return \{ value: \(pack\.offer \|\| \{\}\)\.timezone \|\| ''/.test(fn(reg, 'regOfferedZone')) && /regZoneRow\(pack, regOfferedZone\(pack\)\)/.test(reg), 'the row takes the server offer (regOfferedZone, the one read of pack.offer.timezone)');
 assert.ok(/regZoneSelect\(zoneList, zone\.value\)/.test(reg) && /value: REG\.zone \|\| offered \|\| ''/.test(reg), 'the offered zone shows picked in the city select');
 ok('W-01: the offered zone preselects the city; "Pick your city" only when nothing is known');
 

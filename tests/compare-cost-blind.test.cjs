@@ -42,6 +42,7 @@ setTimeout(async () => {
   sb.fetch = () => Promise.resolve({ ok: false, status: 403, headers: { get: () => 'r2' }, clone() { return this; }, json: () => Promise.resolve(body) });
   sb.CMP.id = 's1';
   await sb.cmpCsv({});
+  await new Promise((done) => setTimeout(done, 50)); /* cmpCsv no longer returns the CBAction.run promise: the toast lands a few ticks after the call */
   ok(toasts.length === 1 && toasts[0].m === SAY && toasts[0].code === 'COST_BLIND', 'a 403 COST_BLIND on the .csv says the sentence and carries its code (not "Could not download it")');
   console.log(n + ' passed');
 }, 20);

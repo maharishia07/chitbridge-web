@@ -62,7 +62,7 @@ ok('restore: what a viewer left for a box comes back (per box), and is clamped t
   const frame = load(store);
   assert.strictEqual(frame.recall('Trial balance'), null);
   frame.remember('Trial balance', { left: 40, top: 30, width: 700, height: 500 });
-  assert.deepStrictEqual({ ...frame.recall('Trial balance') }, { left: 40, top: 30, width: 700, height: 500 });
+  assert.deepStrictEqual({ ...frame.recall('Trial balance') }, { left: 40, top: 30, width: 700, height: 500, half: false }); /* remember(key, rect, half) keeps the 90% / 50% state with the rectangle (1b026742b) */
   assert.strictEqual(frame.recall('Day book'), null);
   assert.deepStrictEqual({ ...frame.clamp(frame.recall('Trial balance'), { width: 500, height: 400 }) }, { left: 0, top: 0, width: 500, height: 400 });
 });

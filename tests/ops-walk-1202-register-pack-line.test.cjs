@@ -10,9 +10,7 @@ const HELPERS = fs.readFileSync(path.join(ROOT, 'public/app/helpers.js'), 'utf8'
 const SAMPLE = HELPERS.slice(HELPERS.indexOf('var FORMAT_SAMPLE_AMOUNT'), HELPERS.indexOf('/* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD')); /* the one sample formatter, alone */
 /* the country's NAME is csuCountryName (cap-country.js, the one name reader; regCountryName calls it when the page carries it): lifted, not copied */
 const CSU = fs.readFileSync(path.join(ROOT, 'public/app/cap-country.js'), 'utf8');
-const CSU_NAME = CSU.slice(CSU.indexOf('function csuCountryName('), CSU.indexOf('
-}
-', CSU.indexOf('function csuCountryName(')) + 3);
+const CSU_NAME = CSU.slice(CSU.indexOf('function csuCountryName('), CSU.indexOf('\n}\n', CSU.indexOf('function csuCountryName(')) + 3);
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 function world(step) {
   const sb = { console, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''), esc: (s) => String(s == null ? '' : s), escJs: (s) => String(s),

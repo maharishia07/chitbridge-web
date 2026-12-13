@@ -444,7 +444,7 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     await m.providerHandoff('CODE-NEW');
     assert.ok(m.state().connect && m.state().connect.ticket === 'T'.repeat(43), 'the ticket is held');
     assert.strictEqual(m.state().at, 'credential', 'the ordinary code box, not a dead end');
-    assert.ok(api.calls.some((c) => c.path === '/api/signin/ask' && c.body.id === 'athi@mayur.test'), 'the blind ask went to the hint e-mail');
+    assert.ok(api.calls.some((c) => c.path === '/api/signin/ask' && c.body.email === 'athi@mayur.test'), 'the blind ask went to the hint e-mail');
     assert.ok(m.words.step.connect.includes('{label}') && /register a new business/i.test(m.words.step.connect));
     assert.ok(/No shop is linked to this account yet\. Register your business, or ask your shop owner to add you\./.test(m.words.step.noShop));
     assert.strictEqual(api.calls.filter((c) => c.path === '/api/signin/provider/connect').length, 0, 'the ticket alone links nothing');
