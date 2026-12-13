@@ -1,5 +1,5 @@
 /* day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's.
- * OWNS      DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
+ * OWNS      DAY_BOOK_KINDS (the rows, in rule order) · dayBookKind (Sales, Receipts, Purchases, Payments, Expenses, Returns, Other) · dayBookPartyLine · dayBookPartyRef · dayBookTotal; moved out of helpers.js (2026-11-17, size ratchet; behaviour unchanged)
  * CALLED BY cap-books.js (the owner Day book) · books-grant-filters.js · books-grant-reports.js (the auditor / firm Day book); loaded by accounts.html, crm.html, finance.html, network.html, tasks.html and app.html, right after helpers.js
  * FLOW      an entry (event_type, source.kind, lines) → dayBookKind → its group; dayBookPartyRef → "Party · document number"
  * CARD      16-finance/cb-accounts
@@ -68,4 +68,9 @@ function dayBookCountedAs(entry, money, taxName) {
   var first = dayBookGist(entry, taxName)[0];
   if (!first) return '';
   return txf('Counted as {a} {m} {s}', { a: first.name, m: money(first.amt), s: tx(first.cr > 0 ? 'Cr' : 'Dr') });
+}
+/** ONE reader: the entry's total, the api's total_minor (DAYBOOK ONE READER, 10 Dec), never a sum of the lines: the owner's Day book, the firm's Day book and the mark sheet all read it; null when the api sent none (nothing is drawn, never a made-up 0) */
+function dayBookTotal(entry) {
+  var total = entry && entry.total_minor;
+  return typeof total === 'number' ? total : null;
 }

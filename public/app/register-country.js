@@ -189,6 +189,7 @@ async function regSecondCall(path, method, body) {
 }
 /** the second-contact step's html: ONE optional mobile box. No code is sent (Athi 10 Dec: phone optional, no SMS, none wired): Save keeps the number as a contact, Not now goes on to Home */
 function regSecondHtml(state) {
+  if (state.second && state.second.phase === 'lock') return regLockHtml(state);
   const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20 });
   const said = tx('Add a mobile number so we can reach you. It is for contact only, not for signing in, until text messages are offered. Sign in with your e-mail or User ID.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
@@ -198,6 +199,7 @@ function regSecondHtml(state) {
 }
 /** Save: keep the number as a contact (no code is sent), then on to Home; the page says why when the server refuses */
 async function regSecondGo(state) {
+  if (state.second && state.second.phase === 'lock') return regLockGo(state);
   const typed = String(val('r_mobile') || '').trim();
   state.err = typed ? '' : tx('Type your mobile number, with the country code.');
   if (!typed) return renderRegister();
@@ -244,4 +246,34 @@ function regFormWhy(shop, name, email) {
        deliberately the same three sentences, so a person never sees two different explanations of one rule. */
   /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
   return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
+}
+
+/** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
+function regLockHtml(state) {
+  const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
+  const said = tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.');
+  return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
+    pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
+    (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
+    '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-lock-set" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Set PIN')) + '</button>' +
+    ' <button data-cbsid="SCR053-B04" class="btn gold" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
+}
+/** Set PIN: the api checks the length, the weak patterns and the repeat; its sentence is shown as it is, and Skip is always there */
+async function regLockGo(state) {
+  const typed = String(val('r_lockpin') || ''), again = String(val('r_lockpin2') || '');
+  state.err = typed === again ? '' : tx('The two PINs differ. Type the same PIN twice.');
+  if (state.err) return renderRegister();
+  state.busy = true;
+  renderRegister();
+  try {
+    const answer = await fetch(regApiBase() + '/api/session/pin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + state.reply.token }, body: JSON.stringify({ pin: typed, confirm_pin: again }) });
+    state.busy = false;
+    if (answer.ok) return regContinue(state);
+    state.err = (await regSecondWords(answer)) || tx('We could not set that PIN. Choose Skip and add it later in Settings.');
+  } catch (failure) {
+    state.busy = false;
+    if (typeof cbQuiet === 'function') cbQuiet('register: the lock PIN call did not reach the server', failure);
+    state.err = tx('We could not reach the server. Choose Skip and add the PIN later in Settings.');
+  }
+  return renderRegister();
 }
