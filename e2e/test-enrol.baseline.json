@@ -25,10 +25,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at /work/e2e/bb-p1-2-propose.test.cjs:43:13 | at process.processTicksAndRejections (node:i"
   },
-  "e2e/books-layout-maxdata.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
   "e2e/books-start-dialog-removed.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
@@ -40,10 +36,6 @@
   "e2e/circle-ui-guard.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   rhythm: the one shell pulls the floor into every page (@import in shell.js CSS) | ok "
-  },
-  "e2e/finw2-1130.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
   "e2e/guard-app-utc-today.cjs": {
    "group": "enrol-ci-after-fix",
@@ -97,14 +89,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Object..js (node:internal/modules/cjs/loader:1913:10) | at Module.load (node:internal/m"
   },
-  "tests/acc363-pack-reader.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
-  "tests/acc468-fy-start-one-helper.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
   "tests/ad-f02-bank-add-ready.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at wrapModuleLoad (node:internal/modules/cjs/loader:254:19) | at Function.executeUserEntry"
@@ -124,14 +108,6 @@
   "tests/bank-one-card-1203.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   W-50 the sign-off reason does not repeat the mismatch while the question card is up |"
-  },
-  "tests/books-sales-no-code-rule.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
-  "tests/circle-ux-gaps-1210.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
   "tests/compare-cost-blind.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -153,17 +129,9 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: FAIL 6: the refused state has no words of its own"
   },
-  "tests/firm-parity-1211.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
   "tests/focus-popup-frame.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/journey-1210-reports.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
   "tests/ledger-whole-range-1133.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -172,10 +140,6 @@
   "tests/links-to-not-ready.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/onep2-tb-one-path.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
   "tests/ops-walk-1202-bank-named-figures.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -200,14 +164,6 @@
   "tests/paged-reads-web.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: assert.ok(checkRatchet(worse).length >= 2) | 4 passed, 1 failed"
-  },
-  "tests/r8-15-last-bill-date.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
-  "tests/r8-see-them-list.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
   "tests/readab-web-units.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -249,33 +205,9 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at wrapModuleLoad (node:internal/modules/cjs/loader:254:19) | at Function.executeUserEntry"
   },
-  "tests/tb-compare-line.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
-  "tests/tb-date-typed.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/tb-heading-asat.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/tb-twelve-months.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
   "tests/unpaid-bills-owed-row.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
-  },
-  "tests/ux-1137-small-fixes.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
-  "tests/volume-web-2026-11-20.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
   "tests/w3-03-register-existing.test.cjs": {
    "group": "enrol-ci-after-fix",
