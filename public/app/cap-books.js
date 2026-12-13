@@ -1917,16 +1917,8 @@ function bkWaitN(r) {
     gone = function (w) {
       return !!(BK.gone && BK.gone[w.chit_id]) && bkWaitTodo(w) === 'accept';
     };
-  var n = t
-    ? { total: Number(r.total) || 0, accept: Number(t.accept) || 0, add_supplier: Number(t.add_supplier) || 0, record: Number(t.record) || 0 }
-    : rows.reduce(
-        function (a, item) {
-          a[bkWaitTodo(item)]++;
-          a.total++;
-          return a;
-        },
-        { total: 0, accept: 0, add_supplier: 0, record: 0 }
-      ); /* an answer without counts: its rows' own todo */
+  /* the server sends total and todo for the WHOLE set; an answer without them shows 0, it never re-counts the rows on hand (they are only one page) */
+  var n = { total: Number(r && r.total) || 0, accept: Number(t && t.accept) || 0, add_supplier: Number(t && t.add_supplier) || 0, record: Number(t && t.record) || 0 };
   var g = rows.filter(gone).length;
   n.accept = Math.max(0, n.accept - g);
   n.total = Math.max(0, n.total - g);
