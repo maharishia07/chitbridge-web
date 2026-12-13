@@ -62,9 +62,8 @@ function bkLockBlocked(state, mayLock, openMay) {
 }
 /** a month's profit cell (its heading says Profit, FW-05: it held the profit under the words Income, tax out): a seat that may not read figures gets a dash, never "No sales" (STAFF-BOOKS) */
 function bkLockSalesWord(info) {
-  if (info && info.sales_minor === undefined) return '—';
-  if (info && info.profit_minor !== undefined && info.profit_minor !== null) return bkMoney(info.profit_minor); /* C-F-01: the P&L's income less expenses before tax, a loss month reads its loss */
-  return info && info.sales_minor ? bkMoney(info.sales_minor) : esc(tx('No income'));
+  var profit = CBLockWords.profitMinor(info); /* the ONE reader, shared with the firm's Months */
+  return profit === null ? '—' : bkMoney(profit); /* C-F-01: the P&L's income less expenses before tax, a loss month reads its loss; none sent: a dash, never the sales */
 }
 /** one month's row of the lock table: its state with who did it, the entries and sales, and the button the SERVER says may be pressed (owner only) with the reason it may not */
 function bkLockRowHTML(item, index, isOwner) {
@@ -312,6 +311,14 @@ function bkLockRefused(what, period, words, failure) {
   out.appendChild(document.createTextNode(' '));
   out.appendChild(amendButton);
 }
+/** does this action open a month again (unlock or reopen): it carries a reason and asks no Lock question */
+function bkLockIsOpening(what) {
+  return what === 'unlock' || what === 'reopen';
+}
+/** the body of the lock call: the reason, hard or not, and an amendment's tax flag */
+function bkLockBody(what, reason, amend) {
+  return amend && what === 'unlock' ? { reason: reason, hard: false, amend_tax: true } : { reason: reason, hard: what === 'hard' };
+}
 /* lock or unlock one month, asking the server and flipping only that row */
 async function bkLockDo(what, period, reason, amend) {
   var lockState = BK.lk,
@@ -320,20 +327,20 @@ async function bkLockDo(what, period, reason, amend) {
     out = document.getElementById('lk_out');
   var monthName = tx(bkMonths()[period - 1] || String(period)),
     calendarYear = String(((lockState.info || {})[fiscalYear + '|' + period] || {}).start_date || fiscalYear).slice(0, 4); /* C-F-02: the month's own year (Jul 2026), never the financial-year key (2026-27) */
-  if ((what === 'unlock' || what === 'reopen') && !node.trim()) return; /* the reason is asked in bkLockReopen, beside the button that sends it */
+  if (bkLockIsOpening(what) && !node.trim()) return; /* the reason is asked in bkLockReopen, beside the button that sends it */
   /* ⭐ M64: through CBAction — ONE write per month at a time (whichever of its buttons), Close month asks first in the
      page's own dialog (Cancel sends nothing), and the outcome is said in lk_out beside the months */
   var btn = document.querySelector('[data-testid="lk-' + what + '-' + period + '"]');
   return CBAction.run(
     btn,
     function () {
-      return api(bkLockRoute(what), { params: { fy: fiscalYear, p: period }, body: amend && what === 'unlock' ? { reason: node, hard: false, amend_tax: true } : { reason: node, hard: what === 'hard' } });
+      return api(bkLockRoute(what), { params: { fy: fiscalYear, p: period }, body: bkLockBody(what, node, amend) });
     },
     {
       key: 'lk-' + fiscalYear + '-' + period,
       out: 'lk_out',
       failed: tx('Could not change it'),
-      confirm: what === 'unlock' || what === 'reopen' ? undefined : bkLockConfirm(what, monthName, calendarYear), /* opening a month again asks for its REASON in its own popup (bkLockReopen): the Lock question ("Lock Nov 2026?") was being put to the person opening it */
+      confirm: bkLockIsOpening(what) ? undefined : bkLockConfirm(what, monthName, calendarYear), /* opening a month again asks for its REASON in its own popup (bkLockReopen): the Lock question ("Lock Nov 2026?") was being put to the person opening it */
       onFail: function (words, failure) { bkLockRefused(what, period, words, failure); },
       /* after the server answers: flip the one month row, then reload the periods */
       outcome: function (answer) {

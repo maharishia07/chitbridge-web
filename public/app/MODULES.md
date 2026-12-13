@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (141)
+## Capabilities (142)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -67,7 +67,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-connector.js` | lazy · connectors | IoT / ERP connector MANAGEMENT (lazy; loaded via ensureCap('connector') on INVOCATION) |
 | `cap-country-tax.js` | — | Country setup, the tax row: registered or not, scheme, number and its check, registered-since, the tax body of the write (split from cap-country.js, m |
 | `cap-country.js` | lazy · on demand | cap-country.js — COUNTRY SETUP (CS1, 2026-10-12): the step after registration, before the books open (lazy; ensureCap('country') → #/country) |
-| `cap-crm-add.js` | — | cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone and e-mail, the role, the ad |
+| `cap-crm-add.js` | — | cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone, e-mail and one optional tax |
 | `cap-crm-assign.js` | — | cap-crm-assign.js — CB CRM: who holds a follow-up (the signed token's claims, the Unassigned bucket, the Assign button's body) |
 | `cap-crm-calls.js` | — | cap-crm-calls.js — CB CRM L2: THE CALL DESK. The Calls tab (a CBList mount, the Follow-ups list's own look): today's queue, one-tap outcome buttons |
 | `cap-crm-chits.js` | — | cap-crm-chits.js — THE CHITS BEHIND THE HOME RAIL: In · Out · Stuck, stuck first (black-box H1 · H4 · H10) |
@@ -142,6 +142,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-rewards.js` | eager | cap-rewards.js — (global CBRewardsPane, NOT CBRewards: that name is the vendored engine /engine/rewards.js, CRM-255) THE REWARDS PANE, ONE COPY (T3-P2 |
 | `cap-service.js` | lazy · on demand | cap-service.js — a chit AS A SERVICE REQUEST. Lazy-loaded (ensureCap('service')) |
 | `cap-settings-guide.js` | — | public/app/cap-settings-guide.js — CB Settings › Connectors: the "Get it" column (Download · Guide) and the Guide row action (WALK-REG R32). Split out |
+| `cap-settings-lock.js` | — | public/app/cap-settings-lock.js — CB Settings › Account › Lock PIN: set, change and remove the owner's screen-lock PIN, and the idle minutes (GOV flag |
 | `cap-settings-provider.js` | — | public/app/cap-settings-provider.js — CB Settings › Account: "Sign in with Google", the Connect and Disconnect row (SSO-1129, SEC-112 P1a). Split out |
 | `cap-settings.js` | — | CB SETTINGS › Counters & keys · Connectors · Policy · Plan & usage (T3-SETTINGS, 2026-10-14; SET2 of INDEX-NOT-APP.md) |
 | `cap-shop-patch.js` | — | the vault's merge-patch, split out of cap-shop.js (web split 1129), code moved verbatim |
@@ -161,7 +162,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (170)
+## Shared (171)
 
 | file | loading | what it is |
 |---|---|---|
@@ -225,6 +226,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `catalogue-lines.js` | eager |  |
 | `catalogue-model.js` | eager | catalogue-model.js — THE canonical catalogue model (single source of truth) |
 | `catalogue-starter-categories.js` | eager |  |
+| `cb-lock.js` | — | public/app/cb-lock.js — CBLock: the owner's SCREEN LOCK. A 6-digit PIN covers an open screen after a quiet spell or on one tap; it is a lock, never a |
 | `cb-may.js` | — |  |
 | `cb-words.js` | eager |  |
 | `chart-draw-views.js` | — | CBDraw part: ONE period chart with a view switch, and its period control (ACC-460, 2026-12-06) |
@@ -400,4 +402,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*311 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*313 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
