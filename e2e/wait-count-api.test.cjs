@@ -8,7 +8,7 @@
 const vm = require('vm');
 const assert = require('assert');
 const { liftFns } = require('./lib/lift-fn.cjs');
-const cx = vm.createContext({ BK: { gone: {} } });
+const cx = vm.createContext({ BK: { gone: {} }, BK_TODOS: ['accept', 'add_supplier', 'record'] });
 vm.runInContext(liftFns('public/app/cap-books.js', ['bkWaitTodo', 'bkWaitN']) + '\nthis.bkWaitN = bkWaitN;', cx);
 const row = (id, todo) => ({ chit_id: id, todo });
 const plain = (o) => JSON.parse(JSON.stringify(o));

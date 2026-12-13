@@ -36,7 +36,7 @@
   "public/app/cap-books-tbline.js": 5,
   "public/app/cap-books-tree.js": 2,
   "public/app/cap-books-waiting-cells.js": 2,
-  "public/app/cap-books.js": 50,
+  "public/app/cap-books.js": 49,
   "public/app/cap-catalogue.js": 2,
   "public/app/cap-chit2.js": 5,
   "public/app/cap-country.js": 1,
@@ -197,7 +197,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 512,
+ "total": 511,
  "total_notmoney": 226,
  "total_helper": 17,
  "total_copy": 254
