@@ -275,6 +275,77 @@ function fqHead() {
   }
   return { title: tx('Cheques'), notices: notices };
 }
+/** the Cheques list's sort choices: to deposit (overdue first), dated, party, cheque, amount, status */
+function fqSorts(by, rank) {
+  return [
+    {
+      key: 'due',
+      label: tx('To deposit'),
+      cmp: function (a, b) {
+        var pa = CHEQUES_TAB.pdc[a.payment_id],
+          pb = CHEQUES_TAB.pdc[b.payment_id];
+        return (pa ? rank[pa.state] : 9) - (pb ? rank[pb.state] : 9) || String(a.cheque_date || '').localeCompare(String(b.cheque_date || ''));
+      }
+    },
+    {
+      key: 'dated',
+      label: tx('Dated'),
+      cmp: by(function (c) {
+        return c.cheque_date || '';
+      })
+    },
+    {
+      key: 'party',
+      label: tx('Party'),
+      cmp: by(function (c) {
+        return c.name;
+      })
+    },
+    {
+      key: 'cheque',
+      label: tx('Cheque'),
+      cmp: by(function (c) {
+        return c.cheque_no;
+      })
+    },
+    {
+      key: 'amount',
+      label: tx('Amount'),
+      cmp: function (a, b) {
+        return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
+      }
+    },
+    {
+      key: 'status',
+      label: tx('Status'),
+      cmp: by(function (c) {
+        return c.status;
+      })
+    }
+  ];
+}
+/** the Cheques list's Show filter: every cheque, to deposit, post-dated, or one status */
+function fqFilters() {
+  return [
+    {
+      key: 'show',
+      label: tx('Show'),
+      all: tx('Every cheque'),
+      options: [
+        { v: 'due', label: tx('To deposit') },
+        { v: 'pdc', label: tx('Post-dated') }
+      ].concat(
+        Object.keys(BK_CHQ_WORD).map(function (item) {
+          return { v: item, label: tx(BK_CHQ_WORD[item]) };
+        })
+      ),
+      match: function (c, v) {
+        var p = CHEQUES_TAB.pdc[c.payment_id];
+        return v === 'due' ? !!(p && p.state !== 'not_yet') : v === 'pdc' ? !!(p && p.state === 'not_yet') : c.status === v;
+      }
+    }
+  ];
+}
 /** the Cheques screen: its frame, the notices on top and the list over CHEQUES_TAB.rows */
 function fqMount(frame) {
   var node = document.getElementById('screen');
@@ -330,71 +401,8 @@ function fqMount(frame) {
     search: function (c) {
       return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoney(c.amount_minor, c.currency || fqCur())].join(' ');
     },
-    sorts: [
-      {
-        key: 'due',
-        label: tx('To deposit'),
-        cmp: function (a, b) {
-          var pa = CHEQUES_TAB.pdc[a.payment_id],
-            pb = CHEQUES_TAB.pdc[b.payment_id];
-          return (pa ? rank[pa.state] : 9) - (pb ? rank[pb.state] : 9) || String(a.cheque_date || '').localeCompare(String(b.cheque_date || ''));
-        }
-      },
-      {
-        key: 'dated',
-        label: tx('Dated'),
-        cmp: by(function (c) {
-          return c.cheque_date || '';
-        })
-      },
-      {
-        key: 'party',
-        label: tx('Party'),
-        cmp: by(function (c) {
-          return c.name;
-        })
-      },
-      {
-        key: 'cheque',
-        label: tx('Cheque'),
-        cmp: by(function (c) {
-          return c.cheque_no;
-        })
-      },
-      {
-        key: 'amount',
-        label: tx('Amount'),
-        cmp: function (a, b) {
-          return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
-        }
-      },
-      {
-        key: 'status',
-        label: tx('Status'),
-        cmp: by(function (c) {
-          return c.status;
-        })
-      }
-    ],
-    filters: [
-      {
-        key: 'show',
-        label: tx('Show'),
-        all: tx('Every cheque'),
-        options: [
-          { v: 'due', label: tx('To deposit') },
-          { v: 'pdc', label: tx('Post-dated') }
-        ].concat(
-          Object.keys(BK_CHQ_WORD).map(function (item) {
-            return { v: item, label: tx(BK_CHQ_WORD[item]) };
-          })
-        ),
-        match: function (c, v) {
-          var p = CHEQUES_TAB.pdc[c.payment_id];
-          return v === 'due' ? !!(p && p.state !== 'not_yet') : v === 'pdc' ? !!(p && p.state === 'not_yet') : c.status === v;
-        }
-      }
-    ],
+    sorts: fqSorts(by, rank),
+    filters: fqFilters(),
     /* its next level is the party's bills — the workshop's own (the statement route, read once on the first open) */
     next: function (cheque) {
       return (
