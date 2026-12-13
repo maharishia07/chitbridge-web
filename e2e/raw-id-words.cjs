@@ -23,6 +23,7 @@ function fnSource(src, name) {
 }
 const ctx = { tx: (s) => s, txf: (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v[k]), bkDate: (d) => 'D(' + d + ')' };
 vm.createContext(ctx);
+vm.runInContext((shell.match(/^var CB_RAW_ID_SHAPES = .*;$/m) || ['var CB_RAW_ID_SHAPES = [];'])[0] + '\n', ctx); /* the id shapes cbIsRawId reads: one list in cb-words.js, taken from the same source */
 for (const [src, name] of [[shell, 'cbIsRawId'], [books, 'bkBillNo']]) {
   const s = fnSource(src, name);
   if (!s) { say(name + '() exists', false, 'not found'); continue; }
