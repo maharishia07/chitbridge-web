@@ -794,6 +794,56 @@ function crmInvoiceDoor(p, rec) {
   if (!rec.customer || crmIsLead(p) || typeof CBBooksStart === 'undefined') return '';
   return CBBooksStart.docDoor('sale_invoice', 'customer', { id: p.party_id, name: p.name });
 }
+/** the wide-screen Follow-up and Edit buttons beside Log (none for a walk-in) */
+function crmWideActions(party, icon) {
+  return party.kind === 'walk-in'
+      ? ''
+      : '<button data-cbsid="CRM006-B14" type="button" class="act quiet wide-only" data-crm="rfu" data-testid="crm-act-fu">' +
+        icon('clock') +
+        esc(tx('Follow-up')) +
+        '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' +
+        icon('pencil') +
+        esc(tx('Edit')) +
+        '</button>';
+}
+/** the More menu's items (narrow-screen Follow-up and Edit, the mail line or why it is off, Also a customer or supplier, Remove) */
+function crmMoreItems(party, mail, mailBlock, hasMailBtn, icon) {
+  var more = [];
+  if (party.kind !== 'walk-in')
+    more.push(
+      '<button data-cbsid="CRM006-B10" type="button" class="narrow-only" data-crm="rfu" data-testid="crm-more-fu">' + icon('clock') + esc(tx('Follow-up')) + '</button>',
+      '<button data-cbsid="CRM006-B11" type="button" class="narrow-only" data-crm="redit" data-testid="crm-more-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>'
+    );
+  if (mailBlock && party.kind !== 'walk-in')
+    more.push(
+      '<button data-cbsid="CRM006-B12" type="button" disabled data-testid="crm-act-mail-off" title="' +
+        esc(mailBlock) +
+        '">' +
+        icon('mail') +
+        esc(tx('Mail')) +
+        '<span class="why" data-testid="crm-mail-why">' +
+        esc(mailBlock) +
+        '</span></button>'
+    );
+  if (!mailBlock && hasMailBtn)
+    more.push(
+      '<a class="narrow-only" style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;text-decoration:none;color:var(--ink)" href="mailto:' +
+        esc(mail || '') +
+        '">' +
+        icon('mail') +
+        esc(tx('Mail')) +
+        '</a>'
+    );
+  if (party.kind !== 'walk-in' && party.roles.length === 1)
+    more.push(
+      '<button data-cbsid="CRM006-B13" type="button" data-crm="alsorole" data-testid="crm-more-also">' +
+        icon('plus') +
+        esc(tx(party.roles[0] === 'customer' ? 'Also a supplier' : 'Also a customer')) +
+        '</button>'
+    );
+  if (party.kind !== 'walk-in') more.push(crmRemoveItemHTML(party, icon));
+  return more;
+}
 /** the action row of a record for an editor: call, mail and the edit buttons */
 function crmActionsHTML(party, rec) {
   if (!crmEdit()) return crmViewerActionsHTML(party, rec);
@@ -855,50 +905,8 @@ function crmActionsHTML(party, rec) {
           '</span></button>'
       ); /* the refused action carries its sentence on screen, as Pay / Receive does — not only in a tooltip (WX-L2C) */
   }
-  var more = [];
-  if (party.kind !== 'walk-in')
-    more.push(
-      '<button data-cbsid="CRM006-B10" type="button" class="narrow-only" data-crm="rfu" data-testid="crm-more-fu">' + icon('clock') + esc(tx('Follow-up')) + '</button>',
-      '<button data-cbsid="CRM006-B11" type="button" class="narrow-only" data-crm="redit" data-testid="crm-more-edit">' + icon('pencil') + esc(tx('Edit')) + '</button>'
-    );
-  if (mailBlock && party.kind !== 'walk-in')
-    more.push(
-      '<button data-cbsid="CRM006-B12" type="button" disabled data-testid="crm-act-mail-off" title="' +
-        esc(mailBlock) +
-        '">' +
-        icon('mail') +
-        esc(tx('Mail')) +
-        '<span class="why" data-testid="crm-mail-why">' +
-        esc(mailBlock) +
-        '</span></button>'
-    );
-  if (!mailBlock && inline.indexOf(mailBtn) >= 0)
-    more.push(
-      '<a class="narrow-only" style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;text-decoration:none;color:var(--ink)" href="mailto:' +
-        esc(mail || '') +
-        '">' +
-        icon('mail') +
-        esc(tx('Mail')) +
-        '</a>'
-    );
-  if (party.kind !== 'walk-in' && party.roles.length === 1)
-    more.push(
-      '<button data-cbsid="CRM006-B13" type="button" data-crm="alsorole" data-testid="crm-more-also">' +
-        icon('plus') +
-        esc(tx(party.roles[0] === 'customer' ? 'Also a supplier' : 'Also a customer')) +
-        '</button>'
-    );
-  if (party.kind !== 'walk-in') more.push(crmRemoveItemHTML(party, icon));
-  var wide =
-    party.kind === 'walk-in'
-      ? ''
-      : '<button data-cbsid="CRM006-B14" type="button" class="act quiet wide-only" data-crm="rfu" data-testid="crm-act-fu">' +
-        icon('clock') +
-        esc(tx('Follow-up')) +
-        '</button><button data-cbsid="CRM006-B15" type="button" class="act quiet wide-only" data-crm="redit" data-testid="crm-act-edit">' +
-        icon('pencil') +
-        esc(tx('Edit')) +
-        '</button>';
+  var more = crmMoreItems(party, mail, mailBlock, inline.indexOf(mailBtn) >= 0, icon);
+  var wide = crmWideActions(party, icon);
   return (
     '<div class="actbar pin" role="toolbar" aria-label="' +
     esc(tx('Actions')) +
