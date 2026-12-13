@@ -638,6 +638,29 @@ jobs:
           node tests/shop-zone.test.cjs
           node tests/testing-page-zone.test.cjs
           node tests/fin-collect-sides.test.cjs
+      # DEVRED (13 Dec): 19 offline source pins that sat in no runner and rotted unseen while the code moved (28 reds found on a bare box, laneDevRed1213; PM/DEVRED-TESTS-TRIAGE-1213.md). Each is re-aimed at the code as it is now and ran green on sit-in (node 22, no browser, no sibling repo).
+      - name: Offline source pins re-aimed after the circle splits (DEVRED 13 Dec)
+        if: ${{ !cancelled() }}
+        run: |
+          node e2e/books-layout-maxdata.test.cjs
+          node e2e/finance-guard.cjs
+          node e2e/finw2-1130.test.cjs
+          node tests/acc363-pack-reader.test.cjs
+          node tests/acc468-fy-start-one-helper.test.cjs
+          node tests/books-sales-no-code-rule.test.cjs
+          node tests/circle-ux-gaps-1210.test.cjs
+          node tests/firm-parity-1211.test.cjs
+          node tests/journey-1210-reports.test.cjs
+          node tests/onep2-pl-one-path.test.cjs
+          node tests/onep2-tb-one-path.test.cjs
+          node tests/r8-15-last-bill-date.test.cjs
+          node tests/r8-see-them-list.test.cjs
+          node tests/tb-compare-line.test.cjs
+          node tests/tb-date-typed.test.cjs
+          node tests/tb-heading-asat.test.cjs
+          node tests/tb-twelve-months.test.cjs
+          node tests/ux-1137-small-fixes.test.cjs
+          node tests/volume-web-2026-11-20.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
       - name: UI identity ratchet (every popup and control has its code and a register row; UX-199)
         if: ${{ !cancelled() }} # webkeeper 30 Nov: a ratchet step still runs after an earlier red one, so a red job shows ALL its reds at once

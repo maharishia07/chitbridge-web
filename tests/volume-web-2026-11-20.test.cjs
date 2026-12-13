@@ -76,7 +76,8 @@ const slice = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(
     const cp = rd('cap-period.js') + rd('cap-period-year.js'), py = rd('cap-period-year.js') + '\n/*END*/';
     assert.ok(!/cannot be undone/.test(cp) && /You can reopen only this latest year later, with a reason; it is logged\./.test(cp));
     const acts = slice(py, 'function peYearActionsHtml', '/*END*/');
-    assert.ok(/yearState\.closed && peOwner\(\)/.test(acts) && /data-testid="py-reopen"/.test(acts) && /BKS016-B12/.test(acts));
+    const reopen = slice(py, 'function peYearReopenHtml', '/*END*/'); /* the Reopen button is its own function since the readability extraction (#1110) */
+    assert.ok(/!yearState\.closed \|\| !peOwner\(\)/.test(reopen) && /data-testid="py-reopen"/.test(reopen) && /BKS016-B12/.test(reopen) && /peYearReopenHtml\(/.test(acts), 'Reopen year: owner only, on a closed year, drawn by the year actions');
     assert.ok(cp.includes("perYearReopen: { m: 'POST', p: '/api/books/year/:fy/reopen' }") && cp.includes('bkReasonDialog('));
     assert.ok(rd('cap-books-lock.js').includes("state === 'hard_locked'") && cb.includes("booksReopenMonth: { m: 'POST', p: '/api/books/periods/:fy/:p/reopen' }"));
     assert.ok(/if \(!reason\)/.test(slice(rd('cap-books-lock.js'), 'function bkReasonGo', 'async function bkLockDo')), 'the reason is required');
