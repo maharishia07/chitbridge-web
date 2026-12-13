@@ -36,7 +36,7 @@ ok('Day book: the Words row puts the date, chips and amount on one first line', 
 });
 
 /* the Day book's tap handler, run on a fake line: a cut line opens (and ends the click), an open line closes, a line that fits is left to the row */
-const sb = { window: {}, console, document: { addEventListener() {}, querySelectorAll: () => [] } };
+const sb = { window: {}, console, tx: (s) => s, txf: (s) => s, document: { addEventListener() {}, querySelectorAll: () => [] } };
 sb.window = sb; vm.createContext(sb);
 vm.runInContext(view, sb);
 const line = (sh, ch, open) => { const cls = new Set(open ? ['open'] : []); return { classList: { contains: (c) => cls.has(c), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) }, scrollHeight: sh, clientHeight: ch, parentNode: null }; };
