@@ -1,6 +1,6 @@
 /* bank-home.cjs — THE BANK HOME (l16, W15-84; app/cap-bank-home.js). Pattern: bank-statements-box.cjs (Playwright, a stand-in API answering inside the page, a free port; nothing leaves the machine).
  *  1  the menu's Bank lands on the home: the account × month grid (Aug ✓ signed off, Sep ● not signed off, the rest Missing) and a card "September 2026 · Not signed off yet · Continue"
- *  2  a month pressed opens its lines; the trail reads "← Bank › account › September 2026"; Back (button) returns to the home; the browser's Back does the same, Forward opens the lines again
+ *  2  a month pressed opens its lines; the trail is "← Bank" only (the band under it names the account and the period); Back (button) returns to the home; the browser's Back does the same, Forward opens the lines again
  *  3  the menu's Bank from the lines lands on the home (never the last statement); no Add statement toggle over the lines
  *  4  keyboard only (focus the month, Enter, Back, Enter); 1366×768 and 390×844 need no page scroll
  *  5  W15-100 the scale seed (10 accounts × 120 months): one FY at a time with a year stepper from the pack, newest-first cards (three + "and n more"), the kept files a server-paged CBList (25 a page, search), All years, each row's year count, the overlap inside its cell; 1366 and 390, keyboard
@@ -130,6 +130,13 @@ function stand() {
   const fits = () => p.evaluate(() => document.querySelector('.main').scrollHeight <= document.querySelector('.main').clientHeight + 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   const text = (sel) => p.textContent(sel);
   const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-home-chart"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a';
+  /* a month opens the SUMMARY first (ACC-509 option A); "See all lines" gives the list these checks read */
+  const summaryShot = async () => { await p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 }); await shot('02a-summary-' + (await p.evaluate(() => innerWidth)) + '.png'); };
+  const toLines = async () => {
+    await p.waitForSelector('[data-testid="bank-summary-all"], ' + lines, { timeout: 15000 });
+    if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]');
+    await p.waitForSelector(lines, { timeout: 10000 });
+  };
   /* 1 */
   await p.waitForSelector(grid, { timeout: 10000 });
   await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]');
@@ -139,26 +146,37 @@ function stand() {
   ok((await p.locator(trail).count()) === 0 && !(await p.locator('[data-testid="bank-form"]').isVisible()), 'the home has no trail and the plain picker form is folded away');
   ok(await fits(), '1366: the home needs no page scroll and nothing scrolls sideways');
   await shot('01-home-1366.png');
+  /* ACC-509 (P-01 · P-02): a month box says what to do; the figures stand level; the Focus button leaves Add statement alone */
+  const noteWords = await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents();
+  ok(noteWords.some((w) => w === 'Sign off') && noteWords.some((w) => w === 'Done' || w === 'Check') && noteWords.some((w) => w === 'Add' || w === 'Missing'), 'ACC-509: the month boxes say Done / Check · Sign off · Add: ' + noteWords.join(' | '));
+  ok((await p.locator('[data-testid="bank-chart-acc-1500-value"][transform]').count()) === 0, 'ACC-509: no chart figure is turned on its side');
+  const focusClash = await p.evaluate(() => { const f = document.querySelector('.fp-btn'), t = document.querySelector('[data-testid^="bank-stmts-toggle"]'); if (!f || !t || getComputedStyle(f).display === 'none') return 'no focus button shown'; const a = f.getBoundingClientRect(), b = t.getBoundingClientRect(); return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top ? 'clear' : 'overlap'; });
+  ok(focusClash !== 'overlap', 'ACC-509: the Focus button and Add statement do not overprint (' + focusClash + ')');
   /* 2 */
   await p.click(sepCell);
-  await p.waitForSelector(lines, { timeout: 10000 });
-  ok(/Bank/.test(await text(trail)) && /September 2026/.test(await text(trail)), 'lines: the trail reads ' + (await text(trail)).replace(/\s+/g, ' ').trim());
+  await summaryShot(); await toLines();
+  ok(/Bank/.test(await text(trail)) && !/September 2026/.test(await text(trail)), 'ACC-509: the trail is "← Bank" only, the band names the account and period: ' + (await text(trail)).replace(/\s+/g, ' ').trim());
   ok(/#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'the address names the statement (#bank/1500/2026-09)');
   ok((await p.locator('[data-testid="bank-stmts-toggle"]').count()) === 0, 'no "Add statement" toggle over the lines');
   ok(await fits(), '1366: the lines with the trail need no page scroll');
   console.log('  GEOM ' + JSON.stringify(await p.evaluate(() => ['.content', '#bk_body', '.pe-bank', '#bk_stmts', '.bkh-trail', '#bk_res', '[data-testid="bank-list"]'].map((q) => { const n = document.querySelector(q); if (!n) return q; const r = n.getBoundingClientRect(); return q + ' top ' + Math.round(r.top) + ' h ' + Math.round(r.height) + ' mb ' + getComputedStyle(n).marginBottom + ' pt ' + getComputedStyle(n).paddingTop; }))));
+  ok((await p.locator('.bb-head [data-testid="bank-finish-toggle"]').count()) === 0, 'ACC-509: no Right account? chip in the statement header');
+  await p.click('[data-testid="bank-more"]');
+  ok((await p.locator('[data-testid="bank-more-menu"] [data-testid="bank-finish-toggle"]').count()) === 1, 'ACC-509: Right account? is in More');
+  await p.keyboard.press('Escape');
+  console.log('  SHARE ' + JSON.stringify(await p.evaluate(() => { const l = document.querySelector('[data-testid="bank-list"]'), h = innerHeight; return { listTop: l && Math.round(l.getBoundingClientRect().top), listHeight: l && Math.round(l.getBoundingClientRect().height), viewport: h }; })));
   await shot('02-lines-1366.png');
   await p.click('[data-testid="bank-home-back"]');
   await p.waitForSelector(grid);
   ok(!(await p.evaluate(() => location.hash)).includes('/') && (await p.locator('[data-testid="bank-list"]').count()) === 0, 'Back returns to the home (#bank, no lines)');
   await shot('03-back-home-1366.png');
   await p.click(sepCell);
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await toLines();
   await p.goBack();
   await p.waitForSelector(grid);
   ok((await p.locator('[data-testid="bank-list"]').count()) === 0, "the browser's Back does the same (Continue opened the same lines first)");
   await p.goForward();
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await toLines();
   ok((await p.locator(trail).count()) === 1, "the browser's Forward opens the lines again");
   /* 3 */
   await p.click('[data-testid="acc-nav-bank"]');
@@ -177,8 +195,8 @@ function stand() {
   ok(await p.evaluate(() => /cb-cv-kind|bks-tog/.test(document.activeElement.className)), "keyboard: after Back focus lands on the home's first press");
   /* 4b · a reload or a bookmark on #bank/<account>/<month> reopens that statement (the router read the whole hash as a page name and fell to To do) */
   await p.goto(base + '/accounts.html#bank/1500/2026-09');
-  await p.waitForSelector(lines, { timeout: 15000 });
-  ok(/September 2026/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
+  await toLines();
+  ok(/Bank/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
   await p.goto(base + '/accounts.html#bank/1500/2026-01');
   await p.waitForSelector(grid, { timeout: 15000 });
   ok((await p.locator(lines).count()) === 0 && /^#bank/.test(await p.evaluate(() => location.hash)), 'a month with no statement kept lands on the Bank home');
@@ -197,6 +215,7 @@ function stand() {
   await shot('05-home-390.png');
   await p.click(sepCell);
   await p.waitForSelector(trail, { timeout: 10000 }); await p.waitForTimeout(500);
+  await summaryShot(); await toLines(); await p.waitForTimeout(500);
   ok(await fits(), '390: the lines with the trail: no page scroll, nothing sideways');
   await shot('06-lines-390.png');
   await p.click('[data-testid="bank-home-back"]');
