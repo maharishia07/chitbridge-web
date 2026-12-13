@@ -695,7 +695,7 @@ jobs:
           fi
       # 13 Dec (laneTestEnrol1213): 176 offline source pins and guards that were in NO CI step and no pack (so they rotted while develop stayed green) now run here.
       # Proved green on develop 1fad7700b on sit-in (sit-web-ci-check.sh, node 22). Add a new test file HERE (or a pack); e2e/guard-test-enrolled.cjs fails a file nothing reaches.
-      - name: Offline pins and guards enrolled 13 Dec (176 files that no step ran; every file must pass, none is skipped)
+      - name: Offline pins and guards enrolled 13 Dec (176 files that no step ran, +39 re-aimed 13 Dec laneRedTests2; every file must pass, none is skipped)
         if: ${{ !cancelled() }}
         run: |
           fail=0
