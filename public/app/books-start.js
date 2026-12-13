@@ -117,7 +117,7 @@ var CBBooksStart = (function () {
   }
   return { selectReady: cbSelectReady, docDoor: docDoorHTML, docOpen: docOpenSheet, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };
 })();
-(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); })(); /* W-17: the invoice / bill form, loaded beside the doors */
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); var picker = document.createElement('script'); picker.src = '/app/state-pick.js'; document.head.appendChild(picker); })(); /* W-17: the invoice / bill form, loaded beside the doors */
 var cbSelectLoad = null;
 /** FIN-168: the form draws its pick-one lists with ui.select (app/ui-select.js); a page that did not load it (Receivables, accounts.html) threw "ui.select is not a function" on New sales invoice. This is the ONE loader: it returns ONE shared promise that settles once ui.select exists (at once when the page has it), and the form waits on it before its first ui.select call. */
 function cbSelectReady() {
