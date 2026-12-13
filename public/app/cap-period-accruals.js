@@ -110,6 +110,52 @@ async function peRecBody(node) {
     '</div><div id="pr_form" class="pe-slot"></div><div id="pr_out" class="pe-slot"></div><div id="bkl_rec" data-testid="recurring-list"></div>';
   await peRecList();
 }
+/** the repeating-entries list columns: name (with Stopped), next (with Due), how often, what, posts */
+function peRecColumns(isDue) {
+  return [
+    {
+      key: 'name',
+      label: tx('Name'),
+      prio: 1,
+      sort: 'name',
+      w: 230,
+      html: true,
+      cell: (t) => esc(t.name) + (t.active ? '' : ' <span class="optchip">' + esc(tx('Stopped')) + '</span>')
+    },
+    {
+      key: 'next',
+      label: tx('Next'),
+      prio: 2,
+      sort: 'next',
+      w: 190,
+      html: true,
+      cell: (t) =>
+        t.next_on
+          ? esc(bkDate(t.next_on)) +
+            (isDue(t) ? ' <span class="optchip" data-testid="rec-due-' + esc(t.recurring_id) + '">' + esc(tx('Due')) + '</span>' : '')
+          : '—'
+    },
+    {
+      key: 'freq',
+      label: tx('How often'),
+      prio: 3,
+      sort: 'freq',
+      w: 160,
+      html: true,
+      cell: (t) => esc(tx((PE_FREQ.filter((item) => item[0] === t.frequency)[0] || [0, t.frequency])[1]))
+    },
+    {
+      key: 'what',
+      label: tx('What'),
+      prio: 4,
+      sort: 'what',
+      w: 170,
+      html: true,
+      cell: (t) => esc(tx(((t.event || {}).kind || (t.event || {}).type || '').replace(/_/g, ' ')))
+    },
+    { key: 'auto', label: tx('Posts'), prio: 5, sort: 'auto', w: 160, html: true, cell: (t) => esc(tx(t.auto ? 'By itself' : 'When I accept')) }
+  ];
+}
 /** the recurring entries as a list: every page read, then each row with its next date and its due mark */
 async function peRecList() {
   const host = peEl('bkl_rec');
@@ -131,49 +177,7 @@ async function peRecList() {
     id: (t) => t.recurring_id,
     rowTid: (t) => 'rec-' + t.recurring_id,
     head: () => ({ notices: PE.rec.filter(isDue).length ? [{ cls: 'warn', tid: 'pr-due', text: txf('{n} due', { n: PE.rec.filter(isDue).length }) }] : [] }),
-    columns: [
-      {
-        key: 'name',
-        label: tx('Name'),
-        prio: 1,
-        sort: 'name',
-        w: 230,
-        html: true,
-        cell: (t) => esc(t.name) + (t.active ? '' : ' <span class="optchip">' + esc(tx('Stopped')) + '</span>')
-      },
-      {
-        key: 'next',
-        label: tx('Next'),
-        prio: 2,
-        sort: 'next',
-        w: 190,
-        html: true,
-        cell: (t) =>
-          t.next_on
-            ? esc(bkDate(t.next_on)) +
-              (isDue(t) ? ' <span class="optchip" data-testid="rec-due-' + esc(t.recurring_id) + '">' + esc(tx('Due')) + '</span>' : '')
-            : '—'
-      },
-      {
-        key: 'freq',
-        label: tx('How often'),
-        prio: 3,
-        sort: 'freq',
-        w: 160,
-        html: true,
-        cell: (t) => esc(tx((PE_FREQ.filter((item) => item[0] === t.frequency)[0] || [0, t.frequency])[1]))
-      },
-      {
-        key: 'what',
-        label: tx('What'),
-        prio: 4,
-        sort: 'what',
-        w: 170,
-        html: true,
-        cell: (t) => esc(tx(((t.event || {}).kind || (t.event || {}).type || '').replace(/_/g, ' ')))
-      },
-      { key: 'auto', label: tx('Posts'), prio: 5, sort: 'auto', w: 160, html: true, cell: (t) => esc(tx(t.auto ? 'By itself' : 'When I accept')) }
-    ],
+    columns: peRecColumns(isDue),
     search: (t) => [t.name, t.frequency, t.next_on, (t.event || {}).kind].join(' '),
     sorts: [
       { key: 'next', label: tx('Next due'), cmp: (a, b) => String(a.next_on).localeCompare(String(b.next_on)) },
