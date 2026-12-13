@@ -269,10 +269,8 @@ async function peRecForm() {
     peBtn('pr-cancel', 'Cancel', "peEl('pr_form').innerHTML=''", '', '-') +
     '</div><div id="pr_fout" class="pe-slot"></div></div>';
 }
-/** Checks and saves a new repeating entry. */
-async function peRecSave(btn) {
-  const kind = peVal('pr_kind');
-  if (!peVal('pr_name') || !kind) return peBad('pr_fout', tx('Name it and say what happens each time.'));
+/** The entry a repeating entry posts each time, read from the form's fields of that kind; a refusal in words when an amount is not a number. */
+function peRecEntryOf(kind) {
   const entryBody = { kind };
   const fields = ((PE.kinds || []).filter((e) => e.kind === kind)[0] || {}).fields || [];
   for (const f0 of fields) {
@@ -282,10 +280,18 @@ async function peRecSave(btn) {
     if (!value) continue;
     if (field.kind === 'amount') {
       const minor = bkMoneyMinor(value);
-      if (isNaN(minor)) return peBad('pr_fout', tx('The amount must be a number.'));
+      if (isNaN(minor)) return { refusal: tx('The amount must be a number.') };
       entryBody.amount_minor = minor;
     } else entryBody[field.key] = value;
   }
+  return { entryBody };
+}
+/** Checks and saves a new repeating entry. */
+async function peRecSave(btn) {
+  const kind = peVal('pr_kind');
+  if (!peVal('pr_name') || !kind) return peBad('pr_fout', tx('Name it and say what happens each time.'));
+  const { entryBody, refusal } = peRecEntryOf(kind);
+  if (refusal) return peBad('pr_fout', refusal);
   const body = { name: peVal('pr_name'), event: entryBody, frequency: peVal('pr_freq'), next_on: peVal('pr_next'), auto: peVal('pr_auto') === '1' };
   if (peVal('pr_end')) body.end_on = peVal('pr_end');
   await bkOnce('pe-rec-add', btn, async () => {
