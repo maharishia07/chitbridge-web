@@ -5,6 +5,7 @@
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const ctx = { BK: { tbCmp: 'trend' }, tx: (v) => v, esc: (v) => String(v), bkFig: () => '-', bkDrCr: (v) => 'D' + v, monthNames: () => ['Jan', 'Feb', 'Mar'], window: {} };
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/ui-money.js', 'utf8') + '\nthis.CBUiMoney = CBUiMoney;', ctx); /* the CSV money cell reads the one minor-unit text helper, as on the page */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'), ctx);
 const kinds = { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' };
 Object.keys(kinds).forEach((key) => { ctx.BK.tbCmp = key; assert.strictEqual(ctx.bkTbKind(), kinds[key], key); });
