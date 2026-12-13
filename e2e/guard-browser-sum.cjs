@@ -24,7 +24,7 @@
  * MONEY STANDARD  the --report mode classes every hit STD-OK (through the engines money operators or figure()), STD-FIX (bare arithmetic: +=, reduce, Math.round, toFixed, a bare compare or
  *          count) or EXEMPT (a sum-ok line): CUR-1 + SPEC-FIGURES, PM/CODE-STANDARD.md section 8. The register PM/MONEY-STD-REGISTER.json (docs) tracks every item to its fix.
  * SPLIT    (13 Dec 2026, docs/critique/MONEY-STD-SWAP-PLAN.md P3) four ratchet sections, none may grow: files = own MONEY; notmoney_files = shape N (filter().length, date windows, a reduce or sum with no
- *          money name once qty is not one); helper_files = arithmetic inside a HELPERS-named function (fmt*/format*/money: COUNTED, no longer skipped, so moving maths into fmtX cannot lower the count);
+ *          money name once qty is not one); helper_files = arithmetic inside a HELPERS-named function (fmt-, format- or money-named: COUNTED, no longer skipped, so moving maths into fmtX cannot lower the count);
  *          copy_files = a file whose first 800 chars say ADOPTED or vendored, and public/till.html (a COPY, never our own code). --report gives bare_money / through_money / not_money / copy;
  *          --proof <base-report.json> is the codemod proof rule: bare_money falls by N AND through_money rises by the same N, and not_money, copy and in_helper do not rise.
  * CRM      public/app/cap-crm*.js stays STRICT as before (the api tests/crm-no-money-arithmetic twin, REQ-CRM-PARTY-MONEY rule 9): no baseline, every breach fails unless REVIEWED.
@@ -317,7 +317,7 @@ function selfTest() {
   want('dr - cr', 'var d = a.dr_minor - a.cr_minor;', 'ARITH');
   want('+= on a money key', 'rows.forEach(function (r) { own += r.owed_minor; });', 'ARITH');
   want('unnamed money (.price * .qty)', 'var l = item.price * item.qty;', 'ARITH');
-  want('Math.round of money', 'var r = Math.round(row.total / 100);', 'ARITH,ROUND');
+  want('Math.round of money (the / 100 unit step alone is not arithmetic; this expectation was stale before the 13 Dec split)', 'var r = Math.round(row.total / 100);', 'ROUND');
   want('filter().length', 'var n = rows.filter(function (r) { return r.open; }).length;', 'COUNT');
   want('date window', 'var inWin = r.date >= from && r.date <= to;', 'DATEWIN,DATEWIN');
   want('money vs money', 'if (r.of_minor > r.owed_minor) { warn(); }', 'CMPMONEY');
@@ -326,12 +326,12 @@ function selfTest() {
   want('presence check passes', 'var a = row.balance_minor != null; var b = x.fee_minor === undefined; var c = typeof y.open_minor !== "number";', '');
   want('string join passes', "var s = 'Total: ' + row.total + ' due';", '');
   want('sort comparator passes', 'rows.sort(function (a, b) { return a.amount - b.amount; });', '');
-  want('allowed helper passes', 'function fmtMoney(m) { return Math.round(m.amount_minor / 100) + ""; }\nvar bkMoney = function (x) { return x.total * 2; };', '');
+  want('a helper is no longer skipped (13 Dec: counted in its own section)', 'function fmtMoney(m) { return Math.round(m.amount_minor / 100) + ""; }\nvar bkMoney = function (x) { return x.total * 2; };', 'ARITH,ROUND');
   const stds = (code) => scanJs(code).hits.map((h) => h.std).join(',');
   if (stds('var l = CBMoney.round(item.qty * item.price);') !== 'STD-OK') bad.push('a hit inside a money operator call must be STD-OK');
   if (stds('var l = Math.round(item.qty * item.price);') !== 'STD-FIX,STD-FIX') bad.push('bare Math.round / arithmetic on money must be STD-FIX');
   want('a plain count passes', 'var n = items.length + 1; var p = page * limit;', '');
-  /* MONEY-STD split (SWAP-PLAN findings 4 and 5): shape N leaves the money counter, a fmt*/format* helper is counted, a copy is COPY */
+  /* MONEY-STD split (SWAP-PLAN findings 4 and 5): shape N leaves the money counter, a fmt- or format-named helper is counted, a copy is COPY */
   const classes = (code) => scanJs(code).hits.map((h) => h.cls + ':' + h.kind).sort().join(',');
   const cls = (label, code, c) => { const got = classes(code); if (got !== c) bad.push(label + ': got [' + got + '], wanted [' + c + ']'); };
   cls('qty-only arithmetic is not money', 'var n = a.qty + b.qty;', 'N:ARITH');
