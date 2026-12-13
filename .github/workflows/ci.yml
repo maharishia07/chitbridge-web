@@ -650,6 +650,8 @@ jobs:
         run: node e2e/guard-raw-fetch.cjs
       - name: No NEW raw colour in a page or app file (ratchet; e2e/token-guard.baseline.json)
         run: node e2e/token-guard.cjs
+      - name: The screen does not calculate a money figure the server answers (ratchet in four sections; e2e/guard-browser-sum.baseline.json; money-std split 13 Dec)
+        run: node e2e/guard-browser-sum.cjs && node tests/guard-screen-calc.test.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
