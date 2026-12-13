@@ -78,7 +78,7 @@ vm.createContext(bs);
 const bsSrc = read('public/app/cap-books-party.js'), from = bsSrc.indexOf('const BS_WHATS'), to = bsSrc.indexOf('/** the last day of a month');
 vm.runInContext(strip(bsSrc.slice(from, to)).replace(/var BS_FIGURE = .*/, "var BS_FIGURE = { net: 'net_assets_minor', own: 'total_assets_minor', owe: 'total_liabilities_minor' };"), bs);
 const sheet = { net_assets_minor: 70, groups: { assets: [{ code: '1100', name: 'Bank', amount_minor: 100 }], liabilities: [{ code: '2100', name: 'Suppliers', amount_minor: 30 }], equity: [] } };
-assert.deepStrictEqual(bs.cbBsHeadChoices(sheet), [['head:assets:1100', 'Bank'], ['head:liabilities:2100', 'Suppliers']], 'the headings of the open sheet');
+assert.deepStrictEqual(JSON.parse(JSON.stringify(bs.cbBsHeadChoices(sheet))) /* the vm's own arrays have another prototype: compare their contents */, [['head:assets:1100', 'Bank'], ['head:liabilities:2100', 'Suppliers']], 'the headings of the open sheet');
 assert.strictEqual(bs.cbBsFigureOf(sheet, 'head:assets:1100'), 100, 'a heading is the server\'s own head sum');
 assert.strictEqual(bs.cbBsFigureOf(sheet, 'head:assets:9999'), 0, 'a heading the date did not hold is nil');
 assert.strictEqual(bs.cbBsFigureOf(sheet, 'net'), 70, 'the totals are unchanged');

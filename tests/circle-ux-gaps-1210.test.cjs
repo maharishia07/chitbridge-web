@@ -31,7 +31,8 @@ ok('Day book: the narration is a cbl-clamp2 line, clamped to 2 lines on a phone,
   assert.ok(/\.cbl-clamp2 \{[^}]*-webkit-line-clamp: 2/.test(dbcss) && /\.cbl-clamp2\.open \{[^}]*-webkit-line-clamp: unset/.test(dbcss));
 });
 ok('Day book: the Words row puts the date, chips and amount on one first line', () => {
-  assert.ok(/#bk_dvlist \.cbl-lines \.cbl-lflow \{ flex: 1 1 0; order: 0/.test(dbcss) && /#bk_dvlist \.cbl-lines \.cbl-lamt \{ order: 1/.test(dbcss));
+  const listCss = read('public/app/list-ctl-css.js'); /* #1132 (11 Dec) generalised the Day book's own rule into the shared list: 461-700px the words share the first line with the amount; at 460 and under the amount rides the first line and the words take the line below */
+  assert.ok(/@container list \(min-width: 461px\) and \(max-width: 700px\)\{[^@]*\.cbl \.cbl-lines \.cbl-lflow\{flex:1 1 0;order:0\}\.cbl \.cbl-lines \.cbl-lamt\{order:1;margin-inline-start:0\}/.test(listCss) && /\.cbl \.cbl-lline\{flex-wrap:wrap\}\.cbl \.cbl-lamt\{margin-inline-start:auto\}\.cbl \.cbl-lflow\{flex:1 1 100%;order:2\}/.test(listCss));
 });
 
 /* the Day book's tap handler, run on a fake line: a cut line opens (and ends the click), an open line closes, a line that fits is left to the row */
