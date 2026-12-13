@@ -82,31 +82,50 @@ function finLate() {
   return !!FIN_LATE_TABS[finTab()] && !!window.CBLate && !window.CBLate.isReady();
 }
 
+/** CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
+function finKeepCurrency(dues) {
+  if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency;
+}
+/** a good dues read kept in FIN: the rows, the currency, ready */
+function finKeepReply(dues) {
+  finKeepDues(FIN, dues);
+  finKeepCurrency(dues);
+  FIN.state = 'ready';
+  FIN.err = null;
+  ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
+}
+/** a failed dues read kept in FIN; true when a door answered instead of the list (the Ledger is off: M212, or the person may not read it) */
+function finKeepFailure(failure) {
+  if (failure && failure.status === 404) {
+    finOff();
+    return true;
+  }
+  FIN.state = failure && failure.status === 403 ? 'denied' : 'error';
+  FIN.err = failure;
+  if (FIN.state === 'error') cbRefusalSaid(failure, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
+  if (FIN.state !== 'denied') return false;
+  finDenied();
+  return true;
+}
+/** the loud start of a read: the list shows its loading state */
+function finShowLoading() {
+  FIN.state = 'loading';
+  if (FIN.api) FIN.api.refresh();
+}
 /** the Collections read: handed to the open tab's loader when there is one, else the customers' dues read into FIN (a late answer is dropped) */
 async function finLoad(quiet) {
   if (finLate() && (await finLeftWhileLate())) return; /* no await at all when nothing is late: the tab's load starts in the same tick */
   var tabLoader = finTabLoader();
   if (tabLoader) return tabLoader(quiet);
   var generation = ++FIN.gen;
-  if (!quiet) {
-    FIN.state = 'loading';
-    if (FIN.api) FIN.api.refresh();
-  }
+  if (!quiet) finShowLoading();
   try {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
-    finKeepDues(FIN, dues);
-    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
-    FIN.state = 'ready';
-    FIN.err = null;
-    ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
+    finKeepReply(dues);
   } catch (e) {
     if (generation !== FIN.gen) return;
-    if (e && e.status === 404) return finOff(); /* the Ledger is off for this shop (M212) */
-    FIN.state = e && e.status === 403 ? 'denied' : 'error';
-    FIN.err = e;
-    if (FIN.state === 'error') cbRefusalSaid(e, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
-    if (FIN.state === 'denied') return finDenied();
+    if (finKeepFailure(e)) return;
   }
   if (FIN.api) FIN.api.refresh();
 }
