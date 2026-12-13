@@ -1,7 +1,7 @@
 {
   "_about": "readability ratchet (DISCIPLINES §6): one row per own-code file, score = long40 + long80 + complex10 + complex15 + deep3 + deep4 + cryptic + noWhatLine + emptyCatch + noHeader. A file may score LESS than its row, never more. Lower it with `node tools/readability.cjs --write` (web) / `--repo api --write` / `--repo engines --write`; it never raises.",
   "public/accounts.html": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
-  "public/app.html": {"score":1906,"long40":152,"long80":51,"complex10":207,"complex15":84,"deep3":9,"deep4":2,"cryptic":848,"noWhatLine":323,"emptyCatch":230,"noHeader":0},
+  "public/app.html": {"score":1902,"long40":152,"long80":51,"complex10":207,"complex15":84,"deep3":9,"deep4":2,"cryptic":845,"noWhatLine":322,"emptyCatch":230,"noHeader":0},
   "public/app/accounts-bills.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-shell-unsaved.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/accounts-shell.js": {"score":15,"long40":1,"long80":0,"complex10":4,"complex15":1,"deep3":1,"deep4":0,"cryptic":7,"noWhatLine":1,"emptyCatch":0,"noHeader":0},
@@ -93,7 +93,7 @@
   "public/app/cap-books-tree.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-books-waiting-cells.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-books-waiting-view.js": {"score":0,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":0,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
-  "public/app/cap-books.js": {"score":205,"long40":23,"long80":1,"complex10":43,"complex15":6,"deep3":1,"deep4":0,"cryptic":131,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
+  "public/app/cap-books.js": {"score":202,"long40":23,"long80":1,"complex10":42,"complex15":6,"deep3":1,"deep4":0,"cryptic":129,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-catalogue-import.js": {"score":1,"long40":0,"long80":0,"complex10":0,"complex15":0,"deep3":0,"deep4":0,"cryptic":1,"noWhatLine":0,"emptyCatch":0,"noHeader":0},
   "public/app/cap-catalogue.js": {"score":51,"long40":8,"long80":1,"complex10":8,"complex15":3,"deep3":0,"deep4":0,"cryptic":27,"noWhatLine":3,"emptyCatch":1,"noHeader":0},
   "public/app/cap-categories.js": {"score":54,"long40":12,"long80":3,"complex10":9,"complex15":5,"deep3":1,"deep4":0,"cryptic":0,"noWhatLine":21,"emptyCatch":3,"noHeader":0},
