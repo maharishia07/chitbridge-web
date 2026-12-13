@@ -24,7 +24,7 @@ ok('ACC-511: accounts.html wires the toggle to lgNamesToggle on Ledgers and clea
 });
 ok('Day book: "amounts in" is drawn by the stepper slot, once, and no longer by the View-as strip', () => {
   assert.ok(/data-testid="db-amounts-in"/.test(books) && !/db-amounts-in/.test(view));
-  assert.ok(/#bk_dvlist \.cbl-title \.cbl-slot \[data-testid="db-amounts-in"\]/.test(dbcss));
+  assert.ok(/#bk_dvlist\.cbl:not\(#_\) \.cbl-title \.cbl-slot \[data-testid="db-amounts-in"\] \{ display: none; \}/.test(dbcss)); /* 10-11 Dec (three bands before the first entry): the slot copy stays the one place it is drawn and is hidden: the shop has one currency */
 });
 ok('Day book: the narration is a cbl-clamp2 line, clamped to 2 lines on a phone, open on .open', () => {
   assert.ok((view.match(/class="cbl-clamp2"/g) || []).length === 2);
