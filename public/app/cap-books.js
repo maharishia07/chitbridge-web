@@ -2439,56 +2439,27 @@ function bkDvDayCloseNotice(item, index) {
     text: txf(item.counter && item.counter !== '—' ? 'Walk-ins for {day} not closed yet on {counters} — close the day on the counter' : 'Walk-ins for {day} not closed yet — close the day on the counter', { day: bkDvFmt(item.day, { day: 'numeric', month: 'short' }), counters: item.counter })
   };
 }
+/** one "what waits on you" notice: a warning that says its count and opens its fix */
+function bkTodoNotice(tid, text, onOpen) {
+  return { cls: 'warn', tid: tid, text: text, onOpen: onOpen };
+}
+/** one bill → its sheet over the Day book; several → the Waiting list, whose rows open the sheet. Never Intake. */
+function bkTodoAcceptOpen(todoCounts) {
+  if (todoCounts.accept === 1 && (todoCounts.acceptIds || []).length === 1) openChitSheet(todoCounts.acceptIds[0]);
+  else bkNoticeGo('accept');
+}
 /** what waits on you, as notices that open their fix (accept · suppliers to add · overdue · cheques · waiting); a count of 0 says nothing */
 function bkDvTodoNotices(todoCounts) {
   var notices = [];
   if (todoCounts.accept)
-    notices.push({
-      cls: 'warn',
-      tid: 'todo-accept',
-      text: todoCounts.accept + ' ' + tx(todoCounts.accept === 1 ? 'supplier bill to accept' : 'supplier bills to accept'),
-      /* one bill → its sheet over the Day book; several → the Waiting list, whose rows open the sheet. Never Intake. */
-      onOpen: function () {
-        if (todoCounts.accept === 1 && (todoCounts.acceptIds || []).length === 1) openChitSheet(todoCounts.acceptIds[0]);
-        else bkNoticeGo('accept');
-      }
-    });
+    notices.push(bkTodoNotice('todo-accept', todoCounts.accept + ' ' + tx(todoCounts.accept === 1 ? 'supplier bill to accept' : 'supplier bills to accept'), () => bkTodoAcceptOpen(todoCounts)));
   if (todoCounts.supplier)
-    notices.push({
-      cls: 'warn',
-      tid: 'todo-supplier',
-      text: txn('{count} supplier to add', '{count} suppliers to add', todoCounts.supplier),
-      onOpen: function () {
-        bkNoticeGo('supplier');
-      }
-    });
+    notices.push(bkTodoNotice('todo-supplier', txn('{count} supplier to add', '{count} suppliers to add', todoCounts.supplier), () => bkNoticeGo('supplier')));
   if (todoCounts.overdue)
-    notices.push({
-      cls: 'warn',
-      tid: 'todo-overdue',
-      text: todoCounts.overdue + ' ' + tx(todoCounts.overdue === 1 ? 'customer overdue' : 'customers overdue'),
-      onOpen: function () {
-        bkTab('dues');
-      }
-    });
+    notices.push(bkTodoNotice('todo-overdue', todoCounts.overdue + ' ' + tx(todoCounts.overdue === 1 ? 'customer overdue' : 'customers overdue'), () => bkTab('dues')));
   if (todoCounts.cheques)
-    notices.push({
-      cls: 'warn',
-      tid: 'todo-cheques',
-      text: todoCounts.cheques + ' ' + tx(todoCounts.cheques === 1 ? 'cheque to deposit / clear' : 'cheques to deposit / clear'),
-      onOpen: function () {
-        bkTab('cheques');
-      }
-    });
-  if (todoCounts.waiting)
-    notices.push({
-      cls: 'warn',
-      tid: 'todo-waiting',
-      text: todoCounts.waiting + ' ' + tx('waiting to be recorded'),
-      onOpen: function () {
-        bkTab('waiting');
-      }
-    });
+    notices.push(bkTodoNotice('todo-cheques', todoCounts.cheques + ' ' + tx(todoCounts.cheques === 1 ? 'cheque to deposit / clear' : 'cheques to deposit / clear'), () => bkTab('cheques')));
+  if (todoCounts.waiting) notices.push(bkTodoNotice('todo-waiting', todoCounts.waiting + ' ' + tx('waiting to be recorded'), () => bkTab('waiting')));
   return notices;
 }
 /** "amounts in AUD": the Day book's one currency line, drawn in the stepper slot so it shares the toolbar band */
@@ -3105,54 +3076,36 @@ function bkLtRank(order, title) {
 function bkLtNumbered(code, item) {
   return code + ' ' + String(item.name || item.short_name || item.short || '');
 }
+/** put one account in its band: a control account on the band's control list, any other in its group (made when it is new) */
+function bkLtPlace(bands, item) {
+  var code = String(item.code),
+    bandId = bkLtBand(code),
+    band = bands.filter((entry) => entry.id === bandId)[0];
+  if (BK_CTRL[code]) {
+    band.ctrl.push({ code: code, name: String(item.name || ''), short: bkLtNumbered(code, item) });
+    return;
+  }
+  var groups = BK_LT_GROUPS.filter((x) => x[2].test(code))[0],
+    title = bkLtPackGroup(code) || (groups ? groups[1] : 'Other');
+  var groupRows = band.groups.filter((x) => x.title === title)[0];
+  if (!groupRows) {
+    groupRows = { title: title, accts: [] };
+    band.groups.push(groupRows);
+  }
+  groupRows.accts.push({ code: code, name: String(item.name || ''), short: bkLtNumbered(code, item), role: item.role || null });
+}
+/** a band's groups in the chart's order, each group's ledgers and the control accounts by code */
+function bkLtSortBand(item, order) {
+  item.groups.sort((x, y) => bkLtRank(order, x.title) - bkLtRank(order, y.title));
+  item.groups.forEach((entry) => entry.accts.sort((x, y) => String(x.code).localeCompare(String(y.code), 'en', { numeric: true })));
+  item.ctrl.sort((x, y) => String(x.code).localeCompare(String(y.code)));
+}
 /** the accounts become bands → groups → ledgers. The per-party sub-accounts (1300-P…, 2100-P…) are NOT leaves: a party is read from /dues */
 function bkLtModel(accounts) {
-  var bands = BK_LT_BANDS.map(function (item) {
-    return { id: item.id, title: item.title, blurb: item.blurb, groups: [], ctrl: [] };
-  });
-  var order = BK_LT_GROUPS.map(function (item) {
-    return item[1];
-  });
-  (accounts || [])
-    .filter(function (item) {
-      return !item.is_group && !/^(1300|2100)-/.test(String(item.code));
-    })
-    .forEach(function (item) {
-      var code = String(item.code),
-        bandId = bkLtBand(code),
-        band = bands.filter(function (entry) {
-          return entry.id === bandId;
-        })[0];
-      if (BK_CTRL[code]) {
-        band.ctrl.push({ code: code, name: String(item.name || ''), short: bkLtNumbered(code, item) });
-        return;
-      }
-      var groups = BK_LT_GROUPS.filter(function (x) {
-          return x[2].test(code);
-        })[0],
-        title = bkLtPackGroup(code) || (groups ? groups[1] : 'Other');
-      var groupRows = band.groups.filter(function (x) {
-        return x.title === title;
-      })[0];
-      if (!groupRows) {
-        groupRows = { title: title, accts: [] };
-        band.groups.push(groupRows);
-      }
-      groupRows.accts.push({ code: code, name: String(item.name || ''), short: bkLtNumbered(code, item), role: item.role || null });
-    });
-  bands.forEach(function (item) {
-    item.groups.sort(function (x, y) {
-      return bkLtRank(order, x.title) - bkLtRank(order, y.title);
-    });
-    item.groups.forEach(function (entry) {
-      entry.accts.sort(function (x, y) {
-        return String(x.code).localeCompare(String(y.code), 'en', { numeric: true });
-      });
-    });
-    item.ctrl.sort(function (x, y) {
-      return String(x.code).localeCompare(String(y.code));
-    });
-  });
+  var bands = BK_LT_BANDS.map((item) => ({ id: item.id, title: item.title, blurb: item.blurb, groups: [], ctrl: [] }));
+  var order = BK_LT_GROUPS.map((item) => item[1]);
+  (accounts || []).filter((item) => !item.is_group && !/^(1300|2100)-/.test(String(item.code))).forEach((item) => bkLtPlace(bands, item));
+  bands.forEach((item) => bkLtSortBand(item, order));
   return bands;
 }
 /** the next page's lines join the ones held (each numbered after them), the cursor and page are the newest reply's */
