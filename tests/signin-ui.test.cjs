@@ -26,7 +26,6 @@ assert.strictEqual(typeof E.mount, 'function', 'signin-ui.js widened window.CBSi
 
 let pass = 0, fail = 0;
 const it = (what, fn) => Promise.resolve().then(fn).then(() => { pass++; console.log('  ok  ' + what); }, (e) => { fail++; console.log('  FAIL ' + what + '\n       ' + (e && e.message || e)); });
-
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const token = (claims) => b64({ alg: 'none' }) + '.' + b64(Object.assign({ iat: 1, exp: 2 }, claims)) + '.x';
 
