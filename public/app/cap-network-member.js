@@ -99,7 +99,6 @@ function _netMemberScreen() {
     'Ask them if something here is wrong.</div></div>'
   );
 }
-
 /* ── WHO IN MY NETWORK HAS THIS? ──────────────────────────────────────────────────────────────────────────────
    Athi, 2026-08-08: *"if there is a query about one product, how can we provide where exactly the product is and
    how quickly this can be sent across?"*

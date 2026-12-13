@@ -14,6 +14,10 @@
 /* the page loads app/helpers.js first (the ONE esc and escJs, which cart.js calls) — so does this harness; never a second copy */
 const { runInThisContext } = await import('node:vm'); const { readFileSync } = await import('node:fs');
 runInThisContext(readFileSync(new URL('../public/app/helpers.js', import.meta.url), 'utf8'));
+/* the ONE line total (CT-1211): the page loads engine/money.js then money-line-total.js; both publish only where a window exists */
+globalThis.window = globalThis;
+for (const engine of ['money.js', 'money-line-total.js']) runInThisContext(readFileSync(new URL('../public/engine/' + engine, import.meta.url), 'utf8'));
+delete globalThis.window;
 /* the unit table — UNIT_KINDS is what tells a continuous unit from a countable one */
 await import('../public/app/catalogue-model.js');
 await import('../public/app/catalogue-lines.js');   // the walk cart-ui builds on
