@@ -9,7 +9,9 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const app = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').split('\r\n').join('\n');
 const opening = app('cap-bank-opening.js');
 const root = { esc: (s) => String(s), tx: (s) => s };
-vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root });
+/* month words come from helpers.js monthNames (the one list; bank-band.js no longer carries its own) */
+const monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root, monthNames });
 function world(over) {
   const parsed = { from: '2026-12-03', to: '2026-12-07', lines: [1, 2, 3, 4, 5].map((n) => ({ date: '2026-12-0' + (n + 2), debit_minor: 0, credit_minor: 100 })) };
   const ctx = Object.assign({

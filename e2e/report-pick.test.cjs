@@ -21,7 +21,7 @@ const ctx = {
   Event: function Event(name) { this.name = name; },
   esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   tx: (s) => s,
-  document: { getElementById: (id) => (id === 'pr_p' ? select : id === 'rp-pick-css' ? {} : null), head: { appendChild() {} }, createElement: () => ({}) },
+  document: { getElementById: (id) => (id === 'pr_p' ? select : id === 'rp-pick-css' ? {} : id === 'cb_party_pick' ? { value: 'b' } /* ACC-486: Find reads the open customer from the switcher's select */ : null), head: { appendChild() {} }, createElement: () => ({}) },
   BK: { dues: {}, duesCur: 'NZD' },
   bkPartyKind: (pid) => (ctx.BK.dues[pid] && ctx.BK.dues[pid].side === 'supplier' ? 'supplier' : 'customer'),
   bkPartyLabel: (pid, name) => name || pid,

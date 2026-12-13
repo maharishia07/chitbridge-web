@@ -39,7 +39,7 @@ assert.ok(/Object\.assign\(\{\}, opts\.suggestOpts, preview\.answers,/.test(prev
 ok('W-11: an in-sheet answer wins; the sheet only reads');
 
 const asks = src('app/bank-preview-ui-asks.js');
-assert.ok(/if \(ctx\.cfg\.only && ctx\.cfg\.only\(\)\) return ctx\.basisQuestion\(\)/.test(asks) && /needs === 'gst_basis'\) return basisWait\(ctx\)/.test(asks), 'a one-line sheet asks the basis on the line itself');
+assert.ok(/if \(\(ctx\.cfg\.only && ctx\.cfg\.only\(\)\) \|\| !ctx\.basisAbove\) return ctx\.basisQuestion\(\)/.test(asks) && /needs === 'gst_basis'\) return basisWait\(ctx\)/.test(asks), 'a one-line sheet asks the basis on the line itself (and so does a view that drew no box above, since #1143: never "asked above" with nothing above)');
 assert.ok(/Waiting for your ' \+ ctx\.taxWordOf\(\) \+ ' basis, asked above/.test(asks), 'the list keeps the pointer: its box IS above');
 ok('W-11: the line asks where it says');
 

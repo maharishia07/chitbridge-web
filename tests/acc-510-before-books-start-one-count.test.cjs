@@ -22,7 +22,9 @@ function world(start, status) {
   return ctx.api;
 }
 const root = { esc: (s) => String(s), tx: (s) => s };
-vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root });
+/* month words come from helpers.js monthNames (the one list; bank-band.js no longer carries its own) */
+const monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root, monthNames });
 const band = root.CBBankBand;
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };

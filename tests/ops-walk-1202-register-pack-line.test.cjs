@@ -8,6 +8,11 @@ const FORM = fs.readFileSync(path.join(ROOT, 'public/app/register-form.js'), 'ut
 const STEP = fs.readFileSync(path.join(ROOT, 'public/app/register-country.js'), 'utf8');
 const HELPERS = fs.readFileSync(path.join(ROOT, 'public/app/helpers.js'), 'utf8');
 const SAMPLE = HELPERS.slice(HELPERS.indexOf('var FORMAT_SAMPLE_AMOUNT'), HELPERS.indexOf('/* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD')); /* the one sample formatter, alone */
+/* the country's NAME is csuCountryName (cap-country.js, the one name reader; regCountryName calls it when the page carries it): lifted, not copied */
+const CSU = fs.readFileSync(path.join(ROOT, 'public/app/cap-country.js'), 'utf8');
+const CSU_NAME = CSU.slice(CSU.indexOf('function csuCountryName('), CSU.indexOf('
+}
+', CSU.indexOf('function csuCountryName(')) + 3);
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 function world(step) {
   const sb = { console, tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o || {})[k] || ''), esc: (s) => String(s == null ? '' : s), escJs: (s) => String(s),
@@ -16,7 +21,7 @@ function world(step) {
     CBMoney: { decimals: (c) => (c === 'JPY' ? 0 : 2) }, CBShopTime: { sample: () => '01/07/2026', sampleDay: () => '01 Jul 2026' },
     CBLocale: { money: (n, c) => (c === 'JPY' ? '¥1,234,567,891' : 'A$1,234,567,890.89') } };
   sb.window = sb; const cx = vm.createContext(sb);
-  vm.runInContext(FORM, cx); vm.runInContext(step, cx); vm.runInContext(SAMPLE, cx);
+  vm.runInContext(CSU_NAME, cx); vm.runInContext(FORM, cx); vm.runInContext(step, cx); vm.runInContext(SAMPLE, cx);
   return (code) => vm.runInContext(code, cx);
 }
 const au = { code: 'AU', name: 'Australia', currency: 'AUD', fy_start_month: 7, tax: { name: 'GST', id: 'ABN' }, locale: 'en-AU' };

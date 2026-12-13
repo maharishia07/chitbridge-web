@@ -7,7 +7,7 @@ const SAY = 'Your access does not include costs and margins, so this report is h
 const read = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 const nodes = {}; const toasts = [];
 const sb = {
-  console, setTimeout, Promise, SESSION: { token: 't' }, CFG: {}, cbLang: () => 'en', bidiWrap: (v) => String(v),
+  console, setTimeout, Promise, SESSION: { token: 't' }, CFG: {}, EP: {} /* cap-compare.js registers its routes into EP and cmpCsv reads EP.booksCompareCsv (the endpoint table, not a literal url) */, cbLang: () => 'en', bidiWrap: (v) => String(v),
   tx: (s) => s, txf: (s) => s, esc: (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
   errWords: (m) => (typeof m === 'string' ? m : ''),
   toast: (m) => toasts.push({ m, code: (sb.CB_LAST_REFUSAL || {}).code }), bkWhy: (e, f) => (e && e.message) || f,

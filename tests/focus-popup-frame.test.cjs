@@ -47,8 +47,8 @@ ok('opens at 90% x 90%, centred; a phone keeps 94% wide (a gutter on each side)'
 ok('drag bounds: a rectangle dragged past any edge stops at the viewport', () => {
   const frame = load({});
   const rect = { left: 100, top: 50, width: 600, height: 400 };
-  assert.deepStrictEqual(frame.clamp({ ...rect, left: -500, top: -500 }, room), { width: 600, height: 400, left: 0, top: 0 });
-  assert.deepStrictEqual(frame.clamp({ ...rect, left: 5000, top: 5000 }, room), { width: 600, height: 400, left: 1366 - 600, top: 768 - 400 });
+  assert.deepStrictEqual({ ...frame.clamp({ ...rect, left: -500, top: -500 }, room) }, { width: 600, height: 400, left: 0, top: 0 });
+  assert.deepStrictEqual({ ...frame.clamp({ ...rect, left: 5000, top: 5000 }, room) }, { width: 600, height: 400, left: 1366 - 600, top: 768 - 400 });
 });
 ok('resize minimum: never smaller than 320 x 220, never larger than the room', () => {
   const frame = load({});
@@ -62,9 +62,9 @@ ok('restore: what a viewer left for a box comes back (per box), and is clamped t
   const frame = load(store);
   assert.strictEqual(frame.recall('Trial balance'), null);
   frame.remember('Trial balance', { left: 40, top: 30, width: 700, height: 500 });
-  assert.deepStrictEqual(frame.recall('Trial balance'), { left: 40, top: 30, width: 700, height: 500 });
+  assert.deepStrictEqual({ ...frame.recall('Trial balance') }, { left: 40, top: 30, width: 700, height: 500 });
   assert.strictEqual(frame.recall('Day book'), null);
-  assert.deepStrictEqual(frame.clamp(frame.recall('Trial balance'), { width: 500, height: 400 }), { left: 0, top: 0, width: 500, height: 400 });
+  assert.deepStrictEqual({ ...frame.clamp(frame.recall('Trial balance'), { width: 500, height: 400 }) }, { left: 0, top: 0, width: 500, height: 400 });
 });
 ok('blocked or damaged storage changes nothing: recall is null, remember says false, no throw', () => {
   const blocked = load(null);

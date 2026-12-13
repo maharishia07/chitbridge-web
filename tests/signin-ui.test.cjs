@@ -408,7 +408,8 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     const read = (p) => require('fs').readFileSync(path.join(ROOT, 'public', p), 'utf8');
     assert.ok(/kind === 'k'[^\n]*cb_connect_code/.test(read('app.html')), 'app.html keeps the code for Settings');
     const settings = read('app/cap-settings-provider.js');
-    assert.ok(/row\.reproof === 'code'\) return inWords\('Set a PIN first\.'\)/.test(settings), 'no PIN: greyed with the way out');
+    /* SEC-112 P1b (#1120, 10 Dec): a person with no PIN is no longer told "Set a PIN first"; the PIN box is left out and "Send me a code" (mailed, spent as otp) is the way in */
+    assert.ok(/row\.reproof === 'code' \? '' : '<input[^\n]*sx_prov_pin/.test(settings) && /inWords\('Send me a code'\)/.test(settings) && !/Set a PIN first/.test(settings), 'no PIN: no PIN box, the mailed code is the way out');
     assert.ok(/api\('providerLinkFinish', \{ body: \{ code: code \} \}\)/.test(settings), 'the session spends the code');
     assert.ok(/providerLinkFinish: \{ m: 'POST', p: '\/api\/signin\/provider\/link\/finish'/.test(read('app/accounts-shell.js')), 'the route is in the register of calls');
   });
