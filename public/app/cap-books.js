@@ -4724,8 +4724,12 @@ function bkBsSide(title, items, heads, currency, total, totalWas, tid, asOf, fyF
   return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, currency), tid: tid }, { v: bkFig(totalWas && totalWas.month, currency), wide: true }, { v: bkFig(totalWas && totalWas.year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : []));
 }
 /** the period bar's range text: the day, then the month-ago and year-ago days when compared */
+/** ACC-496: the year-ago date is said only when the column is (the server read a year-ago sheet that is not before the books) */
+function bkBsYearDay(compare) {
+  return compare.year && !compare.year.before_books ? ' · ' + bkDate(compare.year.as_at) : '';
+}
 function bkBsRange(reply, compare) {
-  return tx('as at') + ' ' + bkDate(bkBsShownDay(reply)) + (reply.asOf && reply.asOf > bkToday() ? ' · ' + tx('year to date') : '') + (compare.month ? ' · ' + bkDate(compare.month.as_at) + ' · ' + bkDate(compare.year && compare.year.as_at) : '');
+  return tx('as at') + ' ' + bkDate(bkBsShownDay(reply)) + (reply.asOf && reply.asOf > bkToday() ? ' · ' + tx('year to date') : '') + (compare.month ? ' · ' + bkDate(compare.month.as_at) + bkBsYearDay(compare) : '');
 }
 /** the chip beside the period bar: ✓ balances, or a warning when assets and liabilities + equity differ (or the net assets do not agree) */
 function bkBsBalancedChip(balanced, reply) {
