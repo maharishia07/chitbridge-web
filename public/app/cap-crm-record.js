@@ -538,6 +538,112 @@ function crmIdentityHTML(party, rec) {
   );
 }
 /* ── Next: only failing or due things, each with its button (SYSTEM rule 1) ── */
+/** a due or late follow-up row with its Done button */
+function crmNextFollowupHtml(item, btn) {
+  return (
+    '<div class="nx" data-testid="crm-next-followup"><span class="ic">' +
+      crmIcon('clock') +
+      '</span><span class="tx"><b>' +
+      (item.late ? esc(tx('Late since')) + ' ' + esc(bkDate(item.due_at)) : esc(tx('Today')) + ' ' + esc(bkTime(item.due_at))) +
+      '</b> · ' +
+      esc(item.what) +
+      '<span class="s">' +
+      esc(item.assignee_name || tx('Unassigned')) +
+      '</span></span>' +
+      '<span class="btns">' +
+      btn('rfudone', 'Done', true, ' data-id="' + esc(item.followup_id) + '"', 'crm-next-done-' + esc(item.followup_id)) +
+      '</span></div>'
+  );
+}
+
+/** the unread-messages row linking to the party's messages */
+function crmNextUnreadHtml(party, key) {
+  return (
+    '<div class="nx" data-testid="crm-next-unread"><span class="ic">' +
+      crmIcon('msg') +
+      '</span><span class="tx"><b>' +
+      esc(crmPlural(party.unread, 'unread message', 'unread messages')) +
+      '</b></span><span class="btns"><a class="act sm" href="#/party/' +
+      key +
+      '/timeline?f=messages" data-testid="crm-next-open-msgs">' +
+      esc(tx('Open')) +
+      '</a></span></div>'
+  );
+}
+
+/** the late-dues row (Remind and Receive payment, or Pay) */
+function crmNextDuesHtml(party, owes, btn) {
+  return (
+    '<div class="nx" data-testid="crm-next-dues"><span class="ic">' +
+      crmIcon('pay') +
+      '</span><span class="tx"><b>' +
+      esc(tx(owes ? 'Late dues' : 'You are late paying')) +
+      '</b> · ' +
+      esc(tx('oldest since')) +
+      ' ' +
+      esc(bkDate(party.oldest_due)) +
+      '</span><span class="btns">' +
+      (owes
+        ? btn('rremind', 'Remind', false, '', 'crm-next-remind') + btn('rpay', 'Receive payment', true, '', 'crm-next-pay')
+        : btn('rpay', 'Pay', true, '', 'crm-next-pay')) +
+      '</span></div>'
+  );
+}
+
+/** the GSTIN-differs row (Use theirs or Keep mine) */
+function crmNextGstinHtml(rec, mine, btn) {
+  return (
+    '<div class="nx" data-testid="crm-next-gstin"><span class="ic">' +
+      crmIcon('warn') +
+      '</span><span class="tx"><b>' +
+      esc(tx('GSTIN differs from their profile')) +
+      '</b><span class="s mono">' +
+      esc(tx('Yours')) +
+      ' ' +
+      esc(mine.value) +
+      ' · ' +
+      esc(tx('theirs')) +
+      ' ' +
+      esc(rec.gstn_profile) +
+      '</span></span><span class="btns">' +
+      btn('rgtheirs', 'Use theirs', true, '', 'crm-gstin-theirs') +
+      btn('rgmine', 'Keep mine', false, '', 'crm-gstin-mine') +
+      '</span></div>'
+  );
+}
+
+/** the mail-bounced row with Fix address */
+function crmNextBounceHtml(rec, btn) {
+  return (
+    '<div class="nx" data-testid="crm-next-bounce"><span class="ic">' +
+      crmIcon('mail') +
+      '</span><span class="tx"><b>' +
+      esc(tx('Mail bounced')) +
+      '</b> · ' +
+      esc(rec.mail_bounced.to) +
+      '<span class="s">' +
+      esc(crmWhen(rec.mail_bounced.at)) +
+      ' — ' +
+      esc(tx('check the address')) +
+      '</span></span><span class="btns">' +
+      btn('fixaddr', 'Fix address', true, '', 'crm-next-fix') +
+      '</span></div>'
+  );
+}
+
+/** the no-phone-or-e-mail row with Add */
+function crmNextNoContactHtml(btn) {
+  return (
+    '<div class="nx" data-testid="crm-next-nocontact"><span class="ic">' +
+      crmIcon('phone') +
+      '</span><span class="tx"><b>' +
+      esc(tx('No phone or e-mail yet')) +
+      '</b></span><span class="btns">' +
+      btn('redit', 'Add', true, '', 'crm-next-add') +
+      '</span></div>'
+  );
+}
+/** the Next band: only failing or due things (late follow-ups, unread, late dues, GSTIN mismatch, bounced mail, no contact), each with its button */
 function crmNextHTML(party, rec) {
   var items = [],
     editor = crmEdit(),
@@ -559,100 +665,24 @@ function crmNextHTML(party, rec) {
   };
   (rec.followups || []).forEach(function (item) {
     if (!item.late && item.today !== true && item.bucket !== 'today' && item.due_today !== true && crmDayWord(item.due_at) !== tx('Today')) return;
-    items.push(
-      '<div class="nx" data-testid="crm-next-followup"><span class="ic">' +
-        crmIcon('clock') +
-        '</span><span class="tx"><b>' +
-        (item.late ? esc(tx('Late since')) + ' ' + esc(bkDate(item.due_at)) : esc(tx('Today')) + ' ' + esc(bkTime(item.due_at))) +
-        '</b> · ' +
-        esc(item.what) +
-        '<span class="s">' +
-        esc(item.assignee_name || tx('Unassigned')) +
-        '</span></span>' +
-        '<span class="btns">' +
-        btn('rfudone', 'Done', true, ' data-id="' + esc(item.followup_id) + '"', 'crm-next-done-' + esc(item.followup_id)) +
-        '</span></div>'
-    );
+    items.push(crmNextFollowupHtml(item, btn));
   });
   if (party.unread)
-    items.push(
-      '<div class="nx" data-testid="crm-next-unread"><span class="ic">' +
-        crmIcon('msg') +
-        '</span><span class="tx"><b>' +
-        esc(crmPlural(party.unread, 'unread message', 'unread messages')) +
-        '</b></span><span class="btns"><a class="act sm" href="#/party/' +
-        key +
-        '/timeline?f=messages" data-testid="crm-next-open-msgs">' +
-        esc(tx('Open')) +
-        '</a></span></div>'
-    );
+    items.push(crmNextUnreadHtml(party, key));
   if (crmDuesBand(party)) {
     var owes = party.balance_minor > 0;
-    items.push(
-      '<div class="nx" data-testid="crm-next-dues"><span class="ic">' +
-        crmIcon('pay') +
-        '</span><span class="tx"><b>' +
-        esc(tx(owes ? 'Late dues' : 'You are late paying')) +
-        '</b> · ' +
-        esc(tx('oldest since')) +
-        ' ' +
-        esc(bkDate(party.oldest_due)) +
-        '</span><span class="btns">' +
-        (owes
-          ? btn('rremind', 'Remind', false, '', 'crm-next-remind') + btn('rpay', 'Receive payment', true, '', 'crm-next-pay')
-          : btn('rpay', 'Pay', true, '', 'crm-next-pay')) +
-        '</span></div>'
-    );
+    items.push(crmNextDuesHtml(party, owes, btn));
   }
   var mine = (party.tax_ids || []).filter(function (item) {
     return item.scheme === taxIdWord();
   })[0]; /* CX0: the pack's tax-id (GSTIN · ABN · TRN) */
   if (rec.gstn_profile && mine && rec.gstn_profile !== mine.value && CRMR.keep[party.party_id + rec.gstn_profile] !== 1)
-    items.push(
-      '<div class="nx" data-testid="crm-next-gstin"><span class="ic">' +
-        crmIcon('warn') +
-        '</span><span class="tx"><b>' +
-        esc(tx('GSTIN differs from their profile')) +
-        '</b><span class="s mono">' +
-        esc(tx('Yours')) +
-        ' ' +
-        esc(mine.value) +
-        ' · ' +
-        esc(tx('theirs')) +
-        ' ' +
-        esc(rec.gstn_profile) +
-        '</span></span><span class="btns">' +
-        btn('rgtheirs', 'Use theirs', true, '', 'crm-gstin-theirs') +
-        btn('rgmine', 'Keep mine', false, '', 'crm-gstin-mine') +
-        '</span></div>'
-    );
+    items.push(crmNextGstinHtml(rec, mine, btn));
   if (rec.mail_bounced)
-    items.push(
-      '<div class="nx" data-testid="crm-next-bounce"><span class="ic">' +
-        crmIcon('mail') +
-        '</span><span class="tx"><b>' +
-        esc(tx('Mail bounced')) +
-        '</b> · ' +
-        esc(rec.mail_bounced.to) +
-        '<span class="s">' +
-        esc(crmWhen(rec.mail_bounced.at)) +
-        ' — ' +
-        esc(tx('check the address')) +
-        '</span></span><span class="btns">' +
-        btn('fixaddr', 'Fix address', true, '', 'crm-next-fix') +
-        '</span></div>'
-    );
+    items.push(crmNextBounceHtml(rec, btn));
   var contacts = rec.contacts || {};
   if (party.kind !== 'walk-in' && !((contacts.phones || []).length || (contacts.emails || []).length))
-    items.push(
-      '<div class="nx" data-testid="crm-next-nocontact"><span class="ic">' +
-        crmIcon('phone') +
-        '</span><span class="tx"><b>' +
-        esc(tx('No phone or e-mail yet')) +
-        '</b></span><span class="btns">' +
-        btn('redit', 'Add', true, '', 'crm-next-add') +
-        '</span></div>'
-    );
+    items.push(crmNextNoContactHtml(btn));
   return items.length
     ? '<section class="next" aria-label="' +
         esc(tx('Next')) +
