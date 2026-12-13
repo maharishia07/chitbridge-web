@@ -171,8 +171,8 @@
   }
   /** the acting page shows only what is read and written through /api/books*: the tabs that call anything else are taken out of the menu, so no request outside it carries the store's header */
   var OWNER_SENTENCE = 'Only the owner may record this.';
-  var TABS = ['daybook', 'ledgers', 'tb', 'pl', 'bs', 'dues', 'lock'];
-  var AUDITOR_TABS = ['daybook', 'ledgers', 'bank', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
+  var TABS = ['daybook', 'ledgers', 'tb', 'pl', 'bs', 'dues', 'lock', 'overview'];
+  var AUDITOR_TABS = ['daybook', 'ledgers', 'bank', 'overview', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
   /** the Bank tab opens for an acting ADVISER (reads and posts through /api/books/bank/*, /events and /payments) and for an AUDITOR (reads only: bank/log and the kept statements; W15-71, every write control is left out) */
   function tabOpen(tab) {
     return roleOpens(context && context.role, tab);

@@ -235,6 +235,7 @@
  "app/books-grant-member.js": [],
  "app/books-grant-reports.js": [],
  "app/books-grant-view.js": [],
+ "app/books-grant-who.js": [],
  "app/books-grant-words.js": [],
  "app/books-held-ok.js": [],
  "app/books-practice-band.js": [],

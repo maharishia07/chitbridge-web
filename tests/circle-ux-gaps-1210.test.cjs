@@ -24,18 +24,19 @@ ok('ACC-511: accounts.html wires the toggle to lgNamesToggle on Ledgers and clea
 });
 ok('Day book: "amounts in" is drawn by the stepper slot, once, and no longer by the View-as strip', () => {
   assert.ok(/data-testid="db-amounts-in"/.test(books) && !/db-amounts-in/.test(view));
-  assert.ok(/#bk_dvlist \.cbl-title \.cbl-slot \[data-testid="db-amounts-in"\]/.test(dbcss));
+  assert.ok(/#bk_dvlist\.cbl:not\(#_\) \.cbl-title \.cbl-slot \[data-testid="db-amounts-in"\] \{ display: none; \}/.test(dbcss)); /* 10-11 Dec (three bands before the first entry): the slot copy stays the one place it is drawn and is hidden: the shop has one currency */
 });
 ok('Day book: the narration is a cbl-clamp2 line, clamped to 2 lines on a phone, open on .open', () => {
   assert.ok((view.match(/class="cbl-clamp2"/g) || []).length === 2);
   assert.ok(/\.cbl-clamp2 \{[^}]*-webkit-line-clamp: 2/.test(dbcss) && /\.cbl-clamp2\.open \{[^}]*-webkit-line-clamp: unset/.test(dbcss));
 });
 ok('Day book: the Words row puts the date, chips and amount on one first line', () => {
-  assert.ok(/#bk_dvlist \.cbl-lines \.cbl-lflow \{ flex: 1 1 0; order: 0/.test(dbcss) && /#bk_dvlist \.cbl-lines \.cbl-lamt \{ order: 1/.test(dbcss));
+  const listCss = read('public/app/list-ctl-css.js'); /* #1132 (11 Dec) generalised the Day book's own rule into the shared list: 461-700px the words share the first line with the amount; at 460 and under the amount rides the first line and the words take the line below */
+  assert.ok(/@container list \(min-width: 461px\) and \(max-width: 700px\)\{[^@]*\.cbl \.cbl-lines \.cbl-lflow\{flex:1 1 0;order:0\}\.cbl \.cbl-lines \.cbl-lamt\{order:1;margin-inline-start:0\}/.test(listCss) && /\.cbl \.cbl-lline\{flex-wrap:wrap\}\.cbl \.cbl-lamt\{margin-inline-start:auto\}\.cbl \.cbl-lflow\{flex:1 1 100%;order:2\}/.test(listCss));
 });
 
 /* the Day book's tap handler, run on a fake line: a cut line opens (and ends the click), an open line closes, a line that fits is left to the row */
-const sb = { window: {}, console, document: { addEventListener() {}, querySelectorAll: () => [] } };
+const sb = { window: {}, console, tx: (s) => s, txf: (s) => s, document: { addEventListener() {}, querySelectorAll: () => [] } };
 sb.window = sb; vm.createContext(sb);
 vm.runInContext(view, sb);
 const line = (sh, ch, open) => { const cls = new Set(open ? ['open'] : []); return { classList: { contains: (c) => cls.has(c), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) }, scrollHeight: sh, clientHeight: ch, parentNode: null }; };

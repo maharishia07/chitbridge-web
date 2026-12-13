@@ -29,5 +29,5 @@ const ALLOWED = { 'cap-country.js': 1 }; /* the registration form: `answer.fy_st
 const hits = fs.readdirSync(app).filter((f) => f.endsWith('.js')).map((f) => [f, BAD.reduce((n, re) => n + (strip(read(f)).match(new RegExp(re.source, 'g')) || []).length, 0)]).filter(([, n]) => n);
 for (const [f, n] of hits) assert.ok(n <= (ALLOWED[f] || 0), f + ' holds a silent year start (' + n + ') — read bkYearStart through the helper');
 for (const f of ['cap-bank-statements.js', 'cap-bank-chart.js']) assert.ok(!/Number\([^)]*slice\(5, 7\)\)\s*>=\s*bk/.test(strip(read(f))), f + ' computes a year from a month itself');
-assert.ok(/const bkhStartMonth = () => bkYearStart();/.test(bank), 'the bank home reads the one year helper, with no fallback');
+assert.ok(/const bkhStartMonth = \(\) => bkYearStart\(\);/.test(bank), 'the bank home reads the one year helper, with no fallback');
 console.log('acc468-fy-start-one-helper (web): ok');
