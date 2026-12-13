@@ -2025,12 +2025,13 @@ function crmAddOpen(q) {
 }
 
 /* ═══ 4 · ADD FOLLOW-UP — party picker · what · when (presets write into the date) · who ═════════════════════════ */
-var FUADD = { party: null, asked: false };
+var FUADD = { party: null, asked: false, leadsAsked: false };
 /** open the add-follow-up form, optionally for a party and with prefilled values */
 function crmFuAddOpen(partyKey, then, prefill) {
   var p = partyKey && CRM.byKey[partyKey];
   FUADD.party = p || null;
   FUADD.asked = false;
+  FUADD.leadsAsked = false;
   FUADD.then = then || null;
   FUADD.source = (prefill && prefill.source) || 'manual';
   ui.dialog({
@@ -2104,6 +2105,11 @@ function crmFuAddOpen(partyKey, then, prefill) {
     else document.getElementById('crm_fu_what').focus();
   }
 }
+/** CRM-new-1: who a follow-up may be for = the Parties list AND the leads (a lead is a party at its stage; the Leads read keeps them beside CRM.rows, cap-crm-leads.js) — both reads, no second list */
+function crmFuCandidates() {
+  var leads = typeof LEADS !== 'undefined' && LEADS.rows ? LEADS.rows : [], seen = {};
+  return CRM.rows.concat(leads).filter(function (item) { return !seen[item.party_id] && (seen[item.party_id] = true); });
+}
 /** fill the party picker of the add-follow-up form from the typed text */
 function crmFuPicker(q) {
   var box = document.getElementById('crm_fu_pres');
@@ -2115,11 +2121,11 @@ function crmFuPicker(q) {
     box.innerHTML = '';
     return;
   }
-  if (!CRM.loaded) {
+  if (!CRM.loaded || (typeof LEADS !== 'undefined' && !LEADS.loaded && !FUADD.leadsAsked)) {
     crmFuPickerLoad(box);
     return;
   }
-  var list = CRM.rows
+  var list = crmFuCandidates()
     .filter(function (item) {
       return [item.display_name, item.nickname, item.party_no].join(' ').toLowerCase().indexOf(q) >= 0 && item.kind !== 'walk-in';
     })
@@ -2151,7 +2157,8 @@ function crmFuPickerLoad(box) {
   box.innerHTML = '<span class="hint" role="status">' + esc(words) + '</span>';
   if (FUADD.asked) return;
   FUADD.asked = true;
-  crmLoad(true).then(function () {
+  Promise.all([CRM.loaded ? null : crmLoad(true), typeof crmLeadsEnsure === 'function' ? crmLeadsEnsure() : null]).then(function () {
+    FUADD.leadsAsked = true;
     var again = document.getElementById('crm_fu_pq');
     if (again) crmFuPicker(again.value);
   });

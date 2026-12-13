@@ -695,7 +695,7 @@ function bkIsShopName(n) {
 /** the bill's number as a link that opens the chit sheet, with its time — "Bill C2/26-27/0002 12:30" (the word is the caller's) */
 function bkBillPart(s, tid, noTime) {
   if (!s || !(s.ref || s.chit_id)) return '';
-  var no = s.ref ? '<span class="mono">' + esc(s.ref) + '</span>' : esc(tx('Open'));
+  var no = s.ref && !cbIsRawId(s.ref) ? '<span class="mono">' + esc(s.ref) + '</span>' : esc(tx('Open')); /* FIN-173: a machine id is never the bill's number */
   var link = s.chit_id
     ? '<a data-cbsid="CMP044-C02"' + bkMountAttribute('CMP044') + ' href="#" data-testid="' + esc(tid) + '" onclick="event.stopPropagation();openChitSheet(\'' + escJs(s.chit_id) + '\');return false">' + no + '</a>'
     : no;
@@ -1618,7 +1618,7 @@ function payOutcomePaint(r) {
   PAY.id = r.payment.payment_id;
   var o = r.outcome || {},
     bills = (o.settled || []).map(function (item) {
-      return item.bill_no || item.against_ref;
+      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date);
     }),
     cheque = r.payment.status === 'cheque_received',
     html = '';
@@ -4986,13 +4986,15 @@ async function bkRemindTarget(pid) {
   bill = Object.assign({}, bill, { due_minor: dueOf(bill) });
   var line = null,
     acts = null;
+  var isChit = !/^ev:/i.test(String(bill.against_ref || '')); /* INV-new-1: a bill keyed in the books (ev:…) has no chit, so no chit read and no thread to read */
   try {
+    if (!isChit) throw null;
     var chitReply = await api('chit', { params: { id: bill.against_ref } });
     acts = chitReply && chitReply.actions;
     var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) { return e && !e.removed && e.line_id; });
     line = liveLines.length ? liveLines[0].line_id : null;
   } catch (failure) {
-    bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
+    if (failure) bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
   }
   /* can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
   var reach = null;
@@ -5002,7 +5004,7 @@ async function bkRemindTarget(pid) {
   } catch (failure) {
     bkFailedRead('remind-reach', failure, tx('Could not check whether they can be reached.'), {});
   }
-  return { chit_id: bill.against_ref, line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
+  return { chit_id: isChit ? bill.against_ref : '', line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
 var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
@@ -5034,7 +5036,7 @@ function bkRemindOpen(target) {
     late
       ? 'Hello {name}, a reminder: bill {no} for {amt} was due on {date}. Please pay when you can.'
       : 'Hello {name}, a reminder: bill {no} for {amt} is due on {date}. Please pay by then.',
-    { name: name, no: target.bill.bill_no || '', amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
+    { name: name, no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
   );  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
@@ -5043,9 +5045,9 @@ function bkRemindOpen(target) {
     titleTestid: 'remind_title',
     body:
       '<div data-testid="remind_for" style="font-size:var(--fs-1);margin-bottom:8px">' +
-      esc((target.bill.bill_no || '') + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
+      esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
       '</div>' +
-      '<div id="remind_thread" data-testid="remind_thread"></div>',
+      (target.chit_id ? '<div id="remind_thread" data-testid="remind_thread"></div>' : '<div data-testid="remind_nothread"><p>' + esc(tx('This bill has no message thread, so nothing can be sent from here. Ring them, or add a follow-up.')) + '</p><p class="sub" data-testid="remind_draft">' + esc(text) + '</p></div>'),
     footerHtml: '<button data-cbsid="CMP005-B01"' + bkMountAttribute('CMP005') + ' onclick="bkRemindClose()">' + tx('Close') + '</button>'
   });
   CBThread.mount('remind_thread', {
@@ -5251,7 +5253,7 @@ async function bkNeedDo(pid, ref, button) {
   else if (row.action === 'answer') bkNeedAnswer(row, button);
 }
 function bkBillTitle(row) {
-  return [row.bill_no || row.ref, row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
+  return [row.bill_no || (row.ref && !cbIsRawId(row.ref) ? row.ref : ''), row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
 }
 /** who holds a bill and since when, from the hold's own fields (mark.by_name, mark.at); says nothing about an attachment */
 function bkHeldBy(m) {
@@ -5338,7 +5340,7 @@ function bkPbTableHTML(pid, pbState, answer, currency) {
   var sortable = on !== 'needs';
   var spec = [
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
-    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id }, 'bills-' + pid + '-' + index, true); } },
+    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days overdue', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },

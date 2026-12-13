@@ -47,4 +47,24 @@ if (whoSource && ctx.cbIsRawId) {
 } else say('crmWho() exists', false, 'not found');
 say('CRM timeline: change row, stage move and history-of-changes "by" go through crmWho', (crm.match(/crmWho\((e|x)\.by\)/g) || []).length >= 3);
 say('crmIsRawId is gone (one test, not two)', !/function crmIsRawId/.test(crm) && !/crmIsRawId\(/.test(crm));
+/* FIN-173 / INV-new-1 / CRM-new-1 / DR-2 (circle walk 13 Dec): the same helpers on the other doors */
+const EV = 'ev:sale_invoice:web-mxlw15t8-608b1e8c6700c942';
+if (ctx.cbIsRawId && ctx.bkBillNo) {
+  say('FIN-173: a books event id (ev:sale_invoice:web-...) is a raw id', ctx.cbIsRawId(EV) === true);
+  say('FIN-173: no number + an ev: ref -> "Bill of D(...)", never the ev: id', ctx.bkBillNo('', EV, '2026-12-13') === 'Bill of D(2026-12-13)');
+}
+const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSource(books, 'bkRemindTarget') || '';
+say('INV-new-1: the Remind draft and heading carry the bill number through bkBillNo', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 2 && !/bill_no \|\| ''/.test(remindSource));
+say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit/.test(targetSource) && /target\.chit_id \? '<div id="remind_thread"/.test(remindSource));
+say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date\);\s*\}\),/.test(books));
+const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
+say('CRM-new-1: the follow-up picker searches the Parties list AND the leads (crmFuCandidates)', /crmFuCandidates\(\)/.test(pickSource) && !/CRM\.rows\s*\.filter/.test(pickSource) && !!candSource);
+if (candSource) {
+  const crmCtx = { CRM: { rows: [{ party_id: 'p1', display_name: 'Harbour Cafe' }] }, LEADS: { rows: [{ party_id: 'l1', display_name: 'Lead Anbu' }, { party_id: 'p1', display_name: 'Harbour Cafe' }] } };
+  vm.createContext(crmCtx); vm.runInContext(candSource + '\nthis.out = crmFuCandidates();', crmCtx);
+  say('CRM-new-1: a lead is a candidate, a party on both lists once', crmCtx.out.length === 2 && crmCtx.out.some((x) => x.party_id === 'l1'));
+}
+say('CRM-new-1: the picker loads the one leads read (crmLeadsEnsure), no second list', /crmLeadsEnsure\(\)/.test(crmMain));
+for (const f of ['bank-demo.js', 'bank-preview-ui-parts.js'])
+  say('DR-2: ' + f + ' reads the shop day (CBShopTime.today), the UTC cut only as a marked fallback', /CBShopTime\.today\(\)/.test(read(f)) && !/new Date\(\)\.toISOString\(\)\.slice\(0, 10\)(?![^\n]*utc-ok)/.test(read(f)));
 process.exit(bad ? 1 : 0);
