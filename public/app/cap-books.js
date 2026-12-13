@@ -422,14 +422,14 @@ function bkTermVal(field, value, currency) {
   return String(value);
 }
 /** the change events the server lists (newest first): date · what · from → to; `extra(x, index)` may add html to a row (FIN-46: the Terms tab's Undo) */
-function bkTermEvents(list, c, tid, extra) {
-  if (!list || !list.length) return '<div class="hint" data-testid="' + tid + '-none">' + esc(tx('No changes yet')) + '</div>';
+function bkTermEvents(list, currency, testId, extra) {
+  if (!list || !list.length) return '<div class="hint" data-testid="' + testId + '-none">' + esc(tx('No changes yet')) + '</div>';
   return list
     .map(function (x, index) {
       var field = String(x.field || '').replace(/^(customer|supplier)./, '');
       return (
         '<div class="kv" data-testid="' +
-        tid +
+        testId +
         '-' +
         index +
         '"><b style="flex:0 0 96px">' +
@@ -437,9 +437,9 @@ function bkTermEvents(list, c, tid, extra) {
         '</b><span>' +
         esc(tx(BK_TERM_FIELD[field] || field)) +
         ': ' +
-        esc(bkTermVal(field, x.old, c)) +
+        esc(bkTermVal(field, x.old, currency)) +
         ' → ' +
-        esc(bkTermVal(field, x.new, c)) +
+        esc(bkTermVal(field, x.new, currency)) +
         '</span>' +
         (extra ? extra(x, index) : '') +
         '</div>'
@@ -3302,6 +3302,7 @@ async function bkLtLoad() {
     }); /* a line's place in the statement is its row id */
     if (!sel.party) bkMarksIngest(r, r.lines); /* ACC-358: the same chip on each ledger line (read + reply; the owner never sets) */
     if (BK.lt.api) BK.lt.api.refresh({ filters: bkLgFilters() });
+    bkLgOpenWanted(r.lines || []);
     bkPagerPaint('lg_pager', 'lg', r, 'Next', 'oldest first', bkLgMore); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(r, sel).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
   } catch (e) {
     if (BK.lt.sel !== sel) return;
@@ -3311,6 +3312,16 @@ async function bkLtLoad() {
   }
 }
 
+/** ACC-497: the entry a P&L / balance sheet drill line named is opened in the ledger it landed on (its journal and source show in place); said once, kept no longer */
+function bkLgOpenWanted(lines) {
+  var want = BK.lt.wantEntry;
+  BK.lt.wantEntry = null;
+  if (!want || !BK.lt.api) return;
+  var hit = lines.filter(function (item) {
+    return (want.id && item.entry_id === want.id) || (want.no && item.entry_no === want.no);
+  })[0];
+  if (hit) BK.lt.api.open(String(hit._ix), true);
+}
 /* ── the list: a CBList declaration for the chosen ledger ── */
 var BK_NO_PARTY = 'No party';
 function bkLgKind() {
@@ -4399,7 +4410,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
         ? lines
             .map(function (l, at) {
               return (
-                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + at + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
+                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + at + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\',\'' + escJs(l.entry_id || '') + '\',\'' + escJs(l.entry_no || '') + '\')">' +
                 esc(bkDate(l.date)) + ' · ' + bkDrillEntryNo(l) + esc(l.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(l.dr_minor ? l.dr_minor : l.cr_minor, currency)) + ' ' + esc(tx(l.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
               );
             })
@@ -4412,8 +4423,9 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
   }
 }
 /** the ledger's entries for a period, with Back returning to the statement it came from */
-function bkOpenLedgerIn(code, from, to, tab, label) {
+function bkOpenLedgerIn(code, from, to, tab, label, entryId, entryNo) {
   BK.lgp = { preset: 'custom', from: from, to: to };
+  BK.lt.wantEntry = entryId || entryNo ? { id: String(entryId || ''), no: String(entryNo || '') } : null; /* ACC-497: a drill LINE lands on its own entry opened, not on the ledger's top */
   BK.backTo = { tab: tab, label: label, code: String(code) };
   bkOpenLedger(code);
 }
