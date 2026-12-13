@@ -22,15 +22,16 @@ const income = (extra, tax) => ({ ref: REF, event: Object.assign({ type: 'other_
 const intra = income({ output_tax: { rate: 18, cgst: 90, sgst: 90 }, place_of_supply: { state: '33', source: 'shop', assumed: true } });
 const bodyIntra = POST.bodyOf(intra, null, null);
 assert.deepStrictEqual(bodyIntra.output_tax, { rate: 18, cgst: 90, sgst: 90 });
-assert.deepStrictEqual(bodyIntra.place_of_supply, { state: '33', source: 'shop', assumed: true });
+assert.strictEqual('place_of_supply' in bodyIntra, false); /* untouched: the api re-derives the assumed place itself */
 assert.strictEqual('output_tax_minor' in bodyIntra, false);
-ok('IN, shop state assumed: CGST 90 + SGST 90 as the engine sent them, the assumed tag rides, no one-figure tax');
+ok('IN, shop state assumed: CGST 90 + SGST 90 as the engine sent them, no place_of_supply sent when the person did not change it, no one-figure tax');
 
 const inter = income({ output_tax: { rate: 18, igst: 180 }, place_of_supply: { state: '29', source: 'customer', assumed: false } });
 const bodyInter = POST.bodyOf(inter, null, null);
 assert.deepStrictEqual(bodyInter.output_tax, { rate: 18, igst: 180 });
-assert.strictEqual(bodyInter.place_of_supply.assumed, false);
-ok('IN, Karnataka customer: IGST 180, not assumed');
+const picked = Object.assign(income({ output_tax: { rate: 18, igst: 180 }, place_of_supply: { state: '33', source: 'shop', assumed: true } }), { placeGiven: '29' });
+assert.deepStrictEqual(POST.bodyOf(picked, null, null).place_of_supply, { state: '29' });
+ok('IN, Karnataka: IGST 180; a changed state sends ONLY { state } (source and assumed are the server's)');
 
 // the other direction: a pack with no place of supply (AU, NZ, AE) sends the body it always did
 ['AU', 'NZ', 'AE'].forEach((country) => {

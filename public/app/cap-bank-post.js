@@ -110,16 +110,17 @@
   var SALE_BILL = 'sale_bill'; /* B2: a credit from an existing customer with no open invoice, sent through the send door as a counter bill */
   var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN, SALE_BILL, 'return']); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
-  function outputTaxKeysOf(event, taxRecord) {
-    if (event.type === 'other_income' && event.place_of_supply) return placedOutputKeysOf(event); /* the engine settled a place of supply: its own per-head tax goes, never one figure */
+  function outputTaxKeysOf(event, taxRecord, item) {
+    if (event.type === 'other_income' && event.place_of_supply) return placedOutputKeysOf(event, item); /* the engine settled a place of supply: its own per-head tax goes, never one figure */
     if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
     if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
     return {};
   }
-  /** a sale in a pack with a place of supply (the engine echoes event.place_of_supply only there): the engine's OWN output_tax by head ({ rate, cgst, sgst } or { rate, igst }, passed through unchanged) and the place it settled, with its 'assumed' tag so the api stores it; no figure is worked out here */
-  function placedOutputKeysOf(event) {
-    var place = event.place_of_supply;
-    return { output_tax: event.output_tax, place_of_supply: { state: place.state, source: place.source, assumed: !!place.assumed } };
+  /** a sale in a pack with a place of supply (the engine echoes event.place_of_supply only there): the engine's OWN output_tax by head ({ rate, cgst, sgst } or { rate, igst }, passed through unchanged). The api reads ONLY the person's pick (state), re-deriving source and assumed itself, so place_of_supply rides only when the person changed it (item.placeGiven); no figure is worked out here */
+  function placedOutputKeysOf(event, item) {
+    var keys = { output_tax: event.output_tax };
+    if (item && item.placeGiven) keys.place_of_supply = { state: item.placeGiven };
+    return keys;
   }
   /** FIN-new-1: a purchase line of a RATED pack (India) the person gave the supplier's number for: it goes down the Books Pay-expense door (rate + supplier_gstin, the whole bank figure), and the BOOKS split the tax (CGST + SGST or IGST) as the preview showed */
   function billDoorOf(item) {
@@ -142,7 +143,7 @@
       /* the person's word that they hold the tax invoice (the server needs it at the pack's threshold; 'none' sends no tax at all) */
       return taxRecord.invoice_answer === 'held' ? { input_tax_minor: taxRecord.tax_minor, tax_invoice: 'held' } : { input_tax_minor: taxRecord.tax_minor };
     }
-    if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord);
+    if (taxRecord.direction === 'output') return outputTaxKeysOf(event, taxRecord, item);
     if (event.type === 'contra' && event.fee != null) return { fee_tax_minor: taxRecord.tax_minor }; /* a card settlement net of its fee: the taxRecord inside the fee, the engine's own figure; fee is the NET of it */
     return {};
   }
