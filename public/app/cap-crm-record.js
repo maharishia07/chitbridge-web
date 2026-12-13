@@ -488,7 +488,7 @@ function crmIdentityHTML(party, rec) {
     );
   var on = !!party.on_chitbridge,
     minted = party.kind === 'local' || !party.bridge_id;
-  var cell = function (k, value, none, testId) {
+  var cell = function (k, value, none, testId) { /* one label and value cell of the identity band; a missing value shows the none-word */
     return (
       '<div class="c"><div class="k">' +
       esc(tx(k)) +
@@ -648,6 +648,7 @@ function crmNextHTML(party, rec) {
   var items = [],
     editor = crmEdit(),
     key = esc(crmKey(party));
+  /** a Next-row button for an editor; a viewer gets nothing (never a greyed one) */
   var btn = function (action, label, primary, extra, testId) {
     return editor
       ? '<button data-cbsid="CRM006-B02" type="button" class="act sm' +
@@ -711,6 +712,7 @@ function crmViewerActionsHTML(party, rec) {
     phone = (contacts.phones || [])[0],
     whyText = crmViewWhy(),
     list = [];
+  /** one ghost action button that sends its key to the click handler */
   var offButton = function (k, testId, label, className) {
     return (
       '<button data-cbsid="CRM006-B03" type="button" class="act ghost' +
@@ -1161,6 +1163,7 @@ function crmMountTimeline(rec) {
 function crmMountRewards(party) {
   var rwSec = document.querySelector('[data-testid="crm-sec-rewards"]');
   if (rwSec && typeof CBRewardsPane !== 'undefined') {
+    /** read the rewards pane the first time the fold is open */
     var rwOnce = function () {
       if (rwSec.open && !rwSec.getAttribute('data-read')) {
         rwSec.setAttribute('data-read', '1');
@@ -1311,6 +1314,7 @@ function crmLedgerRow(party, rec) {
 
 /* ── the party edit: cap-books.js's own sheet (partyEditOpen), fed the record's ids and terms; the CRM list is its one source ── */
 function crmEditPrep(party, rec) {
+  /** put the party into the editor's list of that kind (customers or suppliers) as a link row */
   var set = function (list, idKey, kind, side, listId) {
     var row = list.filter(function (item) {
       return item[idKey] === party.party_id;
