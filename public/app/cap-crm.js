@@ -514,6 +514,7 @@ function crmIndex() {
         };
       })
   });
+  /** the party as a link row the party editor reads: its id under the customer or supplier key, the names and tax ids, no terms yet */
   var makeLink = function (party, kind) {
     return {
       customer_identity_id: kind === 'customer' ? party.party_id : undefined,
@@ -1228,6 +1229,7 @@ var CRM_MINI = { chits: {}, q: [], busy: 0 };
 function crmMiniChits(party) {
   var k = party.party_id;
   if (CRM_MINI.chits[k]) return CRM_MINI.chits[k];
+  /** read the party's latest bills, chits, payments and disputes (three at most) for the mini card; a failed read says so and gives null, the queue then moves on */
   var readTimeline = function (resolve) {
     CRM_MINI.busy++;
     api('crmTimeline', { params: { id: k }, query: { limit: 20 } })
@@ -1501,6 +1503,7 @@ function crmHome(frame) {
       crmLoad();
     },
     empty: { title: tx('No parties yet'), sub: tx('Customers appear when you bill them; suppliers when you add them. Use + Add party.') },
+    /** every word of a party the list search looks through, as one string */
     search: function (party) {
       return [
         party.display_name,
