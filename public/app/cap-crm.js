@@ -1503,8 +1503,7 @@ function crmHome(frame) {
       crmLoad();
     },
     empty: { title: tx('No parties yet'), sub: tx('Customers appear when you bill them; suppliers when you add them. Use + Add party.') },
-    /** every word of a party the list search looks through, as one string */
-    search: function (party) {
+    search: function (party) { /* every word of a party the list search looks through, as one string */
       return [
         party.display_name,
         party.nickname,
