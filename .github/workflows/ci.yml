@@ -91,7 +91,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/delegate-in-place.test.cjs && node tests/delegate-and-mine.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-in-place.test.cjs && node tests/delegate-and-mine.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
