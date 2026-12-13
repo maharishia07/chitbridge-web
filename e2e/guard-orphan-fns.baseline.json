@@ -1,10 +1,7 @@
 {
  "_": "functions declared and never mentioned again (dead since a redesign). A new one fails e2e/guard-orphan-fns.cjs; this list may only shrink.",
  "orphans": [
-  "bkBillStanding public/app/cap-books.js",
-  "bkOwedRead public/app/cap-books.js",
   "bkRangeHTML public/app/cap-books.js",
-  "bkStmtRead public/app/cap-books.js",
   "cardNote public/till.html",
   "cbAttachFlush public/app/attach-ui.js",
   "cbAttachStage public/app/attach-ui.js",

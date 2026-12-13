@@ -16809,23 +16809,6 @@ function availOf(d) {
   return isFinite(n) ? { qty: n, as_of: a.as_of || null, source: a.source || null } : null;
 }
 
-function availText(d) {
-  var a = availOf(d);
-  return a ? String(a.qty) : tx('N/A');
-}
-
-/** How old the count is, in words — '' when it is fresh enough not to matter, or when there is no count. */
-function availAge(d) {
-  var a = availOf(d);
-  if (!a || !a.as_of) return '';
-  var nestedT = Date.parse(a.as_of);
-  if (isNaN(nestedT)) return '';
-  var hrs = (Date.now() - nestedT) / 36e5;
-  if (hrs < 24) return '';
-  var days = Math.floor(hrs / 24);
-  return days === 1 ? tx('counted yesterday') : txf('counted {n} days ago', { n: days });
-}
-
 /** The chip the catalogue row and the storefront both use, so the two can never say different things. */
 /**
  * ⭐⭐ WHERE A PRICE WAS READ, AND WHEN — Athi, 2026-09-02: *"if it is gold bullion, then the price changes
@@ -16836,7 +16819,7 @@ function availAge(d) {
  * the Pricing panel already says *"a market-referenced price without a reading date is a rumour"* — this is that
  * sentence made true on the screen it is said about.
  *
- * ⭐ THE SAME TREATMENT AS `availChipHTML`, DELIBERATELY. Stock shows its figure and then its age; a price does
+ * ⭐ THE SAME TREATMENT AS the stock chip (availChipHTML, since removed), DELIBERATELY. Stock shows its figure and then its age; a price does
  * the same. One rule read twice — a number without a timestamp is not an answer — and a reader who has learnt it
  * on the shelf figure does not have to learn it again on the price.
  *
@@ -16867,24 +16850,6 @@ function priceSrcHTML(d) {
     '</b>' +
     (when ? ' · ' + esc(when) : '') +
     '</div>'
-  );
-}
-
-function availChipHTML(d) {
-  var a = availOf(d);
-  var age = availAge(d);
-  var col = !a ? 'var(--grey)' : a.qty === 0 ? 'var(--warn-2)' : 'var(--ok-2)';
-  return (
-    '<span class="availchip" title="' +
-    esc(a ? tx('On the shelf') + (age ? ' · ' + age : '') : tx('No stock figure has been recorded for this item.')) +
-    '"' +
-    ' style="font-size:var(--fs-1);font-weight:700;color:' +
-    col +
-    ';white-space:nowrap;' +
-    'font-variant-numeric:tabular-nums">' +
-    esc(availText(d)) +
-    '</span>' +
-    (age ? '<span style="font-size:var(--fs-1);color:var(--grey)"> · ' + esc(age) + '</span>' : '')
   );
 }
 
