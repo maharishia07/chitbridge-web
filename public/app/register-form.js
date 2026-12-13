@@ -57,17 +57,21 @@ function regExistingWords(reply) {
   return !reply || reply.already_registered !== true ? '' : txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
 }
 /** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
-function regHoldOnExisting(R, reply) { const words = regExistingWords(reply); if (words) Object.assign(R, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
+function regHoldOnExisting(state, reply) { const words = regExistingWords(reply); if (words) Object.assign(state, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
 /** the steps after the proof: the second contact (C10), or the host's next step once an existing sign-in's sentence was read (W3-03) */
-function regLaterStep(R) { return R.step === 'second' ? regSecondGo(R) : regContinue(R); }
+function regLaterStep(state) { return state.step === 'second' ? regSecondGo(state) : regContinue(state); }
 /** the code is right: the provider is linked (P1b: the mailbox proof of this very form is the proof of the account, once), then an existing sign-in is said, or the second contact is asked of EVERY new owner, e-mail code or provider alike (C10), or the host's next step runs (app.html's regIn: the session · a paired counter · #/country; CB Settings': keep the session, open Home) */
-async function regAfterProof(R, reply) {
+async function regAfterProof(state, reply) {
   await regSpendTicket(reply);
-  if (regHoldOnExisting(R, reply)) return renderRegister();
-  if (reply && reply.token) { Object.assign(R, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
-  if (REG_AT.onDone) return REG_AT.onDone(reply, R.name);
+  if (regHoldOnExisting(state, reply)) return renderRegister();
+  if (reply && reply.token) { Object.assign(state, { step: 'second', reply: reply, second: { phase: 'number' }, err: '' }); return renderRegister(); }
+  if (REG_AT.onDone) return REG_AT.onDone(reply, state.name);
 }
-function regContinue(R) { return REG_AT.onDone ? REG_AT.onDone(R.reply, R.name) : undefined; }
+/** on from the contact step: the optional lock PIN comes first (OWNER-LOCK L1), then the host's next step */
+function regContinue(state) {
+  if (state.second && state.second.phase === 'number') { state.second.phase = 'lock'; state.err = ''; state.busy = false; return renderRegister(); }
+  return REG_AT.onDone ? REG_AT.onDone(state.reply, state.name) : undefined;
+}
 function regBack() {
   REG.step = 'form';
   REG.agreed = false;
@@ -301,38 +305,38 @@ function regPayload() {
   return p;
 }
 /** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
-function regCodeStep(R, who) {
-  if (R.step === 'second') return regSecondHtml(R); /* C10: the second contact, a stop before Home */
-  const meetsExisting = R.step === 'existing';
-  let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(R.existingWords)}</div>` : `<div ${who}>${R.shop ? esc(R.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(R.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
+function regCodeStep(regState, who) {
+  if (regState.step === 'second') return regSecondHtml(regState); /* C10: the second contact, a stop before Home */
+  const meetsExisting = regState.step === 'existing';
+  let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(regState.existingWords)}</div>` : `<div ${who}>${regState.shop ? esc(regState.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(regState.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
      ${regVerticalChooser()}
      ${govPanel()}
-     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: R.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
-     ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}`;
-  return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy || !R.agreed ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: regState.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
+     ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}`;
+  return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy || !regState.agreed ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
 }
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
-  const R = REG;
+  const regState = REG;
   const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
   let form = '';
-  if (R.step === 'form') {
+  if (regState.step === 'form') {
     /* ⭐⭐ THE REGISTRATION SCREEN ASKS FOR THE USER ID, NOT A NAME (Athi, 2026-08-19: the id is the permanent one; the display name is any name, changeable in IAM).
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
-    const door = regProviderDoor(R);
-    form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: R.shop })}
+    const door = regProviderDoor(regState);
+    form = `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: regState.shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(tx('Printed on every bill · you can change it any time'))}</div>
-       ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: R.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
+       ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: regState.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
          <span data-testid="reg-name-why" tabindex="0" style="cursor:help" title="${esc(tx('No spaces, no @ . ~ (kept for staff, network stores and suppliers). The User ID is only for signing in; your business name is the line above.'))}">ⓘ</span></div>
-       ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: R.email })}
-       ${R.err ? `<div class="err" role="alert">${esc(R.err)}</div>` : ''}
-       <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${R.busy ? 'disabled' : ''}>${R.busy ? '<span class="spin"></span> ' + esc(tx('Registering…')) : esc(tx('Register')) + ' <span class=arw>→</span>'}</button>
+       ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: regState.email })}
+       ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}
+       <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> ' + esc(tx('Registering…')) : esc(tx('Register')) + ' <span class=arw>→</span>'}</button>
        ${door.more}
     `;
   } else {
-    form = regCodeStep(R, who);
+    form = regCodeStep(regState, who);
   }
   /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
   if (REG_AT.host) {
@@ -374,36 +378,36 @@ function regCountryPicked(code) {
 }
 /** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
 async function doRegister() {
-  const R = REG;
-  if (R.step === 'second' || R.step === 'existing') return regLaterStep(R); /* W3-03 / C10: the sentence was read, or the second contact is due */
+  const regState = REG;
+  if (regState.step === 'second' || regState.step === 'existing') return regLaterStep(regState); /* W3-03 / C10: the sentence was read, or the second contact is due */
   const v_shop = val('r_shop'),
     v_name = val('r_name'),
     v_email = val('r_email'),
     v_otp = val('r_otp');
-  if (R.step === 'form') {
-    R.shop = (v_shop || '').trim();
-    const refusal = regCountryWhy(REG) || regFormWhy(R.shop, v_name, v_email);
+  if (regState.step === 'form') {
+    regState.shop = (v_shop || '').trim();
+    const refusal = regCountryWhy(REG) || regFormWhy(regState.shop, v_name, v_email);
     if (refusal) {
-      R.err = refusal;
+      regState.err = refusal;
       return renderRegister();
     }
-    R.name = v_name.trim().toLowerCase();
-    R.email = v_email.trim();
+    regState.name = v_name.trim().toLowerCase();
+    regState.email = v_email.trim();
   }
-  R.err = '';
-  R.busy = true;
+  regState.err = '';
+  regState.busy = true;
   renderRegister();
   try {
-    if (R.step === 'form') {
+    if (regState.step === 'form') {
       /* user_id is the permanent one; display_name is the business name typed above (A-F-01) and is free to change after. */
       /* ⭐ FX-AU1: the guess the governance panel SHOWED travels with the registration — the server names it in the write that creates the
          shop (routes/entities.registerNew), so the column default never decides a Sydney shop is Indian. Verify still sends it (COALESCE). */
       const response = await api('register', {
-        body: { user_id: R.name, display_name: R.shop || R.name, email: R.email, country: R.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
+        body: { user_id: regState.name, display_name: regState.shop || regState.name, email: regState.email, country: regState.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
       });
-      R.email = (response && response.email) || R.email;
-      R.busy = false;
-      R.step = 'otp';
+      regState.email = (response && response.email) || regState.email;
+      regState.busy = false;
+      regState.step = 'otp';
       return renderRegister();
     }
     /**
@@ -412,13 +416,13 @@ async function doRegister() {
      * ⚠️ `agreed_at` IS THE EVIDENCE, not the tick. A boolean says somebody ticked a box; a timestamp says when.
      */
     const reply = await api('ownerVerify', {
-      body: { email: R.email, otp: v_otp, constitution: R.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
+      body: { email: regState.email, otp: v_otp, constitution: regState.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
     });
-    R.busy = false;
-    return regAfterProof(R, reply);
+    regState.busy = false;
+    return regAfterProof(regState, reply);
   } catch (e) {
-    R.busy = false;
-    R.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
+    regState.busy = false;
+    regState.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
     renderRegister();
   }
 }

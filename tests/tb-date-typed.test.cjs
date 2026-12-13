@@ -18,7 +18,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(line + slice('async function bkTB', 'var currency = reply') + '} catch (e) {} }', ctx);
-vm.runInContext(slice('function bkTbSeedDay', '/* the Trial balance tab'), ctx);
+vm.runInContext(slice('function bkTbSeedDay', '/** the Trial balance tab'), ctx);
 (async () => {
   const days = ctx.bkTbDays('2026-11-21');
   assert.deepStrictEqual(Array.from(days), ['2026-11-21', '2026-10-31', '2026-09-30', '2026-08-31', '2026-07-31'], 'today, then each month end back to the month the books start (July)');

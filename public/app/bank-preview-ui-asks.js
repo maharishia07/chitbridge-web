@@ -152,7 +152,7 @@
   }
   /** W-11: a line held for the GST basis: answering one line alone has no box above, so the line asks the question itself; in the list the box IS above */
   function basisWait(ctx) {
-    if (ctx.cfg.only && ctx.cfg.only()) return ctx.basisQuestion();
+    if ((ctx.cfg.only && ctx.cfg.only()) || !ctx.basisAbove) return ctx.basisQuestion(); /* a view that drew no box above (the Bank page's rows) asks it on the line: never "asked above" with nothing above */
     return '<span class="bd-why">Waiting for your ' + ctx.taxWordOf() + ' basis, asked above.</span>';
   }
   /**
@@ -202,7 +202,12 @@
       if (item.needs === 'which_receipt') return ctx.receiptBox(item);
       return '';
     }
+    /** ONE test for "this line is held": the engine still asks it something, or proposes it as not ready; the row chip and step 3 both read it, so a row never says Needs you while step 3 says Ready */
+    function lineHeld(item) {
+      return !!item.needs || (item.state === 'proposed' && !item.ready);
+    }
     ctx.askedBox = askedBox;
+    ctx.lineHeld = lineHeld;
   }
   /** the two questions a payment to a party asks (which account, which open bill); each function lands on the one shared `ctx` */
   function addPartyAsks(ctx) {
@@ -353,8 +358,10 @@
   }
   /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
   function flowStepThree(ctx, item) {
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">Ready to add</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
-      blockedOrBelow(ctx) + ctx.sayBox(item) +
+    var held = ctx.lineHeld(item), asked = item.needs ? ctx.askedBox(item) : ''; /* ONE state: a held line (a rated line's supplier number) shows its ask here and is never called ready */
+    var below = asked ? '<div class="bd-flow-ask" data-testid="bd-flow-ask">' + asked + '</div>' : item.needs ? '<p class="bd-flow-sub" data-testid="bd-flow-needs">' + ctx.escapeHtml(((preview && preview.NEEDS_WORDS) || {})[item.needs] || 'One more answer is needed.') + '</p>' : blockedOrBelow(ctx);
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">' + (held ? 'One more answer' : 'Ready to add') + '</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
+      below + ctx.sayBox(item) +
       '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
   }
   /** the step before an answer is picked: step 1, "Something else…", or the last resort behind it */
