@@ -345,6 +345,7 @@ function _srcForMime(mime) {
   return null;
 }
 
+/** read a PDF file with pdf.js: the text of each page, as the shop-document reader needs it */
 async function _readDocument(file, src) {
   var pdfjs = await _loadPdfjs();
   var buf = await file.arrayBuffer();

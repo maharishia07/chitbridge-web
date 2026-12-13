@@ -112,6 +112,7 @@ function _netMemberScreen() {
      UNKNOWN   a store carrying the item that has never reported. Never drawn as 0.
      STALE     a figure old enough that acting on it is a gamble, said out loud rather than shaded away.  */
 var _avT = null;
+/** the Available box was typed in: remember the words and refresh the list after a short pause */
 function netAvailSearch(v) {
   UI._avQ = String(v || '');
   if (_avT) clearTimeout(_avT);

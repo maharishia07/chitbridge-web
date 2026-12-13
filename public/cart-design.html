@@ -215,6 +215,7 @@ function rmFile(i) {
   paint();
 }
 
+/** the step rail: one chip per step, the current step marked "now", the earlier ones "done" */
 function railHTML() {
   return STEPS.map(function (item, index) {
     var cls = index === S.step ? 'st now' : index < S.step ? 'st done' : 'st';

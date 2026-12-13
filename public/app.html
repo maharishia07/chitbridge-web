@@ -2303,6 +2303,7 @@ const WORK_PATTERNS = {
     reportsUp: ['raised', 'resolved', 'open count']
   }
 };
+/** the table rows of a blueprint card: one row per flag or knob in items */
 function _bpRows(items, kind) {
   return items
     .map(function (item) {
