@@ -1,1 +1,1 @@
-process.argv.push('--list');require('./guard-browser-sum.cjs');
+const r=require('child_process').spawnSync(process.execPath,[require('path').join(__dirname,'guard-browser-sum.cjs'),'--list'],{encoding:'utf8',maxBuffer:1<<28});process.stdout.write(r.stdout);process.stderr.write(r.stderr||'');
