@@ -228,6 +228,7 @@ function cbAttachClip(spec) {
     '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">' + esc(name) + '</span></span>'
   );
 }
+/* The attach control for one chit: a paperclip chip with its staged files, or nothing when there is no chit to pin to. */
 function cbAttachButton(ctx) {
   ctx = ctx || {};
   if (!ctx.chit_id) return ''; // nothing to pin to — render no control rather than a dead one
@@ -410,15 +411,15 @@ async function cbAttachFlush(bucket, chit_id, opts) {
     failed = [],
     kept = [];
   for (var index = 0; index < list.length; index++) {
-    var s = list[index];
+    var staged = list[index];
     try {
-      var body = { chit_id: chit_id, name: s.name, mime: s.mime, data_base64: await cbAttachB64(s.file) };
-      if (s.line_index != null) body.line_index = s.line_index;
+      var body = { chit_id: chit_id, name: staged.name, mime: staged.mime, data_base64: await cbAttachB64(staged.file) };
+      if (staged.line_index != null) body.line_index = staged.line_index;
       if (opts.message_id != null) body.message_id = opts.message_id;
       uploaded.push(await api(cbAttachEP(), { body: body }));
     } catch (e) {
-      failed.push({ name: s.name, why: (e && e.message) || 'upload failed' });
-      kept.push(s); /* keep it — a retry must still be possible */
+      failed.push({ name: staged.name, why: (e && e.message) || 'upload failed' });
+      kept.push(staged); /* keep it — a retry must still be possible */
     }
   }
   if (kept.length) CBATT.stage[bucket] = kept;

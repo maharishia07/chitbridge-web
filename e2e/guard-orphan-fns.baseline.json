@@ -12,6 +12,7 @@
   "cbAttachUnstage public/app/attach-ui.js",
   "densitySet public/till.html",
   "ean13ok public/till.html",
+  "editKeep public/offer-lab-next.html",
   "expAmountSet public/till.html",
   "expWhat public/till.html",
   "fromUrl public/app/edition.js",
@@ -22,6 +23,7 @@
   "purposeIs public/till.html",
   "quickHide public/till.html",
   "rcvBalLine public/till.html",
+  "setPair public/offer-lab-next.html",
   "stdAbbrs public/app/cap-standards.js",
   "watchMain public/testing.html"
  ]
