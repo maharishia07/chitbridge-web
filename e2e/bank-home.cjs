@@ -139,6 +139,12 @@ function stand() {
   ok((await p.locator(trail).count()) === 0 && !(await p.locator('[data-testid="bank-form"]').isVisible()), 'the home has no trail and the plain picker form is folded away');
   ok(await fits(), '1366: the home needs no page scroll and nothing scrolls sideways');
   await shot('01-home-1366.png');
+  /* ACC-509 (P-01 · P-02): a month box says what to do; the figures stand level; the Focus button leaves Add statement alone */
+  const noteWords = await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents();
+  ok(noteWords.some((w) => w === 'Sign off') && noteWords.some((w) => w === 'Done' || w === 'Check') && noteWords.some((w) => w === 'Add' || w === 'Missing'), 'ACC-509: the month boxes say Done / Check · Sign off · Add: ' + noteWords.join(' | '));
+  ok((await p.locator('[data-testid="bank-chart-acc-1500-value"][transform]').count()) === 0, 'ACC-509: no chart figure is turned on its side');
+  const focusClash = await p.evaluate(() => { const f = document.querySelector('.fp-btn'), t = document.querySelector('[data-testid^="bank-stmts-toggle"]'); if (!f || !t || getComputedStyle(f).display === 'none') return 'no focus button shown'; const a = f.getBoundingClientRect(), b = t.getBoundingClientRect(); return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top ? 'clear' : 'overlap'; });
+  ok(focusClash !== 'overlap', 'ACC-509: the Focus button and Add statement do not overprint (' + focusClash + ')');
   /* 2 */
   await p.click(sepCell);
   await p.waitForSelector(lines, { timeout: 10000 });
@@ -147,6 +153,11 @@ function stand() {
   ok((await p.locator('[data-testid="bank-stmts-toggle"]').count()) === 0, 'no "Add statement" toggle over the lines');
   ok(await fits(), '1366: the lines with the trail need no page scroll');
   console.log('  GEOM ' + JSON.stringify(await p.evaluate(() => ['.content', '#bk_body', '.pe-bank', '#bk_stmts', '.bkh-trail', '#bk_res', '[data-testid="bank-list"]'].map((q) => { const n = document.querySelector(q); if (!n) return q; const r = n.getBoundingClientRect(); return q + ' top ' + Math.round(r.top) + ' h ' + Math.round(r.height) + ' mb ' + getComputedStyle(n).marginBottom + ' pt ' + getComputedStyle(n).paddingTop; }))));
+  ok((await p.locator('.bb-head [data-testid="bank-finish-toggle"]').count()) === 0, 'ACC-509: no Right account? chip in the statement header');
+  await p.click('[data-testid="bank-more"]');
+  ok((await p.locator('[data-testid="bank-more-menu"] [data-testid="bank-finish-toggle"]').count()) === 1, 'ACC-509: Right account? is in More');
+  await p.keyboard.press('Escape');
+  console.log('  SHARE ' + JSON.stringify(await p.evaluate(() => { const l = document.querySelector('[data-testid="bank-list"]'), h = innerHeight; return { listTop: l && Math.round(l.getBoundingClientRect().top), listHeight: l && Math.round(l.getBoundingClientRect().height), viewport: h }; })));
   await shot('02-lines-1366.png');
   await p.click('[data-testid="bank-home-back"]');
   await p.waitForSelector(grid);
