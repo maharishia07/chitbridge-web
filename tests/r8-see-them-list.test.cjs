@@ -15,10 +15,10 @@ const shown = (f) => entries.filter((e) => f.match(e, 'flag')).map((e) => e.entr
 let pass = 0, fail = 0;
 const t = (n, f) => { try { f(); pass++; console.log('   ok   ' + n); } catch (e) { fail++; console.log('   FAIL ' + n + '\n          ' + e.message); } };
 t('without the claim the list is the two flagged purchases', () => assert.deepStrictEqual(shown(vm.runInContext('bkDvEvidenceFilter', ctx)(entries)), ['PY/2026-27/000001', 'PV/2026-27/000001']));
-t('with the BAS claim the netted return is listed too, and the option counts 3', () => {
+t('with the BAS claim the netted return is listed too, and the option stays (no count of its own)', () => {
   ctx.BK.dvTie = { returned_items: [{ entry_id: 'e-mj3', entry_no: 'MJ/2026-27/000003', tax_minor: 3000 }] };
   const f = vm.runInContext('bkDvEvidenceFilter', ctx)(entries);
   assert.deepStrictEqual(shown(f), ['PY/2026-27/000001', 'PV/2026-27/000001', 'MJ/2026-27/000003']);
-  assert.ok(/No tax invoice · 3/.test(f.options[0].label), JSON.stringify(f.options));
+  assert.strictEqual(f.options[0].label, 'No tax invoice', JSON.stringify(f.options)); /* ACC-467 (10 Dec): an option shows presence only; the one count of entries needing evidence is the api's `needs` in the one strip */
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

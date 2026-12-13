@@ -8,7 +8,7 @@ const slice = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a
 const ctx = { Date, bkToday: () => '2026-12-07', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d), bkDate: (d) => 'D(' + d + ')', bkMountAttribute: () => '', bkTab() {} , BK: {}, bkFyFrom: () => '2026-07-01', bkDayBefore: () => '' };
 vm.createContext(ctx);
 const tbLine = fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'); /* public/app/cap-books-tbline.js */
-vm.runInContext(slice('function bkBsShownDay', '/** W20') + tbLine + slice('function bkTbBarHTML', '/** Show: only the lines that moved'), ctx);
+vm.runInContext(slice('function bkBsShownDay', '/** W20') + tbLine + slice('function bkTbBarHTML', '/** the Total row of the trial balance'), ctx);
 assert.strictEqual(ctx.bkShownAsAt({ shown_as_at: '2026-11-29', asOf: '2026-12-31' }), '2026-11-29', 'the heading day is the api shown_as_at, not the day asked');
 assert.strictEqual(ctx.bkShownAsAt({ asOf: '2026-11-20' }), '2026-11-20', 'no shown_as_at: the day asked');
 const bar = ctx.bkTbBarHTML('2026-12-31', true, ctx.bkShownAsAt({ shown_as_at: '2026-11-29', asOf: '2026-12-31' }));
