@@ -42,7 +42,7 @@ function drawn(dir, r) {
 /* reader, its file and function, the helpers it calls, what it MUST draw, and the gaps known today (key -> owner and why) */
 const READERS = [
   { name: 'Day book row (the Bill cell)', file: 'cap-books.js', fn: 'bkDvBillCell', via: ['bkDvCols'], need: ['entry_no', 'made_by', 'recorded_at', 'source', 'bank_line'], gaps: {} },
-  { name: 'Party statement line', file: 'cap-books.js', fn: 'statementHTML', via: ['bkEntryHead'], need: ['entry_no', 'made_by', 'recorded_at', 'source'], gaps: { bank_line: 'cb-accounting: the api statement line carries no bank_line (only the Day book entry does)' } },
+  { name: 'Party statement line', file: 'cap-books.js', fn: 'statementHTML', via: ['bkStmtRowHTML', 'bkEntryHead'], need: ['entry_no', 'made_by', 'recorded_at', 'source'], gaps: { bank_line: 'cb-accounting: the api statement line carries no bank_line (only the Day book entry does)' } },
   { name: 'Ledger line (its opened facts)', file: 'cap-books.js', fn: 'bkLgFacts', via: ['bkLgDetails'], need: ['entry_no', 'made_by', 'recorded_at', 'source'], gaps: { bank_line: 'cb-accounting: the api ledger line carries no bank_line (the opened entry is the Day book entry)' } },
   { name: 'Trial balance drill line', file: 'cap-books.js', fn: 'bkDrillBody', via: ['bkDrillEntryNo'], need: [], pendingNeed: ['entry_no'], pending: 'PR #878 (R8-10 draws the entry number on the drill line)', gaps: {} },
   { name: 'Adviser entry panel (made by)', file: 'books-grant-drill.js', fn: 'entryMadeBy', need: [], pendingNeed: ['made_by', 'recorded_at'], pending: 'PR #878 (R8-11 one made-by sentence)', gaps: {} },

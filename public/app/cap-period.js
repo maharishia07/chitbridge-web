@@ -737,12 +737,17 @@ function peRetRecall() {
 const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
-/** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
-async function peReturnLoad() {
+/** the picks the return is asked with (period · on · frequency · labels · stagger · Emirate), the ones that are set, as strings */
+function peReturnQuery() {
   const query = {};
   ['period', 'on', 'frequency', 'simpler', 'stagger', 'emirate'].forEach((item) => {
     if (PE_RET.q[item] != null && PE_RET.q[item] !== '') query[item] = String(PE_RET.q[item]);
   });
+  return query;
+}
+/** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
+async function peReturnLoad() {
+  const query = peReturnQuery();
   /* TOUR-FIX1: the server ANSWERS a shop whose return is not read from the ledgers — 200 { form: null, code: RETURN_FROM_RAIL, why } — and the
      page says `why` above its GST close (the 422 is still read for a server from before) */
   PE_RET.why = '';
@@ -752,21 +757,27 @@ async function peReturnLoad() {
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
   } catch (e) {
-    if (e && (e.status === 404 || (e.status === 422 && e.data && e.data.code === 'RETURN_FROM_RAIL'))) return null;
+    if (peReturnNotFromLedgers(e)) return null;
     throw e;
   }
+}
+/** a refusal that means "this shop's return is not read from the ledgers": the route is missing (404) or says RETURN_FROM_RAIL (422) */
+function peReturnNotFromLedgers(e) {
+  return !!e && (e.status === 404 || (e.status === 422 && !!e.data && e.data.code === 'RETURN_FROM_RAIL'));
+}
+/** the menu entry for the tax close takes the pack's word, and repaints the menu when it changed */
+function peReturnMenuWord(word) {
+  if (typeof MENU_VIEWS === 'undefined' || !Array.isArray(MENU_VIEWS)) return;
+  const menuItem = MENU_VIEWS.find((entry) => entry[0] === 'gstclose');
+  if (!menuItem || menuItem[1] === word) return;
+  menuItem[1] = word;
+  if (typeof navPaint === 'function') navPaint('gstclose');
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
 function peReturnWord(answer) {
   const word = answer.short || answer.form; if (!word) return; /* an answer with no return of its own (India, not registered) keeps the neutral menu word */
   PE_RET.word = word; /* accounts.html taxCloseWord() reads it, so its repaint keeps BAS */
-  if (typeof MENU_VIEWS !== 'undefined' && Array.isArray(MENU_VIEWS)) {
-    const menuItem = MENU_VIEWS.find((entry) => entry[0] === 'gstclose');
-    if (menuItem && menuItem[1] !== word) {
-      menuItem[1] = word;
-      if (typeof navPaint === 'function') navPaint('gstclose');
-    }
-  }
+  peReturnMenuWord(word);
   const node = document.getElementById('title');
   if (node && typeof BK !== 'undefined' && BK.tab === 'gstclose') node.textContent = word;
 }
@@ -869,25 +880,10 @@ function peReturnPickers(returnAnswer) {
   const picks = returnAnswer.form === 'VAT201' ? peReturnAeFields(returnAnswer) : returnAnswer.period_choices ? peReturnCadenceFields(returnAnswer) : peReturnBasFields(returnAnswer); /* W-51: a pack that names its period choices (NZ) is asked those, never the BAS pair */
   return '<div class="pe-card" data-testid="pr-card"><div class="pe-form">' + peReturnPeriodField(returnAnswer) + picks + '</div>';
 }
-/** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
-function peReturnPaint(returnAnswer) {
-  const host = peEl('pr_host');
-  if (!host) return;
-  PE_RET.r = returnAnswer;
+/** the ready return's body: copy and print, the amount to pay (or refund), the bands, what stage it is at, the basis, and the empty slot for the boxes */
+function peReturnTotalsHTML(returnAnswer) {
   const currency = returnAnswer.currency;
-  /* GREY-AU (U-F-09): the server says this shop is not registered for the tax (needs 'registration' + its sentence): no pickers, no boxes, the Close greyed with that sentence */
-  if (returnAnswer.needs === 'registration') {
-    host.innerHTML =
-      '<div class="pe-card" data-testid="pr-card"><div class="pe-note" data-testid="pr-needs">' + esc(tx(returnAnswer.why || '')) + '</div>' +
-      '<div class="supacts"><button data-cbsid="BKS016-B05" type="button" class="supact-pri" data-testid="pr-close" disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(returnAnswer.why || '')) + '">' + esc(tx('Close')) + '</button></div></div>';
-    return;
-  }
-  let html = peReturnPickers(returnAnswer);
-  if (returnAnswer.needs) {
-    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
-    return;
-  }
-  html +=
+  return (
     '<div class="supacts">' +
     peBtn('pr-copy', 'Copy figures', 'peReturnCopy(this)', undefined, '-') +
     peBtn('pr-print', 'Print', 'peReturnPrint()', undefined, '-') +
@@ -904,14 +900,38 @@ function peReturnPaint(returnAnswer) {
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(returnAnswer).lodge ? peReturnStage(returnAnswer).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: returnAnswer.authority, portal: returnAnswer.portal }) : peReturnStage(returnAnswer).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
     '</div>' + peReturnBasisHtml(returnAnswer) +
-    '</div><div id="pr_list" data-testid="pr-list"></div>';
-  if ((returnAnswer.notes || []).length)
-    html +=
+    '</div><div id="pr_list" data-testid="pr-list"></div>'
+  );
+}
+/** the folded "How it was read" notes under the return, nothing when the server sent none */
+function peReturnNotesHTML(returnAnswer) {
+  if (!(returnAnswer.notes || []).length) return '';
+  return (
       '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
       '</summary>' +
       returnAnswer.notes.map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
-      '</details>';
+      '</details>'
+  );
+}
+/** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
+function peReturnPaint(returnAnswer) {
+  const host = peEl('pr_host');
+  if (!host) return;
+  PE_RET.r = returnAnswer;
+  /* GREY-AU (U-F-09): the server says this shop is not registered for the tax (needs 'registration' + its sentence): no pickers, no boxes, the Close greyed with that sentence */
+  if (returnAnswer.needs === 'registration') {
+    host.innerHTML =
+      '<div class="pe-card" data-testid="pr-card"><div class="pe-note" data-testid="pr-needs">' + esc(tx(returnAnswer.why || '')) + '</div>' +
+      '<div class="supacts"><button data-cbsid="BKS016-B05" type="button" class="supact-pri" data-testid="pr-close" disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(returnAnswer.why || '')) + '">' + esc(tx('Close')) + '</button></div></div>';
+    return;
+  }
+  let html = peReturnPickers(returnAnswer);
+  if (returnAnswer.needs) {
+    host.innerHTML = html + '<div class="pe-note" data-testid="pr-needs">' + esc(returnAnswer.why || '') + '</div></div>';
+    return;
+  }
+  html += peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
   host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(returnAnswer);
   if (typeof CBAttention !== 'undefined' && returnAnswer.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: returnAnswer.period.start, to: returnAnswer.period.end }); /* W15-102: the same strip, the return's days */
   peReturnList(returnAnswer);
@@ -1013,12 +1033,28 @@ function peReturnCloseCard(returnAnswer) {
     '<div id="pr_close_out" class="pe-slot"></div></div><div id="pr_close_res"></div>'
   );
 }
+/** the return's columns: box · label · amount (· tax, when the form has one) · the ledgers it counts */
+function peReturnCols(returnAnswer, hasTaxColumn) {
+  const currency = returnAnswer.currency;
+  const amount = (b) => (b.amount_minor == null ? peRetDash() : esc(peMoney(b.amount_minor, currency)));
+  const taxAmount = (b) => (b.tax_minor == null ? peRetDash() : esc(peMoney(b.tax_minor, currency)));
+  const labelCell = (b) => esc(b.label) + (b.note ? ' <span style="color:var(--grey)">' + esc(b.note) + '</span>' : '') + peReturnClaimMark(returnAnswer, b);
+  const opensCell = (b) => (b.accounts_n ? '<span data-testid="pr-count-' + esc(b.code) + '">' + esc(txn('{count} ledger', '{count} ledgers', b.accounts_n)) + ' ▸</span>' : peRetDash());
+  const cols = [
+    { key: 'code', label: tx('Box'), prio: 1, w: 90, html: true, cell: (b) => '<b class="mono">' + esc(b.code) + '</b>' },
+    { key: 'label', label: tx('Label'), prio: 2, w: 320, html: true, cell: labelCell },
+    /* AC-F-03: a figure of the return is never cut: the money column keeps its floor, the squeeze never goes below it */
+    { key: 'amount', label: tx('Amount'), prio: 1, num: true, money: true, minw: 190, w: 190, html: true, tid: (b) => 'pr-amt-' + b.code, cell: amount }
+  ];
+  if (hasTaxColumn) cols.push({ key: 'tax', label: peTaxWord(), prio: 1, num: true, money: true, minw: 190, w: 190, html: true, tid: (b) => 'pr-tax-' + b.code, cell: taxAmount });
+  cols.push({ key: 'opens', label: tx('Ledgers'), prio: 3, w: 120, html: true, cell: opensCell });
+  return cols;
+}
 /** the boxes as the Task table (CBList): box · label · amount (· VAT) · the ledgers it counts, each a chip that opens it */
 function peReturnList(returnAnswer) {
   const host = peEl('pr_list');
   if (!host) return;
-  const currency = returnAnswer.currency,
-    hasTaxColumn = (returnAnswer.columns || []).indexOf('tax') >= 0 || returnAnswer.form === 'VAT201';
+  const hasTaxColumn = (returnAnswer.columns || []).indexOf('tax') >= 0 || returnAnswer.form === 'VAT201';
   CBList.reset && CBList.reset('return');
   if (PE_RET.api) {
     try {
@@ -1026,50 +1062,7 @@ function peReturnList(returnAnswer) {
     } catch (_) { cbQuiet('peReturnList.destroy', _); }
   }
   const rows = (returnAnswer.boxes || []).map((item, index) => Object.assign({ i: index }, item));
-  const cols = [
-    { key: 'code', label: tx('Box'), prio: 1, w: 90, html: true, cell: (b) => '<b class="mono">' + esc(b.code) + '</b>' },
-    {
-      key: 'label',
-      label: tx('Label'),
-      prio: 2,
-      w: 320,
-      html: true,
-      cell: (b) => esc(b.label) + (b.note ? ' <span style="color:var(--grey)">' + esc(b.note) + '</span>' : '') + peReturnClaimMark(returnAnswer, b)
-    },
-    {
-      key: 'amount',
-      label: tx('Amount'),
-      prio: 1,
-      num: true,
-      money: true /* AC-F-03: a figure of the return is never cut: the money column keeps its floor, the squeeze never goes below it */,
-      minw: 190,
-      w: 190,
-      html: true,
-      tid: (b) => 'pr-amt-' + b.code,
-      cell: (b) => (b.amount_minor == null ? peRetDash() : esc(peMoney(b.amount_minor, currency)))
-    }
-  ];
-  if (hasTaxColumn)
-    cols.push({
-      key: 'tax',
-      label: peTaxWord(),
-      prio: 1,
-      num: true,
-      money: true,
-      minw: 190,
-      w: 190,
-      html: true,
-      tid: (b) => 'pr-tax-' + b.code,
-      cell: (b) => (b.tax_minor == null ? peRetDash() : esc(peMoney(b.tax_minor, currency)))
-    });
-  cols.push({
-    key: 'opens',
-    label: tx('Ledgers'),
-    prio: 3,
-    w: 120,
-    html: true,
-    cell: (b) => (b.accounts_n ? '<span data-testid="pr-count-' + esc(b.code) + '">' + esc(txn('{count} ledger', '{count} ledgers', b.accounts_n)) + ' ▸</span>' : peRetDash())
-  });
+  const cols = peReturnCols(returnAnswer, hasTaxColumn);
   PE_RET.api = CBList.mount(host, {
     key: 'return',
     t: tx,

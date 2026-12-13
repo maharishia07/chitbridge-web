@@ -226,6 +226,10 @@ function bkCss() {
 }
 /** the Ledgers page rules of bkCss (the two panes, the tree, the ledger page and its phone layout), in the order they apply */
 function bkCssLedgersPage() {
+  return bkCssLedgersPanes().concat(bkCssLedgersTree());
+}
+/** the Ledgers page rules, first part: the container, the tree pane with its tools, the resizer and the list pane */
+function bkCssLedgersPanes() {
   return [
     /* ⭐ THE LEDGERS PAGE (docs/design/ledgers-page, 2026-10-03): two panes — the ledger tree and the list (CBList) — inside one container, so the PANE decides phone or laptop, not the window.
        Tokens only; the tree is its own pane (more panes, not denser), the list is the Task table. */
@@ -247,6 +251,11 @@ function bkCssLedgersPage() {
     '#bk_lt #lg_out{flex:1 1 auto;min-height:0}',
     '#bk_lt .lt-pane > .empty,#bk_lt .lt-pane > div:not(#lg_out):not(#lg_chart){margin:24px auto}',
     '#bk_lt .lt-empty{padding:24px 12px;color:var(--grey);text-align:center;font-size:var(--fs-2)}',
+  ];
+}
+/** the Ledgers page rules, second part: a tree node, the opened entry, the ledger head and the phone layout */
+function bkCssLedgersTree() {
+  return [
     /* a node: ONE line — a name that cannot fit WRAPS (never clipped); the figure is one fixed column so every figure lines up; the chosen one a 3 px bar and a light tint */
     '#bk_lt .tn{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:0 6px;width:100%;border:0;background:none;text-align:start;border-radius:8px;padding:6px 8px 6px calc(6px + var(--lvl,0) * 14px);position:relative;color:var(--ink);min-height:34px;font:inherit;font-size:var(--fs-2);cursor:pointer}',
     '#bk_lt .tn:hover{background:var(--panel)}',
@@ -551,6 +560,50 @@ function partyDueChipHTML(partyId, opts) {
     '</span>'
   );
 }
+/** one label-and-value line of the party block (an empty value reads as a dash) */
+function partyKvRow(label, value) {
+  return (
+    '<div class="kv" style="display:flex;gap:8px;padding:9px 13px;border-bottom:1px dashed var(--line);font-size:var(--fs-2)"><b style="min-width:112px;color:var(--grey);font-weight:600;font-size:var(--fs-1);text-transform:uppercase">' +
+    label +
+    '</b><span style="font-weight:600;flex:1">' +
+    (value == null || value === '' ? '—' : value) +
+    '</span></div>'
+  );
+}
+/** the party block's identity lines (the ledger section only): party no, legal name, nickname, tax ids */
+function partyIdentityHTML(dues, partyRow) {
+  var taxText = (partyRow.tax_ids || [])
+    .map(function (item) {
+      return esc(item.scheme) + ' <span class="mono">' + esc(item.value) + '</span>';
+    })
+    .join(' · ');
+  return (
+    partyKvRow(tx('Party no'), '<span class="mono" data-testid="party-no">' + esc(dues.party_no || partyRow.party_no || '—') + '</span>') +
+    partyKvRow(tx('Legal name'), esc(partyRow.legal_name || '')) +
+    partyKvRow(tx('Nickname'), esc(partyRow.nickname || '')) +
+    partyKvRow(tx('Tax ids'), taxText)
+  );
+}
+/** the party block's action row: Edit, and Receive (a customer) / Pay (a supplier) */
+function partyActionsHTML(kind, partyId) {
+  return (
+    '<div class="supacts" style="display:flex;gap:7px;padding:9px 13px;flex-wrap:wrap">' +
+    '<button data-cbsid="CMP012-B01"' + bkMountAttribute('CMP012') + ' data-testid="party-edit" onclick="partyEditOpen(\'' +
+    kind +
+    "','" +
+    escJs(partyId) +
+    '\')">' +
+    tx('Edit') +
+    '</button>' +
+    '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' class="supact-pri" data-testid="party-pay" onclick="payOpen(\'' +
+    kind +
+    "','" +
+    escJs(partyId) +
+    '\')">' +
+    (kind === 'supplier' ? tx('Pay') : tx('Receive')) +
+    '</button></div>'
+  );
+}
 /**
  * ⭐ THE PARTY BLOCK in the Customer detail and the Supplier record: who they are for the ledger (party no, legal
  * name, nickname, tax ids, credit terms), what stands between you (balance, oldest due), their statement, and the
@@ -561,22 +614,7 @@ function partyBooksHTML(kind, partyId, row, moneyOnly) {
   if (!partyId) return '';
   var dues = (BK.dues && BK.dues[partyId]) || {};
   var partyRow = row || {};
-  var labelValue = function (label, value) {
-    return (
-      '<div class="kv" style="display:flex;gap:8px;padding:9px 13px;border-bottom:1px dashed var(--line);font-size:var(--fs-2)"><b style="min-width:112px;color:var(--grey);font-weight:600;font-size:var(--fs-1);text-transform:uppercase">' +
-      label +
-      '</b><span style="font-weight:600;flex:1">' +
-      (value == null || value === '' ? '—' : value) +
-      '</span></div>'
-    );
-  };
-  var taxText = (partyRow.tax_ids || [])
-    .map(function (item) {
-      return esc(item.scheme) + ' <span class="mono">' + esc(item.value) + '</span>';
-    })
-    .join(' · ');
   var balance = Number(dues.balance_minor || 0);
-  var actionWord = kind === 'supplier' ? tx('Pay') : tx('Receive');
   setTimeout(function () {
     partyStatementLoad(partyId);
   }, 0);
@@ -585,36 +623,15 @@ function partyBooksHTML(kind, partyId, row, moneyOnly) {
     '<div class="itab" data-testid="party-books-' +
     esc(partyId) +
     '" style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px">' +
-    (moneyOnly
-      ? ''
-      : labelValue(tx('Party no'), '<span class="mono" data-testid="party-no">' + esc(dues.party_no || partyRow.party_no || '—') + '</span>') +
-        labelValue(tx('Legal name'), esc(partyRow.legal_name || '')) +
-        labelValue(tx('Nickname'), esc(partyRow.nickname || '')) +
-        labelValue(tx('Tax ids'), taxText)) +
-    labelValue(
+    (moneyOnly ? '' : partyIdentityHTML(dues, partyRow)) +
+    partyKvRow(
       tx('Credit'),
       (partyRow.credit_days != null ? txf('{n} days', { n: partyRow.credit_days }) : '—') +
         (partyRow.credit_limit_minor != null ? ' · ' + tx('limit') + ' ' + esc(bkMoney(partyRow.credit_limit_minor)) : '')
     ) +
-    labelValue(tx('Balance'), '<b data-testid="party-balance"' + (balance ? '' : ' style="color:var(--grey);font-weight:400"') + '>' + esc(bkOwes(balance, BK.duesCur)) + '</b>') +
-    labelValue(tx('Oldest due'), dues.oldest_due ? esc(bkDate(dues.oldest_due)) : '—') +
-    (moneyOnly
-      ? ''
-      : '<div class="supacts" style="display:flex;gap:7px;padding:9px 13px;flex-wrap:wrap">' +
-        '<button data-cbsid="CMP012-B01"' + bkMountAttribute('CMP012') + ' data-testid="party-edit" onclick="partyEditOpen(\'' +
-        kind +
-        "','" +
-        escJs(partyId) +
-        '\')">' +
-        tx('Edit') +
-        '</button>' +
-        '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' class="supact-pri" data-testid="party-pay" onclick="payOpen(\'' +
-        kind +
-        "','" +
-        escJs(partyId) +
-        '\')">' +
-        actionWord +
-        '</button></div>') +
+    partyKvRow(tx('Balance'), '<b data-testid="party-balance"' + (balance ? '' : ' style="color:var(--grey);font-weight:400"') + '>' + esc(bkOwes(balance, BK.duesCur)) + '</b>') +
+    partyKvRow(tx('Oldest due'), dues.oldest_due ? esc(bkDate(dues.oldest_due)) : '—') +
+    (moneyOnly ? '' : partyActionsHTML(kind, partyId)) +
     '<div id="bk_stmt_' +
     esc(partyId) +
     '" data-testid="party-statement" style="padding:9px 13px;font-size:var(--fs-1);color:var(--grey)">' +
@@ -912,46 +929,57 @@ function bkAdviceFlip(pid, res, cell) {
     node.insertAdjacentText('beforebegin', ' ');
   }
 }
+/** the "Reverse" button on a statement line that is a payment which may be reversed; nothing otherwise */
+function bkStmtReverseLink(item, index, pid) {
+  return (
+    pid && item.payment_id && bkCanReverse(item) && typeof enReverse === 'function'
+      ? ' <button data-cbsid="CMP042-B21"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-btn" data-testid="stmt-reverse-' +
+        index +
+        '" onclick="event.stopPropagation();bkStmtReverse(\'' +
+        escJs(pid) +
+        "'," +
+        index +
+        ')">↩ ' +
+        esc(tx('Reverse')) +
+        '</button>'
+      : ''
+  );
+}
+/** one line of a party's statement: date, what (entry, who posted it, chips, Reverse link), debit, credit and the running balance */
+function bkStmtRowHTML(item, index, statement, partyId) {
+  var currency = statement && statement.currency,
+    pid = partyId || (statement && statement.party_id) || '';
+  var reversed = bkStmtReverseLink(item, index, pid);
+  return (
+    '<tr' +
+    (item.source_chit_id ? ' style="cursor:pointer" onclick="openChitSheet(\'' + escJs(item.source_chit_id) + '\')"' : '') +
+    '><td data-l="' + esc(tx('Date')) + '">' +
+    esc(bkDate(item.date)) +
+    '</td><td data-l="' + esc(tx('What')) + '" data-testid="stmt-what-' +
+    index +
+    '">' +
+    bkEntryHead(item, 'stmt-src-' + index, currency, bkPartyLabel(item.party_id || partyId || (statement && statement.party_id), item.party_name)) +
+    bkPostedByHTML(item) /* P-H: who made it, from the api's made_by */ +
+    (item.ref ? ' <span class="mono">' + esc(item.ref) + '</span>' : '') +
+    bkLineChips(item, 'stmt-' + index) +
+    reversed +
+    '</td>' +
+    '<td class="num" data-l="' + esc(tx('Debit')) + '">' +
+    (item.dr_minor ? esc(bkMoney(item.dr_minor, currency)) : '') +
+    '</td><td class="num" data-l="' + esc(tx('Credit')) + '">' +
+    (item.cr_minor ? esc(bkMoney(item.cr_minor, currency)) : '') +
+    '</td><td class="num" data-l="' + esc(tx('Balance')) + '"><b>' +
+    esc(bkDrCr(item.running_minor, currency)) +
+    '</b></td></tr>'
+  );
+}
 /* the statement table of one party: lines with their running balance, reverse links and chips */
 function statementHTML(statement, partyId) {
   var currency = statement && statement.currency,
     pid = partyId || (statement && statement.party_id) || '';
   var rows = ((statement && statement.lines) || [])
     .map(function (item, index) {
-      var reversed =
-        pid && item.payment_id && bkCanReverse(item) && typeof enReverse === 'function'
-          ? ' <button data-cbsid="CMP042-B21"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-btn" data-testid="stmt-reverse-' +
-            index +
-            '" onclick="event.stopPropagation();bkStmtReverse(\'' +
-            escJs(pid) +
-            "'," +
-            index +
-            ')">↩ ' +
-            esc(tx('Reverse')) +
-            '</button>'
-          : '';
-      return (
-        '<tr' +
-        (item.source_chit_id ? ' style="cursor:pointer" onclick="openChitSheet(\'' + escJs(item.source_chit_id) + '\')"' : '') +
-        '><td data-l="' + esc(tx('Date')) + '">' +
-        esc(bkDate(item.date)) +
-        '</td><td data-l="' + esc(tx('What')) + '" data-testid="stmt-what-' +
-        index +
-        '">' +
-        bkEntryHead(item, 'stmt-src-' + index, currency, bkPartyLabel(item.party_id || partyId || (statement && statement.party_id), item.party_name)) +
-        bkPostedByHTML(item) /* P-H: who made it, from the api's made_by */ +
-        (item.ref ? ' <span class="mono">' + esc(item.ref) + '</span>' : '') +
-        bkLineChips(item, 'stmt-' + index) +
-        reversed +
-        '</td>' +
-        '<td class="num" data-l="' + esc(tx('Debit')) + '">' +
-        (item.dr_minor ? esc(bkMoney(item.dr_minor, currency)) : '') +
-        '</td><td class="num" data-l="' + esc(tx('Credit')) + '">' +
-        (item.cr_minor ? esc(bkMoney(item.cr_minor, currency)) : '') +
-        '</td><td class="num" data-l="' + esc(tx('Balance')) + '"><b>' +
-        esc(bkDrCr(item.running_minor, currency)) +
-        '</b></td></tr>'
-      );
+      return bkStmtRowHTML(item, index, statement, partyId);
     })
     .join('');
   return (
@@ -988,42 +1016,9 @@ var PAY = null;
 function payNameOf(rowName, prefill) {
   return rowName || (typeof prefill.name === 'string' ? prefill.name : '');
 }
-/**
- * The third argument (every other door calls payOpen(kind, partyId) as before) is ONE of:
- *   a name (string) — the Dues / CB Finance row's own name, for pages that load no party lists (WX-O2C);
- *   pre — BR1's payment advice the Bank page read: { amount_minor, mode, reference, name, bills } (payPrefill);
- *   opt (F4) — { offer, after }: offer = the server's early-pay offer for one bill (GET /dues?side=supplier&finance=1 → payable.early: { words,
- *          pay_minor, record, gst_note, valid }) — its sentence sits under Amount, the amount starts at the server's pay_minor, and after Record the
- *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
- *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
- */
-function payOpen(kind, partyId, prefill) {
-  var partyRow = partyRowOf(kind, partyId) || {};
-  /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
-     opened as "Pay ·" / "Receive · " — no name until the preview answered. The row that opened it holds the name: BK.dues (the one dues read), or
-     the name the Dues / Finance row hands (a string). A prefill object (bank rec) still carries its own name; the preview's party.name wins later. */
-  var duesRow = (BK.dues && BK.dues[partyId]) || {}, prefilledName = typeof prefill === 'string' ? prefill : '';
-  var offerState = prefill && typeof prefill === 'object' && ('offer' in prefill || 'after' in prefill) ? prefill : {},
-    offer = offerState.offer && offerState.offer.valid ? offerState.offer : null;
-  prefilledName = payNameOf(prefilledName, offerState);
-  if (typeof prefill === 'string' || offerState === prefill) prefill = null;
-  PAY = {
-    kind: kind,
-    partyId: partyId,
-    name: partyNameOf(partyRow) || duesRow.name || prefilledName || '',
-    ref: bkRef(),
-    seq: 0,
-    ack: [],
-    advice: false,
-    preview: null,
-    offer: offer,
-    after: offerState.after || null
-  }; /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
-  ui.dialog({
-    mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
-    titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
-    bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    body:
+/** the Receive / Pay sheet's form: the amount, how it was paid, the reference, the cheque fields, the advance switch, then the empty bands the preview fills */
+function payOpenBodyHTML(offer) {
+  return (
       '<label>' +
       tx('Amount') +
       '' +
@@ -1057,17 +1052,70 @@ function payOpen(kind, partyId, prefill) {
       '<div id="pay_band" data-testid="pay_band" role="alert" hidden class="payband" style="border:1px solid var(--warn-2);border-radius:6px;padding:8px;font-size:var(--fs-1)"></div>' +
       '<div data-testid="pay_left" id="pay_left" style="font-size:var(--fs-1)"></div>' +
       '<div id="pay_bills" data-testid="pay_bills"></div>' +
-      '<div id="pay_why" data-testid="pay_why" style="color:var(--warn-2);font-size:var(--fs-1)"></div>' +
-      '',
-    footId: 'pay_foot', footerHtml: '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' +
-      tx('Cancel') +
-      '</button><button data-cbsid="CMP042-B02"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_record" data-sheet-save onclick="payRecord()">' +
-      tx('Record') +
-      '</button>' +
-      (kind === 'supplier' ? '' : '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' data-testid="pay_remind" onclick="payRemind()">' + tx('Not paid yet — remind me') + '</button>')
+      '<div id="pay_why" data-testid="pay_why" style="color:var(--warn-2);font-size:var(--fs-1)"></div>'
+  );
+}
+/** the Receive / Pay sheet's footer: Cancel, Record, and (a customer only) "Not paid yet — remind me" */
+function payOpenFootHTML(kind) {
+  return '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' +
+    tx('Cancel') +
+    '</button><button data-cbsid="CMP042-B02"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_record" data-sheet-save onclick="payRecord()">' +
+    tx('Record') +
+    '</button>' +
+    (kind === 'supplier' ? '' : '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' data-testid="pay_remind" onclick="payRemind()">' + tx('Not paid yet — remind me') + '</button>');
+}
+/** payOpen's third argument when it is the { offer, after } object (CB Finance), else null */
+function payOfferArg(prefill) {
+  return prefill && typeof prefill === 'object' && ('offer' in prefill || 'after' in prefill) ? prefill : null;
+}
+/** reads payOpen's third argument: the name (a string, or an object's name), the early-pay offer when valid, the `after` callback, and the prefill left once those are taken out */
+function payOpenGiven(prefill) {
+  var offerState = payOfferArg(prefill) || {};
+  return {
+    name: payNameOf(typeof prefill === 'string' ? prefill : '', offerState),
+    offer: offerState.offer && offerState.offer.valid ? offerState.offer : null,
+    after: offerState.after || null,
+    prefill: typeof prefill === 'string' || payOfferArg(prefill) ? null : prefill
+  };
+}
+/**
+ * The third argument (every other door calls payOpen(kind, partyId) as before) is ONE of:
+ *   a name (string) — the Dues / CB Finance row's own name, for pages that load no party lists (WX-O2C);
+ *   pre — BR1's payment advice the Bank page read: { amount_minor, mode, reference, name, bills } (payPrefill);
+ *   opt (F4) — { offer, after }: offer = the server's early-pay offer for one bill (GET /dues?side=supplier&finance=1 → payable.early: { words,
+ *          pay_minor, record, gst_note, valid }) — its sentence sits under Amount, the amount starts at the server's pay_minor, and after Record the
+ *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
+ *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
+ */
+function payOpen(kind, partyId, prefill) {
+  var partyRow = partyRowOf(kind, partyId) || {};
+  /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
+     opened as "Pay ·" / "Receive · " — no name until the preview answered. The row that opened it holds the name: BK.dues (the one dues read), or
+     the name the Dues / Finance row hands (a string). A prefill object (bank rec) still carries its own name; the preview's party.name wins later. */
+  var duesRow = (BK.dues && BK.dues[partyId]) || {};
+  var given = payOpenGiven(prefill);
+  PAY = {
+    kind: kind,
+    partyId: partyId,
+    name: partyNameOf(partyRow) || duesRow.name || given.name || '',
+    ref: bkRef(),
+    seq: 0,
+    ack: [],
+    advice: false,
+    preview: null,
+    offer: given.offer,
+    after: given.after
+  }; /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  ui.dialog({
+    mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
+    titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
+    bodyStyle: 'display:flex;flex-direction:column;gap:8px',
+    body: payOpenBodyHTML(given.offer),
+    footId: 'pay_foot',
+    footerHtml: payOpenFootHTML(kind)
   });
   payPaint();
-  payOpenFill(kind, duesRow, prefill, offer);
+  payOpenFill(kind, duesRow, given.prefill, given.offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
 function payOpenFill(kind, due, pre, offer) {
@@ -1609,41 +1657,43 @@ function payWrite(amount, acknowledged, viaBand) {
 function payHiddenNote(hidden) {
   return hidden ? '<p data-testid="pay_hidden" style="margin:0;color:var(--grey)">' + esc(tx('Amounts hidden')) + '</p>' : '';
 }
-/** the outcome IS the form's next state: what happened · what it means (the bills named, the balance) · Done */
-function payOutcomePaint(outcomeAnswer) {
-  var node = document.getElementById('pay_body'),
-    footNode = document.getElementById('pay_foot');
-  if (!node || !footNode || !outcomeAnswer || !outcomeAnswer.payment) return;
-  PAY.done = true;
-  PAY.id = outcomeAnswer.payment.payment_id;
+/** ⭐ C3: a cheque counts on CLEARING — nothing to match yet; keep it with the cheque fields as typed, its steps are offered right in the outcome */
+function payChequeKeep(paymentId) {
+  var field = function (id) {
+    return (document.getElementById(id) || {}).value || null;
+  };
+  bkChequeKeep({
+    payment_id: paymentId,
+    party_id: PAY.partyId,
+    name: PAY.name,
+    amount_minor: PAY.amount,
+    cheque_no: field('pay_chqno'),
+    cheque_bank: field('pay_bank'),
+    cheque_date: field('pay_chqdate'),
+    status: 'received'
+  });
+}
+/** the outcome's second line: the balance the payment leaves and the entry it posted */
+function payBalanceHTML(outcome, outcomeAnswer) {
+  if (outcome.balance_minor == null) return '';
+  return (
+    '<p data-testid="pay_balance" style="margin:0;color:var(--grey)">' +
+    esc(txf('Balance: {bal}', { bal: bkOwes(outcome.balance_minor) })) +
+    (outcomeAnswer.posted && outcomeAnswer.posted.entry_no ? ' · <span class="mono">' + esc(outcomeAnswer.posted.entry_no) + '</span>' : '') +
+    '</p>'
+  );
+}
+/** the outcome's words: what happened, the bills settled, the balance, the cheque's steps, the advice slot */
+function payOutcomeHTML(outcomeAnswer, cheque) {
   var outcome = outcomeAnswer.outcome || {},
     bills = (outcome.settled || []).map(function (item) {
       return item.bill_no || item.against_ref;
     }),
-    cheque = outcomeAnswer.payment.status === 'cheque_received',
     html = '';
-  if (cheque) {
-    /* ⭐ C3: a cheque counts on CLEARING — nothing to match yet; its steps are offered right here */
-    bkChequeKeep({
-      payment_id: PAY.id,
-      party_id: PAY.partyId,
-      name: PAY.name,
-      amount_minor: PAY.amount,
-      cheque_no: (document.getElementById('pay_chqno') || {}).value || null,
-      cheque_bank: (document.getElementById('pay_bank') || {}).value || null,
-      cheque_date: (document.getElementById('pay_chqdate') || {}).value || null,
-      status: 'received'
-    });
-  }
   html +=
     '<p data-testid="pay_outcome" style="margin:0;font-weight:600">' + esc(outcome.words || (outcomeAnswer.payment.duplicate ? tx('Already recorded') : tx('Recorded'))) + '</p>' + payHiddenNote(outcomeAnswer.cost_hidden); /* ⭐ RAIL-146n: figures left out for a co-assist who may not see cost */
   if (bills.length) html += '<p data-testid="pay_settled" style="margin:0">' + esc(txf('Settled: {bills}', { bills: bills.join(', ') })) + '</p>';
-  if (outcome.balance_minor != null)
-    html +=
-      '<p data-testid="pay_balance" style="margin:0;color:var(--grey)">' +
-      esc(txf('Balance: {bal}', { bal: bkOwes(outcome.balance_minor) })) +
-      (outcomeAnswer.posted && outcomeAnswer.posted.entry_no ? ' · <span class="mono">' + esc(outcomeAnswer.posted.entry_no) + '</span>' : '') +
-      '</p>';
+  html += payBalanceHTML(outcome, outcomeAnswer);
   if (cheque)
     html +=
       '<div id="pay_chq_steps" data-testid="pay_chq_steps">' +
@@ -1651,17 +1701,32 @@ function payOutcomePaint(outcomeAnswer) {
       '</div><div id="chq_out" data-testid="chq_out" style="color:var(--warn-2);font-size:var(--fs-1)"></div>';
   /* M30: the advice line — "Advice sent to Tally Test ✓" / "Ravi Stores is not on ChitBridge — share the advice" — the unit, from the block the record answered (no second read) */
   if (outcomeAnswer.advice) html += '<div id="pay_advice" data-testid="pay_advice"></div>';
-  node.innerHTML = html;
-  if (outcomeAnswer.advice && typeof CBAdvice !== 'undefined')
-    CBAdvice.mount(document.getElementById('pay_advice'), {
-      payment_id: PAY.id,
-      advice: outcomeAnswer.advice,
-      party: PAY.name,
-      context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : 'crm' },
-      onDone: function (res) {
-        bkAdviceFlip(PAY.id, res, null);
-      }
-    });
+  return html;
+}
+/** the advice line under the outcome, mounted from the block the record answered */
+function payAdviceMount(outcomeAnswer) {
+  if (!outcomeAnswer.advice || typeof CBAdvice === 'undefined') return;
+  CBAdvice.mount(document.getElementById('pay_advice'), {
+    payment_id: PAY.id,
+    advice: outcomeAnswer.advice,
+    party: PAY.name,
+    context: { host: typeof ACCOUNTS_PAGE !== 'undefined' ? 'accounts' : 'crm' },
+    onDone: function (res) {
+      bkAdviceFlip(PAY.id, res, null);
+    }
+  });
+}
+/** the outcome IS the form's next state: what happened · what it means (the bills named, the balance) · Done */
+function payOutcomePaint(outcomeAnswer) {
+  var node = document.getElementById('pay_body'),
+    footNode = document.getElementById('pay_foot');
+  if (!node || !footNode || !outcomeAnswer || !outcomeAnswer.payment) return;
+  PAY.done = true;
+  PAY.id = outcomeAnswer.payment.payment_id;
+  var cheque = outcomeAnswer.payment.status === 'cheque_received';
+  if (cheque) payChequeKeep(PAY.id);
+  node.innerHTML = payOutcomeHTML(outcomeAnswer, cheque);
+  payAdviceMount(outcomeAnswer);
   if (PAY.offer) node.insertAdjacentHTML('beforeend', payDiscHTML(PAY.offer)); /* F4: the discount is the owner's next step, never automatic */
   footNode.innerHTML = '<button data-cbsid="CMP004-B01"' + bkMountAttribute('CMP004') + ' class="pri" data-testid="pay_done" onclick="closeModal()">' + tx('Done') + '</button>';
   booksAfterPay(outcomeAnswer);
@@ -2135,107 +2200,54 @@ function bkDvBillCell(e, dash) {
   if (s.ref || s.chit_id) return bkBillPart(s, t) + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e);
   return esc(s.kind === 'receipt' ? tx('Received') : e.narration || e.what || e.event_type || '') + bkRecordedHTML(e, t) + bkPostedByHTML(e) + bkBankLineHTML(e) || dash;
 }
+/** the Day book's Entry cell: the entry number and its reversal chip */
+function bkDvCellNo(e) {
+  return '<span class="mono">' + esc(e.entry_no) + '</span>' + bkDvRevChip(e);
+}
+/** the Day book's Counter cell: the counter word, then who rang it up as secondary text, never in the Party column */
+function bkDvCellCounter(e) {
+  var s = e.source || {},
+    cw = s.counter ? esc(counterWord(s.counter)) : '',
+    by = bkRungPart(s, e);
+  return cw + (cw && by ? ' · ' : '') + (by ? '<span style="color:var(--grey)">' + by + '</span>' : '') || bkLgDash();
+}
+/** the Day book's Amount cell: the entry's total in bold, empty when it has none */
+function bkDvCellAmount(e, currency) {
+  return '<b data-testid="db-total-' + esc(e.entry_no) + '">' + esc(dayBookTotal(e) == null ? '' : bkMoney(dayBookTotal(e), currency)) + '</b>';
+}
 /** what the Day book says about an entry — one fact a column (Athi, 2026-10-02: date · entry no · kind · party · bill · tender · counter · amount); the unit draws the caret, the header and the widths */
 function bkDvCols(currency) {
-  var dash = '<span style="color:var(--grey)">—</span>';
-  var no = function (e) {
-    return esc(e.entry_no);
+  var date = function (e) {
+    return '<span class="bkdv-dt">' + esc(bkDvFmt(String(e.posting_date).slice(0, 10), { day: '2-digit', month: 'short' })) + '</span>';
+  };
+  var kind = function (e) {
+    return esc(tx(dayBookKind(e)));
+  };
+  var party = function (e) {
+    return esc(bkDvParty(e)) || bkLgDash();
+  };
+  var bill = function (e) {
+    return bkDvBillCell(e, bkLgDash());
+  };
+  var tender = function (e) {
+    return bkHowPart(e.source, 'db-src-' + e.entry_no, currency) || bkLgDash();
+  };
+  var amount = function (e) {
+    return bkDvCellAmount(e, currency);
+  };
+  var billId = function (e) {
+    return 'db-head-' + e.entry_no;
   };
   return [
-    {
-      key: 'date',
-      label: tx('Date'),
-      prio: 1,
-      sort: 'date',
-      w: 96,
-      html: true,
-      cell: function (e) {
-        return '<span class="bkdv-dt">' + esc(bkDvFmt(String(e.posting_date).slice(0, 10), { day: '2-digit', month: 'short' })) + '</span>';
-      }
-    },
-    {
-      key: 'no',
-      label: tx('Entry'),
-      prio: 6,
-      sort: 'no',
-      w: 150,
-      html: true,
-      cell: function (e) {
-        return '<span class="mono">' + no(e) + '</span>' + bkDvRevChip(e);
-      }
-    },
-    {
-      key: 'kind',
-      label: tx('Kind'),
-      prio: 5,
-      sort: 'kind',
-      w: 100,
-      html: true,
-      cell: function (e) {
-        return esc(tx(dayBookKind(e)));
-      }
-    },
-    {
-      key: 'party',
-      label: tx('Party'),
-      prio: 3,
-      sort: 'party',
-      w: 190,
-      html: true,
-      cell: function (e) {
-        return esc(bkDvParty(e)) || dash;
-      }
-    },
-    {
-      key: 'bill',
-      label: tx('Bill'),
-      prio: 4,
-      w: 230,
-      grow: true /* RW1-14: in Lines the description takes the room that is left and wraps in itself, so the buttons after it stay on its line */,
-      html: true,
-      tid: function (e) {
-        return 'db-head-' + e.entry_no;
-      },
-      cell: function (e) {
-        return bkDvBillCell(e, dash);
-      }
-    },
-    {
-      key: 'how',
-      label: tx('Tender'),
-      prio: 7,
-      w: 160,
-      html: true,
-      cell: function (e) {
-        return bkHowPart(e.source, 'db-src-' + e.entry_no, currency) || dash;
-      }
-    },
-    {
-      key: 'counter',
-      label: tx('Counter'),
-      prio: 8,
-      w: 220,
-      html: true,
-      cell: function (e) {
-        var s = e.source || {},
-          cw = s.counter ? esc(counterWord(s.counter)) : '',
-          by = bkRungPart(s, e);
-        /* the cashier and the counter are NOT the party: secondary text, never in the Party column */
-        return cw + (cw && by ? ' · ' : '') + (by ? '<span style="color:var(--grey)">' + by + '</span>' : '') || dash;
-      }
-    },
-    {
-      key: 'amount',
-      label: tx('Amount'),
-      prio: 2,
-      pin: 'end',
-      sort: 'amount',
-      w: 130,
-      html: true,
-      cell: function (e) {
-        return '<b data-testid="db-total-' + no(e) + '">' + esc(dayBookTotal(e) == null ? '' : bkMoney(dayBookTotal(e), currency)) + '</b>';
-      }
-    }
+    { key: 'date', label: tx('Date'), prio: 1, sort: 'date', w: 96, html: true, cell: date },
+    { key: 'no', label: tx('Entry'), prio: 6, sort: 'no', w: 150, html: true, cell: bkDvCellNo },
+    { key: 'kind', label: tx('Kind'), prio: 5, sort: 'kind', w: 100, html: true, cell: kind },
+    { key: 'party', label: tx('Party'), prio: 3, sort: 'party', w: 190, html: true, cell: party },
+    /* RW1-14: in Lines the Bill description takes the room that is left and wraps in itself, so the buttons after it stay on its line */
+    { key: 'bill', label: tx('Bill'), prio: 4, w: 230, grow: true, html: true, tid: billId, cell: bill },
+    { key: 'how', label: tx('Tender'), prio: 7, w: 160, html: true, cell: tender },
+    { key: 'counter', label: tx('Counter'), prio: 8, w: 220, html: true, cell: bkDvCellCounter },
+    { key: 'amount', label: tx('Amount'), prio: 2, pin: 'end', sort: 'amount', w: 130, html: true, cell: amount }
   ];
 }
 /** M174: a reversed entry says "Reversed by <its reversal's number>" - a link to that row - and offers no Reverse button (the action's `when`); the reversal says what it undoes */
@@ -2754,11 +2766,20 @@ function bkDvActions() {
       ]
     : [credit];
 }
+/** the Day book's grouping of one entry: the label and key of its day, week or month by the chosen mode */
+function bkDvGroupBy(e, mode) {
+  var g = bkDvGroupOf(e.posting_date, mode);
+  return [g.label, g.key];
+}
+/** the Day book's grouping: by day (default), week or month, each group's figure from the day view when it has one, else the entries' own sum */
+function bkDvGroup(dayLib, currency) {
+  var fig = (rows, mode, key) => (dayLib && mode === 'day' && dayLib.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
+  return { default: 'day', tid: 'db', options: BK_DV_GROUPS, by: bkDvGroupBy, fig: fig };
+}
 /** declare the Day book's list once per read: its columns, grouping, five filters (Kind · Tender · Counter · Person · Evidence), sorts, search, next level, CSV — the page paints nothing else */
 function bkDvMount(el) {
   var dayView = BK.dv,
     currency = dayView.r.currency, dayLib = window.CBDayView,
-    filters = bkDvFilters(dayView.r.entries),
     cols = dayLib ? dayLib.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
     preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
@@ -2769,55 +2790,28 @@ function bkDvMount(el) {
     needs: bkDvNeeds(),
     t: tx,
     view: dayLib ? dayLib.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
-    rows: function () {
-      return bkDvRowsShown(dayView.r.entries || []);
-    },
-    rowClass: function (e) {
-      return BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : '';
-    },
-    id: function (e) {
-      return e.entry_no;
-    },
+    rows: () => bkDvRowsShown(dayView.r.entries || []),
+    rowClass: (e) => (BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : ''),
+    id: (e) => e.entry_no,
     head: bkDvHead,
     columns: cols,
     defaultCols: dayLib && dayLib.view() === 'grid' ? dayLib.defaultCols(cols) : bkDvDefaultCols(cols),
-    rowTid: function (e) {
-      return 'db-entry-' + e.entry_no;
-    },
-    rowAttrs: function (e) {
-      return { 'data-no': e.entry_no };
-    },
+    rowTid: (e) => 'db-entry-' + e.entry_no,
+    rowAttrs: (e) => ({ 'data-no': e.entry_no }),
     gist: function (e) {
       return window.CBDayView ? window.CBDayView.gist(e, currency, bkDvGistText) : bkDvGistText(e, currency); /* View as: A/B/C/D (cap-daybook-view.js), D is today's line */
     }, gistHtml: function (e) { return window.CBDayView ? window.CBDayView.html(e, currency, bkDvGistText) : esc(bkDvGistText(e, currency)); }, /* the same line as trusted markup: A is the reason big and the ledger small */
-    gistTid: function (e) {
-      return 'db-gist-' + e.entry_no;
-    },
+    gistTid: (e) => 'db-gist-' + e.entry_no,
     next: function (e, ctx) {
       return bkDvNextCell(e, currency, ctx); /* CMP062 S1: the chip on every posted entry in Lines too, so a no-source entry can take a receipt */
     },
-    group: {
-      default: 'day',
-      tid: 'db',
-      options: BK_DV_GROUPS,
-      by: function (e, mode) {
-        var g = bkDvGroupOf(e.posting_date, mode);
-        return [g.label, g.key];
-      },
-      fig: function (rows, mode, key) {
-        return (dayLib && mode === 'day' && dayLib.dayFig(bkDvGroupDrCr(mode, key), currency)) || bkDvGroupSummary(currency, bkDvGroupDrCr(mode, key), bkDvGroupEntries(mode, key));
-      }
-    },
-    filters: filters,
-    search: function (e) {
-      return bkDvText(e, currency);
-    },
+    group: bkDvGroup(dayLib, currency),
+    filters: bkDvFilters(dayView.r.entries),
+    search: (e) => bkDvText(e, currency),
     searchHint: tx('Search party, bill, amount'),
     loadAll: { incomplete: bkDvIncomplete, run: bkDvLoadAll },
     sorts: bkDvSorts(),
-    csv: function (rows) {
-      bkDvDownload(rows);
-    },
+    csv: (rows) => bkDvDownload(rows),
     actions: bkDvActions(),
     tids: { expand: 'db-expand-all', collapse: 'db-collapse-all', csv: 'db-csv', count: 'db-count' },
     empty: { title: tx('Nothing in these dates') }
@@ -3438,6 +3432,10 @@ function bkLgMoneyCols(currency, ctrl, bank) {
   });
   return out;
 }
+/** the ledger's Rung-by cell: who rang the line up, marked "(owner)" when it is the shop's own name, else a dash */
+function bkLgPersonCell(source, dash) {
+  return source.by ? esc(source.by) + (bkIsShopName(source.by) ? ' <span style="color:var(--grey)">' + esc(tx('(owner)')) + '</span>' : '') : dash;
+}
 /* the column list of the open ledger's grid (control account or one party) */
 function bkLgCols(currency, kind) {
   var dash = bkLgDash(),
@@ -3449,63 +3447,19 @@ function bkLgCols(currency, kind) {
     moneyW = bank ? 2 * BK_LG_MONEY_W : BK_LG_MONEY_W,
     whatW = Math.max(240, Math.min(560, avail - (112 + moneyW + 160 + 200 + (ctrl ? 250 : 0)) - 12)); /* 200: the Entry no. column (R8-10; W-84: wide enough that an NZ number stays on one line) */
   var cols = bkLgLeadCols(ctrl);
+  var detailsTid = (l) => 'stmt-what-' + l._ix;
+  var entryCell = (l) => (l.entry_no || l.ref ? '<span class="mono" style="white-space:nowrap">' + esc(l.entry_no || l.ref) + '</span>' : dash);
+  var tenderCell = (l) => bkHowPart(l.source, 'stmt-how-' + l._ix, currency) || dash;
+  var counterCell = (line) => ((line.source || {}).counter ? esc(counterWord(line.source.counter)) : dash);
+  var personCell = (line) => bkLgPersonCell(line.source || {}, dash);
   cols.push(
-    {
-      key: 'what',
-      label: tx('Details'),
-      prio: ctrl ? 3 : 2,
-      sort: 'what',
-      w: whatW,
-      html: true,
-      tid: function (l) {
-        return 'stmt-what-' + l._ix;
-      },
-      cell: bkLgDetails
-    },
+    { key: 'what', label: tx('Details'), prio: ctrl ? 3 : 2, sort: 'what', w: whatW, html: true, tid: detailsTid, cell: bkLgDetails },
     ...bkLgMoneyCols(currency, ctrl, bank),
-    {
-      key: 'entry',
-      label: tx('Entry no.'),
-      prio: 2 /* R8-10: with Details (the narrowest screen drops the others first), never the 5th column to go: a line is vouched by its entry number */,
-      sort: 'entry',
-      w: 200,
-      html: true,
-      cell: function (l) {
-        return l.entry_no || l.ref ? '<span class="mono" style="white-space:nowrap">' + esc(l.entry_no || l.ref) + '</span>' : dash;
-      }
-    },
-    {
-      key: 'tender',
-      label: tx('Tender'),
-      prio: 6,
-      w: 120,
-      html: true,
-      cell: function (l) {
-        return bkHowPart(l.source, 'stmt-how-' + l._ix, currency) || dash;
-      }
-    },
-    {
-      key: 'counter',
-      label: tx('Counter'),
-      prio: 7,
-      w: 120,
-      html: true,
-      cell: function (line) {
-        var source = line.source || {};
-        return source.counter ? esc(counterWord(source.counter)) : dash;
-      }
-    },
-    {
-      key: 'person',
-      label: tx('Rung by'),
-      prio: 8,
-      w: 130,
-      html: true,
-      cell: function (line) {
-        var source = line.source || {};
-        return source.by ? esc(source.by) + (bkIsShopName(source.by) ? ' <span style="color:var(--grey)">' + esc(tx('(owner)')) + '</span>' : '') : dash;
-      }
-    }
+    /* R8-10: Entry no. goes with Details (the narrowest screen drops the others first), never the 5th column to go: a line is vouched by its entry number */
+    { key: 'entry', label: tx('Entry no.'), prio: 2, sort: 'entry', w: 200, html: true, cell: entryCell },
+    { key: 'tender', label: tx('Tender'), prio: 6, w: 120, html: true, cell: tenderCell },
+    { key: 'counter', label: tx('Counter'), prio: 7, w: 120, html: true, cell: counterCell },
+    { key: 'person', label: tx('Rung by'), prio: 8, w: 130, html: true, cell: personCell }
   );
   return cols;
 }
@@ -3590,62 +3544,14 @@ function bkLgSearchText(line, currency) {
 function bkLgSorts() {
   var by = bkSortBy;
   return [
-    {
-      key: 'date',
-      label: tx('Oldest first'),
-      cmp: function (a, b) {
-        return String(a.date).localeCompare(String(b.date)) || a._ix - b._ix;
-      }
-    },
-    {
-      key: 'what',
-      label: tx('Details'),
-      cmp: by(function (l) {
-        return l.what || l.narration || '';
-      })
-    },
-    {
-      key: 'party',
-      label: tx('Party'),
-      cmp: by(function (l) {
-        return bkPartyLabel(l.party_id, l.party_name);
-      })
-    },
-    {
-      key: 'entry',
-      label: tx('Entry no.'),
-      cmp: by(function (l) {
-        return l.entry_no || l.ref || '';
-      })
-    },
-    {
-      key: 'bal',
-      label: tx('Balance'),
-      cmp: by(function (l) {
-        return Number(l.running_minor || 0);
-      }, true)
-    },
-    {
-      key: 'amount',
-      label: tx('Amount'),
-      cmp: by(function (l) {
-        return Number(l.dr_minor || 0) - Number(l.cr_minor || 0);
-      }, true)
-    },
-    {
-      key: 'spent',
-      label: tx('Spent'),
-      cmp: by(function (l) {
-        return Number(l.cr_minor || 0);
-      }, true)
-    },
-    {
-      key: 'received',
-      label: tx('Received'),
-      cmp: by(function (l) {
-        return Number(l.dr_minor || 0);
-      }, true)
-    }
+    { key: 'date', label: tx('Oldest first'), cmp: (a, b) => String(a.date).localeCompare(String(b.date)) || a._ix - b._ix },
+    { key: 'what', label: tx('Details'), cmp: by((l) => l.what || l.narration || '') },
+    { key: 'party', label: tx('Party'), cmp: by((l) => bkPartyLabel(l.party_id, l.party_name)) },
+    { key: 'entry', label: tx('Entry no.'), cmp: by((l) => l.entry_no || l.ref || '') },
+    { key: 'bal', label: tx('Balance'), cmp: by((l) => Number(l.running_minor || 0), true) },
+    { key: 'amount', label: tx('Amount'), cmp: by((l) => Number(l.dr_minor || 0) - Number(l.cr_minor || 0), true) },
+    { key: 'spent', label: tx('Spent'), cmp: by((l) => Number(l.cr_minor || 0), true) },
+    { key: 'received', label: tx('Received'), cmp: by((l) => Number(l.dr_minor || 0), true) }
   ];
 }
 /** Reverse this entry (insert-only: cap-entry.js asks first). The line names its entry only through the journal, so the journal is read first and a line that cannot be reversed (already reversed, or itself a reversal) says so. M29: a line that names its entry (a party statement) reverses FROM THE ROW — no Day book read, and the row repaints itself (bkReverseLine) */
@@ -3821,80 +3727,54 @@ function bkLgDownload(rows) {
     URL.revokeObjectURL(node.href);
   }, 2000);
 }
+/** the open ledger's lines, without the unparty'd ones when the "no party" filter is on */
+function bkLgRows() {
+  var list = (BK.lt.r && BK.lt.r.lines) || [];
+  return BK.lt.noParty ? list.filter((item) => !item.party_id && !item.party_name) : list;
+}
+/** the open ledger's retry: forget the error, refresh the list, read the ledger again */
+function bkLgRetry() {
+  BK.lt.err = null;
+  if (BK.lt.api) BK.lt.api.refresh();
+  bkLtLoad();
+}
+/** the ledger's grouping: Month · Day · None, in the sort's order (oldest first). A group head says only "n shown": the API sends no month / day totals yet, and the page adds up no money (listed in the PR) */
+function bkLgGroup() {
+  var by = function (l, mode) {
+    if (mode === 'none') return null;
+    var g = bkDvGroupOf(l.date, mode);
+    return [g.label, g.key];
+  };
+  return { default: 'month', tid: 'lg', options: [['month', 'Month'], ['day', 'Day'], ['none', 'None']], by: by };
+}
 /* build the grid of the open ledger: columns, sorting, filters, row actions */
 function bkLgMount(el) {
   var kind = bkLgKind(),
     duesCurrency = BK.duesCur;
-  var currencyNow = function () {
-    return (BK.lt.r && BK.lt.r.currency) || duesCurrency;
-  };
-  var dflt = bkLgDefaultCols(kind);
+  var currencyNow = () => (BK.lt.r && BK.lt.r.currency) || duesCurrency;
   return CBList.mount(el, {
     key: 'ledger-' + kind, foldHead: true /* the phone's head fold at every width: the title and the tools share a row on a laptop (head within 20% / 30%) */,
     t: tx,
     view: 'grid',
     fill: false /* the pane's own layout (flex) sizes the list — it leaves room for the kural footer, which fit() (window height minus the top) would not */,
-    state: function () {
-      return BK.lt.err ? 'error' : BK.lt.r ? undefined : 'loading';
-    },
-    error: function () {
-      return { title: tx('This ledger could not be read.'), sub: bkWhy(BK.lt.err, tx('Nothing was lost. Try again in a moment.')) };
-    },
-    onRetry: function () {
-      BK.lt.err = null;
-      if (BK.lt.api) BK.lt.api.refresh();
-      bkLtLoad();
-    },
-    rows: function () {
-      var list = (BK.lt.r && BK.lt.r.lines) || [];
-      return BK.lt.noParty
-        ? list.filter(function (item) {
-            return !item.party_id && !item.party_name;
-          })
-        : list;
-    },
-    id: function (l) {
-      return String(l._ix);
-    },
-    rowTid: function (l) {
-      return 'stmt-row-' + l._ix;
-    },
-    columns: function () {
-      return bkLgCols(currencyNow(), kind);
-    },
-    defaultCols: dflt,
+    state: () => (BK.lt.err ? 'error' : BK.lt.r ? undefined : 'loading'),
+    error: () => ({ title: tx('This ledger could not be read.'), sub: bkWhy(BK.lt.err, tx('Nothing was lost. Try again in a moment.')) }),
+    onRetry: bkLgRetry,
+    rows: bkLgRows,
+    id: (l) => String(l._ix),
+    rowTid: (l) => 'stmt-row-' + l._ix,
+    columns: () => bkLgCols(currencyNow(), kind),
+    defaultCols: bkLgDefaultCols(kind),
     head: bkLgHead,
-    search: function (l) {
-      return bkLgSearchText(l, currencyNow());
-    },
+    search: (l) => bkLgSearchText(l, currencyNow()),
     searchHint: tx('Search bill, party, amount'),
     /* OLDEST first: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
     sorts: bkLgSorts(),
     filters: bkLgFilters(),
-    /* Month · Day · None, in the sort's order (oldest first). A group head says only "n shown": the API sends no month / day totals yet, and the page adds up no money (listed in the PR) */
-    group: {
-      default: 'month',
-      tid: 'lg',
-      options: [
-        ['month', 'Month'],
-        ['day', 'Day'],
-        ['none', 'None']
-      ],
-      by: function (l, mode) {
-        if (mode === 'none') return null;
-        var g = bkDvGroupOf(l.date, mode);
-        return [g.label, g.key];
-      }
-    },
-    csv: function (rows) {
-      bkLgDownload(rows);
-    },
+    group: bkLgGroup(),
+    csv: (rows) => bkLgDownload(rows),
     /* its journal is read once, on the first open, and the row shows it when it arrives */
-    next: function (l) {
-      return bkLgJournal(l).then(function () {
-        return bkLgNext(l, currencyNow());
-      });
-    },
+    next: (l) => bkLgJournal(l).then(() => bkLgNext(l, currencyNow())),
     actions: bkLgActions(),
     tids: { expand: 'lg-expand-all', collapse: 'lg-collapse-all', csv: 'lg-csv', count: 'lg-count' },
     empty: { title: tx('No entries in these dates') }
@@ -3993,76 +3873,38 @@ function bkLgStatement() {
     bkQuiet('open-party', failure);
   }
 }
+/** the distinct values the ledger's lines carry for one field (sorted) — the options of a filter */
+function bkLgSeen(field) {
+  var rows = [];
+  ((BK.lt.r && BK.lt.r.lines) || []).forEach((item) => {
+    var v = field(item);
+    if (v && rows.indexOf(v) < 0) rows.push(v);
+  });
+  return rows.sort();
+}
+/** the control ledger's Party filter: each party of the account, then "no party" */
+function bkLgPartyFilter() {
+  var parties = BK.lt.sel ? bkLtParties(BK.lt.sel.code) : [];
+  var names = parties.map((item) => bkPartyLabel(item.party_id, item.name)).concat([BK_NO_PARTY]);
+  return {
+    key: 'party',
+    label: tx('Party'),
+    all: tx('Party'),
+    match: (l, v) => (v === BK_NO_PARTY ? !l.party_id && !l.party_name : bkPartyLabel(l.party_id, l.party_name) === v),
+    options: names.map((item) => ({ v: item, label: item === BK_NO_PARTY ? tx(BK_NO_PARTY) : item }))
+  };
+}
 /** the filters' options are the values the rows really carry — read when the ledger arrives, never a list the page invents */
 function bkLgFilters() {
-  var kind = bkLgKind(),
-    parties = kind === 'control' && BK.lt.sel ? bkLtParties(BK.lt.sel.code) : [],
-    list = [];
-  var seen = function (f) {
-    var rows = [];
-    ((BK.lt.r && BK.lt.r.lines) || []).forEach(function (item) {
-      var v = f(item);
-      if (v && rows.indexOf(v) < 0) rows.push(v);
-    });
-    return rows.sort();
-  };
-  if (kind === 'control')
-    list.push({
-      key: 'party',
-      label: tx('Party'),
-      all: tx('Party'),
-      match: function (l, v) {
-        return v === BK_NO_PARTY ? !l.party_id && !l.party_name : bkPartyLabel(l.party_id, l.party_name) === v;
-      },
-      options: parties
-        .map(function (item) {
-          return bkPartyLabel(item.party_id, item.name);
-        })
-        .concat([BK_NO_PARTY])
-        .map(function (item) {
-          return { v: item, label: item === BK_NO_PARTY ? tx(BK_NO_PARTY) : item };
-        })
-    });
+  var list = [];
+  var howOf = (l) => (l.source || {}).how;
+  var counterOf = (l) => (l.source || {}).counter;
+  var byOf = (l) => (l.source || {}).by;
+  if (bkLgKind() === 'control') list.push(bkLgPartyFilter());
   list.push(
-    {
-      key: 'tender',
-      label: tx('Tender'),
-      all: tx('Tender'),
-      match: function (l, v) {
-        return (l.source || {}).how === v;
-      },
-      options: seen(function (l) {
-        return (l.source || {}).how;
-      }).map(function (item) {
-        return { v: item, label: tx(item) };
-      })
-    },
-    {
-      key: 'counter',
-      label: tx('Counter'),
-      all: tx('Counter'),
-      match: function (l, v) {
-        return (l.source || {}).counter === v;
-      },
-      options: seen(function (l) {
-        return (l.source || {}).counter;
-      }).map(function (item) {
-        return { v: item, label: counterWord(item) };
-      })
-    },
-    {
-      key: 'person',
-      label: tx('Rung by'),
-      all: tx('Rung by'),
-      match: function (l, v) {
-        return (l.source || {}).by === v;
-      },
-      options: seen(function (l) {
-        return (l.source || {}).by;
-      }).map(function (item) {
-        return { v: item, label: item };
-      })
-    }
+    { key: 'tender', label: tx('Tender'), all: tx('Tender'), match: (l, v) => howOf(l) === v, options: bkLgSeen(howOf).map((item) => ({ v: item, label: tx(item) })) },
+    { key: 'counter', label: tx('Counter'), all: tx('Counter'), match: (l, v) => counterOf(l) === v, options: bkLgSeen(counterOf).map((item) => ({ v: item, label: counterWord(item) })) },
+    { key: 'person', label: tx('Rung by'), all: tx('Rung by'), match: (l, v) => byOf(l) === v, options: bkLgSeen(byOf).map((item) => ({ v: item, label: item })) }
   );
   return list;
 }
@@ -4826,82 +4668,38 @@ async function bkStmtRead(pid, list) {
   var stmtList = CBList.get(list);
   if (stmtList) stmtList.refresh();
 }
+/** the Dues grid's Party cell: the party's name, or "Unnamed party" */
+function bkDuesPartyCell(p) {
+  return esc(bkPartyLabel(p.party_id, p.name) || tx('Unnamed party'));
+}
+/** the Dues grid's Total-due cell: the balance (never signed: the group head says whose it is), its foreign part, and an advance note */
+function bkDuesDueCell(p, currency) {
+  return (
+    '<b data-b="balance">' +
+    esc(bkMoney(Math.abs(Number(p.balance_minor || 0)), currency)) +
+    '</b>' +
+    bkDuesForeign(p) +
+    (bkDuesAdvance(p) ? ' <span data-b="advance" style="color:var(--grey)">· ' + esc(tx('advance paid — they owe you')) + '</span>' : '')
+  );
+}
+/** the Dues grid's Oldest-due cell: the oldest due date with its age word, or a dash */
+function bkDuesOldestCell(party) {
+  var ageWord = bkDuesAge(party);
+  if (!party.oldest_due) return bkLgDash();
+  return '<span data-b="due">' + esc(bkDate(party.oldest_due)) + '</span>' + (ageWord ? ' <span data-b="age" style="color:var(--grey)">· ' + esc(tx(ageWord)) + '</span>' : '');
+}
 /* the column list of the Dues grid (who, bills, oldest, amount owed) */
 function bkDuesCols(currency) {
-  var dash = '<span style="color:var(--grey)">—</span>',
-    amountOf = function (p, v) {
-      return esc(bkMoney(Math.abs(Number(v || 0)), currency));
-    }; /* the group head says whose it is (You owe / They owe you) — an amount here is never signed */
+  var dueCell = (p) => bkDuesDueCell(p, currency);
+  var needsCell = (p) => bkNeedChips(p);
+  var actCell = (p) => bkDuesActs(p);
   return [
-    {
-      key: 'party',
-      label: tx('Party'),
-      prio: 1,
-      sort: 'party',
-      w: 230,
-      stretch: true /* RW1-15: the name is the column that takes the room, so a party reads on one line beside its arrow */,
-      html: true,
-      cell: function (p) {
-        return esc(bkPartyLabel(p.party_id, p.name) || tx('Unnamed party'));
-      }
-    },
-    {
-      key: 'needs',
-      label: tx('Needs'),
-      prio: 2,
-      sort: 'needs',
-      w: 250,
-      html: true,
-      cell: function (p) {
-        return bkNeedChips(p);
-      }
-    },
-    {
-      key: 'due',
-      label: tx('Total due'),
-      prio: 2,
-      sort: 'due',
-      num: true,
-      w: 130,
-      html: true,
-      cell: function (p) {
-        return (
-          '<b data-b="balance">' +
-          amountOf(p, p.balance_minor) +
-          '</b>' +
-          bkDuesForeign(p) +
-          (bkDuesAdvance(p) ? ' <span data-b="advance" style="color:var(--grey)">· ' + esc(tx('advance paid — they owe you')) + '</span>' : '')
-        );
-      }
-    },
-    {
-      key: 'oldest',
-      label: tx('Oldest due'),
-      prio: 3,
-      sort: 'oldest',
-      w: 220,
-      html: true,
-      cell: function (party) {
-        var ageWord = bkDuesAge(party);
-        return party.oldest_due
-          ? '<span data-b="due">' +
-              esc(bkDate(party.oldest_due)) +
-              '</span>' +
-              (ageWord ? ' <span data-b="age" style="color:var(--grey)">· ' + esc(tx(ageWord)) + '</span>' : '')
-          : dash;
-      }
-    },
-    {
-      key: 'act',
-      label: ' ',
-      prio: 1,
-      pin: 'end',
-      w: 170,
-      html: true,
-      cell: function (p) {
-        return bkDuesActs(p);
-      }
-    }
+    /* RW1-15: the name is the column that takes the room, so a party reads on one line beside its arrow */
+    { key: 'party', label: tx('Party'), prio: 1, sort: 'party', w: 230, stretch: true, html: true, cell: bkDuesPartyCell },
+    { key: 'needs', label: tx('Needs'), prio: 2, sort: 'needs', w: 250, html: true, cell: needsCell },
+    { key: 'due', label: tx('Total due'), prio: 2, sort: 'due', num: true, w: 130, html: true, cell: dueCell },
+    { key: 'oldest', label: tx('Oldest due'), prio: 3, sort: 'oldest', w: 220, html: true, cell: bkDuesOldestCell },
+    { key: 'act', label: ' ', prio: 1, pin: 'end', w: 170, html: true, cell: actCell }
   ];
 }
 /** FX1: a party's foreign balance beside the books' figure — "USD 1,000 · ₹83,250" (the server's `foreign[]`, after b392; nothing for a party with none) */
@@ -5876,19 +5674,9 @@ function bkPackHasFile(listedPack, reply) {
   if (hasFile == null) hasFile = pick(listedPack);
   return hasFile;
 }
-/* the Packs tab: the handover packs built so far and the form to build one */
-async function bkPacks(body) {
-  try {
-    var reads = await Promise.all([api('booksPacks'), bkPeriodsLoad()]),
-      packs = reads[0];
-    BK.packRows = {};
-    BK.packGot = BK.packGot || {};
-    var rows = ((packs && packs.packs) || [])
-      .map(function (item) {
-        BK.packRows[item.pack_id] = item;
-        var hasFile = bkPackHasFile(item, null),
-          id = esc(item.pack_id);
-        var acknowledged = item.acknowledged_at
+/** the pack row's Handed-over cell: when it was acknowledged, else "make it again" for a pack with no file, else the "We have it" button */
+function bkPackAckCell(item, hasFile, id) {
+  return item.acknowledged_at
           ? '✓ ' + esc(bkDate(item.acknowledged_at))
           : hasFile === false
             ? '<span data-testid="pack-nofile-' + id + '" style="color:var(--warn-2)">' + tx('No file · make it again') + '</span>'
@@ -5899,8 +5687,10 @@ async function bkPacks(body) {
               '\')">' +
               tx('We have it') +
               '</button></div>';
-        var getButton =
-          hasFile === false
+}
+/** the pack row's Download cell: the button, nothing for a pack with no file */
+function bkPackGetCell(hasFile, id) {
+  return hasFile === false
             ? ''
             : '<div class="supacts" style="margin:0"><button data-cbsid="CMP042-B11"' + bkMountAttribute('CMP042') + ' data-testid="pack-get-' +
               id +
@@ -5909,29 +5699,46 @@ async function bkPacks(body) {
               '\')">' +
               tx('Download') +
               '</button></div>';
-        return (
-          '<tr data-testid="pack-' +
-          id +
-          '"><td>' +
-          esc(tx({ month: 'Month', year: 'Year', exit: 'Exit' }[item.kind] || item.kind || '')) +
-          '</td><td>' +
-          esc(item.fiscal_year || '') +
-          (item.period ? ' · ' + esc(item.period) : '') +
-          '</td><td>' +
-          esc(bkDate(item.created_at)) +
-          '</td>' +
-          '<td class="mono" title="' +
-          esc(item.sha256 || '') +
-          '">' +
-          esc(String(item.sha256 || '').slice(0, 10)) +
-          '</td>' +
-          '<td>' +
-          acknowledged +
-          '</td><td>' +
-          getButton +
-          '</td></tr>'
-        );
-      })
+}
+/** one row of the Packs table: kind · period · made · fingerprint · handed over · download */
+function bkPackRowHTML(item) {
+  BK.packRows[item.pack_id] = item;
+  var hasFile = bkPackHasFile(item, null),
+    id = esc(item.pack_id);
+  var acknowledged = bkPackAckCell(item, hasFile, id);
+  var getButton = bkPackGetCell(hasFile, id);
+  return (
+    '<tr data-testid="pack-' +
+    id +
+    '"><td>' +
+    esc(tx({ month: 'Month', year: 'Year', exit: 'Exit' }[item.kind] || item.kind || '')) +
+    '</td><td>' +
+    esc(item.fiscal_year || '') +
+    (item.period ? ' · ' + esc(item.period) : '') +
+    '</td><td>' +
+    esc(bkDate(item.created_at)) +
+    '</td>' +
+    '<td class="mono" title="' +
+    esc(item.sha256 || '') +
+    '">' +
+    esc(String(item.sha256 || '').slice(0, 10)) +
+    '</td>' +
+    '<td>' +
+    acknowledged +
+    '</td><td>' +
+    getButton +
+    '</td></tr>'
+  );
+}
+/* the Packs tab: the handover packs built so far and the form to build one */
+async function bkPacks(body) {
+  try {
+    var reads = await Promise.all([api('booksPacks'), bkPeriodsLoad()]),
+      packs = reads[0];
+    BK.packRows = {};
+    BK.packGot = BK.packGot || {};
+    var rows = ((packs && packs.packs) || [])
+      .map(bkPackRowHTML)
       .join('');
     body.innerHTML =
       '<div id="pk_ctl" data-testid="pk_ctl"></div>' +
