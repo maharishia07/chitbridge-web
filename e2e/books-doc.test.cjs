@@ -17,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc.js'), 'utf8').split('\r\n').join('\n');
+const picker = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'state-pick.js'), 'utf8'); /* the one state list, loaded beside the form as books-start.js does */
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
@@ -49,6 +50,7 @@ function page(replyOverride, crmParties) {
     minor: 110000
   };
   vm.createContext(world);
+  vm.runInContext(picker, world);
   vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

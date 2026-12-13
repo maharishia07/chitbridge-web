@@ -111,15 +111,29 @@
   var POSTABLE = Object.keys(KIND_KEYS).concat(Object.keys(PAYMENT_DIRECTION), ['loan_repaid', CHEQUE_RETURN, SALE_BILL, 'return']); /* loan_repaid: POST /loans/:ref/emi (postLoanEmi) */
   /** the output tax inside a bank figure, as POST /events takes it: other income the GST collected INSIDE the bank figure, the engine's own split: amount is the NET · W-56 card takings as sales: the GST INSIDE the bank figure and the rate it was worked at, the engine's own split; amount is the NET */
   function outputTaxKeysOf(event, taxRecord, item) {
-    if (event.type === 'other_income' && event.place_of_supply) return placedOutputKeysOf(event, item); /* the engine settled a place of supply: its own per-head tax goes, never one figure */
+    if (event.type === 'other_income' && taxRecord.door === 'supply') return ratedOutputKeysOf(item); /* a pack whose output tax goes by head (the engine's record says so, never the country) */
     if (event.type === 'other_income') return { output_tax_minor: taxRecord.tax_minor };
     if (event.type === 'walkin_day') return { output_tax_minor: taxRecord.tax_minor, tax_rate: String(taxRecord.rate) };
     return {};
   }
-  /** a sale in a pack with a place of supply (the engine echoes event.place_of_supply only there): the engine's OWN output_tax by head ({ rate, cgst, sgst } or { rate, igst }, passed through unchanged). The api reads ONLY the person's pick (state), re-deriving source and assumed itself, so place_of_supply rides only when the person changed it (item.placeGiven); no figure is worked out here */
-  function placedOutputKeysOf(event, item) {
-    var keys = { output_tax: event.output_tax };
-    if (item && item.placeGiven) keys.place_of_supply = { state: item.placeGiven };
+  /** a major-unit figure of the engine in the currency's own minor units, through the one money unit */
+  function minorOf(amount, currency) {
+    return (root.CBMoney || (typeof require === 'function' ? require('../engine/money.js') : null)).toMinor(amount, currency);
+  }
+  /**
+   * money in on a pack with several tax heads, as the api's door reads it (lib/books-bank-tax.js ratedOutputTaxOf): the whole tax as output_tax_minor, the engine's own heads as output_tax_heads_minor ({ cgst, sgst } or { igst }, minor units)
+   * and the place of supply (the state code) when a person or the customer's record gave it. A place the engine only ASSUMED (the shop's own state) is left out: the api stores any state it is sent as given, and fills in and tags the assumed one itself (api #1814).
+   * Nothing is worked out here: the api checks that the heads fit the supply and add up.
+   */
+  function ratedOutputKeysOf(item) {
+    var taxRecord = item.tax,
+      place = taxRecord.place_of_supply,
+      heads = {};
+    Object.keys(taxRecord.heads || {}).forEach(function (head) {
+      if (head !== 'rate') heads[head] = minorOf(taxRecord.heads[head], item.currency);
+    });
+    var keys = { output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads };
+    if (place && place.state && place.assumed !== true) keys.place_of_supply = String(place.state);
     return keys;
   }
   /** FIN-new-1: a purchase line of a RATED pack (India) the person gave the supplier's number for: it goes down the Books Pay-expense door (rate + supplier_gstin, the whole bank figure), and the BOOKS split the tax (CGST + SGST or IGST) as the preview showed */

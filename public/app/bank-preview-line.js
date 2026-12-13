@@ -165,6 +165,7 @@
       allocateRefusal: proposalField_(proposal, 'allocate_refusal'),
       onAccount: +proposalField_(proposal, 'on_account_minor') || 0,
       sure: !!(proposal && proposal.sure === true), /* ACC-461: the engine's one sure match (open_item); a pick the owner made later never sets it */
+      currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
       event: proposalField_(proposal, 'event')
     };
   }

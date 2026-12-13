@@ -1,8 +1,9 @@
 /* app/state-pick.js — THE ONE PLACE THAT NAMES A STATE FOR A SALE: the picker's list, the shop's own state, and whether a code is on the list.
- * OWNS      CBStatePick.choices() → [{ value: '29', label: '29 Karnataka' }] from the ONE state table (CBProfileMap.STATE_NAMES, loaded here when the page has not); [] when the table is not there ·
+ * OWNS      CBStatePick.choices() → [{ value: '29', label: '29 Karnataka' }] from the ONE state table (CBProfileMap.STATE_NAMES, which the page loads); [] when the table is not there ·
  *           CBStatePick.shopCode() → the shop's own state code from its profile (invoice_party.state_code), '' when none · CBStatePick.listed(list, code) · CBStatePick.nameOf(code).
  *           The KEY is the state CODE ('33'), never a name: an engine answer that carries a name is looked up by nameOf's reverse (codeOf) before it reaches a picker.
- * CALLED BY app/books-doc.js (the invoice form's state ask, bd_state_ask) · app/bank-preview-ui-parts.js (the place-of-supply line on a bank income row)
+ * CALLED BY app/books-doc.js (the invoice form's state ask, bd_state_ask)
+ * FLOW      the page loads /engine/profilemap.js → choices() fills the picker → shopCode(api) reads the shop's profile → listed(list, code) → the picker opens on that state
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
  * ID        ACC002
  * OWNER     cb-accounting
@@ -11,16 +12,13 @@
  */
 (function (root) {
   'use strict';
-  /** the state table, loading the adopted profilemap script once when the page has not */
-  async function table() {
-    if (typeof root.CBProfileMap === 'undefined' && root.document && typeof root.document.createElement === 'function') {
-      await new Promise(function (done) { var tag = root.document.createElement('script'); tag.src = '/engine/profilemap.js'; tag.onload = done; tag.onerror = done; root.document.head.appendChild(tag); });
-    }
+  /** the one state table, {} while the page has not loaded it */
+  function table() {
     return (root.CBProfileMap && root.CBProfileMap.STATE_NAMES) || {};
   }
   /** the states a customer can be in: [{ value: '29', label: '29 Karnataka' }]; [] when the table is not there */
-  async function choices() {
-    var names = await table();
+  function choices() {
+    var names = table();
     return Object.keys(names).sort().map(function (code) { return { value: code, label: code + ' ' + names[code] }; });
   }
   /** the shop's own state code from its profile (invoice_party.state_code), '' when the profile holds none; api is the page's own api() */

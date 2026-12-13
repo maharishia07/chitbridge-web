@@ -143,6 +143,10 @@ var CBBooksDoc = (function () {
     if (kind === 'supplier_bill') billExtras(body);
     return body;
   }
+  /** loads the one state table (CBProfileMap) when the page has not, before the state picker is filled */
+  async function loadStateTable() {
+    if (typeof CBProfileMap === 'undefined' && typeof document.createElement === 'function') await new Promise(function (done) { var tag = document.createElement('script'); tag.src = '/engine/profilemap.js'; tag.onload = done; tag.onerror = done; document.head.appendChild(tag); });
+  }
   /** the state question the server asked (PARTY_STATE_MISSING: no tax number, no saved state): the picker shows, the server's sentence stays under the button */
   function askStateOf(failure) {
     var body = failure && failure.data;
@@ -256,7 +260,8 @@ var CBBooksDoc = (function () {
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
       held.everyone = read[2];
-      held.states = await CBStatePick.choices();
+      await loadStateTable();
+      held.states = CBStatePick.choices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
     } catch (failure) {
