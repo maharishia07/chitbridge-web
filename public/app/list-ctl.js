@@ -797,7 +797,6 @@
   }
   function paintAll(I) {
     cleanFilters(I);
-    tellFilter(I);
     paintTitle(I);
     paintTools(I);
     paintList(I);
@@ -2158,6 +2157,7 @@ ctx.limit = inst.limit;
   }
   /* the rows area: header (sticky) + rows, or one of the four states */
   function paintList(I) {
+  tellFilter(I); /* every filter change repaints the rows, whichever control made it */
   var ctx = {},
     steps = [paintListCblPart, paintListStep2, paintListStep3, paintListStep4, paintListStep5, paintListStep6, paintListStep7, paintListStep8, paintListStep9, paintListCblSentinel];
   for (var at = 0; at < steps.length; at++) {
