@@ -145,12 +145,13 @@
   var MARK = { ok: '✓', bad: '✕', none: '○' };
   /** R6-11 one count, one roof: each mark in the chip is the number of that mark in the list under it (✓ agree, ✕ differ, ○ not compared), read from factCounts, never a sum of two states.
    the one small button that opens the "Right account?" facts (Fiori: the header stays one line; the detail is a press away). Open at once when any fact differs. */
-  function toggleHtml(items, tid) {
+  function toggleHtml(items, tid, asMenuItem) {
     if (!items || !items.length) return '';
     var bad = items.some(function (one) { return one.state === 'bad'; }),
       counts = factCounts(items),
       agree = counts.ok;
-    return '<button type="button" data-cbsid="CMP065-B01" class="bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + bad + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (counts.bad ? ' · ' + MARK.bad + ' ' + counts.bad : '') + (counts.none ? ' · ' + MARK.none + ' ' + counts.none : '') + ' <span aria-hidden="true">▾</span></button>';
+    /* ACC-509 (P-02): asMenuItem puts the same press in the page's More menu (the header keeps one line); the one click handler below opens the facts either way */
+    return '<button type="button" data-cbsid="CMP065-B01"' + (asMenuItem ? ' role="menuitem" onclick="bankMoreToggle(false)"' : '') + ' class="' + (asMenuItem ? 'bk-mi ' : '') + 'bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + bad + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (counts.bad ? ' · ' + MARK.bad + ' ' + counts.bad : '') + (counts.none ? ' · ' + MARK.none + ' ' + counts.none : '') + ' <span aria-hidden="true">▾</span></button>';
   }
   function rightHtml(items, testId, extraHtml) {
     var counts = factCounts(items),
@@ -221,7 +222,7 @@
       '<div class="bb-head"><h2 class="bb-name" data-testid="' + root.esc(prefix) + '-account">' + root.esc(fact.account || '') + '</h2>' +
       '<span class="bb-period" data-testid="' + root.esc(prefix) + '-period">' + root.esc(periodText(fact.from, fact.to)) + (fact.count != null ? ' · ' + root.esc(many(fact.count, 'line', 'lines')) : '') + '</span>' +
       (fact.totalsLine ? '<span class="bb-totals" data-testid="' + root.esc(prefix) + '-totals">' + root.esc(fact.totalsLine) + '</span>' : '') +
-      (fact.change || '') + toggleHtml(fact.right, prefix) +
+      (fact.change || '') + (fact.rightInMore ? '' : toggleHtml(fact.right, prefix)) +
       (hasTiles ? '' : curHtml) +
       (fact.actions ? '<span class="bb-acts">' + fact.actions + '</span>' : '') + '</div>'
     );
@@ -229,7 +230,7 @@
   /**
    * html(f) → the band
    *   f.account name · f.from · f.to · f.count lines · f.currency · f.change (html of the way back, "Wrong account? Change") · f.actions (html at the right of the figures: Add, Sign off, More)
-   *   f.right [item] (rightAccount) · f.statement · f.books · f.difference (the host's money text, or '' when the statement's closing was not given) · f.differenceWords (differenceWords(): who shows more)
+   *   f.right [item] (rightAccount) · f.rightInMore (true: the "Right account?" press is not in the head, the host's More menu carries it: CBBankBand.toggleHtml(items, tid, true)) · f.statement · f.books · f.difference (the host's money text, or '' when the statement's closing was not given) · f.differenceWords (differenceWords(): who shows more)
    *   f.totalsLine (the statement's money in and out, said once, from the host's one reader) · f.toGo · f.inBooks · f.total lines · f.unexplained (text shown only when it is not nil) · f.nil · f.tid (prefix of the testids)
    */
   function html(fact) {

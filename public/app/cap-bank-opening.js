@@ -192,8 +192,8 @@ function bankWarnHtml(parsed) {
   return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
 }
 /** the band's actions: the one primary button and the More menu */
-function bankBandActsHtml(figures) {
-  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+function bankBandActsHtml(figures, right) {
+  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures), right) + '</div>';
 }
 /** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
 function bankBandTypeClosingHtml(acts) {

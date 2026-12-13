@@ -1,5 +1,5 @@
 /* cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; Athi 16 Nov: "you always need to land on one page when you press the bank").
- * OWNS      the page the menu's Bank always opens on (the Statements box: the sign-off lines, what is owed, the chart of cap-bank-chart.js) · the trail "← Bank › account › Month YYYY" over a statement's lines and its Back · the #bank/<account>/<YYYY-MM> entry the browser's Back and Forward walk.
+ * OWNS      the page the menu's Bank always opens on (the Statements box: the sign-off lines, what is owed, the chart of cap-bank-chart.js) · the trail "← Bank" (the band names the account and period) over a statement's lines and its Back · the #bank/<account>/<YYYY-MM> entry the browser's Back and Forward walk.
  * ACC-459 (Athi 6 Dec, FROZEN): the twelve month cards, the grid of ✓ ● cells, its six-symbol key, the ‹ FY › stepper and All years are gone; ONE figure + ONE month-end balance chart replace them (cap-bank-chart.js). A month opens its statement from the chart (#bank/<account>/<YYYY-MM>); Re-open stays on the account's sign-off line.
  * CALLED BY cap-bank.js (bankView lands here; bankPaint → bankHomeEnter when lines show) and cap-bank-statements.js (bankStmtPaint draws the home; Read → bankStmtReadFile). Loaded after cap-bank-statements.js by public/accounts.html.
  * FLOW      menu Bank → bankView → BKB.view = 'home' → bankStmtMount (GET /bank/statement-files) + bankHomeSigned (GET /bank/log per account: the sign-offs) → a month pressed on the chart → the kept file into the ONE reader → bankPaint → bankHomeEnter (view 'lines', pushState #bank/<code>/<month>) → Back = history.back() → popstate → bankHomeShow.
@@ -267,13 +267,9 @@ function bankHomeChosen(button) {
 /* ── the lines view: the trail and the Back ── */
 /** P2-10: the month the person PRESSED names the page (a statement kept across two months opens under each cell's own month); the file's last day is only the fallback for a reload */
 const bkhMonthOf = () => BKB.month || String(BKB.to || '').slice(0, 7);
-/** the one line over a statement's lines: ← Bank › account › Month YYYY */
+/** the one line over a statement's lines: ← Bank, nothing else. ACC-509 (Athi 10 Dec, P-02): the band under it already names the account large and says the period, so the trail no longer says them a second time */
 function bankHomeTrailHtml() {
-  const account = bkhAccountByCode(BKB.acct),
-    ledger = (BKB.accts || []).filter((item) => String(item.code) === String(BKB.acct))[0] || {},
-    name = account ? bkstAccountName(account) : ledger.name || '',
-    month = bkhMonthOf();
-  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' + '<span class="bkh-crumbs" aria-current="page"><span aria-hidden="true">›</span> ' + bkhE(name) + (month ? ' <span aria-hidden="true">›</span> ' + bkhE(bkhMonthLong(month)) : '') + '</span></nav>';
+  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button></nav>';
 }
 /** the lines are on screen (cap-bank.js bankPaint): the view is 'lines' and the browser has an entry to go Back to */
 function bankHomeEnter() {

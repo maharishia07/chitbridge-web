@@ -1,6 +1,6 @@
 /* bank-home.cjs — THE BANK HOME (l16, W15-84; app/cap-bank-home.js). Pattern: bank-statements-box.cjs (Playwright, a stand-in API answering inside the page, a free port; nothing leaves the machine).
  *  1  the menu's Bank lands on the home: the account × month grid (Aug ✓ signed off, Sep ● not signed off, the rest Missing) and a card "September 2026 · Not signed off yet · Continue"
- *  2  a month pressed opens its lines; the trail reads "← Bank › account › September 2026"; Back (button) returns to the home; the browser's Back does the same, Forward opens the lines again
+ *  2  a month pressed opens its lines; the trail is "← Bank" only (the band under it names the account and the period); Back (button) returns to the home; the browser's Back does the same, Forward opens the lines again
  *  3  the menu's Bank from the lines lands on the home (never the last statement); no Add statement toggle over the lines
  *  4  keyboard only (focus the month, Enter, Back, Enter); 1366×768 and 390×844 need no page scroll
  *  5  W15-100 the scale seed (10 accounts × 120 months): one FY at a time with a year stepper from the pack, newest-first cards (three + "and n more"), the kept files a server-paged CBList (25 a page, search), All years, each row's year count, the overlap inside its cell; 1366 and 390, keyboard
@@ -142,7 +142,7 @@ function stand() {
   /* 2 */
   await p.click(sepCell);
   await p.waitForSelector(lines, { timeout: 10000 });
-  ok(/Bank/.test(await text(trail)) && /September 2026/.test(await text(trail)), 'lines: the trail reads ' + (await text(trail)).replace(/\s+/g, ' ').trim());
+  ok(/Bank/.test(await text(trail)) && !/September 2026/.test(await text(trail)), 'ACC-509: the trail is "← Bank" only, the band names the account and period: ' + (await text(trail)).replace(/\s+/g, ' ').trim());
   ok(/#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'the address names the statement (#bank/1500/2026-09)');
   ok((await p.locator('[data-testid="bank-stmts-toggle"]').count()) === 0, 'no "Add statement" toggle over the lines');
   ok(await fits(), '1366: the lines with the trail need no page scroll');
@@ -178,7 +178,7 @@ function stand() {
   /* 4b · a reload or a bookmark on #bank/<account>/<month> reopens that statement (the router read the whole hash as a page name and fell to To do) */
   await p.goto(base + '/accounts.html#bank/1500/2026-09');
   await p.waitForSelector(lines, { timeout: 15000 });
-  ok(/September 2026/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
+  ok(/Bank/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
   await p.goto(base + '/accounts.html#bank/1500/2026-01');
   await p.waitForSelector(grid, { timeout: 15000 });
   ok((await p.locator(lines).count()) === 0 && /^#bank/.test(await p.evaluate(() => location.hash)), 'a month with no statement kept lands on the Bank home');

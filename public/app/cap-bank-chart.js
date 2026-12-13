@@ -4,7 +4,7 @@
  * RISK      money
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNS      "In your books today" (one figure per bank account) · the compact control line ‹ [period ▾] › … [chart type ▾] · the month-end balance chart (Line · Columns · Bars · Table) with the currency on every value ·
- *           the status word under a month only where something is owed (Sign off · N to answer · Missing) · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
+ *           the status word under every month that has a state (Done · Check · Sign off · Add · N to answer; Missing for a seat that may not add) · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
  * CALLED BY cap-bank-statements.js (bkstHomeHtml draws the figure, bankStmtPaint calls bankChartMount) · cap-bank-home.js (bankHomeGridHtml draws the slot). Loaded after cap-bank-home.js (accounts.html); CBDraw (engine/chart-draw.js + app/chart-draw-views.js) and the list control (CBList) load with the overview group.
  * FLOW      paint → bankChartMount → per account: ONE small ledger read of this month (the figure) + ONE ledger read of the shown period (the months) → CBDraw.periodMount (‹ period ›) → CBDraw.seriesMount (view) → a step to another financial year reloads the box for that year (bankHomePickFy) so the links and words follow.
  * ⭐ ONE READER, NO NEW SUM: every figure is the ledger's OWN running balance in the one reply, cut by the page's one reader bkbAsAt (cap-bank.js): the books figure of a statement's days, the Trial balance bank line and the Balance sheet read the same ledger, so
@@ -63,13 +63,15 @@ function bkcStateOf(account, month) {
   const data = BKST.data;
   return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
 }
-/** the status word under a month, only where something is owed: "3 to answer" · "Sign off" · "Missing" */
+/** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
   const owed = bkcToAnswer(account, month);
   if (owed) return txf('{n} to answer', { n: owed });
   const state = bkcStateOf(account, month);
-  if (bkcLapsed(account, month)) return tx('Books changed');
-  return state === 'open' ? tx('Sign off') : state === 'missing' ? tx('Missing') : '';
+  if (bkcLapsed(account, month)) return tx('Check');
+  if (state === 'signed' || state === 'unfiled') return tx('Done');
+  if (state === 'open') return tx('Sign off');
+  return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */
 const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);
@@ -121,6 +123,7 @@ function bkcMountOne(host, account) {
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
     noteOf: (month) => bkcNoteOf(account, month),
+    valueLabels: 'ends', /* the first, the last and the highest month carry a level figure; every month's figure is in the Table view and on hover (Athi 10 Dec: the rotated labels collided, as on the Reports charts) */
     firstKey: BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null,
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }

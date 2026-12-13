@@ -120,8 +120,8 @@
   function upright(text, x, y, opts, anchor, aside) {
     if (text && opts.valueLabels === 'ends') {
       /* level figures (opts.valueLabels 'ends'): above the point; a figure BELOW the zero line stands beside its point (aside { y, dx }), to the left, so it never sits on the dot or the month words */
-      var beside = !!aside;
-      return '<text x="' + (beside ? x - aside.dx : x).toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + (beside ? 'end' : 'middle') + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
+      var beside = !!aside, half = text.length * 3.4, edge = !beside && x - half < 0 ? 'start' : !beside && x + half > CHART_WIDTH ? 'end' : ''; /* a long figure on the first or last month (a max-data shop: A$1,234,567.89) stays inside the frame, never cut off (half = 11px mono, about 6.8px a character) */
+      return '<text x="' + (beside ? x - aside.dx : edge === 'start' ? 0 : edge === 'end' ? CHART_WIDTH : x).toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + (beside ? 'end' : edge || 'middle') + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
     }
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
