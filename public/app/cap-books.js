@@ -1280,6 +1280,25 @@ function payPreviewSoon(ms) {
 function payChecksAsked() {
   return payDirection() === 'out' ? true : undefined;
 }
+/** say (or clear, with "") the line under the pay form's bills */
+function paySayWhy(words) {
+  var whyBox = document.getElementById('pay_why');
+  if (whyBox) whyBox.textContent = words;
+}
+/** the preview answered: keep it, the amount and the bills it names; a door that does not hold the party's list (the CRM record) learns the name from the server's own answer */
+function payPreviewKeep(reply, amountMinor) {
+  PAY.preview = reply;
+  PAY.ack = [];
+  PAY.amount = amountMinor;
+  payPreBills(reply);
+  if (!PAY.name && reply.party && reply.party.name) {
+    PAY.name = reply.party.name;
+    var node = document.getElementById('pay_title');
+    if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
+  }
+  paySayWhy('');
+  payPaint();
+}
 /** the bills table, the line under it and the band all come from ONE read: /payments/preview (no write) */
 async function payPreview() {
   if (!PAY || PAY.done) return;
@@ -1302,26 +1321,9 @@ async function payPreview() {
       reply = await api('booksPayPreview', {
         body: { party_id: PAY.partyId, direction: payDirection(), amount_minor: amountMinor, currency: bkCur(), allocate: intent.allocate, checks: payChecksAsked() } /* W15-96: the bills' holds and tax-invoice flags ride with the bills */
       });
-    if (PAY === payState && sequence === PAY.seq) {
-      PAY.preview = reply;
-      PAY.ack = [];
-      PAY.amount = amountMinor;
-      payPreBills(reply);
-      /* a door that does not hold the party's list (the CRM record) learns the name from the server's own answer */
-      if (!PAY.name && reply.party && reply.party.name) {
-        PAY.name = reply.party.name;
-        var node = document.getElementById('pay_title');
-        if (node) node.textContent = (PAY.kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name;
-      }
-      var whyBox = document.getElementById('pay_why');
-      if (whyBox) whyBox.textContent = '';
-      payPaint();
-    }
+    if (PAY === payState && sequence === PAY.seq) payPreviewKeep(reply, amountMinor);
   } catch (e) {
-    if (PAY === payState) {
-      var whyBox2 = document.getElementById('pay_why');
-      if (whyBox2) whyBox2.textContent = bkWhy(e, tx('Could not read the bills'));
-    }
+    if (PAY === payState) paySayWhy(bkWhy(e, tx('Could not read the bills')));
   }
   if (PAY === payState) {
     PAY.reading = false;
@@ -1382,6 +1384,52 @@ function payBandPaint(band, list) {
         '</button></div>';
   }
 }
+/** one bill row of the pay form's table: number (with dispute and flags), due, open, and the amount to apply */
+function payBillRowHTML(item, index) {
+  return (
+    '<tr data-testid="alloc-row-' +
+    index +
+    '"><td class="mono">' +
+    esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
+    (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
+    bkBillFlags(item) +
+    '</td><td>' +
+    esc(bkDate(item.due_date)) +
+    '</td><td class="num">' +
+    (item.open_minor == null ? '<span class="sub" data-testid="alloc-hidden-' + index + '">' + esc(tx('hidden')) + '</span>' : esc(bkMoney(item.open_minor))) /* ⭐ RAIL-146n: the server sent cost_hidden — the bill's figure is not this login's to see; the cell says so, never ₹0 */ +
+    '</td>' +
+    '<td class="num">' +
+    bkMoneyInput({
+      id: 'alloc_' + index,
+      tid: 'alloc-' + index,
+      minor: item.apply_minor || null,
+      ph: '',
+      w: 'min(150px,30vw)',
+      on: 'payLeftPaint()',
+      extra: item.disputed ? 'disabled title="' + esc(tx('In dispute · settle it first')) + '"' : ''
+    }) +
+    '</td></tr>'
+  );
+}
+/** the pay form's bills table: the "oldest first" line and one row a bill, each amount editable */
+function payBillsHTML(rows) {
+  return (
+    '<div style="font-size:var(--fs-1);color:var(--grey)">' +
+    tx('Oldest bill first. Edit any amount') +
+    '</div>' +
+    '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
+    tx('Bill') +
+    '</th><th>' +
+    tx('Due') +
+    '</th><th class="num">' +
+    tx('Open') +
+    '</th><th class="num">' +
+    tx('Apply') +
+    '</th></tr></thead><tbody>' +
+    rows.map(payBillRowHTML).join('') +
+    '</tbody></table></div>'
+  );
+}
 /** paints the three things the preview decides: the bills table, the where-the-money-goes line, the band (and whether Record may be pressed) */
 function payPaint() {
   var preview = PAY.preview,
@@ -1391,50 +1439,7 @@ function payPaint() {
     rec = document.querySelector('[data-testid="pay_record"]');
   var cheque = payMode() === 'cheque',
     hide = PAY.advice || cheque || !rows.length;
-  if (bills)
-    bills.innerHTML = hide
-      ? ''
-      : '<div style="font-size:var(--fs-1);color:var(--grey)">' +
-        tx('Oldest bill first. Edit any amount') +
-        '</div>' +
-        '<table class="bktab" style="width:100%;font-size:var(--fs-1)"><thead><tr><th>' +
-        tx('Bill') +
-        '</th><th>' +
-        tx('Due') +
-        '</th><th class="num">' +
-        tx('Open') +
-        '</th><th class="num">' +
-        tx('Apply') +
-        '</th></tr></thead><tbody>' +
-        rows
-          .map(function (item, index) {
-            return (
-              '<tr data-testid="alloc-row-' +
-              index +
-              '"><td class="mono">' +
-              esc(bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date)) +
-              (item.disputed ? ' <span class="optchip" style="color:var(--warn-2)">' + tx('In dispute') + '</span>' : '') +
-              bkBillFlags(item) +
-              '</td><td>' +
-              esc(bkDate(item.due_date)) +
-              '</td><td class="num">' +
-              (item.open_minor == null ? '<span class="sub" data-testid="alloc-hidden-' + index + '">' + esc(tx('hidden')) + '</span>' : esc(bkMoney(item.open_minor))) /* ⭐ RAIL-146n: the server sent cost_hidden — the bill's figure is not this login's to see; the cell says so, never ₹0 */ +
-              '</td>' +
-              '<td class="num">' +
-              bkMoneyInput({
-                id: 'alloc_' + index,
-                tid: 'alloc-' + index,
-                minor: item.apply_minor || null,
-                ph: '',
-                w: 'min(150px,30vw)',
-                on: 'payLeftPaint()',
-                extra: item.disputed ? 'disabled title="' + esc(tx('In dispute · settle it first')) + '"' : ''
-              }) +
-              '</td></tr>'
-            );
-          })
-          .join('') +
-        '</tbody></table></div>';
+  if (bills) bills.innerHTML = hide ? '' : payBillsHTML(rows);
   payLeftPaint();
   var list = payOpenWarnings();
   if (band) payBandPaint(band, list);
@@ -3609,6 +3614,53 @@ function bkLgFigs(ledgerReply, currency, selection) {
   }
   return { text: parts.join(' · ') + (check && check.agree ? ' · ' + tx('✓ parties agree') : ''), same: same, check: check };
 }
+/** the notice under the ledger head when its parties do not add up to the ledger: the amount with no party (or, switched on, the count shown), whose click shows only those entries */
+function bkLgDiffNotice(figures, currency) {
+  return {
+    cls: 'warn',
+    tid: 'lg-parties-diff',
+    text: BK.lt.noParty
+      ? txf(figures.check.n === 1 ? 'Showing the {n} entry with no party · Show all' : 'Showing the {n} entries with no party · Show all', { n: figures.check.n })
+      : bkDrCr(figures.check.amount, currency) + ' ' + tx('with no party'),
+    onOpen: function () {
+      BK.lt.noParty = !BK.lt.noParty;
+      if (BK.lt.api) BK.lt.api.refresh();
+      if (BK.lt.noParty && typeof toast === 'function')
+        toast(
+          txf(figures.check.n === 1 ? 'Showing the {n} entry with no party. Open it and pick the party.' : 'Showing the {n} entries with no party.', {
+            n: figures.check.n
+          })
+        );
+    }
+  };
+}
+/** the grid's top-bar slot: back, fold and download buttons (the party's statement and Pay / Receive when the ledger is one party's) */
+function bkLgHeadSlot(el, ownsParty) {
+  var slotHtml = '';
+  if (BK.backTo) /* ACC-357: opened from a return's box: Back goes to the return, on the same period */
+    slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
+  if (bkLtNarrow())
+    slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
+  if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
+  if (bkLtFolded() && !bkLtNarrow())
+    slotHtml +=
+      '<button data-cbsid="CMP042-B06"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="unfold" data-testid="lt-unfold" aria-label="' +
+      esc(tx('Show the ledger list')) +
+      '">☰ ' +
+      esc(tx('Ledgers')) +
+      '</button>';
+  if (ownsParty) {
+    slotHtml += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
+    slotHtml += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
+    slotHtml +=
+      '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +
+      esc(tx(bkPartyKind(BK.lt.sel.party, BK.lt.sel.code) === 'supplier' ? 'Pay' : 'Receive')) +
+      '</button>';
+    slotHtml += '</span>';
+  }
+  el.innerHTML = slotHtml;
+  if (typeof BK.slotWho === 'function') BK.slotWho(el);
+}
 /* the head line above the grid: the ledger name, its balance and whether the parties agree */
 function bkLgHead() {
   var selection = BK.lt.sel;
@@ -3625,52 +3677,10 @@ function bkLgHead() {
     var agreedUpTo = ownsParty ? bkAgreedTo(ledgerReply) || bkAgreedTo(BK.dues && BK.dues[selection.party]) : '';
     if (agreedUpTo) head.chips.push({ tid: 'lg-agreed', text: tx('✓ Agreed up to') + ' ' + bkDate(agreedUpTo) });
     if (figures.check && !figures.check.agree) {
-      head.notices.push({
-        cls: 'warn',
-        tid: 'lg-parties-diff',
-        text: BK.lt.noParty
-          ? txf(figures.check.n === 1 ? 'Showing the {n} entry with no party · Show all' : 'Showing the {n} entries with no party · Show all', { n: figures.check.n })
-          : bkDrCr(figures.check.amount, currency) + ' ' + tx('with no party'),
-        onOpen: function () {
-          BK.lt.noParty = !BK.lt.noParty;
-          if (BK.lt.api) BK.lt.api.refresh();
-          if (BK.lt.noParty && typeof toast === 'function')
-            toast(
-              txf(figures.check.n === 1 ? 'Showing the {n} entry with no party. Open it and pick the party.' : 'Showing the {n} entries with no party.', {
-                n: figures.check.n
-              })
-            );
-        }
-      });
+      head.notices.push(bkLgDiffNotice(figures, currency));
     }
   }
-  /* the grid's top-bar slot: back, fold and download buttons */
-  head.slot = function (el) {
-    var slotHtml = '';
-    if (BK.backTo) /* ACC-357: opened from a return's box: Back goes to the return, on the same period */
-      slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
-    if (bkLtNarrow())
-      slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
-    if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
-    if (bkLtFolded() && !bkLtNarrow())
-      slotHtml +=
-        '<button data-cbsid="CMP042-B06"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="unfold" data-testid="lt-unfold" aria-label="' +
-        esc(tx('Show the ledger list')) +
-        '">☰ ' +
-        esc(tx('Ledgers')) +
-        '</button>';
-    if (ownsParty) {
-      slotHtml += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
-      slotHtml += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
-      slotHtml +=
-        '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +
-        esc(tx(bkPartyKind(BK.lt.sel.party, BK.lt.sel.code) === 'supplier' ? 'Pay' : 'Receive')) +
-        '</button>';
-      slotHtml += '</span>';
-    }
-    el.innerHTML = slotHtml;
-    if (typeof BK.slotWho === 'function') BK.slotWho(el);
-  };
+  head.slot = (el) => bkLgHeadSlot(el, ownsParty);
   return head;
 }
 /* the open ledger's lines as CSV text, amounts in whole currency units */
