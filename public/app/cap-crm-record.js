@@ -142,8 +142,9 @@ function crmEntryWord(text) {
   text = String(text || '').replace(/_/g, ' ');
   return text ? tx(text.charAt(0).toUpperCase() + text.slice(1)) : '';
 }
-/** how each kind of timeline row fills the page's entry (kind · line · by · state · amount): (entryRow, row) → the entry, changed in place */
-var CRM_ENTRY_FILL = {
+/** how each kind of timeline row fills the page's entry (kind · line · by · state · amount): kind → (entryRow, row) that changes the entry in place */
+function crmEntryFillers() {
+  return {
   /** a chit row: its title or bill number, status, value (major units) and who placed it */
   chit: (entryRow, e) => {
     var word = crmEntryWord;
@@ -203,7 +204,8 @@ var CRM_ENTRY_FILL = {
     entryRow.line = e.from ? txf('Moved to {to} · from {from}', { to: to, from: tx(stageWords[e.from] || e.from) }) : txf('Added as {to}', { to: to });
     entryRow.by = crmWho(e.by);
   }
-};
+  };
+}
 /** the entry the page's own grammar reads from one timeline row of the server's answer */
 function crmEntryFrom(e, i) {
   if (e && e.line != null && e.id != null) return e; // already the page's grammar (the design stand-in's) — accepted as is
@@ -214,7 +216,8 @@ function crmEntryFrom(e, i) {
   var entryRow = { at: at, kind: k, line: '', by: '', id: k + '-' + key + (/^(message|ledger|change|followup_done)$/.test(k) ? '-' + Date.parse(at) : '') };
   if (e.chit_id) entryRow.chit_id = e.chit_id;
   if (e.followup_id) entryRow.followup_id = e.followup_id;
-  var fill = Object.prototype.hasOwnProperty.call(CRM_ENTRY_FILL, k) ? CRM_ENTRY_FILL[k] : null;
+  var fillers = crmEntryFillers(),
+    fill = Object.prototype.hasOwnProperty.call(fillers, k) ? fillers[k] : null;
   if (fill) fill(entryRow, e);
   else entryRow.line = e.line || e.title || '';
   return crmMarkHidden(entryRow, e);

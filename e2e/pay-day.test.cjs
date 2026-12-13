@@ -31,7 +31,7 @@ ok(DAY.test(todayAt('2026-11-21T20:00:00Z', 'Not/AZone')), 'an unknown zone fall
 
 /* the pay body: received_at is bkToday(), never toISOString */
 const src = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-books.js'), 'utf8');
-const pay = src.slice(src.indexOf('function payWrite('), src.indexOf('function payWrite(') + 1800);
+const pay = src.slice(src.indexOf('function payRecordBody('), src.indexOf('function payRecordBody(') + 1800);
 ok(/received_at: bkToday\(\)/.test(pay) && !/received_at: new Date/.test(pay), 'payWrite sends received_at: bkToday()');
 
 /* the stand-in refuses a timestamp like the real api */
