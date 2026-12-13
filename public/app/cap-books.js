@@ -5032,17 +5032,22 @@ function bkRemind(pid, btn) {
     { key: 'remind:' + pid, failed: tx('No open bill to remind about'), outcome: bkRemindOpen }
   );
 }
+/** the reminder's words: a bill with a number says "bill INV-0042", one without says "your bill of 13 Dec 2026" (never "bill Bill of …"); the due or was-due verb follows the day */
+function bkRemindWords(name, bill, currency, late) {
+  var number = bill.bill_no || (bill.against_ref && !cbIsRawId(bill.against_ref) ? bill.against_ref : '');
+  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: bkDate(bill.due_date) });
+  return txf(
+    late ? 'Hello {name}, a reminder: {what} for {amt} was due on {date}. Please pay when you can.' : 'Hello {name}, a reminder: {what} for {amt} is due on {date}. Please pay by then.',
+    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: bkDate(bill.due_date) }
+  );
+}
 /* open the reminder thread for one bill with the reminder words already written */
 function bkRemindOpen(target) {
   var name = target.party || '';
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
   var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
-  var text = txf(
-    late
-      ? 'Hello {name}, a reminder: bill {no} for {amt} was due on {date}. Please pay when you can.'
-      : 'Hello {name}, a reminder: bill {no} for {amt} is due on {date}. Please pay by then.',
-    { name: name, no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
-  );  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  var text = bkRemindWords(name, target.bill, target.currency, late);
+  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
     pop: 'POP094',

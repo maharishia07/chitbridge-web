@@ -54,7 +54,15 @@ if (ctx.cbIsRawId && ctx.bkBillNo) {
   say('FIN-173: no number + an ev: ref -> "Bill of D(...)", never the ev: id', ctx.bkBillNo('', EV, '2026-12-13') === 'Bill of D(2026-12-13)');
 }
 const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSource(books, 'bkRemindTarget') || '';
-say('INV-new-1: the Remind draft and heading carry the bill number through bkBillNo', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 2 && !/bill_no \|\| ''/.test(remindSource));
+say('INV-new-1: the Remind heading carries the bill number through bkBillNo, the draft through bkRemindWords', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 1 && /bkRemindWords\(name, target\.bill/.test(remindSource) && !/bill_no \|\| ''/.test(remindSource));
+const wordsSource = fnSource(books, 'bkRemindWords');
+if (wordsSource && ctx.cbIsRawId) {
+  ctx.bkMoney = (n) => 'AED ' + n; vm.runInContext(wordsSource + '\nthis.bkRemindWords = bkRemindWords;', ctx);
+  const withNo = ctx.bkRemindWords('Harbour Cafe', { bill_no: 'INV-0042', against_ref: EV, due_date: '2026-12-13', due_minor: 100000 }, 'AED', false);
+  const noNo = ctx.bkRemindWords('Harbour Cafe', { bill_no: '', against_ref: EV, due_date: '2026-12-13', due_minor: 100000 }, 'AED', false);
+  say('INV-new-1: with a number the draft says "bill INV-0042 for"', /a reminder: bill INV-0042 for AED 100000 is due on D\(2026-12-13\)/.test(withNo), withNo);
+  say('INV-new-1: without one it says "your bill of D(...) for", never "bill Bill of"', /a reminder: your bill of D\(2026-12-13\) for AED/.test(noNo) && !/bill Bill/.test(noNo) && !/ev:/.test(noNo), noNo);
+} else say('bkRemindWords() exists', false, 'not found');
 say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit/.test(targetSource) && /target\.chit_id \? '<div id="remind_thread"/.test(remindSource));
 say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date\);\s*\}\),/.test(books));
 const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
