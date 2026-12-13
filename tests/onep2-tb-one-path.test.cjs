@@ -2,9 +2,10 @@
  * The owner's screen (cap-books.js bkTB, accounts.html tab tb) is read by the owner, the adviser and the auditor; the firm's view has only a door to it.
  * HAND (values first; the server's answer is the carried total, nothing is added up here):
  *   AU shop, fixture: 1000 Cash Dr 500000 · 4000 Sales Cr 500000 -> total Dr 500000 = total Cr 500000, "balances".
- *   Address to=2026-06-30 -> the call is booksTB {"asOf":"2026-06-30"} for ALL THREE; no address -> {"asOf":<today>} for all three;
+ *   Address to=2026-06-30 -> the call is booksTB {"asOf":"2026-06-30","compare":"last_year"} for ALL THREE; no address -> {"asOf":<today>} for all three;
  *   a bad address day (2026-13-45, "abc") is no pick -> today; the address is read ONCE per page (a second open asks today).
  *   A seat sends the X-Books-For header and writes nothing (no non-GET, no localStorage).
+ * 7 Dec (ACC-471): the call also carries the compare kind (bkTbKind, in cap-books-tbline.js): the same three seats still send the SAME call, now {asOf, compare:last_year}.
  * GUARD (the enforcer): no firm / network view file reads a trial balance of its own (names AND content: a Dr/Cr column of its own). 3 mutations go red.
  * CARD 14-accounting/trial-balance */
 'use strict';
@@ -20,13 +21,13 @@ async function open(seat, search, state) {
   const ctx = {
     BK: state || { tbDay: '' }, URLSearchParams, JSON, Date, Number, Promise, isNaN, Object,
     window: {}, location: { search }, document: { getElementById: () => null },
-    bkToday: () => '2026-11-28', esc: String, tx: (s) => s, bkStmtCss: () => '', bkAmountsIn: () => '', bkTbBarHTML: (d, good) => '[bar ' + d + (good ? ' balances' : ' off') + ']',
+    bkToday: () => '2026-11-28', esc: String, tx: (s) => s, bkStmtCss: () => '', bkAmountsIn: () => '', bkMountAttribute: () => '', bkTbBarHTML: (d, good) => '[bar ' + d + (good ? ' balances' : ' off') + ']',
     bkTbRowHTML: (x) => '[' + x.code + ' ' + (x.dr_minor || '') + '|' + (x.cr_minor || '') + ']', bkTbTotalRowHTML: (r) => '[total ' + r.total_dr_minor + '/' + r.total_cr_minor + ']',
     bkTable: (h, rows, tot) => rows + tot, bkOverNote: () => '', bkRefused: (e) => 'REFUSED ' + e, bkTbBankOptions: () => ({}), bkTbLineLoaded: async () => {},
     api: async (name, o) => { calls.push([name, JSON.stringify((o && o.query) || null), seat ? 'X-Books-For' : '-']); return FIX; }
   };
   vm.createContext(ctx);
-  vm.runInContext(grab('bkShownAsAt') + grab('bkCarriedDay') + grab('bkTbSeedDay') + grab('bkTbDay') + grab('bkTB') + '\n;globalThis.__go = bkTB;', ctx);
+  vm.runInContext(read('public/app/cap-books-tbline.js') + grab('bkShownAsAt') + grab('bkCarriedDay') + grab('bkTbSeedDay') + grab('bkTbDay') + grab('bkTB') + '\n;globalThis.__go = bkTB;', ctx);
   await ctx.__go(body);
   return { calls, html: body.innerHTML };
 }
@@ -34,23 +35,23 @@ const q = (r) => r.calls.filter((c) => c[0] === 'booksTB').map((c) => c[0] + c[1
 (async () => {
   await ok('owner, adviser, auditor open the TB with to=2026-06-30: the SAME call, the SAME figures (500000 = 500000)', async () => {
     const own = await open(false, '?acting=x&to=2026-06-30'), adv = await open(true, '?acting=x&role=adviser&to=2026-06-30'), aud = await open(true, '?acting=x&role=auditor&to=2026-06-30');
-    assert.deepStrictEqual(q(own), ['booksTB{"asOf":"2026-06-30"}']);
+    assert.deepStrictEqual(q(own), ['booksTB{"asOf":"2026-06-30","compare":"last_year"}']);
     assert.deepStrictEqual(q(adv), q(own)); assert.deepStrictEqual(q(aud), q(own));
     assert.strictEqual(adv.html, own.html); assert.strictEqual(aud.html, own.html);
     assert.ok(own.html.includes('[total 500000/500000]') && own.html.includes('balances'), own.html);
   });
   await ok('no address: all three ask today, no seat default of its own', async () => {
-    for (const seat of [false, true]) assert.deepStrictEqual(q(await open(seat, '')), ['booksTB{"asOf":"2026-11-28"}']);
+    for (const seat of [false, true]) assert.deepStrictEqual(q(await open(seat, '')), ['booksTB{"asOf":"2026-11-28","compare":"last_year"}']);
   });
   await ok('a bad address day is no pick (today stays)', async () => {
-    for (const bad of ['?to=2026-13-45', '?to=abc', '?to=']) assert.deepStrictEqual(q(await open(true, bad)), ['booksTB{"asOf":"2026-11-28"}'], bad);
+    for (const bad of ['?to=2026-13-45', '?to=abc', '?to=']) assert.deepStrictEqual(q(await open(true, bad)), ['booksTB{"asOf":"2026-11-28","compare":"last_year"}'], bad);
   });
   await ok('the address is read ONCE per page: a second open asks today', async () => {
     const st = { tbDay: '' };
-    assert.deepStrictEqual(q(await open(true, '?to=2026-06-30', st)), ['booksTB{"asOf":"2026-06-30"}']);
-    assert.deepStrictEqual(q(await open(true, '?to=2026-06-30', st)), ['booksTB{"asOf":"2026-11-28"}']);
+    assert.deepStrictEqual(q(await open(true, '?to=2026-06-30', st)), ['booksTB{"asOf":"2026-06-30","compare":"last_year"}']);
+    assert.deepStrictEqual(q(await open(true, '?to=2026-06-30', st)), ['booksTB{"asOf":"2026-11-28","compare":"last_year"}']);
   });
-  await ok('a typed day (BK.tbDay) beats the address', async () => assert.deepStrictEqual(q(await open(true, '?to=2026-06-30', { tbDay: '2026-03-31' })), ['booksTB{"asOf":"2026-03-31"}']));
+  await ok('a typed day (BK.tbDay) beats the address', async () => assert.deepStrictEqual(q(await open(true, '?to=2026-06-30', { tbDay: '2026-03-31' })), ['booksTB{"asOf":"2026-03-31","compare":"last_year"}']));
   await ok('a seat sends its header and makes no other call', async () => {
     const aud = await open(true, '?to=2026-06-30');
     assert.ok(aud.calls.every((c) => c[0] === 'booksTB' && c[2] === 'X-Books-For'), JSON.stringify(aud.calls));

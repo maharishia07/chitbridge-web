@@ -28,7 +28,7 @@ ok('owner and firm callers read the one helper, no copy', () => {
   assert.ok(/root\.dayBookCountedAs\(entry/.test(view));
   assert.ok(!/txf\('Counted as/.test(view), 'cap-daybook-view.js keeps its own sentence');
   assert.ok(/gist: daybookGist/.test(list) && /root\.dayBookCountedAs\(entry/.test(list));
-  assert.ok(/packWord\('taxName', answer\.country\)/.test(list), "the firm reads the tax word of the CLIENT's country (box finding: Tax instead of GST)");
+  assert.ok(/grantKit\.taxWord\(answer\)/.test(list) && /packWord\('taxName', read\.country\)/.test(read('books-grant-cells.js')), "the firm reads the tax word of the CLIENT's country through the ONE reader grantKit.taxWord (#1144; box finding: Tax instead of GST)");
 });
 ok('Ledgers door beside the other doors (button and phone line)', () => {
   const v = read('books-grant-view.js');
