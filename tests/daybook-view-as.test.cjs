@@ -89,7 +89,8 @@ const host = { innerHTML: '', _q: {}, querySelector(sel) { return this._q[sel] |
 ctx.BK.dv.r.entries = [entry, other];
 V.mount(host);
 assert(/id="db_viewas"/.test(host.innerHTML) && !/db_ledger/.test(host.innerHTML) && /CMP041-S01/.test(host.innerHTML), 'View as with its code; the Ledger select is gone (the filter is the list\'s)');
-V.onFilter({ class: '5010' });
+ctx.BK.dv.api.state = () => ({ filt: { class: '5010' } });
+V.follow();
 setTimeout(() => {
   assert.strictEqual(other.lines.filter((l) => cf.match(other, l.code)).length, 1, 'the filter keeps the entries that touch it');
   assert.strictEqual(calls[0][0], 'booksLedger', 'the figure is the ledger read');
@@ -98,9 +99,8 @@ setTimeout(() => {
   assert(/balance at the end of this range: DR4200/.test(host._q['[data-testid="db-ledger-strip"]'].textContent), 'the strip says the server\'s closing balance');
   // wiring pins: CBList's gist and rows go through the module; the page loads it
   const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
-  assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('day.filter(d.r.entries)') && books.includes('onFilter: day ? day.onFilter') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
+  assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('day.filter(book.r.entries)') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
   assert(fs.readFileSync(__dirname + '/../public/app/accounts-start.js', 'utf8').includes('/app/cap-daybook-view.js'), 'accounts-start.js loads it');
-  assert(/function tellFilter\(I\)[\s\S]*I\.o\.onFilter\(/.test(fs.readFileSync(__dirname + '/../public/app/list-ctl.js', 'utf8')) && /function paintList\(I\) \{\s*tellFilter\(I\);/.test(fs.readFileSync(__dirname + '/../public/app/list-ctl.js', 'utf8')), 'CBList tells the page when its filters change');
   // §7 for a screen file. theme: it paints no colour of its own (tokens and the page's classes only), so dark at 1366 and 390 follows the theme and AA contrast is the page's.
   const mod = fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8');
   assert(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(mod.replace(/\/\*[\s\S]*?\*\//, '')), 'theme: no colour literal, so the dark theme and the AA contrast hold');
@@ -108,7 +108,8 @@ setTimeout(() => {
   assert(/root\.tx\('View as'\)/.test(mod) && /root\.txf\('\{n\} entries touch/.test(mod), 'string layer: visible words through tx / txf');
   // a read that could not be made leaves the strip empty and says it through bkQuiet (the page's one quiet sentence), never a half figure
   ctx.api = async () => { throw new Error('could not read'); };
-  V.onFilter({ class: '4010' });
+  ctx.BK.dv.api.state = () => ({ filt: { class: '4010' } });
+  V.follow();
   setTimeout(() => { assert.strictEqual(host._q['[data-testid="db-ledger-strip"]'].textContent, '', 'a read that could not be made: no figure'); console.log('  ok  (walk: the Accounts page walk reaches the Day book screen)'); }, 20);
   console.log('  ok  Day book: View as A/B/C/D remembered, Classification filter (a list filter) with the ledger read\'s balance');
 }, 20);

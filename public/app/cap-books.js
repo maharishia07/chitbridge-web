@@ -2752,9 +2752,9 @@ function bkDvActions() {
 }
 /** declare the Day book's list once per read: its columns, grouping, five filters (Kind · Tender · Counter · Person · Evidence), sorts, search, next level, CSV — the page paints nothing else */
 function bkDvMount(el) {
-  var d = BK.dv,
-    currency = d.r.currency, day = window.CBDayView,
-    filters = bkDvFilters(d.r.entries).concat(day ? [day.filter(d.r.entries)] : []), /* the Classification filter (cap-daybook-view.js) stands beside Kind, Tender, Counter, Person */
+  var book = BK.dv,
+    currency = book.r.currency, day = window.CBDayView,
+    filters = bkDvFilters(book.r.entries).concat(day ? [day.filter(book.r.entries)] : []), /* the Classification filter (cap-daybook-view.js) stands beside Kind, Tender, Counter, Person */
     cols = day ? day.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
     preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
@@ -2763,11 +2763,10 @@ function bkDvMount(el) {
     preset: preset || undefined,
     /* W15-116 / W15-117: ⚑ Needs you — the server's count over the range (/attention: no tax invoice, or an open query); the row's own flag and mark say which; Next › opens the next entry's evidence or query */
     needs: bkDvNeeds(),
-    onFilter: day ? day.onFilter : undefined, /* the picked classification's total (the strip under View as) */
     t: tx,
     view: day ? day.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
     rows: function () {
-      return d.r.entries || [];
+      return book.r.entries || [];
     },
     rowClass: function (e) {
       return BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : '';
