@@ -929,19 +929,8 @@ function crmSec(id, title, fact, body, open) {
 function crmKV(l, v) {
   return v == null || v === '' ? '' : '<div class="kv"><b>' + esc(tx(l)) + '</b><span>' + v + '</span></div>';
 }
-/** paint the whole party record screen from the party and its record */
-function crmRecordPaint(party, rec) {
-  var record = Object.assign({}, party, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) });
-  record.unbilled = record.billFacts.unbilled;
-  var node = document.getElementById('screen'),
-    contacts = rec.contacts || {},
-    onlyOneRole = record.roles.length === 1,
-    editor = crmEdit();
-  var merged = CRMR.mergedNote
-    ? '<div class="banner" data-testid="crm-merged">' + crmIcon('link') + '<span>' + esc(txf('Merged from {no}', { no: CRMR.mergedNote })) + '</span></div>'
-    : '';
-  CRMR.mergedNote = null;
-  var secs = [];
+/** the Timeline section: the entry count, a place for the latest five entries, and a See all link past five */
+function crmTimelineSec(secs, party, rec) {
   /* Timeline — the latest five (a CBList mount) and See all */
   var all = (rec.counts && rec.counts.all) != null ? rec.counts.all : (rec.timeline_head || []).length;
   secs.push(
@@ -960,6 +949,10 @@ function crmRecordPaint(party, rec) {
       true
     )
   );
+}
+
+/** the Who and contact section: legal name, phones, e-mails (a bounced one marked), address, city */
+function crmWhoSec(secs, party, record, rec, contacts) {
   /* Who & contact (contact preferences moved to the Consent section — T3-P3-CONSENT, one place) */
   var whoName =
     crmKV('Legal name', record.legal_name && record.legal_name !== partyNameOf(record) ? esc(record.legal_name) : '') +
@@ -978,10 +971,12 @@ function crmRecordPaint(party, rec) {
       ? '<div class="kv"><span>' + esc(tx('No phone or e-mail yet')) + '</span></div>'
       : '');
   secs.push(crmSec('who', 'Who & contact', '', whoName || '<div class="hint">' + esc(tx('Nothing more is recorded')) + '</div>', true));
+}
+
+/** the Tax and terms section: tax ids, state, the credit each side gives or gets, and the terms mount */
+function crmTaxSec(secs, party, record, customerSide, supplierSide) {
   /* Tax & terms */
-  var customerSide = rec.customer,
-    supplierSide = rec.supplier,
-    limitOf = function (x) {
+  var limitOf = function (x) {
       return x && x.credit_limit_minor != null ? ' · ' + esc(tx('limit')) + ' ' + esc(bkMoney(x.credit_limit_minor, party.currency)) : '';
     };
   var days = function (x) {
@@ -1011,8 +1006,10 @@ function crmRecordPaint(party, rec) {
       false
     )
   );
-  /* Customer · Supplier */
-  if (customerSide && !crmIsLead(record)) secs.push(crmCustomerSec(record, rec, customerSide, onlyOneRole));
+}
+
+/** the Rewards section of a customer (the points the record carries; the pane reads when the fold opens) */
+function crmRewardsSec(secs, party, rec, customerSide) {
   /* T3-P2-CRM: Rewards — the engine's pane (app/cap-rewards.js, ONE copy with the workshop): the fact is the record's own points figure; the pane reads when the fold opens */
   if (customerSide && party.kind !== 'walk-in')
     secs.push(
@@ -1029,6 +1026,10 @@ function crmRecordPaint(party, rec) {
         false
       )
     );
+}
+
+/** the Supplier section: category, preferred, supplies, catalogue and notes */
+function crmSupplierSec(secs, supplierSide, onlyOneRole) {
   if (supplierSide)
     secs.push(
       crmSec(
@@ -1043,8 +1044,10 @@ function crmRecordPaint(party, rec) {
         onlyOneRole
       )
     );
-  /* Consent — the record's own contact_prefs (cap-crm-privacy.js: the chip from the server's code, Yes/No greyed with the sentence) */
-  if (typeof crmConsentHTML === 'function') secs.push(crmConsentHTML(party, rec));
+}
+
+/** the Ledger section: the dues block when Accounts is on, else one line and the owner's switch */
+function crmLedgerSec(secs, party) {
   /* Ledger — cap-books.js's own block; off → one line and the owner's switch */
   if (party.kind !== 'walk-in') {
     if (CRM.ledger)
@@ -1063,6 +1066,10 @@ function crmRecordPaint(party, rec) {
         )
       );
   }
+}
+
+/** the History of changes section, for the owner when the record has changes */
+function crmChangesSec(secs, rec) {
   if (crmOwner() && (rec.changes || []).length)
     secs.push(
       crmSec(
@@ -1085,21 +1092,10 @@ function crmRecordPaint(party, rec) {
         false
       )
     );
-  node.className = 'screen';
-  node.innerHTML =
-    '<div class="rec" data-testid="crm-record" data-party="' +
-    esc(party.party_id) +
-    '">' +
-    merged +
-    crmHeaderHTML(record) +
-    crmIdentityHTML(record, rec) +
-    crmNextHTML(record, rec) +
-    crmActionsHTML(record, rec) +
-    secs.join('') +
-    '</div>';
-  /* the mounts */
-  crmEditPrep(party, rec);
-  if (typeof crmConsentMount === 'function') crmConsentMount(party);
+}
+
+/** mount the latest-five Timeline list into its section (the previous mount is destroyed first) */
+function crmMountTimeline(rec) {
   var head = document.getElementById('crm_tlhead');
   if (head) {
     if (CRMR.headApi) {
@@ -1129,8 +1125,10 @@ function crmRecordPaint(party, rec) {
       empty: { title: tx('Nothing yet with this party.'), sub: tx('Use Log to record a call or note.') }
     }, crmTimelineFailure(rec)));
   }
-  var ledgerNode = document.getElementById('crm_ledger');
-  if (ledgerNode) ledgerNode.innerHTML = partyBooksHTML(customerSide ? 'customer' : 'supplier', party.party_id, crmLedgerRow(party, rec), true);
+}
+
+/** wire the Rewards fold: the pane reads once, the first time the fold opens */
+function crmMountRewards(party) {
   var rwSec = document.querySelector('[data-testid="crm-sec-rewards"]');
   if (rwSec && typeof CBRewardsPane !== 'undefined') {
     var rwOnce = function () {
@@ -1153,6 +1151,52 @@ function crmRecordPaint(party, rec) {
     rwSec.addEventListener('toggle', rwOnce);
     rwOnce();
   }
+}
+/** paint the whole party record screen from the party and its record */
+function crmRecordPaint(party, rec) {
+  var record = Object.assign({}, party, rec, { billFacts: crmBillFacts(rec.timeline_all || rec.timeline_head, rec.bills, rec.unbilled) });
+  record.unbilled = record.billFacts.unbilled;
+  var node = document.getElementById('screen'),
+    contacts = rec.contacts || {},
+    onlyOneRole = record.roles.length === 1,
+    editor = crmEdit();
+  var merged = CRMR.mergedNote
+    ? '<div class="banner" data-testid="crm-merged">' + crmIcon('link') + '<span>' + esc(txf('Merged from {no}', { no: CRMR.mergedNote })) + '</span></div>'
+    : '';
+  CRMR.mergedNote = null;
+  var secs = [];
+  crmTimelineSec(secs, party, rec);
+  crmWhoSec(secs, party, record, rec, contacts);
+  var customerSide = rec.customer,
+    supplierSide = rec.supplier;
+  crmTaxSec(secs, party, record, customerSide, supplierSide);
+  /* Customer · Supplier */
+  if (customerSide && !crmIsLead(record)) secs.push(crmCustomerSec(record, rec, customerSide, onlyOneRole));
+  crmRewardsSec(secs, party, rec, customerSide);
+  crmSupplierSec(secs, supplierSide, onlyOneRole);
+  /* Consent — the record's own contact_prefs (cap-crm-privacy.js: the chip from the server's code, Yes/No greyed with the sentence) */
+  if (typeof crmConsentHTML === 'function') secs.push(crmConsentHTML(party, rec));
+  crmLedgerSec(secs, party);
+  crmChangesSec(secs, rec);
+  node.className = 'screen';
+  node.innerHTML =
+    '<div class="rec" data-testid="crm-record" data-party="' +
+    esc(party.party_id) +
+    '">' +
+    merged +
+    crmHeaderHTML(record) +
+    crmIdentityHTML(record, rec) +
+    crmNextHTML(record, rec) +
+    crmActionsHTML(record, rec) +
+    secs.join('') +
+    '</div>';
+  /* the mounts */
+  crmEditPrep(party, rec);
+  if (typeof crmConsentMount === 'function') crmConsentMount(party);
+  crmMountTimeline(rec);
+  var ledgerNode = document.getElementById('crm_ledger');
+  if (ledgerNode) ledgerNode.innerHTML = partyBooksHTML(customerSide ? 'customer' : 'supplier', party.party_id, crmLedgerRow(party, rec), true);
+  crmMountRewards(party);
   if (CRM.ledger) crmTermsFill(party.party_id, customerSide ? 'customer' : 'supplier');
 }
 /** F2: the credit terms that apply to this party, READ-ONLY (CB Finance · Terms is the one place that sets them) + the changes made to them.
