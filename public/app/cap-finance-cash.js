@@ -85,14 +85,10 @@ function fcKeepReply(reply) {
 }
 /** a failed read: true when a door answered instead of the list (404: the Ledger is off for this shop, M212; 403: the server said who may see it), else the error line is kept */
 function fcKeepFailure(failure) {
-  if (failure && failure.status === 404) {
-    finOff();
-    return true;
-  }
-  if (failure && failure.status === 403) {
-    finDenied(FC_OWNER_ONLY);
-    return true;
-  }
+  var off = !!failure && failure.status === 404, denied = !!failure && failure.status === 403;
+  if (off) finOff();
+  if (denied) finDenied(FC_OWNER_ONLY);
+  if (off || denied) return true;
   FC.state = 'error';
   cbRefusalSaid(failure, tx('Could not read your cash position.')); /* the api's code rides on the line painted below */
   return false;
