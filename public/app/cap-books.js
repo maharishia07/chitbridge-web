@@ -5862,6 +5862,11 @@ function bkOpeningView(body) {
 }
 
 /* ══ 4 · CHEQUES AND WHAT IS WAITING — the two things that were on no screen (2026-09-30, review M12) ═════════ */
+/** the first of the values that is truthy, else the last: the `a || b || fallback` chain as one call */
+function bkFirstOf() {
+  for (var i = 0; i < arguments.length - 1; i++) if (arguments[i]) return arguments[i];
+  return arguments[arguments.length - 1];
+}
 /**
  * ⚠️⚠️ A CHEQUE COULD NEVER CLEAR. Both screens record one, the server holds it correctly until it clears — and no
  * screen ever called the step, so the customer's balance never moved. The steps are offered wherever a held cheque
@@ -5889,16 +5894,16 @@ function bkChequeKeep(cheque) {
   var before = BK.cheques[id] || {};
   BK.cheques[id] = {
     payment_id: id,
-    party_id: cheque.party_id || before.party_id || null,
-    name: cheque.name || cheque.party_name || before.name || '',
+    party_id: bkFirstOf(cheque.party_id, before.party_id, null),
+    name: bkFirstOf(cheque.name, cheque.party_name, before.name, ''),
     amount_minor: cheque.amount_minor != null ? cheque.amount_minor : before.amount_minor,
-    currency: cheque.currency || before.currency || null,
-    cheque_no: cheque.cheque_no || cheque.number || before.cheque_no || '',
-    cheque_bank: cheque.cheque_bank || cheque.bank || before.cheque_bank || '',
-    cheque_date: cheque.cheque_date || cheque.date || before.cheque_date || null,
-    status: bkChequeStatus(cheque.status || before.status),
-    next: Array.isArray(cheque.next) ? cheque.next : cheque.status ? null : before.next || null,
-    direction: cheque.direction || before.direction || 'in'
+    currency: bkFirstOf(cheque.currency, before.currency, null),
+    cheque_no: bkFirstOf(cheque.cheque_no, cheque.number, before.cheque_no, ''),
+    cheque_bank: bkFirstOf(cheque.cheque_bank, cheque.bank, before.cheque_bank, ''),
+    cheque_date: bkFirstOf(cheque.cheque_date, cheque.date, before.cheque_date, null),
+    status: bkChequeStatus(bkFirstOf(cheque.status, before.status)),
+    next: Array.isArray(cheque.next) ? cheque.next : cheque.status ? null : bkFirstOf(before.next, null),
+    direction: bkFirstOf(cheque.direction, before.direction, 'in')
   }; /* T3-P1-MONEY (widened): in = received · out = written by the shop — CB Finance › Cheques groups on it; a recorded Receive is `in` */
   return BK.cheques[id];
 }
