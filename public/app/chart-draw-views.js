@@ -37,8 +37,9 @@
     MUTED = 'var(--muted,#6f6450)';
   var CHART_WIDTH = 640,
     TOP = 84,
+    LEVEL_TOP = 30,
     BOTTOM = 22,
-    PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type */
+    PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type; level figures (opts.valueLabels 'ends') need one line, LEVEL_TOP */
 
   /** logs a quiet failure through the page's cbQuiet when it has one (the person sees the default instead) */
   function quiet(words, failure) {
@@ -70,7 +71,11 @@
   }
 
   /* ── geometry shared by the three pictures ── */
-  function rangeOf(points) {
+  /** the room over the plot: the upright figures need TOP, level figures one line (LEVEL_TOP), so the months and their words are not pushed out of a box that scrolls */
+  function topOf(opts) {
+    return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP;
+  }
+  function rangeOf(points, opts) {
     var high = 0,
       lowest = 0;
     points.forEach(function (point) {
@@ -80,7 +85,7 @@
         lowest = Math.min(lowest, value);
       }
     });
-    return { high: high, lowest: lowest, span: high - lowest || 1 };
+    return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts) };
   }
   function textOf(point, opts) {
     var value = figure(point.value);
@@ -138,12 +143,12 @@
   function monthLabel(point, x, opts) {
     var note = hookOf(opts, 'noteOf', point);
     return (
-      '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>' +
-      (note ? '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(note) + '</text>' : '')
+      '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>' +
+      (note ? '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + PLOT + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(note) + '</text>' : '')
     );
   }
   function chartHeight(points, opts) {
-    return TOP + PLOT + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
+    return topOf(opts) + PLOT + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
   }
   function frame(inner, height, opts) {
     return (
@@ -152,7 +157,7 @@
     );
   }
   function heightOf(value, range) {
-    return TOP + ((range.high - value) / range.span) * PLOT;
+    return range.top + ((range.high - value) / range.span) * PLOT;
   }
   function zeroLine(range) {
     var y = heightOf(0, range).toFixed(1);
@@ -161,7 +166,7 @@
 
   /* ── the four views ── */
   function lineView(points, opts) {
-    var range = rangeOf(points),
+    var range = rangeOf(points, opts),
       step = CHART_WIDTH / points.length,
       path = '',
       penDown = false,
@@ -171,7 +176,7 @@
         x = index * step + step / 2;
       if (value === null) {
         penDown = false;
-        dots += pointGroup(point, '<rect x="' + (x - step / 2).toFixed(1) + '" y="' + TOP + '" width="' + step.toFixed(1) + '" height="' + PLOT + '" style="fill:transparent"/>', opts);
+        dots += pointGroup(point, '<rect x="' + (x - step / 2).toFixed(1) + '" y="' + range.top + '" width="' + step.toFixed(1) + '" height="' + PLOT + '" style="fill:transparent"/>', opts);
         return;
       }
       var y = heightOf(value, range);
@@ -187,7 +192,7 @@
     return frame(zeroLine(range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
   }
   function columnsView(points, opts) {
-    var range = rangeOf(points),
+    var range = rangeOf(points, opts),
       step = CHART_WIDTH / points.length,
       width = Math.max(4, Math.floor(step * 0.6)),
       zero = heightOf(0, range);
@@ -210,7 +215,7 @@
     return frame(zeroLine(range) + body + labels, chartHeight(points, opts), opts);
   }
   function barsView(points, opts) {
-    var range = rangeOf(points),
+    var range = rangeOf(points, opts),
       row = 24,
       labelW = 64,
       endW = 96,

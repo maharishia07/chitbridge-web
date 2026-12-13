@@ -64,6 +64,11 @@ ok('2 level labels: no rotated figure, the first and last long figures stay insi
   assert.ok(first.anchor === 'start' && first.x === 0, 'the first long figure starts at the frame edge: ' + JSON.stringify(first));
   assert.ok(last.anchor === 'end' && last.x === 640, 'the last long figure ends at the frame edge: ' + JSON.stringify(last));
 });
+ok('2c level labels give the room back: the chart is 30 + 150 + 22 = 202 high, not 84 + 150 + 22 = 256, so the months and their words fit the box (the notes row was cut off at 1366x768)', () => {
+  const level = ctx2.CBDraw.series('line', bigPoints, { fmt, tid: 't', valueLabels: 'ends' }), upright = ctx2.CBDraw.series('line', bigPoints, { fmt, tid: 't' });
+  assert.ok(/viewBox="0 0 640 202"/.test(level), 'level: ' + (level.match(/viewBox="[^"]*"/) || [])[0]);
+  assert.ok(/viewBox="0 0 640 256"/.test(upright), 'upright figures keep their tall room (Reports charts that do not ask for level labels)');
+});
 ok('2b the bank chart asks for level labels, so the Reports charts and this one read alike', () => {
   assert.ok(/valueLabels: 'ends'/.test(chart), "the bank chart passes valueLabels: 'ends'");
 });

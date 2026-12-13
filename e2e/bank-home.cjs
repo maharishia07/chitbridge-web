@@ -130,6 +130,13 @@ function stand() {
   const fits = () => p.evaluate(() => document.querySelector('.main').scrollHeight <= document.querySelector('.main').clientHeight + 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   const text = (sel) => p.textContent(sel);
   const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-home-chart"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a';
+  /* a month opens the SUMMARY first (ACC-509 option A); "See all lines" gives the list these checks read */
+  const summaryShot = async () => { await p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 }); await shot('02a-summary-' + (await p.evaluate(() => innerWidth)) + '.png'); };
+  const toLines = async () => {
+    await p.waitForSelector('[data-testid="bank-summary-all"], ' + lines, { timeout: 15000 });
+    if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]');
+    await p.waitForSelector(lines, { timeout: 10000 });
+  };
   /* 1 */
   await p.waitForSelector(grid, { timeout: 10000 });
   await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]');
@@ -147,7 +154,7 @@ function stand() {
   ok(focusClash !== 'overlap', 'ACC-509: the Focus button and Add statement do not overprint (' + focusClash + ')');
   /* 2 */
   await p.click(sepCell);
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await summaryShot(); await toLines();
   ok(/Bank/.test(await text(trail)) && !/September 2026/.test(await text(trail)), 'ACC-509: the trail is "← Bank" only, the band names the account and period: ' + (await text(trail)).replace(/\s+/g, ' ').trim());
   ok(/#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'the address names the statement (#bank/1500/2026-09)');
   ok((await p.locator('[data-testid="bank-stmts-toggle"]').count()) === 0, 'no "Add statement" toggle over the lines');
@@ -164,12 +171,12 @@ function stand() {
   ok(!(await p.evaluate(() => location.hash)).includes('/') && (await p.locator('[data-testid="bank-list"]').count()) === 0, 'Back returns to the home (#bank, no lines)');
   await shot('03-back-home-1366.png');
   await p.click(sepCell);
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await toLines();
   await p.goBack();
   await p.waitForSelector(grid);
   ok((await p.locator('[data-testid="bank-list"]').count()) === 0, "the browser's Back does the same (Continue opened the same lines first)");
   await p.goForward();
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await toLines();
   ok((await p.locator(trail).count()) === 1, "the browser's Forward opens the lines again");
   /* 3 */
   await p.click('[data-testid="acc-nav-bank"]');
@@ -188,7 +195,7 @@ function stand() {
   ok(await p.evaluate(() => /cb-cv-kind|bks-tog/.test(document.activeElement.className)), "keyboard: after Back focus lands on the home's first press");
   /* 4b · a reload or a bookmark on #bank/<account>/<month> reopens that statement (the router read the whole hash as a page name and fell to To do) */
   await p.goto(base + '/accounts.html#bank/1500/2026-09');
-  await p.waitForSelector(lines, { timeout: 15000 });
+  await toLines();
   ok(/Bank/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
   await p.goto(base + '/accounts.html#bank/1500/2026-01');
   await p.waitForSelector(grid, { timeout: 15000 });
@@ -208,6 +215,7 @@ function stand() {
   await shot('05-home-390.png');
   await p.click(sepCell);
   await p.waitForSelector(trail, { timeout: 10000 }); await p.waitForTimeout(500);
+  await summaryShot(); await toLines(); await p.waitForTimeout(500);
   ok(await fits(), '390: the lines with the trail: no page scroll, nothing sideways');
   await shot('06-lines-390.png');
   await p.click('[data-testid="bank-home-back"]');
