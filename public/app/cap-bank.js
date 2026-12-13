@@ -593,7 +593,7 @@ function bankMoreSignAgain() {
   return '<button data-cbsid="BKS014-B26" type="button" role="menuitem" class="bk-mi bk-more-sign" data-testid="bank-signoff-more" onclick="bankMoreToggle(false);bankStoreSignOff(this)">' + bkbE(tx('Sign off again')) + '</button>';
 }
 /** the More menu: the Statement view and the file of the reconciliation; one button opens it, Esc and a press outside close it */
-function bankMoreHtml(worked, withStore, details, right) {
+function bankMoreHtml(worked, withStore, details) {
   const download =
     worked && worked.ok
       ? '<button data-cbsid="BKS014-B02" type="button" role="menuitem" class="bk-mi" data-testid="bank-brs-download" onclick="bankMoreToggle(false);bankBrsDownload()">' + bkbE(tx('Download the reconciliation')) + '</button>'
@@ -601,7 +601,6 @@ function bankMoreHtml(worked, withStore, details, right) {
   return (
     '<span class="bk-menu"><button data-cbsid="BKS014-B19" type="button" class="act" id="bk_more" data-testid="bank-more" aria-haspopup="menu" aria-expanded="false" onclick="bankMoreToggle()">' +
     bkbE(tx('More')) + ' ▾</button><div class="bk-pop" id="bk_pop" role="menu" data-testid="bank-more-menu" hidden>' +
-    (right && right.length ? CBBankBand.toggleHtml(right, 'bank-finish', true) : '') + /* ACC-509 (P-02): "Right account?" lives here, not in the header */
     (details || '') + /* W-50: the currency said once · lines in the books · who shows more */
     (withStore && typeof bankStoreLine === 'function'
       ? '<div class="bk-note" id="bk_store_line" data-testid="bank-store-line" data-mode="' + bankStoreState.mode + '">' + bkbE(bankStoreLine()) + '</div>'
@@ -772,18 +771,10 @@ function bankBandDetails(figures) {
   if (!figures || !BKB.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BKB.parsed.lines.length, inBooks: bkbCount('matched'), differenceWords: figures.dir, tid: 'bank-finish' });
 }
-/** the "Right account?" facts of the statement on screen (the band's panel and the More menu's press read this one list) */
-function bankBandRight() {
-  return CBBankBand.rightAccount({
-    skipOpening: !!bankOpeningFacts(), parsed: BKB.parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: bkCur(), statementCurrency: BKB.stmtCur,
-    booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
-  });
-}
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();
-  const right = figures && BKB.parsed ? bankBandRight() : null;
-  const acts = bankBandActsHtml(figures, right);
+  const acts = bankBandActsHtml(figures);
   if (!figures && !bkbMayAct())
     return '<div class="bk-band" data-testid="bank-finish-ask"><span>' + (BKB.tab === 'brs' ? '' : bkbE(tx("This file does not say the bank's closing balance."))) + '</span>' + acts + '</div>'; /* l16 R5 R3-3: the sign-off view says it once, in the box under the record (bankBrsPaint); the band says it on the other tabs. l16 fable3 R3-3: a read-only seat is told, never asked to type */
   if (!figures) return bankBandTypeClosingHtml(acts);
@@ -796,7 +787,10 @@ function bankBandCore() {
     change: bankBandChangeHtml(),
     rightAct: bankBandRightActHtml(),
     actions: acts,
-    right, rightInMore: true,
+    right: CBBankBand.rightAccount({
+      skipOpening: !!bankOpeningFacts(), parsed: parsed, check: bkbCheck(), fmt: (minor) => bkbFig(minor), currency: code, statementCurrency: BKB.stmtCur,
+      booksOpening_minor: bankBooksOpeningMinor(), accountNumber: bkbHeldNumber(), previous: bkbPreviousStatement()
+    }),
     totalsLine: CBBankBand.totalsLine(parsed, bkbFig, tx), /* FIG-r02/r03 */
     statement: figures.statement, books: figures.books, difference: figures.gap, differenceWords: figures.dir,
     toGo: bkbCount('books'), beforeWords: bankBeforeStartWords(), inBooks: bkbCount('matched'), total: parsed.lines.length,

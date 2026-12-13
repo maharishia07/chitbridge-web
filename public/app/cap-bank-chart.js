@@ -122,8 +122,7 @@ function bkcMountOne(host, account) {
     fmt: (minor) => bkMoney(minor, currency),
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
-    noteOf: (month) => bkcNoteOf(account, month),
-    valueLabels: 'ends', /* the first, the last and the highest month carry a level figure; every month's figure is in the Table view and on hover (Athi 10 Dec: the rotated labels collided, as on the Reports charts) */
+    noteOf: (month) => bkcNoteOf(account, month), valueLabels: 'ends', /* level figures on the first, last and highest month (the Reports charts' way); every month's figure is in the Table view */
     firstKey: BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null,
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }

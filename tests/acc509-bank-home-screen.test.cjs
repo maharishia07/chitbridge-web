@@ -4,10 +4,10 @@
  *   2 the chart's value labels stand level (valueLabels 'ends') and a long figure on the first or last month is held inside the frame (chart-draw-views.js upright)
  *   3 the Focus button's corner is left free on the Statements bar, so it never overprints Add statement / Hide
  *   4 the trail over a statement's lines is "← Bank" only (the band names the account and the period)
- *   5 "Right account?" is a press in the More menu, not a chip in the band's head
+ *   5 "Right account?" is a press in the More menu, not a chip in the band head (a compact band; the public demo band keeps its chip)
  * HAND-COMPUTED  13 months x one note: signed 2026-08 -> "Done"; signed then books moved 2026-09 -> "Check"; kept, not signed 2026-10 -> "Sign off"; no statement 2026-11 -> "Add" (may add) / "Missing" (read-only); 2026-12 in progress -> "".
  *   A long figure: "A$1,234,567.89" is 14 characters, about 14 x 6.8 = 95 px at 11px mono; on the first of 13 months (x = 640/13/2 = 24.6) it would start at -23 px, so it is anchored at the frame's edge (x 0, text-anchor start).
- * OWNS the proof of cap-bank-chart.js bkcNoteOf · chart-draw-views.js upright (ends) · accounts-page.css #bk_stmts>.bks-bar · cap-bank-home.js bankHomeTrailHtml · bank-band.js toggleHtml/rightInMore · cap-bank.js bankMoreHtml.   CARD 16-finance/bank-reconciliation-and-bank-rail */
+ * OWNS the proof of cap-bank-chart.js bkcNoteOf · chart-draw-views.js levelAnchor (ends) · accounts-page.css #bk_stmts>.bks-bar · cap-bank-home.js bankHomeTrailHtml · bank-band.js toggleHtml/RIGHT_SLOT · cap-bank-opening.js bankBandActsHtml.   CARD 16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const pub = (...p) => fs.readFileSync(path.join(__dirname, '..', 'public', ...p), 'utf8').split('\r\n').join('\n');
@@ -84,22 +84,20 @@ ok('4 the trail over the lines is "← Bank" only: no account name, no month (th
 });
 
 /* 5 · Right account? in More */
-ok('5 the band head carries no Right account? chip when the host puts it in More; More carries it as a menu item with the same count', () => {
+ok('5 a compact band has no Right account? chip in its head; the host More menu carries it as an item with the same count; the public demo band (not compact) keeps its chip', () => {
   const root = { esc: String, document: { addEventListener() {} } };
   vm.runInNewContext(pub('app', 'bank-band.js'), { globalThis: root, window: root });
   const band = root.CBBankBand, items = ['ok', 'ok', 'bad'].map((state, i) => ({ id: 'f' + i, state, text: 'x' }));
-  const base = { tid: 'bank-finish', account: 'Business bank account', from: '2026-10-01', to: '2026-10-31', count: 3, right: items, statement: 'A$1.00', books: 'A$1.00', difference: 'A$0.00', total: 3, inBooks: 3, currency: 'AUD' };
-  assert.ok(/data-testid="bank-finish-toggle"/.test(band.html(Object.assign({}, base))), 'default: the chip is in the head (the public demo is unchanged)');
-  assert.ok(!/bank-finish-toggle/.test(band.html(Object.assign({}, base, { rightInMore: true }))), 'rightInMore: no chip in the head');
+  const actions = '<div class="bk-acts"><div class="bk-pop" role="menu">' + band.RIGHT_SLOT + '<button role="menuitem">The statement and sign-off</button></div></div>';
+  const base = { tid: 'bank-finish', account: 'Business bank account', from: '2026-10-01', to: '2026-10-31', count: 3, right: items, actions, currency: 'AUD' };
+  const compact = band.html(Object.assign({}, base, { compact: true }));
+  assert.strictEqual((compact.match(/data-testid="bank-finish-toggle"/g) || []).length, 1, 'compact: exactly one press');
+  assert.ok(compact.indexOf('bank-finish-toggle') > compact.indexOf('bk-pop') && /✓ 2 · ✕ 1/.test(compact), 'the press is inside the More menu and counts the same list');
+  assert.ok(!/<!--bb-right-->/.test(compact), 'the slot is filled, never left in the page');
+  const plain = band.html(Object.assign({}, base));
+  assert.ok(plain.indexOf('bank-finish-toggle') >= 0 && plain.indexOf('bank-finish-toggle') < plain.indexOf('bk-acts'), 'not compact (the public demo): the chip stays in the head');
   const item = band.toggleHtml(items, 'bank-finish', true);
-  assert.ok(/role="menuitem"/.test(item) && /data-bb-toggle/.test(item) && /✓ 2 · ✕ 1/.test(item), item);
-  const ctx = { tx: (s) => s, bkbE: String, CBBankBand: band, bankStoreState: { mode: 'local' }, bankMoreSignAgain: () => '' };
-  vm.createContext(ctx);
-  vm.runInContext(fn(pub('app', 'cap-bank.js'), 'bankMoreHtml') + 'this.more = bankMoreHtml(null, false, "", right);', Object.assign(ctx, { right: items }));
-  assert.ok(/bk-pop[^]*data-bb-toggle[^]*bank-finish-toggle/.test(ctx.more), 'the press is inside the More menu');
-  const none = { tx: (s) => s, bkbE: String, CBBankBand: band, bankMoreSignAgain: () => '', right: null };
-  vm.createContext(none); vm.runInContext(fn(pub('app', 'cap-bank.js'), 'bankMoreHtml') + 'this.more = bankMoreHtml(null, false, "", right);', none);
-  assert.ok(!/data-bb-toggle/.test(none.more), 'no facts, no press');
-  assert.ok(/right, rightInMore: true/.test(pub('app', 'cap-bank.js')), 'the page asks the band to leave the chip out');
+  assert.ok(/role="menuitem"/.test(item) && /bankMoreToggle\(false\)/.test(item), 'as a menu item it closes the menu when pressed');
+  assert.ok(/CBBankBand\.RIGHT_SLOT/.test(pub('app', 'cap-bank-opening.js')), 'the page puts the slot at the top of its More menu');
 });
 console.log(n + ' checks passed');

@@ -150,7 +150,7 @@
     var bad = items.some(function (one) { return one.state === 'bad'; }),
       counts = factCounts(items),
       agree = counts.ok;
-    /* ACC-509 (P-02): asMenuItem puts the same press in the page's More menu (the header keeps one line); the one click handler below opens the facts either way */
+    /* ACC-509 (P-02): asMenuItem is the same press as an item of the page's More menu (the head keeps one line); the one click handler below opens the facts either way */
     return '<button type="button" data-cbsid="CMP065-B01"' + (asMenuItem ? ' role="menuitem" onclick="bankMoreToggle(false)"' : '') + ' class="' + (asMenuItem ? 'bk-mi ' : '') + 'bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + bad + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (counts.bad ? ' · ' + MARK.bad + ' ' + counts.bad : '') + (counts.none ? ' · ' + MARK.none + ' ' + counts.none : '') + ' <span aria-hidden="true">▾</span></button>';
   }
   function rightHtml(items, testId, extraHtml) {
@@ -216,21 +216,26 @@
     if (fact.differenceWords) parts.push('<div class="bk-note" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</div>');
     return parts.join('');
   }
+  /** ACC-509 (P-02): a COMPACT band keeps "Right account?" out of its head: the host's More menu holds a place for it (RIGHT_SLOT, written into the menu's details) and the band fills that place with the same press, from its own facts (one list, one count) */
+  var RIGHT_SLOT = '<!--bb-right-->';
+  function actionsHtml(fact, prefix) {
+    return String(fact.actions).replace(RIGHT_SLOT, function () { return fact.compact && fact.right && fact.right.length ? toggleHtml(fact.right, prefix, true) : ''; });
+  }
   /** the head of the band: the account, its period and lines, the way back, the toggle, the currency (when no tiles) and the actions */
   function headHtml(fact, prefix, hasTiles, curHtml) {
     return (
       '<div class="bb-head"><h2 class="bb-name" data-testid="' + root.esc(prefix) + '-account">' + root.esc(fact.account || '') + '</h2>' +
       '<span class="bb-period" data-testid="' + root.esc(prefix) + '-period">' + root.esc(periodText(fact.from, fact.to)) + (fact.count != null ? ' · ' + root.esc(many(fact.count, 'line', 'lines')) : '') + '</span>' +
       (fact.totalsLine ? '<span class="bb-totals" data-testid="' + root.esc(prefix) + '-totals">' + root.esc(fact.totalsLine) + '</span>' : '') +
-      (fact.change || '') + (fact.rightInMore ? '' : toggleHtml(fact.right, prefix)) +
+      (fact.change || '') + (fact.compact ? '' : toggleHtml(fact.right, prefix)) +
       (hasTiles ? '' : curHtml) +
-      (fact.actions ? '<span class="bb-acts">' + fact.actions + '</span>' : '') + '</div>'
+      (fact.actions ? '<span class="bb-acts">' + actionsHtml(fact, prefix) + '</span>' : '') + '</div>'
     );
   }
   /**
    * html(f) → the band
    *   f.account name · f.from · f.to · f.count lines · f.currency · f.change (html of the way back, "Wrong account? Change") · f.actions (html at the right of the figures: Add, Sign off, More)
-   *   f.right [item] (rightAccount) · f.rightInMore (true: the "Right account?" press is not in the head, the host's More menu carries it: CBBankBand.toggleHtml(items, tid, true)) · f.statement · f.books · f.difference (the host's money text, or '' when the statement's closing was not given) · f.differenceWords (differenceWords(): who shows more)
+   *   f.right [item] (rightAccount; a compact band shows its press in the host's More menu, at RIGHT_SLOT in f.actions) · f.statement · f.books · f.difference (the host's money text, or '' when the statement's closing was not given) · f.differenceWords (differenceWords(): who shows more)
    *   f.totalsLine (the statement's money in and out, said once, from the host's one reader) · f.toGo · f.inBooks · f.total lines · f.unexplained (text shown only when it is not nil) · f.nil · f.tid (prefix of the testids)
    */
   function html(fact) {
@@ -307,6 +312,6 @@
       shift = rect.left < left ? left - rect.left : rect.right > right ? right - rect.right : 0;
     if (shift) pop.style.transform = 'translateX(' + Math.round(shift) + 'px)';
   }
-  root.CBBankBand = { html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, reconDifference: reconDifference, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
+  root.CBBankBand = { RIGHT_SLOT: RIGHT_SLOT, html: html, totalsLine: totalsLine, keepInside: keepInside, seatWords: seatWords, watch: watch, differenceWords: differenceWords, reconDifference: reconDifference, goWords: goWords, progressHtml: progressHtml, rightAccount: rightAccount, factCounts: factCounts, detailsHtml: detailsHtml, periodText: periodText, currencyLine: currencyLine, currencyWords: currencyWords, dayText: dayText, toggleHtml: toggleHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankBand;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
