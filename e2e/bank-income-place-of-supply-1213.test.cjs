@@ -31,7 +31,7 @@ const bodyInter = POST.bodyOf(inter, null, null);
 assert.deepStrictEqual(bodyInter.output_tax, { rate: 18, igst: 180 });
 const picked = Object.assign(income({ output_tax: { rate: 18, igst: 180 }, place_of_supply: { state: '33', source: 'shop', assumed: true } }), { placeGiven: '29' });
 assert.deepStrictEqual(POST.bodyOf(picked, null, null).place_of_supply, { state: '29' });
-ok('IN, Karnataka: IGST 180; a changed state sends ONLY { state } (source and assumed are the server's)');
+ok('IN, Karnataka: IGST 180; a changed state sends ONLY { state } (source and assumed are re-derived by the server)');
 
 // the other direction: a pack with no place of supply (AU, NZ, AE) sends the body it always did
 ['AU', 'NZ', 'AE'].forEach((country) => {
