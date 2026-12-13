@@ -67,7 +67,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-connector.js` | lazy · connectors | IoT / ERP connector MANAGEMENT (lazy; loaded via ensureCap('connector') on INVOCATION) |
 | `cap-country-tax.js` | — | Country setup, the tax row: registered or not, scheme, number and its check, registered-since, the tax body of the write (split from cap-country.js, m |
 | `cap-country.js` | lazy · on demand | cap-country.js — COUNTRY SETUP (CS1, 2026-10-12): the step after registration, before the books open (lazy; ensureCap('country') → #/country) |
-| `cap-crm-add.js` | — | cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone and e-mail, the role, the ad |
+| `cap-crm-add.js` | — | cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone, e-mail and one optional tax |
 | `cap-crm-assign.js` | — | cap-crm-assign.js — CB CRM: who holds a follow-up (the signed token's claims, the Unassigned bucket, the Assign button's body) |
 | `cap-crm-calls.js` | — | cap-crm-calls.js — CB CRM L2: THE CALL DESK. The Calls tab (a CBList mount, the Follow-ups list's own look): today's queue, one-tap outcome buttons |
 | `cap-crm-chits.js` | — | cap-crm-chits.js — THE CHITS BEHIND THE HOME RAIL: In · Out · Stuck, stuck first (black-box H1 · H4 · H10) |
