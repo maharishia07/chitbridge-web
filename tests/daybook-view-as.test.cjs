@@ -70,7 +70,7 @@ const cf = V.filter([entry, other]);
 assert.strictEqual(cf.key, 'class', 'ACC-467: the classification is one of the list\'s own filters');
 assert.deepStrictEqual(cf.options.map((o) => o.v), ['1010', '4010', '5010'], 'the options are the accounts on the entries held');
 assert(cf.match(entry, '4010') && !cf.match(other, '4010'), 'an entry matches when one of its lines carries the account');
-assert(!('rows' in V), 'no second row list: CBList filters (the Ledger select and V.rows are gone)');
+assert.strictEqual(V.rows([entry, other]).length, 2, 'no second row list: V.rows hands every row back, CBList filters (the Ledger select is gone)');
 // ACC-467 P-08: the classification is small under the big reason in the Table; the auditor's question is said in words with Answer (P-04); the Bill column is called Source (P-05)
 assert(cell('desc', Object.assign({ narration: 'Beans' }, entry)).includes('data-testid="db-class"') && />Sales</.test(cell('desc', Object.assign({ narration: 'Beans' }, entry))), 'Table: the classification small under the reason');
 assert(cols.concat(V.tableCols([{ key: 'date' }, { key: 'bill' }], 'NZD')).some((c) => c.key === 'bill' && c.label === 'Source'), 'Table: the Bill column is called Source');
@@ -89,7 +89,7 @@ const host = { innerHTML: '', _q: {}, querySelector(sel) { return this._q[sel] |
 ctx.BK.dv.r.entries = [entry, other];
 V.mount(host);
 assert(/id="db_viewas"/.test(host.innerHTML) && !/db_ledger/.test(host.innerHTML) && /CMP041-S01/.test(host.innerHTML), 'View as with its code; the Ledger select is gone (the filter is the list\'s)');
-ctx.BK.dv.api.state = () => ({ filt: { class: '5010' } });
+V.rows([entry, other]); cf.match(other, '5010'); cf.match(entry, '5010'); /* a paint: the list asks every row with the picked account */
 V.follow();
 setTimeout(() => {
   assert.strictEqual(other.lines.filter((l) => cf.match(other, l.code)).length, 1, 'the filter keeps the entries that touch it');
@@ -108,7 +108,7 @@ setTimeout(() => {
   assert(/root\.tx\('View as'\)/.test(mod) && /root\.txf\('\{n\} entries touch/.test(mod), 'string layer: visible words through tx / txf');
   // a read that could not be made leaves the strip empty and says it through bkQuiet (the page's one quiet sentence), never a half figure
   ctx.api = async () => { throw new Error('could not read'); };
-  ctx.BK.dv.api.state = () => ({ filt: { class: '4010' } });
+  V.rows([entry, other]); cf.match(entry, '4010');
   V.follow();
   setTimeout(() => { assert.strictEqual(host._q['[data-testid="db-ledger-strip"]'].textContent, '', 'a read that could not be made: no figure'); console.log('  ok  (walk: the Accounts page walk reaches the Day book screen)'); }, 20);
   console.log('  ok  Day book: View as A/B/C/D remembered, Classification filter (a list filter) with the ledger read\'s balance');

@@ -5,7 +5,7 @@
  * CARD      14-accounting/books
  * OWNS      View as (A Table · B Words · C List · D Accounts) — the one gist line CBList draws under each entry, per mode, remembered per person on this device · the Classification filter (a CBList filter beside Kind, Tender, Counter, Person: the accounts present on the entries held) and its strip · the auditor's open question, said under the entry it is about, with Answer
  * CALLED BY cap-books.js (bkDvMount: gist · bkDaybook: mount); loaded by accounts-start.js
- * FLOW      pick a mode → localStorage → the list repaints (CBList refresh) · pick a classification (CBList's own filter; the page's watcher sees the list repaint and reads its state) → rows narrow to the entries that touch it → ONE ledger read (booksLedger, limit 1) → the strip says the server's closing balance
+ * FLOW      pick a mode → localStorage → the list repaints (CBList refresh) · pick a classification (CBList's own filter; rows() marks the repaint, the filter's match says the pick, the page's watcher updates the strip) → rows narrow to the entries that touch it → ONE ledger read (booksLedger, limit 1) → the strip says the server's closing balance
  * ⭐ NO SECOND LIST: CBList stays the one renderer; this file only chooses the words of the gist line. ⭐ NOTHING IS ADDED HERE: the filter's figure is the ledger's own closing_minor over the range (the Ledgers page reads the same route); the entries' amounts come from bkDvGist, the page's one reader.
  *   D is today's line (every account with its amount). A is the account names only, the account the entry is counted as first; B says it in one sentence; C is the counted-as account alone.
  */
@@ -13,7 +13,7 @@
   'use strict';
   var KEY = 'cb.db.viewas',
     MODES = [['A', 'Table'], ['B', 'Words'], ['C', 'List'], ['D', 'Accounts']],
-    state = { ledger: '', host: null };
+    state = { ledger: '', host: null, seen: '', painted: false };
   /** the remembered mode (this device); until a person picks one: A, the Table, on a wide screen, B, the Words, on a phone (Athi 10 Dec, daybook redesign) */
   function mode() {
     var saved = '';
@@ -103,13 +103,20 @@
   }
   /** the Classification filter, one of the list's own (beside Kind, Tender, Counter, Person): an entry matches when one of its lines carries the account; the options are the accounts present on the entries held */
   function filter(entries) {
-    return { key: 'class', label: root.tx('Classification'), all: root.tx('Classification'), match: function (entry, code) { return touches(entry, code); }, options: ledgers(entries).map(function (item) { return { v: item[0], label: item[0] + ' ' + item[1] }; }) };
+    return { key: 'class', label: root.tx('Classification'), all: root.tx('Classification'), match: function (entry, code) { state.seen = code; return touches(entry, code); }, /* the list asks every row once per paint with the picked account: that is how the strip learns the pick (CBList's state() is not usable on a list that kept its default columns) */ options: ledgers(entries).map(function (item) { return { v: item[0], label: item[0] + ' ' + item[1] }; }) };
   }
-  /** the strip follows the picked classification: read from the list's own state (the filter select, its chip's × and Clear all all end there), so no second copy of the choice is kept */
+  /** the rows the list draws: all of them, and a mark that a paint began (the filter, its chip's × and Clear all all repaint through here) */
+  function rows(all) {
+    state.seen = '';
+    state.painted = true;
+    return all;
+  }
+  /** after a paint the strip follows the account the filter was asked with (none asked: none picked) */
   function follow() {
-    var list = root.BK && root.BK.dv && root.BK.dv.api, picked = list && list.state ? (list.state().filt || {})['class'] || '' : null;
-    if (picked === null || picked === state.ledger) return;
-    state.ledger = picked;
+    if (!state.painted) return;
+    state.painted = false;
+    if (state.seen === state.ledger) return;
+    state.ledger = state.seen;
     strip(state.host);
   }
   /** the accounts present on the entries held, by code: [[code, name]] */
@@ -188,5 +195,5 @@
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
     host.querySelector('#db_viewas').onchange = function (event) { setMode(event.target.value); };
   }
-  root.CBDayView = { mount: mount, gist: gist, html: html, filter: filter, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

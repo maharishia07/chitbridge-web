@@ -2766,7 +2766,7 @@ function bkDvMount(el) {
     t: tx,
     view: day ? day.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
     rows: function () {
-      return book.r.entries || [];
+      return day ? day.rows(book.r.entries || []) : book.r.entries || []; /* the paint mark that lets the classification strip follow (cap-daybook-view.js) */
     },
     rowClass: function (e) {
       return BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : '';
