@@ -1786,6 +1786,135 @@ function crmFuSorts() {
     { key: 'created', label: tx('Created'), cmp: by(function (f) { return f.created_at || ''; }) }
   ];
 }
+/** the Follow-ups list columns: due, what, party, held by, source, created */
+/** the Follow-ups list columns about people and time of filing: party, held by, source, created */
+function crmFuPeopleColumns() {
+  return [
+    {
+      key: 'party',
+      label: 'Party',
+      prio: 3,
+      w: 240,
+      sort: 'party',
+      html: true,
+      cell: function (f) {
+        return (
+          '<span class="nm">' +
+          esc(f.party_name) +
+          '</span> <span class="pno mono" style="font-size:12px;color:var(--muted)">' +
+          esc(f.party_no || '') +
+          '</span>'
+        );
+      },
+      value: function (f) {
+        return f.party_name;
+      }
+    },
+    {
+      key: 'who',
+      label: 'Held by',
+      prio: 4,
+      w: 170,
+      html: true,
+      cell: function (f) {
+        return window.CBAssign ? CBAssign.chip(Object.assign({}, f, { holders: crmFuHolders(f) }), crmAssignOpts()) : esc(f.assignee_name || '—');
+      },
+      value: function (f) {
+        return crmFuHolders(f).length ? crmFuHolders(f)[0].name : tx('Unassigned');
+      }
+    },
+    {
+      key: 'source',
+      label: 'Source',
+      prio: 5,
+      w: 140,
+      cell: function (f) {
+        return { manual: tx('Manual'), dues: tx('Dues'), interaction: tx('From a call') }[f.source] || '—';
+      }
+    },
+    {
+      key: 'created',
+      label: 'Created',
+      prio: 6,
+      w: 140,
+      sort: 'created',
+      cell: function (f) {
+        return f.created_at ? bkDate(f.created_at) : '—';
+      },
+      value: function (f) {
+        return f.created_at || '';
+      }
+    }
+  ];
+}
+/** the Follow-ups list columns: due and what, then party, held by, source, created */
+function crmFuColumns() {
+  return crmFuWhenColumns().concat(crmFuPeopleColumns());
+}
+/** the Follow-ups list columns: due and what */
+function crmFuWhenColumns() {
+  return [
+    {
+      key: 'due',
+      label: 'Due',
+      prio: 1,
+      w: 170,
+      sort: 'due',
+      html: true,
+      cell: crmFuDue,
+      value: function (f) {
+        return f.due_at;
+      }
+    },
+    {
+      key: 'what',
+      label: 'What',
+      prio: 2,
+      w: 420,
+      html: true,
+      cell: crmFuWhat,
+      value: function (f) {
+        return f.what;
+      }
+    }
+  ];
+}
+/** the Follow-ups filters: Show (Mine or Everyone), State (open or done) and Source */
+function crmFuFilters(defaultScope) {
+  return [
+    {
+      key: 'scope',
+      label: tx('Show'),
+      all: tx(defaultScope === 'all' ? 'Everyone' : 'Mine'),
+      options: crmScopeOptions(defaultScope),
+      match: function () {
+        return true;
+      }
+    },
+    {
+      key: 'done',
+      label: tx('State'),
+      all: tx('Open'),
+      options: [{ v: '1', label: tx('Done') }],
+      match: function () {
+        return true;
+      }
+    },
+    {
+      key: 'source',
+      label: tx('Source'),
+      all: tx('Any source'),
+      options: [
+        { v: 'manual', label: tx('Manual') },
+        { v: 'dues', label: tx('Dues') },
+        { v: 'interaction', label: tx('From a call') }
+      ],
+      match: function (f, v) {
+        return f.source === v;
+      }
+    }
+  ];
+}
 /** show the follow-ups screen */
 function crmFollowups(frame) {
   crmBar('<a href="#/parties" data-testid="crm-back">‹ ' + esc(tx('Parties')) + '</a>', crmAddFuBtn(), true);
@@ -1811,86 +1940,7 @@ function crmFollowups(frame) {
     rowTid: function (f) {
       return 'crm-fu-' + f.followup_id;
     },
-    columns: [
-      {
-        key: 'due',
-        label: 'Due',
-        prio: 1,
-        w: 170,
-        sort: 'due',
-        html: true,
-        cell: crmFuDue,
-        value: function (f) {
-          return f.due_at;
-        }
-      },
-      {
-        key: 'what',
-        label: 'What',
-        prio: 2,
-        w: 420,
-        html: true,
-        cell: crmFuWhat,
-        value: function (f) {
-          return f.what;
-        }
-      },
-      {
-        key: 'party',
-        label: 'Party',
-        prio: 3,
-        w: 240,
-        sort: 'party',
-        html: true,
-        cell: function (f) {
-          return (
-            '<span class="nm">' +
-            esc(f.party_name) +
-            '</span> <span class="pno mono" style="font-size:12px;color:var(--muted)">' +
-            esc(f.party_no || '') +
-            '</span>'
-          );
-        },
-        value: function (f) {
-          return f.party_name;
-        }
-      },
-      {
-        key: 'who',
-        label: 'Held by',
-        prio: 4,
-        w: 170,
-        html: true,
-        cell: function (f) {
-          return window.CBAssign ? CBAssign.chip(Object.assign({}, f, { holders: crmFuHolders(f) }), crmAssignOpts()) : esc(f.assignee_name || '—');
-        },
-        value: function (f) {
-          return crmFuHolders(f).length ? crmFuHolders(f)[0].name : tx('Unassigned');
-        }
-      },
-      {
-        key: 'source',
-        label: 'Source',
-        prio: 5,
-        w: 140,
-        cell: function (f) {
-          return { manual: tx('Manual'), dues: tx('Dues'), interaction: tx('From a call') }[f.source] || '—';
-        }
-      },
-      {
-        key: 'created',
-        label: 'Created',
-        prio: 6,
-        w: 140,
-        sort: 'created',
-        cell: function (f) {
-          return f.created_at ? bkDate(f.created_at) : '—';
-        },
-        value: function (f) {
-          return f.created_at || '';
-        }
-      }
-    ],
+    columns: crmFuColumns(),
     defaultCols: ['due', 'what', 'party', 'who'],
     cardMax: 3,
     fill: false,
@@ -1922,39 +1972,7 @@ function crmFollowups(frame) {
     },
     searchHint: tx('Search follow-ups'),
     /* Mine / Everyone and Open / Done are the server's two questions (?scope= · ?done=): they sit in the unit's Filters like any other, and the page asks again when they change */
-    filters: [
-      {
-        key: 'scope',
-        label: tx('Show'),
-        all: tx(defaultScope === 'all' ? 'Everyone' : 'Mine'),
-        options: crmScopeOptions(defaultScope),
-        match: function () {
-          return true;
-        }
-      },
-      {
-        key: 'done',
-        label: tx('State'),
-        all: tx('Open'),
-        options: [{ v: '1', label: tx('Done') }],
-        match: function () {
-          return true;
-        }
-      },
-      {
-        key: 'source',
-        label: tx('Source'),
-        all: tx('Any source'),
-        options: [
-          { v: 'manual', label: tx('Manual') },
-          { v: 'dues', label: tx('Dues') },
-          { v: 'interaction', label: tx('From a call') }
-        ],
-        match: function (f, v) {
-          return f.source === v;
-        }
-      }
-    ],
+    filters: crmFuFilters(defaultScope),
     sorts: crmFuSorts(),
     group: {
       default: 'on',
