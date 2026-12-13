@@ -434,15 +434,6 @@ async function cbAttachFlush(bucket, chit_id, opts) {
   return { uploaded: uploaded, failed: failed };
 }
 
-/* ⚠️ NOT cbAttachSafe. That one strips to [A-Za-z0-9_.:-] and is for values going into an ATTRIBUTE or an inline
-   handler; using it on a filename would silently mangle "வெங்காயம் bill.pdf" into something unrecognisable. Text
-   in the document body needs escaping, not stripping — two different jobs, two different functions. */
-function cbAttachSafeText(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
-}
-
 /* One style tag, injected once — attach-ui had none because every previous caller styled its own chips. */
 function cbAttachCss() {
   if (typeof document === 'undefined' || document.getElementById('cbatt_css')) return;
