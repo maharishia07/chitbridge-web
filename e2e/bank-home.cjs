@@ -295,7 +295,7 @@ function stand() {
     await view(390, 844);
     ok(await fitsNow(), '390: the home with ten accounts needs no page scroll and nothing sideways');
     await shot2('20-home-390.png');
-    await p.click('[data-testid="bank-stmts-filesbox"] summary');
+    if (!(await p.evaluate(() => !!document.querySelector('[data-testid="bank-stmts-filesbox"][open], [data-testid="bank-stmts-filesbox"] [open]')))) await p.click('[data-testid="bank-stmts-filesbox"] summary'); /* open it once; a remembered open box is not closed by a second press */
     await p.waitForSelector('[data-testid^="bank-stmts-file-"]', { timeout: 10000 });
     ok(await fitsNow(), '390: the files list open: no page scroll');
     const card = await p.evaluate(() => {
