@@ -102,10 +102,14 @@ jobs:
         run: node tests/books-start-default-period.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
+      - name: "SCREEN = API (Athi 11 Dec) the screen figure reader and its join to the api figures - equal ok, a planted line-sum or profit = sales is a SCREEN-DIFF, an unknown figure is listed"
+        run: node e2e/screen-figures.test.cjs
       - name: OWNER LOCK (the screen-lock PIN is a lock, never a sign-in; idle, unlock, limit, forgot, reload)
         run: node tests/owner-screen-lock.test.cjs
       - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
         run: node tests/test-files-parse.test.cjs
+      - name: ACC-512 pattern (a confirm hands its dialog's values to onOk, read before the dialog goes; source guard)
+        run: node tests/confirm-values-before-close.test.cjs
       - name: 1206 repaired test - bank card-sales ask
         if: ${{ !cancelled() }}
         run: node e2e/bank-card-sales-ask.test.cjs
@@ -640,6 +644,29 @@ jobs:
           node tests/shop-zone.test.cjs
           node tests/testing-page-zone.test.cjs
           node tests/fin-collect-sides.test.cjs
+      # DEVRED (13 Dec): 19 offline source pins that sat in no runner and rotted unseen while the code moved (28 reds found on a bare box, laneDevRed1213; PM/DEVRED-TESTS-TRIAGE-1213.md). Each is re-aimed at the code as it is now and ran green on sit-in (node 22, no browser, no sibling repo).
+      - name: Offline source pins re-aimed after the circle splits (DEVRED 13 Dec)
+        if: ${{ !cancelled() }}
+        run: |
+          node e2e/books-layout-maxdata.test.cjs
+          node e2e/finance-guard.cjs
+          node e2e/finw2-1130.test.cjs
+          node tests/acc363-pack-reader.test.cjs
+          node tests/acc468-fy-start-one-helper.test.cjs
+          node tests/books-sales-no-code-rule.test.cjs
+          node tests/circle-ux-gaps-1210.test.cjs
+          node tests/firm-parity-1211.test.cjs
+          node tests/journey-1210-reports.test.cjs
+          node tests/onep2-pl-one-path.test.cjs
+          node tests/onep2-tb-one-path.test.cjs
+          node tests/r8-15-last-bill-date.test.cjs
+          node tests/r8-see-them-list.test.cjs
+          node tests/tb-compare-line.test.cjs
+          node tests/tb-date-typed.test.cjs
+          node tests/tb-heading-asat.test.cjs
+          node tests/tb-twelve-months.test.cjs
+          node tests/ux-1137-small-fixes.test.cjs
+          node tests/volume-web-2026-11-20.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
       - name: UI identity ratchet (every popup and control has its code and a register row; UX-199)
         if: ${{ !cancelled() }} # webkeeper 30 Nov: a ratchet step still runs after an earlier red one, so a red job shows ALL its reds at once
@@ -656,6 +683,8 @@ jobs:
         run: node e2e/guard-raw-fetch.cjs
       - name: No NEW raw colour in a page or app file (ratchet; e2e/token-guard.baseline.json)
         run: node e2e/token-guard.cjs
+      - name: The screen does not calculate a money figure the server answers (ratchet in four sections; e2e/guard-browser-sum.baseline.json; money-std split 13 Dec)
+        run: node e2e/guard-browser-sum.cjs && node tests/guard-screen-calc.test.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
