@@ -1,6 +1,6 @@
 /**
  * dues-ageing-one-answer.test.cjs — W15-94 / W15-95 / W15-96 (l16-ageing, 16 Nov 2026): one ageing on Receivables, Payables and the Day book chip; what is still owed on each bill; the hold and the tax-invoice flag beside Pay.
- * OWNS      the proof, on the real cap-books.js functions (lifted into a vm sandbox): bkFollowWord · bkDuesAge · bkDuesNext · bkBillStanding · bkBillFlags · bkOwedFlags · bkPartyBillsHTML · bkTodoCounts · payHeldBills
+ * OWNS      the proof, on the real cap-books.js functions (lifted into a vm sandbox): bkFollowWord · bkDuesAge · bkDuesNext · bkBillFlags · bkOwedFlags · bkPartyBillsHTML · bkTodoCounts · payHeldBills
  * CALLED BY .github/workflows/ci.yml (Offline guards). No browser, no network, no sibling repo.
  *   node e2e/dues-ageing-one-answer.test.cjs
  */
@@ -20,15 +20,15 @@ const cx = vm.createContext({
   txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]),
   bkBillPart: (s) => '<i>' + (s && s.ref) + '</i>', bkBillNo: (no, ref) => no || ref,
   bkQuiet: (n, f, d) => d, bkCur: () => 'AUD', bkPartyKind: (pid) => (BK.dues[pid].side === 'supplier' ? 'supplier' : 'customer'),
-  bkMountAttribute: () => '', txn: (one, other, n) => (Number(n) === 1 ? one : other).replace('{count}', n), bkWaitN: () => ({}), bkWaitTodo: () => '', bkChequeNext: () => [], bkChequeStatus: (s) => s, bkOwedRead: () => {}, bkStmtRead: () => {}, bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'),
+  bkMountAttribute: () => '', txn: (one, other, n) => (Number(n) === 1 ? one : other).replace('{count}', n), bkWaitN: () => ({}), bkWaitTodo: () => '', bkChequeNext: () => [], bkChequeStatus: (s) => s, bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'),
   CBList: { nextRow: (cells) => '[' + cells.join(' | ') + ']', get: () => null, nextTable: (o) => '[' + o.cols.map((c) => c.label).join('|') + ']' + o.rows.map((r) => '[' + r.join(' | ') + ']').join(' '), pager: () => '' }, bkMarkControl: () => null, api: async () => ({}), document: { getElementById: () => null },
   payAllocs: () => ALLOCS, PAY: null
 });
 let ALLOCS = [];
 cx.BK = { dues: {}, stmt: {}, owed: {}, mk: null };
 const BK = cx.BK;
-vm.runInContext(varText('BK_FOLLOW') + '\n' + src.match(/^var BK_STANDING = .*;$/m)[0] + '\n' + varText('BK_PB_TABS') + '\n' + needSrc.match(/^var BK_NEED = \{[\s\S]*?\n\};$/m)[0] + '\n' + needSrc.match(/^var BK_NEED_ORDER = .*;$/m)[0] + '\nvar BK_PB_LIMIT = 25;\n' + liftFns(FILE, ['bkFollowWord', 'bkDuesAge', 'bkDuesNext', 'bkBillStanding', 'bkBillFlags', 'bkOwedFlags', 'bkPartyBillsHTML', 'bkPbStripHTML', 'bkPbTableHTML', 'bkPbPagerHTML', 'bkPbOf', 'bkPbRead', 'bkPbRequest', 'bkPbIngestMarks', 'bkSetTermsLink', 'bkBillStatus', 'bkNeedAction', 'bkTodoCounts', 'payHeldBills']) +
-  '\nthis.f = { bkFollowWord, bkDuesAge, bkDuesNext, bkBillStanding, bkBillFlags, bkOwedFlags, bkPartyBillsHTML, bkTodoCounts, payHeldBills, BK_FOLLOW, bkBillStatus };', cx);
+vm.runInContext(varText('BK_FOLLOW') + '\n' + src.match(/^var BK_STANDING = .*;$/m)[0] + '\n' + varText('BK_PB_TABS') + '\n' + needSrc.match(/^var BK_NEED = \{[\s\S]*?\n\};$/m)[0] + '\n' + needSrc.match(/^var BK_NEED_ORDER = .*;$/m)[0] + '\nvar BK_PB_LIMIT = 25;\n' + liftFns(FILE, ['bkFollowWord', 'bkDuesAge', 'bkDuesNext', 'bkBillFlags', 'bkOwedFlags', 'bkPartyBillsHTML', 'bkPbStripHTML', 'bkPbTableHTML', 'bkPbPagerHTML', 'bkPbOf', 'bkPbRead', 'bkPbRequest', 'bkPbIngestMarks', 'bkSetTermsLink', 'bkBillStatus', 'bkNeedAction', 'bkTodoCounts', 'payHeldBills']) +
+  '\nthis.f = { bkFollowWord, bkDuesAge, bkDuesNext, bkBillFlags, bkOwedFlags, bkPartyBillsHTML, bkTodoCounts, payHeldBills, BK_FOLLOW, bkBillStatus };', cx);
 const f = cx.f;
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad++; };

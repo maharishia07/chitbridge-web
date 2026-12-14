@@ -267,8 +267,7 @@
   "bankHomePress(|bkhE(word",
   "bankHomePress(|bkhMonthLong(month)",
   "bankHomePress(|bkhMonthLong(month) + (warn ? ' · ' + warn : ''))",
-  "bankHomePress(|word + (warn ? ', ' + warn : ''))",
-  "bankStmtPickGap(|bkhE(tx('Add a statement for this account'))"
+  "bankHomePress(|word + (warn ? ', ' + warn : ''))"
  ],
  "app/cap-bank-map.js": [],
  "app/cap-bank-post.js": [],
