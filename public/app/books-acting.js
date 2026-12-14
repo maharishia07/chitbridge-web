@@ -186,12 +186,12 @@
   var PARTY_READS = [/^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
   /** SEC-117 (P1-3): the SOURCE DOCUMENT of an entry, read only: exactly GET /api/chits/<uuid> or the sheet's own address /api/chits/:id (guard() sees the address before the id is filled in; walk AU-R5 P1-4) and its ?with=; the server decides whether this chit is one of the granted books' sources, this only keeps every other chits path from carrying the header */
   var SOURCE_READ = /^\/api\/chits\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(\?.*)?$/i;
-  /** 14 Dec 2026 (circle P1): the Day book's mark control (Checked, Query, On hold: CBMark, adopter acc.audit) reads and writes through exactly /api/marks, the grant's own door; the server decides who may set which mark. Not the sub-paths (/api/marks/:id/messages is the owner's reply), not another verb. */
-  var MARK_DOOR = /^\/api\/marks\/?(\?.*)?$/;
+  /** 14 Dec 2026 (circle P1): the Day book's mark control (Checked, Query, On hold: CBMark, adopter acc.audit) reads and writes through exactly /api/marks, the grant's own door; the server decides who may set which mark. Plus the mark's own thread, GET and POST /api/marks/<thread id>/messages (the sheet's read and reply; the server lets owner, adviser and auditor take part: mark-adopters reply). No other sub-path, no other verb. */
+  var MARK_DOOR = /^\/api\/marks\/?(\?.*)?$/, MARK_THREAD = /^\/api\/marks\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/messages\/?(\?.*)?$/i;
   function mayCall(path, method) {
     if (!context || context.role === 'owner' || path.indexOf('/api/books') === 0) return true;
     var verb = !method ? 'GET' : String(method).toUpperCase();
-    if (MARK_DOOR.test(path) && (verb === 'GET' || verb === 'POST')) return true;
+    if ((MARK_DOOR.test(path) || MARK_THREAD.test(path)) && (verb === 'GET' || verb === 'POST')) return true;
     var read = !method || verb === 'GET';
     return read && (PARTY_READS.some(function (test) { return test.test(path); }) || SOURCE_READ.test(path));
   }
