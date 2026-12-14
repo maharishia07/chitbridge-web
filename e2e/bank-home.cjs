@@ -95,6 +95,7 @@ function stand() {
       if (p === '/api/books/dues') return json(r, 200, books.dues([]));
       if (p === '/api/books/bank/log') return json(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
       if (p === '/api/books/bank/rail') return json(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
+      if (/^\/api\/books\/ledger\/150[1-9]$/.test(p)) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The books arrive after the next update.', message: 'The books arrive after the next update.', type: 'about:blank', status: 503 }); /* an api refusal on the other accounts' figures: the hero must carry its code (cbRefusalSaid, one renderer) */
       if (p === '/api/books/ledger/1500') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, books.periods([]));
       if (p === '/api/books/events' && m === 'GET') return json(r, 200, books.eventsAnswer({ events: [], picks: {} }));
@@ -260,6 +261,7 @@ function stand() {
     ok(first && /months=12/.test(first.u) && /to=2027-06/.test(first.u) && /limit=25/.test(first.u), 'the box is read for ONE year and ONE page: ' + (first && first.u.replace(/^.*\/api/, '')));
     await shot2('10-fy-1366.png');
     ok(await fitsNow(), '1366: ten accounts × ten years: no page scroll, nothing sideways');
+    ok(await p.evaluate(() => { const said = [...document.querySelectorAll('.bkc-big.bkc-said')]; return said.length >= 1 && said.some((el) => (el.closest('[data-cb-error-code]') || el).getAttribute('data-cb-error-code') === 'BOOKS_NOT_MIGRATED'); }), 'an api refusal on an account\'s figure is said by the one renderer: its words and its code (BOOKS_NOT_MIGRATED) ride on the line');
     /* 5 · the kept files: newest on top, 25 a page, searched, the server does it */
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
     await p.waitForSelector('[data-testid^="bank-stmts-file-"]', { timeout: 10000 });
