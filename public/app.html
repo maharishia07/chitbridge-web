@@ -22320,7 +22320,7 @@ function firstTabWithWork(buckets, current) {
 }
 // Full-set per-state totals from the server rollup (independent of what's loaded in the panel).
 function rollupBuckets() {
-  const ST = {
+  const BUCKET_OF_STATE = {
     pending: 'open',
     delivered: 'open',
     read: 'open',
@@ -22331,21 +22331,20 @@ function rollupBuckets() {
     cancelled: 'close',
     rejected: 'close'
   };
-  /* REP-50 / UX-120: `rows` keeps each currency apart (the server's by_currency); `s` is the old single sum, read by nothing that shows money.
+  /* REP-50 / UX-120: `rows` keeps each currency apart (the server's by_currency). There is no single sum: it added different currencies and nothing read it (MSC-011).
      RAIL-146: `h` = the server left money out of this group for a cost-blind co-assist, so its sum is partial and says so */
-  const b = { open: { c: 0, s: 0, rows: [], h: false }, act: { c: 0, s: 0, rows: [], h: false }, close: { c: 0, s: 0, rows: [], h: false } };
+  const buckets = { open: { c: 0, rows: [], h: false }, act: { c: 0, rows: [], h: false }, close: { c: 0, rows: [], h: false } };
   (UI.rollup || []).forEach((item) => {
-    const k = ST[item.key] || 'open';
-    if (b[k]) {
-      b[k].c += +item.chits || 0;
-      b[k].s += +item.total_value || 0;
+    const bucket = BUCKET_OF_STATE[item.key] || 'open';
+    if (buckets[bucket]) {
+      buckets[bucket].c += +item.chits || 0;
       (Array.isArray(item.by_currency) ? item.by_currency : [{ currency_code: null, total_value: item.total_value }]).forEach((part) =>
-        b[k].rows.push({ amt: +part.total_value || 0, currency: part.currency_code })
+        buckets[bucket].rows.push({ amt: +part.total_value || 0, currency: part.currency_code })
       );
-      if (item.cost_hidden) b[k].h = true; /* RAIL-146: the server left money out of this group for a cost-blind co-assist — its sum is partial, and says so */
+      if (item.cost_hidden) buckets[bucket].h = true; /* RAIL-146: the server left money out of this group for a cost-blind co-assist — its sum is partial, and says so */
     }
   });
-  return b;
+  return buckets;
 }
 /** the server roll-up's money for the ticked states, per currency (cbSumByCurrency shape), never one sum across currencies */
 function rollupMoney(buckets, states) {
