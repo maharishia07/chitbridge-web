@@ -16,6 +16,8 @@
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
 const TD = require('./today.cjs');
+const { blockFonts } = require('./block-fonts.cjs');
+const PR = require('./press-rec.cjs');   /* MAP-new-1: what the walk pressed, filled and opened, written beside the shots (press-<walk>.json) */
 const SHOW = process.argv.includes('--show') || process.env.WALK_SHOW === '1';
 const ROOT = path.join(__dirname, '..', '..');
 const PUB = path.join(ROOT, 'public');
@@ -71,6 +73,7 @@ async function start(name, opts) {
   /* ⚠️ FX-QA1: A LOCAL WALK NEVER REACHES PRODUCTION. On a running local site (opts.base) any request to the host public/config.js ships is refused
      and named — a loud FAIL at the end, whoever answered it (a later stand-in route can win the route; the request event still sees it).
      Every context the walk opens (contextAt, GOV-SPIN) carries the same guard. */
+  const rec = PR.make(name);
   const PROD = opts.base ? require('./stack-local.cjs').productionHost() : null, refused = [];
   /**
    * GOV-SPIN: WHERE THE BROWSER SAYS IT IS — opts.timezoneId · opts.locale · opts.geolocation (default India, as every walk had). A walk that
@@ -80,13 +83,14 @@ async function start(name, opts) {
     at = at || {};
     const c = await browser.newContext(Object.assign({ viewport: opts.viewport || { width: 1280, height: 860 }, locale: at.locale || 'en-IN', timezoneId: at.timezoneId || 'Asia/Kolkata', serviceWorkers: 'block' },
       at.geolocation ? { geolocation: at.geolocation, permissions: ['geolocation'] } : {}));
-    await c.route(/fonts.(googleapis|gstatic).com/, (r) => r.abort());
+    await blockFonts(c);   /* e2e/lib/block-fonts.cjs: the one font-host route */
     if (PROD) {
       c.on('request', (q) => { let h = ''; try { h = new URL(q.url()).host; } catch (_) {} if (h === PROD) { refused.push(q.method() + ' ' + q.url()); console.log('REFUSED · a local walk asked the PRODUCTION host: ' + q.method() + ' ' + q.url()); } });
       await c.route((u) => u.host === PROD, (r) => r.abort('blockedbyclient'));
     }
     /* silence window.print: a walk must never open a print dialog (it would hold the browser for ever) */
     await c.addInitScript(() => { try { window.print = function () { window.__printed = (window.__printed || 0) + 1; }; } catch (_) {} });
+    await rec.attach(c);
     return c;
   };
   if (TD.injected) console.log('CB_TODAY ' + TD.TODAY + (opts.base ? ' — NOT applied to the page: this walk runs on a real api whose clock is not injectable yet' : ' — the page clock is fixed to ' + TD.now().toISOString()));
@@ -99,11 +103,11 @@ async function start(name, opts) {
     SHOW, base, browser, ctx, page, errs, results, contextAt, refused,
     /** one path: fn returns { ok, saw } (or throws - which is a FAIL that says what threw) */
     async step(id, pathText, fn) {
-      n++;
+      n++; rec.begin(id);
       await banner(page, 'Step ' + n + ' · ' + pathText, null);
       let ok = false, saw = '';
       try { const r = await fn(); ok = !!(r && r.ok); saw = (r && r.saw) || ''; } catch (e) { ok = false; saw = 'it stopped: ' + String(e && e.message || e).split('\n')[0].slice(0, 160); }
-      results.push({ id, path: pathText, ok, saw });
+      results.push({ id, path: pathText, ok, saw }); await rec.end(id, ok);
       await banner(page, (ok ? 'PASS' : 'FAIL') + ' · ' + pathText + (saw ? '  -  ' + saw : ''), ok ? 'pass' : 'fail');
       try { await page.screenshot({ path: path.join(SHOTS, 'walk-' + name + '-' + String(n).padStart(2, '0') + '.png') }); } catch (_) {}
       console.log(id + ' · ' + pathText + ' · ' + (ok ? 'PASS' : 'FAIL') + ' (' + saw + ')');
@@ -115,6 +119,7 @@ async function start(name, opts) {
     async finish() {
       if (refused.length) results.push({ id: 'LOCAL', path: 'a local walk never reaches the production host (' + PROD + ')', ok: false, saw: refused.length + ' request(s) refused: ' + refused.slice(0, 3).join(' | ') });
       const bad = results.filter((r) => !r.ok).length;
+      rec.finish();
       console.log('\nwalk ' + name + ': ' + (results.length - bad) + ' of ' + results.length + ' paths passed' + (errs.length ? ' · page errors: ' + errs.slice(0, 2).join(' | ') : ''));
       if (SHOW) {
         try {
