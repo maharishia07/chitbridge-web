@@ -894,6 +894,7 @@ jobs:
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/gst-left-out-in5.test.cjs \
             tests/sec-117-auditor-source-link.test.cjs \
             tests/sec-200-no-personal-email.test.cjs \
             tests/set87-registered-on-form.test.cjs \

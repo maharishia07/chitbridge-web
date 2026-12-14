@@ -388,20 +388,20 @@ function misTax() {
   /* ⭐ CX0: this band is India's GST (CGST · SGST · IGST, GSTR-1 / 3B from the rail). Another country's shop is told where its own return is. */
   if (typeof SESSION !== 'undefined' && SESSION && SESSION.country && !packRegForm(SESSION.country).railReturn)
     return _misHead('Tax', tx("This band reads India's GST. Your return is prepared in Accounts."));
-  const L = UI._taxLedger;
-  if (L === undefined || L === null) {
+  const ledger = UI._taxLedger;
+  if (ledger === undefined || ledger === null) {
     loadTaxLedger();
     return _misHead('Tax', tx('What this month owes, from the chits on the rail.')) + '<div class="misnote">' + tx('reading…') + '</div>';
   }
-  if (L.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(L.error) + '</div>';
-  const m = misTaxMonth();
+  if (ledger.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(ledger.error) + '</div>';
+  const month = misTaxMonth();
   const prev = (function () {
-    const date = new Date(m + '-01T00:00:00Z');
+    const date = new Date(month + '-01T00:00:00Z');
     date.setUTCMonth(date.getUTCMonth() - 1);
     return date.toISOString().slice(0, 7);
   })();
   const next = (function () {
-    const date = new Date(m + '-01T00:00:00Z');
+    const date = new Date(month + '-01T00:00:00Z');
     date.setUTCMonth(date.getUTCMonth() + 1);
     return date.toISOString().slice(0, 7);
   })();
@@ -427,7 +427,7 @@ function misTax() {
       })
       .join('') +
     '</table>';
-  const rows = (L.rows || [])
+  const rows = (ledger.rows || [])
     .map(function (item) {
       const tone = item.side === 'output' ? 'var(--warn-3)' : item.side === 'itc' ? 'var(--ok-2)' : 'var(--grey)';
       return (
@@ -464,46 +464,46 @@ function misTax() {
       'Tax',
       tx('What this month owes, from the chits on the rail. Provisional until a copy is completed; off-rail purchases are not here; this is not a filing.')
     ) +
-    '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
+    taxLeftOutHtml(taxLeftOutOf(ledger)) + '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
     prev +
     '\')">‹</button><button data-cbsid="INS001-B04" class="on">' +
-    esc(m) +
+    esc(month) +
     '</button><button data-cbsid="INS001-B05" onclick="misTaxSetMonth(\'' +
     next +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
-    esc((L.gstin ? 'GSTIN ' + L.gstin : tx('no GSTIN on the profile')) + ' · ' + L.registration) +
+    esc((ledger.gstin ? 'GSTIN ' + ledger.gstin : tx('no GSTIN on the profile')) + ' · ' + ledger.registration) +
     '</span></div>' +
     head(
       '<div class="mislbl">' +
         tx('Output · on what I sold') +
         '</div><div class="mishero" data-testid="mis-tax-output"><bdi>' +
-        inr(L.output.tax) +
+        inr(ledger.output.tax) +
         '</bdi></div>' +
-        heads(L.output),
+        heads(ledger.output),
       '<div class="mislbl">' +
         tx('Input credit · on what I bought') +
         '</div><div class="mishero" data-testid="mis-tax-itc" style="color:var(--ok-2)"><bdi>' +
-        inr(L.itc.tax) +
+        inr(ledger.itc.tax) +
         '</bdi></div>' +
-        heads(L.itc)
+        heads(ledger.itc)
     ) +
     '<div class="mislbl" style="margin-top:12px">' +
     tx('Net for the month') +
     '</div>' +
     '<div class="mishero" data-testid="mis-tax-net"><bdi>' +
-    inr(L.net.total) +
+    inr(ledger.net.total) +
     '</bdi>' +
-    (L.provisional ? ' <small>' + tx('provisional') + '</small>' : '') +
+    (ledger.provisional ? ' <small>' + tx('provisional') + '</small>' : '') +
     '</div>' +
-    taxDroppedHTML(L) + '<div class="misnote">CGST ' +
-    inr(L.net.cgst) +
+    taxDroppedHTML(ledger) + '<div class="misnote">CGST ' +
+    inr(ledger.net.cgst) +
     ' · SGST ' +
-    inr(L.net.sgst) +
+    inr(ledger.net.sgst) +
     ' · IGST ' +
-    inr(L.net.igst) +
-    (L.net.cess ? ' · Cess ' + inr(L.net.cess) : '') +
+    inr(ledger.net.igst) +
+    (ledger.net.cess ? ' · Cess ' + inr(ledger.net.cess) : '') +
     '</div>' +
     '<div style="display:flex;gap:8px;margin:10px 0">' +
     '<button data-cbsid="INS001-B06" class="composebtn" onclick="misTaxExport(\'gstr1\')">' +
@@ -515,7 +515,7 @@ function misTax() {
     '<div class="sec">' +
     tx('The chits behind it') +
     ' · ' +
-    L.count +
+    ledger.count +
     '</div>' +
     (rows || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
   );

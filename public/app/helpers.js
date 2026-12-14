@@ -636,6 +636,17 @@ function gstrDownload(month, form, onReply) {
     return name;
   });
 }
+/** IN-new-5: where an answer carries the server's left-out note — GET /api/tax/ledger at the top level, GET /api/tax/gstr inside _cb → the note, or null (an older api sends none) */
+function taxLeftOutOf(reply) {
+  var body = reply || {};
+  return body.typed_not_in_return || (body._cb && body._cb.typed_not_in_return) || null;
+}
+/** IN-new-5: the warning a GST screen shows above its figures and downloads when some entries typed with tax are not in the return: the server's `words` exactly as sent, checked false or true alike; '' when there is no note. Nothing is counted here. */
+function taxLeftOutHtml(left) {
+  var words = left && typeof left === 'object' ? String(left.words || '').trim() : '';
+  if (!words) return '';
+  return '<div class="miswarn" role="status" data-testid="tax-left-out" data-checked="' + (left.checked === false ? 'no' : 'yes') + '" style="font-size:var(--fs-2,13px);border:1px solid var(--amber-b,var(--gold-line,#EFD39A));background:var(--amber-t,var(--gold-soft,#FDF3DC));color:var(--amber-i,var(--warn-2,#7A5205));border-radius:9px;padding:6px 9px;margin:9px 0">' + esc(words) + '</div>';
+}
 /** ⭐ WALK M M-F-03/M-F-08: is this login VIEW-ONLY (level viewer, not the owner)? The ONE reading of the claim — Accounts greys its menu with it, Returns greys its file buttons; a firm seat is decided by its grant (accounts.html adds that). The api refuses a viewer the money in words (books money gate); this only greys what would be refused */
 function viewOnlyLogin() {
   var login = typeof SESSION !== 'undefined' && SESSION ? SESSION : null;
@@ -651,7 +662,8 @@ function jwtPayload(t) {
     const text = String(t || '').split('.')[1];
     if (!text) return null;
     return JSON.parse(atob(text.replace(/-/g, '+').replace(/_/g, '/')));
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('jwt-payload', failure); /* not a token: the answer is null, and the reason is logged */
     return null;
   }
 }
