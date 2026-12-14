@@ -24,7 +24,7 @@ const J = C.json;
 const MARK = 'zq' + 'Sweep7', WAYS = ['esc', 'x', 'back', 'menu', 'refresh'];
 const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(TD.nowMs() / 1000) + 3600 }, c)) + '.x'; };
 const OWNER = { token: tok({ identity_id: 'ent-M', identity_type: 'entity' }), role: 'entity', name: 'Mayur', entity: 'Mayur Bhavan', entityId: 'ent-M' };
-const ASKS = /discard|unsaved|leave|lose|are you sure|keep editing|stay|changes/i;   /* the words of a question that guards a draft */
+const ASKS = /discard|unsaved|you.ll lose|will be lost|are you sure|keep editing|save (your )?changes/i;   /* the words of a question that guards a draft; a popup's own help text ("Leave it empty") is not a question */
 
 /* ── the stand-in: the books a shop with the ledger on answers; every write is recorded and answered 200 {} ── */
 const EVENTS = { events: [{ kind: 'expense', words: 'Pay expense', icon: 'receipt', band: 'paid', preview: true, fields: [{ key: 'amount', kind: 'amount', required: true }, { key: 'narration', kind: 'text', required: false }] }], picks: { mode: ['cash', 'bank'], expense_class: [] } };
@@ -113,7 +113,7 @@ const ROSTER = [
     if (u.type) await u.type(p); else { await p.waitForSelector(u.field, { timeout: 8000 }); await p.click(u.field); await p.fill(u.field, u.val || MARK); }
     return { ctx, p, S, seen, val: u.val || MARK, u };
   }
-  const markerIn = (p, val) => p.evaluate((m) => { const v = [...document.querySelectorAll('input,textarea')].some((e) => String(e.value || '').includes(m)); return v || (document.body.innerText || '').includes(m); }, val);
+  const markerIn = (p, val) => p.evaluate((m) => { const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('dialog:not([open])'); const v = [...document.querySelectorAll('input,textarea')].some((e) => shown(e) && String(e.value || '').includes(m)); return v; }, val);   /* the marker counts only where a person can still SEE it: a closed popup keeps its input in the page */
   const questionOpen = (p) => p.evaluate((src) => { const re = new RegExp(src, 'i'); return [...document.querySelectorAll('dialog[open],[role=alertdialog],[role=dialog]')].some((e) => !e.hidden && e.getClientRects().length && re.test(e.innerText || '') && !/Close$/.test((e.innerText || '').trim())); }, ASKS.source);
 
   for (const u of UNITS) {
