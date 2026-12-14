@@ -5542,6 +5542,11 @@ function bkDuesNeeds() {
     }
   };
 }
+/** the server's whole-set head for one Dues group (GET /dues side_groups { rcv, adv, pay } → { count, total_minor }), or null: an older api, or a seat the figures are hidden from */
+function bkDuesServerHead(key) {
+  var heads = BK.duesRaw && BK.duesRaw.side_groups, head = heads && heads[key];
+  return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
+}
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(c) {
   return {
@@ -5552,18 +5557,12 @@ function bkDuesGroup(c) {
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
-    /* the group line: how many parties, and what they owe in all */
-    fig: function (rows) {
-      return (
-        txn('{count} party', '{count} parties', rows.length) +
-        ' · ' +
-        bkOwes(
-          rows.reduce(function (total, item) {
-            return total + Number(item.balance_minor || 0);
-          }, 0),
-          c
-        )
-      );
+    /* the group line: how many parties, and what they owe in all — the server's whole-set head (side_groups); a narrowed list says "n of m parties" and no money */
+    fig: function (rows, mode, key) {
+      var head = bkDuesServerHead(key);
+      if (head && rows.length !== head.count) return txf('{n} of {m} parties', { n: rows.length, m: head.count });
+      if (head) return txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, c);
+      return txn('{count} party', '{count} parties', rows.length) + ' · ' + bkOwes(rows.reduce(function (total, item) { return total + Number(item.balance_minor || 0); }, 0), c); /* an older api sends no side_groups: the page's own sum, as before */
     },
     headTid: function (k) {
       return 'dues-side-' + k;
