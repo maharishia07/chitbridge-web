@@ -39,15 +39,35 @@
     var party = item.party || {};
     return party.status === 'new' ? 'new:' + party.kind + ':' + String(party.name).toLowerCase() : party.id || (item.event && item.event.party) || '';
   }
-  /** a ready line that repeats an earlier ready line of THIS statement (same party, same side, same figure, same day) is marked twin: the bank itself shows two payments, so the host may answer the server's "already paid?" for it */
-  function markTwins_(todo) {
-    var seen = {};
+  /** how far the bank's own balance moved on a line: credit in, debit out (the statement's printed figures, never a figure of ours) */
+  function stepOf_(line) {
+    return (line.credit_minor || 0) - (line.debit_minor || 0); /* sum-ok: the statement's own signed step, read to prove a repeat against its printed balance */
+  }
+  /** true when every line of from..to follows the one before by its own step, the statement running oldest first (down) or newest first (up) */
+  function chainAdds_(lines, from, to, down) {
+    for (var at = from + 1; at <= to; at++) {
+      var older = down ? lines[at - 1] : lines[at], newer = down ? lines[at] : lines[at - 1];
+      if (older.balance_minor == null || newer.balance_minor == null) return false;
+      if (newer.balance_minor !== older.balance_minor + stepOf_(newer)) return false; /* sum-ok: the bank's printed balance against the printed amount */
+    }
+    return true;
+  }
+  /**
+   * BANK-TICK-SAME-AGAIN-1: two identical lines are a real second payment only when the statement's printed balances prove it: every line between them (and both) carries a balance that follows
+   * from the one before by its own amount, in either sort order. A balance that is merely present proves nothing (a pasted copy prints the same one); a step of nothing proves nothing.
+   */
+  function provenTwin_(lines, from, to) {
+    if (!lines || from == null || to == null || !stepOf_(lines[to])) return false;
+    return chainAdds_(lines, from, to, true) || chainAdds_(lines, from, to, false);
+  }
+  /** a ready line that repeats an earlier ready line of THIS statement (same party, same side, same figure, same day) AND is proven by the statement's balances is marked twin: the bank itself shows two payments, so the host may answer the server's "already paid?"; an unproven repeat is asked */
+  function markTwins_(todo, preview) {
+    var seen = {}, lines = ((preview || {}).parsed || {}).lines;
     return todo.map(function (item) {
       var line = item.line || {}, party = partySignOf_(item);
       var sign = [party, line.date, line.credit_minor, line.debit_minor].join('|');
-      var proven = line.balance_minor != null; /* the statement's running balance is what proves a repeat is a second payment: without it (a pasted overlap looks the same) the books are asked */
-      var twin = !!party && proven && !!seen[sign];
-      if (proven) seen[sign] = true;
+      var twin = !!party && seen[sign] != null && provenTwin_(lines, seen[sign], item.i);
+      if (seen[sign] == null) seen[sign] = item.i;
       return twin ? Object.assign({}, item, { twin: true }) : item;
     });
   }

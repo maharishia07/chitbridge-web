@@ -458,9 +458,14 @@
     return needs ? { needs: needs, bill: needs === 'which_bill' && data.bill ? data.bill : null } : null;
   }
   /** the api's own "Already paid?" (409 ALREADY_PAID, nothing written): its warnings with their words, entry number and figure, read as they are sent; null for any other failure */
-  function alreadyPaidOf(failure) {
+  function alreadyPaidOf(failure, deps) {
     var warnings = alreadyWarnings(failure);
-    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, onBank: warnings.every(function (one) { return one.mode === 'bank'; }), why: warnings[0].words || 'This may already be recorded.' } : null;
+    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, onBank: onThisBank(warnings, deps), why: warnings[0].words || 'This may already be recorded.' } : null;
+  }
+  /** "the same money" only when the earlier receipt went to THIS statement's own ledger: the api names the ledger (account_code) and the mode; unknown is not the same money */
+  function onThisBank(warnings, deps) {
+    var mine = deps && typeof deps.statementCode === 'function' ? String(deps.statementCode() || '') : '';
+    return !!mine && warnings.every(function (one) { return one.mode === 'bank' && one.account_code != null && String(one.account_code) === mine; });
   }
   /** the 409 ALREADY_PAID warnings of a failure (the code from the body or the error), or null when it is any other failure */
   function alreadyWarnings(failure) {
@@ -469,8 +474,8 @@
     return failure && failure.status === 409 && named && Array.isArray(data.warnings) && data.warnings.length ? data.warnings : null;
   }
   /** the line's question when POST /payments asked "which bill?", "which account?" or "already paid?" (nothing posted); any other failure is thrown again unchanged */
-  function paymentQuestion(failure) {
-    var already = alreadyPaidOf(failure);
+  function paymentQuestion(failure, deps) {
+    var already = alreadyPaidOf(failure, deps);
     if (already) return already;
     var asked = needsOf(failure);
     if (!asked || (asked.needs === 'which_bill' && !asked.bill)) throw failure;
@@ -482,7 +487,7 @@
     try {
       reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf) });
     } catch (failure) {
-      return paymentQuestion(failure);
+      return paymentQuestion(failure, deps);
     }
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }

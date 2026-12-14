@@ -46,7 +46,7 @@ function engines() {
     }
   };
 }
-const WARNING = { code: 'same_again', mode: 'bank', words: 'Already paid? A$700.00 from Harbour Cafe was recorded as RC-9 an hour ago.', entry_no: 'RC-9', payment_id: 'p-9' };
+const WARNING = { code: 'same_again', mode: 'bank', account_code: '1010', words: 'Already paid? A$700.00 from Harbour Cafe was recorded as RC-9 an hour ago.', entry_no: 'RC-9', payment_id: 'p-9' };
 function conflict() {
   const failure = new Error('Already paid?');
   failure.status = 409;
@@ -61,7 +61,7 @@ function setup(askFor) {
     if (askFor === body.amount_minor && !body.acknowledge) throw conflict();
     return { payment: {}, posted: { entry_no: 'RC-' + calls.length } };
   };
-  const ctl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' } }), lockedMonth: null });
+  const ctl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' }, statementCode: () => '1010' }), lockedMonth: null });
   assert.ok(ctl.load('ok', 'x.csv').ok);
   return { ctl, calls };
 }
@@ -94,22 +94,23 @@ function setup(askFor) {
   ok('the question carries the api words, "Same money" and "A second payment"');
 
   /* a CASH receipt (or one whose mode the api did not say) is never "already recorded": no Same money, the sentence, the line stays open */
-  for (const mode of ['cash', undefined]) {
+  /* the statement's ledger is 1010: a receipt in mode bank on ANOTHER ledger (a second bank account, 1020) or one whose ledger the api did not name is not the same money either */
+  for (const [mode, account] of [['cash', '1010'], [undefined, '1010'], ['bank', '1020'], ['bank', undefined]]) {
     const cash = setup(70000);
-    const cashWarning = Object.assign({}, WARNING, { mode });
+    const cashWarning = Object.assign({}, WARNING, { mode, account_code: account });
     const cashApi = async (key, o) => { if (o.body.amount_minor === 70000 && !o.body.acknowledge) { const failure = conflict(); failure.data.warnings = [cashWarning]; throw failure; } return { payment: {}, posted: { entry_no: 'RC-1' } }; };
-    const cashCtl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api: cashApi, who: { role: 'owner' } }), lockedMonth: null });
+    const cashCtl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api: cashApi, who: { role: 'owner' }, statementCode: () => '1010' }), lockedMonth: null });
     assert.ok(cashCtl.load('ok', 'x.csv').ok);
     await cashCtl.postReady();
     const cashKey = cashCtl.view().items[1].key, cashAsked = cashCtl.view().results[cashKey];
-    assert.strictEqual(cashAsked.onBank, false, 'mode ' + mode + ' is not the bank');
+    assert.strictEqual(cashAsked.onBank, false, 'mode ' + mode + ' on ledger ' + account + ' is not this bank');
     const cashHtml = PARTS.alreadyPaidBox(ctx, { key: cashKey }, cashAsked);
     assert.ok(!cashHtml.includes('dupsame') && cashHtml.includes('cash banked') && cashHtml.includes('dupsecond'), cashHtml);
     assert.strictEqual(cashCtl.sameMoney(cashKey).ok, false, 'Same money is refused for a receipt not on the bank');
     assert.strictEqual(cashCtl.view().results[cashKey].needs, 'same_again', 'the line stays open and asking');
     assert.ok(cash.ctl);
   }
-  ok('a cash (or unknown-mode) receipt: no "Same money", the line says why and stays open');
+  ok('a cash, unknown-mode, other-ledger or unnamed-ledger receipt: no "Same money", the line says why and stays open');
 
   /* 3 - a second payment: the resend carries the seen codes and the same client_ref */
   const key = run.ctl.view().items[1].key;
@@ -135,12 +136,22 @@ function setup(askFor) {
   assert.ok(!next.tried, 'the line is no longer ready');
   ok('"Same money" posts nothing and says which entry already holds it');
 
-  /* 4b - twins: two identical lines are a twin only when the statement's running balance is printed on both; a pasted overlap (no balance) is not */
-  const twins = (balance) => [{ item: { key: 'a', party: { id: CID }, line: { date: '2026-11-05', credit_minor: 5000, debit_minor: 0, balance_minor: balance } } }, { item: { key: 'b', party: { id: CID }, line: { date: '2026-11-05', credit_minor: 5000, debit_minor: 0, balance_minor: balance && balance + 5000 } } }].map((one) => one.item);
+  /* 4b - twins: two identical lines are a second payment only when the statement's printed balances PROVE it (each follows the one before by its own amount, either sort order) */
   const KIT = require(pub('app/bank-preview-post.js'));
-  assert.deepStrictEqual(KIT.markTwins(twins(10000)).map((one) => !!one.twin), [false, true], 'both balances printed: the second is a twin');
-  assert.deepStrictEqual(KIT.markTwins(twins(null)).map((one) => !!one.twin), [false, false], 'no balance: not a twin, the books are asked');
-  ok('a repeat is a twin only when the running balance is printed on both lines');
+  const row = (credit, balance) => ({ date: '2026-11-05', credit_minor: credit, debit_minor: 0, balance_minor: balance });
+  const asItems = (lines) => lines.map((line, i) => ({ key: 'k' + i, i, party: { id: CID }, line }));
+  const twinFlags = (lines) => KIT.markTwins(asItems(lines), { parsed: { lines } }).map((one) => !!one.twin);
+  /* hand figures: opening 100.00, two receipts of 50.00 on one day: 150.00 then 200.00 */
+  assert.deepStrictEqual(twinFlags([row(5000, 15000), row(5000, 20000)]), [false, true], 'a true second payment (oldest first): the balances add up');
+  assert.deepStrictEqual(twinFlags([row(5000, 20000), row(5000, 15000)]), [false, true], 'a true second payment (newest first)');
+  assert.deepStrictEqual(twinFlags([row(5000, 15000), row(5000, 15000)]), [false, false], 'a pasted copy prints the SAME balance: asked');
+  assert.deepStrictEqual(twinFlags([row(5000, null), row(5000, null)]), [false, false], 'no balance: asked');
+  assert.deepStrictEqual(twinFlags([row(0, 15000), row(0, 15000)]), [false, false], 'an amount of nothing proves nothing: asked');
+  const between = [row(5000, 15000), { date: '2026-11-05', credit_minor: 0, debit_minor: 1200, balance_minor: 13800 }, row(5000, 18800)];
+  assert.deepStrictEqual(twinFlags([between[0], between[1], between[2]]), [false, false, true], 'not neighbours: the chain between them adds up (150.00, minus 12.00, plus 50.00 = 188.00)');
+  const broken = [between[0], { date: '2026-11-05', credit_minor: 0, debit_minor: 1200, balance_minor: 13000 }, row(5000, 18000)];
+  assert.deepStrictEqual(twinFlags(broken), [false, false, false], 'the line between does not add up (150.00 minus 12.00 is not 130.00): asked');
+  ok('a repeat is a twin only when the printed balances prove it: true second payment (both sort orders), pasted copy, no balance, zero amount, a chain between');
 
   /* 5 - a changed answer on who the line is forgets the second-payment choice */
   const edit = setup(70000);
