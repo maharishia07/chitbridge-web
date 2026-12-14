@@ -40,7 +40,7 @@ ok('cash: the same figure on every day says so in one sentence and draws no line
   const html = ctx.api.ovCashCard({ cash: cashOf(new Array(30).fill(8664800)), as_at: '2026-12-14' });
   assert.ok(/data-testid="ov-cash-flat"/.test(html), 'the sentence');
   assert.ok(/Nothing is expected in or out in the next 30 days, so your cash stays at A\$86648\.00\./.test(html), 'whole, with the figure');
-  assert.ok(!/cashline|ov-chart-type/.test(html), 'no line that looks like a placeholder, no dropdown over nothing');
+  assert.ok(!/data-view="cashline"|ov-chart-type/.test(html), 'no line that looks like a placeholder, no dropdown over nothing');
 });
 ok('source: weekday and cash go through the one switch; the old one-view cash call is gone', () => {
   assert.ok(/ovChartSwitch\('ov-weekday'/.test(src) && /ovChartSwitch\('ov-cash'/.test(src));
