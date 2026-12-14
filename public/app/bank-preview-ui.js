@@ -316,10 +316,9 @@
       ['wheel', 'touchstart', 'keydown'].forEach(function (name) { document.removeEventListener(name, stop, true); });
     };
     var scroll = function () {
-      var box = document.querySelector(ask), list = box && box.closest ? box.closest('.cbl-list') : null;
+      var box = document.querySelector(ask);
       if (!box || done) return;
       stop();
-      if (list && list.scrollIntoView) list.scrollIntoView({ block: 'start' });
       if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
     };
     ['wheel', 'touchstart', 'keydown'].forEach(function (name) { document.addEventListener(name, stop, true); });
