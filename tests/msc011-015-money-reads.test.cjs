@@ -14,7 +14,7 @@ assert.strictEqual(run({ splitLineTax: () => ({ tax: 180 }) }), 180, 'engine ans
 assert.strictEqual(vm.runInNewContext('var root = { CBTax: undefined }; function roundMoney_(x){return x}\n' + taxFn + '; taxOfNet_')(1000, 18, true), null, 'inclusive stays null');
 
 // MSC-011 · two currencies in one status group: the buckets carry rows per currency and no cross-currency sum
-const fn = cut(app, 'function rollupBuckets()', '\n  return b;\n}\n');
+const fn = cut(app, 'function rollupBuckets()', '\n  return buckets;\n}\n');
 const UI = { rollup: [{ key: 'pending', chits: 2, total_value: 1100, by_currency: [{ currency_code: 'INR', total_value: 1000 }, { currency_code: 'USD', total_value: 100 }] }] };
 const b = vm.runInNewContext(fn + '; rollupBuckets()', { UI });
 assert.strictEqual(b.open.c, 2);

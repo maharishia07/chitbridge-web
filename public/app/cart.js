@@ -2559,11 +2559,11 @@
    * figure ("no tax slab resolves") rather than carrying a made-up split; the total stays the price, which is right either way.
    */
   function taxOfNet_(net, rate, incl) {
-    var T = root.CBTax;
+    var engine = root.CBTax;
     /* I-F-02: the engine's own split both ways (added on top, or taken out); engine not loaded = null (not known), as the inclusive case already was */
-    if (!T || typeof T.splitLineTax !== 'function') return null; /* MSC-015: no engine, no tax figure — never a second rounding rule here */
-    var sp = T.splitLineTax({ net: net, rate: rate, priceIncludesTax: !!incl });
-    return roundMoney_(Number(sp && sp.tax) || 0);
+    if (!engine || typeof engine.splitLineTax !== 'function') return null; /* MSC-015: no engine, no tax figure — never a second rounding rule here */
+    var split = engine.splitLineTax({ net: net, rate: rate, priceIncludesTax: !!incl });
+    return roundMoney_(Number(split && split.tax) || 0);
   }
   function money(nestedLines, o) {
     o = o || {};
