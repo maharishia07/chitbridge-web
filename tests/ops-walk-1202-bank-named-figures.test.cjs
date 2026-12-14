@@ -15,8 +15,9 @@ function world(code) {
 }
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 ok('bankFigures: the summary cards name the currency (A$20,535.00)', () => { const f = vm.runInContext('bankFigures()', world(src)); assert.strictEqual(f.statement, 'A$20,535.00'); assert.strictEqual(f.books, 'A$20,535.00'); });
-ok('bkbFig plain: a table row under a headed currency keeps the figure alone', () => assert.strictEqual(vm.runInContext('bkbFig(2053500)', world(src)), '20,535.00'));
-ok('bkbFig named: keeps A$', () => assert.strictEqual(vm.runInContext('bkbFig(2053500, undefined, true)', world(src)), 'A$20,535.00'));
-ok('MUTATION: bankFigures back on the plain figure → red', () => { const f = vm.runInContext('bankFigures()', world(src.replace('bkbFig(minor, undefined, true); /* W-20', 'bkbFig(minor); /* W-20'))); assert.strictEqual(f.statement, '20,535.00'); });
-ok('the statement rows of the reconciliation call the named figure', () => assert.ok(/bkbFig\(Math\.abs\(line\.minor\), undefined, true\)/.test(src)));
+/* W-20 (3 Dec 2026, 85d8430b2): bkbFig has NO bare mode any more; every bank figure names its currency, table rows included */
+ok('bkbFig: no bare mode, a table row names the currency too', () => assert.strictEqual(vm.runInContext('bkbFig(2053500)', world(src)), 'A$20,535.00'));
+ok('bkbFig with a code of its own: keeps A$', () => assert.strictEqual(vm.runInContext('bkbFig(2053500, "AUD")', world(src)), 'A$20,535.00'));
+ok('MUTATION: bkbFig back to a bare figure → red', () => { const bare = src.replace('return bkMoney(minor, code || undefined);', "return bkMoney(minor, code || undefined).replace(/^[^0-9]+/, '');"); assert.notStrictEqual(bare, src); const f = vm.runInContext('bankFigures()', world(bare)); assert.strictEqual(f.statement, '20,535.00'); });
+ok('the statement rows of the reconciliation call the named figure', () => assert.ok(/bkbFig\(Math\.abs\(line\.minor\), undefined\)/.test(src)));
 console.log('5 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

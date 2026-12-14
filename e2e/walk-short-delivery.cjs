@@ -55,7 +55,7 @@ function chitRead(S) {
     detail: { line_items: [{ particulars: 'Rice 25 kg', quantity: 20, price: 50, total: 1000, gst_rate: 0 }, { particulars: 'Toor dal', quantity: 10, price: 150, total: 1500, gst_rate: 5 }] },
     books_wait: wait, actions: { accept: { ok: true }, reject: { ok: true, needs: ['reason'] } } };
 }
-const bill = (o) => Object.assign({ ref: CHIT, date: TODAY, due_date: W.dayPlus(30), open_minor: OURS, age_days: 0, bucket: 'not_due', bucket_msme: null, overdue: false, no_terms: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, note: NOTE, early: null }, o);
+const bill = (o) => Object.assign({ ref: CHIT, bill_no: BILL, date: TODAY, due_date: W.dayPlus(30), open_minor: OURS, age_days: 0, bucket: 'not_due', bucket_msme: null, overdue: false, no_terms: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, note: NOTE, early: null }, o);
 function dues(S) {
   const held = !!S.held;
   const payable = { total_minor: held ? 0 : OURS, buckets: { not_due: held ? 0 : OURS, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 }, buckets_msme: null, msme: false, msme_risk: false, msme_words: null, pay_by: held ? null : W.dayPlus(30), group: 'later',

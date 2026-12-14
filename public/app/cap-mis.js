@@ -115,6 +115,12 @@ var FM_ROWS = [
 ];
 var FM_COLS = ['all', 'received', 'sent'];
 
+/** a failed read: logged, shown as "denied" for a 403 and "error" for anything else, the failure kept for the card */
+function fmLoadFailed(failure) {
+  if (typeof cblog === 'function') cblog('error', 'reports: ' + ((failure && failure.message) || failure));
+  FM.state = failure && failure.status === 403 ? 'denied' : 'error';
+  FM.err = failure;
+}
 /** Loads the figures for the chosen view, keeping only the latest answer. */
 async function fmLoad(quiet) {
   if (pcOn()) return pcLoad(); /* MISCH: #/reports/pictures (app/cap-mis-pictures.js) */
@@ -134,9 +140,7 @@ async function fmLoad(quiet) {
     ftNav();
   } catch (e) {
     if (generation !== FM.gen) return;
-    if (typeof cblog === 'function') cblog('error', 'reports: ' + ((e && e.message) || e));
-    FM.state = e && e.status === 403 ? 'denied' : 'error';
-    FM.err = e;
+    fmLoadFailed(e);
   }
   fmPaintTop();
   if (FM.api) FM.api.refresh();

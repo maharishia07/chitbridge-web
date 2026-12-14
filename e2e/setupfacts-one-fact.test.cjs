@@ -39,7 +39,7 @@ assert.ok(/Object\.assign\(\{\}, opts\.suggestOpts, preview\.answers,/.test(prev
 ok('W-11: an in-sheet answer wins; the sheet only reads');
 
 const asks = src('app/bank-preview-ui-asks.js');
-assert.ok(/if \(ctx\.cfg\.only && ctx\.cfg\.only\(\)\) return ctx\.basisQuestion\(\)/.test(asks) && /needs === 'gst_basis'\) return basisWait\(ctx\)/.test(asks), 'a one-line sheet asks the basis on the line itself');
+assert.ok(/if \(\(ctx\.cfg\.only && ctx\.cfg\.only\(\)\) \|\| !ctx\.basisAbove\) return ctx\.basisQuestion\(\)/.test(asks) && /needs === 'gst_basis'\) return basisWait\(ctx\)/.test(asks), 'a one-line sheet asks the basis on the line itself (and so does a view that drew no box above, since #1143: never "asked above" with nothing above)');
 assert.ok(/Waiting for your ' \+ ctx\.taxWordOf\(\) \+ ' basis, asked above/.test(asks), 'the list keeps the pointer: its box IS above');
 ok('W-11: the line asks where it says');
 
@@ -62,7 +62,7 @@ ok('W-02: the suggestion has a real signal, names it, and is hidden when there i
 
 /* W-01: the time zone is pre-filled whenever it can be known: the device zone rides to the server, the server's offer (the zone it will store) preselects the city pick; only then "Pick your city" */
 assert.ok(/query: \{ tz: deviceZone \}/.test(regCountry), 'the device zone is sent so each country row carries the zone the server will store');
-assert.ok(/zone = \{ value: offer\.timezone \|\| ''/.test(reg), 'the row takes the server offer');
+assert.ok(/return \{ value: \(pack\.offer \|\| \{\}\)\.timezone \|\| ''/.test(fn(reg, 'regOfferedZone')) && /regZoneRow\(pack, regOfferedZone\(pack\)\)/.test(reg), 'the row takes the server offer (regOfferedZone, the one read of pack.offer.timezone)');
 assert.ok(/regZoneSelect\(zoneList, zone\.value\)/.test(reg) && /value: REG\.zone \|\| offered \|\| ''/.test(reg), 'the offered zone shows picked in the city select');
 ok('W-01: the offered zone preselects the city; "Pick your city" only when nothing is known');
 

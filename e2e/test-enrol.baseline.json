@@ -1,0 +1,90 @@
+{
+ "about": "Test files no CI step and no pack reaches (13 Dec 2026). May only SHRINK: enrol a file (a ci.yml step or packs.json) and delete its line. unenrolled groups: enrol-ci (static, passes: add to a ci.yml step) | enrol-ci-after-fix (red on develop: fix first, then the step) | enrol-pack (needs a browser or the api: add to toolset/packs.json) | retire (reason, 30 days unchanged). retired = removed from running on purpose, with the reason. library_only = reached by a pack or a caller but named in no workflow (derived by `node e2e/guard-test-enrolled.cjs --write`; the CI run without the toolset trusts it).",
+ "unenrolled": {
+  "e2e/bank-refund-sales-return.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: false !== true | at /work/e2e/bank-refund-sales-return.test.cjs:53:12"
+  },
+  "e2e/chart-draw-views.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
+  },
+  "e2e/guard-app-utc-today.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
+  },
+  "e2e/guard-inline-handler-data.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
+  },
+  "e2e/guard-inline-handler-sites.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
+  },
+  "e2e/guard-refusal-path.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
+  },
+  "e2e/guard-role-names.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
+  },
+  "e2e/guard-xss-handlers.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
+  },
+  "e2e/secreopen-xss-handler.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: requireStack: [ '/work/e2e/secreopen-xss-handler.test.cjs' ] | } | Node.js v22.23.5"
+  },
+  "e2e/setupfacts-one-fact.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
+  },
+  "tests/acc-509-bank-two-screens.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Module.load (node:internal/modules/cjs/loader:1505:32) | at Function._load (node:intern"
+  },
+  "tests/bank-map-card.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
+  },
+  "tests/focus-popup-frame.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
+  },
+  "tests/links-to-not-ready.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
+  },
+  "tests/page-more-limits.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: Cannot read properties of null (reading 'then') | ok   [suspense-aged-list] switching mode"
+  },
+  "tests/page-more-ui.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   scroll mode ignores the page keys (the browser scrolls); the mode survives a reload t"
+  }
+ },
+ "retired": {},
+ "library_only": [
+  "e2e/a3c-client-view.test.cjs",
+  "e2e/adviser-bank.test.cjs",
+  "e2e/books-start.test.cjs",
+  "e2e/finance-guard.cjs",
+  "e2e/sec-5-signin-lab-matrix.test.cjs",
+  "e2e/stack-local.test.cjs",
+  "tests/advice-retry.test.cjs",
+  "tests/attach-mount.test.cjs",
+  "tests/chit-sheet-order.test.cjs",
+  "tests/d1-bank-difference-one-helper.test.cjs",
+  "tests/date-one-formatter.test.cjs",
+  "tests/esc-prim.test.cjs",
+  "tests/neutral-core.test.cjs",
+  "tests/onep2-bs-one-path.test.cjs",
+  "tests/onep2-pl-one-path.test.cjs",
+  "tests/v2-03-made-by-words.test.cjs",
+  "tests/vendor-pin.test.cjs",
+  "tests/wx-cart-inclusive.test.cjs"
+ ]
+}

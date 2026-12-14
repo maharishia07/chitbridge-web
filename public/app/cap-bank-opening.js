@@ -89,10 +89,9 @@ function bankOpeningRecorded(reply) {
 function bankOpeningAfterParse(parsed) {
   const saved = bankOpeningSaved(), day = saved && saved.day;
   if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
-  const before = CBBankOpening.beforeStart(parsed.lines, day).at, early = parsed.lines.filter((item, at) => before[at]); /* ACC-510: the one classification */
-  if (!early.length) return parsed;
-  const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
-  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
+  const running = CBBankOpening.runningAt({ lines: parsed.lines, statementOpeningMinor: Number(parsed.opening_minor) || 0 }, day); /* ACC-510: the one classification; DUP-5: the one running balance, the same the opening offer reads */
+  if (!running.before) return parsed;
+  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => running.early.indexOf(item) < 0), opening_minor: running.minor, left_in_opening: running.before });
 }
 /** W-06: the page reads the statement through the saved opening, the SAME adjuster the Add sheet runs (bankOpeningAfterParse): lines dated before the opening's day are in the opening already. true when the page's statement changed */
 function bankReadThroughOpening() {
@@ -186,14 +185,16 @@ function bankPaintInstead(res, parsed) {
   bankLayout(false, false);
   return true;
 }
+/** ACC-509 (one objective once): a broken running balance is already a line of the band's "Right account?" facts ("Balance breaks on N lines of M"), so the amber box does not say it a second time, in cents; kept when no band is drawn (the file states no closing balance) */
+const bankWarnSaidByBand = (words) => /does not follow from the line before/.test(words) && !!bankFigures();
 /** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
 function bankWarnHtml(parsed) {
-  const warnings = bankWarnings(parsed);
+  const warnings = bankWarnings(parsed).filter((words) => !bankWarnSaidByBand(words));
   return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
 }
 /** the band's actions: the one primary button and the More menu */
 function bankBandActsHtml(figures) {
-  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', (typeof CBBankBand !== 'undefined' ? CBBankBand.RIGHT_SLOT : '') + bankBandDetails(figures)) + '</div>'; /* ACC-509: the band's "Right account?" press has its place at the top of More */
 }
 /** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
 function bankBandTypeClosingHtml(acts) {

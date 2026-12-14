@@ -34,7 +34,7 @@ const DMY = (s) => Number(s.slice(8, 10)) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', '
 const KUMAR = 'pk', SRI = 'ps', MALA = 'pm', RAVI = 'pr';
 const LATE = (d) => 'Day 45 was ' + DMY(d) + ' — this bill is an expense only in the year you pay it (Income-tax s.43B(h)).';
 const PAYBY = (d) => 'Pay by ' + DMY(d) + ' — after that this bill cannot be claimed as an expense this year (Income-tax s.43B(h)).';
-const bill = (o) => Object.assign({ ref: 'x', date: dayN(0), due_date: dayN(0), open_minor: 0, age_days: 0, bucket: 'd0_30', bucket_msme: '0_30', overdue: false, no_terms: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, early: null, note: null }, o);   /* note: the bill's own word (R106), null here */
+const bill = (o) => Object.assign({ ref: 'x', bill_no: null, date: dayN(0), due_date: dayN(0), open_minor: 0, age_days: 0, bucket: 'd0_30', bucket_msme: '0_30', overdue: false, no_terms: false, msme_day45: null, msme_days_left: null, msme_risk: false, msme_words: null, early: null, note: null }, o);   /* note: the bill's own word (R106), null here */
 const buckets = (o) => Object.assign({ not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0 }, o);   /* the server's due-date set (RC11) */
 const bucketsMsme = (o) => Object.assign({ '0_30': 0, '31_45': 0, '46_60': 0, '60_plus': 0 }, o);   /* India: the server's msme set, from the bill date */
 const SETS = { due: { name: 'followup', title: 'By due date', cite: null, keys: [['not_due', 'Not due yet'], ['d0_30', '0–30 days late'], ['d31_60', '31–60 days late'], ['d61_90', '61–90 days late'], ['d90_plus', 'Over 90 days late']].map(([key, label]) => ({ key, label })) },

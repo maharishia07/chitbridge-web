@@ -28,7 +28,7 @@ const cx = vm.createContext({
   api: async () => reply
 });
 vm.runInContext(require('fs').readFileSync('public/app/ui-money.js', 'utf8'), cx); /* RW1-07: bkPct reads the one percent rule, CBUiMoney.percentText */
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkPct', 'bkAmountsIn', 'bkSpan', 'bkFig', 'bkDrillLink', 'bkPeriodBar', 'bkStmtCss', 'bkStRow', 'bkPlGroups', 'bkPL', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlSeed', 'bkDbPeriod', 'bkBsLineName', 'bkBsShownDay', 'bkShownAsAt', 'bkTbSeedDay', 'bkTbDay', 'bkCarriedDay', 'bkBsSeed', 'bkPlGrossHTML', 'bkPlWindow', 'bkPlRangeHTML', 'bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlQuery', 'bkPlDates', 'bkRefused', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkBsSide', 'bkBS', 'bkBsCompareButton', 'bkBsComparePlace', 'bkBsLeadHTML', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkChange', 'bkOverNote', 'bkDrCr', 'bkTable', 'bkTB', 'bkTbRowHTML', 'bkTbBarHTML', 'bkTbTotalRowHTML', 'bkRefused']) + liftFns('public/app/cap-books-tbline.js', ['bkTbSet', 'bkTbStep', 'bkTbDays', 'bkTbDayWords', 'bkTbSelect', 'bkTbPicksHTML', 'bkTbMoved', 'bkTbKind', 'bkTbMonthly', 'bkTbExtraHeads', 'bkTbNoCompare', 'bkTbComparison', 'bkTbTableClass', 'bkTbBlankCells', 'bkTbFoot', 'bkTbMonthCells', 'bkTbLegend', 'bkTbTone', 'bkTbDirection', 'bkTbArrow', 'bkTbExportHTML']) +
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkPct', 'bkAmountsIn', 'bkSpan', 'bkFig', 'bkDrillLink', 'bkPeriodBar', 'bkStmtCss', 'bkStRow', 'bkPlGroups', 'bkPL', 'bkPlProfitRow', 'bkPlNoCompareNote', 'bkPlSeed', 'bkDbPeriod', 'bkBooksStart', 'bkBooksStartMonth', 'bkBsYearDay', 'bkBsNoYear', 'bkBsBalanced', 'bkBsLineName', 'bkBsShownDay', 'bkShownAsAt', 'bkTbSeedDay', 'bkTbDay', 'bkCarriedDay', 'bkBsSeed', 'bkPlGrossHTML', 'bkPlWindow', 'bkPlRangeHTML', 'bkExplainOn', 'bkExplainId', 'bkExplainControl', 'bkExplainPaint', 'bkPlQuery', 'bkPlDates', 'bkRefused', 'bkPlLeadHTML', 'bkPlHeadHTML', 'bkPlCompareHTML', 'bkPlTotalRow', 'bkPlSectionTotal', 'bkBsSide', 'bkBS', 'bkBsCompareButton', 'bkBsComparePlace', 'bkBsLeadHTML', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkChange', 'bkOverNote', 'bkDrCr', 'bkTable', 'bkTB', 'bkTbRowHTML', 'bkTbBarHTML', 'bkTbTotalRowHTML', 'bkRefused']) + liftFns('public/app/cap-books-tbline.js', ['bkTbSet', 'bkTbStep', 'bkTbDays', 'bkTbDayWords', 'bkTbSelect', 'bkTbPicksHTML', 'bkTbMoved', 'bkTbKind', 'bkTbMonthly', 'bkTbExtraHeads', 'bkTbNoCompare', 'bkTbComparison', 'bkTbTableClass', 'bkTbBlankCells', 'bkTbFoot', 'bkTbMonthCells', 'bkTbLegend', 'bkTbTone', 'bkTbDirection', 'bkTbArrow', 'bkTbExportHTML']) +
   '\nthis.bkPL=bkPL;this.bkBS=bkBS;this.bkTB=bkTB;this.BK={tbDay:""};this.bkTbLineLoaded=async function(){};this.BK_PL_FOOT_ON=true;this.BK_PL={preset:"ytd",step:0,from:"",to:"",compare:"year"};this.BK_BS={kind:"today",step:0,asOf:""};', cx);
 
 let bad = 0;
@@ -88,7 +88,7 @@ const at = (h, a, b) => h.indexOf(a) >= 0 && h.indexOf(b) >= 0 && h.indexOf(a) <
     assets: [I('1000', 'Bank', 14061005, 13000000, 9000000, 'Current Assets')], total_assets_minor: 14061005,
     liabilities: [I('2100', 'Suppliers', 2125730, 2000000, 1500000, 'Current Liabilities'), I('2200', 'GST payable to the ATO', 1400972, 1000000, 800000, 'Current Liabilities', { net_of: [{ code: '2200', name: 'GST collected' }, { code: '2210', name: 'GST paid' }] })],
     equity: [I('3000', 'Owners capital', 2605805, 2605805, 2605805, 'Equity'), { code: null, name: 'Net profit', amount_minor: 7928498, prior_month_minor: 7000000, prior_year_minor: 4000000, group: null }],
-    total_liabilities_minor: 3526702, total_equity_minor: 10534303, total_liab_equity_minor: 14061005, net_assets_minor: 10534303, net_assets_ok: true,
+    total_liabilities_minor: 3526702, total_equity_minor: 10534303, total_liab_equity_minor: 14061005, net_assets_minor: 10534303, net_assets_ok: true, balanced: true,
     groups: { assets: [G('Current Assets', 14061005, 13000000, 9000000)], liabilities: [G('Current Liabilities', 3526702, 3000000, 2300000)], equity: [G('Equity', 2605805, 2605805, 2605805), { code: null, name: null, amount_minor: 7928498, prior_month_minor: 7000000, prior_year_minor: 4000000 }] },
     compare: { month: { as_at: '2026-10-16', total_assets_minor: 13000000, total_liabilities_minor: 3000000, total_equity_minor: 10000000, total_liab_equity_minor: 13000000, net_assets_minor: 10000000 }, year: { as_at: '2025-11-16', total_assets_minor: 9000000, total_liabilities_minor: 2300000, total_equity_minor: 6700000, total_liab_equity_minor: 9000000, net_assets_minor: 6700000 } }
   };
@@ -107,13 +107,13 @@ const at = (h, a, b) => h.indexOf(a) >= 0 && h.indexOf(b) >= 0 && h.indexOf(a) <
   ok(/<th class="num">A year ago/.test(h) && /<th class="num bk-wide">A month ago/.test(h), 'the narrow screen keeps a year ago and drops a month ago');
   ok(h.includes('.bk-dl{background:none!important;border:0!important;padding:6px 0!important'), 'a ledger line is plain link text with a padded hit area, not a pill (it wins over the global button look)');
   ok(/data-testid="bs-balanced"[^>]*>✓ balances/.test(h), 'the chip compares the two carried totals: balances');
-  reply = Object.assign({}, reply, { total_liab_equity_minor: 14061000 });
+  reply = Object.assign({}, reply, { total_liab_equity_minor: 14061000, balanced: false });
   b = body(); await cx.bkBS(b);
   ok(/⚠ does not balance/.test(b.innerHTML), 'two carried totals that differ: does not balance');
   /* ── leader-compare #2: the Balance sheet's Change and % (the server read last year), hand figures, AUD minor units ──
         Bank 14061005 vs 9000000 → +5061005, +5623 bp, over · Suppliers 2125730 vs 1500000 → +625730, +4171 bp, not over (the server decides; the page paints) */
   const withChange = (row, change, bp, over) => Object.assign({}, row, { change_minor: change, change_bp: bp, change_over: over });
-  reply = Object.assign({}, reply, { total_liab_equity_minor: 14061005, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 },
+  reply = Object.assign({}, reply, { total_liab_equity_minor: 14061005, balanced: true, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 },
     assets: [withChange(reply.assets[0], 5061005, 5623, true)], liabilities: [withChange(reply.liabilities[0], 625730, 4171, false), withChange(reply.liabilities[1], 400972, 5011, false)], equity: reply.equity.map((x) => withChange(x, 0, null, false)) });
   b = body(); await cx.bkBS(b); h = b.innerHTML;
   ok((h.match(/<th[ >]/g) || []).length === 6 && h.includes('<th class="num">Change</th><th class="num">%</th>'), 'the balance sheet gains Change and % after A year ago when the server read last year (6 headings)');

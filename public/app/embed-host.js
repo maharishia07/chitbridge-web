@@ -20,58 +20,79 @@
  */
 (function (root) {
   'use strict';
-  function open(o) {
+  /** the dialog, its iframe (the embedded app's page) and its close button, styled and joined, not yet on the page */
+  function buildParts(options) {
     var doc = root.document,
       node = doc.createElement('dialog'),
-      f = doc.createElement('iframe'),
-      x = doc.createElement('button');
-    var src = '/' + o.app + '.html?embed=1' + (o.view ? '&view=' + encodeURIComponent(o.view) : '');
+      frame = doc.createElement('iframe'),
+      button = doc.createElement('button');
+    var address = '/' + options.app + '.html?embed=1' + (options.view ? '&view=' + encodeURIComponent(options.view) : '');
     node.setAttribute('data-pop', 'POP150');
-    node.setAttribute('data-testid', 'embed-' + o.app);
+    node.setAttribute('data-testid', 'embed-' + options.app);
     node.style.cssText =
       'border:1px solid var(--line,#DDD6C6);border-radius:14px;padding:0;width:min(560px,96vw);height:min(640px,90vh);background:var(--card,#fff);overflow:hidden';
-    f.src = src;
-    f.title = o.title || o.app;
-    f.setAttribute('data-testid', 'embed-frame');
-    f.style.cssText = 'border:0;width:100%;height:100%;display:block';
-    x.type = 'button';
-    x.textContent = '✕';
-    x.setAttribute('aria-label', 'Close');
-    x.title = 'Close';
-    x.style.cssText = 'position:absolute;right:8px;top:8px;z-index:2;border:0;background:transparent;font-size:18px;cursor:pointer;color:inherit';
-    node.appendChild(f);
-    node.appendChild(x);
-    doc.body.appendChild(node);
-    var closed = false;
+    frame.src = address;
+    frame.title = options.title || options.app;
+    frame.setAttribute('data-testid', 'embed-frame');
+    frame.style.cssText = 'border:0;width:100%;height:100%;display:block';
+    button.type = 'button';
+    button.textContent = '✕';
+    button.setAttribute('aria-label', 'Close');
+    button.title = 'Close';
+    button.style.cssText = 'position:absolute;right:8px;top:8px;z-index:2;border:0;background:transparent;font-size:18px;cursor:pointer;color:inherit';
+    node.appendChild(frame);
+    node.appendChild(button);
+    return { node: node, frame: frame, button: button };
+  }
+  /** a silent failure is kept in the quiet record when the page has one; the dialog carries on either way */
+  function quiet(where, failure) {
+    if (typeof root.cbQuiet === 'function') root.cbQuiet(where, failure);
+  }
+  /** one message from the page: only this iframe, this origin and this app are heard; close closes, need-session is answered, the rest goes to the host */
+  function heardBy(o, f, close, e) {
+    if (e.source !== f.contentWindow || e.origin !== root.location.origin) return;
+    var m = e.data;
+    if (!m || m.cb !== o.app) return;
+    if (m.event === 'close') return close();
+    if (m.event === 'need-session') return answerSession(o, f);
+    if (o.onMessage) o.onMessage(m);
+  }
+  /** tell the embedded page the host's session token and api base, over postMessage to that iframe only */
+  function answerSession(options, frame) {
+    var token = options.session && options.session();
+    try {
+      frame.contentWindow.postMessage(
+        { cb: 'host', event: 'session', token: token || null, api: (options.api ? options.api() : root.CloudHost && root.CloudHost.api) || null },
+        root.location.origin
+      );
+    } catch (failure) {
+      quiet('embed: no host window to tell (a standalone page)', failure);
+    }
+  }
+  /** open the embedded app in a dialog; the returned close() takes it down (and calls onClose once) */
+  function open(options) {
+    var parts = buildParts(options),
+      node = parts.node;
+    root.document.body.appendChild(node);
+    var closed = false,
+      heard = null;
     function close() {
       if (closed) return;
       closed = true;
       root.removeEventListener('message', heard);
       try {
         node.close();
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
-      node.remove();
-      if (o.onClose) o.onClose();
-    }
-    function heard(e) {
-      if (e.source !== f.contentWindow || e.origin !== root.location.origin) return;
-      var m = e.data;
-      if (!m || m.cb !== o.app) return;
-      if (m.event === 'close') return close();
-      if (m.event === 'need-session') {
-        var t = o.session && o.session();
-        try {
-          f.contentWindow.postMessage(
-            { cb: 'host', event: 'session', token: t || null, api: (o.api ? o.api() : root.CloudHost && root.CloudHost.api) || null },
-            root.location.origin
-          );
-        } catch (_) { /* no host window to tell: standalone page */ }
-        return;
+      } catch (failure) {
+        quiet('embed: the dialog could not be closed, it is removed anyway', failure);
       }
-      if (o.onMessage) o.onMessage(m);
+      node.remove();
+      if (options.onClose) options.onClose();
     }
+    heard = function (e) {
+      heardBy(options, parts.frame, close, e);
+    };
     root.addEventListener('message', heard);
-    x.onclick = close;
+    parts.button.onclick = close;
     node.addEventListener('cancel', function (e) {
       e.preventDefault();
       close();

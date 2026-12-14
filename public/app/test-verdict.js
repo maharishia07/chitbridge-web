@@ -41,13 +41,17 @@ var TEST_TODO = {
   'unknown': { icon: '?', tone: 'dim', say: 'cannot tell yet — this board has not been rebuilt since the file facts were added' }
 };
 
+/** true when the case's file changed AFTER its last result, so the result describes code that is gone */
+function testResultIsStale(boardCase, last) {
+  return !!(boardCase.changed_at && last.at && new Date(boardCase.changed_at) > new Date(last.at));
+}
 /**
- * @param c    the case, as the board holds it (changed_at, needs, held)
+ * @param boardCase  the case, as the board holds it (changed_at, needs, held)
  * @param last the latest result for it, or null
  * @returns {{kind:string, why:string}}
  */
-function testVerdict(c, last) {
-  if (!c) return { kind: 'unknown', why: TEST_TODO.unknown.say };
+function testVerdict(boardCase, last) {
+  if (!boardCase) return { kind: 'unknown', why: TEST_TODO.unknown.say };
   if (!last) return { kind: 'never run', why: TEST_TODO['never run'].say };
   if (last.status === 'pass') return { kind: 'ok', why: TEST_TODO.ok.say };
 
@@ -56,13 +60,13 @@ function testVerdict(c, last) {
    * means the result describes code that is gone. Ruling that out before anything else is what stops a stale
    * red being called a defect.
    */
-  if (c.changed_at && last.at && new Date(c.changed_at) > new Date(last.at)) {
+  if (testResultIsStale(boardCase, last)) {
     return { kind: 're-run', why: TEST_TODO['re-run'].say };
   }
-  if (c.needs && c.needs.length) return { kind: 'environment', why: 'needs ' + c.needs.join(' and ') };
-  if (c.held) return { kind: 'decision', why: 'a decision: ' + c.held };
+  if (boardCase.needs && boardCase.needs.length) return { kind: 'environment', why: 'needs ' + boardCase.needs.join(' and ') };
+  if (boardCase.held) return { kind: 'decision', why: 'a decision: ' + boardCase.held };
   /* ⚠️ no facts ⇒ no claim. See the header. */
-  if (!c.changed_at) return { kind: 'unknown', why: TEST_TODO.unknown.say };
+  if (!boardCase.changed_at) return { kind: 'unknown', why: TEST_TODO.unknown.say };
   return { kind: 'defect', why: TEST_TODO.defect.say };
 }
 
@@ -92,19 +96,19 @@ function testVerdictLabel(c, last) {
  * bug on the day it was written instead of weeks later.
  */
 function testCounts(cases, last) {
-  const n = { total: 0, pass: 0, fail: 0, blocked: 0, skipped: 0, todo: 0 };
+  const counts = { total: 0, pass: 0, fail: 0, blocked: 0, skipped: 0, todo: 0 };
   (cases || []).forEach(function (item) {
-    n.total++;
+    counts.total++;
     const l = last && last[item.case_key];
     if (!l) {
-      n.todo++;
+      counts.todo++;
       return;
     }
-    if (n[l.status] === undefined) n[l.status] = 0;
-    n[l.status]++;
+    if (counts[l.status] === undefined) counts[l.status] = 0;
+    counts[l.status]++;
   });
-  n.noResults = n.total > 0 && n.todo === n.total;
-  return n;
+  counts.noResults = counts.total > 0 && counts.todo === counts.total;
+  return counts;
 }
 
 /* ── QUAL-1 (K-BOARD, 19 Oct 2026): what a case is held to, and whether its file can fail a run ───────────────
@@ -119,14 +123,22 @@ const TEST_NOT_EVIDENCE =
 function testIsEvidence(caseKey) {
   return !TEST_NOT_EVIDENCE.test(String(caseKey || ''));
 }
+/** the clause a case cites, in words: standard · §clause · chapter · level */
+function testClauseWords(clause) {
+  const bits = [clause.standard, clause.clause ? '§' + clause.clause : null, clause.chapter, clause.level ? 'level ' + clause.level : null];
+  return bits.filter(Boolean).join(' · ');
+}
+/** the requirement a test header names with @covers, trimmed ('' when none) */
+function testCoversOf(boardCase) {
+  const covers = boardCase && (boardCase.covers || (boardCase.rules && boardCase.rules.covers));
+  return covers ? String(covers).trim() : '';
+}
+/** the traceability line: the clause cited, else the requirement covered, else "Not cited" (see the note above) */
 function testCiteLine(boardCase) {
   const clause = boardCase && boardCase.cites;
-  if (clause && (clause.clause || clause.standard)) {
-    const bits = [clause.standard, clause.clause ? '§' + clause.clause : null, clause.chapter, clause.level ? 'level ' + clause.level : null];
-    return { cited: true, source: 'clause', text: bits.filter(Boolean).join(' · ') };
-  }
-  const covers = boardCase && (boardCase.covers || (boardCase.rules && boardCase.rules.covers));
-  if (covers && String(covers).trim()) return { cited: true, source: 'covers', text: String(covers).trim() };
+  if (clause && (clause.clause || clause.standard)) return { cited: true, source: 'clause', text: testClauseWords(clause) };
+  const covers = testCoversOf(boardCase);
+  if (covers) return { cited: true, source: 'covers', text: covers };
   return { cited: false, source: 'none', text: 'Not cited' };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { testIsEvidence, testCiteLine, testCounts };

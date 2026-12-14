@@ -22,8 +22,8 @@
 (function (root) {
   'use strict';
   if (root.CBShopPrivacy) return;
-  var S = { o: null, d: null, busy: false };
-  var CH = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail', phone: 'Phone', chitbridge: 'ChitBridge' };
+  var STATE = { o: null, d: null, busy: false };
+  var CHANNEL_NAME = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail', phone: 'Phone', chitbridge: 'ChitBridge' };
   var ORDER = ['whatsapp', 'sms', 'email', 'phone', 'chitbridge'];
   var KIND = {
     access: 'A copy of my data',
@@ -42,14 +42,14 @@
     OPTED_OUT: ['Stopped', 'no'],
     LEGITIMATE_USE: ['Allowed', '']
   };
-  var day = function (iso) {
+  var dayWords = function (iso) {
     if (!iso) return '';
     var date = new Date(iso);
     return isNaN(date) ? '' : CBShopTime.date(iso, { day: 'numeric', month: 'short', year: 'numeric' });
   };
   var BTN =
     'border:1px solid var(--accent,#3F66A6);border-radius:9px;padding:7px 12px;background:var(--card,#fff);color:var(--accent,#3F66A6);font-weight:700;font-size:13px;cursor:pointer';
-  var OFF =
+  var OFF_STYLE =
     'border:1px solid var(--line,#e7e3d8);border-radius:9px;padding:7px 12px;background:var(--card,#fff);color:var(--ink-3,#8A8374);font-weight:700;font-size:13px;cursor:not-allowed';
   var CHIP = {
     '': 'background:var(--panel,#F3EFE6);color:var(--ink-2,#3a4048)',
@@ -58,7 +58,7 @@
   };
 
   function req(method, path, body) {
-    var opts = S.o;
+    var opts = STATE.o;
     return fetch(opts.api + path, {
       method: method,
       headers: Object.assign({ Authorization: 'Bearer ' + opts.token }, body ? { 'Content-Type': 'application/json' } : {}),
@@ -73,7 +73,7 @@
     return '<div class="sg" style="font-weight:800;font-size:17px;margin-bottom:6px" data-testid="shop-priv-title">' + esc(t) + '</div>';
   };
   /** One titled section block. */
-  var sec = function (title, inner, testId) {
+  var section = function (title, inner, testId) {
     return (
       '<div style="margin-top:14px" data-testid="' +
       testId +
@@ -109,7 +109,7 @@
       ' data-testid="' +
       testId +
       '" style="' +
-      (reason ? OFF : BTN) +
+      (reason ? OFF_STYLE : BTN) +
       '"' +
       (reason ? ' disabled aria-disabled="true" title="' + esc(reason) + '"' : '') +
       '>' +
@@ -119,7 +119,7 @@
   };
   /** Paints an error message into the sheet. */
   var paintErr = function (msg) {
-    var opts = S.o;
+    var opts = STATE.o;
     opts.host.innerHTML = opts.sheet(
       head('Your privacy') +
         '<div class="meta" data-testid="shop-priv-err" style="color:var(--disp,#b4453f)">' +
@@ -132,13 +132,9 @@
     );
   };
 
-  function paint() {
-    var opts = S.o,
-      data = S.d,
-      lawBlock = data.law || {},
-      shop = (data.shop && data.shop.name) || 'this shop';
-    var lawLine = lawBlock.known ? '<b>' + esc(lawBlock.short || lawBlock.law) + '</b> · ' + esc(lawBlock.consent || '') : esc(lawBlock.note || '');
-    var held = (data.held || [])
+  /** the "what the shop holds" rows: each field with its value, or "Not held" in italics */
+  function heldRows(data) {
+    return (data.held || [])
       .map(function (item) {
         return (
           '<div style="display:flex;gap:10px;font-size:13px;padding:3px 0;border-top:1px dashed var(--line,#e7e3d8)" data-testid="shop-priv-held-' +
@@ -153,10 +149,11 @@
         );
       })
       .join('');
-    var mayConsent = data.may_consent || { may: true },
-      whyC = mayConsent.may ? '' : mayConsent.why || 'Not available yet.';
+  }
+  /** one row per channel: its name, how the shop may market on it, and the Yes or No button (greyed with the reason when the person may not change it) */
+  function offerRows(data, whyC) {
     var consentMay = (data.consent && data.consent.may) || {};
-    var offers = ORDER.map(function (item) {
+    return ORDER.map(function (item) {
       var verdict = (consentMay[item] || {}).marketing || { code: 'NO_CONSENT' };
       var badge = verdict.may
         ? btn('No', 'data-cbsid="SHP001-B28" data-priv="consent" data-ch="' + item + '" data-v="0"', 'shop-priv-no-' + item, whyC)
@@ -165,15 +162,16 @@
         '<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-top:1px dashed var(--line,#e7e3d8)" data-testid="shop-priv-ch-' +
         item +
         '"><span style="flex:1">' +
-        esc(CH[item]) +
+        esc(CHANNEL_NAME[item]) +
         '</span>' +
         chip(verdict, 'shop-priv-chip-' + item) +
         badge +
         '</div>'
       );
     }).join('');
-    var mayRequest = data.may_request || { may: true },
-      whyR = mayRequest.may ? '' : mayRequest.why || 'Not available yet.';
+  }
+  /** the "Ask the shop" buttons (one per request kind the law names) and the answer-within note */
+  function askSection(lawBlock, whyR) {
     var kinds = (lawBlock.kinds || Object.keys(KIND)).filter(function (item) {
       return KIND[item];
     });
@@ -189,6 +187,10 @@
       '<div class="meta" style="margin-top:6px">' +
       esc('The shop answers within ' + (lawBlock.due_days || 30) + ' days. Erasure runs through our lifecycle path.') +
       '</div>';
+    return askButton;
+  }
+  /** the person's earlier requests: kind, and the outcome or the due date; nothing when there are none */
+  function requestRows(data) {
     var reqs = (data.requests && data.requests.requests) || [];
     var made = reqs.length
       ? reqs
@@ -197,22 +199,46 @@
               '<div style="display:flex;gap:8px;font-size:13px;padding:3px 0;border-top:1px dashed var(--line,#e7e3d8)" data-testid="shop-priv-req"><span style="flex:1">' +
               esc(KIND[item.kind] || item.kind) +
               '</span><span style="color:var(--ink-2,#3a4048)">' +
-              esc(item.answered_at ? (OUT[item.outcome] || 'Answered') + ' · ' + day(item.answered_at) : 'Due ' + day(item.due_at)) +
+              esc(item.answered_at ? (OUT[item.outcome] || 'Answered') + ' · ' + dayWords(item.answered_at) : 'Due ' + dayWords(item.due_at)) +
               '</span></div>'
             );
           })
           .join('')
       : '';
+    return made;
+  }
+  /** why the person may not do this: nothing when they may, else the server's reason (or "Not available yet.") */
+  function whyNot(permission) {
+    var may = permission || { may: true };
+    return may.may ? '' : may.why || 'Not available yet.';
+  }
+  /** the line about the law that applies: its short name and consent rule, or the server's note when none is known */
+  function lawWords(lawBlock) {
+    return lawBlock.known ? '<b>' + esc(lawBlock.short || lawBlock.law) + '</b> · ' + esc(lawBlock.consent || '') : esc(lawBlock.note || '');
+  }
+  /** paint the privacy sheet: what the shop holds, the offers (consent per channel), Ask the shop, and the earlier requests */
+  function paint() {
+    var opts = STATE.o,
+      data = STATE.d,
+      lawBlock = data.law || {},
+      shop = (data.shop && data.shop.name) || 'this shop';
+    var lawLine = lawWords(lawBlock);
+    var held = heldRows(data);
+    var whyC = whyNot(data.may_consent);
+    var offers = offerRows(data, whyC);
+    var whyR = whyNot(data.may_request);
+    var askButton = askSection(lawBlock, whyR);
+    var made = requestRows(data);
     var msg = '<div class="meta" id="shop_priv_msg" role="status" data-testid="shop-priv-msg" style="min-height:1em"></div>';
     opts.host.innerHTML = opts.sheet(
       head('Your privacy') +
         '<div class="meta" data-testid="shop-priv-law">' +
         lawLine +
         '</div>' +
-        sec('What ' + shop + ' holds', held, 'shop-priv-held') +
-        sec('Offers from ' + shop, offers + (whyC ? '<div class="meta" data-testid="shop-priv-consent-why">' + esc(whyC) + '</div>' : ''), 'shop-priv-offers') +
-        sec('Ask the shop', askButton, 'shop-priv-ask') +
-        (made ? sec('Your requests', made, 'shop-priv-made') : '') +
+        section('What ' + shop + ' holds', held, 'shop-priv-held') +
+        section('Offers from ' + shop, offers + (whyC ? '<div class="meta" data-testid="shop-priv-consent-why">' + esc(whyC) + '</div>' : ''), 'shop-priv-offers') +
+        section('Ask the shop', askButton, 'shop-priv-ask') +
+        (made ? section('Your requests', made, 'shop-priv-made') : '') +
         msg +
         '<div style="display:flex;margin-top:14px">' +
         opts.done +
@@ -222,35 +248,35 @@
   }
   function onClick(event) {
     var node = event.target.closest && event.target.closest('[data-priv]');
-    if (!node || node.disabled || S.busy) return;
+    if (!node || node.disabled || STATE.busy) return;
     var action = node.getAttribute('data-priv'),
       msg = function (s) {
         var element = root.document.getElementById('shop_priv_msg');
         if (element) element.textContent = s;
       };
-    S.busy = true;
+    STATE.busy = true;
     var prefix =
       action === 'consent'
         ? req('POST', '/api/privacy/me/consent', { channel: node.getAttribute('data-ch'), purpose: 'marketing', allowed: node.getAttribute('data-v') === '1' })
         : req('POST', '/api/privacy/me/requests', { kind: node.getAttribute('data-kind') });
     prefix.then(function (reply) {
-      S.busy = false;
+      STATE.busy = false;
       if (reply.status === 201) {
         return load(action === 'consent' ? 'Noted.' : 'Recorded. The shop will answer.');
       }
       msg(typeof bodyWords === 'function' ? bodyWords(reply.j, 'Could not save that. Try again.') : 'Could not save that. Try again.'); /* reviews11 GF-19: the problem's own words, never raw markup or a stack */
     }).catch(function () {
-      S.busy = false;
+      STATE.busy = false;
       msg('Network problem. Try again.');
     });
   }
   function load(note) {
-    var opts = S.o;
+    var opts = STATE.o;
     opts.host.innerHTML = opts.sheet(head('Your privacy') + '<div class="meta" data-testid="shop-priv-loading">Loading…</div>');
     return req('GET', '/api/privacy/me')
       .then(function (reply) {
         if (reply.status !== 200) return paintErr(typeof bodyWords === 'function' ? bodyWords(reply.j, 'Could not read your privacy page.') : 'Could not read your privacy page.');
-        S.d = reply.j;
+        STATE.d = reply.j;
         paint();
         if (note) {
           var node = root.document.getElementById('shop_priv_msg');
@@ -262,7 +288,7 @@
       });
   }
   function open(o) {
-    S.o = o;
+    STATE.o = o;
     return load();
   }
   root.CBShopPrivacy = {

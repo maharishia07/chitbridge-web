@@ -170,9 +170,9 @@ async function enCheckDate() {
   if (!EN.ev || !typedDate) return;
   /* the server has no date-only question: it is asked with what is filled in so far, and only its "month is locked" answer is read here */
   try {
-    var r = await enAsk(enBody());
+    var answer = await enAsk(enBody());
     if (ticket !== EN.seq) return;
-    EN.dateRef = r && r.code === 'PERIOD_LOCKED' ? enWords(r.refusals, r.code).slice(0, 1) : [];
+    EN.dateRef = answer && answer.code === 'PERIOD_LOCKED' ? enWords(answer.refusals, answer.code).slice(0, 1) : [];
   } catch (e) {
     if (ticket !== EN.seq) return;
     EN.dateRef = [{ code: 'READ', message: bkWhy(e, tx('Could not check this date')), fix: { label: tx('Try again'), retry: true } }];

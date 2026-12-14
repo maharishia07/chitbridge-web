@@ -2,6 +2,6 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-finance-pay.js'), 'utf8');
-const ok = /item\.no_terms \? line\('terms', tx\('No terms set: due on the bill date'\)\)/.test(src);
+const ok = /item\.no_terms \? fpLine\('terms', tx\('No terms set: due on the bill date'\)\)/.test(src);
 console.log((ok ? 'ok   ' : 'FAIL ') + 'Payables bill row carries the no_terms line');
 process.exit(ok ? 0 : 1);

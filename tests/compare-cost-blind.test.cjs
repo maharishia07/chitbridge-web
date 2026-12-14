@@ -7,7 +7,7 @@ const SAY = 'Your access does not include costs and margins, so this report is h
 const read = (f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8');
 const nodes = {}; const toasts = [];
 const sb = {
-  console, setTimeout, Promise, SESSION: { token: 't' }, CFG: {}, cbLang: () => 'en', bidiWrap: (v) => String(v),
+  console, setTimeout, Promise, SESSION: { token: 't' }, CFG: {}, EP: {} /* cap-compare.js registers its routes into EP and cmpCsv reads EP.booksCompareCsv (the endpoint table, not a literal url) */, cbLang: () => 'en', bidiWrap: (v) => String(v),
   tx: (s) => s, txf: (s) => s, esc: (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
   errWords: (m) => (typeof m === 'string' ? m : ''),
   toast: (m) => toasts.push({ m, code: (sb.CB_LAST_REFUSAL || {}).code }), bkWhy: (e, f) => (e && e.message) || f,
@@ -27,7 +27,7 @@ vm.runInContext(grab(helpers, 'errLine'), cx);
 ['errFix', 'errLabel', 'errWhy'].forEach((f) => vm.runInContext(grab(read('core-answers.js'), f), cx));
 vm.runInContext(grab(read('cb-words.js'), 'bodyWords'), cx);
 vm.runInContext(grab(read('accounts-shell.js'), 'cbRefusalError') + grab(read('accounts-shell.js'), 'cbRefusalRead'), cx); /* the one wrapper a raw fetch() page throws (accounts-shell.js, 5 Dec) */
-vm.runInContext(grab(helpers, 'scrErr'), cx);
+vm.runInContext(grab(helpers, 'cardScreen') + '\n' + grab(helpers, 'scrErr'), cx);
 vm.runInContext(read('cap-compare.js'), cx);
 const body = { code: 'COST_BLIND', status: 403, detail: SAY, message: SAY };
 const refusal = () => { const e = new Error(SAY); e.status = 403; sb.refusalFacts(e, body, 'r1', ''); return e; };
@@ -42,6 +42,7 @@ setTimeout(async () => {
   sb.fetch = () => Promise.resolve({ ok: false, status: 403, headers: { get: () => 'r2' }, clone() { return this; }, json: () => Promise.resolve(body) });
   sb.CMP.id = 's1';
   await sb.cmpCsv({});
+  await new Promise((done) => setTimeout(done, 50)); /* cmpCsv no longer returns the CBAction.run promise: the toast lands a few ticks after the call */
   ok(toasts.length === 1 && toasts[0].m === SAY && toasts[0].code === 'COST_BLIND', 'a 403 COST_BLIND on the .csv says the sentence and carries its code (not "Could not download it")');
   console.log(n + ' passed');
 }, 20);

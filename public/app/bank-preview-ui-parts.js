@@ -86,7 +86,7 @@
     function chartOf() {
       var pack = root.CBRegulation && root.CBRegulation.resolve({ country: cfg.country });
       if (!pack) return { expense: [], income: [], taxKinds: [] };
-      var entry = root.CBBankEntry, day = typeof bkToday === 'function' ? bkToday() : new Date().toISOString().slice(0, 10);
+      var entry = root.CBBankEntry, day = typeof bkToday === 'function' ? bkToday() : root.CBShopTime ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: only when the shop clock is not loaded */
       var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* FIN-new-1 + W-67: the engine's ONE list (a rated pack adds its dated rates); an engine without it offers none (the sheet says so), never the pack's zero kinds alone: that list had no taxable kind for India */
       return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
     }

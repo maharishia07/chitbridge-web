@@ -21,8 +21,11 @@ function world(start, status) {
   vm.runInContext(pick(opening, 'bankBeforeStart') + pick(opening, 'bankBeforeStartWords') + rowGroup + 'const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;this.api = { bankBeforeStart, bankBeforeStartWords, bkbCount };', ctx);
   return ctx.api;
 }
-const root = { esc: (s) => String(s), tx: (s) => s };
-vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root });
+/* CBLabKit.figure: the band draws its tiles and the go row beneath them only through the one label kit (bank-band.js tilesHtml); a minimal stand-in carries the label and the value */
+const root = { esc: (s) => String(s), tx: (s) => s, CBLabKit: { figure: (o) => '<div class="fig">' + o.label + ' ' + o.value + '</div>' } };
+/* month words come from helpers.js monthNames (the one list; bank-band.js no longer carries its own) */
+const monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root, monthNames });
 const band = root.CBBankBand;
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };
@@ -51,6 +54,7 @@ ok('the band: one sentence per state, never "to go", never "Unexplained" beside 
 ok('no second copy: the date test lives only in the engine; the offer and the adjuster ask CBBankOpening.beforeStart', () => {
   assert.ok(!/dayOf\(item\.date\) < start/.test(offer), 'bank-opening-offer.js has its own before-start date test');
   assert.ok(!/\.slice\(0, 10\) < day/.test(opening), 'cap-bank-opening.js has its own before-start date test');
-  assert.ok(/CBBankOpening\.beforeStart\(parsed\.lines, day\)/.test(opening) && /beforeStart\(facts\.lines, start\)/.test(offer));
+  assert.ok(/CBBankOpening\.runningAt\(\{ lines: parsed\.lines/.test(opening), 'the adjuster asks the one running balance');
+  assert.ok(/beforeStart\(facts\.lines, start\)/.test(offer), 'the one running balance asks the engine classification');
 });
 console.log('\n' + pass + ' passed');

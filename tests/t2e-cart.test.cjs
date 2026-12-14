@@ -7,6 +7,8 @@ const win = {}; const el0 = () => ({ style: {}, classList: { toggle() {}, add() 
 const sandbox = { window: win, console, setTimeout, clearTimeout, document: { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createElement: el0, addEventListener() {}, body: el0(), head: el0() }, localStorage: { getItem: () => null, setItem() {} } };
 sandbox.self = win; Object.assign(win, sandbox); sandbox.window = win;
 const cx = vm.createContext(sandbox);
+for (const engine of ['money.js', 'money-line-total.js']) vm.runInContext(fs.readFileSync(__dirname + '/../public/engine/' + engine, 'utf8'), cx); /* the ONE line total (CT-1211): both publish on window, then a page sees them as globals */
+Object.keys(win).forEach((key) => { if (!(key in cx)) cx[key] = win[key]; });
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cart.js', 'utf8'), cx);
 const CB = cx.CBCart || win.CBCart; ok(CB && typeof CB.create === 'function', 'CBCart loads');
 const cat = { items: [{ item_id: 'a', name: 'Tea', price: 5000, unit: 'piece' }, { item_id: 'b', name: 'Sugar', price: 6500, unit: 'piece' }] };

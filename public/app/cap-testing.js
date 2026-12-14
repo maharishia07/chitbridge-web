@@ -5191,35 +5191,6 @@ async function testFromCase(key, kind, shot, seenIn, sev, when) {
 }
 
 /**
- * ── ⭐⭐⭐ THE CASES FOR THE SCREEN YOU ARE STANDING ON ───────────────────────────────────────────────────────
- *
- * Athi, 2026-09-12: *"if the test mode is operational, can we bring this screen into the application itself
- * so we don't need to switch? … an extra icon called Test Case on each screen — click it, write the
- * narrative and update there itself, so we can see what test cases are written against that screen and how
- * many closed."*
- *
- * ⭐⭐ AND IT NEEDED NO SECOND SCREEN, WHICH IS THE POINT. The By-screen view already lists a screen's cases
- * with their verdicts and a box to write another; all that was missing was arriving at the right row. A
- * separate in-page panel would have been a second place to write a case, a second place to mark one, and a
- * second set of rules to forget — the fault this whole day has been about.
- *
- * ⚠️ It opens the LAB, which is a panel that floats over the screen you are on. So you do not switch: the
- * screen stays behind it, and its code is still in the corner while you write about it.
- */
-function testCasesForScreen(code) {
-  try {
-    CBTEST.view = 'scr';
-    try {
-      localStorage.setItem('cb_test_view', 'scr');
-    } catch (_) {}
-    CBTEST.scrOpen = code || null;
-    testLabOpen();
-    if (!CBTEST.scrRes) testScrLoad();
-    else testPaint();
-  } catch (e) {}
-}
-
-/**
  * ⭐ HOW MANY, AND HOW MANY HAVE PASSED — the number that goes on the chip. Athi: *"how many closed etc."*
  * ⚠️ Returns null when the lab has not loaded its cases, so the chip can stay away rather than claim zero:
  * "0 cases" and "not counted yet" are different facts and only one of them is a finding.
