@@ -106,7 +106,7 @@ const ASHOTS = process.env.SHOTS_DIR || SHOTS;
     ok(!/Difference\s*A?\$?0\.00/.test(band), tag + ': the band does not say a difference of 0.00 while 10 lines are missing');
     /* W15-24 · the account's bank details: bank, BSB, last four; a bad BSB is refused in words; the band then says the number is held */
     if (vp.width > 700) {
-      await p.click('[data-testid="bank-finish-toggle"]');
+      await p.click('[data-testid="bank-more"]'); await p.click('[data-testid="bank-finish-toggle"]'); /* ACC-509: the Right account? press is in More */
       await p.click('[data-testid="bank-details-open"]');
       await p.fill('#bk_dbank', 'Westpac'); await p.fill('#bk_dbranch', '12'); await p.fill('#bk_dlast4', '1234');
       await p.click('[data-testid="bank-details-save"]');
