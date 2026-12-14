@@ -296,6 +296,7 @@
     if (!cfg.addParty) return cfg.controller().resolveLine(key);
     cfg.addParty({ name: preview.asWritten(found) || party.name, kind: party.kind === 'customer' ? 'customer' : 'supplier' }, function (added) {
       var said = added.id ? cfg.controller().editParty(key, { status: 'existing', id: added.id, name: added.name }) : { ok: false, why: added.name + ' was added, but the list did not say which one. Pick it from the list and try again.' };
+      if (said.ok && added.picked) said = cfg.controller().resolveLine(key); /* BANK-PICK-PARTY-1: a party that already exists is the whole answer (the engine proposes the receipt or payment with that party, and the open bills); a new party still waits for its account */
       if (!said.ok) cfg.say(said.why);
       cfg.changed(key, 'answered');
     });

@@ -71,6 +71,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   /* the Bank's own wiring passes onPick, answering the line like a new party */
   const sheetSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-sheet.js'), 'utf8');
   const wiring = sheetSource.slice(sheetSource.indexOf('function bkshAddParty'), sheetSource.indexOf('/** the one step on a line the sheet cannot finish'));
-  check(/onPick: async \(picked\) => \{ await back\(\); done\(picked\); \}/.test(wiring), true, 'bkshAddParty hands a picked party to done() exactly as an added one');
+  check(/onPick: async \(picked\) => \{ await back\(\); done\(Object.assign\({ picked: true \}, picked\)\); \}/.test(wiring), true, 'bkshAddParty hands a picked party to done() flagged picked');
+  const uiSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-preview-ui.js'), 'utf8');
+  check(/added\.picked\) said = cfg\.controller\(\)\.resolveLine\(key\)/.test(uiSource), true, 'a picked party answers the line (resolveLine) so the engine proposes the receipt with the open bills; a new party still waits for its account');
   console.log('\n  ✓ ' + checks + ' passed · ' + checks + ' checks');
 })().catch((failure) => { console.error(failure); process.exitCode = 1; });

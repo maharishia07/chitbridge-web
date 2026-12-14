@@ -321,7 +321,7 @@ function bkshEntryPreset(item, key) {
 /** W-26: a line's new party is added through the CRM add sheet (CBPartyAdd, the ONE party form), prefilled with the line's name and kind; done() matches the line to the saved party. From the sheet it comes back kept (as after the entry step); opened a tick later so the press that asked is answered first. */
 function bkshAddParty(prefill, done) {
   const inSheet = !!bkshEl('bks_lines'), row = BKSH.row, back = () => (inSheet ? bankSheetOpen(row) : undefined);
-  Promise.resolve().then(() => CBPartyAdd.open({ q: prefill.name, role: prefill.kind, roles: ['supplier', 'customer'], found: false, onCancel: () => { closeModal(); return back(); }, onAdded: async (added) => { await back(); done(added); }, onPick: async (picked) => { await back(); done(picked); } /* BANK-PICK-PARTY-1: a party that already exists answers the line the same way a new one does (id and name) */ }));
+  Promise.resolve().then(() => CBPartyAdd.open({ q: prefill.name, role: prefill.kind, roles: ['supplier', 'customer'], found: false, onCancel: () => { closeModal(); return back(); }, onAdded: async (added) => { await back(); done(added); }, onPick: async (picked) => { await back(); done(Object.assign({ picked: true }, picked)); } /* BANK-PICK-PARTY-1: a party that already exists answers the line the same way a new one does (id and name) */ }));
 }
 /** the one step on a line the sheet cannot finish (a tax payment, a loan, a transfer): the ＋ Entry opens for that line, the sheet stays kept behind it. The entry is pre-filled by bankEntryPreset when the bank-match build provides it; else the date, amount and words of the line */
 function bkshEntry(key) {
