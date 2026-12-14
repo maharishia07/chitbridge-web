@@ -43,5 +43,9 @@ t('an older api (no side_groups) or a hidden one (null) keeps the old line: the 
   assert.strictEqual(world({ side_groups: null }).fig([A], 'side', 'rcv'), '1 party · owes 100.00');
   assert.strictEqual(world(null).fig([A], 'side', 'rcv'), '1 party · owes 100.00');
 });
+t('a Dues read the api refuses is painted by the ONE failure card (scrErr: the code and the words), not a private sentence', () => {
+  const at = src.indexOf('async function bkDues(body, onlySide)'), body = src.slice(at, src.indexOf('\n}\n', at));
+  assert.ok(/body\.innerHTML = scrErr\(failure, /.test(body) && !/bkErr\(failure\)/.test(body));
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

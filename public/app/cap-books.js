@@ -5670,7 +5670,7 @@ async function bkDues(body, onlySide) {
       empty: { title: tx(bkDuesEmptyWord(onlySide)) }
     }); bkDuesPatternBox(onlySide, body, reply);
   } catch (failure) {
-    body.innerHTML = bkErr(failure);
+    body.innerHTML = scrErr(failure, tx('what parties owe')); /* the ONE failure card: the api's code and words, never a private sentence */
   }
 }
 /**
