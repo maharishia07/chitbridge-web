@@ -102,6 +102,19 @@ const posted = [];
     const kept = await p.evaluate(() => { const c = (typeof BKSH !== 'undefined' && BKSH.ctl) || (typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ctl); const it = c && c.view().items.filter((x) => /HARBOUR CAFE/.test(x.line.narration))[0]; return it ? { needs: it.needs, state: it.state, kept: it.kept } : null; });
     ok(kept && kept.kept === true && !kept.needs, vp.tag + ': after Keep the line is answered (kept, no longer asking): ' + JSON.stringify(kept));
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-4-kept-on-account.png') });
+    /* Receive: the popup now asks the day the money moved (today at first) and refuses a cleared day in words */
+    await p.evaluate((id) => payOpen('customer', id, 'Harbour Cafe'), CID);
+    await p.waitForSelector('[data-testid="pay_date"]', { timeout: 8000 });
+    const dayShown = await p.inputValue('[data-testid="pay_date"]');
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(dayShown), vp.tag + ': the Receive popup shows a "Date received" field, today at first (' + dayShown + ')');
+    await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-5-receive-date.png') });
+    await p.fill('[data-testid="pay_date"]', '');
+    await p.fill('#pay_amt', '500');
+    await p.locator('[data-testid="pay_record"]').first().click();
+    await p.waitForTimeout(500);
+    const why = (await p.locator('[data-testid="pay_why"]').innerText()).replace(/\s+/g, ' ');
+    ok(/Choose the date the money moved/.test(why), vp.tag + ': a cleared date is refused in words: "' + why + '"');
+    await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-6-receive-refusal.png') });
     ok(errs.length === 0, vp.tag + ': no page error' + (errs.length ? ' (' + errs[0] + ')' : ''));
     await ctx.close();
   }

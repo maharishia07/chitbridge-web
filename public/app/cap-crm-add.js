@@ -288,7 +288,7 @@
   /** the role choices, one literal radio each with its word AFTER it (walk 14 Dec, Athi: the radio stands before its word); an element has ONE code, written where it is drawn */
   function roleButtons(roles) {
     var radio = function (code, one, word) {
-      return '<label class="rolechoice" style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><input data-cbsid="' + code + '" type="radio" name="crm_role" data-pa="role" data-v="' + one + '"' + (one === STATE.role ? ' checked' : '') + ' data-testid="crm-add-role-' + one + '"> ' + esc(catalogueText(word)) + '</label>';
+      return '<label class="rolechoice" style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 14px 0 0;white-space:nowrap"><input style="width:auto;margin:0" data-cbsid="' + code + '" type="radio" name="crm_role" data-pa="role" data-v="' + one + '"' + (one === STATE.role ? ' checked' : '') + ' data-testid="crm-add-role-' + one + '"> ' + esc(catalogueText(word)) + '</label>';
     };
     var all = {
       customer: radio('CRM001-B08', 'customer', 'Customer'),

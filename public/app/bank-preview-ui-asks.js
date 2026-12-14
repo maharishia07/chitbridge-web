@@ -121,7 +121,8 @@
       return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button>';
     }
     /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
-    function invoiceBox(item) {
+    function invoiceBox(item, asked) {
+      if (item.needs === 'which_invoice' && !asked) return ''; /* the line asks it itself (askedElsewhereBox): drawn once, never twice */
       var bills = item.openBills || [], picked = item.against && item.against[0] && item.against[0].against_ref;
       if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
       return '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
@@ -207,7 +208,7 @@
       if (item.needs === 'which_account') return ctx.whichAccountBox(item);
       if (needsAny(item, ['interest', 'interest_too_big', 'which_loan'])) return ctx.interestBox(item);
       if (item.needs === 'which_receipt') return ctx.receiptBox(item);
-      if (item.needs === 'which_invoice') return ctx.invoiceBox(item); /* BANK-PICK-PARTY-1: the party is known and has open bills: pick one, or keep the money on account */
+      if (item.needs === 'which_invoice') return ctx.invoiceBox(item, true); /* BANK-PICK-PARTY-1: the party is known and has open bills: pick one, or keep the money on account */
       return '';
     }
     /** ONE test for "this line is held": the engine still asks it something, or proposes it as not ready; the row chip and step 3 both read it, so a row never says Needs you while step 3 says Ready */
