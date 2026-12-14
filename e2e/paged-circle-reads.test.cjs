@@ -67,6 +67,15 @@ function duesServer(n, lie) {
   const visits = ctx.CBBooksGrantVisits;
   t('Who looked: a full page of looks says it may be cut', visits.cutOf({ looks: new Array(100).fill({}) }, 100) === true);
   t('Who looked: 99 looks is the whole log', visits.cutOf({ looks: new Array(99).fill({}) }, 100) === false);
+  { /* the drawing: a stand-in page holding the notes drawn above the list */
+    const notes = [];
+    ctx.document = { querySelector: () => notes.length ? { remove: () => { notes.length = 0; } } : null };
+    const host = { insertAdjacentHTML: (where, html) => notes.push({ where, html }) };
+    visits.paintCut(host, true); t('paintCut: cut → the note is drawn once, above the list, with its test id', notes.length === 1 && notes[0].where === 'beforebegin' && /data-testid="bg-looks-cut"/.test(notes[0].html), notes);
+    visits.paintCut(host, true); t('paintCut: called again while cut → still ONE note, never two', notes.length === 1, notes.length);
+    visits.paintCut(host, false); t('paintCut: called again not cut → the old note is removed', notes.length === 0, notes.length);
+    visits.paintCut(host, false); t('paintCut: not cut and nothing drawn → nothing drawn', notes.length === 0, notes.length);
+  }
   { const panel = {}; visits.keep(panel, { looks: new Array(visits.ASKED).fill({}) }); t('Who looked: the panel keeps the cut flag of a full page of ASKED looks', visits.ASKED === 100 && panel.looksCut === true, panel); }
   const note = ctx.CBFocusLedger.cutNote;
   t('focus popup: 50 of 120 says so, with the server\'s total', /The newest 50 of 120/.test(note({ lines: new Array(50).fill({}), total: 120 })) && /focus-ledger-cut/.test(note({ lines: new Array(50).fill({}), total: 120 })));
