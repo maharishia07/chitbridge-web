@@ -102,6 +102,12 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   await dueOnly.CBBooksDoc.open('supplier_bill', 'payables');
   assert.ok(/<option value="s1">Kumar Traders/.test(dueOnly.dialogs[0].body) && !/value="s2"/.test(dueOnly.dialogs[0].body), 'with no party list the dues list still stands');
   ok('ACC-493: every supplier/customer on file is pickable (no dues needed), once each, no walk-ins');
+  /* ACC-514, twin order: against an api that does not send `default` / `default_needs_supplier_number` yet (several rates, no start named) the form opens with no error, no hint and no guessed rate: it keeps today's behaviour */
+  const olderApi = page({ may: { post: { ok: true } }, picks: { expense_class: [{ role: 'sundry_expense', name: 'Sundry expense' }] }, events: [{ kind: 'expense', fields: [{ key: 'tax_rate', options: [{ v: '0', l: 'No GST' }, { v: '5', l: '5%' }, { v: '18', l: '18%' }] }] }] });
+  await olderApi.CBBooksDoc.open('sale_invoice', 'receivables');
+  assert.strictEqual(olderApi.said.length, 0, 'no toast, no error: ' + JSON.stringify(olderApi.said));
+  assert.ok(olderApi.dialogs.length === 1 && /id="bd_tax" data-value=""/.test(olderApi.dialogs[0].body), 'several rates and no start from the server: nothing is guessed, the person picks');
+  ok('ACC-514: an api that sends no start leaves the form as today (no error, no guessed rate)');
 
   /* the invoice: one dialog, one main action, the rest behind More */
   const invoice = page();
