@@ -51,7 +51,7 @@ async function bkstFetch(fy, extra) {
   const query = Object.assign({ accounts: bkstBanks().map((item) => item.code).join(','), months: BKST_MONTHS, to: bkhFyEnd(fy), limit: BKST_PAGE }, fy === BKST.fy ? { asOf: bkstPeriodEnd() } : {}, extra || {});
   const answer = await api('booksStmtList', { query, fresh: true });
   if (!answer || !Array.isArray(answer.cells) || !Array.isArray(answer.accounts) || !Array.isArray(answer.files)) throw new Error('the statements answer is not the statements box answer');
-  if (answer.books_start && typeof BKB !== 'undefined') BKB.booksStart = String(answer.books_start).slice(0, 10); /* W-16: the books' start day (api lib/books-start, #1629) for the opening-balance offer */
+  if (answer.books_start && typeof BANK_PAGE !== 'undefined') BANK_PAGE.booksStart = String(answer.books_start).slice(0, 10); /* W-16: the books' start day (api lib/books-start, #1629) for the opening-balance offer */
   if (typeof bkSeatRead === 'function') bkSeatRead(answer); /* W26: what this seat may do, as the server says it (may.write, may.post) */
   return answer;
 }
@@ -224,7 +224,7 @@ function bkbSeatNoWrite() {
   return BK_SEAT.writeWhy ? tx(BK_SEAT.writeWhy) + ' ' + tx('Ask the owner or the shop bookkeeper.') : tx('Only the owner or the shop bookkeeper can do this.');
 }
 /** FIN-129: why the page button (BKS014-B18, Add to your books) is greyed for this seat: the server's sentence, or '' when it is not; cap-bank.js bankPrimaryHtml draws the ONE button in its disabled state */
-const bkbSeatNoPrimary = (fig) => { const no = BKB.text && typeof bankSheetOpen === 'function' && (!fig || bkbCount('books')) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
+const bkbSeatNoPrimary = (fig) => { const no = BANK_PAGE.text && typeof bankSheetOpen === 'function' && (!fig || bkbCount('books')) && (bkbSeatNo('write') || bkbSeatNo('post')); return no || ''; };
 /** BKS014-B41, the ONE definition of the Statements toggle: live (an onclick, aria-expanded) or, FIN-129, greyed for the seat the server refuses (disabled, the server's sentence as title, no press) */
 const bkstToggleButton = (testid, title, state, label) => '<button data-cbsid="BKS014-B41" type="button" class="bks-tog" data-testid="' + testid + '" title="' + bkstE(title) + '"' + state + '>' + bkstE(label) + '</button>';
 /** FIN-129: the seat the server refuses sees Add statement greyed, with the server's sentence and who can */
@@ -261,7 +261,7 @@ function bankStmtPaint() {
   if (!host) return;
   const ready = BKST.mode === 'server';
   bkstOneDoor(ready);
-  if (BKB.view === 'lines') {
+  if (BANK_PAGE.view === 'lines') {
     host.style.display = '';
     host.innerHTML = bankHomeTrailHtml();
     return;
@@ -419,21 +419,21 @@ async function bkstOpenInReader(target, text) {
   const code = target.code,
     name = target.name,
     to = target.to;
-  BKB.keptPeriod = { from: target.from, to: target.to }; /* RW2-01: the kept file's own period is the books' window (bankLedger), cleared below */
+  BANK_PAGE.keptPeriod = { from: target.from, to: target.to }; /* RW2-01: the kept file's own period is the books' window (bankLedger), cleared below */
   const select = bkbEl('bk_acct');
   if (select) select.value = String(code);
   bankAcctPick(String(code), true); /* the account the file was kept against; the screen is cleared, the device copy is not loaded over it */
   const out = bkbEl('bk_out');
   if (out) out.innerHTML = '';
-  BKB.to = String(to || '').slice(0, 10); /* the trail's month is the file's, before the reader answers */
-  BKB.kept = true;
+  BANK_PAGE.to = String(to || '').slice(0, 10); /* the trail's month is the file's, before the reader answers */
+  BANK_PAGE.kept = true;
   try {
     await bankTake(text, name || 'statement.csv', false);
   } finally {
-    BKB.kept = false;
-    BKB.keptPeriod = null;
+    BANK_PAGE.kept = false;
+    BANK_PAGE.keptPeriod = null;
   }
-  if (BKB.view !== 'lines' && out && out.innerHTML && !out.querySelector('[data-testid="bank-currency-ask"]')) peBad('bks_out', out.textContent || tx('That statement could not be read.')); /* a refusal stays on the home, said where the person is looking */
+  if (BANK_PAGE.view !== 'lines' && out && out.innerHTML && !out.querySelector('[data-testid="bank-currency-ask"]')) peBad('bks_out', out.textContent || tx('That statement could not be read.')); /* a refusal stays on the home, said where the person is looking */
 }
 /** Read one kept statement by its id (the grid names a month's newest file with a hint): the file is fetched, then read by the one reader */
 async function bankStmtReadFile(id, hint) {

@@ -1,7 +1,7 @@
 /* tests/acc-518-add-blocker-one-reader.test.cjs — ACC-518 (10 Dec 2026): what holds the Add button is said ONCE, by ONE helper (bankAddBlocker, cap-bank-opening.js).
  * HAND-COMPUTED  the finding's shop: the statement opens at A$5,000.00, the books show A$0.00, the opening question is unanswered, one fee line (A$22.00) is ready.
  *   blocker words = "First record the opening balance (A$5,000.00)"; the Add button is disabled and its title is those words; the summary's one button says those words;
- *   the row painter hook (bankRowBlocker) returns those words and the Record button. Answered (BKB.openingOk, so bankOpeningFacts is null): no blocker, Add is live, no Record button.
+ *   the row painter hook (bankRowBlocker) returns those words and the Record button. Answered (BANK_PAGE.openingOk, so bankOpeningFacts is null): no blocker, Add is live, no Record button.
  *   A reader who may not act (read-only) gets no summary button, so the banner stays (the question is never hidden without its button).
  * OWNS the proof of bankAddBlocker · bankAddBlockerButton · bankRowBlocker · bankSummaryRecord · bankAddReadyHtml's held title.   CARD 16-finance/bank-reconciliation */
 'use strict';
@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const opening = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-opening.js'), 'utf8').split('\r\n').join('\n');
 function world(over) {
   const ctx = Object.assign({
-    BKB: {}, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), txn: (one, other, n) => (n === 1 ? one : other).replace('{count}', n),
+    BANK_PAGE: {}, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), txn: (one, other, n) => (n === 1 ? one : other).replace('{count}', n),
     bkbE: (s) => String(s), bkbReadOnly: () => false, bkbReadyCount: () => 1, bankStoreGreySign: () => '', bankPrimaryGreyed: () => 'GREY', bankOpeningFacts: () => ({ offer: { minor: 500000, figure: 'A$5,000.00', start: '11 Dec' } }),
     bankAddButton: (state, label) => '<button data-testid="bank-sheet-open"' + state + '>' + label + '</button>'
   }, over || {});

@@ -1,7 +1,7 @@
 'use strict';
 /* DUP-AUDIT 3,4,5,7 + SCREEN-CALC A8,A9 (11 Dec 2026): one definition each, and a guard that fails if a second one comes back.
    3  (the tab-wait rule is NOT touched here: which tabs wait for the unread start stays develop's list; widening it adds a read to every books tab and is its own change)
-   4  inside the Books screens (cap-books*.js) the day the books start has ONE reader (bkBooksStart) and ONE month key (bkBooksStartMonth); no slice(0,7) of it. The Bank's own copies (BKB.booksStart, the statements answer's books_start) stay: one api value read through other routes, a separate change
+   4  inside the Books screens (cap-books*.js) the day the books start has ONE reader (bkBooksStart) and ONE month key (bkBooksStartMonth); no slice(0,7) of it. The Bank's own copies (BANK_PAGE.booksStart, the statements answer's books_start) stay: one api value read through other routes, a separate change
    5  the statement's running balance at the books' start is CBBankOpening.runningAt; the saved opening's adjuster calls it
    7  "which month holds this day" is bkPeriodHolding (day-book-kind.js, loaded on every books host); no second `period >= 1 && start_date <= day` test
    A8/A9 the trial balance and balance sheet verdicts are the server's `balanced`, never a browser compare
