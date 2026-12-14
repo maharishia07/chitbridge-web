@@ -307,6 +307,8 @@
   function showQuestion(key) {
     setTimeout(function () {
       var box = document.querySelector('[data-act="invoicekeep"][data-key="' + key + '"], [data-testid="bd-invoice-pick"]');
+      var list = box && box.closest ? box.closest('.cbl-list') : null;
+      if (list && list.scrollIntoView) list.scrollIntoView({ block: 'start' }); /* a phone shows the band first and the list below it: bring the list up, then the question */
       if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
     }, 150);
   }
