@@ -66,9 +66,8 @@ async function bkshAddOwnAccount(name) {
 }
 /** true / false as the shop said, null when it did not say (SET-49: unknown is not false, nothing is claimed on it); 'unread' when the read failed: the sheet then ASKS the tax kind and says so, so a registered shop's charge is never posted untaxed by a failed read */
 async function bkshRegistered() {
-  await CBBankPlace.warm(api); /* the shop's own state, once: the engine splits India's money-in tax by it */
   try {
-    const answer = (await api('countrySetup')) || {}; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
+    const answer = (await api('countrySetup')) || {}; await CBBankPlace.warm(api) /* the shop's own state, read at every open: the engine splits India's money-in tax by it */; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
     bkQuiet('bank-sheet-registration', failure); BKSH.inputCredit = null;
@@ -189,8 +188,7 @@ function bkshController() {
     lateOf: bkshLateOf,
     statementCurrency: () => bkshBook().stmtCur || null,
     amountText: bkshAmountText,
-    checkInput: bkshCheckInput,
-    place: CBBankPlace.placeOf /* the place of supply each line is handed: the person's pick, else the shop's own state tagged assumed */,
+    checkInput: bkshCheckInput, place: CBBankPlace.placeOf /* the place of supply each line is handed: the person's pick, else the shop's own state tagged assumed */,
     postable: CBBankPost.POSTABLE,
     typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),

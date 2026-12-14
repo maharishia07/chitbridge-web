@@ -331,8 +331,7 @@
       tick: function (key) { return answerLine(opts, preview, key, function () { preview.ticks[key] = true; }); },
       /** the person's word on the tax invoice for a line claiming a GST credit above the pack's threshold (B5-03): 'held' keeps the credit, 'none' books the whole amount to the expense */
       invoice: function (key, answer) { return answerLine(opts, preview, key, function () { preview.invoice[key] = answer === 'held' ? 'held' : 'none'; }); },
-      /** the state a person picked for a money-in line of a state-split pack (India): kept for THIS line, the engine is asked again; the api re-checks and tags it */
-      place: function (key, code) { return answerLine(opts, preview, key, function () { preview.place[key] = code ? String(code) : undefined; }); },
+      place: function (key, code) { return answerLine(opts, preview, key, function () { preview.place[key] = code ? String(code) : undefined; }); } /* the state a person picked for a money-in line of a state-split pack: kept for THIS line, the engine is asked again */,
       /** FIN-new-1: the supplier's number (or none) of a purchase line in a rated pack; a promise of { ok, why? } */
       supplier: function (key, answer) { return Line.supplierAnswer(opts, preview, key, answer, answerLine); },
       /** BB-04: the person's word on the tax on a card settlement's fee (RQ1, never defaulted): 'tax' claims it, anything else books the whole fee as a cost with no tax */
