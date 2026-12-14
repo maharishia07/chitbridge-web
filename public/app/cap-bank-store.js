@@ -195,8 +195,8 @@ function bankStoreBody() {
     closing_books_minor: worked.book_balance_minor,
     statement_end: bankStoreStatementEnd(), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
     unmatched_lines: bankStoreUnmatchedCount(), /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
-    exceptions_minor: bankStoreExceptions(worked).minor, /* BA-F-07 / MSC-030: the engine's own net of the listed items (brs().exceptions_minor), sent as returned; left out when it is not known, and the server then asks for it */
-    exceptions_missing: bankStoreExceptions(worked).missing, /* the listed lines with no amount, as brs() returned them */
+    exceptions_minor: bankStoreListedItems(worked).minor, /* BA-F-07 / MSC-030: the engine's own net of the listed items (brs().exceptions_minor), sent as returned; left out when it is not known, and the server then asks for it */
+    exceptions_missing: bankStoreListedItems(worked).missing, /* the listed lines with no amount, as brs() returned them */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
     file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
