@@ -18,7 +18,7 @@ of file each thing is; this says what already does the job.
 | 163 | `item` | `bank-band.js` |  |
 | 157 | `money` | `bill-privacy.js` | the api's line money: |
 | 156 | `problem` | `problem.js` | problem(req, res, spec) — |
-| 145 | `list` | `cap-flag.js` |  |
+| 146 | `list` | `cap-flag.js` |  |
 | 141 | `entry` | `books-store.js` |  |
 | 136 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 124 | `pack` | `books-store-packs.js` |  |
@@ -163,6 +163,7 @@ of file each thing is; this says what already does the job.
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 35 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
+| 34 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 34 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 34 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 34 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
@@ -171,7 +172,6 @@ of file each thing is; this says what already does the job.
 | 34 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
 | 34 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 33 | `figures` | `bank-demo.js` |  |
-| 33 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 33 | `post` | `books-manual.js` | POST /events — |
