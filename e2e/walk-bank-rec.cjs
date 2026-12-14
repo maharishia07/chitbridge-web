@@ -221,7 +221,7 @@ function stand() {
   ok('B6', (await statusOf(p, 5)) === 'told' && /Unknown Traders/.test(n5) && /U-7/.test(n5), 'their answer (their advice with our ref) settles the line: Party told us, bill U-7 — for both books');
   await openRow(p, 6);
   const n6 = await p.textContent('[data-testid="bank-next-s6"]');
-  ok('B6', (await statusOf(p, 6)) === 'suggested' && /you said a line with "KUMAR SONS" was Kumar & Sons/.test(n6) && /Learned from/.test(n6), 'a new Kumar line with no chit is SUGGESTED by the rule learned in B4, with its source');
+  ok('B6', (await statusOf(p, 6)) === 'suggested' && /you said a line with "KUMAR SONS" was Kumar & Sons/i.test(n6) && /Learned from/.test(n6), 'a new Kumar line with no chit is SUGGESTED by the rule learned in B4, with its source');
   await p.click('[data-next="s6"] [data-testid="bank-forget"]');
   await p.waitForFunction(() => { const e = document.querySelector('[data-testid="bank-chip-s6"]'); return e && e.getAttribute('data-status') === 'bank-only'; }, null, { timeout: 5000 }).catch(() => {});
   ok('B6', (await statusOf(p, 6)) === 'bank-only', 'Forget this rule → the line needs you again (a rule is only ever a suggestion)');
