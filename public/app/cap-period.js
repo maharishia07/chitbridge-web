@@ -573,11 +573,10 @@ function peGstStillTotal(answer) {
 /** ACC-336 / MSC-003: the reverse-charge amount still to pay per head. The server's own still_to_pay_rcm_minor when it sends the key (a month with no reverse charge sends { head: 0 }: a known nothing). An older server sends no key: what is left of still_to_pay_total_minor after the forward heads is handed out head by head, never more than the head owes. */
 function peGstRcmStill(answer) {
   if (answer.still_to_pay_rcm_minor && typeof answer.still_to_pay_rcm_minor === 'object') return answer.still_to_pay_rcm_minor;
-  const owed = answer.rcm_minor || {};
+  const owed = answer.rcm_minor || {}, still = {};
   if (typeof answer.still_to_pay_total_minor !== 'number') return owed;
   const forward = peGstStillMinor(answer);
   let left = answer.still_to_pay_total_minor - peGstHeadsOf(answer).reduce((sum, item) => sum + (forward[item + '_minor'] || 0), 0);
-  const still = {};
   Object.keys(owed).forEach((item) => {
     still[item] = Math.max(0, Math.min(owed[item] || 0, left));
     left -= still[item];
