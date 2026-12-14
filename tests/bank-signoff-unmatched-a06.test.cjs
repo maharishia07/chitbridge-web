@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 function page(open) {
   const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bksE: (s) => String(s), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: (n) => String(n),
-    BKB: { counts: { needs_you: open } } };
+    BKB: open === undefined ? {} : { counts: { needs_you: open } }, toasts: [], pressed: 0, bkbBound: () => true, bkbFig: (m) => String(m), toast: (m) => ctx.toasts.push(m), CBAction: { run: () => { ctx.pressed += 1; } } }; /* open undefined = the lines are not read on this page yet */
   ctx.window = {}; ctx.document = { addEventListener() {} };
   vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
@@ -26,5 +26,18 @@ t('a signed line over 2 open lines says "2 lines still unmatched" and has no tic
   const some = vm.runInContext("bankStoreSignedLine('Signed off on 28 Nov')", page(2)), none = vm.runInContext("bankStoreSignedLine('Signed off on 28 Nov')", page(0));
   assert.ok(/2 lines still unmatched/.test(some) && !/✓/.test(some), some);
   assert.ok(/✓ Signed off on 28 Nov/.test(none) && !/unmatched/.test(none), none);
+});
+/* BNK-new-8: a month is never signed on lines nobody read. No counts on the page = the lines are not read yet: the button is shut with the words, and a press that survives a repaint says so and sends nothing; with the counts read (0 open) it is live (the other way) */
+t('lines not read on this page: the Sign off button is shut and says why', () => {
+  const h = vm.runInContext('bankStoreSignButton()', page(undefined));
+  assert.ok(/disabled/.test(h) && /The lines are not read on this page yet/.test(h), h);
+});
+t('lines not read: a press is refused in the same words and nothing is sent', () => {
+  const ctx = page(undefined); vm.runInContext("bankStoreState.mode = 'server'; bankStoreSignOff({})", ctx);
+  assert.deepStrictEqual(ctx.toasts, ['The lines are not read on this page yet. Sign off opens once they are.']); assert.strictEqual(ctx.pressed, 0);
+});
+t('lines read with 0 open: the same press goes through to the confirm', () => {
+  const ctx = page(0); vm.runInContext("bankStoreState.mode = 'server'; bankStoreSignOff({})", ctx);
+  assert.deepStrictEqual(ctx.toasts, []); assert.strictEqual(ctx.pressed, 1);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
