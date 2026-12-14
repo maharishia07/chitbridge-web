@@ -444,6 +444,7 @@ function recordedDeal(l, unit, off) {
   var offer = l.offer;
   return { unit: unit, off: off, label: (offer && offer.label) || 'offer', promise: (offer && offer.promise) || null, parts: offer && Array.isArray(offer.parts) ? offer.parts : null };
 }
+/** THEM · the order tab: the header (lines, amended, unpriced), the Price from catalogue button, then the lines and the totals */
 function c2PaneOrd(d) {
   var lines = d.live_set || [];
   var asg = d.line_assignment || {};
@@ -463,7 +464,7 @@ function c2PaneOrd(d) {
   );
   out +=
     '<div style="padding:9px 16px;border-bottom:1px solid var(--line)">' +
-    '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview()">₹ Price from catalogue</button>' +
+    '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview()">' + c2PriceSign() + 'Price from catalogue</button>' +
     '<span style="font-size:var(--fs-1);color:var(--grey);margin-inline-start:9px">shows what would change before anything is written</span></div>';
 
   /**

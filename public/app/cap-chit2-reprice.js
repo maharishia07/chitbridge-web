@@ -113,12 +113,17 @@ function c2RepriceNeedHtml(need) {
       .join('')
   );
 }
+/** the shop's own currency sign and a space for the Price from catalogue words (the one helper curSym over myCur); nothing when the shop's currency is not known */
+function c2PriceSign() {
+  var cur = typeof myCur === 'function' ? myCur() : null;
+  return cur && typeof curSym === 'function' ? curSym(cur) + ' ' : '';
+}
 /** the overlay for a plan that read fine: the scope chips, what will change, what needs a price, then Cancel and Apply */
 function c2RepricePlanHtml(plan) {
   var will = plan.will_price || [],
     need = plan.needs_price || [];
   return (
-    '<h3 style="margin:0 0 4px">₹ Price from catalogue</h3>' +
+    '<h3 style="margin:0 0 4px">' + c2PriceSign() + 'Price from catalogue</h3>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:12px">Nothing is written until you confirm. Each change is recorded as an amendment — the old price stays struck through.</div>' +
     c2RepriceScopeChipsHtml() +
     c2RepriceWillHtml(will) +
@@ -135,12 +140,12 @@ function c2RepricePlanHtml(plan) {
 function c2RepricePaint() {
   if (REPRICE_STATE.busy && !REPRICE_STATE.plan)
     return modal(
-      '<h3 style="margin:0 0 10px">₹ Price from catalogue</h3><div style="color:var(--grey);font-size:var(--fs-2)"><span class="spin"></span> checking the catalogue…</div>', false, { pop: 'POP020' }
+      '<h3 style="margin:0 0 10px">' + c2PriceSign() + 'Price from catalogue</h3><div style="color:var(--grey);font-size:var(--fs-2)"><span class="spin"></span> checking the catalogue…</div>', false, { pop: 'POP020' }
     );
   var plan = REPRICE_STATE.plan || {};
   if (plan.error)
     return modal(
-      '<h3 style="margin:0 0 10px">₹ Price from catalogue</h3><div style="color:var(--disp);font-size:var(--fs-2)">' +
+      '<h3 style="margin:0 0 10px">' + c2PriceSign() + 'Price from catalogue</h3><div style="color:var(--disp);font-size:var(--fs-2)">' +
         esc(plan.error) +
         '</div><button data-cbsid="CMP005" class="btn" style="width:100%;margin-top:12px" onclick="closeModal()">' +
         tx('Close') +
@@ -149,7 +154,7 @@ function c2RepricePaint() {
 
   if (!plan.has_catalogue) {
     return modal(
-      '<h3 style="margin:0 0 6px">₹ Price from catalogue</h3>' +
+      '<h3 style="margin:0 0 6px">' + c2PriceSign() + 'Price from catalogue</h3>' +
         '<div style="font-size:var(--fs-2);color:var(--grey);margin-bottom:12px">' +
         txf('You have no catalogue yet, so there are no prices to pull. Add items under {cat}', { cat: '<b>' + tx('Catalogue') + '</b>' }) +
         ' and this will fill them in.</div>' +
