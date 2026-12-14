@@ -17,8 +17,9 @@ require(pub('app/shop-time.js'));
 const P = require(pub('app/bank-preview.js')), POST = require(pub('app/cap-bank-post.js')), ASKS = require(pub('app/bank-preview-ui-asks.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
-const CUST = { status: 'existing', id: 'c1', name: 'Harbour Cafe', kind: 'customer' };
-const base = () => ({ key: 'k1', state: 'proposed', ready: true, needs: null, blockers: [], sure: true, event: { type: 'payment_received', party: 'c1' }, line: { credit_minor: 110000, debit_minor: 0 }, against: [{ against_ref: 'INV-7', bill_no: 'INV-7', amount_minor: 110000 }], onAccount: 0, party: null, partyName: 'Harbour Cafe' }); /* ACC-483: a customer off the network has no party card; the engine names the party by id */
+const CID = '33333333-3333-4333-8333-333333333333'; /* a party the books know is a uuid: cap-bank-post.js namedPartyId reads event.party only when it is one (since 15 Nov), else the payment asks who it is with */
+const CUST = { status: 'existing', id: CID, name: 'Harbour Cafe', kind: 'customer' };
+const base = () => ({ key: 'k1', state: 'proposed', ready: true, needs: null, blockers: [], sure: true, event: { type: 'payment_received', party: CID }, line: { credit_minor: 110000, debit_minor: 0 }, against: [{ against_ref: 'INV-7', bill_no: 'INV-7', amount_minor: 110000 }], onAccount: 0, party: null, partyName: 'Harbour Cafe' }); /* ACC-483: a customer off the network has no party card; the engine names the party by id */
 const without = (patch) => Object.assign(base(), patch);
 
 /* 1 - the rule, both directions */
@@ -70,7 +71,7 @@ function engines() {
       parse: () => ({ ok: true, lines: LINES, warnings: [], skipped: [], opening_minor: 0, closing_minor: 0 }),
       match: () => ({ matched: [], unmatched_stmt: LINES.map((l, i) => Object.assign({ i }, l)), unmatched_ledger: [] }),
       nearMatches: () => ({}),
-      suggest: (line) => ({ event: { type: 'payment_received', date: line.date, amount: line.credit_minor / 100, party: 'c1' }, against: [{ against_ref: 'INV-' + line.credit_minor, bill_no: 'INV-' + line.credit_minor, amount_minor: line.credit_minor }], sure: true, amount_minor: line.credit_minor })
+      suggest: (line) => ({ event: { type: 'payment_received', date: line.date, amount: line.credit_minor / 100, party: CID }, against: [{ against_ref: 'INV-' + line.credit_minor, bill_no: 'INV-' + line.credit_minor, amount_minor: line.credit_minor }], sure: true, amount_minor: line.credit_minor })
     },
     entry: { resolve: () => ({ ok: true }) },
     project: {
@@ -87,7 +88,7 @@ function engines() {
 function setup() {
   const calls = [];
   const api = async (key, o) => (calls.push([key, JSON.parse(JSON.stringify(o.body))]), { payment: {}, posted: { entry_no: 'RC-' + calls.length } });
-  const ctl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' } }), lockedMonth: () => null, suggestOpts: { parties: [{ id: 'c1', name: 'Harbour Cafe', kind: 'customer' }] } });
+  const ctl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' } }), lockedMonth: () => null, suggestOpts: { parties: [{ id: CID, name: 'Harbour Cafe', kind: 'customer' }] } });
   assert.ok(ctl.load('ok', 'x.csv').ok);
   return { ctl, calls };
 }
@@ -120,7 +121,7 @@ function setup() {
   const sandbox = { BKSH, CBBankPreviewUIAsks: ASKS, tx: (s) => s, bkbE: (s) => s, fmtMoney: (o) => String(o.amount_minor), bkCur: () => 'AUD', bkshPaint: () => {}, bkshSay: (w, g) => said.push([w, g]), bkshNothingSent: () => false, bkshAfterPost: async () => {}, bkshAddedWords: () => '1 added', bkQuiet: () => {}, confirmAsk: (title, body, yes, onYes) => asked.push({ title, body, yes, onYes }) };
   vm.createContext(sandbox);
   vm.runInContext(src.slice(src.indexOf('/** the item of a key')) + ';this.add=bkshGuessAdd;', sandbox);
-  assert.deepStrictEqual(sandbox.add('k1'), { ok: true });
+  assert.strictEqual(JSON.stringify(sandbox.add('k1')), JSON.stringify({ ok: true })); /* compared as JSON: the vm context's object has its own Object.prototype, which deepStrictEqual (strict) refuses */
   assert.strictEqual(posts, 0, 'nothing is sent before the owner says yes');
   assert.ok(/Adds 110000 received from Harbour Cafe/.test(asked[0].body), 'the question carries the books effect');
   ok('the press asks first with the books effect in words; nothing is sent before the yes');

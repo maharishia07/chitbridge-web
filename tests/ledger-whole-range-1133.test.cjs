@@ -24,7 +24,7 @@ const serve = (size, asked) => (after) => {
   const asked = [];
   const all = await P.readAllPages(serve(100, asked), 'lines');
   assert.deepStrictEqual(asked, [undefined, '100', '200']); ok('250 lines at 100 a page = 3 requests, each asking the cursor the last answer gave');
-  assert.deepStrictEqual(all.lines.map((l) => l.ref), LINES.map((l) => l.ref)); ok('every line once, in order');
+  assert.deepStrictEqual(Array.from(all.lines, (l) => l.ref), /* Array.from: the lines come from the vm realm */ LINES.map((l) => l.ref)); ok('every line once, in order');
   assert.strictEqual(all.closing_minor, 25000); assert.strictEqual(all.next, null); assert.strictEqual(all.more, false); ok('the range figures of the first answer are kept; next is null at the end');
   const one = []; await P.readAllPages(serve(500, one), 'lines');
   assert.strictEqual(one.length, 1); ok('a window that fits one page = one request');

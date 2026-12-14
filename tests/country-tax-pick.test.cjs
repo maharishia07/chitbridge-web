@@ -66,7 +66,7 @@ t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '12345679016');
 ok(/id="cs-tax-registered-on"/.test(t.host.innerHTML), 'W-44: registered + number, no day yet: the row stays open and the since-date input is offered');
 ok(/data-testid="cs-tax-since-skip"/.test(t.host.innerHTML), 'W-44: the way past the date is offered beside it');
 t.sb.csuSet('registeredOn', '2020-07-01');
-ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && /since 2020-07-01/.test(t.host.innerHTML), 'W-44: once the day is answered the row collapses to its summary, with the day');
+ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML) && t.host.innerHTML.includes('since ' + t.sb.csuDayShown('2020-07-01')), 'W-44: once the day is answered the row collapses to its summary, with the day as csuDayShown writes it (W-07: the shop locale, not the stored ISO day)');
 t = load({ registered: null });
 t.sb.csuSet('registered', 'yes'); t.sb.csuSet('number', '12345679016'); t.sb.csuSet('dateSkipped', true);
 ok(!/id="cs-tax-registered-on"/.test(t.host.innerHTML), 'W-44: "registered before I started" closes the row with no day');

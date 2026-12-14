@@ -430,4 +430,4 @@ if (require.main === module) {
   crm.live.forEach((b) => console.log('   NEW  ' + b.file + ':' + b.line + '  ' + b.rule + '  ' + b.text));
   process.exit(cmp.fresh.length || cmp.missing.length || crm.live.length || weak.length ? 1 : 0);
 }
-module.exports = { scanJs, scanAll, compare, compareAll, reportOf, proofCheck, isCopyFile, SECTIONS, crmCheck, selfTest, crmWeak };
+module.exports = { scanJs, scanAll, compare, compareAll, reportOf, proofCheck, isCopyFile, SECTIONS, crmCheck, selfTest, crmWeak, files };

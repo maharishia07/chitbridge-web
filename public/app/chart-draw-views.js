@@ -389,8 +389,8 @@
   function monthsFrom(year, month, count) {
     var keys = [];
     for (var at = 0; at < count; at++) {
-      var total = year * 12 + (month - 1) + at;
-      keys.push(keyOf(Math.floor(total / 12), (total % 12) + 1));
+      var monthNo = year * 12 + (month - 1) + at;
+      keys.push(keyOf(Math.floor(monthNo / 12), (monthNo % 12) + 1));
     }
     return keys;
   }

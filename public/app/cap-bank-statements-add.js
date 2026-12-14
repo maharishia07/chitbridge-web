@@ -1,7 +1,6 @@
 /* cap-bank-statements-add.js — the STATEMENTS BOX of the Bank view: Add statement (the form, the checks, the keep).
- * OWNS      the Add statement form (bkstAddHtml: account label and file field), the reader's checks before a file is kept (bkstChecked: period, currency, fingerprint), bankStmtAdd (the press) and
- *           bankStmtPickGap (a missing month pressed picks that account in the form).
- * CALLED BY cap-bank-statements.js (bankStmtPaint draws the form; the box's presses call bankStmtAdd) · cap-bank-home.js (the grid's missing month → bankStmtPickGap). Loaded AFTER app/cap-bank-statements.js; shares its page globals BKST and bkst*.
+ * OWNS      the Add statement form (bkstAddHtml: account label and file field), the reader's checks before a file is kept (bkstChecked: period, currency, fingerprint), bankStmtAdd (the press).
+ * CALLED BY cap-bank-statements.js (bankStmtPaint draws the form; the box's presses call bankStmtAdd). Loaded AFTER app/cap-bank-statements.js; shares its page globals BKST and bkst*.
  * FLOW      the form → bankStmtAdd → file text → bkstChecked (parse by the ONE reader, period, currency, sha256) → bkstKeep (POST booksStmtAdd) → the box is read again
  * IDS       BKS014-I12 (the account label) · BKS014-I13 (the statement file)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -103,13 +102,3 @@ async function bankStmtAdd() {
 }
 
 /* ── the grid: account × month → bank-home (bankHomeGridHtml) ── */
-/** a missing month pressed: that account is picked in the form and the file picker is the next thing */
-function bankStmtPickGap(button) {
-  BKST.pickAcct = String(button.getAttribute('data-acct') || BKST.pickAcct);
-  const select = bkstEl('bks_acct');
-  if (select) select.value = BKST.pickAcct;
-  const label = bkstEl('bks_label');
-  if (label) label.value = bkstLabelOf(BKST.pickAcct);
-  const file = bkstEl('bks_file');
-  if (file) file.focus();
-}
