@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const P = path.join(__dirname, '..', 'public', 'app') + '/';
 const read = (name) => fs.readFileSync(P + name, 'utf8');
 function part(src, name) {
-  const found = new RegExp('^function ' + name + '\\(', 'm').exec(src);
+  const found = new RegExp('^(?:async )?function ' + name + '\\(', 'm').exec(src);
   assert.ok(found, 'found ' + name);
   const rest = src.slice(found.index);
   return rest.slice(0, rest.search(/\n}\n/) + 3);
@@ -57,7 +57,7 @@ t('helpers: absent = nothing drawn (an older api, null, an empty object, no word
 function band(country, note) {
   const ledger = { gstin: '27AAPFU0939F1ZV', registration: 'regular', provisional: true, count: 0, rows: [], output: { tax: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 }, itc: { tax: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 }, net: { total: 0, cgst: 0, sgst: 0, igst: 0 } };
   if (note) ledger.typed_not_in_return = note;
-  const ctx = page({ SESSION: { country }, UI: { _taxLedger: ledger }, loadTaxLedger() {}, _misHead: (a) => '<h3>' + a + '</h3>', misTaxMonth: () => '2026-11', inr: String, taxDroppedHTML: () => '',
+  const ctx = page({ SESSION: { country }, UI: { _taxLedger: ledger }, loadTaxLedger() {}, _misHead: (a, b) => '<h3>' + a + '</h3>' + b, misTaxMonth: () => '2026-11', inr: String, taxDroppedHTML: () => '',
     packRegForm: (code) => ({ railReturn: code === 'IN' }) });
   vm.runInContext(part(admin, 'misTax'), ctx);
   return vm.runInContext('misTax()', ctx);
