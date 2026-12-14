@@ -29,6 +29,9 @@ const ASKS = /discard|unsaved|leave|lose|are you sure|keep editing|stay|changes/
 /* ── the stand-in: the books a shop with the ledger on answers; every write is recorded and answered 200 {} ── */
 const EVENTS = { events: [{ kind: 'expense', words: 'Pay expense', icon: 'receipt', band: 'paid', preview: true, fields: [{ key: 'amount', kind: 'amount', required: true }, { key: 'narration', kind: 'text', required: false }] }], picks: { mode: ['cash', 'bank'], expense_class: [] } };
 const ACCOUNTS = [{ code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: null, active: true }];
+/* made-up people and access levels for Delegate work (the shapes walk-employees.cjs serves) */
+const CHOICES = [{ key: 'counter', label: 'Counter only', why: 'Bills and sells.', level: 'editor', whole_entity: false, can_see_costs: false }, { key: 'books', label: 'Books and costs', why: 'Sees the whole shop and its costs.', level: 'commenter', whole_entity: true, can_see_costs: true }];
+const PEOPLE = [{ id: 'p1', name: 'Asha Test', user_id: 'asha@test.chitbridge', sign_in_as: 'asha', role: 'Cashier', phone: '', state: 'on', jobs: 0, last_at: null, access: CHOICES[0], may: {}, cover: null, cover_options: [] }];
 const standIn = (S, U) => (r) => {
   const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
   if (m !== 'GET') { let body = null; try { body = q.postDataJSON(); } catch (_) { /* no body */ } S.writes.push({ m, p, body: body ? Object.keys(body).join(',') : '' }); }
@@ -40,6 +43,8 @@ const standIn = (S, U) => (r) => {
   if (m === 'GET' && p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset' }, a)) });
   if (m === 'GET' && p === '/api/books/events') return J(r, 200, books.eventsAnswer(EVENTS));
   if (m === 'GET' && p === '/api/books/dues') return J(r, 200, books.dues([]));
+  if (m === 'GET' && p === '/api/people') return J(r, 200, { people: PEOPLE, may: { add: { ok: true } }, access_choices: CHOICES, counts: { on: 2, off: 0 }, payroll: { here: false, said: 'Pay is not done here yet.' } });
+  if (m === 'GET' && p === '/api/books-grants') return J(r, 200, { given: [], received: [] });
   return J(r, 200, {});
 };
 
@@ -60,6 +65,9 @@ const UNITS = [
   { id: 'register-step2', code: 'SCR053', url: '/settings.html#/new', noSeed: true, open: async (p) => { await p.waitForSelector('#r_shop', { timeout: 10000 }); }, field: '#r_shop', closeSel: null, menuText: null },
   { id: 'books-on-popup', code: 'SCR045-B03', off: true, val: '2026-10-05', open: async (p) => { await p.waitForSelector('#switchOn', { timeout: 10000 }); await p.click('#switchOn'); await p.waitForSelector('[data-testid="ledger-start-date"], #ledger-start-date', { timeout: 8000 }); },
     field: '[data-testid="ledger-start-date"] input, input[data-testid="ledger-start-date"], #ledger-start-date', closeSel: null, menuText: 'To do' },
+  { id: 'delegate-role', code: 'BKS027', page: 'delegate', open: async (p) => { await p.waitForSelector('#emp_give_who', { timeout: 10000 }); },
+    type: async (p) => { await p.selectOption('#emp_give_who', 'p1'); await p.waitForSelector('[data-testid="emp-level-books"]', { timeout: 8000 }); await p.check('[data-testid="emp-level-books"]'); },
+    read: (p) => p.evaluate(() => { const e = document.querySelector('[data-testid="emp-level-books"]'); return !!(e && e.checked); }), closeSel: null, menuText: 'Trial balance' },
 ];
 
 /* the roster: every form and popup the sweep is MEANT to cover; a roster entry with no unit above is "not tried: no opener scripted" */
@@ -102,8 +110,8 @@ const ROSTER = [
     else if (u.url) await p.goto(base + u.url);
     else { await p.goto(base + '/accounts.html#todo'); await p.waitForTimeout(600); await p.evaluate((h) => { location.hash = h; }, u.page); await p.waitForTimeout(600); }
     await u.open(p);
-    await p.waitForSelector(u.field, { timeout: 8000 }); await p.click(u.field); await p.fill(u.field, u.val || MARK);
-    return { ctx, p, S, seen, val: u.val || MARK };
+    if (u.type) await u.type(p); else { await p.waitForSelector(u.field, { timeout: 8000 }); await p.click(u.field); await p.fill(u.field, u.val || MARK); }
+    return { ctx, p, S, seen, val: u.val || MARK, u };
   }
   const markerIn = (p, val) => p.evaluate((m) => { const v = [...document.querySelectorAll('input,textarea')].some((e) => String(e.value || '').includes(m)); return v || (document.body.innerText || '').includes(m); }, val);
   const questionOpen = (p) => p.evaluate((src) => { const re = new RegExp(src, 'i'); return [...document.querySelectorAll('dialog[open],[role=alertdialog],[role=dialog]')].some((e) => !e.hidden && e.getClientRects().length && re.test(e.innerText || '') && !/Close$/.test((e.innerText || '').trim())); }, ASKS.source);
@@ -124,7 +132,7 @@ const ROSTER = [
           await p.click('button.nav-btn:has-text("' + u.menuText + '")', { timeout: 2500 }).catch(() => { throw new Error('NOT TRIED: the open popup holds the side menu (cannot be pressed)'); });
         }
         await p.waitForTimeout(500);
-        const askedNow = seen.asked || await questionOpen(p), here = await markerIn(p, h.val);
+        const askedNow = seen.asked || await questionOpen(p), here = h.u.read ? await h.u.read(p) : await markerIn(p, h.val);
         const draftSent = S.writes.slice(w0).filter((x) => /draft|prefs|autosave|session/i.test(x.p));
         if (askedNow) { cell.result = 'asked'; cell.why = seen.asked ? 'beforeunload prompt' : 'a question on screen'; }
         else if (here) { cell.result = 'kept'; cell.why = 'the marker is still on the page'; }
