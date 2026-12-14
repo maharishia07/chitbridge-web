@@ -54,7 +54,9 @@ check('a path built from parts matches its route; a trailing slash is a paramete
 check('the ratchet: a screen not in it that reads a list whole fails; nothing fails at the committed count', () => {
   const counts = countsOf(scan());
   assert.deepStrictEqual(checkRatchet(counts), []);
-  const worse = Object.assign({}, counts, { whole_range: counts.whole_range + 1, whole_range_files: counts.whole_range_files.concat('public/app/brand-new.js') });
+  /* the committed ratchet may sit ABOVE today's count (paging work lowered the count; the file is only ever lowered by hand with --write-ratchet): the breach is measured from the ratchet itself, not from today's count */
+  const ratchet = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'paged-reads-web.ratchet.json'), 'utf8'));
+  const worse = Object.assign({}, counts, { whole_range: ratchet.whole_range + 1, whole_range_files: counts.whole_range_files.concat('public/app/brand-new.js') });
   assert.ok(checkRatchet(worse).length >= 2);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

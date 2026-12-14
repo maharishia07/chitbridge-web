@@ -14,7 +14,7 @@ function register() {
     document: { getElementById: () => null, querySelector: () => null, addEventListener() {} } };
   sb.window = sb; const cx = vm.createContext(sb);
   for (const f of ['engine/locale.js', 'app/shop-time.js']) vm.runInContext(read(f), cx);
-  vm.runInContext(read('app/register-form.js'), cx); vm.runInContext(SAMPLE, cx);
+  vm.runInContext(read('app/register-form.js'), cx); vm.runInContext(read('app/register-country.js'), cx); /* regReset asks regTicketOfTab, which moved here with the provider part (#1120) */ vm.runInContext(SAMPLE, cx);
   vm.runInContext('renderRegister = function () {};', cx);
   return (code) => vm.runInContext(code, cx);
 }
