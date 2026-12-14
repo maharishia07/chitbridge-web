@@ -1,5 +1,5 @@
 /**
- * cap-books-focus.js - the Books screens that open in a Focus popup (ACC-472): Bank home, Ledgers (tree + entries), Trial balance, Day book, Profit and loss, Balance sheet, How we are doing, Receivables, Payables, Dues (W6-20).
+ * cap-books-focus.js - the Books screens that open in a Focus popup (ACC-472): Bank home, Ledgers (tree + entries), Trial balance, Day book, Profit and loss, Balance sheet, How we are doing, Receivables, Payables, Dues, Tax close & pay (W6-20, ACC-498).
  *
  * ID        CMP069
  * OWNER     cb-ux-locale
@@ -22,10 +22,18 @@
     node.onload = function () { helpers(done, at + 1); };
     root.document.head.appendChild(node);
   }
+  /** the line under a ledger popup that holds fewer lines than the ledger has: the server's total, never counted here ('' when the popup holds them all) */
+  root.CBFocusLedger = {
+    cutNote: function (reply) {
+      var held = ((reply && reply.lines) || []).length, total = Number(reply && reply.total);
+      if (!held || !(total > held)) return '';
+      return '<div class="sub" data-testid="focus-ledger-cut">' + root.esc(root.txf('The newest {n} of {m} entries. Open the ledger for all of them.', { n: held, m: total })) + '</div>';
+    }
+  };
   helpers(wire);
   function wire() {
   if (!root.CBFocusPop) return;
-  var TABS = { tb: 'Trial balance', daybook: 'Day book', pl: 'Profit and loss', bs: 'Balance sheet', overview: 'How we are doing', receivables: 'Receivables', payables: 'Payables', dues: 'Dues' }; /* W6-20: every statement box of the journey opens large too */
+  var TABS = { tb: 'Trial balance', daybook: 'Day book', pl: 'Profit and loss', bs: 'Balance sheet', overview: 'How we are doing', receivables: 'Receivables', payables: 'Payables', dues: 'Dues', gstclose: 'Tax close & pay' }; /* W6-20: every statement box of the journey opens large too */
   function said(text) {
     return root.tx ? root.tx(text) : text;
   }
@@ -58,7 +66,8 @@
       var rows = (reply.lines || []).map(function (line) {
         return '<div style="display:flex;gap:10px;justify-content:space-between"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + root.esc(root.bkDate(line.date) + ' · ' + (line.what || '')) + '</span><span class="num" style="white-space:nowrap">' + root.esc(root.bkMoney(line.dr_minor ? line.dr_minor : line.cr_minor, reply.currency)) + ' ' + root.esc(said(line.dr_minor ? 'Dr' : 'Cr')) + '</span></div>';
       });
-      return { title: code + (reply.account && reply.account.name ? ' · ' + reply.account.name : ''), html: rows.join('') || root.bkDrillBody(code, reply, found[2], found[3], '', '', null) /* no lines: the line below says it in the one sentence the page already has */ };
+      var cut = root.CBFocusLedger.cutNote(reply);
+      return { title: code + (reply.account && reply.account.name ? ' · ' + reply.account.name : ''), html: (rows.length ? rows.join('') + cut : '') || root.bkDrillBody(code, reply, found[2], found[3], '', '', null) /* no lines: the line below says it in the one sentence the page already has */ };
     });
   });
   }

@@ -23,6 +23,10 @@
  *          baseline, or a higher count, fails. --write lowers the baseline, never raises it. Other lanes lowering counts while this lands is fine.
  * MONEY STANDARD  the --report mode classes every hit STD-OK (through the engines money operators or figure()), STD-FIX (bare arithmetic: +=, reduce, Math.round, toFixed, a bare compare or
  *          count) or EXEMPT (a sum-ok line): CUR-1 + SPEC-FIGURES, PM/CODE-STANDARD.md section 8. The register PM/MONEY-STD-REGISTER.json (docs) tracks every item to its fix.
+ * SPLIT    (13 Dec 2026, docs/critique/MONEY-STD-SWAP-PLAN.md P3) four ratchet sections, none may grow: files = own MONEY; notmoney_files = shape N (filter().length, date windows, a reduce or sum with no
+ *          money name once qty is not one); helper_files = arithmetic inside a HELPERS-named function (fmt-, format- or money-named: COUNTED, no longer skipped, so moving maths into fmtX cannot lower the count);
+ *          copy_files = a file whose first 800 chars say ADOPTED or vendored, and public/till.html (a COPY, never our own code). --report gives bare_money / through_money / not_money / copy;
+ *          --proof <base-report.json> is the codemod proof rule: bare_money falls by N AND through_money rises by the same N, and not_money, copy and in_helper do not rise.
  * CRM      public/app/cap-crm*.js stays STRICT as before (the api tests/crm-no-money-arithmetic twin, REQ-CRM-PARTY-MONEY rule 9): no baseline, every breach fails unless REVIEWED.
  *
  *   node e2e/guard-browser-sum.cjs                check (exit 1 on a new hit)
@@ -44,6 +48,20 @@ const DATE_TOKENS = new Set(['date', 'dates', 'from', 'to', 'period', 'since', '
 const HELPERS = /^(CBMoney|bkMoney|fmtMoney|bkMinorText|money|lineTotal|fmt\w*|format\w*)$/i;
 const WORDS = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const isMoneyName = (n) => /_minor$/i.test(n) || WORDS(n).some((w) => MONEY_TOKENS.has(w));
+/** MONEY-STD split (13 Dec 2026, docs/critique/MONEY-STD-SWAP-PLAN.md finding 4 + 5): a hit is MONEY (counts as bare money maths), NOT-MONEY (shape N: a count, a date window, a reduce
+ * or sum whose only "money" token is qty or nothing at all), HELPER (arithmetic inside a HELPERS-named function: counted, never skipped) or COPY (an adopted / vendored file: not our code). */
+const isStrictMoneyName = (n) => /_minor$/i.test(n) || WORDS(n).some((w) => w !== 'qty' && MONEY_TOKENS.has(w));
+const COPY_HEAD = /ADOPTED|vendored/;
+const COPY_FILES = new Set(['public/till.html']);
+const isCopyFile = (rel, raw) => COPY_FILES.has(rel) || COPY_HEAD.test(String(raw).slice(0, 800));
+/** every name read anywhere under a node, nested functions included (the reduce callback is where the money token sits) */
+function deepNames(node, out) {
+  out = out || [];
+  if (!node || typeof node.type !== 'string') return out;
+  if (node.type === 'Identifier') out.push(node.name);
+  Object.keys(node).forEach((k) => { if (k === 'type' || k === 'loc' || k === 'start' || k === 'end') return; const v = node[k]; if (Array.isArray(v)) v.forEach((c) => deepNames(c, out)); else if (v && typeof v.type === 'string') deepNames(v, out); });
+  return out;
+}
 const isDateName = (n) => WORDS(n).some((w) => DATE_TOKENS.has(w));
 
 /** the names an operand reads (identifiers + dotted properties), not looking into nested functions */
@@ -98,12 +116,15 @@ function scanJs(code) {
    * STD-FIX = bare arithmetic on money (+=, reduce, Math.round, toFixed, a bare compare or count); EXEMPT = a `sum-ok: <why>` line. A hit inside an allowed helper is counted as helper. */
   const THROUGH = /(?:CBMoney|[Mm]oney)\.(?:add|subtract|sub|times|split|compare|round|format|sum|lineTotal)\s*\(|figure\s*\(/;
   const skipped = { helper: 0, exempt: 0, sort: 0 };
+  /* shape N (NOT money): a shown count, a date window, or arithmetic / reduce / compare / round with no money name under it once qty is not a money name */
+  const notMoney = (node, kind) => kind === 'COUNT' || kind === 'DATEWIN' || !deepNames(node).some(isStrictMoneyName);
   const add = (node, kind, ctx) => {
-    if (ctx.helper) { skipped.helper++; return; }
     if (ctx.sort) { skipped.sort++; return; }
     const line = node.loc.start.line;
     if (ok.has(line)) { skipped.exempt++; return; }
-    hits.push({ line, kind, std: (ctx.through || THROUGH.test(code.slice(node.start, node.end))) ? 'STD-OK' : 'STD-FIX', text: (lines[line - 1] || '').trim().slice(0, 140) });
+    const N = notMoney(node, kind), cls = N ? 'N' : (ctx.helper ? 'H' : 'M');
+    if (cls === 'H') skipped.helper++;
+    hits.push({ line, kind, cls, std: N ? 'NOT-MONEY' : (ctx.through || THROUGH.test(code.slice(node.start, node.end))) ? 'STD-OK' : 'STD-FIX', text: (lines[line - 1] || '').trim().slice(0, 140) });
   };
   const inHelper = (c) => Object.assign({}, c, { helper: true });
   (function visit(node, ctx) {
@@ -158,10 +179,10 @@ function pageScripts(html) {
   return out;
 }
 function scanFile(rel, raw) {
-  const hits = [], skipped = { helper: 0, exempt: 0, sort: 0 }; let errors = 0;
-  const feed = (code, fix) => { const r = scanJs(code); if (!r.hits) { errors++; return; } Object.keys(skipped).forEach((k) => { skipped[k] += r.skipped[k]; }); r.hits.forEach((h) => hits.push(fix ? Object.assign(h, { line: fix }) : h)); };
+  const hits = [], skipped = { helper: 0, exempt: 0, sort: 0 }, zone = isCopyFile(rel, raw) ? 'copy' : 'own'; let errors = 0;
+  const feed = (code, fix) => { const r = scanJs(code); if (!r.hits) { errors++; return; } Object.keys(skipped).forEach((k) => { skipped[k] += r.skipped[k]; }); r.hits.forEach((h) => hits.push(Object.assign(h, { zone }, fix ? { line: fix } : {}))); };
   if (/\.html$/.test(rel)) pageScripts(raw).forEach((s) => feed(s.code, s.line)); else feed(raw);
-  return { hits, errors, skipped };
+  return { hits, errors, skipped, zone };
 }
 const SKIP_DIR = /^(vendor|engine|fonts|data|docs|node_modules)$/;
 function files(root, subs) {
@@ -180,13 +201,14 @@ function files(root, subs) {
   return out.sort();
 }
 function scanAll(root, subs) {
-  const all = [], perFile = Object.create(null), skipped = { helper: 0, exempt: 0, sort: 0 }; let errors = 0, parsed = 0;
+  const all = [], perFile = Object.create(null), perNot = Object.create(null), perHelper = Object.create(null), perCopy = Object.create(null), skipped = { helper: 0, exempt: 0, sort: 0 }; let errors = 0, parsed = 0;
+  const bucket = (h) => (h.zone === 'copy' ? perCopy : h.cls === 'N' ? perNot : h.cls === 'H' ? perHelper : perFile);
   files(root, subs).forEach((f) => {
     const r = scanFile(f, fs.readFileSync(path.join(root, f), 'utf8'));
     errors += r.errors; parsed++; Object.keys(skipped).forEach((k) => { skipped[k] += r.skipped[k]; });
-    r.hits.forEach((h) => { all.push(Object.assign({ file: f }, h)); perFile[f] = (perFile[f] || 0) + 1; });
+    r.hits.forEach((h) => { all.push(Object.assign({ file: f }, h)); const b = bucket(h); b[f] = (b[f] || 0) + 1; });
   });
-  return { all, perFile, errors, parsed, skipped };
+  return { all, perFile, perNot, perHelper, perCopy, errors, parsed, skipped };
 }
 /** the ratchet: counts per file, may only fall */
 function compare(perFile, known) {
@@ -194,6 +216,40 @@ function compare(perFile, known) {
   Object.keys(perFile).forEach((f) => { const k = known[f] || 0; if (perFile[f] > k) fresh.push(f + '  (' + (f in known ? 'count ' + k + ' -> ' + perFile[f] : 'new file, ' + perFile[f] + ' hit(s)') + ')'); });
   Object.keys(known).forEach((f) => { if ((perFile[f] || 0) < known[f]) gone.push(f); });
   return { fresh, gone };
+}
+/** the four ratchet sections of the baseline: own MONEY (files), NOT-money (notmoney_files), arithmetic inside a HELPERS-named function (helper_files), adopted / vendored COPY (copy_files). Each may only FALL. */
+const SECTIONS = [['files', 'perFile', 'own money'], ['notmoney_files', 'perNot', 'not money'], ['helper_files', 'perHelper', 'in a fmt*/format*/money helper'], ['copy_files', 'perCopy', 'adopted / vendored copy']];
+function compareAll(res, base) {
+  const out = { fresh: [], gone: [], missing: [] };
+  SECTIONS.forEach(([sec, key, label]) => {
+    if (!base[sec]) out.missing.push(sec);
+    const c = compare(res[key], base[sec] || {});
+    c.fresh.forEach((f) => out.fresh.push('[' + label + '] ' + f)); c.gone.forEach((f) => out.gone.push('[' + label + '] ' + f));
+  });
+  return out;
+}
+/** the --report numbers: bare money maths = own STD-FIX (a hit inside a fmt* helper is counted in its own ratchet section and in in_helper); through money.js = own STD-OK; not money and copy reported apart */
+function reportOf(res) {
+  const by = {}, kindsNot = {}, n = { bare_money: 0, through_money: 0, not_money: 0, copy: 0 };
+  res.all.forEach((h) => {
+    if (h.zone === 'copy') { n.copy++; return; }
+    if (h.cls === 'N') { n.not_money++; kindsNot[h.kind] = (kindsNot[h.kind] || 0) + 1; return; }
+    if (h.std === 'STD-FIX') n.bare_money++; else n.through_money++;
+    const k = h.std + ' ' + h.kind; by[k] = (by[k] || 0) + 1;
+  });
+  return Object.assign({ hits: res.all.length, files: Object.keys(res.perFile).length, parsed: res.parsed, exempt_sum_ok: res.skipped.exempt, in_helper: sumCounts(res.perHelper), in_sort: res.skipped.sort, by, not_money_by_kind: kindsNot }, n);
+}
+/** the codemod proof rule (SWAP-PLAN section 2): bare money maths falls by N AND through-money.js rises by the same N; nothing was moved into not-money, a helper or a copy to make the count drop */
+function proofCheck(base, cur) {
+  const bad = [];
+  ['bare_money', 'through_money', 'not_money', 'copy', 'in_helper'].forEach((k) => { if (typeof base[k] !== 'number' || typeof cur[k] !== 'number') bad.push('report lacks ' + k + ' (run --report on a base that has the split guard)'); });
+  if (bad.length) return bad;
+  const down = base.bare_money - cur.bare_money, up = cur.through_money - base.through_money;
+  if (down !== up) bad.push('bare money maths fell by ' + down + ' but through money.js rose by ' + up + ': the two must move by the same N');
+  if (cur.not_money > base.not_money) bad.push('not-money rose ' + base.not_money + ' -> ' + cur.not_money + ': a codemod PR may not lower the count by reclassifying');
+  if (cur.in_helper > base.in_helper) bad.push('hits inside a fmt*/format*/money helper rose ' + base.in_helper + ' -> ' + cur.in_helper + ': arithmetic must not move into a helper');
+  if (cur.copy > base.copy) bad.push('copy rose ' + base.copy + ' -> ' + cur.copy);
+  return bad;
 }
 const sumCounts = (m) => Object.keys(m).reduce((a, f) => a + m[f], 0); // sum-ok: a tool total over per-file hit counts
 
@@ -261,7 +317,7 @@ function selfTest() {
   want('dr - cr', 'var d = a.dr_minor - a.cr_minor;', 'ARITH');
   want('+= on a money key', 'rows.forEach(function (r) { own += r.owed_minor; });', 'ARITH');
   want('unnamed money (.price * .qty)', 'var l = item.price * item.qty;', 'ARITH');
-  want('Math.round of money', 'var r = Math.round(row.total / 100);', 'ARITH,ROUND');
+  want('Math.round of money (the / 100 unit step alone is not arithmetic; this expectation was stale before the 13 Dec split)', 'var r = Math.round(row.total / 100);', 'ROUND');
   want('filter().length', 'var n = rows.filter(function (r) { return r.open; }).length;', 'COUNT');
   want('date window', 'var inWin = r.date >= from && r.date <= to;', 'DATEWIN,DATEWIN');
   want('money vs money', 'if (r.of_minor > r.owed_minor) { warn(); }', 'CMPMONEY');
@@ -270,11 +326,31 @@ function selfTest() {
   want('presence check passes', 'var a = row.balance_minor != null; var b = x.fee_minor === undefined; var c = typeof y.open_minor !== "number";', '');
   want('string join passes', "var s = 'Total: ' + row.total + ' due';", '');
   want('sort comparator passes', 'rows.sort(function (a, b) { return a.amount - b.amount; });', '');
-  want('allowed helper passes', 'function fmtMoney(m) { return Math.round(m.amount_minor / 100) + ""; }\nvar bkMoney = function (x) { return x.total * 2; };', '');
+  want('a helper is no longer skipped (13 Dec: counted in its own section)', 'function fmtMoney(m) { return Math.round(m.amount_minor / 100) + ""; }\nvar bkMoney = function (x) { return x.total * 2; };', 'ARITH,ROUND');
   const stds = (code) => scanJs(code).hits.map((h) => h.std).join(',');
   if (stds('var l = CBMoney.round(item.qty * item.price);') !== 'STD-OK') bad.push('a hit inside a money operator call must be STD-OK');
   if (stds('var l = Math.round(item.qty * item.price);') !== 'STD-FIX,STD-FIX') bad.push('bare Math.round / arithmetic on money must be STD-FIX');
   want('a plain count passes', 'var n = items.length + 1; var p = page * limit;', '');
+  /* MONEY-STD split (SWAP-PLAN findings 4 and 5): shape N leaves the money counter, a fmt- or format-named helper is counted, a copy is COPY */
+  const classes = (code) => scanJs(code).hits.map((h) => h.cls + ':' + h.kind).sort().join(',');
+  const cls = (label, code, c) => { const got = classes(code); if (got !== c) bad.push(label + ': got [' + got + '], wanted [' + c + ']'); };
+  cls('qty-only arithmetic is not money', 'var n = a.qty + b.qty;', 'N:ARITH');
+  cls('qty * price is money', 'var l = a.qty * a.price;', 'M:ARITH');
+  cls('a reduce with no money name is not money', 'var n = rows.reduce(function (t, r) { return t + r.pieces; }, 0);', 'N:REDUCE');
+  cls('a qty-only reduce is not money', 'var n = rows.reduce(function (t, r) { return t + r.qty; }, 0);', 'N:ARITH,N:REDUCE');
+  cls('a reduce over a money key is money', 'var n = rows.reduce(function (t, r) { return t + r.amount_minor; }, 0);', 'M:ARITH,M:REDUCE');
+  cls('a shown count is not money', 'var n = rows.filter(function (r) { return r.open; }).length;', 'N:COUNT');
+  cls('a date window is not money', 'var w = r.date >= from;', 'N:DATEWIN');
+  cls('arithmetic moved into fmtX still counts (HELPER)', 'function fmtShare(r) { return r.total - r.paid_minor; }', 'H:ARITH');
+  cls('arithmetic moved into formatY still counts (HELPER)', 'var formatTotals = function (r) { return r.tax + r.total; };', 'H:ARITH');
+  if (!classes('function fmtMoney(m) { return Math.round(m.amount_minor / 100); }').split(',').every((c) => /^H:/.test(c))) bad.push('a hit inside the named formatter must be HELPER, counted, not skipped');
+  if (!isCopyFile('public/app/x.js', '// ADOPTED from engines money.js v1\nvar a = 1;') || !isCopyFile('public/till.html', '<p>') || isCopyFile('public/app/y.js', 'var own = 1;')) bad.push('a header with ADOPTED / vendored, or public/till.html, is a COPY; plain code is not');
+  const proofBase = { bare_money: 10, through_money: 5, not_money: 7, copy: 3, in_helper: 2 };
+  if (proofCheck(proofBase, { bare_money: 8, through_money: 7, not_money: 7, copy: 3, in_helper: 2 }).length) bad.push('proof: bare down 2 and through up 2 must pass');
+  if (!proofCheck(proofBase, { bare_money: 8, through_money: 5, not_money: 7, copy: 3, in_helper: 2 }).length) bad.push('proof: bare down with no through rise must fail');
+  if (!proofCheck(proofBase, { bare_money: 8, through_money: 7, not_money: 9, copy: 3, in_helper: 2 }).length) bad.push('proof: a drop paid for by reclassifying to not-money must fail');
+  if (!proofCheck(proofBase, { bare_money: 8, through_money: 7, not_money: 7, copy: 3, in_helper: 4 }).length) bad.push('proof: arithmetic moved into a fmt* helper must fail');
+  if (!proofCheck({ hits: 5 }, proofBase).length) bad.push('proof: an old-format base report must be refused');
   /* ratchet, both directions */
   const k = { 'public/a.js': 2 };
   if (compare({ 'public/a.js': 3 }, k).fresh.length !== 1) bad.push('a higher count must be red');
@@ -288,15 +364,19 @@ function selfTest() {
     fs.writeFileSync(path.join(tmp, 'public', 'app', 'x.js'), 'var shown = rows.length;\n');
     fs.writeFileSync(path.join(tmp, 'public', 'engine', 'money.js'), 'var t = rows.reduce(function (a, r) { return a + r.amount; }, 0);\n');
     fs.writeFileSync(path.join(tmp, 'public', 'p.html'), '<p>x</p>\n<script>\nvar a = 1;\n</script>\n<button onclick="var t = rows.reduce(function (a, r) { return a + r.amount; }, 0);">go</button>\n');
+    fs.writeFileSync(path.join(tmp, 'public', 'app', 'cp.js'), '// ADOPTED from engines\nvar t = rows.reduce(function (a, r) { return a + r.amount; }, 0);\n');
+    const cp = scanAll(tmp);
+    if (cp.perFile['public/app/cp.js'] || cp.perCopy['public/app/cp.js'] !== 2) bad.push('an adopted file must land in COPY (2 hits), never in own money');
+    fs.unlinkSync(path.join(tmp, 'public', 'app', 'cp.js'));
     const clean = scanAll(tmp);
     if (clean.perFile['public/engine/money.js']) bad.push('public/engine must be skipped');
     if (clean.perFile['public/p.html'] !== 2) bad.push('an inline handler reduce must be seen (2 hits), got ' + clean.perFile['public/p.html']);
     const baseline = Object.assign({}, clean.perFile);
     if (compare(clean.perFile, baseline).fresh.length) bad.push('the untouched fixture must be green');
-    fs.appendFileSync(path.join(tmp, 'public', 'app', 'x.js'), 'var sum = rows.reduce(function (a, r) { return a + r.qty; }, 0);\n');
+    fs.appendFileSync(path.join(tmp, 'public', 'app', 'x.js'), 'var sum = rows.reduce(function (a, r) { return a + r.amount; }, 0);\n');
     const planted = scanAll(tmp);
     if (compare(planted.perFile, baseline).fresh.length !== 1) bad.push('a planted reduce in a temp fixture must be RED');
-    fs.appendFileSync(path.join(tmp, 'public', 'app', 'x.js'), 'var s2 = rows.reduce(function (a, r) { return a + r.qty; }, 0); // sum-ok: planted and excused\n');
+    fs.appendFileSync(path.join(tmp, 'public', 'app', 'x.js'), 'var s2 = rows.reduce(function (a, r) { return a + r.amount; }, 0); // sum-ok: planted and excused\n');
     if (scanAll(tmp).perFile['public/app/x.js'] !== planted.perFile['public/app/x.js']) bad.push('a sum-ok line must not count');
     fs.writeFileSync(path.join(tmp, 'public', 'p.html'), '<script>\nvar a = 1;\n</script>\n<script src="x.js"></script>\n<script type="application/json">{"a": 1}; t += r.amount_minor;</script>\n');
     if (scanAll(tmp).perFile['public/p.html']) bad.push('a src or json script must not be scanned');
@@ -311,33 +391,43 @@ if (require.main === module) {
   if (argv.includes('--self-test')) { selfTest(); process.exit(0); }
   const res = scanAll(ROOT);
   if (argv.includes('--report')) { /* MONEY STANDARD classification (CUR-1 + SPEC-FIGURES, PM/CODE-STANDARD.md section 8): counts by class and kind, JSON */
-    const by = {}; res.all.forEach((h) => { const k = h.std + ' ' + h.kind; by[k] = (by[k] || 0) + 1; });
-    console.log(JSON.stringify({ hits: res.all.length, files: Object.keys(res.perFile).length, parsed: res.parsed, exempt_sum_ok: res.skipped.exempt, in_helper: res.skipped.helper, in_sort: res.skipped.sort, by }));
+    console.log(JSON.stringify(reportOf(res)));
     process.exit(0);
   }
+  if (argv.includes('--proof')) { /* the codemod proof: --proof base-report.json  (base-report = a --report run on origin/develop) */
+    const bad = proofCheck(JSON.parse(fs.readFileSync(argv[argv.indexOf('--proof') + 1], 'utf8')), reportOf(res));
+    console.log(bad.length ? 'money-std proof FAILED:\n  ' + bad.join('\n  ') : 'money-std proof ok: bare money maths and through-money.js moved by the same N');
+    process.exit(bad.length ? 1 : 0);
+  }
   if (argv.includes('--list')) {
-    res.all.forEach((h) => console.log(h.file + ':' + h.line + '  [' + h.kind + ']  ' + h.text.slice(0, 110)));
+    res.all.forEach((h) => console.log(h.file + ':' + h.line + '  [' + h.kind + (h.zone === 'copy' ? ' COPY' : h.cls === 'N' ? ' NOT-MONEY' : h.cls === 'H' ? ' HELPER' : '') + ']  ' + h.text.slice(0, 110)));
     const byKind = {}; res.all.forEach((h) => { byKind[h.kind] = (byKind[h.kind] || 0) + 1; });
     console.log('total ' + res.all.length + ' hit(s) in ' + Object.keys(res.perFile).length + ' of ' + res.parsed + ' files ' + JSON.stringify(byKind) + ' parse errors ' + res.errors);
     process.exit(0);
   }
   if (argv.includes('--init') || argv.includes('--write')) {
-    let known = {};
-    try { known = JSON.parse(fs.readFileSync(BASE, 'utf8')).files; } catch (e) { if (!argv.includes('--init')) throw e; }
-    const next = {}, raised = [];
-    Object.keys(res.perFile).forEach((f) => { if (argv.includes('--init') || (f in known && res.perFile[f] <= known[f])) next[f] = res.perFile[f]; else raised.push(f); });
+    let old = {};
+    try { old = JSON.parse(fs.readFileSync(BASE, 'utf8')); } catch (e) { if (!argv.includes('--init')) throw e; }
+    const out = { _: 'screen-calculation hits per file (AST pass, e2e/guard-browser-sum.cjs). Dated ' + DATED + '. files = own money; notmoney_files = counts, date windows, non-money reduce, qty-only; helper_files = arithmetic inside a fmt*/format*/money function; copy_files = adopted / vendored. Each count may only FALL. Each file belongs to its area queue (PM/area-queue).', dated: DATED }, raised = [];
+    SECTIONS.forEach(([sec, key, label]) => {
+      const known = old[sec], next = {};
+      Object.keys(res[key]).forEach((f) => { if (argv.includes('--init') || !known || (f in known && res[key][f] <= known[f])) next[f] = res[key][f]; else raised.push('[' + label + '] ' + f); });
+      out[sec] = next;
+    });
     if (raised.length) { console.log('refused: ' + raised.length + ' new or raised file(s), fix them, a baseline never grows:\n  ' + raised.join('\n  ')); process.exit(1); }
-    fs.writeFileSync(BASE, JSON.stringify({ _: 'screen-calculation hits per file (AST pass, e2e/guard-browser-sum.cjs). Dated ' + DATED + '. A count may only FALL. Each file belongs to its area queue (PM/area-queue).', dated: DATED, total: sumCounts(next), files: next }, null, 1) + '\n');
-    console.log('baseline written: ' + Object.keys(next).length + ' file(s), ' + sumCounts(next) + ' hit(s)');
+    out.total = sumCounts(out.files); out.total_notmoney = sumCounts(out.notmoney_files); out.total_helper = sumCounts(out.helper_files); out.total_copy = sumCounts(out.copy_files);
+    fs.writeFileSync(BASE, JSON.stringify(out, null, 1) + '\n');
+    console.log('baseline written: ' + SECTIONS.map(([sec]) => sec + ' ' + Object.keys(out[sec]).length + ' file(s) ' + sumCounts(out[sec]) + ' hit(s)').join(' / '));
     process.exit(0);
   }
-  const known = JSON.parse(fs.readFileSync(BASE, 'utf8')).files, cmp = compare(res.perFile, known), crm = crmCheck(ROOT), weak = crmWeak();
-  console.log('guard-browser-sum (AST): ' + res.all.length + ' hit(s) in ' + Object.keys(res.perFile).length + ' of ' + res.parsed + ' files, parse errors ' + res.errors + ' (baseline ' + Object.keys(known).length + ' file(s), ' + DATED + ') · new ' + cmp.fresh.length);
+  const base = JSON.parse(fs.readFileSync(BASE, 'utf8')), cmp = compareAll(res, base), crm = crmCheck(ROOT), weak = crmWeak(), rep = reportOf(res);
+  console.log('guard-browser-sum (AST): ' + res.all.length + ' hit(s) = own money ' + sumCounts(res.perFile) + ' (bare ' + rep.bare_money + ', through money.js ' + rep.through_money + ') + not money ' + rep.not_money + ' + in a helper ' + rep.in_helper + ' + copy ' + rep.copy + ' · ' + Object.keys(res.perFile).length + ' own files of ' + res.parsed + ', parse errors ' + res.errors + ' (baseline ' + Object.keys(base.files).length + ' file(s), ' + DATED + ') · new ' + cmp.fresh.length);
+  if (cmp.missing.length) console.log('  baseline lacks section(s) ' + cmp.missing.join(', ') + ': run --init once (a re-bucketing, not a raise); proposed: ' + JSON.stringify(SECTIONS.reduce((o, [sec, key]) => { o[sec] = res[key]; return o; }, {})));
   cmp.fresh.forEach((k) => console.log('  NEW  ' + k + '\n       the server answers this figure: read it (summary / totals / a verdict field), or say `sum-ok: why` on the line  (node e2e/guard-browser-sum.cjs --list)'));
   if (cmp.gone.length) console.log('  ' + cmp.gone.length + ' file(s) now below their baseline: run --write to lower it');
   weak.forEach((w) => console.log('  CRM PATTERN WEAKENED  ' + w));
   console.log('  CRM screens (strict, allow-list empty): ' + crm.live.length + ' breach(es) in ' + crm.files + ' files');
   crm.live.forEach((b) => console.log('   NEW  ' + b.file + ':' + b.line + '  ' + b.rule + '  ' + b.text));
-  process.exit(cmp.fresh.length || crm.live.length || weak.length ? 1 : 0);
+  process.exit(cmp.fresh.length || cmp.missing.length || crm.live.length || weak.length ? 1 : 0);
 }
-module.exports = { scanJs, scanAll, compare, crmCheck, selfTest, crmWeak };
+module.exports = { scanJs, scanAll, compare, compareAll, reportOf, proofCheck, isCopyFile, SECTIONS, crmCheck, selfTest, crmWeak, files };

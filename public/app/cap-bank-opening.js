@@ -89,10 +89,9 @@ function bankOpeningRecorded(reply) {
 function bankOpeningAfterParse(parsed) {
   const saved = bankOpeningSaved(), day = saved && saved.day;
   if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
-  const before = CBBankOpening.beforeStart(parsed.lines, day).at, early = parsed.lines.filter((item, at) => before[at]); /* ACC-510: the one classification */
-  if (!early.length) return parsed;
-  const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
-  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
+  const running = CBBankOpening.runningAt({ lines: parsed.lines, statementOpeningMinor: Number(parsed.opening_minor) || 0 }, day); /* ACC-510: the one classification; DUP-5: the one running balance, the same the opening offer reads */
+  if (!running.before) return parsed;
+  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => running.early.indexOf(item) < 0), opening_minor: running.minor, left_in_opening: running.before });
 }
 /** W-06: the page reads the statement through the saved opening, the SAME adjuster the Add sheet runs (bankOpeningAfterParse): lines dated before the opening's day are in the opening already. true when the page's statement changed */
 function bankReadThroughOpening() {
@@ -121,9 +120,31 @@ function bankBeforeStart() {
 /** ACC-518: the ONE reason adding is held, or null when nothing holds it: the opening-balance question is unanswered. { words: the sentence every reader says (the row, the Add button's title, the summary and its button), offer: the Record answer or null }. The row, the Add button and the summary read THIS, never their own copy of the test. */
 function bankAddBlocker() {
   const facts = bankOpeningFacts();
-  if (!facts) return null;
+  if (!facts) return bankCheckBlocker();
   const offer = facts.offer || null;
   return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
+}
+/** ACC-447: the second reason Add is held, said BEFORE the press: the statement check has a question still unanswered (a line dated after today, a line before the books start). { words: the check's own sentence, confirm: its code } or null; the Confirm button is the controller's own confirmCheck, nothing new */
+function bankCheckBlocker() {
+  const check = typeof bkbCheck === 'function' ? bkbCheck() : null,
+    owed = (check && check.pending) || [],
+    item = owed.length ? ((check.items || []).filter((one) => one.code === (owed[0].code || owed[0]))[0] || null) : null;
+  if (!item) return null;
+  /* the books refuse a line dated in the future (POST /events: "That date is in the future.", seen on sit-x3), so confirming is only "go on with the others": it says so before the press */
+  const then = item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.');
+  return { words: tx(item.why) + ' ' + then, offer: null, confirm: item.code };
+}
+/** ACC-447: the owner of the books ticks the question the statement check asked; the statement is read again and the page paints */
+function bankConfirmCheck(code) {
+  if (BKSH.ctl && BKSH.ctl.confirmCheck(code)) bankPaint();
+}
+/** ACC-447: what the Add under a ready line does, in words, for an adviser whose grant is owner_approves (it sends the line to the owner, never into the books); '' for everyone else, so the one shared sentence stands */
+function bankAddBelow() {
+  return typeof CBBooksActing !== 'undefined' && CBBooksActing.proposes() ? tx('It is ready. Press Add to send it to the owner to approve. It joins your books when the owner accepts.') : '';
+}
+/** the ONE sentence for lines held for the owner (BB-P1-2, owner_approves): the Add sheet and the one-line view both say it, so a person is told plainly it is not in the books yet */
+function bankHeldWords(count) {
+  return txn('Sent to the owner to approve: it joins your books when the owner accepts.', '{count} sent to the owner to approve: they join your books when the owner accepts.', count, { count });
 }
 /** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
 function bankBeforeStartWords() {
@@ -186,14 +207,16 @@ function bankPaintInstead(res, parsed) {
   bankLayout(false, false);
   return true;
 }
+/** ACC-509 (one objective once): a broken running balance is already a line of the band's "Right account?" facts ("Balance breaks on N lines of M"), so the amber box does not say it a second time, in cents; kept when no band is drawn (the file states no closing balance) */
+const bankWarnSaidByBand = (words) => /does not follow from the line before/.test(words) && !!bankFigures();
 /** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
 function bankWarnHtml(parsed) {
-  const warnings = bankWarnings(parsed);
+  const warnings = bankWarnings(parsed).filter((words) => !bankWarnSaidByBand(words));
   return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
 }
 /** the band's actions: the one primary button and the More menu */
 function bankBandActsHtml(figures) {
-  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', bankBandDetails(figures)) + '</div>';
+  return '<div class="bk-acts" data-testid="bank-actions">' + '<span id="bk_primary">' + bankPrimaryHtml(figures) + '</span>' + bankMoreHtml(BKB.brs, BKB.tab !== 'brs', (typeof CBBankBand !== 'undefined' ? CBBankBand.RIGHT_SLOT : '') + bankBandDetails(figures)) + '</div>'; /* ACC-509: the band's "Right account?" press has its place at the top of More */
 }
 /** the band when the file does not say the closing balance: the sentence and the one box to type it in, then the actions (W15-75) */
 function bankBandTypeClosingHtml(acts) {
@@ -232,6 +255,7 @@ function bankRowBlocker() {
 /** ACC-518: the Record button the blocker names (the banner's own press: one confirm, then POST /opening), '' when there is nothing to record */
 function bankAddBlockerButton(testid) {
   const blocker = bankAddBlocker();
+  if (blocker && blocker.confirm) return '<p class="pe-note" data-testid="' + testid + '-why">' + bkbE(blocker.words) + '</p><button data-cbsid="BKS014-B80" type="button" class="pri bk-primary" data-testid="' + testid + '-confirm" onclick="bankConfirmCheck(\'' + bkbE(blocker.confirm) + '\')">' + bkbE(tx('Confirm and go on')) + '</button>';
   return blocker && blocker.offer ? '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankOpeningRecord()">' + bkbE(blocker.words) + '</button>' : '';
 }
 /** ACC-518: the summary's Record button, or '' (a reader who may not act gets none: then the banner stays, so the question is never hidden without its button) */

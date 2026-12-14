@@ -18,6 +18,7 @@ const pub = (rel) => path.join(__dirname, '..', 'public', rel);
 globalThis.window = globalThis;
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/shop-time.js'), 'utf8'), { filename: 'shop-time.js' }); /* monthNames reads the one date formatter */
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/helpers.js'), 'utf8'), { filename: 'helpers.js' });
+require('vm').runInThisContext(require('fs').readFileSync(pub('app/day-book-kind.js'), 'utf8'), { filename: 'day-book-kind.js' }); /* DUP-7: bank-lock asks bkPeriodHolding, which the page loads from here */
 const L = require(pub('app/bank-lock.js'));
 globalThis.CBBankLock = L;
 const P = require(pub('app/bank-preview.js')),

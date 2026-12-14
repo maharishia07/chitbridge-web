@@ -24,7 +24,7 @@ ok('W-77: a group heading never cuts its money (only the name ellipsises; the sh
 
 /* W-85 */
 assert.ok(/#bk_lt \.cbl-nrow > span:first-child\{[^}]*overflow-wrap:break-word\}/.test(books), 'the open-entry name cell wraps at word boundaries, not anywhere');
-assert.ok(/#bk_lt \.tn \.nm\{[^}]*overflow-wrap:break-word/.test(books), 'the tree name wraps at word boundaries');
+assert.ok(/#bk_lt \.tn \.nm\{min-width:0;overflow-wrap:anywhere;line-height:1\.35/.test(books), 'the tree name wraps to as many lines as it needs, never cut (ACC-470, 7 Dec: min-width:0 so a word breaks only when the column is narrower than it)'); /* was overflow-wrap:break-word (W-85); finding filed in PM/CIRCLE-MECH-WEB-TRIAGE-1213.md */
 ok('W-85: a ledger name wraps at word boundaries and breaks inside a word only when it is longer than the column');
 
 /* W-83 */

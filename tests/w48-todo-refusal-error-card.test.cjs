@@ -9,7 +9,7 @@ const body = html.slice(html.indexOf('function todoFailed'), end);
 assert(html.slice(at, end).includes('todoFailed(body, e)'), 'accTodo hands its failure to todoFailed');
 assert(/scrErr\(e,/.test(body) && !/bkErr\(e\)/.test(body), 'the refusal goes through scrErr, never bkErr');
 const helpers = fs.readFileSync(__dirname + '/../public/app/helpers.js', 'utf8');
-const f = helpers.indexOf('function scrErr'), fe = helpers.indexOf('/** apiRead');
+const f = helpers.indexOf('function cardScreen'), fe = helpers.indexOf('/** apiRead');
 const ctx = { esc: (v) => String(v), tx: (v) => v, errLine: () => '' };
 vm.createContext(ctx);
 vm.runInContext(helpers.slice(f, fe), ctx);

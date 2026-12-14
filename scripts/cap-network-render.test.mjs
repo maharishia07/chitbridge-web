@@ -133,6 +133,7 @@ createContext(ctx);
 runInContext(read('public/app/helpers.js'), ctx, { filename: 'helpers.js' });
 ctx.window = ctx; /* money.js publishes CBMoney only where a window exists */
 runInContext(read('public/engine/money.js'), ctx, { filename: 'money.js' });
+runInContext(read('public/engine/money-line-total.js'), ctx, { filename: 'money-line-total.js' }); /* the ONE line total (CT-1211), loaded right after money.js as the pages do */
 ctx.window = undefined;
 /* the page loads engine/money.js before the capabilities: the member half rounds the line total with CBMoney (money lane, 1129) */
 runInContext(read('public/engine/locale.js'), ctx, { filename: 'locale.js' });

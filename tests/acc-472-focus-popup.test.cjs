@@ -48,7 +48,7 @@ ok('the Accounts page loads the books half, which brings sheet-keys before the h
   assert.ok(books.includes("['sheet-keys', 'CBSheetKeys'], ['focus-pop-frame', 'CBFocusFrame'], ['focus-pop', 'CBFocusPop']"));
 });
 ok('Open all inside a popup opens on top; app.html loads the half with the books capability', () => {
-  assert.ok(books.includes("bkOpenLedgerIn\('"));
+  assert.ok(books.includes("bkOpenLedgerIn\\('"), 'the popup reads an Open all button back through its bkOpenLedgerIn(...) handler (written as a regex in the source)');
   assert.ok(read('public/app.html').includes("'books-ltree', 'books-focus']"));
 });
 ok('the screens the walk opens use theme tokens (cream and dark, 1366 and 390 wide) so AA contrast follows the theme', () => {

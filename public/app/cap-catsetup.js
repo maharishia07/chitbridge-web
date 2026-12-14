@@ -846,6 +846,7 @@ function catsetUnitsHTML() {
       '</div>'
   );
 }
+/* loads the shop's chosen units, unit rules and languages (English always kept), then repaints the detail */
 async function catsetUnitsLoad() {
   try {
     var reply = await api('policyGet');
@@ -2562,6 +2563,7 @@ function catsetTaxCatgChipsHTML(rows) {
       count[id] = (count[id] || 0) + 1;
     });
   });
+  /* one tax-category chip: the name and its count, highlighted when it is the category shown */
   var chip = function (id, name, total) {
     var on = CATSET_TAX_CATG === id;
     return (
@@ -2570,7 +2572,7 @@ function catsetTaxCatgChipsHTML(rows) {
       '" onclick="catsetTaxCatg(\'' +
       escJs(id) +
       '\')" style="cursor:pointer;' +
-      (on ? 'background:var(--accent);color:#fff;' : 'color:var(--on-bg);') +
+      (on ? 'background:var(--accent);color:var(--on-accent);' : 'color:var(--on-bg);') +
       '">' +
       esc(name) +
       (total != null ? ' · ' + total : '') +
@@ -3335,7 +3337,6 @@ function catsetSfUnit(unit) {
   if (definition.unit && units.indexOf(definition.unit) < 0) delete definition.unit;
   catsetFaceSave({ units: units, defaults: definition }).then(catsetPaintDetail);
 }
-
 function catsetSfDefUnit(unit) {
   var face = CATSET_FACE || {};
   var definition = Object.assign({}, face.defaults || {});
@@ -3343,7 +3344,6 @@ function catsetSfDefUnit(unit) {
   if (!definition.unit) delete definition.unit;
   catsetFaceSave({ defaults: definition }).then(catsetPaintDetail);
 }
-
 function catsetSfFacet(k) {
   var face = CATSET_FACE || {};
   var facets = Object.assign({}, face.facets || {});

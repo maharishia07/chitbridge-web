@@ -16,7 +16,7 @@ let n = 0;
 const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log('  ok   ' + name); });
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
-const FN = ['bkCarriedDay', 'bkBsSeed', 'bkBsShownDay', 'bkBsLineName', 'bkSpan', 'bkBsSide', 'bkBsRange', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkBsLeadHTML', 'bkBsCompareButton', 'bkBsComparePlace', 'bkBS'].map(grab).join('');
+const FN = ['bkCarriedDay', 'bkBsSeed', 'bkBsShownDay', 'bkBsLineName', 'bkSpan', 'bkBsSide', 'bkBsRange', 'bkBsYearDay', 'bkBsNoYear', 'bkBsBalanced', 'bkBsBalancedChip', 'bkBsHasChange', 'bkBsWas', 'bkBsLeadHTML', 'bkBsCompareButton', 'bkBsComparePlace', 'bkBS'].map(grab).join('');
 const REPLY = (over) => Object.assign({
   currency: 'AUD', asOf: '2026-06-30', shown_as_at: '2026-06-30', fy_from: '2025-07-01', as_at: {}, compare: {}, groups: {},
   assets: [{ code: '1000', name: 'Cash', amount_minor: 600000 }, { code: '1200', name: 'Stock', amount_minor: 200000 }],
@@ -101,8 +101,8 @@ const DAY = 'booksBS{"asOf":"2026-06-30"}', TODAY = 'booksBS{"kind":"today","ste
   await ok('MUTATION 3: a renamed copy painting the balance sheet totals goes red (content rule)', () => assert.ok(offenders(Object.assign({}, real, { 'books-grant-ledger.js': 'x = figures.total_assets_minor' })).length > 0));
   await ok('MUTATION 4: re-adding the profit line painter profitRow goes red', () => assert.ok(offenders(mutate('books-grant-reports.js', (s) => s + '\n function profitRow(r) {}')).length > 0));
   await ok('MUTATION 5: a chip that is always true (the server verdict dropped) goes red', () => {
-    const has = (src) => /ok = reply\.balanced != null \? !!reply\.balanced/.test(src);
-    assert.ok(has(cap)); assert.ok(!has(cap.replace('reply.balanced != null ? !!reply.balanced', 'true')));
+    const has = (src) => /return !!reply\.balanced;/.test(src);
+    assert.ok(has(cap)); assert.ok(!has(cap.replace('return !!reply.balanced;', 'return true;')));
   });
   await ok('GUARD (web #824 finding): paint() ends its markup, wirePainted(report) is its OWN statement, never an operand of the markup (the bug left stray text in the list)', () => {
     const view = real['books-grant-view.js'];

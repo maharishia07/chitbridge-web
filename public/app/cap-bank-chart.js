@@ -4,7 +4,7 @@
  * RISK      money
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNS      "In your books today" (one figure per bank account) · the compact control line ‹ [period ▾] › … [chart type ▾] · the month-end balance chart (Line · Columns · Bars · Table) with the currency on every value ·
- *           the status word under a month only where something is owed (Sign off · N to answer · Missing) · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
+ *           the status word under every month that has a state (Done · Check · Sign off · Add · N to answer; Missing for a seat that may not add) · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
  * CALLED BY cap-bank-statements.js (bkstHomeHtml draws the figure, bankStmtPaint calls bankChartMount) · cap-bank-home.js (bankHomeGridHtml draws the slot). Loaded after cap-bank-home.js (accounts.html); CBDraw (engine/chart-draw.js + app/chart-draw-views.js) and the list control (CBList) load with the overview group.
  * FLOW      paint → bankChartMount → per account: ONE small ledger read of this month (the figure) + ONE ledger read of the shown period (the months) → CBDraw.periodMount (‹ period ›) → CBDraw.seriesMount (view) → a step to another financial year reloads the box for that year (bankHomePickFy) so the links and words follow.
  * ⭐ ONE READER, NO NEW SUM: every figure is the ledger's OWN running balance in the one reply, cut by the page's one reader bkbAsAt (cap-bank.js): the books figure of a statement's days, the Trial balance bank line and the Balance sheet read the same ledger, so
@@ -46,7 +46,7 @@ const bkcToday = () => String((BKST.data && BKST.data.today) || (typeof bkToday 
 function bkcHeroHtml(data) {
   const many = data.accounts.length > 1;
   return data.accounts
-    .map((account) => '<div class="bkc-hero" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx('In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
+    .map((account) => '<div class="bkc-hero' + (many ? ' bkc-many' : '') + '" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx('In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
     .join('');
 }
 /** where each account's controls and chart go (filled by bankChartMount) */
@@ -63,13 +63,15 @@ function bkcStateOf(account, month) {
   const data = BKST.data;
   return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
 }
-/** the status word under a month, only where something is owed: "3 to answer" · "Sign off" · "Missing" */
+/** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
 function bkcNoteOf(account, month) {
   const owed = bkcToAnswer(account, month);
   if (owed) return txf('{n} to answer', { n: owed });
   const state = bkcStateOf(account, month);
-  if (bkcLapsed(account, month)) return tx('Books changed');
-  return state === 'open' ? tx('Sign off') : state === 'missing' ? tx('Missing') : '';
+  if (bkcLapsed(account, month)) return tx('Check');
+  if (state === 'signed' || state === 'unfiled') return tx('Done');
+  if (state === 'open') return tx('Sign off');
+  return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */
 const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);
@@ -88,6 +90,11 @@ async function bkcFigures(account, keys, today) {
   if (now !== null && values[monthKey] !== undefined) values[today.slice(0, 7)] = now; /* this month's point IS the figure above it */
   return { now, values, currency: nowReply.currency || BKST.data.currency };
 }
+/** the hero's text: a figure in the large type, or (said) a sentence that is not a figure ("Could not read your books") in the small type, so ten unreadable accounts do not fill the page with giant words */
+function bkcHeroSay(hero, text, said) {
+  hero.textContent = text;
+  hero.classList.toggle('bkc-said', !!said);
+}
 /** the figure of today, then the months of the shown period, painted into the account's hero and chart */
 async function bkcFill(account, keys, view, token) {
   const today = bkcToday(),
@@ -95,15 +102,17 @@ async function bkcFill(account, keys, view, token) {
   try {
     const figures = await bkcFigures(account, keys, today);
     if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
-    if (hero) hero.textContent = figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency);
+    if (hero) bkcHeroSay(hero, figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency), figures.now === null);
     const first = BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null;
     view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
   } catch (failure) {
-    if (hero) hero.textContent = cbRefusalSaid(failure, tx('Could not read your books')); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
+    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
     BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }
 }
+/** on a phone the picture is scaled to a third of its size and its words are unreadable: the month list (Table) is the first choice until the person picks another (their pick is remembered by the chart) */
+const bkcPhoneView = () => (window.innerWidth <= 560 && CBDraw.remembered('cb.bank.chartView', null) === null ? 'table' : undefined);
 /** one account: the control line and the chart */
 function bkcMountOne(host, account) {
   const slot = host.querySelector('[data-bkc="' + account.account_id + '"]');
@@ -113,14 +122,14 @@ function bkcMountOne(host, account) {
     id = String(account.account_id);
   slot.innerHTML = '<div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
-    tid: 'bank-chart-' + id,
+    tid: 'bank-chart-' + id, view: bkcPhoneView(),
     storeKey: 'cb.bank.chartView',
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
     fmt: (minor) => bkMoney(minor, currency),
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
-    noteOf: (month) => bkcNoteOf(account, month),
+    noteOf: (month) => bkcNoteOf(account, month), valueLabels: 'ends', /* level figures on the first, last and highest month (the Reports charts' way); every month's figure is in the Table view */
     firstKey: BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null,
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }

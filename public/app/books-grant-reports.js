@@ -12,6 +12,7 @@
   'use strict';
   var grantKit = (root.CBBooksGrantKit = root.CBBooksGrantKit || {});
   grantKit.queryOf = queryOf;
+  grantKit.readReport = readReport;
   grantKit.periodLine = periodLine;
   grantKit.lockLines = lockLines;
   grantKit.facts = facts;
@@ -56,6 +57,11 @@
     return (list || []).map(function (row) {
       return Object.assign({ side: grantKit.words(name) }, row);
     });
+  }
+  /** the answer of one report: Who owes whom answers a page of parties (100, then `next`) with the whole set's totals, so it is read to the end and checked against `total` (CBPageMore.readAllChecked, the owner's own bkDuesPages: a list that moved or was cut is refused LIST_MOVED, never shown half); every other report is one answer. run(query) → the api's answer */
+  function readReport(report, run) {
+    if (report.k !== 'dues' || !root.CBPageMore) return run(queryOf(report));
+    return root.CBPageMore.readAllChecked(function (more) { return run(Object.assign({}, queryOf(report), more)); }, 'parties', { size: 200, carry: 'asOf', idKey: 'party_id' });
   }
   /** the day box → the question each read takes (the server defaults every one to today) */
   function queryOf(report) {

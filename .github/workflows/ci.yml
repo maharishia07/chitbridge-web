@@ -90,6 +90,8 @@ jobs:
         run: npm run check:retest1130
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants
+      - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
@@ -100,12 +102,20 @@ jobs:
         run: node tests/books-start-bank-grid.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
+      - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
+        run: node tests/books-dup-1211.test.cjs
       - name: PRINT guard (a print page holds no money threshold and asks the pack for the buyer identity)
         run: node tests/print-no-threshold.test.cjs
+      - name: "SCREEN = API (Athi 11 Dec) the screen figure reader and its join to the api figures - equal ok, a planted line-sum or profit = sales is a SCREEN-DIFF, an unknown figure is listed"
+        run: node e2e/screen-figures.test.cjs
       - name: OWNER LOCK (the screen-lock PIN is a lock, never a sign-in; idle, unlock, limit, forgot, reload)
         run: node tests/owner-screen-lock.test.cjs
       - name: Test files parse (every e2e and tests *.test.cjs; a syntax error means it never ran)
         run: node tests/test-files-parse.test.cjs
+      - name: ACC-512 pattern (a confirm hands its dialog's values to onOk, read before the dialog goes; source guard)
+        run: node tests/confirm-values-before-close.test.cjs
+      - name: ACC-509 bank home and statement header (month words, level chart labels, Focus corner, one trail, Right account in More)
+        run: node tests/acc509-bank-home-screen.test.cjs
       - name: 1206 repaired test - bank card-sales ask
         if: ${{ !cancelled() }}
         run: node e2e/bank-card-sales-ask.test.cjs
@@ -208,6 +218,8 @@ jobs:
           node e2e/bankr7-asat.test.cjs
           node e2e/outside-state.test.cjs
           node e2e/network-browse-failed.test.cjs
+          node e2e/screrr-screen-fallback.test.cjs
+          node e2e/pe-return-period-unknown.test.cjs
           node e2e/cap-network-theme.test.cjs
           node e2e/lab-pages-static.test.cjs
           node e2e/ctr-212-recheck-setup.cjs
@@ -530,6 +542,7 @@ jobs:
           node e2e/tx-key.test.cjs
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
+          node e2e/paged-circle-reads.test.cjs
           node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
@@ -634,6 +647,30 @@ jobs:
           node tests/shop-zone.test.cjs
           node tests/testing-page-zone.test.cjs
           node tests/fin-collect-sides.test.cjs
+      # DEVRED (13 Dec): 19 offline source pins that sat in no runner and rotted unseen while the code moved (28 reds found on a bare box, laneDevRed1213; PM/DEVRED-TESTS-TRIAGE-1213.md). Each is re-aimed at the code as it is now and ran green on sit-in (node 22, no browser, no sibling repo).
+      - name: Offline source pins re-aimed after the circle splits (DEVRED 13 Dec)
+        if: ${{ !cancelled() }}
+        run: |
+          node e2e/books-layout-maxdata.test.cjs
+          node e2e/finance-guard.cjs
+          node e2e/finw2-1130.test.cjs
+          node tests/acc363-pack-reader.test.cjs
+          node tests/acc468-fy-start-one-helper.test.cjs
+          node tests/books-sales-no-code-rule.test.cjs
+          node tests/circle-ux-gaps-1210.test.cjs
+          node tests/firm-parity-1211.test.cjs
+          node tests/journey-1210-reports.test.cjs
+          node tests/onep2-pl-one-path.test.cjs
+          node tests/onep2-tb-one-path.test.cjs
+          node tests/r8-15-last-bill-date.test.cjs
+          node tests/r8-see-them-list.test.cjs
+          node tests/tb-compare-line.test.cjs
+          node tests/tb-date-typed.test.cjs
+          node tests/tb-heading-asat.test.cjs
+          node tests/tb-twelve-months.test.cjs
+          node e2e/tb-csv-money.test.cjs
+          node tests/ux-1137-small-fixes.test.cjs
+          node tests/volume-web-2026-11-20.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
       - name: UI identity ratchet (every popup and control has its code and a register row; UX-199)
         if: ${{ !cancelled() }} # webkeeper 30 Nov: a ratchet step still runs after an earlier red one, so a red job shows ALL its reds at once
@@ -650,6 +687,10 @@ jobs:
         run: node e2e/guard-raw-fetch.cjs
       - name: No NEW raw colour in a page or app file (ratchet; e2e/token-guard.baseline.json)
         run: node e2e/token-guard.cjs
+      - name: The screen does not calculate a money figure the server answers (ratchet in four sections; e2e/guard-browser-sum.baseline.json; money-std split 13 Dec)
+        run: node e2e/guard-browser-sum.cjs && node tests/guard-screen-calc.test.cjs
+      - name: The money-standard codemod refuses every hostile fixture and rewrites the plain ones exactly (tools/money-codemod.cjs; MONEY-STD-SWAP-PLAN section 1; never edits a product file)
+        run: node tests/money-codemod.test.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
@@ -687,6 +728,243 @@ jobs:
           else
             node tools/readability.cjs --changed --base origin/develop --ratchet --md
           fi
+      # 13 Dec (laneTestEnrol1213): 176 offline source pins and guards that were in NO CI step and no pack (so they rotted while develop stayed green) now run here.
+      # Proved green on develop 1fad7700b on sit-in (sit-web-ci-check.sh, node 22). Add a new test file HERE (or a pack); e2e/guard-test-enrolled.cjs fails a file nothing reaches.
+      - name: Offline pins and guards enrolled 13 Dec (176 files that no step ran, +39 re-aimed 13 Dec laneRedTests2; every file must pass, none is skipped)
+        if: ${{ !cancelled() }}
+        run: |
+          fail=0
+          for f in \
+            e2e/attach-clip-one.test.cjs \
+            e2e/audbs-same-asat.test.cjs \
+            e2e/bank-answers-stay.test.cjs \
+            e2e/bank-cheque-loan-1141.test.cjs \
+            e2e/bank-drawings-answer.test.cjs \
+            e2e/bank-oldrefs-pairing.test.cjs \
+            e2e/bank-opening-worked.test.cjs \
+            e2e/bank-p307-fin116-1130.test.cjs \
+            e2e/bank-ready-whole.test.cjs \
+            e2e/bank-receipt-allocate.test.cjs \
+            e2e/bank-sheet-first-answer-keeps-row.test.cjs \
+            e2e/bank-till-question-first.test.cjs \
+            e2e/bank-truth-1129.test.cjs \
+            e2e/books-doc.test.cjs \
+            e2e/cat-default-rate.test.cjs \
+            e2e/catp-1129.test.cjs \
+            e2e/crm-add-name-keeps-letter-s.test.cjs \
+            e2e/fin172-door-remind.test.cjs \
+            e2e/guard-apibase.cjs \
+            e2e/guard-no-local-escaper.cjs \
+            e2e/guard-one-mint-path.cjs \
+            e2e/guard-regex-class-backslash.cjs \
+            e2e/in-f08-gst-on-screen.test.cjs \
+            e2e/rate-sources.test.cjs \
+            e2e/rw1acc-1130.test.cjs \
+            e2e/rw1fin-1130.test.cjs \
+            e2e/rw2fin-1130.test.cjs \
+            e2e/tax-kind-ask.test.cjs \
+            e2e/tax-slab-ui.test.cjs \
+            e2e/tax-slab.test.cjs \
+            tests/a11y-check.test.cjs \
+            tests/acc-384-access-in-place.test.cjs \
+            tests/acc-410-return-one-source.test.cjs \
+            tests/acc-518-add-blocker-one-reader.test.cjs \
+            tests/acc290-need-kind-band.test.cjs \
+            tests/acc486-party-find-best.test.cjs \
+            tests/accfix-1121-yearclose.test.cjs \
+            tests/accw2-disabled-close.test.cjs \
+            tests/acting-marks-write.test.cjs \
+            tests/actions-queue-every-page-1203.test.cjs \
+            tests/add-staff-label-line.test.cjs \
+            tests/ae-f03-setup-asks.test.cjs \
+            tests/ae-f07-slab-pack-words.test.cjs \
+            tests/ae-f21-language-coming.test.cjs \
+            tests/api-every-page.test.cjs \
+            tests/assign-roster-pages.test.cjs \
+            tests/aud-drill-one-path.test.cjs \
+            tests/bank-chart-ties.test.cjs \
+            tests/bank-closing-typed.test.cjs \
+            tests/bank-contradicted-words.test.cjs \
+            tests/bank-log-pages-1133.test.cjs \
+            tests/bank-month-one-order.test.cjs \
+            tests/bank-signoff-difference-ruleq4.test.cjs \
+            tests/bank-signoff-second-panel-rw04.test.cjs \
+            tests/bank-signoff-unmatched-a06.test.cjs \
+            tests/bank-suspense-caveat.test.cjs \
+            tests/bank-tax-kind-suggestion.test.cjs \
+            tests/bank4-signed-row-words.test.cjs \
+            tests/bankfix2-status-words.test.cjs \
+            tests/bankgrid1-grid-one-reader.test.cjs \
+            tests/bankp2-evidence-words.test.cjs \
+            tests/bf-direction-1129.test.cjs \
+            tests/bill-total-pick.test.cjs \
+            tests/books-limit-contract-1204.test.cjs \
+            tests/books-lists-follow-pages.test.cjs \
+            tests/books-suspense-list.test.cjs \
+            tests/bs-compare-dropdown.test.cjs \
+            tests/bs-prev-today.test.cjs \
+            tests/cap-definitions-words.test.cjs \
+            tests/cap-mark-ep-lexical.test.cjs \
+            tests/cap-quotes-rounds.test.cjs \
+            tests/catalogue-import-rejects.test.cjs \
+            tests/catalogue-mine-follows-pages.test.cjs \
+            tests/chit-sheet-expense.test.cjs \
+            tests/connector-trace-lists-follow-pages.test.cjs \
+            tests/crm-add-tax-number.test.cjs \
+            tests/crm-late-words.test.cjs \
+            tests/crm-max-data-rows.test.cjs \
+            tests/crm-one-lead-test.test.cjs \
+            tests/crm-one-name.test.cjs \
+            tests/date-face-placeholder.test.cjs \
+            tests/date-typed-day.test.cjs \
+            tests/daybook-group-drcr-server.test.cjs \
+            tests/daybook-group-entries-server.test.cjs \
+            tests/drift-15-usage-hidden.test.cjs \
+            tests/dues-paging-1204.test.cjs \
+            tests/engine-bundle-complete.test.cjs \
+            tests/ev-bank-line-chip.test.cjs \
+            tests/evidence-attach-receipt.test.cjs \
+            tests/fable-1130-8-one-reference-point.test.cjs \
+            tests/fin-15-dispute-row.test.cjs \
+            tests/fin-cash-opening-figure.test.cjs \
+            tests/fin-pay-no-terms-flag.test.cjs \
+            tests/fin127-set-terms-once.test.cjs \
+            tests/firm-home-budget.test.cjs \
+            tests/firm-path-1205.test.cjs \
+            tests/folders-thread-lists-follow-pages.test.cjs \
+            tests/font-faces-guard.test.cjs \
+            tests/fw2-p1-period-1132.test.cjs \
+            tests/fw42-avatar-entity-1130.test.cjs \
+            tests/fw44-switcher-name-1130.test.cjs \
+            tests/fw46-guide-grey-1130.test.cjs \
+            tests/g3-figure-basis.test.cjs \
+            tests/helpers-generator.test.cjs \
+            tests/home-assign-popup.test.cjs \
+            tests/home-bits-1129.test.cjs \
+            tests/home-phone-bar.test.cjs \
+            tests/late-scripts.test.cjs \
+            tests/ledger-chart.test.cjs \
+            tests/list-controls-guard.test.cjs \
+            tests/list-gist-html.test.cjs \
+            tests/lvux-1129.test.cjs \
+            tests/net105-108-firm-doors.test.cjs \
+            tests/nopr9-bas-labels-keep-period.test.cjs \
+            tests/nopr9-bs-netted-drill.test.cjs \
+            tests/nopr9-dues-party-drill.test.cjs \
+            tests/nopr9-ledger-count.test.cjs \
+            tests/nopr9-practice-first-screen.test.cjs \
+            tests/nopr9-tb-bank-caption.test.cjs \
+            tests/o4-typed-signin.test.cjs \
+            tests/ops-walk-1202-accounts-steps.test.cjs \
+            tests/ops-walk-1202-band-wrap.test.cjs \
+            tests/ops-walk-1202-country-looks.test.cjs \
+            tests/overview-sold-period.test.cjs \
+            tests/p2-books-web.test.cjs \
+            tests/page-global-collision.test.cjs \
+            tests/page-loads-ui-select.test.cjs \
+            tests/page-more-selbar.test.cjs \
+            tests/page-more-selection.test.cjs \
+            tests/page-more.test.cjs \
+            tests/party-id-one.test.cjs \
+            tests/pathreds-1130.test.cjs \
+            tests/period-pick-quarters.test.cjs \
+            tests/pr-ready.test.cjs \
+            tests/r6bank-account-chip-signed.test.cjs \
+            tests/r8-06-made-by-one-sentence.test.cjs \
+            tests/r8-10-ledger-line-entry-no.test.cjs \
+            tests/r8-11-door-made-by.test.cjs \
+            tests/r8-12-19-cash-1129.test.cjs \
+            tests/r8-12-cash-opening-flat-1129.test.cjs \
+            tests/r8-13-one-count-one-name.test.cjs \
+            tests/r8-bank-asat-signoff.test.cjs \
+            tests/r8-bank-page-1129.test.cjs \
+            tests/r8hold-live-shape.test.cjs \
+            tests/rail-thread-read.test.cjs \
+            tests/readab-1129-group-b.test.cjs \
+            tests/readab-1129-handlers.test.cjs \
+            tests/readab-1129-storefront.test.cjs \
+            tests/refusal-path.test.cjs \
+            tests/register-off-callers.test.cjs \
+            tests/retest-1130-api-param.test.cjs \
+            tests/retest-1130-web-guards.test.cjs \
+            tests/retest-1130-xss-handlers.test.cjs \
+            tests/rw3home-1130.test.cjs \
+            tests/rw3ux-1130.test.cjs \
+            tests/screens-fit-1130.test.cjs \
+            tests/script-tag-globals.test.cjs \
+            tests/msc-001-dues-group-head.test.cjs \
+            tests/msc-002-parties-check.test.cjs \
+            tests/msc-013-crm-late-count.test.cjs \
+            tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/sec-117-auditor-source-link.test.cjs \
+            tests/sec-200-no-personal-email.test.cjs \
+            tests/set87-registered-on-form.test.cjs \
+            tests/set96-identity-menu.test.cjs \
+            tests/settings-connect-google.test.cjs \
+            tests/sig-stars.test.cjs \
+            tests/signin-ui-connect.test.cjs \
+            tests/staffpick-views.test.cjs \
+            tests/static-404.test.cjs \
+            tests/till-slip.test.cjs \
+            tests/todo-screens-resolve.test.cjs \
+            tests/ux-233-focus-popup-exit.test.cjs \
+            tests/ux196-practice-home.test.cjs \
+            tests/ux217-seat-words.test.cjs \
+            tests/ux218-refused-list-not-nobody.test.cjs \
+            tests/w48-todo-refusal-error-card.test.cjs \
+            tests/w4acc-1130.test.cjs \
+            tests/w4bank-home-1130.test.cjs \
+            tests/walkx-lab-sample-country.test.cjs \
+            tests/walkx-product-lab-step-title.test.cjs \
+            tests/webreds-2026-11-20.test.cjs \
+            tests/work-queue.test.cjs \
+            e2e/bank-before-books-start.test.cjs \
+            e2e/bank-opening-offer.test.cjs \
+            e2e/bank-sure-match.test.cjs \
+            e2e/bank-tax-kind-list.test.cjs \
+            e2e/bb-p1-2-propose.test.cjs \
+            e2e/acc447-screen.test.cjs \
+            e2e/books-start-dialog-removed.test.cjs \
+            e2e/circle-ui-guard.cjs \
+            e2e/guard-xss-handler-payloads.cjs \
+            e2e/report-pick.test.cjs \
+            tests/acc-472-focus-popup.test.cjs \
+            tests/acc-510-before-books-start-one-count.test.cjs \
+            tests/ad-f02-bank-add-ready.test.cjs \
+            tests/au4-walk-1204-nav-bas.test.cjs \
+            tests/ba-statement-items.test.cjs \
+            tests/bank-one-card-1203.test.cjs \
+            tests/compare-cost-blind.test.cjs \
+            tests/country-tax-pick.test.cjs \
+            tests/delegate-in-place.test.cjs \
+            tests/drift-display-1138.test.cjs \
+            tests/ledger-whole-range-1133.test.cjs \
+            tests/ops-walk-1202-bank-named-figures.test.cjs \
+            tests/ops-walk-1202-register-pack-line.test.cjs \
+            tests/ops-walk-1202-small-fixes.test.cjs \
+            tests/paged-reads-web.test.cjs \
+            tests/readab-web-units.test.cjs \
+            tests/reg-ux-1203.test.cjs \
+            tests/reopen-signoff-1129.test.cjs \
+            tests/rep74-overview-follows-picker.test.cjs \
+            tests/rw3firm-1130.test.cjs \
+            tests/sample-no-real-ids.test.cjs \
+            tests/setup-gate-1202.test.cjs \
+            tests/signin-tidy-1210.test.cjs \
+            tests/signin-ui.test.cjs \
+            tests/standards-date-rule.test.cjs \
+            tests/unpaid-bills-owed-row.test.cjs \
+            tests/w3-03-register-existing.test.cjs \
+            tests/walku-bank-stale-line.test.cjs \
+            tests/walkx-credit-note-cell.test.cjs \
+            tests/walkx-rail-first-tab.test.cjs \
+            ; do
+            node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; }
+          done
+          exit $fail
+      - name: Every test file is enrolled (a test no CI step, pack or library runner reaches fails; the baseline only shrinks; e2e/guard-test-enrolled.cjs)
+        if: ${{ !cancelled() }}
+        run: node e2e/guard-test-enrolled.cjs
       # ⭐ T1-TAX (14 Oct): the web and the api pin the SAME engine versions — web's packs sat at v1.42 while the api booked on v1.45.
       # The api is public; checked out LAST (after every other step) so no earlier guard sees a second tree. Twin branch as walks.yml.
       - name: Twin api branch?

@@ -26,7 +26,6 @@ assert.strictEqual(typeof E.mount, 'function', 'signin-ui.js widened window.CBSi
 
 let pass = 0, fail = 0;
 const it = (what, fn) => Promise.resolve().then(fn).then(() => { pass++; console.log('  ok  ' + what); }, (e) => { fail++; console.log('  FAIL ' + what + '\n       ' + (e && e.message || e)); });
-
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const token = (claims) => b64({ alg: 'none' }) + '.' + b64(Object.assign({ iat: 1, exp: 2 }, claims)) + '.x';
 
@@ -408,7 +407,8 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     const read = (p) => require('fs').readFileSync(path.join(ROOT, 'public', p), 'utf8');
     assert.ok(/kind === 'k'[^\n]*cb_connect_code/.test(read('app.html')), 'app.html keeps the code for Settings');
     const settings = read('app/cap-settings-provider.js');
-    assert.ok(/row\.reproof === 'code'\) return inWords\('Set a PIN first\.'\)/.test(settings), 'no PIN: greyed with the way out');
+    /* SEC-112 P1b (#1120, 10 Dec): a person with no PIN is no longer told "Set a PIN first"; the PIN box is left out and "Send me a code" (mailed, spent as otp) is the way in */
+    assert.ok(/row\.reproof === 'code' \? '' : '<input[^\n]*sx_prov_pin/.test(settings) && /inWords\('Send me a code'\)/.test(settings) && !/Set a PIN first/.test(settings), 'no PIN: no PIN box, the mailed code is the way out');
     assert.ok(/api\('providerLinkFinish', \{ body: \{ code: code \} \}\)/.test(settings), 'the session spends the code');
     assert.ok(/providerLinkFinish: \{ m: 'POST', p: '\/api\/signin\/provider\/link\/finish'/.test(read('app/accounts-shell.js')), 'the route is in the register of calls');
   });
@@ -443,7 +443,7 @@ const run = (c, api) => { const st = store(); const m = E.machine(Object.assign(
     await m.providerHandoff('CODE-NEW');
     assert.ok(m.state().connect && m.state().connect.ticket === 'T'.repeat(43), 'the ticket is held');
     assert.strictEqual(m.state().at, 'credential', 'the ordinary code box, not a dead end');
-    assert.ok(api.calls.some((c) => c.path === '/api/signin/ask' && c.body.id === 'athi@mayur.test'), 'the blind ask went to the hint e-mail');
+    assert.ok(api.calls.some((c) => c.path === '/api/signin/ask' && c.body.email === 'athi@mayur.test'), 'the blind ask went to the hint e-mail');
     assert.ok(m.words.step.connect.includes('{label}') && /register a new business/i.test(m.words.step.connect));
     assert.ok(/No shop is linked to this account yet\. Register your business, or ask your shop owner to add you\./.test(m.words.step.noShop));
     assert.strictEqual(api.calls.filter((c) => c.path === '/api/signin/provider/connect').length, 0, 'the ticket alone links nothing');
