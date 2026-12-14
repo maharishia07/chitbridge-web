@@ -90,8 +90,7 @@
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
     var band = host && host.querySelector && host.querySelector('#ba_band');
-    var acting = root.CBBooksActing && root.CBBooksActing.current();
-    if (!band || !acting || acting.role === 'owner') return; /* a firm seat only: the owner has Country setup */
+    if (!band || !root.CBBooksActing || !root.CBBooksActing.isFirm()) return; /* a firm seat only: the owner has Country setup */
     if (!bandWired) {
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
