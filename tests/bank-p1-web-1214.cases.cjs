@@ -42,7 +42,7 @@ ok('ACC-510b: the door goes to the existing Opening balances page, with the bank
   const calls = [];
   const ctx = { bankBeforeStartWords: () => SENTENCE, bkbReadOnly: () => false, bkbE: (s) => s, tx: (s) => s, bankOpeningFacts: () => ({ offer: { minor: 1 } }), bankOpeningUse: () => calls.push('use'), bkTab: (t) => calls.push('tab:' + t) };
   vm.createContext(ctx);
-  vm.runInContext(pick(opening, 'bankBeforeDoorHtml') + pick(opening, 'bankBeforeDoor') + 'this.api = { bankBeforeDoorHtml, bankBeforeDoor };', ctx);
+  vm.runInContext(pick(opening, 'bankReviewButton') + pick(opening, 'bankBeforeDoorHtml') + pick(opening, 'bankBeforeDoor') + 'this.api = { bankBeforeDoorHtml, bankBeforeDoor };', ctx);
   assert.ok(/bank-before-door/.test(ctx.api.bankBeforeDoorHtml('bank-before-door')) && /Enter the opening balance/.test(ctx.api.bankBeforeDoorHtml('bank-before-door')));
   ctx.api.bankBeforeDoor();
   ctx.bankOpeningFacts = () => null;

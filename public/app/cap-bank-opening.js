@@ -151,10 +151,14 @@ function bankBeforeStartWords() {
   const before = bankBeforeStart();
   return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
 }
+/** the ONE definition of the button that goes to the Opening balances page (BKS014-B67): "Review first" under the opening question and, ACC-510b, the door beside the before-books-start sentence */
+function bankReviewButton(testid, label, cls, press) {
+  return '<button data-cbsid="BKS014-B67" type="button" class="' + cls + '" data-testid="' + testid + '" onclick="' + press + '">' + bkbE(tx(label)) + '</button>';
+}
 /** ACC-510b: the ONE door beside the "before your books start" sentence: the Opening balances page (the existing one, with the bank row filled when the statement offers a figure); '' when there is nothing before the start or the seat may only read */
 function bankBeforeDoorHtml(testid) {
   if (!bankBeforeStartWords() || bkbReadOnly()) return '';
-  return '<button data-cbsid="BKS014-B67" type="button" class="act bb-door" data-testid="' + testid + '" onclick="bankBeforeDoor()">' + bkbE(tx('Enter the opening balance')) + '</button>';
+  return bankReviewButton(testid, 'Enter the opening balance', 'act bb-door', 'bankBeforeDoor()');
 }
 /** ACC-510b: the door pressed: Review first when the statement offers an opening figure (the bank row filled), else the Opening balances page as it is */
 function bankBeforeDoor() {
@@ -199,7 +203,7 @@ function bankOpeningSaved() {
 }
 /** the third answer's html: the offer button, or (an opening already saved for this account) the sentence with View, never a dead button; '' when neither */
 function bankOpeningAnswer(facts) {
-  if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> <button data-cbsid="BKS014-B67" type="button" class="act" data-testid="bank-opening-use" onclick="bankOpeningUse()">' + bkbE(tx('Review first')) + '</button>' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
+  if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> ' + bankReviewButton('bank-opening-use', 'Review first', 'act', 'bankOpeningUse()') + '' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
   if (!facts.saved) return '';
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }
