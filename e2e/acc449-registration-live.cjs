@@ -75,6 +75,7 @@ async function firmCall(testCase, method, body) {
       }
       await page.screenshot({ path: path.join(OUT, slug(testCase.name) + '-' + label + '.png') });
       ok(thrown.length === 0, label + ': no page error' + (thrown.length ? ': ' + thrown[0] : ''));
+      await ctx.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
       await ctx.close();
     }
   }
