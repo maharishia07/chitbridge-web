@@ -111,6 +111,11 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
         await supplier.fill(gstin('27', 'AAPFU0939F'));
         await page.locator('[data-act="supplier"]').first().click();
         await page.waitForTimeout(2500);
+        const again = page.getByRole('button', { name: 'Cash', exact: true });
+        if (await again.count()) {
+          await again.first().click(); /* the supplier answer brought the basis question */
+          await page.waitForTimeout(1500);
+        }
       }
     }
     console.log('  .. after the answer ' + line[1] + ' :: ' + flat(await page.locator('.cbl-next').first().innerText().catch(() => '')).slice(0, 700));
