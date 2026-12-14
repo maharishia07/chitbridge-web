@@ -128,7 +128,7 @@ function dispChipHtml() {
   return (
     '<button data-cbsid="TSK006-B03" class="advbtn' +
     (on ? ' on' : '') +
-    '" style="color:var(--disp);border-color:#f0c9c6' +
+    '" style="color:var(--disp);border-color:var(--danger-line)' +
     (on ? ';background:var(--danger-tint)' : '') +
     '" onclick="event.stopPropagation();toggleDisputeFilter()" title="Chits with an open dispute">⚠ ' +
     openCount +
@@ -333,7 +333,7 @@ async function aiDisputeSummary(chitId, disputeId) {
     var bodyNode = document.getElementById('adbody');
     if (bodyNode)
       bodyNode.innerHTML =
-        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #f0dcae;border-radius:9px;padding:10px 12px">' +
+        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:10px 12px">' +
         esc((e && e.message) || 'Summary failed') +
         '</div>';
   }
@@ -421,7 +421,7 @@ function disputeRoomBox(chit, dispute) {
     ) +
     '" data-testid="rt-disp"></div>';
   return (
-    '<div style="border:1px solid #f0c9c6;border-radius:12px;padding:13px 14px">' +
+    '<div style="border:1px solid var(--danger-line);border-radius:12px;padding:13px 14px">' +
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="db-cat">' +
     esc(cap(dispute.category || '')) +
     '</span>' +
@@ -1460,6 +1460,7 @@ async function submitResolve(chitId, disputeId, partyId) {
       esc(T('Resolve')) +
       '</button></div>';
     $('dp_rnote').focus();
+    /* the Resolve button: needs a note first, then resolves for the chosen party (or all) and refreshes the sheet */
     $('dp_rgo').onclick = function () {
       var note = String($('dp_rnote').value || '').trim(),
         element = $('dp_rwho') ? $('dp_rwho').value : '';

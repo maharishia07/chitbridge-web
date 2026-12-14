@@ -59,7 +59,7 @@
   .act{ font-size:11.5px; color:var(--blue); cursor:pointer; margin-inline-start:auto }
   .note{ font-size:11.5px; color:var(--grey); margin-top:5px; line-height:1.5 }
   .box{ border:1px solid var(--line); border-radius:11px; background:var(--card,#fff); padding:4px 15px; margin-top:12px }
-  .legend{ border:1px solid #e0d3b0; background:#fdf8ec; border-radius:11px; padding:13px 15px; margin-top:18px; font-size:12.5px; line-height:1.65 }
+  .legend{ border:1px solid var(--warn-line,#e8d7ae); background:#fdf8ec; border-radius:11px; padding:13px 15px; margin-top:18px; font-size:12.5px; line-height:1.65 }
   .legend h3{ margin:0 0 7px; font-size:12px; letter-spacing:.04em; color:#7a6428 }
   input,select{ padding:6px 9px; border:1px solid var(--line); border-radius:7px; font-size:13px; font-family:inherit }
 </style>
@@ -419,7 +419,7 @@ function drawTree() {
       );
     }).join('') +
     (Q
-      ? '<div style="margin-top:12px;padding:9px 10px;border:1px solid #e0d3b0;background:#fdf8ec;border-radius:9px;font-size:11.5px;line-height:1.5">' +
+      ? '<div style="margin-top:12px;padding:9px 10px;border:1px solid var(--warn-line,#e8d7ae);background:#fdf8ec;border-radius:9px;font-size:11.5px;line-height:1.5">' +
         'Searching <b>' +
         Q +
         '</b> across the network. Green = has it, with quantity and days to ship.</div>'

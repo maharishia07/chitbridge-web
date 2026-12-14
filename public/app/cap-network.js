@@ -1124,6 +1124,7 @@ function netDelCatField(key, i) {
   _netMark();
   _netRerender();
 }
+/* sets one property of one catalogue field on a node, marks the map changed and redraws (not for a name typed in) */
 function netSetCatField(key, i, prop, value) {
   var node = _netNode(key);
   if (!node) return;
@@ -1882,7 +1883,7 @@ function netMint() {
         '<div style="padding:13px 16px">' +
         (create.length || update.length || invite.length
           ? (create.length
-              ? '<div style="padding:10px 13px;border:1px solid #e0d3b0;border-radius:9px;background:var(--warn-tint);font-size:var(--fs-2);color:var(--warn-3);line-height:1.6">Each new store gets a <b>sign-in code shown once</b> on the next screen. Write them down or hand them over then — you can issue a fresh one later, but you cannot look this one up again.</div>'
+              ? '<div style="padding:10px 13px;border:1px solid var(--warn-line);border-radius:9px;background:var(--warn-tint);font-size:var(--fs-2);color:var(--warn-3);line-height:1.6">Each new store gets a <b>sign-in code shown once</b> on the next screen. Write them down or hand them over then — you can issue a fresh one later, but you cannot look this one up again.</div>'
               : '') +
             '<button data-cbsid="BUS004-B04" class="pri" onclick="netMintGo()" style="margin-top:11px;width:100%;padding:10px;font-size:var(--fs-2)">' +
             [
@@ -2342,7 +2343,7 @@ function _netLeftPane() {
   /* The outstanding work, as LINE ITEMS. Athi: *"show the newly created store under the apply changes as a line
      item, yet to be created."* A number tells you something is outstanding; a list tells you what. */
   var pendingList = pendingCount
-    ? '<div style="margin:8px 8px 0;border:1px solid #e0d3b0;border-radius:9px;background:var(--warn-tint);overflow:hidden;color:var(--on-card)">' +
+    ? '<div style="margin:8px 8px 0;border:1px solid var(--warn-line);border-radius:9px;background:var(--warn-tint);overflow:hidden;color:var(--on-card)">' +
       // Each row carries its own ✕ — a decision that cannot be taken back in one click is a decision people avoid
       // making at all. The revert target comes from the plan's `from`, so nobody has to remember what it used to be.
       toCreate

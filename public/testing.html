@@ -128,9 +128,9 @@
   .t[onclick]:focus-visible{ outline:2px solid var(--blue); outline-offset:1px; }
   .t.on{ border-color:var(--blue); background:var(--blue-tint); color:var(--blue); font-weight:600; }
   .t b{ font-size:var(--fs-2); }
-  .t.pass{ background:var(--ok-tint); border-color:#bfe0c9; color:var(--ok); }
-  .t.fail{ background:var(--bad-tint); border-color:#eccbc9; color:var(--bad); }
-  .t.blocked{ background:var(--warn-tint); border-color:#e8d7ae; color:var(--warn); }
+  .t.pass{ background:var(--ok-tint); border-color:var(--ok-line,#bfe3cb); color:var(--ok); }
+  .t.fail{ background:var(--bad-tint); border-color:var(--danger-line,#f0c9c6); color:var(--bad); }
+  .t.blocked{ background:var(--warn-tint); border-color:var(--warn-line,#e8d7ae); color:var(--warn); }
   .t.todo{ background:var(--neutral-tint); color:var(--grey-2); }
 
   /**
@@ -197,7 +197,7 @@
   #notice.notice{ position:relative; margin:10px 18px 0; padding:11px 40px 11px 14px; border-radius:10px;
         background:var(--blue-tint); border:1px solid var(--blue); color:var(--ink);
         font-size:var(--fs-2); line-height:1.55; max-width:var(--prose); }
-  #notice.notice.bad{ background:var(--bad-tint,#fdeceb); border-color:#eccbc9; }
+  #notice.notice.bad{ background:var(--bad-tint,#fdeceb); border-color:var(--danger-line,#f0c9c6); }
   #notice .n2{ margin-top:4px; font-size:var(--fs-1); }
   #notice .x{ position:absolute; inset-block-start:6px; inset-inline-end:8px; border:0; background:none;
         font-size:var(--fs-3); line-height:1; cursor:pointer; color:var(--grey-2); padding:2px 6px; }
@@ -291,7 +291,7 @@
   .lay.ty{ font-weight:700; letter-spacing:.02em; }
   .lay.ty.acceptance { color:#1d4ed8; border-color:#c3d4fb; background:#f2f6ff; }
   .lay.ty.system     { color:#0f766e; border-color:#bfe0dc; background:#f1faf8; }
-  .lay.ty.integration{ color:#7c4a03; border-color:#e8d7ae; background:#fdf8ee; }
+  .lay.ty.integration{ color:#7c4a03; border-color:var(--warn-line,#e8d7ae); background:#fdf8ee; }
   .lay.ty.unit       { color:#3f6212; border-color:#d3e3b8; background:#f6faf0; }
   .lay.ty.static     { color:#5b5b66; border-color:var(--line); background:var(--paper); }
   .lay.ty.support    { color:var(--grey-2); border-style:dashed; background:transparent; }
@@ -320,9 +320,9 @@
   .note{ font-size:var(--fs-1); color:var(--grey-2); line-height:1.55; background:var(--paper);
         border:1px solid var(--line-2); border-radius:8px; padding:7px 9px; margin:8px 0 0; }
   .acts{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  .acts .btn.pass{ background:var(--ok-tint); border-color:#bfe0c9; color:var(--ok); font-weight:700; }
-  .acts .btn.fail{ background:var(--bad-tint); border-color:#eccbc9; color:var(--bad); font-weight:700; }
-  .acts .btn.blocked{ background:var(--warn-tint); border-color:#e8d7ae; color:var(--warn); font-weight:700; }
+  .acts .btn.pass{ background:var(--ok-tint); border-color:var(--ok-line,#bfe3cb); color:var(--ok); font-weight:700; }
+  .acts .btn.fail{ background:var(--bad-tint); border-color:var(--danger-line,#f0c9c6); color:var(--bad); font-weight:700; }
+  .acts .btn.blocked{ background:var(--warn-tint); border-color:var(--warn-line,#e8d7ae); color:var(--warn); font-weight:700; }
   .acts input[type=text]{ flex:1 1 100%; }
   .hist{ font-size:var(--fs-1); color:var(--grey-2); margin-top:8px; line-height:1.6; }
   .hist .r{ display:block; }
@@ -753,7 +753,7 @@
   .try .out{ margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--paper);
         border:1px solid var(--line-2); font-family:ui-monospace,Menlo,monospace; font-size:var(--fs-2);
         white-space:pre-wrap; word-break:break-word; line-height:1.55; }
-  .try .out.bad{ background:var(--bad-tint); border-color:#eccbc9; color:var(--bad); }
+  .try .out.bad{ background:var(--bad-tint); border-color:var(--danger-line,#f0c9c6); color:var(--bad); }
   .try .eg{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
   .try .eg button{ font:inherit; font-size:var(--fs-1); padding:3px 9px; border:1px solid var(--grey-4);
         background:var(--paper); border-radius:99px; cursor:pointer; color:var(--ink-2);
@@ -1221,6 +1221,7 @@ async function call(path, opts) {
   return j;
 }
 
+/* puts a short message at the top of the page for six seconds, red-edged when it is a refusal */
 function say(msg, bad) {
   var node = document.getElementById('main');
   var el = document.createElement('div');
@@ -5622,7 +5623,7 @@ function caseHTML(c) {
     '<span class="badges">' +
     /* ⚠️ ON THE ROW, not behind a filter — a tester must see it without going looking for it. */
     (STALE[c.case_key]
-      ? '<span class="lay" style="background:#fbf3e3;border-color:#e8d7ae;color:#8a5a1e" title="' +
+      ? '<span class="lay" style="background:#fbf3e3;border-color:var(--warn-line,#e8d7ae);color:#8a5a1e" title="' +
         esc('Clause ' + STALE[c.case_key].clause + ' is now v' + STALE[c.case_key].clause_now + '; this case cites v' + STALE[c.case_key].cited_version + '.') +
         '">spec moved</span>'
       : '') +

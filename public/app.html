@@ -193,6 +193,11 @@
      * Dark has far more headroom and takes bigger steps; see the dark theme.
      */
     --hover:#F1F4F8; --sel-2:#E6EEF8; --picked:#E0EBF8;
+    /* THE BORDERS OF THE THREE TINTS (Athi 14 Dec 2026: "add the border colours"). A tint box (--danger-tint, --warn-tint, --ok-tint) borders itself with its own line, not --line. Light = the shade used most often in the app (danger #f0c9c6 x8, warn #e8d7ae x4 of 3 tied, ok #bfe3cb x4 of 2 tied); dark = one step above the dark fill so the edge shows and does not glare. A theme table that never names them (the engine APP_THEMES) falls back here. */
+    --danger-line:#f0c9c6; --warn-line:#e8d7ae; --ok-line:#bfe3cb;
+  }
+  :root[data-theme=dark],:root[data-theme=slate],:root[data-theme=hcdark],:root[data-theme=terminal]{
+    --danger-line:#5A2E2A; --warn-line:#52431F; --ok-line:#254A35;
   }
   /* ⭐ TYPE · SPACING · RADIUS TOKENS (2026-08-16, backlog 26). Athi, after asking whether the font work was
      page-by-page: *"backlog type and spacing tokens and you can work autonomously later."*
@@ -1024,7 +1029,7 @@
   .mbadge.disp{background:var(--danger-tint);color:var(--disp)}
    .mbadge.disp.ok{background:var(--ok-tint);color:var(--ok-2)}
   /* dispute banner on the record — the USP surfaced in context */
-  .dispbanner{padding:11px 16px;background:var(--danger-tint);color:var(--disp);border-bottom:1px solid #f0c9c6}
+  .dispbanner{padding:11px 16px;background:var(--danger-tint);color:var(--disp);border-bottom:1px solid var(--danger-line)}
   .dispbanner .db-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .dispbanner .db-tag{font-weight:800;color:var(--disp);font-size:var(--fs-2)}
   .dispbanner .db-cat{font-size:var(--fs-1);font-weight:700;color:var(--disp-2);background:var(--danger-tint);border-radius:6px;padding:2px 8px}
@@ -4453,12 +4458,12 @@ function renderLogin() {
        <button data-cbsid="APP001-B06" class="btn" id="l_go">${L.busy ? '<span class="spin"></span> …' : 'View my orders <span class=arw>→</span>'}</button>
        <div class="swap"><a data-cbsid="APP001-C04" onclick="setLoginCust(false)"><span class=arw>←</span> ${tx('Back to sign in')}</a></div>`;
   } else if (L.step === 'id') {
-    form = `${L.gone ? `<div data-testid="signed-out-why" style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #e0d3b0;border-radius:9px;padding:9px 11px;margin:0 0 10px;line-height:1.5">${esc(L.gone)}</div>` : ''}<label class="fl">${tx('User ID')}</label><input data-cbsid="APP001-I04" class="inp" id="l_id" placeholder="you@business.com   ·   or your User ID" value="${esc(L.id)}">
+    form = `${L.gone ? `<div data-testid="signed-out-why" style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:9px 11px;margin:0 0 10px;line-height:1.5">${esc(L.gone)}</div>` : ''}<label class="fl">${tx('User ID')}</label><input data-cbsid="APP001-I04" class="inp" id="l_id" placeholder="you@business.com   ·   or your User ID" value="${esc(L.id)}">
        <div style="font-size:var(--fs-1);color:var(--grey);margin:5px 0 2px;line-height:1.5">${tx('An email, or an 8+ character User ID. A co-assist signs in as key@user-id.')}</div>
        <button data-cbsid="APP001-B07" class="btn" id="l_go">${L.busy ? '<span class="spin"></span> …' : 'Continue <span class=arw>→</span>'}</button>`;
   } else if (L.step === 'otp') {
     form = `<div ${who}>Signing in as <b>${esc(L.id)}</b> · ${L.kind} · <a data-cbsid="APP001-C05" onclick="loginReset()">change</a></div>
-       ${L.note ? `<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #e0d3b0;border-radius:9px;padding:9px 11px;margin:6px 0 4px;line-height:1.5">${esc(L.note)}</div>` : ''}
+       ${L.note ? `<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:9px 11px;margin:6px 0 4px;line-height:1.5">${esc(L.note)}</div>` : ''}
        <label class="fl">${L.note ? 'Code from your network operator' : L.kind === 'entity' ? 'OTP sent to your email' : 'OTP from your admin'}</label><input data-cbsid="APP001-I05" class="inp" id="l_otp" placeholder="6-digit code" autocomplete="one-time-code" inputmode="numeric">
        <button data-cbsid="APP001-B08" class="btn" id="l_go">${L.busy ? '<span class="spin"></span> Verifying…' : 'Verify & enter <span class=arw>→</span>'}</button>`;
   } else if (L.step === 'pin') {
@@ -8466,7 +8471,7 @@ function ccStepTo() {
 }
 function ccStepDetails() {
   return `<div style="font-family:'Space Grotesk';font-weight:600;font-size:var(--fs-2);color:var(--grey);margin:2px 0 2px">Chit fields · from your <b>${esc((STORE.chitSchema || { schema_name: 'Order' }).schema_name)}</b> schema</div>
-     ${!STORE.chitSchema ? `<div style="background:var(--danger-tint);border:1px solid #f0c9c6;border-radius:9px;padding:7px 10px;font-size:var(--fs-1);color:var(--disp);margin-bottom:6px">${esc(MSG.schemaDefault())}</div>` : ''}
+     ${!STORE.chitSchema ? `<div style="background:var(--danger-tint);border:1px solid var(--danger-line);border-radius:9px;padding:7px 10px;font-size:var(--fs-1);color:var(--disp);margin-bottom:6px">${esc(MSG.schemaDefault())}</div>` : ''}
      ${ccSchema().map(cfField).join('')}
      <div style="font-family:'Space Grotesk';font-weight:600;font-size:var(--fs-2);color:var(--grey);margin:14px 0 4px">Attachments · <span style="font-weight:400">co-signed (use 📎 on a line for item-specific files)</span></div>
      <label class="composebtn" style="cursor:pointer">📎 Attach files<input data-cbsid="RAL001-I15" type="file" multiple style="display:none" onchange="ccAddFiles(this.files);this.value=''"></label>
@@ -12259,6 +12264,7 @@ function platGrp(nestedT, inner) {
     '</div>'
   );
 }
+// one label-and-value row of the platform panel; an empty value shows a dash
 function platKv(l, v) {
   return (
     '<div class="kv" style="display:flex;gap:8px;padding:9px 13px;border-bottom:1px dashed var(--line-soft);font-size:var(--fs-2)">' +
@@ -15802,7 +15808,7 @@ function supDetailHTML() {
     // has_catalogue, finished loading, and still no cart → the READ failed. Say so; rendering nothing at all would
     // look like a supplier who publishes nothing, which is a different and wrong fact.
     else
-      catcard = `<div class="sec">${tx('Order from them')}</div><div style="background:var(--danger-tint);border:1px solid #f0c9c6;border-radius:9px;padding:9px 11px;font-size:var(--fs-2);color:var(--disp)">${esc(d.err || 'Could not read their catalogue.')} <span data-cbsid="CMP009" data-cbmount="BUS009-U109" onclick="selectSupplier(this.dataset.xa)" data-xa="${esc(x.supplier_list_id)}" style="cursor:pointer;color:var(--blue);font-weight:600">${tx('Try again')}</span></div>`;
+      catcard = `<div class="sec">${tx('Order from them')}</div><div style="background:var(--danger-tint);border:1px solid var(--danger-line);border-radius:9px;padding:9px 11px;font-size:var(--fs-2);color:var(--disp)">${esc(d.err || 'Could not read their catalogue.')} <span data-cbsid="CMP009" data-cbmount="BUS009-U109" onclick="selectSupplier(this.dataset.xa)" data-xa="${esc(x.supplier_list_id)}" style="cursor:pointer;color:var(--blue);font-weight:600">${tx('Try again')}</span></div>`;
     const stepped = x.has_catalogue && !d.loading && UI._supFlow;
     body =
       chip +
@@ -26592,7 +26598,7 @@ async function askAiOrder() {
     var b2 = document.getElementById('aiobody');
     if (b2)
       b2.innerHTML =
-        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #f0dcae;border-radius:9px;padding:10px 12px">' +
+        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:10px 12px">' +
         esc((e && e.message) || 'AI review failed') +
         '</div>';
   }
@@ -26723,7 +26729,7 @@ async function _aiOrderDoc(skill, label) {
     var b2 = document.getElementById('aoddbody');
     if (b2)
       b2.innerHTML =
-        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #f0dcae;border-radius:9px;padding:10px 12px">' +
+        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:10px 12px">' +
         esc((e && e.message) || 'Draft failed') +
         '</div>';
   }
@@ -26839,7 +26845,7 @@ async function aiRun(skill, ctx, opts) {
     var b2 = document.getElementById('airbody');
     if (b2)
       b2.innerHTML =
-        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #f0dcae;border-radius:9px;padding:10px 12px">' +
+        '<div style="font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:10px 12px">' +
         esc((e && e.message) || 'AI failed') +
         '</div>';
   }

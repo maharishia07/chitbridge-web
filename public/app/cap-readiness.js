@@ -442,22 +442,22 @@ function _rdDetailPane(it) {
     live = it.status === 'gathered' || it.status === 'expiring';
   var banner =
     held && r === 'verified'
-      ? '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--ok-2);background:var(--ok-tint);border:1px solid #bfe3cb;border-radius:9px;padding:9px 12px">✓ <b>' +
+      ? '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--ok-2);background:var(--ok-tint);border:1px solid var(--ok-line);border-radius:9px;padding:9px 12px">✓ <b>' +
         tx('Verified at source') +
         '</b> — the platform confirmed this against the registry. Buyers see this as met.</div>'
       : held
-        ? '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--ok-2);background:var(--ok-tint);border:1px solid #bfe3cb;border-radius:9px;padding:9px 12px">✓ <b>' +
+        ? '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--ok-2);background:var(--ok-tint);border:1px solid var(--ok-line);border-radius:9px;padding:9px 12px">✓ <b>' +
           tx('Documented on the rail') +
           '</b> — a real document backs this, valid. Buyers see this as met.</div>'
         : live
-          ? '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid #f0dcae;border-radius:9px;padding:9px 12px">⚠ <b>' +
+          ? '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--warn-2);background:var(--warn-tint);border:1px solid var(--warn-line);border-radius:9px;padding:9px 12px">⚠ <b>' +
             tx('Declared only') +
             '</b> — a bare claim, <b>not evidenced</b>. Attach a document (Gather) or <b>' +
             tx('Verify at source') +
             '</b> to make it count. Buyers do NOT treat a bare claim as met.</div>'
           : '<div style="margin:10px 16px 0;font-size:var(--fs-2);color:var(--grey);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 12px">☐ <b>Not held.</b> Provide evidence (Gather or Verify) to check it — it stays checked only while the evidence is valid.</div>';
   var vmode = idType
-    ? '<div style="margin:8px 16px 0;font-size:var(--fs-1);color:var(--ok-2);background:var(--ok-tint);border:1px solid #bfe3cb;border-radius:9px;padding:8px 11px">🔗 <b>' +
+    ? '<div style="margin:8px 16px 0;font-size:var(--fs-1);color:var(--ok-2);background:var(--ok-tint);border:1px solid var(--ok-line);border-radius:9px;padding:8px 11px">🔗 <b>' +
       tx('Live source-check') +
       '</b> — the platform verifies this ' +
       idType.toUpperCase() +
@@ -689,6 +689,7 @@ var STDNAME = {
   'iatf-16949': 'IATF 16949 — Automotive quality',
   'ece-approval': 'ECE Type Approval (UNECE)'
 };
+/* one tick cell of the sector by standard matrix: green when every sector has it, the standard's own colour when specific */
 function _mtxCell(on, common, color) {
   return (
     '<td style="text-align:center;padding:8px 5px;border-bottom:1px solid var(--line)">' +

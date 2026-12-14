@@ -6189,6 +6189,7 @@ async function intApprove(id) {
     toast(tx('Could not approve') + ': ' + ((e && e.message) || e));
   }
 }
+/* revokes one connector key by its id, says so, and reloads the settings; a refusal is shown in words */
 async function intReject(jti) {
   try {
     await api('keysRevoke', { params: { jti: jti } });
@@ -9100,7 +9101,7 @@ function paintSettings(s, _daOpts) {
     /* ⚠️ scoped: everything from 'Task assignment' down is stored and not yet read by anything. 'Where work
        goes' above it IS read — lib/workroute resolves every ticket through it. */
     const notYetWork =
-      '<div style="background:var(--danger-tint);border:1px solid #f0c9c6;border-radius:9px;padding:8px 11px;font-size:var(--fs-1);color:var(--disp);margin:15px 0 11px">⏳ The settings <b>below</b> are saved but <b>not yet active</b> — assignment, limits and breaks don\'t change behaviour yet. <i>Where work goes</i>, above, is live.</div>';
+      '<div style="background:var(--danger-tint);border:1px solid var(--danger-line);border-radius:9px;padding:8px 11px;font-size:var(--fs-1);color:var(--disp);margin:15px 0 11px">⏳ The settings <b>below</b> are saved but <b>not yet active</b> — assignment, limits and breaks don\'t change behaviour yet. <i>Where work goes</i>, above, is live.</div>';
     var out = '';
     if (k === 'business') out = businessSettingsHTML(s);
     else if (k === 'locale') out = localeSettingsHTML();
@@ -9370,7 +9371,7 @@ function channelsInner() {
   if (_CH.err)
     return (
       head +
-      '<div style="background:var(--danger-tint);border:1px solid #f0c9c6;border-radius:9px;padding:9px 11px;font-size:var(--fs-2);color:var(--disp)">' +
+      '<div style="background:var(--danger-tint);border:1px solid var(--danger-line);border-radius:9px;padding:9px 11px;font-size:var(--fs-2);color:var(--disp)">' +
       esc(_CH.err) +
       '</div>'
     );

@@ -66,6 +66,7 @@ async function acLoadDevices(id) {
     acLoadReceipts(id);
   }
 }
+/* loads the receipts of one connector (every page), keeps the error in words when it fails, repaints if it is still the one open */
 async function acLoadReceipts(id) {
   try {
     var reply = await apiEveryPage('connectorReceipts', 'receipts', { params: { actorId: id } });
@@ -261,7 +262,7 @@ function piCockpit(x) {
     '</div></div>';
   var offline =
     health === 'offline'
-      ? '<div style="background:var(--danger-tint);border:1px solid #f0c9c6;color:var(--disp);border-radius:9px;padding:9px 11px;font-size:var(--fs-2);font-weight:600;margin:10px 0">⚠ ' +
+      ? '<div style="background:var(--danger-tint);border:1px solid var(--danger-line);color:var(--disp);border-radius:9px;padding:9px 11px;font-size:var(--fs-2);font-weight:600;margin:10px 0">⚠ ' +
         (iot ? 'Gateway' : 'System') +
         ' OFFLINE — no ' +
         (iot ? 'device' : 'endpoint') +

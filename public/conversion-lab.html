@@ -56,9 +56,9 @@
   .btn.x{ padding:2px 7px; color:var(--grey-2); }
   .btn:focus-visible, input:focus-visible, select:focus-visible{ outline:2px solid var(--blue); outline-offset:1px; }
   .chip{ display:inline-block; border:1px solid var(--line); border-radius:999px; padding:1px 8px; font-size:var(--fs-1); background:var(--neutral-tint); white-space:nowrap; }
-  .chip.ok{ background:var(--ok-tint); border-color:#bfe0c9; color:var(--ok-2); }
+  .chip.ok{ background:var(--ok-tint); border-color:var(--ok-line,#bfe3cb); color:var(--ok-2); }
   .chip.warn{ background:var(--warn-tint); border-color:var(--gold-line); color:var(--warn-2); }
-  .chip.bad{ background:var(--bad-tint); border-color:#eccbc9; color:var(--bad); }
+  .chip.bad{ background:var(--bad-tint); border-color:var(--danger-line,#f0c9c6); color:var(--bad); }
   .hint{ color:var(--grey-2); font-size:var(--fs-1); line-height:1.45; }
   .answer{ border:1px solid var(--gold-line); background:var(--gold-soft); border-radius:10px; padding:12px 14px; }
   .answer .big{ font-size:var(--fs-5); font-weight:800; letter-spacing:-.01em; }
@@ -66,7 +66,7 @@
   .answer .why{ color:var(--grey-2); font-size:var(--fs-2); margin-top:2px; }
   .trust{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .card{ background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:var(--fs-2); }
-  .refused{ border-color:#eccbc9; background:var(--bad-tint); }
+  .refused{ border-color:var(--danger-line,#f0c9c6); background:var(--bad-tint); }
   .refused b{ color:var(--bad); }
   .work{ margin:0; padding:0; list-style:none; }
   .work li{ padding:5px 0 5px 10px; border-left:2px solid var(--line); margin-left:2px; }
@@ -77,7 +77,7 @@
   .grp{ margin-bottom:10px; }
   .grp > .h{ font-weight:700; font-size:var(--fs-2); display:flex; gap:8px; align-items:baseline; }
   .grp > .h .amt{ margin-left:auto; font-weight:800; }
-  .nofuel{ background:var(--bad-tint); border-bottom:1px solid #eccbc9; color:var(--bad); padding:8px 18px; font-size:var(--fs-2); }
+  .nofuel{ background:var(--bad-tint); border-bottom:1px solid var(--danger-line,#f0c9c6); color:var(--bad); padding:8px 18px; font-size:var(--fs-2); }
   .scroll{ overflow-x:auto; }
   /* UX-101 phone: the Lines grid (6 columns of fixed-width inputs) shares its width so no field is cut; the wider price/rate/per-line tables keep their own scroll */
   @media (max-width: 560px){ table[data-testid=lab-lines]{ table-layout:fixed; } table[data-testid=lab-lines] th{ padding:5px 3px; letter-spacing:0; } table[data-testid=lab-lines] td{ padding:4px 3px; overflow-wrap:anywhere; } table[data-testid=lab-lines] input[type=text], table[data-testid=lab-lines] input[type=number], table[data-testid=lab-lines] select{ width:100% !important; min-width:0 !important; max-width:100%; padding-inline:4px; } table[data-testid=lab-lines] th:last-child, table[data-testid=lab-lines] td:last-child{ width:40px; } }
@@ -349,6 +349,7 @@ function provSelect(what, i, cur) {
     '</select>'
   );
 }
+/* a text box for one field of one row, writing back through setVal on every keystroke */
 function txt(what, i, field, v, w) {
   return (
     '<input data-cbsid="CVL001-I06" type="text" aria-label="' + what + ' ' + field + '" value="' +
