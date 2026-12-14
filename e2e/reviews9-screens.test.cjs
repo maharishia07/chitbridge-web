@@ -43,7 +43,7 @@ const has = (f, text) => src(f).includes(text);
   t('ok read, marking off: blank', chip({ on: false, failed: false, rows: {} }, 'a') === '', 'not blank');
 
   // EL-11 M13: the store request total is rounded money
-  t('store request total goes through CBMoney.round', has('app/cap-network-member.js', 'total: CBMoney.round((+item.qty || 0) * amt(item))') && has('app.html', 'total: CBMoney.round((+item.qty || 0) * list)'), 'float total');
+  t('store request total goes through CBMoneyLineTotal.lineTotal (CT-1211)', has('app/cap-network-member.js', 'total: CBMoneyLineTotal.lineTotal(item.qty, amt(item), 0)') && has('app.html', 'total: CBMoneyLineTotal.lineTotal(item.qty, list, 0, moneyCode())'), 'float total');
 
   // EL-11 M10 / M11: Move-in
   const MOVE_IN_VIEW = { f: {}, pre: { x: 1 }, dec: { a: 1 }, plan: { rows: 1 }, gen: 5, busy: true, err: 'x', refused: null, st: null };

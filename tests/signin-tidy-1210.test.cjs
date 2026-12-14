@@ -32,7 +32,7 @@ it('the register mobile step sends no code, keeps reg-second-later as the quiet 
   const step = body(reg, 'function regSecondHtml', "/* ── the form's own checks");
   assert.ok(!/\/code|\/verify|Send the code/.test(step), 'no code is sent');
   assert.ok(/data-testid="reg-second-later"/.test(step) && /class="btn quiet"/.test(step));
-  assert.ok(/data-testid="reg-second-go"/.test(step) && /data-testid="reg-second-mobile"/.test(step));
+  assert.ok(/data-testid="reg-second-go"/.test(step) && /testid: 'reg-second-mobile'/.test(step)); /* the box is drawn by the shared ui.field (SCR053-U07), which writes the data-testid */
   assert.ok(/\.btn\.quiet\{/.test(read('app.html')), 'the quiet button style exists');
 });
 console.log(n + ' passed');
