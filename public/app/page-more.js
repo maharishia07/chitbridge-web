@@ -189,5 +189,27 @@
     });
   }
 
-  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, PAGE_LIMIT: PAGE_LIMIT };
+  /**
+   * readAllByPage(readPage, rowsKey, totalKey, maxPages): a list paged by page NUMBER whose answer carries the WHOLE count (`totalKey`): readPage(page) → Promise<answer>, page 1 first with no page named.
+   * The pages are read one after another while the rows held are fewer than the count (or the answer names its own `next` page number); an answer that already holds every row (an api that has not paged yet) is one read.
+   * Resolves to the FIRST answer (its totals are the whole set's, never re-added) with every page's rows joined, next null; `cut` is true when the rows still fall short of the count
+   * (the page limit, or an api that stopped answering rows), so a screen says "Showing N of M" and never presents a part as the whole.
+   */
+  function readAllByPage(readPage, rowsKey, totalKey, maxPages) {
+    var held = 0;
+    return readAllPages(function (next) {
+      var page = next || 1;
+      return Promise.resolve(readPage(page)).then(function (reply) {
+        var got = reply && Array.isArray(reply[rowsKey]) ? reply[rowsKey].length : 0, whole = reply ? Number(reply[totalKey]) : 0;
+        held += got;
+        var asked = reply && reply.next != null ? Number(reply.next) : (got > 0 && held < whole ? page + 1 : null);
+        return Object.assign({}, reply, { next: asked });
+      });
+    }, rowsKey, maxPages || 50).then(function (all) {
+      all.cut = all[totalKey] != null && (all[rowsKey] || []).length < Number(all[totalKey]);
+      return all;
+    });
+  }
+
+  root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, readAllByPage: readAllByPage, PAGE_LIMIT: PAGE_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);
