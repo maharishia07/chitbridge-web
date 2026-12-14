@@ -351,9 +351,13 @@ function stand() {
   ok('B12', second !== first && /\b2\b/.test(second) && (await p.locator(sel('bank-line-prev')).isEnabled()), 'B77: Next moves to the second line (' + second + ') and frees Previous');
   await p.click(sel('bank-line-prev'));   /* B76 */
   ok('B12', (await ofWords()) === first && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B76: Previous returns to the first line (' + (await ofWords()) + ')');
+  /* the Add button is held until the line has an answer ready: step on to the first line that has one */
+  for (let i = 0; i < 3 && !(await p.locator(sel('bank-line-add')).isEnabled()); i++) await p.click(sel('bank-line-next'));
+  const was = await ofWords();
+  ok('B12', await p.locator(sel('bank-line-add')).isEnabled(), 'B78: a line with its answer ready has Add this line live (' + was + ')');
   const wr = writes().length;
-  await p.click(sel('bank-line-add'));   /* B78 */
-  await p.waitForFunction((was) => { const e = document.querySelector('[data-testid="bank-line-of"]'); return !e || e.textContent.trim() !== was; }, first, { timeout: 8000 }).catch(() => {});
+  await p.click(sel('bank-line-add'), { timeout: 5000 }).catch(() => {});   /* B78: a held button fails the check above, not the whole walk */
+  await p.waitForFunction((w0) => { const e = document.querySelector('[data-testid="bank-line-of"]'); return !e || e.textContent.trim() !== w0; }, was,{ timeout: 8000 }).catch(() => {});
   ok('B12', writes().length === wr + 1, 'B78: "Add this line" posts the owner\'s one answer (' + (writes().length - wr) + ' write)');
   await p.click(sel('bank-line-back')).catch(() => {});   /* B75 */
   await p.waitForSelector(sel('bank-summary-answer') + ',' + sel('bank-summary-all'), { timeout: 6000 }).catch(() => {});
