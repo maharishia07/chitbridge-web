@@ -28,15 +28,14 @@
   };
   /* the books reads an auditor opens. Plain paths on purpose: the endpoint registry already names each one (cap-books.js booksDaybook · booksPeriods, accounts-shell.js booksDues) and
      ep-aliases.cjs fails an endpoint with two names; this page reads them with a header the books page never sends. */
-  var READS = { readMay: '/api/books/may' /* REQ-ACTION-GRANT: what this seat may do on the screen (CBMay; the accounts pages name it booksMay in their own EP) */, readDaybook: '/api/books/daybook', readLedger: '/api/books/ledger/:account', readDues: '/api/books/dues', readPeriods: '/api/books/periods', readChit: '/api/chits/:id' /* SEC-117: the source document of an entry */ };
+  var READS = { readPreview: '/api/books/preview' /* POST: the entry an event body would make, nothing written: the owner reads it before Accept (the one preview the Entry sheet reads) */,  readMay: '/api/books/may' /* REQ-ACTION-GRANT: what this seat may do on the screen (CBMay; the accounts pages name it booksMay in their own EP) */, readDaybook: '/api/books/daybook', readLedger: '/api/books/ledger/:account', readDues: '/api/books/dues', readPeriods: '/api/books/periods', readChit: '/api/chits/:id' /* SEC-117: the source document of an entry */ };
   var HEADER = 'X-Books-For'; /* names the member whose books are read; the server checks it against a live grant */
   var ROLE_HEADER = 'X-Books-Role'; /* `adviser` picks the member's adviser grant; absent is the auditor's (read only) */
   var STATE = { live: 'Open', revoked: 'Ended', expired: 'Ran out', edge_off: 'Paused: not connected now' };
 
   /** a refusal's code → the plain sentence (what happened · what it means · what to do); a code not listed keeps the server's own words */
   var REFUSALS = {
-    ACTION_SELF_REVIEW: 'You prepared this, so a colleague has to review it. Nothing changed.',
-    ACTION_NOT_REVIEWED: 'A colleague has to review this before you accept it. Nothing was posted.',
+    ACTION_SELF_REVIEW: 'You prepared this, so a colleague has to send it back. Nothing changed.' /* the api still says it for a RETURN by the one who prepared; the owner accepts reviewed or not (DECISIONS 1736) */,
     ACTION_BODY_CHANGED: 'This is not the entry you were shown. Open it again. Nothing was saved.',
     ACTION_ACCESS_ENDED: 'The access this was prepared under has ended. You can send it back.',
     ACTION_REF_OPEN: 'An action with this reference is already waiting. Open it from the queue.',
@@ -107,7 +106,7 @@
   /** run(call, key, { params, query, body, headers }) → the server's answer; `call` is the page's own (token, base, 401) */
   function callEndpoint(call, key, o) {
     o = o || {};
-    return call(ENDPOINTS[key] ? ENDPOINTS[key].m : 'GET', pathOf(key, o.params) + queryOf(o.query), o.body, o.headers).catch(phrased);
+    return call(ENDPOINTS[key] ? ENDPOINTS[key].m : key === 'readPreview' ? 'POST' : 'GET', pathOf(key, o.params) + queryOf(o.query), o.body, o.headers).catch(phrased);
   }
   /** held(call) → { <member entity id>: the live grant this business holds on its books }: a login that may not list grants gets {} and the list shows nothing extra */
   function heldSplit(call) {

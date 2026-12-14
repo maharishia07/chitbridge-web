@@ -54,10 +54,10 @@ check(/reason: reason/.test(actions) && /Send this back\?/.test(actions), 'send 
 /* (4) the late answer */
 check(/if \(root\.CBBooksActing\.current\(\)\.store\.id !== asked\) return false;/.test(actions), 'an answer that arrives after the store changed is dropped');
 /* (5) who is offered what */
-check(/when: function \(r\) \{ return !owner && r\.state === 'waiting_review'; \}/.test(actions) && /when: function \(r\) \{ return owner && r\.state === 'waiting_accept'; \}/.test(actions), 'the firm is offered review, the owner accept');
+check(/when: function \(r\) \{ return !owner && r\.state === 'waiting_review'; \}/.test(actions) && /when: function \(r\) \{ return owner && OWNER_ACCEPTS\[r\.state\] === 1; \}/.test(actions) && /var OWNER_ACCEPTS = \{ waiting_review: 1, waiting_accept: 1 \};/.test(actions), 'the firm is offered review, the owner accept (reviewed or not: DECISIONS 1736)');
 check(/bulk: view\.o\.mode === 'owner' && view\.queue === 'accept'/.test(actions), 'bulk accept is the owner\'s, in the accept queue');
 /* (6) refusal words */
-const codes = ['ACTION_SELF_REVIEW', 'ACTION_NOT_REVIEWED', 'ACTION_BODY_CHANGED', 'ACTION_ACCESS_ENDED', 'ACTION_REF_OPEN', 'ACTION_REF_POSTED', 'ACTION_DUPLICATE', 'ACTION_CLOSED', 'STORE_MISMATCH', 'PREVIEW_TOTAL_DIFFERS', 'BOOKS_ACTION_NOT_SWITCHED_ON'];
+const codes = ['ACTION_SELF_REVIEW', 'ACTION_BODY_CHANGED', 'ACTION_ACCESS_ENDED', 'ACTION_REF_OPEN', 'ACTION_REF_POSTED', 'ACTION_DUPLICATE', 'ACTION_CLOSED', 'STORE_MISMATCH', 'PREVIEW_TOTAL_DIFFERS', 'BOOKS_ACTION_NOT_SWITCHED_ON'];
 check(codes.every((c) => new RegExp('\\b' + c + ': \'').test(api)), 'all ' + codes.length + ' refusal codes have a plain sentence');
 /* (7) codes and ids */
 const tags = (src) => [...src.matchAll(/<(button|input|select|textarea)\b[^<]*?data-cbsid="([A-Z]{3}\d{3}-[A-Z]\d{2})"[^<]*?>/g)].map((m) => ({ tag: m[0], code: m[2] }));

@@ -23,6 +23,8 @@
   var KIND = { journal: 'Journal', reverse: 'Reversal', lock: 'Lock a month', unlock: 'Open a month', year_close: 'Close the year' };
   var STATE = { waiting_review: 'Waiting for review', waiting_accept: 'Waiting for the owner', open: 'Open', returned: 'Sent back', accepted: 'Posted', withdrawn: 'Withdrawn: access ended' };
   var OPEN = { waiting_review: 1, waiting_accept: 1, open: 1 };
+  /** the owner accepts work that is reviewed or not (DECISIONS.md 1736; api acceptableFirst), so a row still waiting for review is offered Accept as well, with its review state in words beside it */
+  var OWNER_ACCEPTS = { waiting_review: 1, waiting_accept: 1 };
   var view = { host: null, o: {}, queue: 'team', rows: [], total: 0, why: null, unclear: null };
 
   function words(s) {
@@ -137,7 +139,7 @@
   /** one sentence under the tabs: whose move it is in this queue (the server still decides) */
   function noteWords() {
     if (view.queue === 'accept' && view.o.mode !== 'owner') return words('The owner accepts these. You can see them here.');
-    if (view.queue === 'review' && view.o.mode === 'owner') return words('The accountant\'s firm reviews these. You can send one back.');
+    if (view.queue === 'review' && view.o.mode === 'owner') return words('The accountant\'s firm reviews these. You can accept one without a review, or send it back.');
     if (view.total > view.rows.length) return words('Showing the first') + ' ' + view.rows.length + ' ' + words('of') + ' ' + view.total + '.';
     return '';
   }
@@ -174,7 +176,7 @@
     return [
       { id: 'details', tid: 'ba-details', label: words('Details'), run: openDetails },
       { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review'; }, run: askReview },
-      { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return owner && r.state === 'waiting_accept'; }, run: function (r) { askAccept([r]); } },
+      { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return owner && OWNER_ACCEPTS[r.state] === 1; }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
     ];
   }
@@ -192,7 +194,7 @@
       },
       columns: columns(),
       actions: actionsFor(),
-      bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return r.state === 'waiting_accept'; })); } }] : undefined,
+      bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return OWNER_ACCEPTS[r.state] === 1; })); } }] : undefined,
       search: function (row) {
         return [kindWords(row), byWords(row.prepared), stateWords(row)].join(' ');
       },
@@ -307,26 +309,47 @@
     var text = done.ok + ' ' + words(done.ok === 1 ? 'action accepted and posted.' : 'actions accepted and posted.');
     return done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text;
   }
-  /** Accept (one row, or the rows picked): the confirm names the store, the count and the total with its currency, then each action is accepted with its own total_minor and currency */
+  /** the entry the owner is about to post, from the server's own preview of the action's body (nothing written): date, narration, each line, the total; the body's own words when the preview cannot be read */
+  function entryHtml(row, seen) {
+    var body = row.body || {};
+    var lines = ((seen && seen.lines) || []).map(function (line) {
+      var debit = Number(line.dr_minor) > 0;
+      return '<li>' + esc((debit ? words('Dr') : words('Cr')) + ' ' + (line.ledger || line.name || '') + ' ' + root.CBBooksActing.figure(debit ? line.dr_minor : line.cr_minor, row.currency)) + '</li>';
+    }).join('');
+    return '<div data-testid="ba-entry"><div>' + esc([body.date, nameOf(row)].filter(Boolean).join(' · ')) + '</div>' + (lines ? '<ul class="ba-steps" data-testid="ba-entry-lines">' + lines + '</ul>' : '') + '<div><b>' + esc(words('Total')) + '</b> ' + esc(figure(row)) + '</div></div>';
+  }
+  /** the review state of what is about to be posted, in the ONE words reviewWords says (one row: its state; several: how many were not reviewed) */
+  function reviewLine(rows) {
+    var none = rows.filter(function (r) { return r.review_state !== 'reviewed' && r.review_state !== 'self_reviewed'; }).length;
+    return '<div data-testid="ba-accept-review">' + esc(rows.length === 1 ? reviewWords(rows[0]) : none + ' ' + words('of these are not reviewed')) + '</div>';
+  }
+  /** read the entry of ONE action before the confirm; any failure leaves the body's own words (the accept still carries the total it shows) */
+  function readEntry(rows) {
+    if (rows.length !== 1) return Promise.resolve(null);
+    return api('readPreview', { body: rows[0].body }).then(null, function () { return null; });
+  }
+  /** Accept (one row, or the rows picked): the confirm names the store, the count and the total with its currency, shows the entry and its review state, then each action is accepted with its own total_minor and currency */
   function askAccept(rows) {
     if (!rows.length) return;
-    root.CBAction.run(
-      null,
-      function () {
-        return acceptEach(rows);
-      },
-      {
-        key: 'ba-accept-' + rows.map(function (r) { return r.action_id; }).join(','),
-        confirm: { title: words('Accept and post?'), body: reachWords(rows) + '. ' + esc(words('They are posted to your books now.')), yes: words('Accept and post'), danger: true },
-        failed: words("Couldn't accept"),
-        out: 'ba_out',
-        outcome: function (done) {
-          reload().then(function () {
-            showOutcome(outcomeWords(done), done.failed.length ? 'error' : 'ok');
-          });
+    readEntry(rows).then(function (seen) {
+      root.CBAction.run(
+        null,
+        function () {
+          return acceptEach(rows);
+        },
+        {
+          key: 'ba-accept-' + rows.map(function (r) { return r.action_id; }).join(','),
+          confirm: { title: words('Accept and post?'), body: reachWords(rows) + '. ' + (rows.length === 1 ? entryHtml(rows[0], seen) : '') + reviewLine(rows) + esc(words('They are posted to your books now.')), yes: words('Accept and post'), danger: true },
+          failed: words("Couldn't accept"),
+          out: 'ba_out',
+          outcome: function (done) {
+            reload().then(function () {
+              showOutcome(outcomeWords(done), done.failed.length ? 'error' : 'ok');
+            });
+          }
         }
-      }
-    );
+      );
+    });
   }
 
   function mount(host, options) {
