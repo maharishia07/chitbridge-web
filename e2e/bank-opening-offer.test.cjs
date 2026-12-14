@@ -56,7 +56,7 @@ const bank = fs.readFileSync(pub('app/cap-bank.js'), 'utf8'),
   words = fs.readFileSync(pub('app/cap-bank-opening.js'), 'utf8'),
   opening = fs.readFileSync(pub('app/cap-opening.js'), 'utf8'),
   html = fs.readFileSync(pub('accounts.html'), 'utf8');
-assert.ok(/bankOpeningOffer\(stated\.minor, books\)/.test(bank) && /function bankOpeningOffer\(stated, books\)/.test(words) && /data-testid="bank-opening-use"/.test(bank + words) && /Record \{figure\} as the opening balance on \{start\} \(books start\)/.test(bank + words) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
+assert.ok(/bankOpeningOffer\(stated\.minor, books\)/.test(bank) && /function bankOpeningOffer\(stated, books\)/.test(words) && /bankReviewButton\('bank-opening-use'/.test(bank + words) && /Record \{figure\} as the opening balance on \{start\} \(books start\)/.test(bank + words) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
 assert.ok(/function bankOpeningUse\(\)[\s\S]*?OPENING\.seed = [\s\S]*?bkTab\('opening'\)/.test(words), 'the press opens the existing opening page with a seed');
 /* W-53 (6f5a2d381 / 6b72431c4): "Record" posts, but only after ONE confirm and only through the existing POST /opening (booksOpening, balanced, one ref); "Review first" (bankOpeningUse) and cap-bank.js never post: the owner saves on the opening page */
 const useBody = (words.match(/function bankOpeningUse\(\) \{[\s\S]*?\n\}/) || [''])[0];

@@ -1,0 +1,9 @@
+# Critique · BANK-P1-WEB-1214 (ACC-510b · ACC-509b · FIN-26) — written before the code, 14 Dec 2026
+(a) Assumptions checked: the cut sentence is `.bb-go{white-space:nowrap}` (bank-band.css:17, TRUE: picture 02-510-lines.png, text runs past 1366); the Difference chip is `loud:true` always (bank-band.js tilesHtml, TRUE);
+    "Right account?" facts open themselves when one fact differs (bank-band.js rightHtml `hidden` only when no bad fact, TRUE) and that is what takes the lines down to 47% at 1366x768; the opening door exists (bankOpeningUse → bkTab('opening'), cap-bank-opening.js, TRUE); "Ask the party" is the row action `ask` in cap-bank-rows.js, its `when` ignores the line's kind (TRUE).
+(b) Conflicts: one count / one classification of "before the books start" stays bankBeforeStart (ACC-510); no new flow, no new route, no money figure computed; every action is still shown (the door for a reader who may not act is not shown, as every other button of this band).
+    laneBankP2-1214's open files: this lane touches NONE of cap-bank-store.js, bank-preview*.js, cap-bank-sheet.js, accounts-page.css, cap-admin.js; it adds only CSS to bank-band.css (not in their list).
+(c) Simpler way: no new component; the wrap is one CSS rule; the door is the existing opening path; the fold is the existing compact-band toggle that already lives in More.
+(d) Risks: tests that pin "bb-right is visible when a fact is bad" (grep: none in tests/ or e2e/ besides the slot test); cap-bank.js carries the cryptic name BKB so a touch can never leave it better: it is NOT touched (the band reads the door from a host hook).
+    Changing the books start date is the other door for some shops: ACC-512 is in work, not built here.
+(e) VERDICT: BUILD WITH CHANGES — (1) keep cap-bank.js untouched (hook, not a new key); (2) fold the facts in a compact band always; (3) the phone keeps the totals line (small) rather than a second place for it.
