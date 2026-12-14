@@ -929,6 +929,7 @@ jobs:
             e2e/bank-tax-kind-list.test.cjs \
             e2e/bb-p1-2-propose.test.cjs \
             e2e/acc447-screen.test.cjs \
+            e2e/acc447b-waiting.test.cjs \
             e2e/acc527-step-names.test.cjs \
             e2e/books-start-dialog-removed.test.cjs \
             e2e/circle-ui-guard.cjs \
