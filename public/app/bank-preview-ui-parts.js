@@ -17,6 +17,7 @@
   /** the choice that says a line is neither an income nor an expense (a tax payment, a loan, drawings, a transfer between own accounts): it has no account here, the owner adds it with + Entry */
   var NOT_INCOME_OR_EXPENSE = '__other__';
   /** a line already in the books: who put it there and when, in the check's words; '' for any other line */
+  var NOT_BANK_WORDS = 'That receipt was not recorded to the bank, so this line stays open. If it was cash you then paid into the bank, record it as cash banked.';
   function alreadyNote(item, escapeHtml) {
     return item.state === 'in_books' && item.alreadyWhy ? '<span class="bd-why">' + escapeHtml(String(item.alreadyWhy).replace(/\s*\((?:ref )?bank:[^)]*\)/g, '').replace(/\s*\(\s*\)/g, '')) + '</span>' : ''; /* the line's internal reference is not for the reader */
   }
@@ -102,10 +103,23 @@
     Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf });
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
+  /**
+   * BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words, then the person's answers. "Same money" is offered ONLY when the api says the earlier receipt went to the bank
+   * (result.onBank); a cash, cheque or unknown receipt is never "already recorded": the line stays open and says why in one sentence, because the bank would stay short of the statement.
+   */
+  function alreadyPaidBox(ctx, item, result) {
+    var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
+    var key = ' data-key="' + ctx.escapeHtml(item.key) + '"';
+    var same = result.onBank ? '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + key + '>Same money</button> ' : '<span class="bd-why" data-testid="bd-not-bank">' + ctx.escapeHtml(NOT_BANK_WORDS) + '</span> ';
+    return (
+      '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' + same +
+      '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>A second payment</button>'
+    );
+  }
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
     if (result.needs === 'which_account') return ctx.whichAccountBox(item);
-    if (result.needs === 'same_again') return ctx.alreadyPaidBox(item, result);
+    if (result.needs === 'same_again') return alreadyPaidBox(ctx, item, result);
     if (result.same) return ctx.tag('plain', result.why);
     if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
     return ctx.tag('bad', 'Not added: ' + result.why);
@@ -399,6 +413,6 @@
     addCheck(ctx);
   }
 
-  root.CBBankPreviewUIParts = { build: build, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE };
+  root.CBBankPreviewUIParts = { build: build, NOT_INCOME_OR_EXPENSE: NOT_INCOME_OR_EXPENSE, alreadyPaidBox: alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIParts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

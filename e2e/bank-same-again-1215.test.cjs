@@ -15,7 +15,7 @@
 const path = require('path'), fs = require('fs'), assert = require('assert');
 const pub = (rel) => path.join(__dirname, '..', 'public', rel);
 require(pub('app/shop-time.js'));
-const P = require(pub('app/bank-preview.js')), POST = require(pub('app/cap-bank-post.js')), ASKS = require(pub('app/bank-preview-ui-asks.js'));
+const P = require(pub('app/bank-preview.js')), POST = require(pub('app/cap-bank-post.js')), PARTS = require(pub('app/bank-preview-ui-parts.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 const CID = '33333333-3333-4333-8333-333333333333';
@@ -46,7 +46,7 @@ function engines() {
     }
   };
 }
-const WARNING = { code: 'same_again', words: 'Already paid? A$700.00 from Harbour Cafe was recorded as RC-9 an hour ago.', entry_no: 'RC-9', payment_id: 'p-9' };
+const WARNING = { code: 'same_again', mode: 'bank', words: 'Already paid? A$700.00 from Harbour Cafe was recorded as RC-9 an hour ago.', entry_no: 'RC-9', payment_id: 'p-9' };
 function conflict() {
   const failure = new Error('Already paid?');
   failure.status = 409;
@@ -89,9 +89,27 @@ function setup(askFor) {
 
   /* the box paints the api's own words and the two answers */
   const ctx = { cfg: { currency: 'AUD' }, escapeHtml: String, amountText: (m) => 'A$' + (m.amount_minor / 100).toFixed(2), dataKey: (i) => ' data-key="' + i.key + '"' };
-  const html = ASKS.alreadyPaidBox(ctx, { key: 'k' }, asked);
+  const html = PARTS.alreadyPaidBox(ctx, { key: 'k' }, asked);
   assert.ok(html.includes(WARNING.words) && html.includes('data-act="dupsame"') && html.includes('data-act="dupsecond"') && html.includes('BKS017-B55') && html.includes('BKS017-B56'), html);
   ok('the question carries the api words, "Same money" and "A second payment"');
+
+  /* a CASH receipt (or one whose mode the api did not say) is never "already recorded": no Same money, the sentence, the line stays open */
+  for (const mode of ['cash', undefined]) {
+    const cash = setup(70000);
+    const cashWarning = Object.assign({}, WARNING, { mode });
+    const cashApi = async (key, o) => { if (o.body.amount_minor === 70000 && !o.body.acknowledge) { const failure = conflict(); failure.data.warnings = [cashWarning]; throw failure; } return { payment: {}, posted: { entry_no: 'RC-1' } }; };
+    const cashCtl = P.create({ engine: engines(), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api: cashApi, who: { role: 'owner' } }), lockedMonth: null });
+    assert.ok(cashCtl.load('ok', 'x.csv').ok);
+    await cashCtl.postReady();
+    const cashKey = cashCtl.view().items[1].key, cashAsked = cashCtl.view().results[cashKey];
+    assert.strictEqual(cashAsked.onBank, false, 'mode ' + mode + ' is not the bank');
+    const cashHtml = PARTS.alreadyPaidBox(ctx, { key: cashKey }, cashAsked);
+    assert.ok(!cashHtml.includes('dupsame') && cashHtml.includes('cash banked') && cashHtml.includes('dupsecond'), cashHtml);
+    assert.strictEqual(cashCtl.sameMoney(cashKey).ok, false, 'Same money is refused for a receipt not on the bank');
+    assert.strictEqual(cashCtl.view().results[cashKey].needs, 'same_again', 'the line stays open and asking');
+    assert.ok(cash.ctl);
+  }
+  ok('a cash (or unknown-mode) receipt: no "Same money", the line says why and stays open');
 
   /* 3 - a second payment: the resend carries the seen codes and the same client_ref */
   const key = run.ctl.view().items[1].key;

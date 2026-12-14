@@ -138,16 +138,6 @@
     }
     ctx.invoiceBox = invoiceBox;
   }
-  /** BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words for each warning, and the person's two answers */
-  function alreadyPaidBox(ctx, item, result) {
-    var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
-    var key = ' data-key="' + ctx.escapeHtml(item.key) + '"';
-    return (
-      '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' +
-      '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + key + '>Same money</button> ' +
-      '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>A second payment</button>'
-    );
-  }
   /** the tax kind question and the question of a payment to the tax office; each function lands on the one shared `ctx` */
   function addAsks(ctx) {
     var escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, taxWordOf = ctx.taxWordOf, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
@@ -492,9 +482,8 @@
     addPartyAsks(ctx);
     addFlow(ctx);
     addSure(ctx);
-    ctx.alreadyPaidBox = function (item, result) { return alreadyPaidBox(ctx, item, result); };
   }
 
-  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS, sureOf: sureOf, sureWords: sureWords, addSure: addSure, addReceiptAsks: addReceiptAsks, alreadyPaidBox: alreadyPaidBox };
+  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS, sureOf: sureOf, sureWords: sureWords, addSure: addSure, addReceiptAsks: addReceiptAsks };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIAsks;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

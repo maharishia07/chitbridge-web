@@ -23,7 +23,7 @@
   }
   /** the api's own question carried by a refused reply (which_account | which_bill), not a failure to report; nothing when the reply asks none */
   function askedOf_(reply) {
-    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null, warnings: reply.warnings || null } : {};
+    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null, warnings: reply.warnings || null, onBank: reply.onBank === true } : {};
   }
   /** one adapter call, one line; a throw or a refusal is that line's reason, never the end of the others */
   async function postOne(opts, preview, item) {
@@ -60,6 +60,7 @@
       sameMoney: function (key) {
         var one = asked(key);
         if (!one) return { ok: false, why: 'This line is not asking about money already recorded.' };
+        if (!one.onBank) return { ok: false, why: 'That receipt was not recorded to the bank: it is not the same money.' };
         var entry = one.warnings.map(function (w) { return w.entry_no; }).filter(Boolean)[0];
         preview.results[key] = { ok: false, same: true, why: 'Already recorded' + (entry ? ' as ' + entry : '') + '. Nothing is added.' }; /* sum-ok: words, not money */
         return { ok: true };

@@ -460,7 +460,7 @@
   /** the api's own "Already paid?" (409 ALREADY_PAID, nothing written): its warnings with their words, entry number and figure, read as they are sent; null for any other failure */
   function alreadyPaidOf(failure) {
     var warnings = alreadyWarnings(failure);
-    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, why: warnings[0].words || 'This may already be recorded.' } : null;
+    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, onBank: warnings.every(function (one) { return one.mode === 'bank'; }), why: warnings[0].words || 'This may already be recorded.' } : null;
   }
   /** the 409 ALREADY_PAID warnings of a failure (the code from the body or the error), or null when it is any other failure */
   function alreadyWarnings(failure) {
