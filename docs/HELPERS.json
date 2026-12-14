@@ -4946,10 +4946,11 @@
    "callers": [
     "tools/generated-guard.cjs",
     "tools/pr-ready.cjs",
+    "tools/prepush.cjs",
     "tools/readability.cjs",
     "tools/readability/filesize.cjs"
    ],
-   "callerCount": 4,
+   "callerCount": 5,
    "caller_repos": [
     "web"
    ],

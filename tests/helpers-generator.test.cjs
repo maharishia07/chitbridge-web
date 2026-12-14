@@ -17,8 +17,11 @@ const reg = JSON.parse(fs.readFileSync(path.join(fixture, 'docs', 'HELPERS.json'
 const row = (file, name) => reg.helpers.find((r) => r.file === file && r.name === name);
 const keys = reg.helpers.map((r) => r.file + '#' + r.name).sort();
 
-assert.deepStrictEqual(keys, ['lib/core.js#renamed', 'lib/core.js#shared', 'lib/core.js#viaIndex', 'lib/d.js#shared'], 'only functions called from 2+ other files are rows');
+assert.deepStrictEqual(keys, ['lib/core.js#aliasInFn', 'lib/core.js#inlineOnly', 'lib/core.js#localDestructure', 'lib/core.js#renamed', 'lib/core.js#shared', 'lib/core.js#viaIndex', 'lib/d.js#shared'], 'only functions called from 2+ other files are rows');
 assert.deepStrictEqual(row('lib/core.js', 'renamed').callers, ['lib/b.js', 'lib/c.js'], 'a destructure with a rename still credits the caller');
+assert.deepStrictEqual(row('lib/core.js', 'inlineOnly').callers, ['lib/h.js', 'lib/i.js'], 'an inline require(...).name( inside a function credits the caller');
+assert.deepStrictEqual(row('lib/core.js', 'localDestructure').callers, ['lib/j.js', 'lib/k.js'], 'a destructured require inside a function credits the caller');
+assert.deepStrictEqual(row('lib/core.js', 'aliasInFn').callers, ['lib/l.js', 'lib/m.js'], 'an alias required inside a function credits the caller');
 assert.deepStrictEqual(row('lib/core.js', 'viaIndex').callers, ['lib/e.js', 'lib/g.js'], 'an index.js that only re-exports credits the file behind it');
 for (const gone of ['testOnly', 'list', 'keyOnly', 'oneCaller', 'nested']) assert.ok(!reg.helpers.some((r) => r.name === gone), gone + ' is not a row (test-only, own-local, key-only, one caller, nested)');
 assert.deepStrictEqual(row('lib/core.js', 'shared').callers, ['lib/b.js', 'lib/c.js'], 'a clone in another file takes no callers from the original');
