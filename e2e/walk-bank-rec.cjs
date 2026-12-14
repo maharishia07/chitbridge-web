@@ -120,6 +120,7 @@ function stand() {
       + (o.theme ? 'localStorage.setItem("cb_theme", ' + JSON.stringify(o.theme) + '); ' : '') + (o.keep ? '' : 'Object.keys(localStorage).filter(function (k) { return /^cb_bankrec:/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); ') + '} } catch (_) {}';
     await ctx.addInitScript({ content: seed });
     const pg = await ctx.newPage();
+    if (process.env.WALK_CPU_SLOW) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.WALK_CPU_SLOW) });   /* WALK_CPU_SLOW=6: a slow runner on purpose (the #1194 race) */
     pg.on('pageerror', (e) => threw.push(e.message));
     await pg.goto(base + '/accounts.html#' + (o.hash || 'bank'));
     if ((o.hash || 'bank') === 'bank') await pg.waitForSelector('[data-testid="bank-file"]', { timeout: 15000 });
@@ -129,7 +130,9 @@ function stand() {
   const load = async (pg, csv) => { if (await pg.locator('[data-testid="bank-change"]').isVisible() && !(await pg.locator('#bk_preset').isVisible())) await pg.click('[data-testid="bank-change"]'); /* the form folds once a statement is on screen */ await pg.selectOption('#bk_preset', 'hdfc'); await pg.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(csv || CSV) }); await pg.waitForFunction((h) => typeof BANK_PAGE !== 'undefined' && BANK_PAGE.file && BANK_PAGE.file.hash === h, hash16(csv || CSV), { timeout: 10000 }); /* the file is read (its hash is async): until then the PREVIOUS statement's list still shows and the next wait passes on it, before the currency question appears (a race that fails on a slower runner) */ await pg.waitForSelector('[data-testid="bank-currency"], [data-testid="bank-summary-all"], [data-testid="bank-list"].cbl [data-status]', { timeout: 10000 }); if (await pg.locator('[data-testid="bank-currency"]').count()) { await pg.fill('[data-testid="bank-currency"]', 'INR'); await pg.click('[data-testid="bank-currency-go"]'); } await seeAll(pg); };
   const st = (pg, s) => pg.locator('[data-testid="bank-list"] [data-status="' + s + '"]').count();
   const rowOf = (i) => '[data-testid="bank-row-s' + i + '"]';
-  const openRow = async (pg, i) => { await pg.click(rowOf(i) + ' [data-caret]'); await pg.waitForSelector('[data-testid="bank-next-s' + i + '"]', { timeout: 5000 }); };
+  /* the page works for a while after a statement loads or the form toggles (matching, the opening read, a resize repaint): a press made in that time is handled late, so wait until the main thread is idle, not for a longer limit (web #1194 failed here on a loaded runner: 6x slower CPU shows the first press 0.75 s late) */
+  const settle = (pg) => pg.evaluate(() => new Promise((r) => requestIdleCallback(() => requestIdleCallback(() => r(true), { timeout: 3000 }), { timeout: 3000 })));
+  const openRow = async (pg, i) => { await settle(pg); await pg.click(rowOf(i) + ' [data-caret]'); await pg.waitForSelector('[data-testid="bank-next-s' + i + '"]', { timeout: 5000 }); };
   const statusOf = (pg, i) => pg.getAttribute('[data-testid="bank-chip-s' + i + '"]', 'data-status');
 
   const S = stand();
@@ -375,7 +378,8 @@ function stand() {
     await p.waitForSelector(sel('bank-sheet-title'), { timeout: 6000 }).catch(() => {});
     ok('B12', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
     await p.click(sel('bank-sheet-close'));   /* B17 */
-    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 }).catch(() => {});
+    await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 10000 }).catch(() => {});   /* closing the sheet reads the statement again: the rows are back when it is done, not at the instant the dialog goes */
     ok('B12', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
   } else {
     ok('B12', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
