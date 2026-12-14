@@ -1,7 +1,5 @@
 /* cap-bank.js — BANK on CB Accounts (Daily): a statement file is read, matched to the shop's bank ledger, and the lines the Ledger lacks are added.
- * DECISIONS.md "Bank reconciliation runs on the SHOP'S DEVICE": the engine (CBBankRecon, public/engine/bank-recon.js, adopted at v1.18.0) parses the
- * statement IN THE BROWSER, the page fetches the shop's own bank lines (GET /api/books/ledger/:account) for the statement's dates, the engine matches
- * them and finds what is missing. The owner confirms each missing line in ＋ Entry (enOpen with a preset) and ONLY that confirmed entry goes to the
+ * OWNS the Bank page (a statement read in the browser, matched to the ledger, the band and the sign-off tabs; the lines list is cap-bank-rows.js) · CALLED BY accounts.html, cap-bank-rows.js, cap-bank-sheet.js, cap-bank-opening.js · FLOW DECISIONS.md "Bank reconciliation runs on the SHOP'S DEVICE": engine parses the file → matches the ledger → the owner confirms each missing line in ＋ Entry → POST /events
  * server, through the normal path (POST /events → MJ).
  *
  * ⭐ THE STATEMENT FILE IS NEVER UPLOADED. It is read with File.text(), parsed here, and held in memory. Nothing in this file passes its text, its name or any
@@ -587,7 +585,7 @@ const bkbRowGroup = (item) => {
   return bkbBeforeBooks(item, group) ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
-const bkbToAnswer = () => bkbCount('books') - (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : 0); /* sum-ok: a count of lines, not money; a line already answered waits for Add, it is not "to answer" */
+const bkbToAnswer = () => bkbCount('books') - (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : 0); /* sum-ok: a count of lines, not money; a line already answered waits for Add */
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
 const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : bkbCount('books'));
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
@@ -864,9 +862,11 @@ function bkbSheetGap(record, open) {
   return open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : ''; /* 14 Dec: a month nobody signed (no record) with a line still open is not "nothing unexplained" either: the same open-lines answer the sign-off gate reads */
 }
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
+/** the Bank page's own count of open lines; null = not known (lines not read on this page, or no counting function) */
+const bkbOpenNow = () => (typeof bankStoreOpenLines === 'function' && !(typeof bankStoreLinesUnread === 'function' && bankStoreLinesUnread()) ? bankStoreOpenLines() : null);
 function bkbBrsVerdict(reconciliation) {
   if (!reconciliation.tied) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(reconciliation.note || '') + '</div>';
-  const open = typeof bankStoreOpenLines === 'function' && !(typeof bankStoreLinesUnread === 'function' && bankStoreLinesUnread()) ? bankStoreOpenLines() : null; /* the Bank page's own count; null = not known (lines not read on this page, or no counting function): not known is never zero */
+  const open = bkbOpenNow();
   const gapWords = bkbSheetGap(typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, open); /* ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone; a legacy sign-off is known without counting */
   if (gapWords || open === null) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(gapWords || tx('The statement lines are not read yet, so this sheet cannot say whether anything is unexplained.')) + '</div>';
   return '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>';
