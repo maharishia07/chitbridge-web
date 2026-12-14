@@ -29,7 +29,7 @@ const rated = (net, taxMinor, heads, place) => ({
   tax: { kind: 'gst_18', rate: 18, direction: 'output', door: 'supply', tax_minor: taxMinor, heads: Object.assign({ rate: 18 }, heads), place_of_supply: place }
 });
 /** the whole body expected, so an extra or missing key fails */
-const body = (net, keys) => Object.assign({ kind: 'other_income', date: '2026-10-05', amount: net, narration: 'n', client_ref: REF, class: 'sundry_income', into: 'bank', tax_rate: '18' }, keys);
+const body = (net, keys) => Object.assign({ kind: 'other_income', date: '2026-10-05', amount: net, narration: 'n', client_ref: REF, class: 'sundry_income', into: 'bank' }, keys.output_tax_heads_minor ? { tax_rate: '18' } : {}, keys);
 const sent = (item) => POST.bodyOf(item, null, null);
 
 assert.deepStrictEqual(sent(rated(1000, 18000, { cgst: 90, sgst: 90 }, ASSUMED)), body(1000, { output_tax_minor: 18000, output_tax_heads_minor: { cgst: 9000, sgst: 9000 } }));
