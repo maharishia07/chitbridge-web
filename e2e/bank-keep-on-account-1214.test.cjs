@@ -68,7 +68,7 @@ function setup(bills) {
   const ctx = { cfg: { currency: 'AUD' }, escapeHtml: String, amountText: (m) => 'A$' + (m.amount_minor / 100).toFixed(2), dataKey: (i) => ' data-key="' + i.key + '"' };
   ASKS.addReceiptAsks(ctx);
   const asking = ctx.invoiceBox(Object.assign({}, held.ctl.view().items[0], { kept: false, needs: 'which_invoice', openBills: BILLS, party: { name: 'Harbour Cafe' } }));
-  assert.ok(asking.includes('Keep A$500.00 on account for Harbour Cafe') && asking.includes('data-act="invoicekeep"') && asking.includes('data-cbsid="BKS017-B53"'), asking);
+  assert.ok(asking.includes('Keep A$500.00 on account for Harbour Cafe') && asking.includes('data-act="invoicekeep"') && asking.includes('data-cbsid="BKS017-B54"'), asking);
   const keptHtml = ctx.invoiceBox(Object.assign({}, item, { openBills: BILLS, party: { name: 'Harbour Cafe' } }));
   assert.ok(keptHtml.includes("A$500.00 stays on Harbour Cafe's account. Nothing is settled.") && !keptHtml.includes('invoicekeep'), keptHtml);
   await held.ctl.postReady();
