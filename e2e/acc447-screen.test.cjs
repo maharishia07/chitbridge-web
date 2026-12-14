@@ -51,7 +51,7 @@ check(/ctx\.cfg\.addBelow \? ctx\.cfg\.addBelow\(\) : inWords\(ADD_BELOW\)/.test
 
 /* (2b) a held line leaves "to answer" in the same session; any other stays */
 const bank = read('cap-bank.js');
-check(/group === 'books' && typeof bkshIsHeld === 'function' && bkshIsHeld\(item\)/.test(bank) && /if \(bkbHeldLine\(group, item\)\) return 'waiting'/.test(bank), 'the page counts a held line in no "to answer" list');
+check(/group === 'books' && typeof bkshIsHeld === 'function' && bkshIsHeld\(item\)/.test(bank) && /return bkbHeldLine\(group, item\) \? 'waiting' : null/.test(bank), 'the page counts a held line in no "to answer" list');
 const held = { r: null };
 const hb = { BKSH: { ctl: { view: () => ({ results: { 'bank:x-1': held.r } }) } }, bkshItemOf: () => ({ key: 'bank:x-1' }) };
 vm.createContext(hb); vm.runInContext(fn(sheet, 'bkshIsHeld'), hb);
