@@ -36,7 +36,7 @@ const SET = {
 const NEAR = [
   ['crm.html', 'id="toggleNav"', 'CRM001-B01'], ['crm.html', 'close-first-go', 'CRM001-B02'],
   ['app/cap-crm.js', 'data-testid="crm-add"', 'CRM001-B04'], ['app/cap-crm.js', 'data-testid="crm-fu-add"', 'CRM001-B05'], ['app/cap-crm-add.js', 'id="crm_addq"', 'CRM001-I01'],
-  ['app/cap-crm-add.js', "tail('customer'", 'CRM001-B08'], ['app/cap-crm.js', 'id="crm_fu_who"', 'CRM001-S01'],
+  ['app/cap-crm-add.js', 'crm-add-role-customer', 'CRM001-B08'], ['app/cap-crm.js', 'id="crm_fu_who"', 'CRM001-S01'],
   ['app/cap-crm-record.js', 'crm-more-remove', 'CRM006-B04'], ['app/cap-crm-record.js', 'crm-act-more', 'CRM006-B17'], ['app/cap-crm-record-log.js', 'id="crm_log_body"', 'CRM006-T01'],
   ['app/cap-crm-record.js', 'crm-ledger-on', 'CRM006-B18'], ['app/cap-crm-record.js', 'crm-terms-go', 'CRM006-C01'],
   ['app/cap-crm-privacy-register.js', 'id="crm_prv_who"', 'CRM010-I01'], ['app/cap-crm-privacy-register.js', 'id="crm_prv_out"', 'CRM010-S02'], ['app/cap-crm-privacy-register.js', 'crm-prv-prev', 'CRM010-B04'],

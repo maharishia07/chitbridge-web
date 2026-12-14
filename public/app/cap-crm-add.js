@@ -287,14 +287,14 @@
   }
   /** the role choices, one literal radio each with its word AFTER it (walk 14 Dec, Athi: the radio stands before its word); an element has ONE code, written where it is drawn */
   function roleButtons(roles) {
-    var head = '<label class="rolechoice" style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 14px 0 0;white-space:nowrap"><input ';
-    var tail = function (one, word) {
-      return ' type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="' + one + '"' + (one === STATE.role ? ' checked' : '') + ' data-testid="crm-add-role-' + one + '"> ' + esc(catalogueText(word)) + '</label>';
+    var rowStyle = 'display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 14px 0 0;white-space:nowrap';
+    var checked = function (one) {
+      return one === STATE.role ? ' checked' : '';
     };
     var all = {
-      customer: head + 'data-cbsid="CRM001-B08"' + tail('customer', 'Customer'),
-      supplier: head + 'data-cbsid="CRM001-B09"' + tail('supplier', 'Supplier'),
-      both: head + 'data-cbsid="CRM001-B10"' + tail('both', 'Both')
+      customer: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B08" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="customer"' + checked('customer') + ' data-testid="crm-add-role-customer"> ' + esc(catalogueText('Customer')) + '</label>',
+      supplier: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B09" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="supplier"' + checked('supplier') + ' data-testid="crm-add-role-supplier"> ' + esc(catalogueText('Supplier')) + '</label>',
+      both: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B10" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="both"' + checked('both') + ' data-testid="crm-add-role-both"> ' + esc(catalogueText('Both')) + '</label>'
     };
     return roles
       .map(function (one) {
