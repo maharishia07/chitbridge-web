@@ -545,6 +545,7 @@ jobs:
           node e2e/paged-circle-reads.test.cjs
           node e2e/mis-tax-ledger-paged.test.cjs
           node e2e/paged-tasks-bell-reads.test.cjs
+          node e2e/fin-denied-sentence.test.cjs
           node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
@@ -873,6 +874,7 @@ jobs:
             tests/pr-ready.test.cjs \
             tests/r6bank-account-chip-signed.test.cjs \
             tests/r8-04-day-book-opened-entry-names-line.test.cjs \
+            tests/r8-01-sheet-unsigned-open-line.test.cjs \
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
@@ -899,7 +901,9 @@ jobs:
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/msc011-015-money-reads.test.cjs \
             tests/msc003-rcm-still.test.cjs \
+            tests/msc005-006-bank-keys.test.cjs \
             tests/gst-left-out-in5.test.cjs \
             tests/sec-117-auditor-source-link.test.cjs \
             tests/sec-200-no-personal-email.test.cjs \
@@ -929,6 +933,7 @@ jobs:
             e2e/bank-tax-kind-list.test.cjs \
             e2e/bb-p1-2-propose.test.cjs \
             e2e/acc447-screen.test.cjs \
+            e2e/acc447b-waiting.test.cjs \
             e2e/acc527-step-names.test.cjs \
             e2e/books-start-dialog-removed.test.cjs \
             e2e/circle-ui-guard.cjs \
