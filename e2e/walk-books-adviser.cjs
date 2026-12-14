@@ -177,7 +177,7 @@ W.run('books-adviser', async (w) => {
   await w.step('F5', 'the firm · reviewing its own action is refused in a plain sentence and nothing changes', async () => {
     await pickRow(idOf(S1, 2)); await page.click(T('ba-review')); await confirmYes();
     const out = await txt(T('ba-out')), list = await txt(T('ba-list'));
-    return { ok: out === 'You prepared this, so a colleague has to review it. Nothing changed.' && /REF-12/.test(list), saw: out };
+    return { ok: out === 'You prepared this, so a colleague has to review it or send it back. Nothing changed.' && /REF-12/.test(list), saw: out };
   });
   await w.step('F6', 'the firm · Send back needs a reason: too short is said plainly; a reason sends it back with the store and the reason', async () => {
     await pickRow(idOf(S1, 2)); await page.click(T('ba-back-row')); await page.waitForSelector(T('ba-reason'), { timeout: 5000 });

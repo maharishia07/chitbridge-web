@@ -12,7 +12,7 @@
 const bkshBook = () => BKB;
 /** the shop's own login (the page's isOwner: a co-assist is not the owner); false where the page has none */
 const bkshIsOwner = () => typeof isOwner === 'function' && isOwner() && !(typeof bkReadOnlySeat === 'function' && bkReadOnlySeat()); /* W15-71: an auditor's seat never reads as the owner */
-const BKSH = { regSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, gstBasis: null, posting: false, said: null, refs: null };
+const BKSH = { regSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, inputCredit: null, gstBasis: null, posting: false, said: null, refs: null };
 /** the statement the answers belong to: the account and the file's hash; the controller (and every answer on it) is kept for this key, so closing the sheet never loses them */
 const bkshKey = () => String(bkshBook().stmtAcct || bkshBook().acct) + ':' + ((bkshBook().file && bkshBook().file.hash) || '');
 /** the engine parts the sheet needs, or null when the page did not load them */
@@ -67,10 +67,10 @@ async function bkshAddOwnAccount(name) {
 /** true / false as the shop said, null when it did not say (SET-49: unknown is not false, nothing is claimed on it); 'unread' when the read failed: the sheet then ASKS the tax kind and says so, so a registered shop's charge is never posted untaxed by a failed read */
 async function bkshRegistered() {
   try {
-    const answer = (await api('countrySetup')) || {}; BKSH.gstBasis = (answer.asked || {}).basis; /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
+    const answer = (await api('countrySetup')) || {}; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
-    bkQuiet('bank-sheet-registration', failure);
+    bkQuiet('bank-sheet-registration', failure); BKSH.inputCredit = null;
     BKSH.regSaid = cbRefusalSaid(failure, txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') })); /* the sheet's first words, with the api's code */
     return 'unread';
   }
@@ -85,7 +85,7 @@ function bkshModeOf(body) {
 }
 /** FIN-116: a shop that SAID it is not registered claims no tax credit on a charge (the engine reads input_credit:false); registered, unknown or unread passes nothing, so the engine's own default stands */
 function bkshInputCredit() {
-  return BKSH.taxRegistered === false ? { input_credit: false } : {};
+  return BKSH.inputCredit === true ? {} : { input_credit: false }; /* only the server's true claims; false, absent, unread: no credit, and the sheet's first words say so */
 }
 /** the registration answer the preview takes: an unread answer asks each charge its tax kind (true), a said answer stands, unknown stays unknown */
 function bkshTaxRegisteredFor(answer) {
@@ -231,7 +231,7 @@ function bkshFigures(fig) { /* one line answered: that line alone, the statement
 /** the sheet's one say-line: red for what went wrong, green for what was added */
 function bkshSay(words, good) {
   const node = bkshEl('bks_say');
-  if (!node) return;
+  if (!node) return void (words && toast(words)); /* the one-line view has no sheet open: the press still says what it did, never nothing (ACC-447) */
   node.textContent = words || '';
   node.className = good ? 'pe-ok' : 'pe-bad';
 }
@@ -278,10 +278,10 @@ function bkshNothingSent(done) {
   bkshPaint();
   return true;
 }
-/** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve */
+/** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve; a press that only sent lines to the owner says only that, never "0 added" */
 function bkshAddedWords(done) {
-  const sent = done.held ? ' ' + txf('{h} sent to the owner to approve: they join your books when the owner accepts.', { h: done.held }) : '';
-  return (done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : txf('{a} added to your books.', { a: done.added })) + sent;
+  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !done.held ? txf('{a} added to your books.', { a: done.added }) : '';
+  return [added, done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
@@ -406,7 +406,7 @@ function bkshReady() {
 function bkshFirstWords(said, registration) {
   if (!said.ok) return said.why;
   if (registration === null) return txf('The shop has not said whether it is registered for {tax}, so each charge is added whole with no {tax} credit. Answer it in Country setup to claim the {tax} on a charge.', { tax: packWord('taxName') });
-  const unread = registration === 'unread';
+  const unread = registration === 'unread'; if (!unread && BKSH.inputCredit !== true) return BKSH.inputCredit === false ? txf('The shop may not claim {tax} credit (the server says so), so each charge is added whole.', { tax: packWord('taxName') }) : txf('Whether the shop may claim {tax} credit is not known, so each charge is added whole with no credit.', { tax: packWord('taxName') });
   return unread ? BKSH.regSaid || txf('Could not check whether the shop is registered for {tax}, so each charge asks what {tax} it carries.', { tax: packWord('taxName') }) : '';
 }
 /** the controller's key of one bank row (its client_ref, one to one by occurrence), '' when the row is not on this statement */
@@ -453,7 +453,7 @@ function bkshPageUi(host, changed, only) {
   if (!BKSH.ctl || BKSH.key !== bkshKey()) return null;
   return CBBankPreviewUI.mount({
     host, controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => only || '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
-    say: (words) => { if (words) toast(words); }, changed, addBlocker: typeof bankRowBlocker === 'function' ? bankRowBlocker : undefined,
+    say: (words) => { if (words) toast(words); }, changed, addBlocker: typeof bankRowBlocker === 'function' ? bankRowBlocker : undefined, addBelow: bankAddBelow,
     guessAdd: bkbSeatNoPost() ? undefined : (key) => bkshGuessAdd(key) /* ACC-483: a Ready line's sure match is added from its open row on this page (the sheet draws only the lines that need an answer) */
   });
 }

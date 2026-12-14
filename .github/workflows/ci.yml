@@ -774,6 +774,7 @@ jobs:
             tests/acc486-party-find-best.test.cjs \
             tests/accfix-1121-yearclose.test.cjs \
             tests/accw2-disabled-close.test.cjs \
+            tests/acting-marks-write.test.cjs \
             tests/actions-queue-every-page-1203.test.cjs \
             tests/add-staff-label-line.test.cjs \
             tests/ae-f03-setup-asks.test.cjs \
@@ -804,6 +805,7 @@ jobs:
             tests/bs-compare-dropdown.test.cjs \
             tests/bs-prev-today.test.cjs \
             tests/cap-definitions-words.test.cjs \
+            tests/cap-mark-ep-lexical.test.cjs \
             tests/cap-quotes-rounds.test.cjs \
             tests/catalogue-import-rejects.test.cjs \
             tests/catalogue-mine-follows-pages.test.cjs \
@@ -922,6 +924,7 @@ jobs:
             e2e/bank-sure-match.test.cjs \
             e2e/bank-tax-kind-list.test.cjs \
             e2e/bb-p1-2-propose.test.cjs \
+            e2e/acc447-screen.test.cjs \
             e2e/books-start-dialog-removed.test.cjs \
             e2e/circle-ui-guard.cjs \
             e2e/guard-xss-handler-payloads.cjs \
