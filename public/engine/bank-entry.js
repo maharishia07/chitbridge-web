@@ -1,11 +1,11 @@
-/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.130.0 + bank-entry-takings v1.139.0 + bank-entry v1.139.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
-/* ADOPTED from chitbridge-engines v1.130.0 · bank-entry-rated · sha256 b2313bc5c91771352688b2c368e39b163c5b89e74b9b332bed24f7c1616ce1e3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED BUNDLE from chitbridge-engines · bank-entry-rated v1.148.0 + bank-entry-takings v1.148.0 + bank-entry v1.148.0 — DO NOT EDIT HERE. Each part below is a release, unchanged. */
+/* ADOPTED from chitbridge-engines v1.148.0 · bank-entry-rated · sha256 13530e6f0ef01b72151262223ee4f7e326487ffe626529f9a1b578c27df4456f — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-rated.js — the rated-purchase steps of a bank line's tax, for a pack with several tax heads (FIN-new-1)
  * OWNER cb-finance
  * RISK money
- * OWNS taxKinds (what a person may answer as the tax kind of a purchase line, in the pack's own words) · ratedPack (does this pack take its purchase tax by rate and supplier) · billTax (the books' own bill laid on the event: the heads, the tax, the amount left) · the dated rate menu, the pack's supply kinds and the heads the bill carries.
- * CALLED BY bank-entry.js (taxOf_ → billTax, taxKindAsked_ → ratedPack, its export taxKinds) · nothing else reads it.
+ * OWNS returnTax (a sales return: the refund's legs per head from the ORIGINAL sale's kind and supply, through the same splitter) · outputTax (money IN on a rated pack: the output tax per head, CGST + SGST or IGST by the supply, through the one splitter handed in; waits when the state is not known) · taxKinds (what a person may answer as the tax kind of a purchase line, in the pack's own words) · ratedPack (does this pack take its purchase tax by rate and supplier) · billTax (the books' own bill laid on the event: the heads, the tax, the amount left) · the dated rate menu, the pack's supply kinds and the heads the bill carries.
+ * CALLED BY bank-entry.js (taxOf_ → billTax, outputTax, taxKindAsked_ → ratedPack, its export taxKinds) · nothing else reads it.
  * FLOW rate and supplier named → rateKindOf_ (the pack's own dated menu, never a rate it does not list) → emptyBillTax_ → layBill_ (the heads the books' preview split) → { event, tax }.
  * ONE calculation: no tax is worked here. The tax is the books' own answer (ctx.heads); this only lays it on the event, and a bill that does not add up to the bank's figure is not laid.
  * CARD 16-finance/bank-reconciliation-and-bank-rail.
@@ -17,6 +17,12 @@
     var scope = typeof globalThis !== 'undefined' ? globalThis : root;
     if (scope.CBTaxPacks && typeof scope.CBTaxPacks === 'object' && Object.keys(scope.CBTaxPacks).length) return scope.CBTaxPacks;
     return typeof require === 'function' ? require('./tax-packs') : null;
+  }
+  /** the tax engine, from the page's global or from node (a hard need, declared in engines.json): a page has no require, so a node-only load would leave every taxed income line waiting for its state */
+  function taxEngine_() {
+    var scope = typeof globalThis !== 'undefined' ? globalThis : root;
+    if (scope.CBTax && typeof scope.CBTax === 'object' && Object.keys(scope.CBTax).length) return scope.CBTax;
+    return typeof require === 'function' ? require('./tax') : null;
   }
   /** the pack's dated rate menu on a day (read by tax-packs), or null when the pack has none */
   function datedMenu_(tax, day) {
@@ -108,25 +114,84 @@
     Object.assign(taxRow, { supplier_answer: 'gstin', supplier_gstin: said.gstin });
     return layBill_(posted, taxRow, ctx);
   }
-  /** what a rated purchase still waits for, asked before anything else: the supplier's number (or 'no number, no credit'), then the tax split by the books; undefined when it waits for neither */
+  /** the tax a rated INCOME line carries: the purchase row turned to the output direction, its door 'supply' (the state decides CGST + SGST or IGST) */
+  function emptyOutputTax_(kind, ctx) {
+    return Object.assign(emptyBillTax_(kind, ctx), { credit: false, direction: 'output', door: 'supply', supply: null, place_of_supply: null });
+  }
+  /** the supply of a money-in line, decided ONCE by tax.supplyType over the shop's state and the place of supply the caller settled (the caller fills a missing customer state with the shop's and tags it assumed: this engine parses no tax number); a plain ctx.supply still stands when no place is handed in → { supply, place } */
+  function supplyOf_(ctx) {
+    var place = ctx.place_of_supply && ctx.place_of_supply.state ? ctx.place_of_supply : null,
+      engine = place ? taxEngine_() : null;
+    if (!place || !engine) return { supply: ctx.supply, place: null };
+    return { supply: engine.supplyType(ctx.shop_state, place.state), place: { state: String(place.state), source: place.source || 'given', assumed: place.assumed === true } };
+  }
+  /**
+   * money IN on a rated pack (India): the line's output tax per head, through the ONE splitter handed in (bank-entry splitOf_). The supply (ctx.supply 'intra' | 'inter', decided by the caller from the shop's state and the place of supply) picks CGST + SGST or IGST;
+   * any other answer lays NO tax and the line waits (billNeed 'place_of_supply'), never a taxed income line posted untaxed. A shop that may not collect (ctx.input_credit === false) is all income, no tax.
+   */
+  function outputTaxOf_(event, ctx, kindName, split) {
+    var kind = rateKindOf_(ctx.pack, kindName, event.date);
+    if (!kind) return { event: event, tax: null };
+    var posted = Object.assign({}, event),
+      taxRow = emptyOutputTax_(kind, ctx);
+    delete posted.tax_kind;
+    if (!(kind.rate > 0) || ctx.input_credit === false) return { event: posted, tax: Object.assign(taxRow, { door: null }) };
+    var where = supplyOf_(ctx);
+    if (where.supply !== 'intra' && where.supply !== 'inter') return { event: posted, tax: taxRow };
+    ctx = Object.assign({}, ctx, { supply: where.supply });
+    taxRow.place_of_supply = where.place;
+    var scale = Math.pow(10, ctx.decimals),
+      parts = split(ctx.minor / scale, kind.rate, ctx.currency, ctx.supply);
+    if (!parts || !parts.heads) return { event: event, tax: null };
+    var head = headsOf_({ cgst: parts.heads.cgst, sgst: parts.heads.sgst, igst: parts.heads.igst }, kind.rate);
+    taxRow.tax_minor = Math.round(parts.tax * scale);
+    taxRow.supply = ctx.supply;
+    taxRow.heads = head;
+    posted.amount = (ctx.minor - taxRow.tax_minor) / scale; /* amount + tax is exactly the bank's figure */
+    posted.output_tax = head;
+    return { event: posted, tax: taxRow };
+  }
+  /**
+   * a SALES RETURN on a rated pack (India): the legs of the refund per head, from the kind of the ORIGINAL sale (ctx.sale_kind: gst_<rate> or a zero kind), through the ONE splitter handed in, the same one outputTax uses.
+   * ctx.supply ('intra' | 'inter') is the original sale's own; any other answer lays no heads and the tax record waits (door 'supply', billNeed 'place_of_supply'). A zero kind, or a shop that collects no tax (ctx.collects === false), is all sales return, no tax legs.
+   * returns { by_rate: [row], tax } or null (a kind the pack does not list, or a splitter that is not there): never a default kind.
+   */
+  function returnTaxOf_(ctx, split) {
+    var kind = ctx.sale_kind ? rateKindOf_(ctx.pack, ctx.sale_kind, ctx.rate_day || ctx.date) : null;
+    if (!kind) return null;
+    var scale = Math.pow(10, ctx.decimals),
+      taxRow = emptyOutputTax_(kind, ctx);
+    if (ctx.collects === false) return { by_rate: [{ taxable: ctx.minor / scale }], tax: null };
+    if (!(kind.rate > 0)) return { by_rate: [{ rate: 0, taxable: ctx.minor / scale }], tax: Object.assign(taxRow, { door: null }) };
+    if (ctx.supply !== 'intra' && ctx.supply !== 'inter') return { by_rate: [{ rate: kind.rate, taxable: ctx.minor / scale }], tax: taxRow };
+    var parts = split(ctx.minor / scale, kind.rate, ctx.currency, ctx.supply);
+    if (!parts || !parts.heads) return null;
+    taxRow.tax_minor = Math.round(parts.tax * scale);
+    taxRow.supply = ctx.supply;
+    taxRow.heads = headsOf_({ cgst: parts.heads.cgst, sgst: parts.heads.sgst, igst: parts.heads.igst }, kind.rate);
+    return { by_rate: [Object.assign({ taxable: (ctx.minor - taxRow.tax_minor) / scale }, taxRow.heads)], tax: taxRow };
+  }
+  /** what a rated line still waits for, asked before anything else: a sale's place of supply; a purchase's supplier number (or 'no number, no credit'), then the tax split by the books; undefined when it waits for none */
   function billNeedOf_(tax) {
+    if (tax.door === 'sale_kind') return 'sale_tax_kind'; /* a sale's tax kind, asked of the owner before the pack's default stands (bank-entry-takings) */
+    if (tax.door === 'supply') return tax.supply ? undefined : 'place_of_supply';
     if (tax.door !== 'bill') return undefined;
     if (!tax.supplier_answer) return 'supplier_gstin';
     return tax.supplier_answer === 'gstin' && !tax.heads ? 'tax_heads' : undefined;
   }
 
-  var EXPORTS = { taxKinds: taxKinds, ratedPack: ratedPack_, billTax: billTaxOf_, billNeed: billNeedOf_ };
+  var EXPORTS = { taxKinds: taxKinds, ratedPack: ratedPack_, billTax: billTaxOf_, outputTax: outputTaxOf_, returnTax: returnTaxOf_, billNeed: billNeedOf_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankEntryRated. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryRated = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.139.0 · bank-entry-takings · sha256 6fa4782c5259fee91a6f72f95a2870fb81b6dd95baa03e0c0c41af420e5ab423 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.148.0 · bank-entry-takings · sha256 26a543caac64c02e61884b39cb2f80c9a2835dd541be9ee6af2fe852257288f1 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * src/bank-entry-takings.js — A BANK FIGURE TAKEN AS SALES: card takings paid in (W-56) and a named customer's sale paid by bank (B2)
  * OWNER cb-finance
  * RISK money and tax
- * OWNS takingsOf (the ONE rule: a bank figure as a sale at the pack's one taxable rate, tax-inclusive) · cardSales (the walk-in sales entry for a card settlement with no takings to clear) · customerSale (the sale_bill entry for money in from a named, existing customer with no open invoice) · salesReturn (the return entry for a refund paid out to a customer)
+ * OWNS takingsOf (the ONE rule: a bank figure as a sale at the rate of the kind the owner NAMED (ctx.sale_kind, a zero kind allowed), else the pack's one taxable rate shown as a proposal that waits when ctx.ask_kind; tax-inclusive) · cardSales (the walk-in sales entry for a card settlement with no takings to clear) · customerSale (the sale_bill entry for money in from a named, existing customer with no open invoice) · salesReturn (the return entry for a refund paid out to a customer, the legs of the ORIGINAL sale's kind)
  * CALLED BY bank-entry.js (cardSales, customerSale, handing in its own tax splitter) · bank-recon.js reaches them through bank-entry.
  * FLOW ctx { pack, currency, minor (the line, tax included), decimals, date, basis, collects, party? } → takingsOf → { by_rate: [row], tax } → the existing posting event (walkin_day, sale_bill) the caller composes through posting.post.
  * ONE calculation: no rate is written here and no tax is divided here. The rate is the pack's `taxable` supply kind and the sum is the tax engine's splitLineTax, handed in by bank-entry (split) so the one splitter stays one.
@@ -134,23 +199,43 @@
  */
 (function (root) {
   'use strict';
+  /** a pack with exactly ONE tax head and supply kinds (AU, NZ, AE, JP) */
+  function oneHeadPack_(pack) {
+    return !!pack && typeof pack.supplyKindOf === 'function' && Array.isArray(pack.taxHeads) && pack.taxHeads.length === 1;
+  }
+  /** ctx.ask_kind: the sheet asks the kind before the pack's default is taken as said (opt-in until every caller sends sale_kind): the tax record's door says what it waits for */
+  function askDoor_(chosen, ctx) {
+    return !chosen.told && ctx.ask_kind ? 'sale_kind' : null;
+  }
+  /** the kind a sale is taken at: the one the owner NAMED (ctx.sale_kind; a zero kind is an answer: GST-free, exempt), else the pack's own default kind (taxable AU, NZ; standard AE, JP) shown as a proposal only; null when neither can be taken */
+  function saleKindOf_(pack, ctx) {
+    var told = ctx.sale_kind ? pack.supplyKindOf({ supply_kind: ctx.sale_kind }) : null,
+      kind = told || (ctx.strict_kind ? null : pack.supplyKindOf({})); /* strict_kind: a return never falls back to the pack's default */
+    return kind && (told || kind.rate > 0) ? { kind: kind, told: !!told } : null;
+  }
+  /** a sale the owner named a zero-rated kind for: the whole figure is sales, a tax record of rate 0 (no tax is given a sale that never charged it) */
+  function zeroTakings_(kind, ctx) {
+    return { by_rate: [{ rate: 0, taxable: ctx.minor / Math.pow(10, ctx.decimals) }], tax: { kind: kind.id, rate: 0, tax_minor: 0, credit: false, direction: 'output', basis: ctx.basis || null, invoice: null, invoice_answer: null } };
+  }
   /**
    * takingsOf(ctx, split) → { by_rate: [row], tax } | null: a bank figure taken as a sale at the pack's ONE taxable rate, tax-inclusive through `split(gross, rate, currency)` (bank-entry's splitOf_); null when the pack has no single taxable head or no rate.
    * A shop that collects no tax (ctx.collects === false) is all sales: tax null.
    */
   function takingsOf(ctx, split) {
     var pack = ctx && ctx.pack;
-    if (!pack || typeof pack.supplyKindOf !== 'function' || !Array.isArray(pack.taxHeads) || pack.taxHeads.length !== 1) return null;
-    var kind = pack.supplyKindOf({}); /* the pack's own default kind: taxable (AU, NZ), standard (AE, JP) */
-    if (!kind || !(kind.rate > 0)) return null;
-    var scale = Math.pow(10, ctx.decimals);
+    if (!oneHeadPack_(pack)) return null;
+    var chosen = saleKindOf_(pack, ctx);
+    if (!chosen) return null;
+    var kind = chosen.kind,
+      scale = Math.pow(10, ctx.decimals);
     if (ctx.collects === false) return { by_rate: [{ taxable: ctx.minor / scale }], tax: null };
+    if (!(kind.rate > 0)) return zeroTakings_(kind, ctx);
     var parts = split(ctx.minor / scale, kind.rate, ctx.currency);
     if (!parts) return null;
     var taxMinor = Math.round(parts.tax * scale),
       row = { rate: kind.rate, taxable: (ctx.minor - taxMinor) / scale };
     row[pack.taxHeads[0]] = parts.tax;
-    return { by_rate: [row], tax: { kind: kind.id, rate: kind.rate, tax_minor: taxMinor, credit: false, direction: 'output', basis: ctx.basis || null, invoice: null, invoice_answer: null } };
+    return { by_rate: [row], tax: { kind: kind.id, rate: kind.rate, tax_minor: taxMinor, credit: false, direction: 'output', basis: ctx.basis || null, invoice: null, invoice_answer: null, door: askDoor_(chosen, ctx) } };
   }
   /**
    * cardSales(ctx, split) → { event, tax } | null: W-56 (walk 3 Dec). A card / EFTPOS settlement paid into the bank when the books hold NO card takings to clear is the takings themselves: a walk-in sales entry (Dr bank the whole figure, Cr sales, Cr output tax), never Dr bank / Cr clearing.
@@ -170,11 +255,14 @@
     return { event: { type: 'sale_bill', party: ctx.party, date: ctx.date, currency: ctx.currency, by_rate: takings.by_rate, paid: { bank: ctx.minor / Math.pow(10, ctx.decimals) } }, tax: takings.tax };
   }
   /**
-   * salesReturn(ctx, split) → { event, tax } | null: FIN-new-2 (Athi 4 Dec 2026: a refund paid to a customer from a bank line is a SALES RETURN). Money OUT to a customer is the existing `return` event with the bank as the refund (Dr sales returns · Dr output tax · Cr bank), so sales and the output tax both fall; the figure is the tax-inclusive bank amount through takingsOf. null when the pack cannot say it on one rate (several tax heads: India names the sale it returns, the books door does that) or no party is named.
+   * salesReturn(ctx, split, ratedReturn) → { event, tax } | null: FIN-new-2 (Athi 4 Dec 2026: a refund paid to a customer from a bank line is a SALES RETURN), 13 Dec 2026: of a NAMED sale. Money OUT to a customer is the existing `return` event with the bank as the refund (Dr sales returns · Dr output tax per head · Cr bank), so sales and the output tax both fall.
+   * The tax kind is the ORIGINAL sale's (ctx.sale_kind), never the pack's default and never asked: a pack with several tax heads (India) is laid per head by `ratedReturn` (bank-entry-rated.returnTax, handed in by bank-entry), a one-head pack by takingsOf with the kind held strict.
+   * null when no party or no sale kind is given, the kind is not the pack's, or the pack cannot say it (a rated pack with no rated engine: never one head).
    */
-  function salesReturn(ctx, split) {
-    var takings = takingsOf(ctx, split);
-    if (!takings || !ctx.party) return null;
+  function salesReturn(ctx, split, ratedReturn) {
+    if (!ctx.party || !ctx.sale_kind) return null;
+    var takings = ctx.rated ? (ratedReturn ? ratedReturn(ctx, split) : null) : takingsOf(Object.assign({}, ctx, { strict_kind: true }), split);
+    if (!takings) return null;
     return { event: { type: 'return', party: ctx.party, date: ctx.date, currency: ctx.currency, by_rate: takings.by_rate, refund: { bank: ctx.minor / Math.pow(10, ctx.decimals) } }, tax: takings.tax };
   }
   var EXPORTS = { takingsOf: takingsOf, cardSales: cardSales, customerSale: customerSale, salesReturn: salesReturn };
@@ -183,7 +271,7 @@
   if (root && typeof root.window !== 'undefined') root.window.CBBankEntryTakings = EXPORTS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* ADOPTED from chitbridge-engines v1.139.0 · bank-entry · sha256 ace5fcdce78da925954f79b1115409c9a870768d899dc0a562f64af743e999d5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.148.0 · bank-entry · sha256 24baecddf8b232985736be66243b0ba8fde769daaf0f05f8f90205d500f6ea72 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-entry.js: WHAT A BANK-LINE PROPOSAL'S ENTRY CARRIES: the shape of the entry posting.post composed, and the tax inside a tax-inclusive expense.
  * OWNS cardSales and customerSale (their rule now lives in bank-entry-takings.js; this engine hands in its one tax splitter) · whatIsThis (the CLOSED list a person answers for a line with no payee: each answer is an EXISTING posting event) · withTax (a taxed expense: the amount worked back through tax.splitLineTax, the tax handed to posting.post as input_tax) · entryOf (the composed entry as a proposal shows it) · newParty (a payee who is no party yet: proposed, never created here) · notAParty (a narration that is an own-account transfer, a tax-office payment or a card settlement: no party, a whatIsThis answer instead).
@@ -195,7 +283,8 @@
  */
 (function (root) {
   'use strict';
-  var DEPS_ = {};
+  var DEPS_ = {},
+    LOAD_FAILURES_ = {}; /* why a sibling engine did not load, by file: kept so the caller's null can be explained */
   /** a sibling engine, from node or from the page's global; null when it would not load (the callers then split nothing and say so) */
   function dep_(file, globalName) {
     if (DEPS_[file]) return DEPS_[file];
@@ -205,6 +294,7 @@
       try {
         return (DEPS_[file] = require(file));
       } catch (loadFailure) {
+        LOAD_FAILURES_[file] = String(loadFailure && loadFailure.message);
         return null;
       }
     }
@@ -224,9 +314,10 @@
     return { required: !!answer.required, cite: answer.cite || null };
   }
   /** the amount and the tax inside it for one tax-inclusive line, through the one splitter; null when the tax engine is not there */
-  function splitOf_(grossMajor, rate, currency) {
+  function splitOf_(grossMajor, rate, currency, supply) {
     var taxEngine = dep_('./tax', 'CBTax');
     if (!taxEngine || typeof taxEngine.splitLineTax !== 'function') return null;
+    if (supply === 'intra' || supply === 'inter') return taxEngine.splitLineTax({ net: grossMajor, rate: rate, priceIncludesTax: true, currency: currency, supply: supply, split: true }); /* a pack with several tax heads: the same splitter, the state decides CGST + SGST or IGST (heads on the answer) */
     return taxEngine.splitLineTax({ net: grossMajor, rate: rate, priceIncludesTax: true, currency: currency, supply: 'domestic', split: false });
   }
   /**
@@ -284,27 +375,31 @@
   function openTax_(kind, income, ctx) {
     return { kind: kind.id, rate: kind.rate, tax_minor: 0, credit: !income && !!kind.credit, direction: income ? 'output' : 'input', basis: ctx.basis || null, invoice: null, invoice_answer: null };
   }
+  /** a rated pack's line: a purchase takes the books' bill (input tax), money in the output tax per head through the same splitter handed in */
+  function ratedTaxOf_(event, ctx, kindName, income) {
+    return income ? rated_().outputTax(event, ctx, kindName, splitOf_) : rated_().billTax(event, ctx, kindName);
+  }
   function taxOf_(event, ctx) {
     var income = !!event && event.type === 'other_income',
       kindName = event && (event.type === 'expense' || income) ? kindNameOf_(event) : null,
       pack = ctx.pack;
-    if (kindName && !income && ratedPack_(pack)) return rated_().billTax(event, ctx, kindName);
+    if (kindName && ratedPack_(pack)) return ratedTaxOf_(event, ctx, kindName, income);
     var kind = singleHeadKind_(pack, kindName);
     if (!kind) return { event: event, tax: null };
     var posted = Object.assign({}, event),
-      tax = openTax_(kind, income, ctx);
+      taxRow = openTax_(kind, income, ctx);
     delete posted.tax_kind;
-    if (!(kind.rate > 0)) return { event: posted, tax: tax };
+    if (!(kind.rate > 0)) return { event: posted, tax: taxRow };
     var scale = Math.pow(10, ctx.decimals);
-    if (invoiceStep_(tax, pack, ctx, posted.date)) return { event: posted, tax: tax }; /* B5-03: no tax invoice, no credit: the whole figure is the expense */
+    if (invoiceStep_(taxRow, pack, ctx, posted.date)) return { event: posted, tax: taxRow }; /* B5-03: no tax invoice, no credit: the whole figure is the expense */
     var split = splitOf_(ctx.minor / scale, kind.rate, ctx.currency);
     if (!split) return { event: event, tax: null };
     var head = {};
     head[pack.taxHeads[0]] = split.tax;
-    tax.tax_minor = Math.round(split.tax * scale);
-    posted.amount = (ctx.minor - tax.tax_minor) / scale; /* what is left of the statement figure, so amount + tax is always exactly the bank's figure */
+    taxRow.tax_minor = Math.round(split.tax * scale);
+    posted.amount = (ctx.minor - taxRow.tax_minor) / scale; /* what is left of the statement figure, so amount + tax is always exactly the bank's figure */
     posted[income ? 'output_tax' : 'input_tax'] = Object.assign({ rate: kind.rate }, head); /* B5-04: money in carries the tax it collected through posting's output-tax path, the mirror of the expense's input tax */
-    return { event: posted, tax: tax };
+    return { event: posted, tax: taxRow };
   }
   /** the entry posting.post composed, as the proposal shows it: its lines, whether Dr equals Cr, its totals and voucher type, in the owner-made series MJ */
   function entryOf(posted) {
@@ -496,7 +591,7 @@
       drawings = accountsIn_(pack, null).filter(function (item) {
         return item.role === 'drawings';
       }),
-      own = ownAccounts_(opts, pack),
+      shopOwnAccounts = ownAccounts_(opts, pack),
       only = function (role) {
         return money.filter(function (item) {
           return item.role === role;
@@ -505,7 +600,7 @@
       items = [
         { id: 'expense', words: 'A cost of the business', side: 'out', event: 'expense', ask: 'account', accounts: accountsIn_(pack, null, 'expense_classes'), fixed: null },
         { id: 'other_income', words: 'Money that is not a sale', side: 'in', event: 'other_income', ask: 'account', accounts: accountsIn_(pack, null, 'income_classes'), fixed: null },
-        { id: 'transfer', words: 'Moved between my own accounts', side: 'both', event: 'contra', ask: 'account', accounts: money.concat(own), fixed: null },
+        { id: 'transfer', words: 'Moved between my own accounts', side: 'both', event: 'contra', ask: 'account', accounts: money.concat(shopOwnAccounts), fixed: null },
         { id: 'card_settlement', words: 'Card or EFTPOS takings paid to the bank', side: 'in', event: 'contra', ask: null, accounts: only('card'), fixed: 'card' },
         { id: 'cash', words: 'Cash taken out of or paid into the bank', side: 'both', event: 'contra', ask: null, accounts: only('cash'), fixed: 'cash' },
         { id: 'tax_payment', words: 'Tax paid to the tax office', side: 'out', event: 'tax_payment', ask: null, accounts: [], fixed: null, head: (pack.payHeads || [])[0] || null },
@@ -559,7 +654,7 @@
   function taxKindAsked_(pack, event) {
     if (!pack) return false;
     if (typeof pack.supplyKindOf === 'function' && Array.isArray(pack.taxHeads) && pack.taxHeads.length === 1) return true;
-    return ratedPack_(pack) && !!event && event.type === 'expense';
+    return ratedPack_(pack) && !!event && (event.type === 'expense' || event.type === 'other_income'); /* money in on a rated pack asks its tax kind too: never silently untaxed */
   }
   /** B5-04: a pack with ONE tax head and supply kinds gives no default tax kind to a coded line: it is asked from the pack's own supply kinds, never assumed; null when it is given or the pack asks nothing */
   function taxKindMissing_(answers, event, pack) {
@@ -621,7 +716,8 @@
   }
   /** salesReturn(ctx) → { event, tax } | null (FIN-new-2, Athi 4 Dec: a refund paid to a customer from a bank line is a SALES RETURN): the existing return event with the bank as the refund; its rule is bank-entry-takings (the one takingsOf), the tax splitter handed in */
   function salesReturn(ctx) {
-    return takings_().salesReturn(ctx, splitOf_);
+    var rated = ratedPack_(ctx.pack) ? rated_() : null;
+    return takings_().salesReturn(Object.assign({}, ctx, { rated: !!rated }), splitOf_, rated && rated.returnTax); /* a pack with several tax heads lays the legs per head: the rated engine, the same splitter */
   }
   /**
    * suggestTaxKind(pack, narration) → { id, kind, why, cite, status } | null: the pack's own SUGGESTION of the tax kind for a bank line, from the words of its narration (W-18; the pack's `bank.suggest` rows). A SUGGESTION only: the screen preselects it with the reason, the owner presses Use this; nothing is posted and no kind is defaulted (kindNameOf_ above still names only a taught rule's kind). A row matches when the narration holds one of its WHOLE phrases and none of its `not` words; the kind must be one the pack knows (tax.supplyKinds). A pack with no rows, or a line no row names → null (AE, NZ, IN: always null).

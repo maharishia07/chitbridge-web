@@ -34,11 +34,12 @@
     which_loan: 'Which loan?',
     no_loan: 'No loan in your books to pay: add the loan in Books first, then load the statement again',
     which_receipt: 'Which receipt did the bank send back?',
+    place_of_supply: 'Which state is the sale in?',
     interest_too_big: 'Interest is more than the payment',
     no_entry: 'Needs you'
   };
   /** the blockers a person answers on the line, in the order they are asked (is it new at all? then the tax, then the tick); every other blocker is only shown */
-  var ASKED_ = ['may_be_in_books', 'tax_kind', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
+  var ASKED_ = ['may_be_in_books', 'tax_kind', 'place_of_supply', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
   /** the plain sentence the ENGINE gives a blocker (bank-project BLOCKER_WORDS, the one register); '' when this engine copy has none, so the short label shows alone and no sentence is written here */
   function sentenceOf(code) {
     var words = root.CBBankProject && root.CBBankProject.BLOCKER_WORDS;
@@ -132,6 +133,10 @@
     var event = proposal && proposal.event;
     if (event && event.type === 'contra' && event.to === 'bank' && proposal.amount_minor > 0 && proposal.what && proposal.what.kind === 'card_settlement') preview.cardUsed = (preview.cardUsed || 0) + proposal.amount_minor;
     return proposal;
+  }
+  /** the place of supply the host settles for one line of a state-split pack (opts.place: the person's pick, else the shop's own state tagged assumed); undefined when the host settles none */
+  function placeFor(opts, preview, ref) {
+    return opts.place ? opts.place(preview.place[ref]) : undefined;
   }
   /** the card takings still open for THIS line: the books' open takings less what the lines before it settled (one entry summing the rest; the engine reads only the sum) */
   function cardSalesLeft(shown, used) {
@@ -275,7 +280,8 @@
     billsUsed: billsUsed,
     cardUsed: cardUsed,
     cardSalesLeft: cardSalesLeft,
-    supplierAnswer: supplierAnswer
+    supplierAnswer: supplierAnswer,
+    placeFor: placeFor
   };
   root.CBBankPreviewLine = lineKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = lineKit;

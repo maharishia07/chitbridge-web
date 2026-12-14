@@ -182,15 +182,21 @@
     var taxWordOf = ctx.taxWordOf, nearBox = ctx.nearBox, invoiceQuestion = ctx.invoiceQuestion, tickBox = ctx.tickBox;
     /** whether the question a held-back line asks is one of these needs */
     function needsAny(item, needs) { return needs.indexOf(item.needs) >= 0; }
+    /** the tax questions of a held-back line: the tax invoice, which tax, which tax kind, and the state of a sale when the shop's own is not known (India money in); null when the line asks none of them */
+    function taxAskedBox(item) {
+      if (item.needs === 'tax_invoice') return invoiceQuestion(item);
+      if (item.needs === 'which_liability') return ctx.liabilityBox(item);
+      if (item.needs === 'tax_kind') return ctx.taxKindBox(item);
+      return item.needs === 'place_of_supply' && root.CBBankPlace ? root.CBBankPlace.askHtml(item) : null;
+    }
     /** the one question a held-back line asks next: the ones this file draws here, else the ones the other parts of the screen draw */
     function askedBox(item) {
       if (item.needs === 'may_be_in_books') return nearBox(item);
       if (item.needs === 'gst_basis' && item.tillAsked) return cardSalesAsk(ctx, item); /* W-58: the till question is drawn here, FIRST; the basis box follows only after No */
       if (item.needs === 'gst_basis') return basisWait(ctx); /* W-11 */
-      if (item.needs === 'tax_invoice') return invoiceQuestion(item);
-      if (item.needs === 'which_liability') return ctx.liabilityBox(item);
+      var taxAsked = taxAskedBox(item);
+      if (taxAsked !== null) return taxAsked;
       if (needsAny(item, ['needs_tick', 'balance_break'])) return tickBox(item);
-      if (item.needs === 'tax_kind') return ctx.taxKindBox(item);
       return askedElsewhereBox(item);
     }
     /** the questions drawn by the account, fee, interest and receipt parts of the screen (through the shared `ctx`) */

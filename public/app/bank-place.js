@@ -1,0 +1,80 @@
+/* app/bank-place.js — WHERE A BANK LINE'S MONEY IN WAS SUPPLIED (a state-split pack, India): the shop's own state, the person's pick, the words and the picker for it.
+ * OWNS      CBBankPlace.warm(api) (reads the shop's state once, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
+ *           ({ state, source: 'given' } for a person's pick; { state, source: 'shop', assumed: true } for the shop's own state; undefined when neither is known: the line waits) · askHtml(item) / noteHtml(item) (the picker and the plain words).
+ *           The state LIST is CBStatePick's (one list); nothing here works out a tax: the engine splits CGST + SGST or IGST, the api checks and tags the place it stores.
+ * CALLED BY app/cap-bank-sheet.js (warm, shopOpt, the controller's place option) · app/bank-preview-ui-parts.js (noteHtml) · app/bank-preview-ui-asks.js (askHtml)
+ * FLOW      sheet opens → warm(api) → profile state_code kept → each line: placeOf(picked) → engine options { shop_state, place_of_supply } → the tax record echoes place_of_supply { state, source, assumed } → noteHtml says it
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BNK127
+ * OWNER     cb-finance
+ * RISK      money and tax: the state decides CGST + SGST or IGST
+ */
+(function (root) {
+  'use strict';
+  var held = { shop: '', read: false };
+  /** a sentence in the page's language */
+  function wordsOf(words) {
+    return typeof root.tx === 'function' ? root.tx(words) : words;
+  }
+  /** text made safe for an HTML attribute or body */
+  function escapedText(text) {
+    return String(text).replace(/[&<>"]/g, function (char) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]; });
+  }
+  /** load the state table once (the picker's names): the page loads it on first need, as the invoice form does */
+  function tableLoaded() {
+    if (root.CBProfileMap || typeof document === 'undefined' || typeof document.createElement !== 'function') return Promise.resolve();
+    return new Promise(function (done) {
+      var tag = document.createElement('script');
+      tag.src = '/engine/profilemap.js';
+      tag.onload = tag.onerror = function () { done(); };
+      document.head.appendChild(tag);
+    });
+  }
+  /** read the shop's own state once (profileGet, the reader the invoices use); a failed read leaves it unknown and is read again next time */
+  async function warm(api) {
+    if (held.read || !root.CBStatePick) return held.shop;
+    await tableLoaded();
+    try {
+      held.shop = (await root.CBStatePick.shopCode(api)) || '';
+      held.read = true;
+    } catch (failure) {
+      held.shop = '';
+      if (typeof root.bkQuiet === 'function') root.bkQuiet('bank-place-shop', failure); /* the line then asks the state itself */
+    }
+    return held.shop;
+  }
+  /** the engine's options for a state-split pack: the shop's state, only when it is known */
+  function shopOpt() {
+    return held.shop ? { shop_state: held.shop } : {};
+  }
+  /** the place of supply handed to the engine for one line: the person's pick, else the shop's own state tagged assumed, else nothing (the line waits) */
+  function placeOf(picked) {
+    if (picked) return { state: String(picked), source: 'given' };
+    return held.shop ? { state: held.shop, source: 'shop', assumed: true } : undefined;
+  }
+  /** the state's name for a code, '' when the table does not know it */
+  function nameOf(code) {
+    return (root.CBStatePick && root.CBStatePick.nameOf(code)) || '';
+  }
+  /** the picker: the one state list, a button to use the pick; the line's own words say why it is asked */
+  function pickerHtml(item, why) {
+    var options = ((root.CBStatePick && root.CBStatePick.choices()) || []).map(function (one) { return '<option value="' + escapedText(one.value) + '">' + escapedText(one.label) + '</option>'; }).join('');
+    return '<span class="bd-ask" data-testid="bd-place-ask">' + escapedText(why) + '</span> <select class="bd-inp" data-testid="bd-place-pick" aria-label="' + escapedText(wordsOf('State of the sale')) + '" data-act="placefield" data-key="' + escapedText(item.key) + '"><option value="">' + escapedText(wordsOf('Pick the state')) + '</option>' + options +
+      '</select> <button type="button" class="bd-btn" data-act="placepick" data-testid="bd-place-use" data-key="' + escapedText(item.key) + '">' + escapedText(wordsOf('Use this state')) + '</button>';
+  }
+  /** a line that waits for the state (the shop's own state is not known): the question and the picker */
+  function askHtml(item) {
+    return pickerHtml(item, wordsOf("Which state is this sale in? Your own state is not on file, so the tax cannot be split."));
+  }
+  /** a line that carries output tax by head says where the sale is, in words; a state only assumed (the shop's own) says so and can be changed */
+  function noteHtml(item) {
+    var place = item && item.tax && item.tax.door === 'supply' && item.tax.place_of_supply;
+    if (!place || !place.state) return '';
+    var name = nameOf(place.state) || place.state;
+    if (place.assumed !== true) return '<span class="bd-note" data-testid="bd-place-said">' + escapedText(wordsOf('Sale in') + ' ' + name + '.') + '</span> ';
+    return '<span class="bd-note" data-testid="bd-place-assumed">' + escapedText(wordsOf('Taken as a sale in') + ' ' + name + ' ' + wordsOf('(your own state). If the buyer is in another state, change it:')) + '</span> ' + pickerHtml(item, '').replace('<span class="bd-ask" data-testid="bd-place-ask"></span> ', '');
+  }
+  var api = { warm: warm, shopOpt: shopOpt, placeOf: placeOf, askHtml: askHtml, noteHtml: noteHtml };
+  root.CBBankPlace = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

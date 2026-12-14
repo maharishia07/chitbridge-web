@@ -79,7 +79,7 @@
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */
-    var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref] }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
+    var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { confirmed: !!preview.ticks[ref], tax_invoice: preview.invoice[ref], fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref], place_of_supply: Line.placeFor(opts, preview, ref) }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
       asked = preview.resolved[ref],
       entry = opts.engine.entry;
     suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed); /* W-56: running open across the lines */
@@ -254,7 +254,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -331,6 +331,8 @@
       tick: function (key) { return answerLine(opts, preview, key, function () { preview.ticks[key] = true; }); },
       /** the person's word on the tax invoice for a line claiming a GST credit above the pack's threshold (B5-03): 'held' keeps the credit, 'none' books the whole amount to the expense */
       invoice: function (key, answer) { return answerLine(opts, preview, key, function () { preview.invoice[key] = answer === 'held' ? 'held' : 'none'; }); },
+      /** the state a person picked for a money-in line of a state-split pack (India): kept for THIS line, the engine is asked again; the api re-checks and tags it */
+      place: function (key, code) { return answerLine(opts, preview, key, function () { preview.place[key] = code ? String(code) : undefined; }); },
       /** FIN-new-1: the supplier's number (or none) of a purchase line in a rated pack; a promise of { ok, why? } */
       supplier: function (key, answer) { return Line.supplierAnswer(opts, preview, key, answer, answerLine); },
       /** BB-04: the person's word on the tax on a card settlement's fee (RQ1, never defaulted): 'tax' claims it, anything else books the whole fee as a cost with no tax */
@@ -411,7 +413,7 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {} };
     return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);

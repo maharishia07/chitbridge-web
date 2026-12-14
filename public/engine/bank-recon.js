@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.141.0 · bank-recon · sha256 8d700bf237bf688ee8735e822312a4f219a4c5e5a320f326c1fd989a51a39b6d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.148.0 · bank-recon · sha256 61eb4e665afb604ed9a229770b219becd4421ee0da5e5022c93f795a1d4304ee — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -224,19 +224,21 @@
     } else if (text[0] === '+') text = text.slice(1);
     return { text: text, side: side, negative: negative };
   }
+  /** the digits after the point, padded to the currency's minor unit; null when a decimal runs past it and is not zero (a decimal past the currency's minor unit is not a minor unit) */
+  function fractionOf_(printed, decimals) {
+    var frac = printed.padEnd(decimals, '0');
+    if (frac.length <= decimals) return frac;
+    return /[1-9]/.test(frac.slice(decimals)) ? null : frac.slice(0, decimals);
+  }
   /** the digits of an amount → its minor units, read as text and never through a float; null when they are not an amount or a decimal runs past the currency's minor unit */
   function minorOfDigits_(text, decimals) {
     if (/\.\d{3},/.test(text)) return null; /* 1.000,00 is dot-grouped with a decimal comma: refused, never read as a thousand times too small */
     text = text.replace(/,/g, '');
     if (!/^\d*\.?\d*$/.test(text) || !/\d/.test(text)) return null;
     var parts = text.split('.'),
-      whole = parts[0] || '0',
-      frac = (parts[1] || '').padEnd(decimals, '0');
-    if (frac.length > decimals) {
-      if (/[1-9]/.test(frac.slice(decimals))) return null;
-      frac = frac.slice(0, decimals);
-    } /* a decimal past the currency's minor unit that is not zero is not a minor unit */
-    var minor = parseInt(whole, 10) * Math.pow(10, decimals) + (decimals ? parseInt(frac, 10) : 0);
+      frac = fractionOf_(parts[1] || '', decimals);
+    if (frac === null) return null;
+    var minor = parseInt(parts[0] || '0', 10) * Math.pow(10, decimals) + (decimals ? parseInt(frac, 10) : 0);
     if (!isFinite(minor) || minor > Number.MAX_SAFE_INTEGER) return null;
     return minor;
   }
@@ -781,7 +783,7 @@
       event.amount = minor / Math.pow(10, decimals);
       if (ref) event.ref = String(ref);
       event.narration = 'Bank statement ' + date + ': ' + String(line.narration || '').slice(0, 120);
-      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, supplier: options.supplier, heads: options.heads, input_credit: options.input_credit });
+      var taxed = bankEntry_().withTax(event, { rule: rule, pack: bankRules.pack, currency: currency, minor: minor, decimals: decimals, basis: options.gst_basis, invoice: options.tax_invoice, supplier: options.supplier, heads: options.heads, supply: options.supply, place_of_supply: options.place_of_supply, shop_state: options.shop_state, input_credit: options.input_credit });
       return finish_(taxed.event, rule, confidence, reason, minor, Object.assign({ tax: taxed.tax, confirmed: !!options.confirmed }, extra), currency, bankRules.pack);
     };
     return { line: line, pack: bankRules.pack, options: options, rules: rules, debit: debit, credit: credit, out: out, minor: minor, text: text, base: base, none: none, currency: currency, decimals: decimals };
@@ -818,6 +820,15 @@
     var made = bankEntry_().eventOfAnswer({ kind: not.kind }, situation.out, situation.pack, situation.options);
     return made.event ? situation.base(made.event, 'not_a_party', 'medium', 'narration says "' + not.word + '"' + (not.kind === 'tax_payment' ? ' — tax paid to the tax office' : ' — card takings paid to the bank'), { what: not }) : null;
   }
+  /** what bank-entry's takings rule reads of a line: the pack, the figure, the shop's basis and whether it collects tax, and the sale's kind the owner NAMED; a sales return takes the original sale's kind and never asks (Athi 13 Dec 2026), so only a sale may ask */
+  function takingsCtx_(situation, more) {
+    var options = situation.options,
+      ctx = { pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: options.gst_basis, collects: options.input_credit !== false, sale_kind: options.sale_kind };
+    if (!more.return_sale) ctx.ask_kind = options.ask_sale_kind === true;
+    if (more.return_sale) Object.assign(ctx, { sale_kind: more.sale.kind, supply: more.sale.supply, rate_day: more.sale.day }); /* a return takes the kind, the supply and the rate day of the ORIGINAL sale only, never options.sale_kind */
+    if (more.party) ctx.party = more.party;
+    return ctx;
+  }
   /**
    * W-56: a card settlement is proposed as the SALES when the caller says the books hold no card takings to clear (options.card_sales, GET /bank/rail books.card_sales: [{ code, open_minor }]; opt-in, absent = the clearing proposal as before).
    * Less open than the line means nothing (or not enough) to clear, so Dr bank / Cr clearing would leave takings out of income and the return: the proposal is bank-entry.cardSales (walk-in sales, tax-inclusive through the one splitter) and it ASKS
@@ -830,7 +841,7 @@
       return sum + Math.max(0, Math.round(+(item && item.open_minor) || 0));
     }, 0);
     if (open > 0) return null; /* critic 3 Dec: a partial open amount keeps the clearing proposal (sales for the shortfall plus clearing is two events); only nothing open is the sales */
-    var sale = bankEntry_().cardSales({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false });
+    var sale = bankEntry_().cardSales(takingsCtx_(situation, {}));
     if (!sale) return null;
     return situation.base(sale.event, 'card_sales', 'low', 'narration says "' + not.word + '" — card takings, and your books hold no card sales to clear them against (the settlement is after card fees)', { what: not, tax: sale.tax, ask: bankEntry_().CARD_SALES_ASK });
   }
@@ -882,8 +893,8 @@
     if ((word = hasWord_(situation.text, situation.rules.cheque_return))) return chequeReturnSuggestion_(situation, word);
     if ((word = hasWord_(situation.text, situation.rules.atm)))
       return situation.base({ type: 'contra', from: 'bank', to: 'cash' }, 'atm', 'high', 'narration says "' + word + '" — cash drawn from the bank');
-    var fee = chargeWordOf_(situation);
-    if (fee) return situation.base({ type: 'expense', class: fee.class, paid_from: 'bank' }, 'charges', 'high', 'narration says "' + fee.word + '" — a bank charge');
+    var chargeWord = chargeWordOf_(situation);
+    if (chargeWord) return situation.base({ type: 'expense', class: chargeWord.class, paid_from: 'bank' }, 'charges', 'high', 'narration says "' + chargeWord.word + '" — a bank charge');
     return null;
   }
   /** money into the bank, by the words of the narration: cash paid in, interest credited; null when neither is named */
@@ -979,8 +990,8 @@
   function openItemSuggestion_(situation) {
     var found = openCandidates_(situation);
     if (!found.length) return null;
-    var hit = partyIn_(situation.line.narration, situation.options.parties),
-      byParty = hit && hit !== 'many' ? found.filter(function (item) { return String(item.party) === String(hit.p.id || hit.p.name); }) : [],
+    var partyHit = partyIn_(situation.line.narration, situation.options.parties),
+      byParty = partyHit && partyHit !== 'many' ? found.filter(function (item) { return String(item.party) === String(partyHit.p.id || partyHit.p.name); }) : [],
       byDoc = found.filter(function (item) { return namesDocument_(situation.text, item.bill_no); });
     var pick = byDoc.length === 1 ? byDoc[0] : byDoc.length === 0 && byParty.length === 1 ? byParty[0] : null;
     if (!pick) return null;
@@ -1001,13 +1012,22 @@
       return item && item.side === 'customer' && String(item.party) === String(pid);
     });
     if (open) return null;
-    var sale = bankEntry_().customerSale({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: situation.line.date, basis: situation.options.gst_basis, collects: situation.options.input_credit !== false, party: pid });
+    var sale = bankEntry_().customerSale(takingsCtx_(situation, { party: pid }));
     if (!sale) return null;
     return situation.base(sale.event, 'customer_sale', 'low', 'a credit from ' + pid + ' and no open invoice of theirs: recorded as a new sale, numbered from your invoice series', { tax: sale.tax });
   }
+  var REFUND_NEEDS_SALE = 'REFUND_NEEDS_SALE', /* the api's own code for the same refusal (books-bank-return requireSale): one name, the host maps it */
+    NAME_THE_SALE = 'name the sale this refund returns: a refund of money to a customer is always of one sale';
+  /** the refusal when this refund cannot be of this sale (no sale named: REFUND_NEEDS_SALE; nothing to refund; the sale has no amount to cap it; more than the sale), in words; null when it can */
+  function refundRefusal_(minor, named, none) {
+    if (!named || !named.ref) return Object.assign(none(NAME_THE_SALE), { needs: REFUND_NEEDS_SALE });
+    if (!(minor > 0)) return none('the refund must be more than nothing');
+    if (!(+named.gross_minor > 0)) return none('the sale carries no amount: the host sends its gross (sale.gross_minor) so the refund can be capped');
+    return minor > +named.gross_minor ? none('the refund is more than the sale it returns (' + named.gross_minor + ', in minor units)') : null;
+  }
   /**
    * salesReturn(line, answers, opts) → the proposal for money OUT to a customer the owner calls a refund (whatIsThis 'sales_return', FIN-new-2): the existing `return` event with the bank as the refund, composed by posting.post, low confidence so the owner ticks it;
-   * { ok: false, why } with no customer, a credit line, or a pack that cannot split on one rate. answers { party: the customer's id }. Nothing is posted here.
+   * { ok: false, why } with no customer, a credit line, or a pack that cannot split on one rate. answers { party: the customer's id, sale: { ref, kind (the original sale's tax kind id), supply ('intra' | 'inter', a pack with several tax heads), gross_minor (the sale's cap, required), day? } }. Nothing is posted here.
    */
   function salesReturn(line, answers, opts) {
     var options = opts || {},
@@ -1019,8 +1039,11 @@
     var situation = situationOf_(line, options, bankRules, none);
     if (!situation.out) return none('a refund to a customer is money out of the bank, and this line is money in');
     if (!answers || !answers.party) return none('say which customer was paid back');
-    var sale = bankEntry_().salesReturn({ pack: situation.pack, currency: situation.currency, minor: situation.minor, decimals: situation.decimals, date: line.date, basis: options.gst_basis, collects: options.input_credit !== false, party: answers.party });
-    if (!sale) return none('this country gives the tax back against the sale it came from: name the sale on the books door');
+    var named = answers.sale,
+      refused = refundRefusal_(situation.minor, named, none); /* 13 Dec 2026: a refund names its sale in every country; no flat proposal without one */
+    if (refused) return refused;
+    var sale = bankEntry_().salesReturn(takingsCtx_(situation, { party: answers.party, return_sale: true, sale: named })); /* Athi 13 Dec: a return takes the kind of the ORIGINAL SALE (answers.sale.kind, read from that sale) and never asks again: no ask_kind here */
+    if (!sale) return none("the sale's tax kind is not one this country lists, so its tax cannot be given back: check the sale's tax kind");
     return Object.assign({ ok: true, taught: null, learned: false }, situation.base(sale.event, 'sales_return', 'low', 'money paid back to ' + answers.party + ': a sales return, the sale and its tax both fall', { tax: sale.tax }));
   }
   /** a transfer naming a party: 'many' parties is no proposal; one party gives a received / paid proposal; null when the narration names none */
