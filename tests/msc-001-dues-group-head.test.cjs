@@ -1,5 +1,5 @@
 /* tests/msc-001-dues-group-head.test.cjs: MSC-001 (money standard, class A). The Parties/Dues group head "N parties · owes X" is the SERVER's whole-set head
- * (GET /dues side_groups { rcv, adv, pay } → { count, total_minor }), never summed in the browser. A list narrowed by a filter or a search says "n of m parties" and no money.
+ * (GET /dues side_groups { rcv, cadv, adv, pay } → { count, total_minor }), never summed in the browser. A list narrowed by a filter or a search says "n of m parties" and no money.
  * HAND CASE (INR): To collect: A owes 100.00 + B owes 50.00 = 150.00 (2 parties) · To pay: C is owed 30.00 by the shop = -30.00 (1) · Advance paid: D paid ahead 20.00 = +20.00 (1).
  * The server figures are the answer's; the shown rows below are chosen so the page's own sum would DIFFER (a search narrowed To collect to A alone: 100.00, not 150.00).
  * CI / a booked box only. */
@@ -22,7 +22,7 @@ function world(raw) {
 }
 const A = { party_id: 'a', balance_minor: 10000, side: 'customer' }, B = { party_id: 'b', balance_minor: 5000, side: 'customer' };
 const C = { party_id: 'c', balance_minor: -3000, side: 'supplier' }, D = { party_id: 'd', balance_minor: 2000, side: 'supplier' };
-const SERVER = { side_groups: { rcv: { count: 2, total_minor: 15000 }, adv: { count: 1, total_minor: 2000 }, pay: { count: 1, total_minor: -3000 } } };
+const SERVER = { side_groups: { rcv: { count: 2, total_minor: 15000 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 1, total_minor: 2000 }, pay: { count: 1, total_minor: -3000 } } };
 
 t('the whole list: each head is the server\'s count and figure (2 parties 150.00 · 1 party -30.00 · 1 party 20.00)', () => {
   const group = world(SERVER);
@@ -42,6 +42,10 @@ t('an older api (no side_groups) or a hidden one (null) keeps the old line: the 
   assert.strictEqual(world({}).fig([A, B], 'side', 'rcv'), '2 parties · owes 150.00');
   assert.strictEqual(world({ side_groups: null }).fig([A], 'side', 'rcv'), '1 party · owes 100.00');
   assert.strictEqual(world(null).fig([A], 'side', 'rcv'), '1 party · owes 100.00');
+});
+t('an api from before the paid-ahead head (side_groups with rcv, adv, pay and no cadv) is not believed: its To collect still counts a customer in credit, so the page uses the rows\' own count and sum', () => {
+  const OLD = { side_groups: { rcv: { count: 2, total_minor: 15000 }, adv: { count: 1, total_minor: 2000 }, pay: { count: 1, total_minor: -3000 } } };
+  assert.strictEqual(world(OLD).fig([A], 'side', 'rcv'), '1 party · owes 100.00');
 });
 t('a Dues read the api refuses is painted by the ONE failure card (scrErr: the code and the words), not a private sentence', () => {
   const at = src.indexOf('async function bkDues(body, onlySide)'), body = src.slice(at, src.indexOf('\n}\n', at));

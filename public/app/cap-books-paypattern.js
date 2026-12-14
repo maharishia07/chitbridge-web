@@ -31,7 +31,7 @@ function payPatternLine(pattern) {
 /** the words beside the line: the tone's word (never colour alone) and the usual days */
 function payPatternWords(pattern) {
   const tone = PAYPAT_TONES[pattern.tone] || PAYPAT_TONES.no_history;
-  const usual = pattern.usual_days == null ? '' : ' · ' + txf('usually {n} days after the due date', { n: pattern.usual_days });
+  const usual = pattern.usual_days == null ? '' : ' · ' + (pattern.usual_days < 0 ? txn('usually {count} day early', 'usually {count} days early', -pattern.usual_days) : txf('usually {n} days after the due date', { n: pattern.usual_days })); /* paid before the due date comes as a minus: said as days early, never "-47 days after" */
   return '<span style="color:' + tone.colour + '" data-tone="' + esc(pattern.tone || 'no_history') + '">● ' + esc(tx(tone.word)) + '</span>' + esc(usual);
 }
 /** the customers the box lists: every customer with something owed or a pattern, the one owing most first */
