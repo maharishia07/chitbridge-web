@@ -829,24 +829,24 @@ function bkStmtReverse(partyId, i) {
   bkReverseLine(st && st.lines && st.lines[i], partyId);
 }
 /** the chips a line carries after M29: "reversed by MJ/… — reason" · the advice state (M30: CBAdvice's words — none → nothing) · the Advice button on a payment line */
-function bkLineChips(l, tid) {
+function bkLineChips(line, tid) {
   var out = '';
-  if (l && l.reversed_by)
+  if (line && line.reversed_by)
     out +=
       ' <span class="cbl-chip" data-testid="' +
       esc(tid) +
       '-rev">' +
-      esc(tx('reversed by') + ' ' + l.reversed_by + (l.reversed_why ? ' — ' + l.reversed_why : '')) +
+      esc(tx('reversed by') + ' ' + line.reversed_by + (line.reversed_why ? ' — ' + line.reversed_why : '')) +
       '</span>';
-  if (l && l.advice && l.advice.state && l.advice.state !== 'none')
-    out += ' <span class="cbl-chip" data-testid="' + esc(tid) + '-adv">' + esc(bkAdviceWords(l.advice)) + '</span>';
+  if (line && line.advice && line.advice.state && line.advice.state !== 'none')
+    out += ' <span class="cbl-chip" data-testid="' + esc(tid) + '-adv">' + esc(bkAdviceWords(line.advice)) + '</span>';
   /* M30: every recorded payment line offers the advice (send on rail · share off rail); whether THIS login may is the server's answer, painted by the unit */
-  if (l && l.payment_id && !l.reversed_by && !l.reverses_entry_id && typeof CBAdvice !== 'undefined')
+  if (line && line.payment_id && !line.reversed_by && !line.reverses_entry_id && typeof CBAdvice !== 'undefined')
     out +=
       ' <button data-cbsid="CMP042-B20"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-btn" data-testid="' +
       esc(tid) +
       '-advbtn" data-adv="' +
-      esc(l.payment_id) +
+      esc(line.payment_id) +
       '" onclick="event.stopPropagation();bkAdviceToggle(this)">✉ ' +
       esc(tx('Advice')) +
       '</button>';
