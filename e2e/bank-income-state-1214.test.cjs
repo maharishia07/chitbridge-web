@@ -104,6 +104,11 @@ const heads = (item) => Object.assign({}, item.tax.heads, { rate: undefined });
   ok('the post body: the heads always, the place ONLY when a person gave it (the api tags the assumed one itself)');
   assert.ok(REF);
 
+  assert.ok(/Recorded as a sale in Karnataka \(your own state, taken because no other was given\)/.test(Place.postedHtml({ state: '29', source: 'shop', assumed: true })));
+  assert.ok(/Recorded as a sale in Maharashtra\.</.test(Place.postedHtml({ state: '27', source: 'given', assumed: false })) && Place.postedHtml(null) === '');
+  assert.ok(/place_of_supply: \(reply && reply\.place_of_supply\) \|\| null/.test(fs.readFileSync(path.join(WEB, 'app/cap-bank-post.js'), 'utf8')) && /place_of_supply: reply\.place_of_supply \|\| null/.test(fs.readFileSync(path.join(WEB, 'app/bank-preview-post.js'), 'utf8')));
+  ok('after the post the line says the state from the api\'s own answer (assumed said in words), and the answer is carried through the adapter');
+
   const sheet = fs.readFileSync(path.join(WEB, 'app/cap-bank-sheet.js'), 'utf8');
   assert.ok(/\.\.\.CBBankPlace\.shopOpt\(\)/.test(sheet) && /place: CBBankPlace\.placeOf/.test(sheet) && /CBBankPlace\.warm\(api\)/.test(sheet));
   assert.ok(/bank-place\.js/.test(fs.readFileSync(path.join(WEB, 'accounts.html'), 'utf8')));

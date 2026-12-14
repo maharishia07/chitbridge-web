@@ -102,10 +102,14 @@
     Object.assign(ctx, { entryNote, chartOf, optionsOf, suggestionOf });
   }
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
+  /** what the api kept as the sale's state, said from ITS answer after the post (an assumed one says so); nothing for a pack with one tax */
+  function placePostedNote(result) {
+    return root.CBBankPlace ? root.CBBankPlace.postedHtml(result.place_of_supply) : '';
+  }
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
     if (result.needs === 'which_account') return ctx.whichAccountBox(item);
-    if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
+    if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : placePostedNote(result); /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
     return ctx.tag('bad', 'Not added: ' + result.why);
   }
   /** the note under a line: the message of a line the sheet cannot finish, the line's note and the engine's own sentence; each function lands on the one shared `ctx` */

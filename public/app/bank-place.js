@@ -1,5 +1,5 @@
 /* app/bank-place.js — WHERE A BANK LINE'S MONEY IN WAS SUPPLIED (a state-split pack, India): the shop's own state, the person's pick, the words and the picker for it.
- * OWNS      CBBankPlace.warm(api) (reads the shop's state once, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
+ * OWNS      CBBankPlace.postedHtml(place) (what the api kept, said from its own answer) · CBBankPlace.warm(api) (reads the shop's state once, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
  *           ({ state, source: 'given' } for a person's pick; { state, source: 'shop', assumed: true } for the shop's own state; undefined when neither is known: the line waits) · askHtml(item) / noteHtml(item) (the picker and the plain words).
  *           The state LIST is CBStatePick's (one list); nothing here works out a tax: the engine splits CGST + SGST or IGST, the api checks and tags the place it stores.
  * CALLED BY app/cap-bank-sheet.js (warm, shopOpt, the controller's place option) · app/bank-preview-ui-parts.js (noteHtml) · app/bank-preview-ui-asks.js (askHtml)
@@ -74,7 +74,14 @@
     if (place.assumed !== true) return '<span class="bd-note" data-testid="bd-place-said">' + escapedText(wordsOf('Sale in') + ' ' + name + '.') + '</span> ';
     return '<span class="bd-note" data-testid="bd-place-assumed">' + escapedText(wordsOf('Taken as a sale in') + ' ' + name + ' ' + wordsOf('(your own state). If the buyer is in another state, change it:')) + '</span> ' + pickerHtml(item, '').replace('<span class="bd-ask" data-testid="bd-place-ask"></span> ', '');
   }
-  var api = { warm: warm, shopOpt: shopOpt, placeOf: placeOf, askHtml: askHtml, noteHtml: noteHtml };
+  /** the state the api kept with a posted entry, from its own answer { state, source, assumed }: said once on the added line; '' when the answer has none */
+  function postedHtml(place) {
+    if (!place || !place.state) return '';
+    var name = nameOf(place.state) || place.state,
+      words = place.assumed === true ? wordsOf('Recorded as a sale in') + ' ' + name + ' ' + wordsOf('(your own state, taken because no other was given).') : wordsOf('Recorded as a sale in') + ' ' + name + '.';
+    return '<span class="bd-note" data-testid="bd-place-posted">' + escapedText(words) + '</span>';
+  }
+  var api = { postedHtml: postedHtml, warm: warm, shopOpt: shopOpt, placeOf: placeOf, askHtml: askHtml, noteHtml: noteHtml };
   root.CBBankPlace = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -349,7 +349,7 @@
     var why = loanEmiRefusal(item);
     if (why) return { ok: false, why: why };
     var reply = await deps.api('booksLoanEmi', { params: { ref: item.loanRef }, body: loanEmiBody(item, deps.modeOf) });
-    return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null };
+    return { ok: true, duplicate: !!(reply && reply.duplicate), entry_no: (reply && (reply.entry_no || reply.no)) || null, posting_date: (reply && reply.posting_date) || null, place_of_supply: (reply && reply.place_of_supply) || null }; /* the state the api kept with the entry: the sheet says it from THIS answer */
   }
   /** BB-P1-2: a line the server HELD for the owner (a 202 under owner_approves: the held action, nothing posted) is ok and `held`, never an entry */
   function heldOf(reply) {
