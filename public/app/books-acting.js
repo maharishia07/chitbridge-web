@@ -15,9 +15,7 @@
   var context = null;
   var clears = [];
 
-  function words(s) {
-    return typeof root.tx === 'function' ? root.tx(s) : s;
-  }
+  function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   /** register what must be forgotten when the store changes (a draft, a cached answer, an open sheet); returns the way to take it off */
   function onClear(fn) {
     clears.push(fn);
@@ -49,9 +47,7 @@
     context = null;
     showWorking();
   }
-  function current() {
-    return context;
-  }
+  function current() { return context; }
   /** the headers of a request into the store's books: the firm names the store and the role; the owner and nobody else sends none */
   function headers() {
     var out = {};
@@ -186,14 +182,14 @@
   var PARTY_READS = [/^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
   /** SEC-117 (P1-3): the SOURCE DOCUMENT of an entry, read only: exactly GET /api/chits/<uuid> or the sheet's own address /api/chits/:id (guard() sees the address before the id is filled in; walk AU-R5 P1-4) and its ?with=; the server decides whether this chit is one of the granted books' sources, this only keeps every other chits path from carrying the header */
   var SOURCE_READ = /^\/api\/chits\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(\?.*)?$/i;
-  /** 14 Dec 2026 (circle P1): the Day book's mark control (Checked, Query, On hold: CBMark, adopter acc.audit) reads and writes through exactly /api/marks, the grant's own door; the server decides who may set which mark. Plus the mark's own thread, GET and POST /api/marks/<thread id>/messages (the sheet's read and reply; the server lets owner, adviser and auditor take part: mark-adopters reply). No other sub-path, no other verb. */
-  var MARK_DOOR = /^\/api\/marks\/?(\?.*)?$/, MARK_THREAD = /^\/api\/marks\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/messages\/?(\?.*)?$/i;
+  /** 14 Dec 2026 (circle P1): the Day book's mark control (CBMark, acc.audit) reads and writes through exactly /api/marks and a mark's thread (GET, POST); the server decides who may set which mark. */
+  var MARK_DOORS = /^\/api\/marks(\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/messages)?\/?(\?.*)?$/i;
+  function marksDoor(path, verb) { return MARK_DOORS.test(path) && (verb === 'GET' || verb === 'POST'); }
+  function readDoor(path, verb) { return verb === 'GET' && (PARTY_READS.some(function (test) { return test.test(path); }) || SOURCE_READ.test(path)); }
   function mayCall(path, method) {
     if (!context || context.role === 'owner' || path.indexOf('/api/books') === 0) return true;
-    var verb = !method ? 'GET' : String(method).toUpperCase();
-    if ((MARK_DOOR.test(path) || MARK_THREAD.test(path)) && (verb === 'GET' || verb === 'POST')) return true;
-    var read = !method || verb === 'GET';
-    return read && (PARTY_READS.some(function (test) { return test.test(path); }) || SOURCE_READ.test(path));
+    var verb = method ? String(method).toUpperCase() : 'GET';
+    return marksDoor(path, verb) || readDoor(path, verb);
   }
   /** no live grant for the store the address names: one sentence where the page is, the way back, nothing read */
   function refuseInPlace(unread) {

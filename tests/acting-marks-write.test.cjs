@@ -35,5 +35,5 @@ function check(s) {
   const O = acting(s); assert.strictEqual(O.mayCall('/api/chits/send', 'POST'), true, 'no acting context: nothing is refused here');
 }
 check(src);
-assert.throws(() => check(src.replace('MARK_DOOR.test(path) || MARK_THREAD.test(path)', 'false')), 'MUTATION: dropping the marks doors goes red');
+assert.throws(() => check(src.replace('MARK_DOORS.test(path) &&', 'false &&')), 'MUTATION: dropping the marks doors goes red');
 console.log('acting-marks-write: ok');

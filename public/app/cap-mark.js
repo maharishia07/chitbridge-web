@@ -156,11 +156,9 @@
 
   /* ── the one door to the server ── */
   function ensureEP() {
-    /* 14 Dec 2026 (circle P1): accounts.html declares `const EP = {}`: a script-scope binding that is NOT root.EP, so the mark doors were never added there and every press said Not saved with nothing sent ("no endpoint marksSet"). Look the table up by its bare name first. */
-    var table = typeof EP !== 'undefined' && EP ? EP : root.EP;
-    if (!table) return false;
-    for (var k in MARK_ENDPOINTS) if (!table[k]) table[k] = MARK_ENDPOINTS[k];
-    return true;
+    var table = (typeof EP !== 'undefined' && EP) || root.EP; /* 14 Dec 2026 (circle P1): accounts.html declares `const EP = {}`, a script-scope binding that is NOT root.EP: look it up by its bare name, or marksSet is never registered and a press says Not saved with nothing sent */
+    if (table) for (var k in MARK_ENDPOINTS) if (!table[k]) table[k] = MARK_ENDPOINTS[k];
+    return !!table;
   }
   function queryString(query) {
     return Object.keys(query || {}).filter(function (n) { return query[n] !== '' && query[n] != null; }).map(function (n) { return encodeURIComponent(n) + '=' + encodeURIComponent(query[n]); }).join('&');
