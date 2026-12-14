@@ -104,7 +104,7 @@ const posted = [];
     ok(!/\d{4}-\d{2}-\d{2}/.test(reasons), vp.tag + ': no YYYY-MM-DD day in the reasons');
     const inView = await p.evaluate(() => { const b = document.querySelector('[data-testid="bd-invoice-pick"]'); const r = b && b.getBoundingClientRect(), l = b && b.closest('.cbl-list'), lr = l ? l.getBoundingClientRect() : { top: 0, bottom: innerHeight }; return !!r && r.top >= Math.max(0, lr.top) && r.bottom <= Math.min(innerHeight, lr.bottom); });
     say('scrollers above the question: ' + JSON.stringify(await p.evaluate(() => { const out = []; let n = document.querySelector('[data-testid="bd-invoice-pick"]'); const q = n && n.getBoundingClientRect(); while (n && n !== document.documentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight) { const r = n.getBoundingClientRect(); out.push({ tag: n.tagName, id: n.id, cls: String(n.className).slice(0, 30), top: Math.round(r.top), h: Math.round(r.height), st: Math.round(n.scrollTop) }); } n = n.parentElement; } return { q: q && { top: Math.round(q.top), bottom: Math.round(q.bottom) }, win: window.scrollY, out }; })));
-    say('scroll calls: ' + JSON.stringify(await p.evaluate(() => window.__scr || [])).slice(0, 1800));
+    say('scroll calls: ' + JSON.stringify(await p.evaluate(() => window.__scr || [])).slice(-1500));
     ok(inView, vp.tag + ': the question is in view when the party was chosen');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-which-invoice-or-keep.png') });
     await p.locator('[data-testid="bd-invoice-pick"]').first().scrollIntoViewIfNeeded();
