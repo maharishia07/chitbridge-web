@@ -186,9 +186,11 @@ function bankPaintInstead(res, parsed) {
   bankLayout(false, false);
   return true;
 }
+/** ACC-509 (one objective once): a broken running balance is already a line of the band's "Right account?" facts ("Balance breaks on N lines of M"), so the amber box does not say it a second time, in cents; kept when no band is drawn (the file states no closing balance) */
+const bankWarnSaidByBand = (words) => /does not follow from the line before/.test(words) && !!bankFigures();
 /** the warnings above a statement (up to three, then an ellipsis) as one amber box; '' when there are none */
 function bankWarnHtml(parsed) {
-  const warnings = bankWarnings(parsed);
+  const warnings = bankWarnings(parsed).filter((words) => !bankWarnSaidByBand(words));
   return warnings.length ? '<div class="pe-warn" data-testid="bank-warn">⚠ ' + bkbE(warnings.slice(0, 3).join(' · ')) + (warnings.length > 3 ? ' …' : '') + '</div>' : '';
 }
 /** the band's actions: the one primary button and the More menu */
