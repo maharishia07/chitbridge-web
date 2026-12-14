@@ -102,7 +102,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 0 auto;max-width:100%}@media (max-width:700px){.bv-band .ba-reg{order:6;flex:1 1 100%;white-space:normal}}';
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 0 auto;max-width:100%}@media (max-width:700px){.bv-band .ba-reg{order:6;flex:1 1 100%;white-space:normal;font-size:12px;line-height:12px;margin:-4px 0 -1px}}';
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
