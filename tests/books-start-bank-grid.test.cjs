@@ -7,7 +7,7 @@ const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(__dirname + '/../public/app/cap-bank-home.js', 'utf8');
 const from = src.indexOf('const bkhBeforeBooks'), to = src.indexOf('/** the count of each state over some accounts');
 assert(from > 0 && to > from, 'the state helpers are found');
-const dueAt = src.indexOf('const bkhMonthsDue'), dueEnd = src.indexOf('\n', dueAt);
+const dueAt = src.indexOf('const bkhMonthsDueHere'), dueEnd = src.indexOf('\n', src.indexOf('const bkhMonthsDue =')); /* MSC-006: the count made here (older server) and the one-line door that prefers the server's months_due */
 assert(dueAt > 0, 'bkhMonthsDue is found');
 const ctx = { BKST: { data: { books_start: '2026-12-02' } }, BANK_HOME: { known: true, signed: {} }, bkhSignedIn: () => false, bkhThisMonth: () => '2026-12', bkhTally: () => ({ signed: 0, unfiled: 0 }) };
 vm.createContext(ctx);
