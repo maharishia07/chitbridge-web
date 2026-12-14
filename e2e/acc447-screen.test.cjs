@@ -31,37 +31,36 @@ check(/entryHtml\(rows\[0\], seen\)/.test(actions) && /reviewLine\(rows\)/.test(
 check(/total_minor: row\.total_minor, currency: row\.currency/.test(actions), 'the accept still carries the total and currency of the ROW, never the preview');
 
 /* (2) the held sentence, the one writer, the line under a ready line */
-const sheet = read('cap-bank-sheet.js'), toasts = [], nodes = {};
+const sheet = read('cap-bank-sheet.js'), opening = read('cap-bank-opening.js'), toasts = [], nodes = {};
 const box = { tx: (s) => s, txf: fill, txn: (one, other, n, v) => fill(n === 1 ? one : other, Object.assign({ count: n }, v)), toast: (w) => toasts.push(w), bkshEl: (id) => nodes[id] || null, CBBooksActing: { proposes: () => true } };
 vm.createContext(box);
-vm.runInContext([fn(sheet, 'bkshSay'), fn(sheet, 'bkshHeldWords'), fn(sheet, 'bkshAddedWords'), fn(sheet, 'bkshAddBelow')].join('\n'), box);
+vm.runInContext([fn(sheet, 'bkshSay'), fn(opening, 'bankHeldWords'), fn(sheet, 'bkshAddedWords'), fn(opening, 'bankAddBelow')].join('\n'), box);
 box.bkshSay('Sent to the owner to approve.', true);
 check(toasts.length === 1 && /Sent to the owner/.test(toasts[0]), 'no sheet open (the one-line view): the press says it as a toast, never nothing');
 nodes.bks_say = { textContent: '', className: '' }; toasts.length = 0;
 box.bkshSay('Sent to the owner to approve.', true);
 check(!toasts.length && /Sent to the owner/.test(nodes.bks_say.textContent), 'sheet open: the sheet says it, no toast on top');
 const only = box.bkshAddedWords({ added: 0, failed: 0, held: 1 });
-check(only === box.bkshHeldWords(1) && !/0 added/.test(only), 'a press that only sent a line says the held sentence alone, never "0 added"');
-check(/join your books when the owner accepts/.test(box.bkshHeldWords(2)) && !/added to your books/.test(box.bkshHeldWords(2)), 'the held sentence never says added');
-check(/to the owner to approve/.test(box.bkshAddBelow()) && !/put it in your books/.test(box.bkshAddBelow()), 'a proposing adviser: the line under a ready line says it goes to the owner');
+check(only === box.bankHeldWords(1) && !/0 added/.test(only), 'a press that only sent a line says the held sentence alone, never "0 added"');
+check(/join your books when the owner accepts/.test(box.bankHeldWords(2)) && !/added to your books/.test(box.bankHeldWords(2)), 'the held sentence never says added');
+check(/to the owner to approve/.test(box.bankAddBelow()) && !/put it in your books/.test(box.bankAddBelow()), 'a proposing adviser: the line under a ready line says it goes to the owner');
 box.CBBooksActing.proposes = () => false;
-check(/put it in your books/.test(box.bkshAddBelow()), 'a posting seat: the shared sentence stands');
+check(box.bankAddBelow() === '', 'a posting seat: nothing of its own, so the one shared sentence stands');
 const asks = read('bank-preview-ui-asks.js');
-check(/ctx\.cfg\.addBelow \? ctx\.cfg\.addBelow\(\) : inWords\(ADD_BELOW\)/.test(asks) && (asks.match(/It is ready\. Press the Add button below/g) || []).length === 1, 'the wizard asks the host, and the shared sentence is written once');
+check(/\(ctx\.cfg\.addBelow && ctx\.cfg\.addBelow\(\)\) \|\| inWords\(ADD_BELOW\)/.test(asks) && [asks, sheet, opening, read('cap-bank.js')].map((s) => (s.match(/Press the Add button below/g) || []).length).join() === '1,0,0,0', 'the wizard asks the host first, and the shared sentence is written once, in one file');
 
 /* (2b) a held line leaves "to answer" in the same session; any other stays */
 const bank = read('cap-bank.js');
-check(/group === 'books' && typeof bkshIsHeld === 'function' && bkshIsHeld\(item\)/.test(bank) && /return bkbHeldLine\(group, item\) \? 'waiting' : null/.test(bank), 'the page counts a held line in no "to answer" list');
+check(/bankRowOverride\(group, item\) \|\|/.test(bank) && /typeof bankIsHeld === 'function' && bankIsHeld\(item\) \? 'waiting' : null/.test(opening), 'the page counts a held line in no "to answer" list');
 const held = { r: null };
 const hb = { BKSH: { ctl: { view: () => ({ results: { 'bank:x-1': held.r } }) } }, bkshItemOf: () => ({ key: 'bank:x-1' }) };
-vm.createContext(hb); vm.runInContext(fn(sheet, 'bkshIsHeld'), hb);
-held.r = { ok: true, held: true }; check(hb.bkshIsHeld({ i: 0 }) === true, 'a line sent to the owner is held');
-held.r = { ok: true, entry_no: 'E1' }; check(hb.bkshIsHeld({ i: 0 }) === false, 'an added line is not held');
-held.r = { ok: false, why: 'x' }; check(hb.bkshIsHeld({ i: 0 }) === false, 'a refused line is still to answer');
-held.r = undefined; check(hb.bkshIsHeld({ i: 0 }) === false, 'an untouched line is still to answer');
+vm.createContext(hb); vm.runInContext(fn(opening, 'bankIsHeld'), hb);
+held.r = { ok: true, held: true }; check(hb.bankIsHeld({ i: 0 }) === true, 'a line sent to the owner is held');
+held.r = { ok: true, entry_no: 'E1' }; check(hb.bankIsHeld({ i: 0 }) === false, 'an added line is not held');
+held.r = { ok: false, why: 'x' }; check(hb.bankIsHeld({ i: 0 }) === false, 'a refused line is still to answer');
+held.r = undefined; check(hb.bankIsHeld({ i: 0 }) === false, 'an untouched line is still to answer');
 
 /* (3) the future-date blocker */
-const opening = read('cap-bank-opening.js');
 const ctxB = { tx: (s) => s, bankOpeningFacts: () => null, bkbCheck: () => null, bkbE: (s) => s, bankPaint: () => { ctxB.painted = true; } };
 vm.createContext(ctxB);
 vm.runInContext([fn(opening, 'bankCheckBlocker'), fn(opening, 'bankAddBlocker'), fn(opening, 'bankConfirmCheck')].join('\n'), ctxB);

@@ -278,18 +278,10 @@ function bkshNothingSent(done) {
   bkshPaint();
   return true;
 }
-/** ACC-447: what the Add under a ready line does, in words: for an adviser whose grant is owner_approves it sends the line to the owner, it never puts it in the books; '' for everyone else (the shared sentence stands) */
-function bkshAddBelow() {
-  return typeof CBBooksActing !== 'undefined' && CBBooksActing.proposes() ? tx('It is ready. Press Add to send it to the owner to approve. It joins your books when the owner accepts.') : tx('It is ready. Press the Add button below to put it in your books.');
-}
-/** the ONE sentence for lines held for the owner (BB-P1-2, owner_approves): the Add sheet and the one-line view both say it, so a person is told plainly it is not in the books yet */
-function bkshHeldWords(count) {
-  return txn('Sent to the owner to approve: it joins your books when the owner accepts.', '{count} sent to the owner to approve: they join your books when the owner accepts.', count, { count });
-}
 /** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve; a press that only sent lines to the owner says only that, never "0 added" */
 function bkshAddedWords(done) {
   const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !done.held ? txf('{a} added to your books.', { a: done.added }) : '';
-  return [added, done.held ? bkshHeldWords(done.held) : ''].filter(Boolean).join(' ');
+  return [added, done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {
@@ -453,11 +445,6 @@ function bkshItemOf(row) {
   const ref = BKSH.refs[row.i];
   return (BKSH.ctl.view().items || []).filter((one) => one.key === ref)[0] || null;
 }
-/** ACC-447: true when this session sent the line to the owner to approve (a 202: the server holds it): it is neither added nor still to answer, so the page's "to answer" count leaves it out the same session; after a reload the next Add of the same ref answers duplicate, still waiting (the server's own answer) */
-function bkshIsHeld(row) {
-  const item = bkshItemOf(row), result = item && BKSH.ctl.view().results[item.key];
-  return !!(result && result.ok && result.held);
-}
 /**
  * the answers under a line on the Bank page's own list (W15-14): the SAME painter the sheet uses, on the same controller, mounted on the list's host (a press on a button of an open row is heard there).
  * `changed(key, 'answered'|'asked')` repaints what reads the lines. Null until the controller has read this statement.
@@ -466,7 +453,7 @@ function bkshPageUi(host, changed, only) {
   if (!BKSH.ctl || BKSH.key !== bkshKey()) return null;
   return CBBankPreviewUI.mount({
     host, controller: () => BKSH.ctl, accountName: bkshAccountName, only: () => only || '', currency: String(bkCur() || '').toUpperCase(), country: bkbCountry(), entry: bkshEntry, lineActions: bkbLineActions, lineAct: bkbLineAct, addParty: bkshAddParty, ownAccounts: bkshOwnAccounts, addOwn: bkshAddOwnAccount, amountText: bkshAmountText, addedWords: tx('Added to your books'),
-    say: (words) => { if (words) toast(words); }, changed, addBlocker: typeof bankRowBlocker === 'function' ? bankRowBlocker : undefined, addBelow: bkshAddBelow,
+    say: (words) => { if (words) toast(words); }, changed, addBlocker: typeof bankRowBlocker === 'function' ? bankRowBlocker : undefined, addBelow: bankAddBelow,
     guessAdd: bkbSeatNoPost() ? undefined : (key) => bkshGuessAdd(key) /* ACC-483: a Ready line's sure match is added from its open row on this page (the sheet draws only the lines that need an answer) */
   });
 }

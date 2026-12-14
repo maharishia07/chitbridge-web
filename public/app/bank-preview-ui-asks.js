@@ -353,7 +353,7 @@
   /** ACC-518: under a ready line, the one sentence: the host's blocker (cfg.addBlocker → { words, html }, the SAME words the Add button and the summary say) with its button, else the pointer to the Add button; a held Add is never called ready */
   function blockedOrBelow(ctx) {
     var held = ctx.cfg.addBlocker ? ctx.cfg.addBlocker() : null;
-    if (!held) return '<p class="bd-flow-sub">' + ctx.escapeHtml(ctx.cfg.addBelow ? ctx.cfg.addBelow() : inWords(ADD_BELOW)) + '</p>'; /* ACC-447: the host says what its own Add does (a proposing adviser: it goes to the owner), else the one sentence */
+    if (!held) return '<p class="bd-flow-sub">' + ctx.escapeHtml((ctx.cfg.addBelow && ctx.cfg.addBelow()) || inWords(ADD_BELOW)) + '</p>'; /* ACC-447: the host says what its own Add does (a proposing adviser: it goes to the owner), else the one sentence */
     return '<p class="bd-flow-sub" data-testid="bd-flow-blocked">' + ctx.escapeHtml(held.words) + '</p>' + (held.html || '');
   }
   /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
