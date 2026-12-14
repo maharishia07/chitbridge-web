@@ -28,7 +28,7 @@ function engines(bills) {
       parse: () => ({ ok: true, lines: LINES, warnings: [], skipped: [], opening_minor: 0, closing_minor: 0 }),
       match: () => ({ matched: [], unmatched_stmt: LINES.map((l, i) => Object.assign({ i }, l)), unmatched_ledger: [] }),
       nearMatches: () => ({}),
-      suggest: (line) => ({ event: { type: 'payment_received', date: line.date, amount: line.credit_minor / 100, party: CID }, open_bills: bills })
+      suggest: (line) => ({ event: { type: 'payment_received', date: line.date, amount: line.credit_minor / 100, party: CID }, amount_minor: line.credit_minor, open_bills: bills })
     },
     entry: { resolve: () => ({ ok: true }) },
     project: {
