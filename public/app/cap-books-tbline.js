@@ -36,7 +36,7 @@ function bkTbStep(dir) {
 /** the days the dropdown offers, newest first: today, then the last day of each month back to the month the books start (24 at most); a day typed in the address (the firm's door, the Bank way back) that is none of these joins in its place */
 function bkTbDays(asOf) {
   var today = bkToday(),
-    first = String(Object(BK.lk).booksStart || '').slice(0, 7),
+    first = bkBooksStartMonth() || '',
     days = [today],
     year = Number(today.slice(0, 4)),
     month = Number(today.slice(5, 7)) - 1;

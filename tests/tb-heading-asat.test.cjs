@@ -5,7 +5,7 @@
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
 const slice = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert(a > 0 && b > a, 'found ' + from); return src.slice(a, b); };
-const ctx = { Date, bkToday: () => '2026-12-07', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d), bkDate: (d) => 'D(' + d + ')', bkMountAttribute: () => '', bkTab() {} , BK: {}, bkFyFrom: () => '2026-07-01', bkDayBefore: () => '' };
+const ctx = { Date, bkBooksStartMonth: () => null, bkToday: () => '2026-12-07', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d), bkDate: (d) => 'D(' + d + ')', bkMountAttribute: () => '', bkTab() {} , BK: {}, bkFyFrom: () => '2026-07-01', bkDayBefore: () => '' };
 vm.createContext(ctx);
 const tbLine = fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'); /* public/app/cap-books-tbline.js */
 vm.runInContext(slice('function bkBsShownDay', '/** W20') + tbLine + slice('function bkTbBarHTML', '/** the Total row of the trial balance'), ctx);

@@ -89,10 +89,9 @@ function bankOpeningRecorded(reply) {
 function bankOpeningAfterParse(parsed) {
   const saved = bankOpeningSaved(), day = saved && saved.day;
   if (!day || !parsed || !Array.isArray(parsed.lines)) return parsed;
-  const before = CBBankOpening.beforeStart(parsed.lines, day).at, early = parsed.lines.filter((item, at) => before[at]); /* ACC-510: the one classification */
-  if (!early.length) return parsed;
-  const moved = early.reduce((sum, item) => sum + (Number(item.credit_minor) || 0) - (Number(item.debit_minor) || 0), Number(parsed.opening_minor) || 0);
-  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => early.indexOf(item) < 0), opening_minor: moved, left_in_opening: early.length });
+  const running = CBBankOpening.runningAt({ lines: parsed.lines, statementOpeningMinor: Number(parsed.opening_minor) || 0 }, day); /* ACC-510: the one classification; DUP-5: the one running balance, the same the opening offer reads */
+  if (!running.before) return parsed;
+  return Object.assign({}, parsed, { lines: parsed.lines.filter((item) => running.early.indexOf(item) < 0), opening_minor: running.minor, left_in_opening: running.before });
 }
 /** W-06: the page reads the statement through the saved opening, the SAME adjuster the Add sheet runs (bankOpeningAfterParse): lines dated before the opening's day are in the opening already. true when the page's statement changed */
 function bankReadThroughOpening() {
