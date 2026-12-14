@@ -63,7 +63,7 @@ const UNITS = [
   { id: 'receive-popup', code: 'CMP042', page: 'receivables', open: async (p) => { await p.waitForFunction(() => typeof payOpen === 'function', null, { timeout: 8000 }); await p.evaluate(() => payOpen('customer', 'pid-1', 'Test Party')); await p.waitForSelector('#pay_ref', { timeout: 8000 }); },
     field: '#pay_ref', closeSel: '[data-pop="POP090"] [aria-label="Close"], #acc_sheet .mx', menuText: 'Trial balance' },
   { id: 'register-step2', code: 'SCR053', url: '/settings.html#/new', noSeed: true, open: async (p) => { await p.waitForSelector('#r_shop', { timeout: 10000 }); }, field: '#r_shop', closeSel: null, menuText: null },
-  { id: 'books-on-popup', code: 'SCR045-B03', off: true, val: '2026-10-05', open: async (p) => { await p.waitForSelector('#switchOn', { timeout: 10000 }); await p.click('#switchOn'); await p.waitForSelector('[data-testid="ledger-start-date"], #ledger-start-date', { timeout: 8000 }); },
+  { id: 'books-on-popup', code: 'SCR045-B03', page: 'daybook', off: true, val: '2026-10-05', open: async (p) => { await p.waitForSelector('#switchOn', { timeout: 10000 }); await p.click('#switchOn'); await p.waitForSelector('[data-testid="ledger-start-date"], #ledger-start-date', { timeout: 8000 }); },
     field: '[data-testid="ledger-start-date"] input, input[data-testid="ledger-start-date"], #ledger-start-date', closeSel: null, menuText: 'To do' },
   { id: 'delegate-role', code: 'BKS027', page: 'delegate', open: async (p) => { await p.waitForSelector('#emp_give_who', { timeout: 10000 }); },
     type: async (p) => { await p.selectOption('#emp_give_who', 'p1'); await p.waitForSelector('[data-testid="emp-level-books"]', { timeout: 8000 }); await p.check('[data-testid="emp-level-books"]'); },
@@ -125,7 +125,7 @@ const ROSTER = [
         const { p, S, seen } = h, w0 = S.writes.length;
         if (way === 'esc') await p.keyboard.press('Escape');
         else if (way === 'x') { if (!u.closeSel) throw new Error('NOT TRIED: no X scripted'); await p.click(u.closeSel, { timeout: 3000 }); }
-        else if (way === 'back') await p.goBack().catch(() => { throw new Error('NOT TRIED: no page to go back to'); });
+        else if (way === 'back') { const gb = await p.goBack().catch(() => null); if (!gb && !(await p.evaluate(() => history.length > 1))) throw new Error('NOT TRIED: no earlier page to go back to'); }
         else if (way === 'refresh') await p.reload();
         else if (way === 'menu') {
           if (u.fixture || !u.menuText) throw new Error('NOT TRIED: no side menu on this page');
