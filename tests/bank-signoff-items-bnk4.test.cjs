@@ -28,7 +28,7 @@ function page(opts) {
     BKB: { to: '2026-11-30', counts: { needs_you: 0 }, text: TEXT, ledgerRaw: { lines: [] }, file: { name: 'x.csv', hash: SHORT } } };
   ctx.window = {}; ctx.document = { addEventListener() {} };
   vm.createContext(ctx);
-  for (const engine of ['tax', 'money', 'bank-files', 'bank-json', 'bank-recon-match', 'bank-brs', 'bank-recon']) vm.runInContext(fs.readFileSync(P + 'engine/' + engine + '.js', 'utf8'), ctx, { filename: engine + '.js' }); /* the engine as the page loads it (CBRegulation lives in tax.js) */
+  for (const engine of ['tax', 'bank-files', 'bank-json', 'bank-recon']) vm.runInContext(fs.readFileSync(P + 'engine/' + engine + '.js', 'utf8'), ctx, { filename: engine + '.js' }); /* the engine as the page loads it (CBRegulation lives in tax.js) */
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-home.js', 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx);
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-signoff.js', 'utf8'), ctx, { filename: 'cap-bank-signoff.js' });
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-store.js', 'utf8'), ctx, { filename: 'cap-bank-store.js' });
