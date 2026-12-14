@@ -96,17 +96,16 @@ async function finLoad(quiet) {
     var dues = await finDuesRead();
     if (generation !== FIN.gen) return;
     finKeepDues(FIN, dues);
-    if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency; /* CX0: the ledger's currency reaches Receive / Pay (finance.html sets none) */
+    finKeepCurrency(dues); /* CX0: the ledger's currency reaches Receive / Pay */
     FIN.state = 'ready';
     FIN.err = null;
     ftNav(); /* the tabs' words again, now the language pack has had the boot to land */
   } catch (e) {
     if (generation !== FIN.gen) return;
-    if (e && e.status === 404) return finOff(); /* the Ledger is off for this shop (M212) */
     FIN.state = e && e.status === 403 ? 'denied' : 'error';
     FIN.err = e;
-    if (FIN.state === 'error') cbRefusalSaid(e, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
-    if (FIN.state === 'denied') return finDenied();
+    if (finRefusalSaid(e, e && e.detail)) return; /* refused: the server's own sentence says who may read */
+    cbRefusalSaid(e, tx('Could not read who owes you.')); /* the list's error title: the api's code rides on it */
   }
   if (FIN.api) FIN.api.refresh();
 }

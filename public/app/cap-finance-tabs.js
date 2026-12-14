@@ -1,5 +1,5 @@
 /* app/cap-finance-tabs.js — CB Finance: which tab loads and mounts, and the wait for the late scripts. Split out of cap-finance.js (file-size ratchet, batch 1128), code moved verbatim.
- * ALSO      the page's read helpers moved here so cap-finance.js does not grow (file-size ratchet): finRefusalSaid · finKeepDues
+ * ALSO      the page's read helpers moved here so cap-finance.js does not grow (file-size ratchet): finRefusalSaid · finKeepDues · finKeepCurrency
  * OWNS      the tab dispatch of the Finance page: finLeftWhileLate · finTabLoader · finMountWhenReady · finTabMounter
  * CALLED BY public/finance.html (script tag, after cap-finance.js); finLoad and finMount in cap-finance.js call these when they run, so load order is free
  * FLOW      finLoad / finMount → finTabLoader / finTabMounter (the tab's own file) → that tab's load or mount; a late tab first waits for CBLate
@@ -9,6 +9,10 @@
  * RISK      money
  */
 'use strict';
+/** the ledger's currency reaches Receive / Pay (CX0; finance.html sets none) */
+function finKeepCurrency(dues) {
+  if (dues && dues.currency && typeof SESSION !== 'undefined' && SESSION) SESSION.currency = dues.currency;
+}
 /** a read the server refused for the whole page: the Ledger is off (404, M212) or the seat may not see it (403, who may is said); true when it was said here */
 function finRefusalSaid(failure, whoMay, title) {
   if (failure && failure.status === 404) finOff();
