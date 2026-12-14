@@ -15,14 +15,14 @@
  */
 (function (root) {
   'use strict';
-  var T = function (o, s) {
+  var worded = function (o, s) {
     return o && typeof o.t === 'function' ? o.t(s) : s;
   };
-  var _e = function (s) {
+  var safe = function (s) {
     return root.esc(s);
   }; /* the ONE escaper (app/helpers.js esc), loaded by every host before this file — never a copy */
   function row(l, v, tid) {
-    return '<div class="kv"' + (tid ? ' data-testid="' + tid + '"' : '') + '><b>' + _e(l) + '</b><span>' + v + '</span></div>';
+    return '<div class="kv"' + (tid ? ' data-testid="' + tid + '"' : '') + '><b>' + safe(l) + '</b><span>' + v + '</span></div>';
   }
   function fmtOf(o, n) {
     try {
@@ -33,82 +33,103 @@
   } /* the host's formatter (CBLocale.money) — the figure is the server's */
 
   /** the pane for a server answer: a programme → balance · worth · earned by · next · expires · just expired · the last movements; none → its one line */
-  function html(r, o) {
-    o = o || {};
-    if (!r || !r.programme)
+  function html(answer, options) {
+    options = options || {};
+    if (!answer || !answer.programme)
       return row(
-        T(o, 'Programme'),
-        '<span class="sub" data-testid="rw-none">' + _e((r && r.says) || T(o, 'This shop does not run a points programme.')) + '</span>'
+        worded(options, 'Programme'),
+        '<span class="sub" data-testid="rw-none">' + safe((answer && answer.says) || worded(options, 'This shop does not run a points programme.')) + '</span>'
       );
-    var h =
-      row(
-        T(o, 'Balance'),
-        '<b data-testid="rw-points">' +
-          _e(String(r.points || 0)) +
-          '</b> ' +
-          _e(T(o, 'points')) +
-          (r.money_known ? ' <span class="sub">· ' + _e(T(o, 'the shop owes')) + ' ' + _e(fmtOf(o, r.worth || 0)) + '</span>' : '') +
-          (r.negative ? ' <span class="tag red">' + _e(T(o, 'below zero — check the ledger')) + '</span>' : '')
-      ) +
-      row(T(o, 'Worth'), _e(r.says || '—'), 'rw-says') +
-      row(T(o, 'Earned by'), _e(r.earns || '—')) +
-      (r.next
-        ? row(T(o, 'Next'), _e(r.next.name) + ' <span class="sub">· ' + _e(String(r.next.short || '')) + ' ' + _e(T(o, 'more')) + '</span>', 'rw-next')
-        : '') +
-      row(
-        T(o, 'Expires'),
-        r.expires_months
-          ? _e(String(r.expires_months) + ' ' + T(o, 'months after they are earned'))
-          : '<span class="sub">' + _e(T(o, 'never — this shop has not set an expiry')) + '</span>',
-        'rw-expires'
-      ) +
-      (r.expired_now ? row(T(o, 'Just expired'), '<span class="late">' + _e(String(r.expired_now)) + ' ' + _e(T(o, 'points')) + '</span>', 'rw-expired') : '');
+    var pane = balanceRows(answer, options);
     /* where they came from, on the same screen: a balance with no history is a number nobody can argue with */
-    var recent = Array.isArray(r.recent) ? r.recent.slice(0, 8) : [];
-    if (recent.length)
-      h +=
-        '<div class="rw-hist" data-testid="rw-history">' +
-        recent
-          .map(function (e) {
-            return (
-              '<div class="rw-e"><span class="sub">' +
-              _e(String(e.at || '').slice(0, 10)) +
-              ' · ' +
-              _e(e.why || '') +
-              (e.ref ? ' · ' + _e(e.ref) : '') +
-              '</span><b>' +
-              (Number(e.points) > 0 ? '+' : '') +
-              _e(String(e.points)) +
-              '</b></div>'
-            );
-          })
-          .join('') +
-        '</div>';
-    return h;
+    var recent = Array.isArray(answer.recent) ? answer.recent.slice(0, 8) : [];
+    return recent.length ? pane + historyHtml(recent) : pane;
+  }
+  /** balance · worth · earned by · next reward · expiry · just expired, one row each */
+  function balanceRows(answer, options) {
+    return (
+      pointsRow(answer, options) +
+      row(worded(options, 'Worth'), safe(answer.says || '—'), 'rw-says') +
+      row(worded(options, 'Earned by'), safe(answer.earns || '—')) +
+      nextRow(answer, options) +
+      expiresRow(answer, options) +
+      (answer.expired_now
+        ? row(worded(options, 'Just expired'), '<span class="late">' + safe(String(answer.expired_now)) + ' ' + safe(worded(options, 'points')) + '</span>', 'rw-expired')
+        : '')
+    );
+  }
+  /** the balance in points, what the shop owes for it (only when the server says the money is known) and a below-zero flag */
+  function pointsRow(answer, options) {
+    return row(
+      worded(options, 'Balance'),
+      '<b data-testid="rw-points">' +
+        safe(String(answer.points || 0)) +
+        '</b> ' +
+        safe(worded(options, 'points')) +
+        (answer.money_known ? ' <span class="sub">· ' + safe(worded(options, 'the shop owes')) + ' ' + safe(fmtOf(options, answer.worth || 0)) + '</span>' : '') +
+        (answer.negative ? ' <span class="tag red">' + safe(worded(options, 'below zero — check the ledger')) + '</span>' : '')
+    );
+  }
+  /** the next reward and how many points away it is, when there is one */
+  function nextRow(r, o) {
+    if (!r.next) return '';
+    return row(worded(o, 'Next'), safe(r.next.name) + ' <span class="sub">· ' + safe(String(r.next.short || '')) + ' ' + safe(worded(o, 'more')) + '</span>', 'rw-next');
+  }
+  /** when points expire: months after they are earned, or the words for "never" */
+  function expiresRow(r, o) {
+    return row(
+      worded(o, 'Expires'),
+      r.expires_months
+        ? safe(String(r.expires_months) + ' ' + worded(o, 'months after they are earned'))
+        : '<span class="sub">' + safe(worded(o, 'never — this shop has not set an expiry')) + '</span>',
+      'rw-expires'
+    );
+  }
+  /** the newest movements, a gain carrying "+" */
+  function historyHtml(recent) {
+    return (
+      '<div class="rw-hist" data-testid="rw-history">' +
+      recent
+        .map(function (e) {
+          return (
+            '<div class="rw-e"><span class="sub">' +
+            safe(String(e.at || '').slice(0, 10)) +
+            ' · ' +
+            safe(e.why || '') +
+            (e.ref ? ' · ' + safe(e.ref) : '') +
+            '</span><b>' +
+            (Number(e.points) > 0 ? '+' : '') +
+            safe(String(e.points)) +
+            '</b></div>'
+          );
+        })
+        .join('') +
+      '</div>'
+    );
   }
 
   /** read, then paint — the host may have been left while the read was out (the element is looked up again) */
-  function load(host, o) {
-    o = o || {};
+  function load(host, options) {
+    options = options || {};
     var el = typeof host === 'string' ? root.document.getElementById(host) : host;
     if (!el) return Promise.resolve();
     var hostId = el.id;
     var again = function () {
       return hostId ? root.document.getElementById(hostId) : el;
     };
-    el.innerHTML = '<div class="kv"><span class="sub">' + _e(T(o, 'Reading…')) + '</span></div>';
-    var read = typeof o.read === 'function' ? o.read() : o.api('custRewards', { params: { id: o.id } });
+    el.innerHTML = '<div class="kv"><span class="sub">' + safe(worded(options, 'Reading…')) + '</span></div>';
+    var read = typeof options.read === 'function' ? options.read() : options.api('custRewards', { params: { id: options.id } });
     return Promise.resolve(read).then(
       function (reply) {
         var node = again();
         if (!node) return;
-        node.innerHTML = html(reply, o);
+        node.innerHTML = html(reply, options);
       },
       function (e) {
         var node = again();
         if (!node) return;
         if (typeof root.cblog === 'function') root.cblog('error', 'rewards pane: ' + ((e && e.message) || e));
-        node.innerHTML = row(T(o, 'Points'), '<span class="sub" data-testid="rw-error">' + _e(T(o, 'Could not read the points. Try again later.')) + '</span>');
+        node.innerHTML = row(worded(options, 'Points'), '<span class="sub" data-testid="rw-error">' + safe(worded(options, 'Could not read the points. Try again later.')) + '</span>');
       }
     );
   }
