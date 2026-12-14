@@ -132,7 +132,7 @@
     Object.keys(taxRecord.heads || {}).forEach(function (head) {
       if (head !== 'rate') heads[head] = minorOf(taxRecord.heads[head], item.currency);
     });
-    var keys = { output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads, tax_rate: rate > 0 ? String(rate) : undefined }; /* the api checks the tax is this percent of the amount (api #1841); undefined is not sent */
+    var keys = Object.assign({ output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads }, rate > 0 ? { tax_rate: String(rate) } : {}); /* the api checks the tax is this percent of the amount (api #1841); undefined is not sent */
     if (place && place.state && place.assumed !== true) keys.place_of_supply = String(place.state);
     return keys;
   }
