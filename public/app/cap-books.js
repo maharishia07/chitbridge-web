@@ -812,16 +812,16 @@ function bkCanReverse(l) {
   return !!(l && l.entry_id && !l.reversed_by && !l.reverses_entry_id && l.event_type !== 'reversal');
 }
 /* reverse one statement line through the shared reverse dialog, then show the reversal on that line */
-function bkReverseLine(l, partyId) {
-  if (!bkCanReverse(l) || typeof enReverse !== 'function') return;
-  enReverse(l.entry_id, l.entry_no || l.ref, false, function (r, why) {
-    l.reversed_by = (r && r.entry_no) || '—';
-    l.reversed_why = why || null;
-    if (l.payment_id) l.unapplied_minor = 0;
+function bkReverseLine(line, partyId) {
+  if (!bkCanReverse(line) || typeof enReverse !== 'function') return;
+  enReverse(line.entry_id, line.entry_no || line.ref, false, function (r, why) {
+    line.reversed_by = (r && r.entry_no) || '—';
+    line.reversed_why = why || null;
+    if (line.payment_id) line.unapplied_minor = 0;
     var st = partyId ? BK.stmt[partyId] : null,
       box = partyId ? document.getElementById('bk_stmt_' + partyId) : null;
-    if (st && box && (st.lines || []).indexOf(l) >= 0) box.innerHTML = statementHTML(st, partyId);
-    if (BK.lt && BK.lt.r && (BK.lt.r.lines || []).indexOf(l) >= 0 && BK.lt.api) BK.lt.api.refresh();
+    if (st && box && (st.lines || []).indexOf(line) >= 0) box.innerHTML = statementHTML(st, partyId);
+    if (BK.lt && BK.lt.r && (BK.lt.r.lines || []).indexOf(line) >= 0 && BK.lt.api) BK.lt.api.refresh();
   });
 }
 function bkStmtReverse(partyId, i) {
@@ -5475,17 +5475,23 @@ function bkBillStatus(row, onTab) {
   if (parts.length > 1 && row.status === 'unpaid') parts.shift(); /* "Unpaid" is every open bill: said only when nothing else is */
   return '<span class="bk-st" style="display:inline-flex;gap:4px;flex-wrap:nowrap">' + parts.join(' ') + '</span>';
 }
-/** its next level (W15-108): an info strip (the age bands — each one a filter —, what has no due date, what is disputed) and then the bills as a real sub-table under its own header. The bands and every figure are the server's (GET /party/:id/bills); `list` = the CBList key that asked (R76: Collections is 'fin-collect'; the bills read repaints THAT list) */
-function bkDuesNext(party, currency, list) {
+/** the words under a Collections / Payables row, each from the server's row: no due date (aged from the bill date) · disputed · FIN-15b an advance not yet used against a bill (why the ages and the balance differ) */
+function bkDuesNotes(party, currency) {
   var follow = party.follow_up || null,
     money = function (value) {
       return esc(bkMoney(Math.abs(Number(value)), currency));
     };
-  var notes =
+  return (
     (follow && Number(follow.no_terms_minor)
       ? '<span data-b="no-due-date">' + esc(txf('{amt} has no due date — aged from the bill date', { amt: bkMoney(Number(follow.no_terms_minor), currency) })) + '</span>'
       : '') +
-    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '');
+    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
+    (Number(party.advance_minor) > 0 ? '<span data-b="advance">' + esc(txf('{amt} paid in advance is not yet used against a bill', { amt: bkMoney(Number(party.advance_minor), currency) })) + '</span>' : '')
+  );
+}
+/** its next level (W15-108): an info strip (the age bands — each one a filter —, what has no due date, what is disputed) and then the bills as a real sub-table under its own header. The bands and every figure are the server's (GET /party/:id/bills); `list` = the CBList key that asked (R76: Collections is 'fin-collect'; the bills read repaints THAT list) */
+function bkDuesNext(party, currency, list) {
+  var notes = bkDuesNotes(party, currency);
   return (
     '<div data-testid="dues-next-' + esc(party.party_id) + '">' +
     (notes ? '<div class="cbl-nstrip" data-b="dues-notes">' + notes + '</div>' : '') +

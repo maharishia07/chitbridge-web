@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
 const fn = (s, head) => { const i = s.indexOf(head); assert.ok(i >= 0, head + ' not found'); let d = 0; const j = s.indexOf('{', i); for (let k = j; k < s.length; k++) { if (s[k] === '{') d++; if (s[k] === '}' && --d === 0) return s.slice(i, k + 1); } };
 function world(code) {
-  const ctx = vm.createContext({ bkCur: () => 'AUD', bkMoney: (m, c) => 'A$' + (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), tx: (s) => s, txn: (a) => a, CBBankBand: { differenceWords: () => '' }, bkbCount: () => 0, BKB: { brs: { ok: true, bank_balance_minor: 2053500, book_balance_minor: 2053500, gap_minor: 0, difference_minor: 0 } } });
+  const ctx = vm.createContext({ bkCur: () => 'AUD', bkMoney: (m, c) => 'A$' + (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), tx: (s) => s, txn: (a) => a, CBBankBand: { differenceWords: () => '' }, bkbCount: () => 0, BANK_PAGE: { brs: { ok: true, bank_balance_minor: 2053500, book_balance_minor: 2053500, gap_minor: 0, difference_minor: 0 } } });
   vm.runInContext(fn(code, 'function bkbFig(') + '\n' + fn(code, 'function bankFigures('), ctx);
   return ctx;
 }

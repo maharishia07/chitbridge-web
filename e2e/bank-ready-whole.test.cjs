@@ -21,5 +21,5 @@ const sheet = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-b
 assert.ok(/function bkshCounts\(\)[\s\S]*?readyCount\(true\)/.test(sheet), 'bkshCounts (the page, the strip, the Add button) asks for the whole-statement count');
 assert.ok(/function bkshClose\(\)[\s\S]*?ctl\.only\(''\)/.test(sheet), 'closing the sheet lets the one-line scope go');
 const add = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-statements-add.js'), 'utf8');
-assert.ok(/BKB\.pickedFile/.test(add) && /BKB\.pickedFile = file/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8')), 'W-07: Add statement keeps the file picked on the load form');
+assert.ok(/BANK_PAGE\.pickedFile/.test(add) && /BANK_PAGE\.pickedFile = file/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8')), 'W-07: Add statement keeps the file picked on the load form');
 console.log('ok bank-ready-whole: 7 checks');
