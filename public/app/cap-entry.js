@@ -1011,6 +1011,7 @@ function enReverseSend(id, why, fromSheet, done) {
     }
   });
 }
+/** the Reverse press: the question with its Reason box; a blank reason is refused in words and the question opens again, a typed one is sent (enReverseSend) */
 function enReverse(id, no, fromSheet, done) {
   if (!id) return;
   EN.why = '';
