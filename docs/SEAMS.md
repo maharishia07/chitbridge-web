@@ -21,9 +21,9 @@ of file each thing is; this says what already does the job.
 | 146 | `list` | `cap-flag.js` |  |
 | 142 | `entry` | `books-store.js` |  |
 | 135 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
+| 124 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 124 | `pack` | `books-store-packs.js` |  |
 | 124 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
-| 123 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 121 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 119 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 118 | `next` | `dayopen.js` | the next thing to do — |
@@ -45,7 +45,7 @@ of file each thing is; this says what already does the job.
 | 90 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 89 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
-| 87 | `host` | `chit-sheet.js` |  |
+| 88 | `host` | `chit-sheet.js` |  |
 | 87 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
 | 86 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 86 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
@@ -135,12 +135,12 @@ of file each thing is; this says what already does the job.
 | 40 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `group` | `cart.js` | A heading's control adds ONE of each — |
+| 39 | `panel` | `sides.js` |  |
 | 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 38 | `card` | `cap-shop.js` |  |
 | 38 | `step` | `cart.js` |  |
-| 38 | `panel` | `sides.js` |  |
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 37 | `form` | `accounts-shell-unsaved.js` |  |
 | 37 | `bkDate` | `cap-books.js` |  |
@@ -153,11 +153,11 @@ of file each thing is; this says what already does the job.
 | 36 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 36 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 36 | `place` | `focus-pop.js` | the buttons follow their boxes: |
+| 36 | `more` | `lab-kit.js` | idKey: |
 | 36 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 35 | `value` | `books-doc.js` |  |
 | 35 | `next` | `cap-stock.js` | the next level: |
-| 35 | `more` | `lab-kit.js` | idKey: |
 | 35 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
