@@ -129,6 +129,7 @@ const posted = [];
     await p.waitForSelector('[data-testid="crm-add-pick"]', { timeout: 8000 });
     await p.click('[data-testid="crm-add-pick"]');
     await p.waitForSelector('#toast:not(:empty)', { timeout: 4000 }).catch(() => {});
+    say('dbg ' + JSON.stringify(await p.evaluate(() => window.__dbg)));
     const toastSaid = (await p.locator('#toast').innerText().catch(() => '')).replace(/\s+/g, ' ');
     ok(/Harbour Freight Pty Ltd is a supplier, and this line is money coming in\./.test(toastSaid), vp.tag + ': a supplier picked for money in is told in one sentence: "' + toastSaid + '"');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-4b-supplier-for-money-in.png') });
