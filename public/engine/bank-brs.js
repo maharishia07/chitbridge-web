@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.111.1 · bank-brs · sha256 eeb0c287cfdd054264f4138455ad164a860b66982dd7f1d03a18cf02c600a1b3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.149.0 · bank-brs · sha256 5a7aebe320867efe64297e8b27ad9bc22471ea63a71880827c8f60f99403c0b0 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-brs. Edited ONLY in chitbridge-engines/src/bank-brs.js; every platform adopts a released version of it. */
 /*
  * OWNS      the Bank Reconciliation Statement: the book balance, cheques issued but not presented, cheques deposited but not credited, bank credits and debits not in the books, the bank balance they work out to and the difference from the bank's own figure (named, never hidden), as table rows and a plain-words note. PURE: no I/O, no clock.
@@ -40,15 +40,28 @@
       };
     return null;
   }
+  /** the lines of one side that carry no amount at all → [{ side, id, date, name }]: named, never counted as zero (Athi, 14 Dec 2026). A 0 that is given is an amount */
+  function withoutAmount_(rows, debitKey, creditKey, side) {
+    var isBlank = function (figure) {
+      return figure == null || figure === '';
+    };
+    return rows
+      .filter(function (row) {
+        return row.amount_missing || (isBlank(row[debitKey]) && isBlank(row[creditKey]));
+      })
+      .map(function (row) {
+        return { side: side, id: row.id || null, date: row.date || null, name: row.narration || row.entry_no || null };
+      });
+  }
   /** the four lists of the BRS from the unmatched lines dated on or before asOf: cheques issued, cheques deposited, bank credits and bank debits not in the books */
-  function brsItems_(x, rules, h) {
+  function brsItems_(x, rules, host) {
     var asOf = x.asOf,
       within = function (ledgerLine) {
         return !ledgerLine.date || ledgerLine.date <= asOf;
       },
       kindOf = function (text, interestWords) {
         var upper = String(text || '').toUpperCase();
-        return h.hasWord(upper, rules.charges) ? 'charges' : interestWords && h.hasWord(upper, rules.interest) ? 'interest' : 'other';
+        return host.hasWord(upper, rules.charges) ? 'charges' : interestWords && host.hasWord(upper, rules.interest) ? 'interest' : 'other';
       };
     var list = (x.unmatched_ledger || []).filter(within),
       unmatchedStmt = (x.unmatched_stmt || []).filter(within);
@@ -72,7 +85,7 @@
       if (credit > debit) bankCr.push(item(statementLine, credit - debit, statementLine.narration || 'bank credit', { kind: kindOf(statementLine.narration, true) }));
       else if (debit > credit) bankDr.push(item(statementLine, debit - credit, statementLine.narration || 'bank debit', { kind: kindOf(statementLine.narration, false) }));
     });
-    return { issued: issued, deposited: deposited, bankCr: bankCr, bankDr: bankDr };
+    return { issued: issued, deposited: deposited, bankCr: bankCr, bankDr: bankDr, missing: withoutAmount_(list, 'dr_minor', 'cr_minor', 'books').concat(withoutAmount_(unmatchedStmt, 'debit_minor', 'credit_minor', 'bank')) };
   }
   /** the Bank Reconciliation Statement: the lists, their totals, the bank balance they work out to and its difference from the bank's own figure, as table rows and a plain-words note */
   function brsStatement_(x, items, decimals) {
@@ -102,10 +115,12 @@
         bank_debits_not_in_books_minor: sum(bankDr)
       },
       computed_bank_minor: computed,
+      exceptions_minor: computed - x.bookBalance_minor, /* the net of the four lists, signed as the statement adds them (MSC-030): the page shows and sends this figure, it never works it out */
+      exceptions_missing: items.missing, /* the listed lines with no amount: exceptions_minor is the whole figure only when this is empty */
       bank_balance_minor: x.bankBalance_minor,
       difference_minor: diff,
       gap_minor: x.bankBalance_minor - x.bookBalance_minor, /* the statement figure less the books figure, before any listed item: the one place the gap is worked (difference_minor is only what is left UNEXPLAINED) */
-      tied: diff === 0
+      tied: diff === 0 && !items.missing.length /* a line with no amount is not agreed, whatever the figures say */
     };
     res.rows = brsRows_(res);
     res.note = brsNote_(res, decimals);
@@ -126,7 +141,9 @@
   }
   /** the BRS in one sentence: reconciled, or the unexplained difference and which way it points */
   function brsNote_(res, decimals) {
-    var diff = res.difference_minor;
+    var diff = res.difference_minor,
+      unread = res.exceptions_missing.length;
+    if (unread) return (unread === 1 ? '1 listed line has no amount' : unread + ' listed lines have no amount') + ': give the amount first, then the books and the bank can be compared.';
     return diff === 0
       ? 'The books reconcile to the bank: every difference is a named item.'
       : 'Unexplained difference of ' +
