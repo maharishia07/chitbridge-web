@@ -155,6 +155,9 @@ const bankStoreLine = () =>
 function bankStoreOpenLines() {
   return typeof BKB !== 'undefined' && BKB && BKB.counts ? Number(BKB.counts.needs_you) || 0 : 0;
 }
+/** the lines of this statement are not read on this page yet (BKB.counts is set when the engine has explained them): 0 "needs you" would then be a guess, and a month could be signed whose lines nobody read (BNK-new-8) */
+const bankStoreLinesUnread = () => typeof BKB !== 'undefined' && !!BKB && !BKB.counts;
+const bankStoreUnreadWords = () => tx('The lines are not read on this page yet. Sign off opens once they are.');
 /** walk AU-R5: the statement's own last day, YYYY-MM-DD */
 function bankStoreStatementEnd() {
   return String((bankStoreState.view.parsed && bankStoreState.view.parsed.to) || bankStoreState.view.to || '').slice(0, 10);
@@ -219,6 +222,7 @@ function bankStoreAsk(body) {
 function bankStoreSignOff(btn) {
   if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
   if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
+  if (bankStoreLinesUnread()) return toast(bankStoreUnreadWords()); /* a press that survives a repaint is refused too: the lines were never read (BNK-new-8) */
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
   if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
   const body = bankStoreBody();
@@ -415,6 +419,7 @@ function bankStoreSignDisabled(notReady, signed) {
   const gap = bankStoreDifferenceWords();
   if (gap) return ' disabled aria-disabled="true" title="' + bksE(gap) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
+  if (bankStoreLinesUnread()) return ' disabled aria-disabled="true" title="' + bksE(bankStoreUnreadWords()) + '"';
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }

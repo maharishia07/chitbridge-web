@@ -543,6 +543,7 @@ jobs:
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
           node e2e/paged-circle-reads.test.cjs
+          node e2e/paged-tasks-bell-reads.test.cjs
           node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
@@ -870,6 +871,7 @@ jobs:
             tests/period-pick-quarters.test.cjs \
             tests/pr-ready.test.cjs \
             tests/r6bank-account-chip-signed.test.cjs \
+            tests/r8-04-day-book-opened-entry-names-line.test.cjs \
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
