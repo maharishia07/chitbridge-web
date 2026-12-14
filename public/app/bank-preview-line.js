@@ -34,7 +34,7 @@
     which_loan: 'Which loan?',
     no_loan: 'No loan in your books to pay: add the loan in Books first, then load the statement again',
     which_receipt: 'Which receipt did the bank send back?',
-    which_invoice: 'Which invoice did they pay?',
+    which_invoice: BankWords.say('whichInvoice'),
     interest_too_big: 'Interest is more than the payment',
     no_entry: 'Needs you'
   };
