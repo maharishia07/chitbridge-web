@@ -82,7 +82,7 @@
   }
   /** Home's own words for a read that failed: a line and Try again (the page is read again; nothing was changed) */
   function failedHTML() {
-    return '<span class="df-t q" data-testid="df-failed">' + root.esc(sayText('Some of Home could not be read. Nothing was changed.')) + '</span><button type="button" class="btn" style="' + RETRY_STYLE + '" data-testid="df-retry">' + root.esc(sayText('Try again')) + '</button>';
+    return '<span class="df-t q" data-testid="df-failed">' + root.esc(sayText('Some of Home could not be read. Nothing was changed.')) + '</span><button type="button" class="btn" style="' + RETRY_STYLE + '" data-cbsid="CMP009-B01" data-testid="df-retry">' + root.esc(sayText('Try again')) + '</button>';
   }
   if (root.document && root.document.addEventListener) root.document.addEventListener('click', function (ev) { if (ev.target && ev.target.closest && ev.target.closest('[data-testid="df-retry"]')) root.location.reload(); });
   /** what Do first writes. Start here depends ONLY on the reads its steps tick from; "Nothing needs you" claims about every card; a failed read puts its line in the place of the claim, a pending one says Still loading, never an empty space:
