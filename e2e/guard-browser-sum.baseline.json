@@ -32,8 +32,7 @@
   "public/app/cap-books-overview.js": 1,
   "public/app/cap-books-party.js": 1,
   "public/app/cap-books-paypattern.js": 1,
-  "public/app/cap-books-plcols.js": 1,
-  "public/app/cap-books-tbline.js": 5,
+  "public/app/cap-books-tbline.js": 3,
   "public/app/cap-books-tree.js": 2,
   "public/app/cap-books-waiting-cells.js": 2,
   "public/app/cap-books.js": 50,
@@ -46,7 +45,6 @@
   "public/app/cap-crm-privacy-register.js": 2,
   "public/app/cap-crm-record.js": 3,
   "public/app/cap-crm.js": 1,
-  "public/app/cap-daybook-view.js": 1,
   "public/app/cap-dispute.js": 2,
   "public/app/cap-entry-preview.js": 1,
   "public/app/cap-evidence.js": 4,
@@ -71,7 +69,6 @@
   "public/app/cap-traceability.js": 1,
   "public/app/cap-worklist.js": 2,
   "public/app/cart.js": 22,
-  "public/app/chart-draw-views.js": 4,
   "public/app/chit-price-moved.js": 2,
   "public/app/chit-sheet.js": 2,
   "public/app/country-compare.js": 1,
@@ -197,7 +194,7 @@
  "copy_files": {
   "public/till.html": 254
  },
- "total": 512,
+ "total": 504,
  "total_notmoney": 226,
  "total_helper": 17,
  "total_copy": 254

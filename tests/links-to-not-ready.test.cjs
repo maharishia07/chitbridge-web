@@ -37,7 +37,7 @@ files.forEach((f) => {
 if (process.argv.includes('--list')) { console.log(found.join('\n')); console.log(found.length + ' places'); process.exit(0); }
 
 const known = JSON.parse(fs.readFileSync(path.join(__dirname, 'links-to-not-ready.known.json'), 'utf8'));
-const key = (s) => s.split(' · ')[0].replace(/:d+/, '');
+const key = (s) => s.split(' · ')[0].replace(/:\d+/, '') /* the line number is not part of the key: a moved line is not a new link */;
 const knownKeys = new Set(known.map(key));
 const fresh = found.filter((s) => !knownKeys.has(key(s)));
 assert.strictEqual(fresh.length, 0, 'a link to a not-ready entry that is not on the list:\n' + fresh.join('\n'));

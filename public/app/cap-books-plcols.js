@@ -89,7 +89,7 @@ function plcChartMount(body, reply, columns, currency) {
 }
 /** P-11: the "% of income" column holds only dashes when income is nil: take it out of the plain table (header, rows and the heading rows' span) */
 function bkPlHideShare(body, reply) {
-  if (Number(reply.total_income_minor) !== 0) return;
+  if (Number(reply.total_income_minor) !== 0) return; /* sum-ok: a zero test of ONE server figure for an empty-state hint, no arithmetic */
   const table = body.querySelector('[data-testid=pl-table]');
   if (!table) return;
   [].slice.call(table.rows).forEach((row) => {

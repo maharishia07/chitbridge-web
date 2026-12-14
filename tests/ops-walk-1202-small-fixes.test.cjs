@@ -30,6 +30,6 @@ ok('W-21 an owner-only chore: a seat that may not close the day sees none', () =
 const drill = (src, noCode) => { const cx = run(['bkDrillLink'], src, { esc: (s) => String(s), escJs: (s) => String(s), tx: (s) => s, bkMountAttribute: () => '' }); return cx.bkDrillLink('1500', 'Business bank account', 'tb', 'a', 'b', 'tb', 'Trial balance', null, noCode); };
 ok('W-24 the TB link prints the name alone (the Code column has the code)', () => assert.ok(!/bk-code/.test(drill(BOOKS, true)) && /Business bank account/.test(drill(BOOKS, true))));
 ok('W-24 the P&L / Balance sheet link keeps "1500 · name"', () => assert.ok(/<span class="bk-code">1500 · <\/span>/.test(drill(BOOKS, false))));
-ok('W-24 the TB row asks for it (source)', () => assert.ok(/bkDrillLink\(x\.code, x\.name, 'tb',[^\n]*null, true/.test(BOOKS)));
-ok('MUTATION: the TB row without the flag prints the code twice → red', () => assert.ok(!/bkDrillLink\(x\.code, x\.name, 'tb',[^\n]*null, true/.test(BOOKS.replace('null, true /* W-24', 'null /* W-24'))));
+ok('W-24 the TB row asks for it (source)', () => assert.ok(/bkDrillLink\(row\.code, row\.name, 'tb',[^\n]*null, true/.test(BOOKS)));
+ok('MUTATION: the TB row without the flag prints the code twice → red', () => assert.ok(!/bkDrillLink\(row\.code, row\.name, 'tb',[^\n]*null, true/.test(BOOKS.replace('null, true /* W-24', 'null /* W-24'))));
 console.log('11 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);
