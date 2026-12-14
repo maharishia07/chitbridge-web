@@ -54,7 +54,7 @@ function cheques(S) {
     { payment_id: UUIDS.p3, cheque_no: '000779', cheque_date: dayN(0), amount_minor: 90000, state: 'deposit_today' },
     { payment_id: UUIDS.p1, cheque_no: '000777', cheque_date: dayN(1), amount_minor: 500000, state: 'not_yet' },
   ].filter((x) => !S.steps[x.payment_id === UUIDS.p1 ? 'p1' : x.payment_id === UUIDS.p2 ? 'p2' : 'p3']) : [];
-  return { currency: 'INR', asOf: dayN(0), cheques: rows, pdc_reminders: pdc,
+  return { currency: 'INR', asOf: dayN(0), cheques: rows, total: rows.length, page: 1, limit: 200, next: null, pdc_reminders: pdc,
     remind: { on: S.remind.on, lead_days: S.remind.lead_days, from: S.remind.from, may_set: S.owner, why_not: S.owner ? null : 'Only the owner may set the reminder.' } };
 }
 const gstr = (month, form) => ({ gstin: '33ABCDE1234F1Z5', fp: month.slice(5, 7) + month.slice(0, 4), form, version: 'GST3.0.4', b2b: [], b2cs: [], hsn: { data: [] } });

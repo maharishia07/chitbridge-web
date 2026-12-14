@@ -17,6 +17,7 @@ const cx = vm.createContext({
   bkDate: (d) => 'D' + d,
   bkDuesForeign: () => '',
   bkDuesAdvance: () => false,
+  bkDuesCustomerCredit: () => false,
   bkDuesAge: (p) => (p.buckets && p.buckets.m6_1y ? '6–12 m' : ''),
   bkDuesActs: () => '<button>Pay</button>',
   bkNeedChips: (p) => (p.needs && p.needs.bills ? '<chips>' : '')
