@@ -16,9 +16,9 @@ const app = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f
 let pass = 0, fail = 0;
 const t = (name, ok, info) => { if (ok) pass++; else fail++; console.log((ok ? '  ok   ' : '  FAIL ') + name + (ok ? '' : ' ' + JSON.stringify(info))); };
 
-/** the work list's reader, lifted from cap-tasks.js (the page is one closure; this is the function itself, run with a stand-in api) */
-const source = app('cap-tasks.js'), grab = source.match(/  function readEveryPage\(\) \{[\s\S]*?\n  \}\n/);
-t('cap-tasks.js has readEveryPage', !!grab, null);
+/** the work list's reader (cap-tasks-read.js), run with a stand-in api */
+const grab = /everyPage\(call, board\.view, LIMIT\)/.test(app('cap-tasks.js')) ? true : null; /* the screen's load goes through the read */
+t('cap-tasks.js reads through CBTasksRead.everyPage', !!grab, null);
 function workServer(n, opts) {
   const asked = [];
   const call = async (key, o) => {
@@ -32,9 +32,9 @@ function workServer(n, opts) {
 const pager = vm.createContext({ Promise, Object, Array, Number }); vm.runInContext(app('page-more.js'), pager);
 pager.window = pager; pager.root = pager;
 function reader(server) {
-  const c = vm.createContext({ Promise, Object, Array, Number, root: pager, call: server.call, board: { view: 'tasks' }, LIMIT: 100 });
-  vm.runInContext(grab[0] + '\nthis.readEveryPage = readEveryPage;', c);
-  return c.readEveryPage;
+  const c = vm.createContext({ Promise, Object, Array, Number }); c.window = c; c.globalThis = c;
+  vm.runInContext(app('page-more.js'), c); vm.runInContext(app('cap-tasks-read.js'), c);
+  return () => c.CBTasksRead.everyPage(server.call, 'tasks', 100);
 }
 (async () => {
   for (const [n, asks] of grab ?  [[250, 3], [100, 1], [101, 2], [0, 1]] : []) {

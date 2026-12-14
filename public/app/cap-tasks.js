@@ -136,23 +136,8 @@
   }
 
   /* ── the read ── */
-  /** every page of the folder, one after another through the shared pager (the api names no next: a bridge, page + 1 while the rows seen are fewer than the folder's total; a truncated shop has no total and stays one page); 50 pages at most, past that the bar still says first N shown */
-  function readEveryPage() {
-    return root.CBPageMore.readAllPages(
-      function (next) {
-        var page = next || 1;
-        return call('workList', { query: { view: board.view, limit: LIMIT, page: page } }).then(function (reply) {
-          var held = reply && Array.isArray(reply.rows) ? reply.rows.length : 0;
-          var more = reply && !reply.truncated && reply.total != null && held > 0 && (page - 1) * LIMIT + held < Number(reply.total);
-          return Object.assign({}, reply, { next: more ? page + 1 : null });
-        });
-      },
-      'rows',
-      50
-    );
-  }
   function load() {
-    return readEveryPage().then(function (reply) {
+    return root.CBTasksRead.everyPage(call, board.view, LIMIT).then(function (reply) {
       reply = reply || {};
       board.rows = Array.isArray(reply.rows) ? reply.rows : [];
       board.counts = reply.counts || null;
@@ -920,7 +905,6 @@
       opts
     );
   }
-
   /**
    * ASSIGN-W3 · L7: who holds the whole task (line null) or one line is the ONE CBAssign chip (HOM001-B20): press it, pick a person; the server's verdict (assign_task / assign_line) decides whether it is a control.
    * The sheet is a modal dialog, so it closes first (opts.beforePick) and the list repaints with what the server now holds; a refused action is drawn greyed with the server's sentence, never hidden.
@@ -1017,7 +1001,6 @@
       }
     );
   }
-
   /**
    * ＋ New task (TOUR-FIX1): one line — what needs doing — sent as a chit to the shop itself (POST /api/chits/send, the body cap-readiness already
    * sends for a note to self). It lands in Tasks (a chit that came to me and is not an order); the server decides who may send. No flow step: a
@@ -1072,7 +1055,6 @@
       );
     };
   }
-
   /* ── the screen ── */
   function show(view) {
     if (VIEWS.indexOf(view) < 0) view = 'orders_in';
