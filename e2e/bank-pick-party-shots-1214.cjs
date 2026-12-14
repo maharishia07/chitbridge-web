@@ -2,7 +2,7 @@
  * OWNS      the pictures and the counts of: (1) the Add party sheet found "Already your party" with the button "Use this party"; (2) after it, the line asks "Which invoice did they pay?" with
  *           "Keep A$500.00 on account for <name>" beside it, the line held (Add sends nothing); (3) after Keep, the row says the money stays on the account; (4) the Receive popup with its date.
  * CALLED BY a person / the SIT box: node e2e/bank-pick-party-shots-1214.cjs  (SHOTS_DIR = where the pictures go). Stand-in only: no real api, no real books.
- * HAND FIGURES  Harbour Cafe has INV-7 A$1,100.00 and INV-8 A$300.00 open; the statement line is DEPOSIT REF 77241, A$500.00 in.
+ * HAND FIGURES  Harbour Cafe has INV-7 A$1,100.00 and INV-8 A$300.00 open; the statement line is WALK DEPOSIT 01, A$500.00 in.
  */
 'use strict';
 const { chromium } = require('@playwright/test'), http = require('http'), fs = require('fs'), path = require('path');
@@ -14,7 +14,7 @@ const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs'),
 const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(Date.now() / 1000) + 86400 }, c)); };
 const OWNER = { token: tok({ identity_id: 'ent-H', identity_type: 'entity' }), role: 'entity', name: 'Harbour', entity: 'Harbour Plumbing' };
 const CID = '33333333-3333-4333-8333-333333333333';
-const CSV = ['Date,Description,Debit Amount,Credit Amount,Balance', '12/10/2026,DEPOSIT REF 77241,,500.00,20402.00'].join('\n');
+const CSV = ['Date,Description,Debit Amount,Credit Amount,Balance', '12/10/2026,WALK DEPOSIT 01,,500.00,20402.00'].join('\n');
 const ACCOUNTS = [
   { code: 'G-CASH', name: 'Cash & bank', is_group: true, role: null, parent_code: null },
   { code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: 'G-CASH' },
