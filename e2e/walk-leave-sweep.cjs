@@ -132,6 +132,10 @@ const ROSTER = [
     else { if (u.prior) await p.goto(base + u.prior); await p.goto(base + '/accounts.html#todo'); await p.waitForTimeout(600); await p.evaluate((h) => { location.hash = h; }, u.page); await p.waitForTimeout(600); }
     await u.open(p);
     if (u.type) await u.type(p); else { await p.waitForSelector(u.field, { timeout: 8000 }); await p.click(u.field); await p.fill(u.field, u.val || MARK); }
+    /* the typing must SURVIVE the page's own late paint before any way out is tried: a stand-in answer that makes the page repaint is the stand-in's doing, never a drop-out (batch 2: four page views looked "dropped" by Esc) */
+    await p.waitForTimeout(1200);
+    const still = u.read ? await u.read(p) : await markerIn(p, u.val || MARK);
+    if (!still) { await ctx.close().catch(() => {}); throw new Error('NOT TRIED: the page repainted the typing away before any way out was pressed (the stand-in answer, not a drop-out)'); }
     return { ctx, p, S, seen, val: u.val || MARK, u };
   }
   const markerIn = (p, val) => p.evaluate((m) => { const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('dialog:not([open])'); const v = [...document.querySelectorAll('input,textarea')].some((e) => shown(e) && String(e.value || '').includes(m)); return v; }, val);   /* the marker counts only where a person can still SEE it: a closed popup keeps its input in the page */
@@ -159,7 +163,7 @@ const ROSTER = [
         else if (here) { cell.result = 'kept'; cell.why = 'the marker is still on the page'; }
         else if (draftSent.length) { cell.result = 'kept'; cell.why = 'kept at the server, not proven here (' + draftSent.map((x) => x.m + ' ' + x.p).join(', ') + ')'; }
         else { cell.result = 'dropped'; cell.why = 'marker gone, nothing asked, no draft request'; }
-      } catch (e) { cell.result = 'not tried'; cell.why = String(e && e.message || e).replace(/^Error: /, '').slice(0, 160); }
+      } catch (e) { cell.result = 'not tried'; cell.why = String(e && e.message || e).replace(/^Error: /, '').split('\n')[0].slice(0, 160); }
       if (h) await h.ctx.close().catch(() => {});
       cells.push(cell);
     }
