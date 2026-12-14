@@ -123,6 +123,7 @@ const posted = [];
     ok(/^\d{4}-\d{2}-\d{2}$/.test(dayIso) && /2026/.test(dayShown), vp.tag + ': the Receive popup shows a "Date received" field, today at first (' + dayShown + ')');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-5-receive-date.png') });
     await p.fill('#pay_amt', '500.00');
+    await p.waitForTimeout(1200);
     await p.evaluate(() => { document.getElementById('pay_date').value = ''; payRecord(); });
     await p.waitForTimeout(500);
     const why = (await p.locator('[data-testid="pay_why"]').innerText()).replace(/\s+/g, ' ');

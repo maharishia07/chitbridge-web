@@ -429,11 +429,16 @@ function bkbNextAsked(line) {
     )
   );
 }
+/** the engine's reason in the words the sheet row says it (a party named by name, a day written as every label writes it); the plain engine text when the sheet does not hold the line */
+function bkbWhyOf(line) {
+  const one = typeof bkshItemOf === 'function' ? bkshItemOf(line) : null;
+  return (one && one.why) || (line.sugg.why ? CBBankPreviewLine.plainWhy(line.sugg.why, '') : '');
+}
 /** a line the rules suggested an entry for: what it looks like, why, the rule it was learned from, and what to do next */
 function bkbNextSuggested(line) {
   return (
     bkbNextRow('Looks like', bkbE(bkbEventWord(line.sugg.event))) +
-    bkbNextRow('Why', bkbE(line.sugg.why || '')) +
+    bkbNextRow('Why', bkbE(bkbWhyOf(line))) +
     (line.sugg.rule === 'learned' && line.sugg.source
       ? bkbNextRow('Learned from', bkbE(txf('{n} on {d}', { n: line.sugg.source.narration || '', d: bkDate(line.sugg.source.date) })))
       : '') +

@@ -203,7 +203,6 @@
       kept: !!(keep && keep[projected.ref]) /* the owner chose to keep this receipt on the customer's account */
     };
     Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
-    item.why = plainWhy(item.why, item.party && item.party.name);
     return item;
   }
   var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
