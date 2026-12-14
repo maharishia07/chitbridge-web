@@ -266,9 +266,9 @@ function stand() {
   await p.evaluate(() => { window.__printed = 0; window.print = function () { window.__printed++; }; });
   const dlg = () => p.locator('dialog[open]');
   /* B27 Bank details opens the dialog (POP092) · B28 Save with a wrong last 4 says why and stays open · B29 Cancel keeps nothing */
-  /* the band folds once a statement is on screen: Load another statement (B21) opens it, and Bank details is in it */
-  await p.click('[data-testid="bank-change"]');
-  ok('B11', await p.locator('[data-testid="bank-details-open"]').isVisible(), 'B21: Load another statement opens the band that holds Bank details');
+  /* the right-hand account checks fold in the band: its toggle (CMP065) opens them, and Bank details is among them */
+  await p.locator('[data-bb-toggle]:visible').first().click();
+  ok('B11', await p.locator('[data-testid="bank-details-open"]').isVisible(), 'CMP065: the band toggle opens the account checks that hold Bank details');
   await p.click('[data-testid="bank-details-open"]');
   await p.waitForSelector('dialog[open] #bk_dlast4', { timeout: 5000 });
   ok('B11', /Bank details of this account/.test(await dlg().innerText()), 'B27: Bank details opens its dialog');
@@ -280,13 +280,16 @@ function stand() {
   await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
   const kept = () => p.evaluate(() => Object.keys(localStorage).filter((k) => /acctdetails/.test(k)).map((k) => localStorage.getItem(k)).join('|'));
   ok('B11', (await dlg().count()) === 0 && !/1234/.test(await kept()), 'B29: Cancel closes the dialog and keeps nothing');
-  if (!(await p.locator('[data-testid="bank-details-open"]').isVisible())) await p.click('[data-testid="bank-change"]');
+  if (!(await p.locator('[data-testid="bank-details-open"]').isVisible())) await p.locator('[data-bb-toggle]:visible').first().click();
   await p.click('[data-testid="bank-details-open"]');
   await p.waitForSelector('dialog[open] #bk_dlast4', { timeout: 5000 });
   await p.fill('#bk_dlast4', '1234');
   await p.click('dialog[open] [data-cbsid="BKS014-B28"]');
   await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
   ok('B11', (await dlg().count()) === 0 && /1234/.test(await kept()), 'B28: Save with the right last 4 digits closes the dialog and keeps them on this device');
+  /* B21 Load another statement opens the file form again, with the file chooser and the preset */
+  await p.click('[data-testid="bank-change"]');
+  ok('B11', await p.locator('#bk_preset').isVisible(), 'B21: Load another statement opens the file form');
   /* B03 / B05 the two Cancels: nothing is written, the line is unchanged */
   const w0 = writes().length;
   await openRow(p, 0);
