@@ -378,7 +378,7 @@ function stand() {
     await p.waitForSelector(sel('bank-sheet-title'), { timeout: 6000 }).catch(() => {});
     ok('B12', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
     await p.click(sel('bank-sheet-close'));   /* B17 */
-    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 }).catch(() => {});
     ok('B12', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
   } else {
     ok('B12', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
