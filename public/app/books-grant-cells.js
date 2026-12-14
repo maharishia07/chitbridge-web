@@ -129,6 +129,7 @@
     if (key === 'sales_minor' && nothing) return grantKit.words('No income');
     if ((key === 'dr_minor' || key === 'cr_minor') && (nothing || String(value) === '0')) return '';
     if (/^age_/.test(key)) return agedMoney(key, value);
+    if (key === 'balance_minor' && row.side === 'customer' && Number(value) < 0) return minorWords(String(Math.abs(Number(value)))) + ' ' + grantKit.words('paid ahead'); /* DUES-CREDIT-SIDE-1: a customer who paid more than the bill is owed BY the shop: the amount and the words, never a bare minus */
     return minorWords(owedValue(row, key, value));
   }
   /** a supplier's balance is what is owed, so no minus; every other value as it came */
