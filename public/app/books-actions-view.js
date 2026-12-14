@@ -315,14 +315,14 @@
   function entryHtml(row, seen) {
     var body = row.body || {};
     var lines = ((seen && seen.lines) || []).map(function (line) {
-      var debit = Number(line.dr_minor) > 0;
+      var debit = root.CBMoney.amountOfLoose(line.dr_minor) > 0; /* the side of a line through the one money reader (engine/money.js), never Number() > 0 */
       return '<li>' + esc((debit ? words('Dr') : words('Cr')) + ' ' + (line.ledger || line.name || '') + ' ' + root.CBBooksActing.figure(debit ? line.dr_minor : line.cr_minor, row.currency)) + '</li>';
     }).join('');
     return '<div data-testid="ba-entry"><div>' + esc([body.date, nameOf(row)].filter(Boolean).join(' · ')) + '</div>' + (lines ? '<ul class="ba-steps" data-testid="ba-entry-lines">' + lines + '</ul>' : '') + '<div><b>' + esc(words('Total')) + '</b> ' + esc(figure(row)) + '</div></div>';
   }
   /** the review state of what is about to be posted, in the ONE words reviewWords says (one row: its state; several: how many were not reviewed) */
   function reviewLine(rows) {
-    var none = rows.filter(function (r) { return r.review_state !== 'reviewed' && r.review_state !== 'self_reviewed'; }).length;
+    var none = rows.filter(function (r) { return r.review_state !== 'reviewed' && r.review_state !== 'self_reviewed'; }).length; /* sum-ok: the count of the person's own picked rows that are not reviewed; the server cannot know a selection */
     return '<div data-testid="ba-accept-review">' + esc(rows.length === 1 ? reviewWords(rows[0]) : none + ' ' + words('of these') + ' ' + rows.length + ' ' + words('are not reviewed')) + '</div>';
   }
   /** read the entry of ONE action before the confirm; any failure leaves the body's own words (the accept still carries the total it shows) */
