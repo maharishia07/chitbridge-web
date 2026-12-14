@@ -43,9 +43,9 @@ for (const role of ['adviser', 'auditor']) {
 
 /* (2) the words, from the cut answer */
 const IN_ANSWER = { country: { code: 'IN', name: 'India' }, tax: { registered: true, number: '29ABCDE1234F1Z5' }, asked: { basis: 'cash' } };
-check(T.bandWords(IN_ANSWER) === 'Registered for tax · GSTIN 29ABCDE1234F1Z5 · cash basis', 'India, registered: the number with the pack\'s word, and the basis');
-check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true, number: '51824753556' }, asked: { basis: 'accrual' } }) === 'Registered for tax · ABN 51824753556 · accrual basis', 'Australia: the ABN, accrual basis');
-check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true } }) === 'Registered for tax · ABN not known · basis not known', 'registered with no number or basis held: "not known" in words');
+check(T.bandWords(IN_ANSWER) === 'Tax registered · GSTIN 29ABCDE1234F1Z5 · cash basis', 'India, registered: the number with the pack\'s word, and the basis');
+check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true, number: '51824753556' }, asked: { basis: 'accrual' } }) === 'Tax registered · ABN 51824753556 · accrual basis', 'Australia: the ABN, accrual basis');
+check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true } }) === 'Tax registered · ABN not known · basis not known', 'registered with no number or basis held: "not known" in words');
 check(T.bandWords({ country: { code: 'IN' }, tax: { registered: false } }) === 'Not registered for tax', 'the owner said not registered');
 check(T.bandWords({ country: { code: 'IN' }, tax: {} }) === 'Tax registration not known', 'never said: not known, not "not registered"');
 check(T.bandWords(null) === 'Tax registration not known', 'a refused or failed read: not known');
@@ -57,7 +57,7 @@ check(!/(^|\D)0(\D|$)|undefined|null/.test(T.bandWords({ country: { code: 'IN' }
   A.enter({ id: 's1', name: 'One' }, 'adviser');
   A.wireBanner(host, { onBack() {}, onSwitch() {} });
   await new Promise((resolve) => setTimeout(resolve, 20));
-  check(band.chip && band.chip.textContent === 'Registered for tax · GSTIN 29ABCDE1234F1Z5 · cash basis', 'the band chip says the client\'s registration');
+  check(band.chip && band.chip.textContent === 'Tax registered · GSTIN 29ABCDE1234F1Z5 · cash basis', 'the band chip says the client\'s registration');
   check(band.chip['data-testid'] === 'ba-registration' && band.chip.tagName === undefined && band.chip.onclick === undefined && band.chip.href === undefined, 'the chip is plain text: no button, no link, no handler');
   check(calls === 1, 'one read for the band');
 

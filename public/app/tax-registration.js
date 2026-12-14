@@ -85,7 +85,7 @@
     var registered = answer && answer.tax && answer.tax.registered;
     if (registered === false) return wordOf('Not registered for tax');
     if (registered !== true) return wordOf('Tax registration not known');
-    return [wordOf('Registered for tax'), numberWords(answer), basisWords(answer)].join(' · ');
+    return [wordOf('Tax registered'), numberWords(answer), basisWords(answer)].join(' · ');
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
@@ -95,7 +95,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}@media (max-width:700px){.bv-band .ba-reg{order:6;flex:1 1 100%;white-space:normal}}';
+      style.textContent = '.ba-reg{font-size:13px;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 0 auto;max-width:100%}@media (max-width:700px){.bv-band .ba-reg{order:6;flex:1 1 100%;white-space:normal}}';
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');
