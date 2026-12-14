@@ -27,7 +27,8 @@ async function route(r) {
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (p === '/api/books/dues') return J(r, 200, answer());
   if (p === '/api/books/accounts') return J(r, 200, { accounts: [] });
-  if (p.startsWith('/api/books')) return J(r, 200, {});
+  if (p === '/api/books/todo') return J(r, 200, []);
+  if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' }); /* an error: the contract holds only answers that claim to be the api's (status below 400) */
   return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
 }
 const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return b({ alg: 'none' }) + '.' + b({ identity_id: 'ent-L', identity_type: 'entity', exp: 4102444800 }) + '.x'; };
