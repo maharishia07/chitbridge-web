@@ -320,6 +320,61 @@ function stand() {
   ok('B11', (await p.locator('[data-testid="bank-list"]').count()) === 1 && (await p.locator('[data-testid="bank-brs-print"]').count()) === 0, 'B22: Back to the lines shows the lines again and leaves the reconciliation');
   await ctx.close();
 
+  /* ── B12 · the summary and the line-by-line screen, each button pressed for what it must do (MAP-new-1, slice 2) ──
+     page selectors only (testids), no page object: the page files are another lane's */
+  ({ ctx, p } = await open(S, {}));
+  await load(p);
+  const sel = (t) => '[data-testid="' + t + '"]';
+  const ofWords = async () => ((await p.locator(sel('bank-line-of')).count()) ? (await p.textContent(sel('bank-line-of'))).trim() : '');
+  const listN = () => p.locator(sel('bank-list') + '.cbl [data-status]').count();
+  const n0 = await listN();
+  await p.click(sel('bank-all-summary'));   /* B79 */
+  await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 }).catch(() => {});
+  ok('B12', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + n0 + ' lines were listed)');
+  await p.click(sel('bank-summary-details-open'));   /* B73 */
+  const dOpen = await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded');
+  const dTotals = (await p.locator(sel('bank-summary-totals')).isVisible()) ? (await p.textContent(sel('bank-summary-totals'))).trim() : '';
+  ok('B12', dOpen === 'true' && dTotals.length > 5, 'B73: Details opens the totals under the summary ("' + dTotals.replace(/[0-9]/g, '#').slice(0, 50) + '")');
+  await p.click(sel('bank-summary-details-open'));
+  ok('B12', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
+  await p.click(sel('bank-summary-all'));   /* B74 */
+  await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 }).catch(() => {});
+  ok('B12', (await listN()) === n0 && n0 >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + n0 + ')');
+  await p.click(sel('bank-all-summary'));
+  await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 });
+  await p.click(sel('bank-summary-answer'));   /* B72 */
+  await p.waitForSelector(sel('bank-line-screen'), { timeout: 6000 }).catch(() => {});
+  const first = await ofWords();
+  ok('B12', /\b1\b/.test(first) && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B72: "Answer the lines" opens the first line (' + first + ') with Previous held');
+  await p.click(sel('bank-line-next'));   /* B77 */
+  const second = await ofWords();
+  ok('B12', second !== first && /\b2\b/.test(second) && (await p.locator(sel('bank-line-prev')).isEnabled()), 'B77: Next moves to the second line (' + second + ') and frees Previous');
+  await p.click(sel('bank-line-prev'));   /* B76 */
+  ok('B12', (await ofWords()) === first && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B76: Previous returns to the first line (' + (await ofWords()) + ')');
+  const wr = writes().length;
+  await p.click(sel('bank-line-add'));   /* B78 */
+  await p.waitForFunction((was) => { const e = document.querySelector('[data-testid="bank-line-of"]'); return !e || e.textContent.trim() !== was; }, first, { timeout: 8000 }).catch(() => {});
+  ok('B12', writes().length === wr + 1, 'B78: "Add this line" posts the owner\'s one answer (' + (writes().length - wr) + ' write)');
+  await p.click(sel('bank-line-back')).catch(() => {});   /* B75 */
+  await p.waitForSelector(sel('bank-summary-answer') + ',' + sel('bank-summary-all'), { timeout: 6000 }).catch(() => {});
+  ok('B12', (await p.locator(sel('bank-line-screen')).count()) === 0 && (await p.locator(sel('bank-summary-all')).count()) === 1, 'B75: "Summary" leaves the line screen for the summary');
+  /* B18 Add to your books opens the sheet (POP092) · B17 Close keeps the page and writes nothing */
+  await p.click(sel('bank-summary-all'));
+  await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 });
+  const sheetBtn = p.locator(sel('bank-sheet-open'));
+  const w1 = writes().length;
+  if (await sheetBtn.count() && await sheetBtn.isEnabled()) {
+    await sheetBtn.click();   /* B18 */
+    await p.waitForSelector(sel('bank-sheet-title'), { timeout: 6000 }).catch(() => {});
+    ok('B12', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
+    await p.click(sel('bank-sheet-close'));   /* B17 */
+    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+    ok('B12', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
+  } else {
+    ok('B12', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
+  }
+  await ctx.close();
+
   /* ── B9 · rule 13 ── */
   for (const theme of ['cream', 'dark']) for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
     const tag = theme + '-' + vp.width;
