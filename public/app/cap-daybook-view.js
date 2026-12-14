@@ -63,7 +63,7 @@
       return { key: key, label: label, prio: 1, num: true, keep: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.dayBookTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
     var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e) + classLine(e) + askLine(e); } };
-    cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240 }) : c.key === 'bill' ? Object.assign({}, c, { label: root.tx('Source') }) : c; }); /* the Bill column is where the entry came from (a bill, a walk-in day, a bank line): the Table calls it Source (P-05); it stays in the chooser, not among the five that open */ /* Debit and Credit say the amount: no third copy, and the date keeps its room; Debit and Credit are `keep`: a narrow box squeezes the description, never leaves the amount out (walk run 15: they were dropped first, being last of the same priority) */
+    cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240, keep: true }) : c.key === 'bill' ? Object.assign({}, c, { label: root.tx('Source') }) : c; }); /* the Bill column is where the entry came from (a bill, a walk-in day, a bank line): the Table calls it Source (P-05); it stays in the chooser, not among the five that open */ /* Debit and Credit say the amount: no third copy, and the date keeps its room; Debit and Credit are `keep`: a narrow box squeezes the description, never leaves the amount out (walk run 15: they were dropped first, being last of the same priority) */
     var at = cols.map(function (c) { return c.key; }).indexOf('date') + 1;
     return cols.slice(0, at).concat([desc, amount('debit', root.tx('Debit')), amount('credit', root.tx('Credit'))], cols.slice(at));
   }
@@ -150,7 +150,7 @@
   function markCut() {
     var more = root.tx('more');
     [].forEach.call(root.document.querySelectorAll('#bk_dvlist .cbl-clamp2'), function (line) {
-      var cut = !line.classList.contains('open') && line.scrollHeight > line.clientHeight + 1, gist = line.parentNode;
+      var cut = !line.classList.contains('open') && line.scrollHeight > line.clientHeight + 1, gist = line.parentNode; /* sum-ok: a one-pixel rounding slack on a measured height, not money */
       if (!gist || !gist.setAttribute) return;
       if (cut) { gist.setAttribute('data-cut', ''); gist.setAttribute('data-more', more); } else gist.removeAttribute('data-cut');
     });
@@ -170,7 +170,7 @@
     var line = event.target && event.target.closest ? event.target.closest('#bk_dvlist .cbl-clamp2') : null;
     if (!line) return;
     var open = line.classList.contains('open');
-    if (!open && line.scrollHeight <= line.clientHeight + 1) return;
+    if (!open && line.scrollHeight <= line.clientHeight + 1) return; /* sum-ok: a one-pixel rounding slack on a measured height, not money */
     event.stopPropagation();
     line.classList.toggle('open', !open);
     markCut();

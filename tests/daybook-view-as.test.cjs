@@ -101,6 +101,7 @@ setTimeout(() => {
   const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
   assert(books.includes('CBDayView.gist(e, currency, bkDvGistText)') && books.includes('day.filter(book.r.entries)') && books.includes('CBDayView.mount('), 'cap-books.js plugs the module into CBList');
   assert(fs.readFileSync(__dirname + '/../public/app/accounts-start.js', 'utf8').includes('/app/cap-daybook-view.js'), 'accounts-start.js loads it');
+  assert(fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8').includes('w: 240, keep: true'), 'the Mark column is never left out for width: the owner must reach the question chip (walk-marks O1/O2/K1)');
   // ACC-467 coordinator note: the question shows once (a row with the ask line keeps only the chip's symbol) and a chip never runs out of its cell
   const css = fs.readFileSync(__dirname + '/../public/app/cap-daybook.css', 'utf8');
   assert(/:has\(\.dbv-ask\) \.mk-w \{ display: none/.test(css) && /\.mk-w \{ overflow: hidden; text-overflow: ellipsis/.test(css) && /\.mk \{ max-width: 100%/.test(css), 'the Mark chip drops its words where the ask line shows and is cut inside its cell');
