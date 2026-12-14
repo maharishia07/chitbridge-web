@@ -83,9 +83,9 @@
     });
     return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts) };
   }
-  function textOf(point, opts) {
+  function textOf(point, opts, thin) {
     var value = figure(point.value);
-    if (opts.shownKeys && !opts.shownKeys[point.key]) return '';
+    if (thin && opts.shownKeys && !opts.shownKeys[point.key]) return '';
     return value === null ? '' : opts.fmt(value);
   }
   /** the register code the caller gave a control of this chart (opts.codes { view · period · step }); '' when none: CBDraw knows no code of its own */
@@ -176,7 +176,7 @@
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
       penDown = true;
-      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
+      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts, true), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
     });
     var labels = points
       .map(function (point, index) {
@@ -198,7 +198,7 @@
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
         var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + colourFor(point, opts) + '"/>';
-        return pointGroup(point, rect + upright(textOf(point, opts), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
+        return pointGroup(point, rect + upright(textOf(point, opts, true), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
       })
       .join('');
     var labels = points

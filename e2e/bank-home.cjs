@@ -209,11 +209,16 @@ function stand() {
   await p.keyboard.press('Enter');
   await p.waitForTimeout(200);
   ok((await focusedTog()) === 'bank-stmts-toggle', 'Enter again, to close the open box: focus stays on the button (' + (await focusedTog()) + ')');
+  /* the laptop Table shows every month's figure and word too (ACC-509: the end-label thinning is for the drawn chart only) */
+  await p.selectOption('[data-testid="bank-chart-acc-1500"] select.cb-cv-select >> nth=0', 'table').catch(() => p.selectOption('select.cb-cv-select >> nth=0', 'table')); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [role="row"]')].filter((r) => /₹1,00,000\.00/.test(r.textContent)).length >= 3), 'ACC-509: the laptop Table shows a figure on every month that has one');
+  await shot('11-table-1366.png'); await p.evaluate(() => localStorage.removeItem('cb.bank.chartView'));
   /* 5 · phone */
   await p.setViewportSize({ width: 390, height: 844 }); await p.reload(); await p.waitForSelector(grid, { timeout: 15000 }); await p.waitForTimeout(1500); /* a phone mounts the chart afresh: its first view is the month list */
   ok(await fits(), '390: the home needs no page scroll and nothing scrolls sideways');
   ok((await p.locator('[data-testid="bank-chart-acc-1500-chart"]').count()) === 0 && (await p.locator('[data-testid="bank-chart-acc-1500-body"] a[href="#bank/1500/2026-09"]').count()) === 1, 'ACC-509: at 390 the chart is the month list (readable), not a picture scaled to a third');
   ok(await p.evaluate(() => { const r = document.querySelector('.cb-cv-period').getBoundingClientRect(), n = [...document.querySelectorAll('.cb-cv-period > *')].map((x) => Math.round(x.getBoundingClientRect().top)); return n.every((t) => Math.abs(t - n[0]) < 6) && r.height < 60; }), 'ACC-509: the year picker is ONE row at 390');
+  ok(await p.evaluate(() => { const rows = [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [data-testid$="-row"], [data-testid="bank-chart-acc-1500-body"] [role="row"]')].map((r) => r.textContent); return rows.filter((t) => /₹1,00,000\.00/.test(t)).length >= 3; }), 'ACC-509: the phone month list shows a figure on every month that has one (the end-label thinning is for the drawn chart only)');
   await shot('05-home-390.png');
   await p.click('a[href="#bank/1500/2026-09"]');
   await p.waitForSelector(trail, { timeout: 10000 }); await p.waitForTimeout(500);

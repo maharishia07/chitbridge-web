@@ -130,4 +130,11 @@ ok('5 a compact band has no Right account? chip in its head; the host More menu 
   assert.ok(/role="menuitem"/.test(item) && /bankMoreToggle\(false\)/.test(item), 'as a menu item it closes the menu when pressed');
   assert.ok(/CBBankBand\.RIGHT_SLOT/.test(pub('app', 'cap-bank-opening.js')), 'the page puts the slot at the top of its More menu');
 });
+ok('2d level label thinning is for the drawn chart only: 5 level months give the TABLE 5 figures and their words, the chart 2 labels; a month with no figure is blank (a dash in the list)', () => {
+  const five = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'].map((key, i) => ({ key, label: key.slice(5), value: i === 5 ? null : 10000000, title: key })), opts = { fmt, tid: 't', valueLabels: 'ends', shownKeys: { '2026-07': 1, '2026-11': 1 }, noteOf: (point) => 'w' + point.key.slice(5) };
+  const rows = ctx2.CBDraw.seriesRows(five, opts);
+  assert.strictEqual(rows.filter((row) => row.amount).length, 5, 'the table shows every month that has a figure');
+  assert.ok(rows.slice(0, 5).every((row) => /^w\d\d$/.test(row.note)), 'and its word'); assert.strictEqual(rows[5].amount, '', 'no figure from the server: blank');
+  assert.strictEqual((ctx2.CBDraw.series('line', five, opts).match(/A\$/g) || []).length, 2, 'the chart carries the two end labels only');
+});
 console.log(n + ' checks passed');
