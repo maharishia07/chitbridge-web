@@ -214,6 +214,8 @@ jobs:
           node e2e/bankr7-asat.test.cjs
           node e2e/outside-state.test.cjs
           node e2e/network-browse-failed.test.cjs
+          node e2e/screrr-screen-fallback.test.cjs
+          node e2e/pe-return-period-unknown.test.cjs
           node e2e/cap-network-theme.test.cjs
           node e2e/lab-pages-static.test.cjs
           node e2e/ctr-212-recheck-setup.cjs
