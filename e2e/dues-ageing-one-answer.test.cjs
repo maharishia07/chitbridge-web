@@ -51,6 +51,13 @@ ok(f.bkDuesAge({ follow_up: FU({ not_due: 5 }) }) === 'Current' && f.bkDuesAge({
 const nodue = Object.assign({}, north, { follow_up: FU({ d61_90: 100000, worst: 'd61_90', no_terms_minor: 100000, terms: 'not_set' }) });
 ok(/M100000 has no due date — aged from the bill date/.test(f.bkDuesNext(nodue, 'AUD', 'dues')), 'a bill with no due date: "no due date — aged from the bill date"');
 
+/* FIN-15b: a disputed 1,000.00 bill with 400.00 paid on account (not used against a disputed bill): the ages total 1,000.00, the balance is 600.00, and the strip says why (both figures are the server row's) */
+const advHeld = { party_id: 'h', side: 'customer', balance_minor: 60000, advance_minor: 40000, disputed_minor: 100000, oldest_due: '2026-10-31', follow_up: FU({ d31_60: 100000, worst: 'd31_60' }) };
+BK.dues.h = advHeld;
+const heldNext = f.bkDuesNext(advHeld, 'AUD', 'dues');
+ok(/data-b="advance">M40000 paid in advance is not yet used against a bill/.test(heldNext) && /data-b="disputed">Disputed <b>M100000</.test(heldNext), 'FIN-15b: advance 400.00 + disputed 1,000.00: the strip says both, from the row');
+ok(!/data-b="advance"/.test(f.bkDuesNext(Object.assign({}, advHeld, { advance_minor: 0 }), 'AUD', 'dues')) && !/data-b="advance"/.test(f.bkDuesNext(Object.assign({}, advHeld, { advance_minor: null }), 'AUD', 'dues')), 'FIN-15b: no advance (0 or null, a cost-blind seat) says nothing');
+
 /* Payables: the same five, from the supplier row */
 const metro = { party_id: 'm', side: 'supplier', balance_minor: -2125730, oldest_due: '2026-10-01', disputed_minor: 0, follow_up: FU({ d31_60: 2125730, worst: 'd31_60' }) };
 BK.dues.m = metro;

@@ -5484,7 +5484,8 @@ function bkDuesNext(party, currency, list) {
     (follow && Number(follow.no_terms_minor)
       ? '<span data-b="no-due-date">' + esc(txf('{amt} has no due date — aged from the bill date', { amt: bkMoney(Number(follow.no_terms_minor), currency) })) + '</span>'
       : '') +
-    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '');
+    (party.disputed_minor ? '<span data-b="disputed">' + esc(tx('Disputed')) + ' <b>' + money(party.disputed_minor) + '</b></span>' : '') +
+    (Number(party.advance_minor) > 0 ? '<span data-b="advance">' + esc(txf('{amt} paid in advance is not yet used against a bill', { amt: bkMoney(Number(party.advance_minor), currency) })) + '</span>' : ''); /* FIN-15b: why the ages and the balance differ (the server's advance_minor, one figure) */
   return (
     '<div data-testid="dues-next-' + esc(party.party_id) + '">' +
     (notes ? '<div class="cbl-nstrip" data-b="dues-notes">' + notes + '</div>' : '') +
