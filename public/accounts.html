@@ -78,7 +78,7 @@ window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CB
 <script src="/app/core.js"></script><script src="/app/core-answers.js"></script><script src="/app/core-copy.js"></script>
 <script src="/app/cb-words.js"></script>
 <script src="/app/accounts-shell-unsaved.js"></script><script src="/app/accounts-shell.js"></script><script src="/app/accounts-start.js"></script><script src="/app/accounts-bills.js"></script>
-<script>Object.assign(EP, CB_BOOKS_EP, CB_SHEET_EP, CB_PARTY_EP, CB_SHOP_EP);</script>   <!-- CB_PARTY_EP: supAdd — a Waiting bill's "Add supplier" (F11) -->
+<script>Object.assign(EP, CB_BOOKS_EP, CB_SHEET_EP, CB_PARTY_EP, CB_SHOP_EP); CBBooksGrantApi.registerIn(EP, ['actionsAccept', 'actionsReturn']); /* the owner's To do Accept and Return (books-held-ok.js): the grant api's own rows */</script>   <!-- CB_PARTY_EP: supAdd — a Waiting bill's "Add supplier" (F11) -->
 <script src="/engine/money.js"></script>
 <script src="/engine/locale.js"></script><script src="/app/role-names.js"></script><script src="/app/shop-time.js"></script>
 <script src="/app/helpers.js"></script><script src="/app/day-book-kind.js"></script>

@@ -104,6 +104,13 @@
     throw failure;
   }
   /** run(call, key, { params, query, body, headers }) → the server's answer; `call` is the page's own (token, base, 401) */
+  /** P1 (14 Dec): a page whose own api(key) must reach one of these doors (accounts.html: the owner's To do Accept and Return) registers the SAME rows here, never a second copy of them; an unknown key is refused loudly */
+  function registerIn(registry, keys) {
+    (keys || []).forEach(function (key) {
+      if (!ENDPOINTS[key]) throw new Error('books-grant-api has no endpoint ' + key);
+      registry[key] = ENDPOINTS[key];
+    });
+  }
   function callEndpoint(call, key, o) {
     o = o || {};
     return call(ENDPOINTS[key] ? ENDPOINTS[key].m : key === 'readPreview' ? 'POST' : 'GET', pathOf(key, o.params) + queryOf(o.query), o.body, o.headers).catch(phrased);
@@ -222,5 +229,5 @@
   function stateWords(state) {
     return words(STATE[state] || state || '');
   }
-  root.CBBooksGrantApi = { run: callEndpoint, held: held, heldSplit: heldSplit, doorsFor: doorsFor, clientColumns: clientColumns, endedWords: endedWords, visible: visible, endedToggle: endedToggle, wireEnded: wireEnded, withHeld: withHeld, stateWords: stateWords, refusalWords: refusalWords, closedBooks: closedBooks, closedFrame: closedFrame, HEADER: HEADER, ROLE_HEADER: ROLE_HEADER };
+  root.CBBooksGrantApi = { run: callEndpoint, registerIn: registerIn, held: held, heldSplit: heldSplit, doorsFor: doorsFor, clientColumns: clientColumns, endedWords: endedWords, visible: visible, endedToggle: endedToggle, wireEnded: wireEnded, withHeld: withHeld, stateWords: stateWords, refusalWords: refusalWords, closedBooks: closedBooks, closedFrame: closedFrame, HEADER: HEADER, ROLE_HEADER: ROLE_HEADER };
 })(typeof window !== 'undefined' ? window : globalThis);
