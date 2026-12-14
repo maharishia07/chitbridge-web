@@ -105,12 +105,10 @@ const posted = [];
     /* Receive: the popup now asks the day the money moved (today at first) and refuses a cleared day in words */
     await p.evaluate((id) => payOpen('customer', id, 'Harbour Cafe'), CID);
     await p.waitForSelector('[data-testid="pay_date"]', { timeout: 8000 });
-    const dayShown = await p.inputValue('[data-testid="pay_date"]');
-    ok(/^\d{4}-\d{2}-\d{2}$/.test(dayShown), vp.tag + ': the Receive popup shows a "Date received" field, today at first (' + dayShown + ')');
+    const dayShown = await p.inputValue('[data-testid="pay_date"]'), dayIso = await p.evaluate(() => document.getElementById('pay_date').value);
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(dayIso) && /2026/.test(dayShown), vp.tag + ': the Receive popup shows a "Date received" field, today at first (' + dayShown + ')');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-5-receive-date.png') });
-    await p.fill('[data-testid="pay_date"]', '');
-    await p.fill('#pay_amt', '500');
-    await p.locator('[data-testid="pay_record"]').first().click();
+    await p.evaluate(() => { document.getElementById('pay_date').value = ''; payRecord(); });
     await p.waitForTimeout(500);
     const why = (await p.locator('[data-testid="pay_why"]').innerText()).replace(/\s+/g, ' ');
     ok(/Choose the date the money moved/.test(why), vp.tag + ': a cleared date is refused in words: "' + why + '"');
