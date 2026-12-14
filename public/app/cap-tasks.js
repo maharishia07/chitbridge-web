@@ -876,6 +876,7 @@
         esc(stepLabel(action, chit)) +
         '</button></div>';
       $('tk_reason').focus();
+      /* the Go press of the reason sheet: asks for the reason first, then sends it */
       $('tk_reason_go').onclick = function () {
         var node = $('tk_reason').value.trim();
         if (!node) {
@@ -980,6 +981,7 @@
       esc(T(buyer ? 'Received' : 'Record')) +
       '</button></div>';
     $(qtyFieldId).focus();
+    /* the Go press of the quantity sheet: asks for a number first, then sends it */
     $(qtyFieldId + '_go').onclick = function () {
       var typed = parseFloat(String($(qtyFieldId).value).replace(/[^0-9.-]/g, ''));
       if (!isFinite(typed) || typed === 0) {
@@ -1043,6 +1045,7 @@
         $('tk_new_go').click();
       }
     };
+    /* the Go press of ＋ New: asks for the words first, then sends the new task */
     $('tk_new_go').onclick = function () {
       var what = String($('tk_new_what').value || '').trim();
       if (!what) {
