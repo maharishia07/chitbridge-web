@@ -444,6 +444,16 @@ function recordedDeal(l, unit, off) {
   var offer = l.offer;
   return { unit: unit, off: off, label: (offer && offer.label) || 'offer', promise: (offer && offer.promise) || null, parts: offer && Array.isArray(offer.parts) ? offer.parts : null };
 }
+/** the bar above the order's lines: Price from catalogue, or (ACC-323) the server's reason it cannot be done, in the button's place */
+function c2RepriceBarHtml(d) {
+  return (
+    '<div style="padding:9px 16px;border-bottom:1px solid var(--line)">' +
+    (c2RepriceRefusedHtml(d) ||
+      '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview()">₹ Price from catalogue</button>' +
+        '<span style="font-size:var(--fs-1);color:var(--grey);margin-inline-start:9px">shows what would change before anything is written</span>') +
+    '</div>'
+  );
+}
 /** the Order tab: the recorded lines and their count, the Price-from-catalogue control (or the server's reason it cannot be done), the totals */
 function c2PaneOrd(d) {
   var lines = d.live_set || [];
@@ -462,12 +472,7 @@ function c2PaneOrd(d) {
       (amended ? ' · ' + amended + ' amended' : '') +
       (unpriced ? ' · <span style="color:var(--warn-2)">' + unpriced + ' with no price</span>' : '')
   );
-  out +=
-    '<div style="padding:9px 16px;border-bottom:1px solid var(--line)">' +
-    (c2RepriceRefusedHtml(d) ||
-      '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview()">₹ Price from catalogue</button>' +
-        '<span style="font-size:var(--fs-1);color:var(--grey);margin-inline-start:9px">shows what would change before anything is written</span>') +
-    '</div>';
+  out += c2RepriceBarHtml(d);
 
   /**
    * ⭐⭐ GOODS THAT ARRIVED CAN BECOME YOUR OWN PRODUCTS — offered HERE, beside the lines, because that is

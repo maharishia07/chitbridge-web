@@ -68,7 +68,7 @@ function page(reply) {
   });
   await step('ACC-323 · the Order tab draws the refusal in the button\'s place, or the button', async () => {
     const page2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-chit2.js'), 'utf8');
-    assert.match(page2, /\(c2RepriceRefusedHtml\(d\) \|\|\s+'<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview\(\)">/, 'the refusal first, else the button');
+    assert.ok(/out \+= c2RepriceBarHtml\(d\);/.test(page2) && /\(c2RepriceRefusedHtml\(d\) \|\|\s+'<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview\(\)">/.test(page2), 'the Order tab draws the bar; the refusal first, else the button');
   });
   await step('ACC-323 · a 409 from the preview is painted in the overlay with the server words and its code', async () => {
     const refused = Object.assign(new Error('An invoice was issued, so the prices are fixed.'), { code: 'INVOICE_MONEY_LOCKED', status: 409 });
