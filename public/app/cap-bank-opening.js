@@ -30,7 +30,7 @@ function bankBooksOpeningMinor() {
 }
 /** the day the books start: the bank sheet's own read, else the Bank page's last read of it, else null */
 function booksStartOf() {
-  return BANK_PAGE.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;
+  return (typeof bkhBooksStartDay === 'function' && bkhBooksStartDay()) || BANK_PAGE.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;
 }
 /** { offer: { minor, date, figure, start } } when the statement's opening may be the books' opening bank balance (the rule: bank-opening-offer.js), else { offer: null }. The books' start: api GET /bank/statement-files books_start (#1629, kept by cap-bank-statements.js), else GET /periods books_start (cap-books.js) */
 function bankOpeningOffer(stated, books) {
