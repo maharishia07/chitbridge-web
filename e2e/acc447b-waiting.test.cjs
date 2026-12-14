@@ -32,28 +32,30 @@ const REF = 'bank:' + 'a'.repeat(24) + '-1', OTHER = 'bank:' + 'b'.repeat(24) + 
   W.reset();
   assert.strictEqual(W.state(), 'unread');
   await W.load(async () => { reads++; return open; });
-  assert.strictEqual(W.has(REF), true);
-  assert.strictEqual(W.has(OTHER), false);
+  assert.strictEqual(W.holdsRef(REF), true);
+  assert.strictEqual(W.holdsRef(OTHER), false);
   assert.strictEqual(W.state(), 'known');
   await W.load(async () => { reads++; return open; });
   assert.strictEqual(reads, 1);
   ok('the server\'s list says which line waits; a second ask inside the hold does not read again');
   W.reset();
   await W.load(async () => ({ actions: [] })); /* the reload after the owner accepted: the action is no longer open */
-  assert.strictEqual(W.has(REF), false);
+  assert.strictEqual(W.holdsRef(REF), false);
   ok('after the owner accepts, the action is not open and the line no longer waits');
 
   /* (2) a failed read */
   W.reset();
   await W.load(async () => { throw new Error('refused'); });
   assert.strictEqual(W.state(), 'unknown');
-  assert.strictEqual(W.has(REF), false);
+  assert.strictEqual(W.holdsRef(REF), false);
   ok('a failed read is "unknown", never an empty list that reads as nothing waiting');
 
   /* (3) the group of a row */
   W.reset();
   await W.load(async () => open);
   const ctx = { bkbGroupOf: (status) => (status === 'bank-only' ? 'books' : 'matched'), bkshItemOf: () => null, bankBeforeStart: () => ({ at: {} }) };
+  const oneLine = fs.readFileSync(app('cap-bank.js'), 'utf8').split('\n').filter((line) => line.startsWith('const bkbBeforeBooks = '))[0];
+  ctx.bkbBeforeBooks = new Function('ctx', 'with (ctx) { return (' + oneLine.replace(/^const bkbBeforeBooks = /, '').replace(/;$/, '') + '); }')(ctx);
   const group = new Function('ctx', 'with (ctx) { return (' + lift('cap-bank.js', 'const bkbRowGroup = (item) => {').replace(/^const bkbRowGroup = /, '').replace(/;$/, '') + '); }')(ctx);
   assert.strictEqual(group({ status: 'bank-only', i: 0, waiting: true }), 'waiting');
   assert.strictEqual(group({ status: 'bank-only', i: 1, waiting: false }), 'books');

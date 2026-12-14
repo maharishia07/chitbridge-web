@@ -1,8 +1,11 @@
 /**
  * bank-waiting.js — ACC-447b: which bank lines the SERVER holds for the owner's OK (a held Add, state waiting_accept), read from the server and never kept on the device.
  *
- * OWNS      CBBankWaiting { load · has · state · reset · refsOf }: the set of bank client_refs (bank:fingerprint-n) of the actions still open (waiting for review or for the owner), and whether that read worked
- * CALLED BY cap-bank.js (bankLedger loads it with the ledger; the rows ask has(ref)) · cap-bank-opening.js (the status chip asks state())
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      low (a read of the server's open actions; nothing is posted or worked out)
+ * OWNS      CBBankWaiting { load · holdsRef · state · reset · refsOf }: the set of bank client_refs (bank:fingerprint-n) of the actions still open (waiting for review or for the owner), and whether that read worked
+ * CALLED BY cap-bank.js (bankLedger loads it with the ledger; the rows ask holdsRef(ref)) · cap-bank-opening.js (the status chip asks state())
  * FLOW      load() → GET /api/books-actions (the list the owner's To accept and the firm's queues read; no state word = the open actions; the seat's own headers) → client_ref that starts 'bank:' → a set · a failed read → state 'unknown', never an empty set
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  *
@@ -36,7 +39,7 @@
     return seen.refs;
   }
   /** does the server hold this line's client_ref for the owner? */
-  function has(ref) {
+  function holdsRef(ref) {
     return !!ref && !!seen.refs && seen.refs[ref] === true;
   }
   /** 'known' | 'unknown' | 'unread' (not read yet): the status chip never says Matched on 'unknown' */
@@ -47,6 +50,6 @@
   function reset() {
     seen = { at: 0, refs: null, ok: null };
   }
-  root.CBBankWaiting = { load: load, has: has, state: state, reset: reset, refsOf: refsOf };
+  root.CBBankWaiting = { load: load, holdsRef: holdsRef, state: state, reset: reset, refsOf: refsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWaiting;
 })(typeof window !== 'undefined' ? window : globalThis);

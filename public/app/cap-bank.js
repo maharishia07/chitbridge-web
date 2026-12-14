@@ -508,7 +508,7 @@ function bankExplain() {
   const rows = explained.rows.map((found) => bkbStatementRow(found, parsed, marks, byChit, byLedger));
   (explained.unmatched_ledger || []).forEach((item) => rows.push(bkbMissingRow(item)));
   (explained.rail_only || []).forEach((item) => rows.push(bkbToldOnlyRow(item)));
-  rows.forEach((item) => { item.waiting = item.i !== undefined && CBBankWaiting.has((pairing.line_refs || [])[item.i]); }); /* ACC-447b: sent to the owner, nothing posted yet */
+  rows.forEach((item) => { item.waiting = item.i !== undefined && CBBankWaiting.holdsRef((pairing.line_refs || [])[item.i]); }); /* ACC-447b: sent to the owner, nothing posted yet */
   BANK_PAGE.rows = rows;
   BANK_PAGE.counts = explained.counts;
   /* the Home count: what needs a person, from the last statement read on this device */
@@ -579,12 +579,14 @@ function bankChange(btn) {
 const bkbNoClosingWords = () => tx("The file does not say the bank's closing balance. Type it from the statement.");
 /** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
+/** a line still to answer that falls before the books start (the opening balance holds it) */
+const bkbBeforeBooks = (item, group) => group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
 const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
   if (one && one.state === 'in_books') return 'matched';
   if (item.waiting && group === 'books') return 'waiting'; /* ACC-447b: held for the owner: not "to answer" */
-  return group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
+  return bkbBeforeBooks(item, group) ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
