@@ -44,7 +44,7 @@ async function route(S, r) {
   if (p === '/api/books/status') return J(r, 200, { migrated: true, enabled: true, walkin_grain: 'day' });
   if (p === '/api/books/daybook') return J(r, 200, books.daybook(S.entries ? S.entries.map(books.entry) : []));
   if (p === '/api/books/dues') return J(r, 200, books.dues([], { asOf: TODAY }));
-  if (p === '/api/books/cheques') return J(r, 200, { currency: 'INR', cheques: [] });
+  if (p === '/api/books/cheques') return J(r, 200, books.cheques());
   if (p.startsWith('/api/books')) return J(r, 200, {});
   if (p === '/api/events/ticket') return J(r, 200, { ticket: 't' });
   if (p === '/api/events/stream') return r.abort();
