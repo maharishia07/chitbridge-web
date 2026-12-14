@@ -86,6 +86,7 @@ const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balan
         await shot(page, 'daybook', tag);
         for (const [id, name] of VIEWS) {
           const button = page.locator('[data-testid="acc-nav-' + id + '"]');
+          await button.first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});   /* wait for the thing itself (a slow runner draws the menu late); a button that never comes still fails below */
           if (!(await button.count())) { ok(false, tag + ': ' + name + ' is in the menu'); continue; }
           await button.first().click().catch(() => {});
           await page.waitForTimeout(900);

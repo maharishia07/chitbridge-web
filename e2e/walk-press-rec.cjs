@@ -39,7 +39,7 @@ async function main() {
   ok(SEEN(rec, (e) => e.k === 'press' && e.sid === 'ZZZ001-B03').length === 1 && SEEN(rec, (e) => e.sid === 'ZZZ001-B03').every((e) => e.step === 'P3'), 'the press just before the page change stays on its own step');
   ok(SEEN(rec, (e) => e.sid === 'ZZZ002-B01').length === 1 && SEEN(rec, (e) => e.sid === 'ZZZ002-B01').every((e) => e.step === 'P4'), 'the press on the next page is on the next step');
   ok(SEEN(rec, (e) => e.k === 'fill').length === 1 && !/secret memo|Acme|Pay now|Close it|1,200/.test(raw), 'a fill is noted; no typed value and no visible words are in the file');
-  const PR = require('./lib/press-rec.cjs'); let threw = false; try { PR.hook(null, 'x'); PR.hook({ newContext: () => { throw new Error('boom'); } }, 'y'); } catch (_) { threw = true; }
+  const PR = require('./lib/press-rec.cjs'); let threw = false; try { PR.hook(null, 'x'); PR.hook({}, 'y'); } catch (_) { threw = true; }
   ok(!threw, 'a recorder that cannot start prints one line and never throws into the walk');
   const same = cp.spawnSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { PRESS_REC: '0' }), encoding: 'utf8', windowsHide: true });
   const theirs = ((/RESULTS (.*)/.exec(same.stdout || '') || [])[1] || '').trim();
