@@ -154,7 +154,7 @@ function setup(askFor) {
   /* a row of the statement TEXT the parser leaves out (a heading, a subtotal, an empty row) never enters parsed.lines, so item.i is the row's place in parsed.lines and the chain compares the right lines */
   const placed = setup(null);
   assert.ok(placed.ctl.view().items.every((item) => placed.ctl.view().parsed.lines[item.i] === item.line), 'every item.i points at its own row of parsed.lines');
-  ok('item.i is the line\\'s place in parsed.lines (the proof compares the right lines)');
+  ok('item.i is the place of the line in parsed.lines (the proof compares the right lines)');
   ok('a repeat is a twin only when the printed balances prove it: true second payment (both sort orders), pasted copy, no balance, zero amount, a chain between');
 
   /* 5 - a changed answer on who the line is forgets the second-payment choice */
