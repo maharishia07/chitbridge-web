@@ -8,7 +8,7 @@
  * page's .card / .act / .inp / .hint (no new look) · finDenied.
  * ⭐ ONE CALCULATION (rule 2): nothing is summed here. The files are the server's (routes/tax.js → tax-lines gstr1 · gstr3b, the one builder); AU BAS /
  * AE VAT201 are books-period.taxReturn → engines gst-returns.returnFor, painted in CB Accounts — this tab builds no second return and shows no figure.
- * ⭐ NEW PATHS (rule 4): FR (this tab's state) · frMonths (the last twelve calendar months as a picker; the workshop's band has one typed month and
+ * ⭐ NEW PATHS (rule 4): RETURNS_TAB (this tab's state) · frMonths (the last twelve calendar months as a picker; the workshop's band has one typed month and
  * bkMonths is the fiscal year's names, not a picker) · frPaint.
  * ⚠️ A failure with a code (the api's 422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card (helpers scrErr): the api's sentence, its next step and data-cb-error-code, with Try again; a failure with no code says "Could not read this month." (DW-01b).
  * OWNS      the Returns tab of CB Finance: the country's return, the server's files and words painted (frLoad · frMount · frMonths · frCard · frPaint · frGet)
@@ -18,7 +18,7 @@
  */
 'use strict';
 
-var FR = { gen: 0, state: 'loading', err: null, code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
+var RETURNS_TAB = { gen: 0, state: 'loading', err: null, code: null, pack: null, reg: null }; /* reg: CBTaxReg.read() — true · false · null (G1: only an owner's "not registered" drops the return words) */
 var FR_SEE = 'Only the owner may see returns.';
 
 /** CX0: the pack's words reach this page too, so the session carries the country */
@@ -32,29 +32,29 @@ function frCountryOf(reply) {
 }
 /** the Returns page's read: the shop's country and its tax pack (a late answer is dropped, an owner-only refusal is said in words) */
 async function frLoad(quiet) {
-  var generation = ++FR.gen;
+  var generation = ++RETURNS_TAB.gen;
   if (!quiet) {
-    FR.state = 'loading';
+    RETURNS_TAB.state = 'loading';
     frPaint();
   }
   try {
     var reply = await api('me');
-    if (generation !== FR.gen) return;
+    if (generation !== RETURNS_TAB.gen) return;
     var code = frCountryOf(reply);
-    FR.code = code;
-    FR.pack = code ? shopReg(code) : null;
-    FR.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
+    RETURNS_TAB.code = code;
+    RETURNS_TAB.pack = code ? shopReg(code) : null;
+    RETURNS_TAB.reg = await CBTaxReg.read(); /* the ONE web reader; unknown keeps the tax words */
     frKeepSessionCountry(code);
-    FR.state = 'ready';
+    RETURNS_TAB.state = 'ready';
     ftNav();
   } catch (failure) {
-    if (generation !== FR.gen) return;
+    if (generation !== RETURNS_TAB.gen) return;
     if (failure && failure.status === 403) {
       finDenied(FR_SEE, 'Returns');
       return;
     }
-    FR.state = 'error';
-    FR.err = failure;
+    RETURNS_TAB.state = 'error';
+    RETURNS_TAB.err = failure;
     frPaintError(document.getElementById('screen'), failure); /* painted in place, with the api's code */
     return;
   }
@@ -125,7 +125,7 @@ function frPaintRail(node) {
 }
 /** a shop that said "not registered" has no return to lodge: its one card says so (the reader is CBTaxReg; unknown keeps the return words); true when painted */
 function frPaintUnregistered(node) {
-  if (CBTaxReg.showsTaxWords(FR.reg)) return false;
+  if (CBTaxReg.showsTaxWords(RETURNS_TAB.reg)) return false;
   node.innerHTML = frCard('<h2 data-testid="fr-unregistered">' + esc(tx('No return to lodge')) + '</h2><p>' + esc(txf('This shop is not registered for {tax}, so there is no return to lodge.', { tax: packWord('taxName') || tx('tax') })) + '</p>', 'fr-none-registered');
   return true;
 }
@@ -169,29 +169,29 @@ function frPaintOther(node, pack) {
     '<h2>' +
       esc(tx('No return built yet')) +
       '</h2><p data-testid="fr-none-why">' +
-      esc(txf('Nothing is built for {country} yet.', { country: (pack && pack.name) || FR.code })) +
+      esc(txf('Nothing is built for {country} yet.', { country: (pack && pack.name) || RETURNS_TAB.code })) +
       '</p>',
     'fr-none'
   );
 }
-/** the Returns screen drawn from FR: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
+/** the Returns screen drawn from RETURNS_TAB: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
 function frPaint() {
   var node = document.getElementById('screen');
   if (!node) return;
   node.className = 'screen';
-  if (FR.state === 'loading') {
+  if (RETURNS_TAB.state === 'loading') {
     node.innerHTML = frCard('<div class="loadwrap"><span class="spin"></span>' + esc(tx('Loading…')) + '</div>', 'fr-loading');
     return;
   }
-  if (FR.state === 'error') {
-    frPaintError(node, FR.err);
+  if (RETURNS_TAB.state === 'error') {
+    frPaintError(node, RETURNS_TAB.err);
     return;
   }
-  if (!FR.code) {
+  if (!RETURNS_TAB.code) {
     frPaintNoCountry(node);
     return;
   }
-  var pack = FR.pack;
+  var pack = RETURNS_TAB.pack;
   if (frPaintUnregistered(node)) return;
   /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
   if (pack && packRegForm(pack.id).railReturn) {
@@ -251,15 +251,15 @@ async function frShow() {
     box = document.getElementById('fr_view');
   if (!select || !box) return;
   var month = select.value,
-    seen = (FR.viewGen = (FR.viewGen || 0) + 1);
+    seen = (RETURNS_TAB.viewGen = (RETURNS_TAB.viewGen || 0) + 1);
   box.innerHTML = '<div class="hint">' + esc(tx('Loading…')) + '</div>';
   try {
     var reply = await api('taxGstr', { query: { month: month, form: 'gstr3b' } });
-    if (seen !== FR.viewGen) return;
+    if (seen !== RETURNS_TAB.viewGen) return;
     box.innerHTML = frViewHTML(reply);
     frLeftOut(reply);
   } catch (e) {
-    if (seen !== FR.viewGen) return;
+    if (seen !== RETURNS_TAB.viewGen) return;
     frLeftOut(null);
     box.innerHTML = '<div data-testid="fr-view-failed">' + scrErr(e && e.code ? e : { message: tx('Could not read this month.') }, tx('this month'), 'frShow()') + '</div>'; /* DW-01b: a refusal (422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card with the api's sentence, next step and code (data-cb-error-code), never our own words over it */
   }
@@ -362,7 +362,7 @@ function frMount(frame) {
   if (!node) return;
   ftNav();
   frPaint();
-  if (!frame) frLoad(FR.state === 'ready');
+  if (!frame) frLoad(RETURNS_TAB.state === 'ready');
 }
 
 /* ── the return chips the Cash tab's head shows (moved from cap-finance-cash.js, behaviour unchanged): what the next return owes and what the ledgers owe from before it; the server's figures and the pack's words ── */

@@ -56,7 +56,7 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   const frPaintSrc = /function frPaintUnregistered\(node\) \{[\s\S]*?\n\}\n/.exec(fsrc)[0] + /function frPaint\(\) \{[\s\S]*?\n\}\n/.exec(fsrc)[0];
   const paintFor = (reg) => {
     const node = { innerHTML: '', className: '' };
-    const ctx = { FR: { state: 'ready', code: 'IN', pack: { id: 'IN', name: 'India' }, reg }, CBTaxReg: T, document: { getElementById: () => node }, esc: (t) => String(t), tx: (t) => t, txf: (t, v) => t.replace('{tax}', v.tax), packWord: () => 'GST', packRegForm: () => ({ railReturn: true }), frPaintRail: (n) => { n.innerHTML = 'RAIL GSTR-1 and GSTR-3B'; }, frCard: (h) => h };
+    const ctx = { RETURNS_TAB: { state: 'ready', code: 'IN', pack: { id: 'IN', name: 'India' }, reg }, CBTaxReg: T, document: { getElementById: () => node }, esc: (t) => String(t), tx: (t) => t, txf: (t, v) => t.replace('{tax}', v.tax), packWord: () => 'GST', packRegForm: () => ({ railReturn: true }), frPaintRail: (n) => { n.innerHTML = 'RAIL GSTR-1 and GSTR-3B'; }, frCard: (h) => h };
     vm.createContext(ctx); vm.runInContext(frPaintSrc + '\nfrPaint();', ctx);
     return node.innerHTML;
   };

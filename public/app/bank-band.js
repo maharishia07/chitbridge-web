@@ -319,7 +319,7 @@
       moved = missing.filter(function (item) { return item.balance_moved_minor != null; })[0];
     if (!missing.length) return line;
     line += ' · ' + say('Not complete: no amount on row') + ' ' + missing.map(function (item) { return item.row; }).join(', ');
-    return moved ? line + ' · ' + say('the balance moved by') + ' ' + fmt(Math.abs(moved.balance_moved_minor)) + ' ' + say(moved.balance_moved_minor < 0 ? 'out' : 'in') + ' ' + say('on row') + ' ' + moved.row + ': ' + say('is that the amount?') : line;
+    return moved ? line + ' · ' + say('the balance moved by') + ' ' + fmt(Math.abs(moved.balance_moved_minor)) + ' ' + say(moved.balance_moved_minor < 0 ? 'out' : 'in') + ' ' + say('on row') + ' ' + moved.row + ': ' + say('is that the amount?') : line; /* sum-ok: only the direction word (in or out) of a figure the engine gave, nothing is worked out */
   }
   /** S1-sheet390 (P-J): the More menu hangs from its button's end; at 390 the button sits near the start and the menu ran off the left edge, under the nav. It is slid back inside the page's own box (#bk_body), at any width. */
   function keepInside(pop) {
