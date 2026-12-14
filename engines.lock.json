@@ -74,7 +74,8 @@
     "posting-pay-run": "1.139.0",
     "reg-au-v108": "1.136.0",
     "reg-au-v109": "1.143.0",
-    "reg-nz-movein": "1.136.0"
+    "reg-nz-movein": "1.136.0",
+    "money-line-total": "1.145.0"
   },
   "adopt": {
     "money": [
@@ -196,6 +197,9 @@
     ],
     "posting-depreciation": [
       "public/engine/posting-depreciation.js"
+    ],
+    "money-line-total": [
+      "public/engine/money-line-total.js"
     ]
   },
   "bundles": {
@@ -281,6 +285,7 @@
     "posting-bad-debt": "5bc22a859d8c0d36485b391a83fad7b6df766af36833ade9473c0a393358462b",
     "posting-rcm-base": "f20c7a0c68699540491485e3f676e22760ba0b5ab9abbd79f989ab5b663df3d1",
     "posting-depreciation": "c168d25aed4cab8607717111e172af06fd838e466d35af7ed6b1075cf14d41d2",
+    "money-line-total": "0772b201af558909e89504149b2c25fe32333643df09c2cc2f0aad1138cd1ddf",
     "pack-kit": "d1fe18781e2f31894c1c7cb9d0a959c0c7f968a899870399ba9ccbd0e03756a8",
     "reg-in-bank": "c388d77f0d28f176c01d42168aca2678213e32d6770873e61b61b0bd91f7f8f8",
     "reg-in-movein": "9152fdb8e3248df22e0eb57392ed488b3d025df5cd26e9e5a59574603dbc65a6",

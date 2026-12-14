@@ -54,7 +54,7 @@
   }
 
   /* ── the words, one place (copy budget: a label, a verb, a sentence) ── */
-  var W = {
+  var ADVICE_WORDS = {
     send: 'Send advice',
     again: 'Send again',
     recordAgain: 'Save again',
@@ -72,7 +72,7 @@
     readFail: 'Could not read the advice — try again'
   };
   var STATE_WORDS = { none: '', sent: '✉ advice sent', delivered: '✉ advice sent · delivered', shared: '↗ advice shared', disputed: '⚑ advice disputed' };
-  function T(s) {
+  function translate(s) {
     return typeof tx === 'function' ? tx(s) : s;
   }
   function fill(s, v) {
@@ -96,12 +96,12 @@
   /** the chip a row paints for a state: "✉ advice sent · delivered" · "↗ advice shared · 04 Oct, 17:11" — '' when none */
   function stateWords(block) {
     if (!block || !block.state || !STATE_WORDS[block.state]) return '';
-    var w = T(STATE_WORDS[block.state]);
+    var w = translate(STATE_WORDS[block.state]);
     return block.state === 'shared' && block.shared_at ? w + ' · ' + when(block.shared_at) : w;
   }
 
   /* ── CSS, once, prefixed ra- (tokens with the page's fallbacks — e2e/token-guard) ── */
-  var CSS =
+  var ADVICE_CSS =
     '.ra{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-1,12px);color:var(--on-card,inherit)}' +
     '.ra-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}' +
     '.ra-b{border:1px solid var(--line,#DDD6C6);background:var(--card,#fff);border-radius:9px;font:inherit;font-size:var(--fs-1,12px);font-weight:700;padding:5px 10px;cursor:pointer;color:var(--blue,#1f5fa8);min-height:32px;text-decoration:none;display:inline-flex;align-items:center;gap:4px}' +
@@ -115,14 +115,14 @@
     cssDone = true;
     var node = doc.createElement('style');
     node.setAttribute('data-cbra', '1');
-    node.textContent = CSS;
+    node.textContent = ADVICE_CSS;
     (doc.head || doc.documentElement).appendChild(node);
   }
 
   /* ── eligibility: the server's verdict, as handed ── */
-  function may(panel, k) {
+  function mayPress(panel, k) {
     var a = panel.a && panel.a.may;
-    return (a && a[k]) || { ok: false, why: 'unknown', say: T(W.reading) };
+    return (a && a[k]) || { ok: false, why: 'unknown', say: translate(ADVICE_WORDS.reading) };
   }
 
   /* ── the read ── */
@@ -152,7 +152,7 @@
       (send.ok ? '' : ' aria-disabled="true" title="' + esc(send.say || '') + '"') +
       '>' +
       '✉ ' +
-      esc(T(panel.failed ? (panel.sentChit ? W.recordAgain : W.again) : W.send)) +
+      esc(translate(panel.failed ? (panel.sentChit ? ADVICE_WORDS.recordAgain : ADVICE_WORDS.again) : ADVICE_WORDS.send)) +
       '</button>'
     );
   }
@@ -161,25 +161,48 @@
     if (share.ok && block.share)
       return (
         '<button data-cbsid="SCR052-B02" type="button" class="ra-b" data-ra-act="copy" data-testid="adv-copy">' +
-        esc(T(W.copy)) +
+        esc(translate(ADVICE_WORDS.copy)) +
         '</button>' +
         '<a class="ra-b" href="' +
         esc(block.share.wa) +
         '" target="_blank" rel="noopener" data-ra-act="shared" data-testid="adv-wa">' +
-        esc(T(W.wa)) +
+        esc(translate(ADVICE_WORDS.wa)) +
         '</a>' +
         '<a class="ra-b" href="' +
         esc(block.share.mailto) +
         '" data-ra-act="shared" data-testid="adv-mail">' +
-        esc(T(W.mail)) +
+        esc(translate(ADVICE_WORDS.mail)) +
         '</a>'
       );
     return (
       '<button data-cbsid="SCR052-B03" type="button" class="ra-b off" aria-disabled="true" data-testid="adv-share" title="' +
       esc(share.say || '') +
       '">↗ ' +
-      esc(T(W.share)) +
+      esc(translate(ADVICE_WORDS.share)) +
       '</button>'
+    );
+  }
+  /** the one sentence under the buttons: why Send is refused, and (RAIL-146n) that amounts are hidden when the server hides the cost (may.*: cost_blind) */
+  function whyLines(block, send) {
+    var whys = !send.ok ? '<span class="ra-why" data-testid="adv-why-send">' + esc(send.say || '') + '</span>' : '';
+    if (block.cost_hidden) whys += '<span class="ra-why" data-testid="adv-hidden">' + esc(translate('Amounts hidden')) + '</span>';
+    return whys;
+  }
+  /** the words to show for a failed send: the server's own message on a 4xx (it is written for people), else the unit's sentence */
+  function failureWords(fault, words) {
+    var data = fault && fault.data;
+    return fault && fault.status >= 400 && fault.status < 500 && data && data.message ? data.message : words;
+  }
+  /** the panel before the advice is read: "reading…", or "could not read" when the read failed */
+  function readingHtml(panel, id) {
+    return (
+      '<div class="ra" data-testid="adv" data-payment="' +
+      id +
+      '"><span class="ra-why" data-testid="adv-' +
+      (panel.err ? 'err' : 'reading') +
+      '">' +
+      esc(translate(panel.err ? ADVICE_WORDS.readFail : ADVICE_WORDS.reading)) +
+      '</span></div>'
     );
   }
   /** paint the panel (or its reading / could-not-read line) into the host element */
@@ -189,24 +212,16 @@
       opts = panel.o,
       id = esc(opts.payment_id);
     if (!block) {
-      panel.el.innerHTML =
-        '<div class="ra" data-testid="adv" data-payment="' +
-        id +
-        '"><span class="ra-why" data-testid="adv-' +
-        (panel.err ? 'err' : 'reading') +
-        '">' +
-        esc(T(panel.err ? W.readFail : W.reading)) +
-        '</span></div>';
+      panel.el.innerHTML = readingHtml(panel, id);
       return;
     }
-    var send = may(panel, 'send_advice'),
-      share = may(panel, 'share_advice'),
+    var send = mayPress(panel, 'send_advice'),
+      share = mayPress(panel, 'share_advice'),
       stateText = stateWords(block.advice);
     var sendBtn = sendButtonHtml(panel, send);
     var links = shareLinksHtml(block, share);
     /* ONE sentence on screen: the send refusal (off rail says "share the advice instead"; sent already; view-only…). A greyed Share carries its own sentence as its title. */
-    var whys = !send.ok ? '<span class="ra-why" data-testid="adv-why-send">' + esc(send.say || '') + '</span>' : '';
-    if (block.cost_hidden) whys += '<span class="ra-why" data-testid="adv-hidden">' + esc(T('Amounts hidden')) + '</span>'; /* ⭐ RAIL-146n: the advice names what the bills cost — the server hides it (may.*: cost_blind) and says so */
+    var whys = whyLines(block, send);
     panel.el.innerHTML =
       '<div class="ra" data-testid="adv" data-payment="' +
       id +
@@ -242,7 +257,7 @@
   function out(panel) {
     return panel.el.querySelector('[data-testid="adv-out"]');
   }
-  function say(panel, words, tone) {
+  function showMessage(panel, words, tone) {
     panel.outWords = words;
     panel.tone = tone;
     var node = out(panel);
@@ -255,7 +270,7 @@
     panel.a = Object.assign({}, panel.a, {
       advice: Object.assign({}, panel.a && panel.a.advice, result),
       body: null,
-      may: Object.assign({}, panel.a && panel.a.may, { send_advice: { ok: false, why: 'already_sent', say: T('An advice is already sent for this payment.') } })
+      may: Object.assign({}, panel.a && panel.a.may, { send_advice: { ok: false, why: 'already_sent', say: translate('An advice is already sent for this payment.') } })
     });
     if (result.state === 'shared') panel.a.may = Object.assign({}, panel.a.may, { send_advice: (panel.a.may && panel.a.may.send_advice) || { ok: false } });
     panel.outWords = words;
@@ -280,47 +295,51 @@
   /** a failed send: say why under the buttons and keep Send as "Send again" (or "Save again" once the chit itself went) */
   function sendFailed(panel, party, words, fault) {
     panel.failed = true;
-    if (panel.sentChit) words = fill(T(W.notRecorded), { party: party }); /* the advice WENT; only the record failed */
+    if (panel.sentChit) words = fill(translate(ADVICE_WORDS.notRecorded), { party: party }); /* the advice WENT; only the record failed */
     /* a 4xx carries the server's own refusal (its words are for people); a 5xx / a network fault keeps the unit's sentence — never a server message */
     var data = fault && fault.data,
-      shown = fault && fault.status >= 400 && fault.status < 500 && data && data.message ? data.message : words;
+      shown = failureWords(fault, words);
     if (data && data.why && panel.a && panel.a.may) panel.a.may.send_advice = { ok: false, why: data.why, say: shown };
     panel.outWords = shown;
     panel.tone = 'error';
     paint(panel);
+  }
+  /** send the advice chit (once) and record it on the payment; a retry after a failed record reuses the same chit (M30-2) */
+  async function sendAndRecord(panel, block) {
+    /* M30-2: once the chit is SENT, a failed RECORD is retried with the SAME chit - never a second advice to the party */
+    var chit_id = panel.sentChit;
+    if (!chit_id) {
+      chit_id = await sendBody(block.body);
+      if (!chit_id) throw new Error('no chit id');
+      panel.sentChit = chit_id;
+    }
+    var reply = await api('booksPayPatch', { params: { id: panel.o.payment_id }, body: { advice_chit_id: chit_id } });
+    return Object.assign({ chit_id: chit_id }, (reply && reply.advice) || { state: 'sent', shared_at: null });
   }
   /** Send: the chit (the server's ready body) then the merge-patch — one press, one outcome; a failed send keeps the button as "Send again" */
   function sendPress(panel, btn) {
     needAction();
     ensureEP();
     var block = panel.a,
-      verdict = may(panel, 'send_advice');
+      verdict = mayPress(panel, 'send_advice');
     if (!verdict.ok) {
-      say(panel, verdict.say || '', 'error');
+      showMessage(panel, verdict.say || '', 'error');
       return Promise.resolve({ ok: false });
     }
-    var party = (block.party && block.party.name) || panel.o.party || T('the other party');
+    var party = (block.party && block.party.name) || panel.o.party || translate('the other party');
     return CBAction.run(
       btn,
-      async function () {
-        /* M30-2: once the chit is SENT, a failed RECORD is retried with the SAME chit - never a second advice to the party */
-        var chit_id = panel.sentChit;
-        if (!chit_id) {
-          chit_id = await sendBody(block.body);
-          if (!chit_id) throw new Error('no chit id');
-          panel.sentChit = chit_id;
-        }
-        var reply = await api('booksPayPatch', { params: { id: panel.o.payment_id }, body: { advice_chit_id: chit_id } });
-        return Object.assign({ chit_id: chit_id }, (reply && reply.advice) || { state: 'sent', shared_at: null });
+      function () {
+        return sendAndRecord(panel, block);
       },
       {
         key: 'adv:' + panel.o.payment_id,
-        busy: T(W.sending),
+        busy: translate(ADVICE_WORDS.sending),
         out: out(panel),
-        failed: T(W.notSent),
+        failed: translate(ADVICE_WORDS.notSent),
         outcome: function (res) {
           panel.failed = false;
-          settle(panel, { chit_id: res.chit_id, state: res.state || 'sent', shared_at: res.shared_at || null }, fill(T(W.sent), { party: party }), 'ok');
+          settle(panel, { chit_id: res.chit_id, state: res.state || 'sent', shared_at: res.shared_at || null }, fill(translate(ADVICE_WORDS.sent), { party: party }), 'ok');
         },
         onFail: function (words, e) {
           sendFailed(panel, party, words, e);
@@ -344,12 +363,12 @@
     needAction();
     ensureEP();
     var block = panel.a,
-      verdict = may(panel, 'share_advice');
+      verdict = mayPress(panel, 'share_advice');
     if (!verdict.ok) {
-      say(panel, verdict.say || '', 'error');
+      showMessage(panel, verdict.say || '', 'error');
       return Promise.resolve({ ok: false });
     }
-    var party = (block.party && block.party.name) || panel.o.party || T('the other party');
+    var party = (block.party && block.party.name) || panel.o.party || translate('the other party');
     if (method === 'copy') copyText(block.share.text);
     return CBAction.run(
       method === 'copy' ? btn : null,
@@ -360,18 +379,18 @@
       {
         key: 'adv-share:' + panel.o.payment_id,
         out: out(panel),
-        failed: T(W.notSent),
+        failed: translate(ADVICE_WORDS.notSent),
         outcome: function (res) {
           settle(
             panel,
             { chit_id: res.chit_id || null, state: res.state || 'shared', shared_at: res.shared_at || null },
-            method === 'copy' ? fill(T(W.copied), { party: party }) : T(W.shared),
+            method === 'copy' ? fill(translate(ADVICE_WORDS.copied), { party: party }) : translate(ADVICE_WORDS.shared),
             'ok'
           );
         },
         onFail: function (words, e) {
           var d = e && e.data;
-          say(panel, e && e.status >= 400 && e.status < 500 && d && d.message ? d.message : words, 'error');
+          showMessage(panel, e && e.status >= 400 && e.status < 500 && d && d.message ? d.message : words, 'error');
         }
       }
     );
@@ -388,7 +407,7 @@
       if (action === 'send') {
         event.preventDefault();
         if (node.classList.contains('off')) {
-          say(panel, may(panel, 'send_advice').say || '', 'error');
+          showMessage(panel, mayPress(panel, 'send_advice').say || '', 'error');
           return;
         }
         sendPress(panel, node);
@@ -435,6 +454,6 @@
     return api_;
   }
 
-  var CBAdvice = { mount: mount, sendBody: sendBody, stateWords: stateWords, STATE_WORDS: STATE_WORDS, EP: CB_ADVICE_EP, WORDS: W };
+  var CBAdvice = { mount: mount, sendBody: sendBody, stateWords: stateWords, STATE_WORDS: STATE_WORDS, EP: CB_ADVICE_EP, WORDS: ADVICE_WORDS };
   root.CBAdvice = CBAdvice;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

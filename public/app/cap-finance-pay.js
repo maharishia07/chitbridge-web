@@ -180,76 +180,40 @@ function fpAgeCol(k, label, prio) {
     }
   };
 }
+var FP_DASH = '<span style="color:var(--grey)">—</span>'; /* the cell that has nothing to show */
+/** the To pay cell: what is payable to this supplier */
+function fpCellToPay(p) {
+  return '<b data-b="topay">' + esc(bkMoney(Number(p.payable.total_minor), FP.cur)) + '</b>';
+}
+/** the Pay by cell: the date to pay by, with a Day 45 tag when the supplier is at MSME risk */
+function fpCellPayBy(p) {
+  var x = p.payable;
+  return x.pay_by
+    ? '<span data-b="payby">' +
+        esc(bkDate(x.pay_by)) +
+        '</span>' +
+        (x.msme_risk ? ' <span class="tag amber" data-b="risk">⚠ ' + esc(tx('Day 45')) + '</span>' : '')
+    : FP_DASH;
+}
+/** the Early pay cell: the early-payment offer in the server's words */
+function fpCellEarly(p) {
+  var f = p.payable.early;
+  return f ? '<span data-b="offer">' + esc(f.words) + '</span>' : FP_DASH;
+}
+/** The action button cell for one party row. */
+function fpCellPayButton(party) {
+  return (
+    '<button type="button" data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fp-pay-' + esc(party.party_id) + '" onclick="event.stopPropagation();fpPay(\'' + escJs(party.party_id) + '\')">' + esc(tx('Pay')) + '</button>'
+  );
+}
 /* ── the columns: every figure is the server's ── */
 function fpCols() {
-  var currencyOf = function () {
-      return FP.cur;
-    },
-    dash = '<span style="color:var(--grey)">—</span>';
   var cols = [
-    {
-      key: 'party',
-      label: tx('Supplier'),
-      prio: 1,
-      sort: 'name',
-      w: 220,
-      html: true,
-      cell: fpPartyCell
-    },
-    {
-      key: 'due',
-      label: tx('To pay'),
-      prio: 2,
-      sort: 'due',
-      num: true,
-      w: 140,
-      html: true,
-      cell: function (p) {
-        return '<b data-b="topay">' + esc(bkMoney(Number(p.payable.total_minor), currencyOf())) + '</b>';
-      }
-    },
-    {
-      key: 'payby',
-      label: tx('Pay by'),
-      prio: 3,
-      sort: 'risk',
-      w: 150,
-      html: true,
-      cell: function (p) {
-        var x = p.payable;
-        return x.pay_by
-          ? '<span data-b="payby">' +
-              esc(bkDate(x.pay_by)) +
-              '</span>' +
-              (x.msme_risk ? ' <span class="tag amber" data-b="risk">⚠ ' + esc(tx('Day 45')) + '</span>' : '')
-          : dash;
-      }
-    },
-    {
-      key: 'offer',
-      label: tx('Early pay'),
-      prio: 4,
-      w: 230,
-      html: true,
-      cell: function (p) {
-        var f = p.payable.early;
-        return f ? '<span data-b="offer">' + esc(f.words) + '</span>' : dash;
-      }
-    },
-    {
-      key: 'act',
-      label: ' ',
-      prio: 1,
-      pin: 'end',
-      w: 100,
-      html: true,
-      /** The action button cell for one party row. */
-      cell: function (party) {
-        return (
-          '<button type="button" data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fp-pay-' + esc(party.party_id) + '" onclick="event.stopPropagation();fpPay(\'' + escJs(party.party_id) + '\')">' + esc(tx('Pay')) + '</button>'
-        );
-      }
-    }
+    { key: 'party', label: tx('Supplier'), prio: 1, sort: 'name', w: 220, html: true, cell: fpPartyCell },
+    { key: 'due', label: tx('To pay'), prio: 2, sort: 'due', num: true, w: 140, html: true, cell: fpCellToPay },
+    { key: 'payby', label: tx('Pay by'), prio: 3, sort: 'risk', w: 150, html: true, cell: fpCellPayBy },
+    { key: 'offer', label: tx('Early pay'), prio: 4, w: 230, html: true, cell: fpCellEarly },
+    { key: 'act', label: ' ', prio: 1, pin: 'end', w: 100, html: true, cell: fpCellPayButton }
   ];
   var ages = fpSet().keys.map(function (item, at) {
     return fpAgeCol(item.key, item.label, 5 + at);
@@ -257,12 +221,17 @@ function fpCols() {
   cols.splice.apply(cols, [4, 0].concat(ages)); /* the age columns sit before the Pay button */
   return cols;
 }
-/** what a supplier row opens to: its ages (the server's buckets), then its bills as the server listed them — the MSME sentence and the offer under the bill they belong to */
-function fpNext(party) {
-  var currency = FP.cur,
-    bills = (party.payable && party.payable.bills) || [],
-    buckets = fpFigures(party);
-  var ages = fpSet()
+/** one small grey line under a bill or section: its test id, its words, and red-ish ink when it is a warning */
+function fpLine(tid, t, red) {
+  return '<div data-b="' + tid + '" style="font-size:var(--fs-1);padding:0 0 2px;color:' + (red ? 'var(--ink,#2a2418)' : 'var(--grey)') + '">' + esc(t) + '</div>';
+}
+/** a grey heading inside a supplier's next level */
+function fpSection(t) {
+  return '<div style="color:var(--grey);font-size:var(--fs-1);padding:4px 0 2px">' + esc(tx(t)) + '</div>';
+}
+/** the ages of a supplier's payable: one row per age band the server says is not zero */
+function fpAgeRows(buckets, currency) {
+  return fpSet()
     .keys.filter(function (item) {
       return Number(buckets[item.key]) > 0;
     })
@@ -270,42 +239,44 @@ function fpNext(party) {
       return CBList.nextRow(['<span data-b="age-' + item.key + '">' + esc(tx(item.label)) + '</span>', esc(bkMoney(Number(buckets[item.key]), currency))]);
     })
     .join('');
+}
+/** one bill under a supplier: its date | amount row, then its age, terms, note, MSME and early-payment sentences, then its actions */
+function fpBillRow(party, item, currency) {
+  var label = (fpSet().keys.filter(function (k) {
+    return k.key === fpBillKey(item);
+  })[0] || { label: '' }).label;
+  return (
+    CBList.nextRow([
+      '<span data-b="bill">' + esc(bkDate(item.date)) + '</span>',
+      '<span class="due give">' + esc(bkMoney(item.open_minor, currency)) + '</span>'
+    ]) +
+    fpLine('due', tx(label) + ' · ' + (item.overdue ? tx('overdue since') : tx('due')) + ' ' + bkDate(item.due_date)) +
+    (item.no_terms ? fpLine('terms', tx('No terms set: due on the bill date')) : '') /* ACC-412: the api's no_terms flag, said beside the date (no date or terms worked here) */ +
+    (item.note ? fpLine('note', item.note, true) : '') /* R106: the bill's own word — "₹250 short against their ₹2,940" */ +
+    (item.msme_words ? fpLine('msme', item.msme_words, item.msme_risk) : '') +
+    (item.early ? fpLine('early', item.early.words) : '') +
+    fpBillActs(party, item)
+  );
+}
+/** what a supplier row opens to: its ages (the server's buckets), then its bills as the server listed them — the MSME sentence and the offer under the bill they belong */
+function fpNext(party) {
+  var currency = FP.cur,
+    bills = (party.payable && party.payable.bills) || [],
+    ages = fpAgeRows(fpFigures(party), currency);
   /* the bill's line is a nextRow (its date | amount — short, so a phone card stays inside the screen); its age, due day and sentences sit UNDER it on their own
      lines — a nextRow cell is one line, and a sentence must wrap, never clip */
-  var line = function (tid, t, red) {
-    return (
-      '<div data-b="' + tid + '" style="font-size:var(--fs-1);padding:0 0 2px;color:' + (red ? 'var(--ink,#2a2418)' : 'var(--grey)') + '">' + esc(t) + '</div>'
-    );
-  };
   var rows = bills
     .map(function (item) {
-      var label = (fpSet().keys.filter(function (k) {
-        return k.key === fpBillKey(item);
-      })[0] || { label: '' }).label;
-      return (
-        CBList.nextRow([
-          '<span data-b="bill">' + esc(bkDate(item.date)) + '</span>',
-          '<span class="due give">' + esc(bkMoney(item.open_minor, currency)) + '</span>'
-        ]) +
-        line('due', tx(label) + ' · ' + (item.overdue ? tx('overdue since') : tx('due')) + ' ' + bkDate(item.due_date)) +
-        (item.no_terms ? line('terms', tx('No terms set: due on the bill date')) : '') /* ACC-412: the api's no_terms flag, said beside the date (no date or terms worked here) */ +
-        (item.note ? line('note', item.note, true) : '') /* R106: the bill's own word — "₹250 short against their ₹2,940" */ +
-        (item.msme_words ? line('msme', item.msme_words, item.msme_risk) : '') +
-        (item.early ? line('early', item.early.words) : '') +
-        fpBillActs(party, item)
-      );
+      return fpBillRow(party, item, currency);
     })
     .join('');
-  var section = function (t) {
-    return '<div style="color:var(--grey);font-size:var(--fs-1);padding:4px 0 2px">' + esc(tx(t)) + '</div>';
-  };
   return (
     '<div data-testid="fp-next-' +
     esc(party.party_id) +
     '">' +
-    (ages ? section('Age') + '<div data-testid="fp-ages-' + esc(party.party_id) + '">' + ages + '</div>' + section('Bills') : '') +
+    (ages ? fpSection('Age') + '<div data-testid="fp-ages-' + esc(party.party_id) + '">' + ages + '</div>' + fpSection('Bills') : '') +
     (rows || '<div style="color:var(--grey);font-size:var(--fs-1)">' + esc(tx('Nothing to pay')) + '</div>') +
-    fpHeldHTML(party, section, line) +
+    fpHeldHTML(party, fpSection, fpLine) +
     '</div>'
   );
 }
@@ -320,6 +291,91 @@ function fpHead() {
   if (FP.state === 'ready' && FP.books > 0) chips.push({ tid: 'fp-credit', text: bkDuesWords('supplier', FP.books, FP.cur) });
   return { title: tx('Payables'), chips: chips };
 }
+/** the parties the list shows, a row's id and test id, and the list's state */
+function fpRows() {
+  return FP.rows;
+}
+function fpRowId(p) {
+  return p.party_id;
+}
+function fpRowTid(p) {
+  return 'fp-row-' + p.party_id;
+}
+function fpState() {
+  return FP.state;
+}
+/** the words on the list when the payables could not be read */
+function fpErrorWords() {
+  return { title: tx('Could not read what you owe.'), sub: tx('Nothing was lost. Try again.') };
+}
+/** what a supplier's search matches: its number, name and label */
+function fpSearchText(p) {
+  return [p.party_no, p.name, bkPartyLabel(p.party_id, p.name)].join(' ');
+}
+/** how the Payables list is grouped: overdue · MSME at risk · due this week · later */
+function fpGroup() {
+  return {
+    default: 'risk',
+    order: ['overdue', 'msme', 'week', 'later'],
+    by: function (p) {
+      return [tx(FP_GROUPS[p.payable.group] || 'Later'), p.payable.group];
+    },
+    fig: function (rows) {
+      return fpGroupFig(rows);
+    },
+    headTid: function (k) {
+      return 'fp-group-' + k;
+    }
+  };
+}
+/** the Payables list's sort choices: pay by, name, to pay */
+function fpSorts() {
+  var num = function (g) {
+    return function (a, b) {
+      return Number(g(a) || 0) - Number(g(b) || 0);
+    };
+  };
+  return [
+    {
+      key: 'risk',
+      label: tx('Pay by'),
+      cmp: function (a, b) {
+        return String(a.payable.pay_by || '9999').localeCompare(String(b.payable.pay_by || '9999'));
+      }
+    },
+    {
+      key: 'name',
+      label: tx('Name'),
+      cmp: function (a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      }
+    },
+    {
+      key: 'due',
+      label: tx('To pay'),
+      cmp: num(function (p) {
+        return p.payable.total_minor;
+      })
+    }
+  ];
+}
+/** the Payables list's one filter: MSME or early pay */
+function fpFilters() {
+  return [
+    {
+      key: 'flag',
+      label: tx('Show'),
+      all: tx('Every supplier'),
+      options: [
+        { v: 'msme', label: tx('MSME') },
+        { v: 'early', label: tx('Early pay') }
+      ],
+      match: function (p, v) {
+        return v === 'msme' ? !!p.payable.msme : !!p.payable.early;
+      }
+    }
+  ];
+}
 /** the Payables screen: its frame and the list of suppliers with what is payable to each */
 function fpMount(frame) {
   var node = document.getElementById('screen');
@@ -327,89 +383,25 @@ function fpMount(frame) {
   ftNav();
   node.className = 'screen flush';
   node.innerHTML = fpFrameHTML();
-  var num = function (g) {
-    return function (a, b) {
-      return Number(g(a) || 0) - Number(g(b) || 0);
-    };
-  };
   FP.api = CBList.mount(document.getElementById('fp_list'), {
     key: 'fin-pay',
     t: tx,
-    rows: function () {
-      return FP.rows;
-    },
-    id: function (p) {
-      return p.party_id;
-    },
-    rowTid: function (p) {
-      return 'fp-row-' + p.party_id;
-    },
+    rows: fpRows,
+    id: fpRowId,
+    rowTid: fpRowTid,
     columns: fpCols(),
     defaultCols: ['party', 'due', 'payby', 'offer'],
     cardMax: 4,
     fill: false /* the four age columns are in the ⚙ chooser; a row opens to its ages and bills */,
     head: fpHead,
-    state: function () {
-      return FP.state;
-    },
-    error: function () {
-      return { title: tx('Could not read what you owe.'), sub: tx('Nothing was lost. Try again.') };
-    },
+    state: fpState,
+    error: fpErrorWords,
     onRetry: fpRetry,
     empty: fpEmptyWords,
-    group: {
-      default: 'risk',
-      order: ['overdue', 'msme', 'week', 'later'],
-      by: function (p) {
-        return [tx(FP_GROUPS[p.payable.group] || 'Later'), p.payable.group];
-      },
-      fig: function (rows) {
-        return fpGroupFig(rows);
-      },
-      headTid: function (k) {
-        return 'fp-group-' + k;
-      }
-    },
-    search: function (p) {
-      return [p.party_no, p.name, bkPartyLabel(p.party_id, p.name)].join(' ');
-    },
-    sorts: [
-      {
-        key: 'risk',
-        label: tx('Pay by'),
-        cmp: function (a, b) {
-          return String(a.payable.pay_by || '9999').localeCompare(String(b.payable.pay_by || '9999'));
-        }
-      },
-      {
-        key: 'name',
-        label: tx('Name'),
-        cmp: function (a, b) {
-          return String(a.name || '').localeCompare(String(b.name || ''));
-        }
-      },
-      {
-        key: 'due',
-        label: tx('To pay'),
-        cmp: num(function (p) {
-          return p.payable.total_minor;
-        })
-      }
-    ],
-    filters: [
-      {
-        key: 'flag',
-        label: tx('Show'),
-        all: tx('Every supplier'),
-        options: [
-          { v: 'msme', label: tx('MSME') },
-          { v: 'early', label: tx('Early pay') }
-        ],
-        match: function (p, v) {
-          return v === 'msme' ? !!p.payable.msme : !!p.payable.early;
-        }
-      }
-    ],
+    group: fpGroup(),
+    search: fpSearchText,
+    sorts: fpSorts(),
+    filters: fpFilters(),
     next: fpNext
   });
   if (!frame) fpLoad(FP.rows.length > 0);

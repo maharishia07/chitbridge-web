@@ -71,16 +71,18 @@ function opt(arr, sel) {
 function errLine(testid, words) {
   return words ? '<div class="sub" data-testid="' + testid + '">' + esc(words) + '</div>' : '';
 }
+/** cardScreen(e, screen) → the screen the failure card names (data-cb-screen, ERROR ROUND p6): the error's own, else the caller's, else the screen open now (screenCode, app.html), else '' (QA-201, 14 Dec) */
+function cardScreen(e, screen) { return e.screen || screen || (typeof screenCode === 'function' && screenCode()) || ''; }
 /**
  * ONE SHAPE FOR "IT DID NOT LOAD" (four spellings of it were measured in the app): the failure card the ERROR ROUND reads from the api register row.
  * It shows the register sentence (e.message), the next step (e.hint), Try again when the page gives a retry call, and the code with the request id, small, for support. data-cb-error-code
  * carries the code (ERR-14); data-cb-screen (e.screen) names the screen where the action failed. e.fix = {action | link | none, label} rides on the error (core-answers.js, cbRefusalError)
- * and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when absent. LANGUAGE: the sentence and the fix label read tx keys err.<CODE>.why / err.<CODE>.fix (errWhy), the api's English when a key is missing; data-cb-lang names the card's language. `subject` names what failed; `retry` is a call expression; `screen` is the module's screen id (p6), e.screen wins.
+ * and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when absent. LANGUAGE: the sentence and the fix label read tx keys err.<CODE>.why / err.<CODE>.fix (errWhy), the api's English when a key is missing; data-cb-lang names the card's language. `subject` names what failed; `retry` is a call expression; `screen` is the module's screen id (p6), e.screen wins; with neither, the register code of the screen open now (screenCode, app.html), nothing when none is open (14 Dec, QA-201: 27 of 31 callers passed no screen).
  */
 function scrErr(raw, subject, retry, screen) {
-  var e = raw || {}, name = subject || e.capability || '', ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
+  var e = raw || {}, name = subject || e.capability || '', where = cardScreen(e, screen), ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
   return (
-    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-lang="' + (typeof cbLang === 'function' ? cbLang() : 'en') + '" data-cb-error-code="' + esc(e.code || '') + '"' + (e.screen || screen ? ' data-cb-screen="' + esc(e.screen || screen) + '"' : '') + '><div class="big">⚠</div>' +
+    '<div class="empty" role="alert" data-cbsid="CMP068" data-cb-lang="' + (typeof cbLang === 'function' ? cbLang() : 'en') + '" data-cb-error-code="' + esc(e.code || '') + '"' + (where ? ' data-cb-screen="' + esc(where) + '"' : '') + '><div class="big">⚠</div>' +
     '<div class="t">' + esc("Couldn't load" + (name ? ' ' + name : '')) + '</div><div>' + esc(typeof errWhy === 'function' ? errWhy(e) : e.message) + '</div>' + errLine('err-hint', e.hint) + (typeof errFix === 'function' ? errFix(e) : '') +
     (retry ? '<button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="' + esc(retry) + '" style="margin-top:4px">' + tx('Try again') + '</button>' : '') +
     errLine('err-request-id', ref) + '</div>'
@@ -174,9 +176,7 @@ function shopReg(cc) {
   try {
     var c = cc || (typeof SESSION !== 'undefined' && SESSION && SESSION.country) || '';
     return (window.CBRegulation && c && CBRegulation.packFor(String(c).toUpperCase())) || null;
-  } catch (_) {
-    return null;
-  }
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('shop: the pack for this country could not be read, none is used', failure); return null; }
 }
 /** ⭐ ACC-363: THE PACK'S REGISTRATION FORM, the one reader (pack.tax.registrationForm: partyIds · schemes · idCheck · secondIds · extraIds · hintTags · railReturn). A screen asks here what a shop of this country registers with, never a country code. No pack known → the neutral form: one regular scheme, no second id, no India-only ids, no rail return. */
 var REG_FORM_NONE = { partyIds: [], schemes: ['regular'], idCheck: null, secondIds: [], extraIds: [], hintTags: [], railReturn: false };
