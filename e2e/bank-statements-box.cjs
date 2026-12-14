@@ -116,7 +116,7 @@ function stand(pending) {
   /* ── 1 · THE BOX ON A BARE PAGE ── */
   const S = stand(), { ctx, p } = await open(S);
   await p.waitForSelector('[data-testid="bank-home-chart"]', { timeout: 10000 });
-  const gaps = (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === 'Missing').length;
+  const gaps = (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === 'Missing' || word === 'Add').length; /* ACC-509: a seat that may add reads "Add" under a month with no statement */
   ok(gaps === 5, 'the chart: one account, the year July to June, July to November say "Missing", the months to come do not (' + gaps + ')');
   ok(/Nothing kept yet/.test(await p.textContent('[data-testid="bank-stmts-sum"]')), 'the summary says so: "Nothing kept yet"');
   ok(/Kept on our server for the record period; visible to the accountant or auditor you give access\./.test(await p.textContent('[data-testid="bank-stmts-kept"]')), 'the box says, in its own line, where the file is kept and who sees it');
