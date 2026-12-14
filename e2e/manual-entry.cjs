@@ -332,7 +332,9 @@ async function route(S, r) {
     await t(p, 'confirm').waitFor();
     ok(/Reverse this entry\?/.test(await t(p, 'confirm').innerText()) && S.reverses.length === 0, 'a plain confirm asks first; nothing is posted yet');
     await t(p, 'confirm-ok').click(); await p.waitForTimeout(600);
-    ok(S.reverses.length === 1 && S.reverses[0].id === 'mj9' && /^web-/.test(S.reverses[0].body.client_ref || '') && String(S.reverses[0].body.reason || '').length > 3, 'Reverse posts the mirror once, to /entries/mj9/reverse, with a client_ref AND a reason (the API refuses a reversal without one: 422)');
+    ok(S.reverses.length === 0 && /needs a reason/i.test(await p.evaluate(() => document.body.innerText)) && await t(p, 'confirm').count() === 1, 'BANK-UNDO-1: Reverse with the Reason box empty sends nothing, says a reversal needs a reason, and the question opens again (the page never makes a reason up)');
+    await t(p, 'en-reason').fill('Entered twice'); await t(p, 'confirm-ok').click(); await p.waitForTimeout(600);
+    ok(S.reverses.length === 1 && S.reverses[0].id === 'mj9' && /^web-/.test(S.reverses[0].body.client_ref || '') && S.reverses[0].body.reason === 'Entered twice', 'Reverse posts the mirror once, to /entries/mj9/reverse, with a client_ref AND exactly the reason that was typed (the API refuses a reversal without one: 422)');
     ok(await p.evaluate(() => /MJ\/2026-27\/000010/.test(document.body.innerText)), 'the new entry number is told');
     await ctx.close();
   }
