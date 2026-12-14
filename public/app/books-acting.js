@@ -178,8 +178,8 @@
     if (role === 'auditor') return AUDITOR_TABS.indexOf(tab) >= 0; /* the auditor's other reads are the network's own books view; here only what needs the books page, read only: the Bank, the Month lock and the tax return (F-73: GET /returns is on the grant's read list, peGstView shows a reader the return and never the Close card) */
     return TABS.indexOf(tab) >= 0 || ((tab === 'bank' || tab === 'gstclose') && role === 'adviser'); /* ONEP-1: the adviser reads the return on the owner's screen too (GET /returns is on the grant's read list; the close form stays the owner's) */
   }
-  /** CON-165: a firm seat reads the client's party list and one record (exactly these GETs: the CRM list and record and the two relationships picker lists, never the prefix /api/crm); the server decides, this only keeps the other CRM tabs from sending the header to routes that are closed */
-  var PARTY_READS = [/^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
+  /** ACC-449 (api #1834): the FIRST address below is the client's tax registration, read only (GET, the server cuts it to the country, registered, number and basis; no write is ever let through here). CON-165: a firm seat reads the client's party list and one record (exactly these GETs: the CRM list and record and the two relationships picker lists, never the prefix /api/crm); the server decides, this only keeps the other CRM tabs from sending the header to routes that are closed */
+  var PARTY_READS = [/^\/api\/governance\/country-setup\/?(\?.*)?$/, /^\/api\/crm\/parties\/?(\?.*)?$/, /^\/api\/crm\/parties\/(:id|[0-9a-f-]{36})\/?(\?.*)?$/i, /^\/api\/relationships\/(customers|suppliers)\/?(\?.*)?$/];
   /** SEC-117 (P1-3): the SOURCE DOCUMENT of an entry, read only: exactly GET /api/chits/<uuid> or the sheet's own address /api/chits/:id (guard() sees the address before the id is filled in; walk AU-R5 P1-4) and its ?with=; the server decides whether this chit is one of the granted books' sources, this only keeps every other chits path from carrying the header */
   var SOURCE_READ = /^\/api\/chits\/(:id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(\?.*)?$/i;
   /** 14 Dec 2026 (circle P1): the Day book's mark control (CBMark, acc.audit) reads and writes through exactly /api/marks and a mark's thread (GET, POST); the server decides who may set which mark. */
@@ -329,6 +329,7 @@
       box.onchange = function () {
         o.onSwitch(box.value, box.options[box.selectedIndex].text.replace(/ \([^)]*\)$/, ''));
       };
+    if (root.CBTaxReg && root.CBTaxReg.paintBand) root.CBTaxReg.paintBand(host); /* ACC-449: the client's registration, read only, in the band */
   }
 
   /** this page acts for a store as the adviser */
