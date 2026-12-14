@@ -846,6 +846,7 @@ function catsetUnitsHTML() {
       '</div>'
   );
 }
+/* loads the shop's chosen units, unit rules and languages (English always kept), then repaints the detail */
 async function catsetUnitsLoad() {
   try {
     var reply = await api('policyGet');
@@ -2562,6 +2563,7 @@ function catsetTaxCatgChipsHTML(rows) {
       count[id] = (count[id] || 0) + 1;
     });
   });
+  /* one tax-category chip: the name and its count, highlighted when it is the category shown */
   var chip = function (id, name, total) {
     var on = CATSET_TAX_CATG === id;
     return (
@@ -2570,7 +2572,7 @@ function catsetTaxCatgChipsHTML(rows) {
       '" onclick="catsetTaxCatg(\'' +
       escJs(id) +
       '\')" style="cursor:pointer;' +
-      (on ? 'background:var(--accent);color:#fff;' : 'color:var(--on-bg);') +
+      (on ? 'background:var(--accent);color:var(--on-accent);' : 'color:var(--on-bg);') +
       '">' +
       esc(name) +
       (total != null ? ' · ' + total : '') +
