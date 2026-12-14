@@ -26,7 +26,7 @@ function page(opts) {
     CBAction: { run: async (btn, fn) => ({ ok: true, value: await fn() }) },
     crypto: require('crypto').webcrypto, TextEncoder, Uint8Array,
     BKB: { to: '2026-11-30', counts: { needs_you: 0 }, text: TEXT, ledgerRaw: { lines: [] }, file: { name: 'x.csv', hash: SHORT } } };
-  ctx.window = {}; ctx.document = { addEventListener() {} };
+  ctx.window = ctx; ctx.self = ctx; ctx.document = { addEventListener() {} };
   vm.createContext(ctx);
   for (const engine of ['tax', 'bank-files', 'bank-json', 'bank-recon']) vm.runInContext(fs.readFileSync(P + 'engine/' + engine + '.js', 'utf8'), ctx, { filename: engine + '.js' }); /* the engine as the page loads it (CBRegulation lives in tax.js) */
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-home.js', 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx);
