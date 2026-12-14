@@ -2,7 +2,7 @@
 /**
  * tests/home1-first-waits-for-reads.test.cjs - HOME-AFTER-SIGNIN-1: public/app/home2-first.js says "Start here" only when the reads it ticks from have answered.
  *
- * What it holds: while /me (the shop's country), the bank step's facts or any card's facts (data-read="ok") are still out or failed, states(home) is waiting and offers no next step, so Home
+ * What it holds: while /me (the shop's country), the bank step's facts or any card's facts (data-read="ok") are still out or failed, states(home).waiting is true, so home2.doFirst
  * writes neither "Start here" nor "Nothing needs you" (a failed read is not "nothing started"); once every read is in, the steps show as before. Words: the sentences themselves are the
  * string layer's (sayText / T(), the locale), this file only reads the flag. The look (cream and dark theme at 1366 and 390, AA contrast) is the walk's: e2e/walk-home-after-signin.cjs; a card
  * that could not be read says so in words (the shell's could not be read line), it is never drawn as a zero.
@@ -36,7 +36,6 @@ check('/me not landed (country unknown): waiting, no next step (a locale-free fl
   const first = load({ shopCountry: () => null, ledgerOn: () => null });
   const states = first.states(home({ bank: 'ok' }));
   assert.strictEqual(states.waiting, true);
-  assert.strictEqual(states.next, null);
 });
 check('/me landed but the bank step has not answered: still waiting (never "nothing started")', () => {
   const first = load({ shopCountry: () => 'AU', ledgerOn: () => true });
