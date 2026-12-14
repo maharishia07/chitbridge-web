@@ -307,13 +307,19 @@
       shownDoors.map(doorLinkHTML).join('') + '</span>' +
       (doors.length > cap ? '<button type="button" class="ix-more" data-more="1" data-cbsid="HOM001-B23">+' + (doors.length - cap) + '</button>' : '');
   }
+  /** what Do first writes: nothing while a read is still out or failed (Start here and Nothing needs you both claim something the reads have not shown), else the first steps, the quiet line or the doors */
+  function doFirstHTML(home, doors, firstRun) {
+    if (!doors.length && root.CBHome2First.states(home).waiting) return '';
+    if (firstRun) return firstRunHTML(home);
+    return doors.length ? doorsHTML(home, doors) : '<span class="df-t q">' + esc(sayText('Nothing needs you')) + '</span>';
+  }
   /* Do first: the needs-you count as the biggest digit, then up to 3 doors (verb + count + door); nothing = one quiet line; a shop with nothing started = its first steps */
   function doFirst(home) {
     if (!home.df) return; /* the host was replaced (a signed-out row over Home, ?cleaned=1): nothing to paint into */
     var allCards = pillarCards(home), doors = doorsOf(home, allCards); root.CBHome2First.learn(home, later); /* ACC-513: the bank step's tick comes from the Bank card's own facts */
     var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length && !!root.CBHome2First.states(home).next; /* every step done = the card hides */
     home.host.classList.toggle('first', firstRun);
-    var html = !doors.length && root.CBHome2First.states(home).waiting ? '' : firstRun ? firstRunHTML(home) : !doors.length ? '<span class="df-t q">' + esc(sayText('Nothing needs you')) + '</span>' : doorsHTML(home, doors); /* a read still out or failed: no sentence (Start here, Nothing needs you) */
+    var html = doFirstHTML(home, doors, firstRun);
     if (home.df.getAttribute('data-sig') !== html) {
       home.df.setAttribute('data-sig', html);
       home.df.innerHTML = html;
