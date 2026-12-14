@@ -62,7 +62,12 @@
   }
   /** where the action stands and who prepared it, in one cell (the row says both without a fourth column) */
   function standsWords(row) {
-    return stateWords(row) + ' · ' + (row.prepared ? row.prepared.name : '—');
+    return stateWords(row) + ' · ' + (row.prepared ? personWords(row.prepared.name) : '—');
+  }
+  /** ACC-527: the person on a step, a stamp or a review: the name (and the firm), or the words "Name not recorded" when the answer carries none (never a dash that reads as nobody, never "null") */
+  function personWords(name, firm) {
+    var who = name || words('Name not recorded');
+    return firm ? who + ', ' + firm : who;
   }
   /**
    * the review state in words, wherever the work is shown (Athi 19 Nov: second-person review is optional, always recorded): "Not reviewed" · "Reviewed by <name> · <date>" · "Self-reviewed by <name> · <date>".
@@ -70,7 +75,7 @@
    */
   function reviewWords(row) {
     if (row.review_state !== 'reviewed' && row.review_state !== 'self_reviewed') return words('Not reviewed');
-    return words(row.review_state === 'self_reviewed' ? 'Self-reviewed by' : 'Reviewed by') + ' ' + row.reviewed_by + (row.reviewed_at ? ' · ' + dayWords(row.reviewed_at) : '');
+    return words(row.review_state === 'self_reviewed' ? 'Self-reviewed by' : 'Reviewed by') + ' ' + personWords(row.reviewed_by) + (row.reviewed_at ? ' · ' + dayWords(row.reviewed_at) : '');
   }
   /** the one library status chip (.bp-chip) carrying the review words; a code per place it stands; the tokens are the chip's own, so a page that does not load books-practice.js draws it the same */
   function reviewChip(row, code) {
@@ -78,7 +83,7 @@
     return '<span class="bp-chip" data-cbsid="' + code + '" data-testid="ba-review-' + esc(row.action_id) + '" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid ' + (done ? 'var(--line,#DDD6C6);background:var(--card,#fff);color:var(--ink,#2a2418)' : 'var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205)') + '">' + esc(reviewWords(row)) + '</span>';
   }
   function byWords(stamp) {
-    return stamp ? stamp.name + (stamp.firm ? ', ' + stamp.firm : '') : '—';
+    return stamp ? personWords(stamp.name, stamp.firm) : '—'; /* no stamp = nobody has done this step yet */
   }
   function dayWords(value) {
     return root.shopStamp(value);
@@ -206,7 +211,7 @@
 
   /* ── Details: the steps, who and when, and why it was sent back ── */
   function stepWords(step) {
-    var who = step.actor_name ? step.actor_name + (step.firm_name ? ', ' + step.firm_name : '') : '—';
+    var who = personWords(step.name, step.firm); /* the api's step carries `name` and `firm` (GET /api/books-actions/:id), never actor_name / firm_name */
     return '<li data-testid="ba-step-' + esc(step.step) + '"><b>' + esc(words(STATE[step.step] || step.step)) + '</b> · ' + esc(who) + ' · ' + esc(dayWords(step.at)) + (step.reason ? ' — ' + esc(step.reason) : '') + '</li>';
   }
   function openDetails(row) {
