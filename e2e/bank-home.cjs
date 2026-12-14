@@ -210,7 +210,7 @@ function stand() {
   await p.waitForTimeout(200);
   ok((await focusedTog()) === 'bank-stmts-toggle', 'Enter again, to close the open box: focus stays on the button (' + (await focusedTog()) + ')');
   /* the laptop Table shows every month's figure and word too (ACC-509: the end-label thinning is for the drawn chart only) */
-  await p.selectOption('[data-testid="bank-chart-acc-1500"] select.cb-cv-select >> nth=0', 'table').catch(() => p.selectOption('select.cb-cv-select >> nth=0', 'table')); await p.waitForTimeout(500);
+  await p.selectOption('select.cb-cv-select:has(option[value="table"])', 'table'); await p.waitForTimeout(500);
   ok(await p.evaluate(() => [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [role="row"]')].filter((r) => /₹1,00,000\.00/.test(r.textContent)).length >= 3), 'ACC-509: the laptop Table shows a figure on every month that has one');
   await shot('11-table-1366.png'); await p.evaluate(() => localStorage.removeItem('cb.bank.chartView'));
   /* 5 · phone */
