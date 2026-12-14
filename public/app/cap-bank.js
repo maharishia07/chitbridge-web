@@ -577,7 +577,6 @@ function bankChange(btn) {
 }
 /** the one sentence for a file that does not state its closing balance (the band and the Statement tab say it the same way) */
 const bkbNoClosingWords = () => tx("The file does not say the bank's closing balance. Type it from the statement.");
-/** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
 const bkbBeforeBooks = (item, group) => group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i]; /* a line still to answer that falls before the books start (the opening balance holds it) */
 const bkbRowGroup = (item) => {
@@ -588,8 +587,7 @@ const bkbRowGroup = (item) => {
   return bkbBeforeBooks(item, group) ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === key).length;
-/** the lines that still ask something of the person: the lines on their way to the books that are not ready yet (a line already answered shows its filled dot and waits for Add, it is not "to answer") */
-const bkbToAnswer = () => BANK_PAGE.rows.filter((item) => bkbRowGroup(item) === 'books' && !(typeof bkshItemOf === 'function' && (bkshItemOf(item) || {}).ready)).length;
+const bkbToAnswer = () => bkbCount('books') - (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : 0); /* sum-ok: a count of lines, not money; a line already answered waits for Add, it is not "to answer" */
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */
 const bkbReadyCount = () => (typeof bkshCounts === 'function' && typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.key === bkshKey() ? bkshCounts().ready : bkbCount('books'));
 /** a signed period at nil: "Sign off again" lives in More on a phone, where the band has no room for the button (the band shows it from 760 px up) */
