@@ -96,7 +96,7 @@ const posted = [];
     const asked = (await p.locator('[data-testid="bd-keep-on-account"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
     ok(/Keep A\$500\.00 on account for Harbour Cafe/.test(asked), vp.tag + ': the line asks which invoice, with the plain button "' + asked + '"');
     ok(await p.locator('[data-testid="bd-invoice-pick"]').count() >= 1, vp.tag + ': the open invoices are offered in the one picker');
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(1900);
     const UU = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, listText = async () => (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ');
     ok(!UU.test(await listText()), vp.tag + ': no raw key (uuid) in the painted text of the line');
     const reasons = (await p.locator('[data-testid="bank-list"] .bd-why').allInnerTexts()).join(' ');

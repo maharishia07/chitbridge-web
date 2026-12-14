@@ -305,7 +305,7 @@
   }
   /** after a party is chosen the question the line now asks comes into view (a phone shows the top of the row and the question sits below it) */
   function showQuestion(key) {
-    [150, 600].forEach(function (wait) {
+    [150, 600, 1500].forEach(function (wait) {
       setTimeout(function () {
       var box = document.querySelector('[data-act="invoicekeep"][data-key="' + key + '"], [data-testid="bd-invoice-pick"]');
       var list = box && box.closest ? box.closest('.cbl-list') : null;
