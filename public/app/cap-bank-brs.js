@@ -92,14 +92,14 @@ function bankSoKindWords(kinds) {
 }
 /** the sentence for those lines: how many, the next step, and where they are listed; lines that only wait for the owner say that; a mix names each kind with its count */
 function bankSoNotInBooksWords(count) {
-  const kinds = bankSoKinds(), many = count !== 1, mixed = Object.keys(kinds).filter((key) => kinds[key] > 0).length > 1;
+  const kinds = bankSoKinds(), many = count !== 1, mixed = Object.keys(kinds).filter((key) => kinds[key] > 0).length > 1; /* sum-ok: counts the KINDS present (a shape of the sentence), not a figure */
   if (count && kinds.waiting === count) return txf(many ? '{n} lines wait for the owner to accept. Sign off once they are in your books. The "Not in your books" filter lists them.' : '{n} line waits for the owner to accept. Sign off once it is in your books. The "Not in your books" filter lists it.', { n: count });
   const base = txf(many ? '{n} lines are not in your books yet. Record them, or wait for the answer, before you sign off. The "Not in your books" filter lists them.' : '{n} line is not in your books yet. Record it, or wait for the answer, before you sign off. The "Not in your books" filter lists it.', { n: count });
   return mixed ? base + ' ' + bankSoKindWords(kinds) + '.' : base;
 }
 /** how many listed lines cannot be named to the server (an older api sent no entry id): the sign-off is not sent on a guess */
 function bankSoMissingIds() {
-  return bankSoListed().filter((listed) => !bankSoEntryId(listed)).length;
+  return bankSoListed().filter((listed) => !bankSoEntryId(listed)).length; /* sum-ok: the listed lines the server cannot be told by name, a count of the page's own list */
 }
 /** the file's full sha256 (hex), made from the text the page holds; '' when this device cannot make one (no crypto) or holds no text */
 async function bankSoMakeSha() {
@@ -182,4 +182,11 @@ function bankStoreSignNote(notReady) {
   const lost = bankSoLost() ? '<span class="pe-note" data-testid="bank-marks-why">' + bksE(bankSoStuckWords()) + '</span>' : '',
     gap = bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()); /* W-50: the opening question above says the mismatch; not again here */
   return lost + bankSoNotInNote() + (gap ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '');
+}
+/** the sign-off sheet's open lines, by the gate's own count; null = not known (lines not read on this page): not known is never zero */
+const bankSoSheetOpen = () => (!(typeof bankStoreLinesUnread === 'function' && bankStoreLinesUnread()) ? bankSoNotInBooks() : null);
+/** the sheet's sentence for `open` lines: told, asked and waiting lines are named with their count, never all called "need you" */
+function bankSoSheetWords(open) {
+  const kinds = bankSoKinds();
+  return kinds.needs !== open ? txf('{n} statement lines are not explained or not in your books yet: {kinds}.', { n: open, kinds: bankSoKindWords(kinds) }) : txf('{n} statement lines still need you: they are not explained.', { n: open });
 }
