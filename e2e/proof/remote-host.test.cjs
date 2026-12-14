@@ -4,7 +4,7 @@
    Red when either check is removed. Run: node e2e/proof/remote-host.test.cjs */
 const assert = require('assert'), path = require('path'), { spawnSync } = require('child_process');
 const { remoteHostDecision: d } = require('./guard.cjs');
-const OK = 'staging.129-225-90-80.sslip.io', u = (h) => 'https://' + h;
+const OK = '34-100-222-202.sslip.io', u = (h) => 'https://' + h;
 const yes = (b, a, f) => assert.strictEqual(d(b, a, f).ok, true, 'should pass: ' + b);
 const no = (b, a, f, why) => { const r = d(b, a, f); assert.strictEqual(r.ok, false, 'should refuse: ' + b + ' (' + f + ')'); if (why) assert.ok(r.why.includes(why), r.why + ' vs ' + why); };
 yes(u(OK), u(OK), OK);                                   // the one valid SIT host
@@ -16,6 +16,7 @@ no(u('app.chitbridge.com'), u('app.chitbridge.com'), 'app.chitbridge.com', 'prod
 no(u('web-production.up.railway.app'), u('web-production.up.railway.app'), 'web-production.up.railway.app', 'production');
 no(u('abc.supabase.co'), u('abc.supabase.co'), 'abc.supabase.co', 'production');
 no(u('staging.1-2-3-4.sslip.io'), u('staging.1-2-3-4.sslip.io'), 'staging.1-2-3-4.sslip.io', 'allowlist');                         // unknown host
+no(u('staging.129-225-90-80.sslip.io'), u('staging.129-225-90-80.sslip.io'), 'staging.129-225-90-80.sslip.io', 'allowlist');   // sit-au's old address (moved Dec 2026, docs PM/SIT-SERVERS.json replaced_from): no longer ours
 no('http://' + OK, 'http://' + OK, OK, 'https');                                       // http
 no(u(OK), u('staging.129-225-85-65.sslip.io'), OK, 'api');                              // api differs from base
 no(u(OK), u(OK), 'staging.129-225-85-65.sslip.io', '--remote-ok');                      // flag differs from base
