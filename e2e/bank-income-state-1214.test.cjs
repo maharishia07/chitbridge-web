@@ -99,7 +99,8 @@ const heads = (item) => Object.assign({}, item.tax.heads, { rate: undefined });
   assert.deepStrictEqual([assumed.output_tax_minor, assumed.output_tax_heads_minor, assumed.place_of_supply], [18000, { cgst: 9000, sgst: 9000 }, undefined]);
   const given = bodyOf((await income('IN', '29', '1180.00', '27')).item);
   assert.deepStrictEqual([given.output_tax_minor, given.output_tax_heads_minor, given.place_of_supply], [18000, { igst: 18000 }, '27']);
-  ok('the post body: the heads always, the place ONLY when a person gave it (the api tags the assumed one itself)');
+  assert.deepStrictEqual([assumed.tax_rate, given.tax_rate, bodyOf((await income('AU', '', '1100.00')).item).tax_rate], ['18', '18', undefined]);
+  ok('the post body: the heads always, the place ONLY when a person gave it (the api tags the assumed one itself); tax_rate with the heads (api #1841), none for a one-head pack');
   assert.ok(REF);
 
   assert.ok(/Recorded as a sale in Karnataka \(your own state, taken because no other was given\)/.test(Place.postedHtml({ state: '29', source: 'shop', assumed: true })));

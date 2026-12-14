@@ -121,18 +121,18 @@
     return (root.CBMoney || (typeof require === 'function' ? require('../engine/money.js') : null)).toMinor(amount, currency);
   }
   /**
-   * money in on a pack with several tax heads, as the api's door reads it (lib/books-bank-tax.js ratedOutputTaxOf): the whole tax as output_tax_minor, the engine's own heads as output_tax_heads_minor ({ cgst, sgst } or { igst }, minor units)
+   * money in on a pack with several tax heads, as the api's door reads it (lib/books-bank-tax.js ratedOutputTaxOf): the whole tax as output_tax_minor, the engine's own heads as output_tax_heads_minor ({ cgst, sgst } or { igst }, minor units), the rate as tax_rate (a percent above 0)
    * and the place of supply (the state code) when a person or the customer's record gave it. A place the engine only ASSUMED (the shop's own state) is left out: the api stores any state it is sent as given, and fills in and tags the assumed one itself (api #1814).
    * Nothing is worked out here: the api checks that the heads fit the supply and add up.
    */
   function ratedOutputKeysOf(item) {
     var taxRecord = item.tax,
       place = taxRecord.place_of_supply,
-      heads = {};
+      heads = {}, rate = Number(taxRecord.rate || (taxRecord.heads || {}).rate);
     Object.keys(taxRecord.heads || {}).forEach(function (head) {
       if (head !== 'rate') heads[head] = minorOf(taxRecord.heads[head], item.currency);
     });
-    var keys = { output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads };
+    var keys = { output_tax_minor: taxRecord.tax_minor, output_tax_heads_minor: heads, tax_rate: rate > 0 ? String(rate) : undefined }; /* the api checks the tax is this percent of the amount (api #1841); undefined is not sent */
     if (place && place.state && place.assumed !== true) keys.place_of_supply = String(place.state);
     return keys;
   }

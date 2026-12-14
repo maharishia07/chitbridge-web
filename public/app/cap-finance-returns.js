@@ -240,10 +240,16 @@ function frViewHTML(reply) {
     '<p class="hint" data-testid="fr-view-note">' + esc(txf('A preview from your bills of the month, credit used in this order: {order}. Nothing is posted; the tax close opens when the month has ended.', { order: [heads[2], heads[0], heads[1]].map(function (h) { return h.name; }).join(', ') })) + '</p>'
   );
 }
+/** the server's own warnings of this return (_cb.warnings, as sent), one line each; none sent = nothing drawn */
+function frWarningsHtml(cb) {
+  var said = [];
+  ((cb && cb.warnings) || []).forEach(function (one) { var t = typeof one === 'string' ? one : one && (one.words || one.says); if (t) said.push('<p class="hint" data-testid="fr-warning">' + esc(String(t)) + '</p>'); });
+  return said.join('');
+}
 /** the server's left-out warning for the answer in hand, above everything else on the screen (tax-left-out.js; nothing is counted here; none in the answer = none drawn) */
 function frLeftOut(reply) {
   var slot = document.getElementById('fr_left');
-  if (slot) slot.innerHTML = taxLeftOutHtml(taxLeftOutOf(reply));
+  if (slot) slot.innerHTML = taxLeftOutHtml(taxLeftOutOf(reply)) + frWarningsHtml(reply && reply._cb);
 }
 /** the month chosen, on screen: the server's GSTR-3B read, painted by frViewHTML (a late answer for another month is dropped) */
 async function frShow() {
@@ -327,6 +333,7 @@ function frNotes(cb) {
   frTaxDiffers(cb.tax_differs).forEach(function (line) { said.push(line); });
   if (cb.einvoice) addNote(cb.einvoice);
   (cb.reversed || []).forEach(addNote);
+  (cb.warnings || []).forEach(addNote); /* the server's own warnings of the return (api #1841: the month holds bank receipts but Table 13 is empty), said as sent */
   return said;
 }
 function frNotesHtml(cb) {
