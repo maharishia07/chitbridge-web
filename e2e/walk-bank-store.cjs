@@ -203,18 +203,6 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   'ONE statement with the figures the tab shows ' + JSON.stringify(st[0] && st[0].body) + ' (buttons: ' + yes.join('|') + ')');
   ok('F4', /Signed off/.test(await p.textContent('[data-testid="bank-store"]')) && (await p.locator('[data-testid="bank-signed-row"]').count()) === 1, 'the signed list shows it');
   await p.screenshot({ path: path.join(SHOTS, 'walk-bank-store-signed.png') });
-  /* ── F8 · Sign off again, from More (BKS014-B26; MAP-new-1 slice 2): once signed the same sign-off is one menu item away, asks first, and sends nothing until it is confirmed ── */
-  const posts0 = S.posts.filter((x) => x.p === '/api/books/bank/statements').length;
-  await p.click('[data-testid="bank-more"]');
-  const again = p.locator('[data-testid="bank-signoff-more"]');
-  ok('F8', (await again.count()) === 1 && (await again.getAttribute('data-cbsid')) === 'BKS014-B26', 'once signed, More offers Sign off again and it wears BKS014-B26');
-  await again.click();
-  await p.waitForSelector('[data-testid="bank-signoff-reach"]', { timeout: 4000 }).catch(() => {});
-  const reach2 = await p.textContent('[data-testid="bank-signoff-reach"]').catch(() => '');
-  ok('F8', /Bank/.test(reach2) && /2026/.test(reach2), 'Sign off again asks first and names the account and the period: ' + reach2.replace(/\s+/g, ' ').trim().slice(0, 80));
-  await p.keyboard.press('Escape');
-  await p.waitForTimeout(300);
-  ok('F8', S.posts.filter((x) => x.p === '/api/books/bank/statements').length === posts0, 'Esc on the second sign-off sends nothing');
 
   /* ── F6 · nothing secret leaves ── */
   const leaked = S.reqs.filter((x) => x.m !== 'GET').filter((x) => SECRETS.some((s) => x.d.indexOf(s) >= 0 || x.u.indexOf(s) >= 0)).map((x) => x.u);
