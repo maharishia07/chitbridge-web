@@ -280,8 +280,8 @@ function bkshNothingSent(done) {
 }
 /** what the Add press says it did: the lines added, the ones refused, and (BB-P1-2, owner_approves) the ones sent to the owner to approve; a press that only sent lines to the owner says only that, never "0 added" */
 function bkshAddedWords(done) {
-  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !done.held ? txf('{a} added to your books.', { a: done.added }) : '';
-  return [added, done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
+  const added = done.failed ? txf('{a} added, {f} not added: each says why on its line.', { a: done.added, f: done.failed }) : done.added || !(done.held || done.asking) ? txf('{a} added to your books.', { a: done.added }) : '';
+  return [added, done.asking ? txf('{n} may already be recorded: choose Same money or A second payment on each.', { n: done.asking }) : '', done.held ? bankHeldWords(done.held) : ''].filter(Boolean).join(' ');
 }
 /** the one write: confirm, post the ready lines one at a time, read the books again, paint what happened on each line */
 async function bkshAdd(btn) {

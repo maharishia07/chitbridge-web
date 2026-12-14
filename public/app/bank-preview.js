@@ -236,7 +236,7 @@
       return !preview.results[item.key].ok;
     });
     var held = todo.filter(function (item) { return preview.results[item.key].ok && preview.results[item.key].held; }).length; /* BB-P1-2: sent to the owner to approve, not in the books yet */
-    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length };
+    var sum = Post.tally(preview, todo, failed, held);
     if (held) sum.held = held; /* the key appears only when something was held, so every earlier caller reads the same shape */
     return sum;
   }
@@ -255,7 +255,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -273,7 +273,7 @@
     var clean = picked ? { status: 'existing', id: edit.id, name: edit.name } : { status: 'new', name: String((edit && edit.name) || '').trim(), kind: edit && edit.kind };
     if (clean.status === 'new' && !clean.name) return { ok: false, why: 'Give the new party a name.' };
     preview.partyEdits[key] = clean;
-    delete preview.resolveRefusal[key], delete preview.keep[key]; /* the owner changed this line: the old refusal and "keep on account" for the old party no longer stand */
+    delete preview.resolveRefusal[key], delete preview.keep[key], delete preview.dupAck[key]; /* the owner changed this line: the old refusal and "keep on account" for the old party no longer stand */
     projectAgain(opts, preview);
     return { ok: true };
   }
@@ -412,8 +412,8 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
-    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), {
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
       },
@@ -507,7 +507,7 @@
    * The demo's chips and bar, the owner's page rows and the sheet's counts all read THIS, from the controller's own items, so one file never shows two splits.
    */
   function standing(item, result) {
-    if (result) return result.ok ? 'posted' : 'failed';
+    if (result) return result.same ? 'in' : result.ok ? 'posted' : result.needs === 'same_again' ? 'need' : 'failed';
     if (item.state === 'closed') return 'closed';
     if (item.state === 'in_books') return 'in';
     if (item.state === 'proposed') return item.ready ? 'ready' : item.needs === 'gst_basis' ? 'wait' : 'need';

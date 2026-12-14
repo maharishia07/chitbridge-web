@@ -118,7 +118,7 @@
       var money = ctx.amountText({ amount_minor: item.line && item.line.credit_minor, currency: (item.line && item.line.currency) || cfg.currency });
       var partyName = item.partyName || (item.party && item.party.name) || 'this customer';
       if (item.kept) return '<span class="bd-ask" data-testid="bd-kept-on-account">' + escapeHtml(money + ' stays on ' + partyName + "'s account. Nothing is settled.") + '</span> ';
-      return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button>';
+      return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button> <span class="bd-why" data-testid="bd-keep-window">' + escapeHtml(typeof bkPayWindowWords === 'function' ? bkPayWindowWords() : '') + '</span>';
     }
     /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
     /** the open bills in the line's own currency, and the word why for any in another (a bill is never offered against a line of a different currency) */
@@ -247,7 +247,16 @@
         '<button data-cbsid="BKS017-B37" type="button" class="bd-btn" data-act="billno"' + dataKey(item) + '>No, pick an account</button>'
       );
     }
-    Object.assign(ctx, { whichAccountBox, whichBillBox });
+    /** BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words for each warning, and the person's two answers */
+    function alreadyPaidBox(item, result) {
+      var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
+      return (
+        '<span class="bd-ask" data-testid="bd-already-paid">' + escapeHtml(words || result.why) + '</span> ' +
+        '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + dataKey(item) + '>Same money</button> ' +
+        '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + dataKey(item) + '>A second payment</button>'
+      );
+    }
+    Object.assign(ctx, { whichAccountBox, whichBillBox, alreadyPaidBox });
   }
   /* ---- W-116 (5 Dec 2026, Athi: "make it as a flow"): the open Bank line asks ONE question at a time -------------------------------------------------------------------------------
    * Presentation and flow only: every answer is the same data-act press the boxes made before (kind · useacct · addown · addparty · meant · change), every choice and its words come from

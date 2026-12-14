@@ -14,7 +14,7 @@
   /** the line as the adapter takes it: the item with what the owner ticked, typed and picked for it */
   function itemForPost_(preview, item) {
     var billed = Object.assign(preview.billPick[item.key] && !(item.event && item.event.type === 'payment_received') ? { against: [preview.billPick[item.key]] } : {}, preview.notBill[item.key] ? { notThisBill: true } : {}); /* BB-P1-3: the open bill the owner said yes to (money out; a receipt carries its capped, de-duplicated allocation in item.against already) */
-    return Object.assign({}, item, billed, { ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key] });
+    return Object.assign({}, item, billed, { ack: preview.dupAck[item.key], ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key] });
   }
   /** the adapter's reply as the preview keeps it */
   function resultOf_(reply) {
@@ -23,7 +23,7 @@
   }
   /** the api's own question carried by a refused reply (which_account | which_bill), not a failure to report; nothing when the reply asks none */
   function askedOf_(reply) {
-    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null } : {};
+    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null, warnings: reply.warnings || null } : {};
   }
   /** one adapter call, one line; a throw or a refusal is that line's reason, never the end of the others */
   async function postOne(opts, preview, item) {
@@ -49,6 +49,37 @@
       seen[sign] = true;
       return twin ? Object.assign({}, item, { twin: true }) : item;
     });
+  }
+  /**
+   * the answers to the api's "Already paid?" (BANK-TICK-SAME-AGAIN-1): "Same money" posts nothing and says which entry already holds it; "A second payment" keeps the warnings the person saw, for THIS line only,
+   * and the line is ready again, so the next Add sends them. A re-answer about who the line is forgets both (bank-preview.js editParty / resolveLine).
+   */
+  function dupMethods(opts, preview, projectAgain) {
+    var asked = function (key) { var one = preview.results[key]; return one && one.needs === 'same_again' ? one : null; };
+    return {
+      sameMoney: function (key) {
+        var one = asked(key);
+        if (!one) return { ok: false, why: 'This line is not asking about money already recorded.' };
+        var entry = one.warnings.map(function (w) { return w.entry_no; }).filter(Boolean)[0];
+        preview.results[key] = { ok: false, same: true, why: 'Already recorded' + (entry ? ' as ' + entry : '') + '. Nothing is added.' };
+        return { ok: true };
+      },
+      secondPayment: function (key) {
+        var one = asked(key);
+        if (!one) return { ok: false, why: 'This line is not asking about money already recorded.' };
+        preview.dupAck[key] = one.warnings.map(function (w) { return { code: w.code, over_minor: w.over_minor }; });
+        delete preview.results[key];
+        projectAgain(opts, preview);
+        return { ok: true };
+      }
+    };
+  }
+  /** what a press did: lines tried, added, failed, and (BANK-TICK-SAME-AGAIN-1) the ones the api asked "Already paid?" about, which are asking and not failed; `asking` and `held` appear only when there are some */
+  function tally_(preview, todo, failed, held) {
+    var asking = failed.filter(function (item) { return preview.results[item.key].needs === 'same_again'; }).length;
+    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length - asking };
+    if (asking) sum.asking = asking;
+    return sum;
   }
   /** one call for a run of plain-entry lines: the adapter's replies in order, or null when the call could not be used (the caller then goes line by line) */
   async function postMany_(opts, preview, run) {
@@ -77,7 +108,7 @@
     return true;
   }
 
-  var postKit = { BATCH_MAX: BATCH_MAX, itemForPost: itemForPost_, resultOf: resultOf_, postOne: postOne, markTwins: markTwins_, runFrom: runFrom_, postRun: postRun_ };
+  var postKit = { BATCH_MAX: BATCH_MAX, itemForPost: itemForPost_, resultOf: resultOf_, postOne: postOne, markTwins: markTwins_, dupMethods: dupMethods, tally: tally_, runFrom: runFrom_, postRun: postRun_ };
   root.CBBankPreviewPost = postKit;
   if (typeof module !== 'undefined' && module.exports) module.exports = postKit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

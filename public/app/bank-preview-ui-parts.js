@@ -105,6 +105,8 @@
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
     if (result.needs === 'which_account') return ctx.whichAccountBox(item);
+    if (result.needs === 'same_again') return ctx.alreadyPaidBox(item, result);
+    if (result.same) return ctx.tag('plain', result.why);
     if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */
     return ctx.tag('bad', 'Not added: ' + result.why);
   }
@@ -251,7 +253,7 @@
     var cfg = ctx.cfg;
     /** the state a row is painted in: what happened to it when added, else its state; a proposal something still holds back is never painted "Ready to add" */
     function stateKeyOf(item, result) {
-      if (result) return result.ok ? 'posted' : 'failed';
+      if (result) return result.same ? 'in_books' : result.ok ? 'posted' : result.needs === 'same_again' ? 'check' : 'failed'; /* "Same money": already in the books; the api's question: needs the person */
       return item.state === 'proposed' && ctx.lineHeld(item) ? 'check' : item.state;
     }
     /** a line still waiting for a person: no result yet, not in the books, and not a proposal ready to post */

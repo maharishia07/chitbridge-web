@@ -184,10 +184,10 @@
   function statementMode(modeOf, event) {
     return (modeOf && modeOf({ paid_from: 'bank' }).paid_from) || event.mode || 'bank';
   }
-  /** the server's acknowledgements this line answers: "same_again" for a ticked or twin line; "excess" when the owner ticked a proposal that says A$X stays on the customer's account, answered and never without the tick */
+  /** the server's acknowledgements this line answers: "same_again" only for a real twin (two identical lines on THIS statement); the warnings the person SAW and chose to go on with (item.ack, { code, over_minor }); "excess" when the owner ticked a proposal that says A$X stays on the customer's account. A tick alone answers no question nobody asked */
   function acknowledgementsOf(item) {
-    var said = [];
-    if (item.ticked || item.twin) said.push('same_again');
+    var said = (item.ack || []).map(function (one) { return one.over_minor === undefined ? one.code : { code: one.code, over_minor: one.over_minor }; });
+    if (item.twin) said.push('same_again');
     if (item.ticked && item.onAccount > 0) said.push('excess');
     return said;
   }
@@ -457,8 +457,21 @@
     var needs = needsNameOf(failure, data);
     return needs ? { needs: needs, bill: needs === 'which_bill' && data.bill ? data.bill : null } : null;
   }
-  /** the line's question when POST /payments asked "which bill?" or "which account?" (nothing posted); any other failure is thrown again unchanged */
+  /** the api's own "Already paid?" (409 ALREADY_PAID, nothing written): its warnings with their words, entry number and figure, read as they are sent; null for any other failure */
+  function alreadyPaidOf(failure) {
+    var warnings = alreadyWarnings(failure);
+    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, why: warnings[0].words || 'This may already be recorded.' } : null;
+  }
+  /** the 409 ALREADY_PAID warnings of a failure (the code from the body or the error), or null when it is any other failure */
+  function alreadyWarnings(failure) {
+    var data = (failure && failure.data) || {};
+    var named = (data.code || (failure && failure.code)) === 'ALREADY_PAID';
+    return failure && failure.status === 409 && named && Array.isArray(data.warnings) && data.warnings.length ? data.warnings : null;
+  }
+  /** the line's question when POST /payments asked "which bill?", "which account?" or "already paid?" (nothing posted); any other failure is thrown again unchanged */
   function paymentQuestion(failure) {
+    var already = alreadyPaidOf(failure);
+    if (already) return already;
     var asked = needsOf(failure);
     if (!asked || (asked.needs === 'which_bill' && !asked.bill)) throw failure;
     return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : CBBankWords.say('whichAccount') }, asked);

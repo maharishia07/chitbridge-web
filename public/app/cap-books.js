@@ -1200,10 +1200,14 @@ function payAdvToggle() {
   payPreviewSoon(0);
 }
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
+/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
+function bkPayWindowWords() {
+  return tx('The books only ask about a receipt typed in the last 24 hours and dated today; an older one is not caught.');
+}
 function payDateField(kind) {
   return (
     '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
-    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>'
+    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>' + (kind === 'supplier' ? '' : '<small class="hint" data-testid="pay_window">' + esc(bkPayWindowWords()) + '</small>')
   );
 }
 /** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
