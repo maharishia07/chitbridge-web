@@ -11,6 +11,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs'); /* every answer this stand-in serves is held to the api's own shape (e2e/fixtures/web-api.contract.json) */
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const PARTIES = [
@@ -44,7 +45,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     for (const [view, tab] of [['dues', 'dues'], ['receivables', 'receivables']]) {
       const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
       await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-      await ctx.route('**/api/**', route);
+      await ctx.route('**/api/**', (r) => route(C.wrap(r)));
       await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
       const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
       await p.goto(base + '/accounts.html');
@@ -66,6 +67,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
       await ctx.close();
     }
   }
+  ok(...C.finish());
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
   await b.close(); srv.close();
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
