@@ -61,15 +61,10 @@ function fxLoad() {
 function fxMay() {
   return (FX_VIEW.r && FX_VIEW.r.may && FX_VIEW.r.may.add) || { may: false, why: FX_VIEW.err || null };
 }
-/** paint the toolbar (add-rate form, disabled with the reason when the viewer may not add rates) */
-function fxPaint() {
-  var bar = document.getElementById('fx_bar');
-  if (!bar) return;
-  var permission = fxMay(),
-    reply = FX_VIEW.r || {},
-    rule = reply.rule || {};
+/** the toolbar markup: Add rate and Import CSV (greyed with the reason when the viewer may not add rates), the reason, and the tax-rate rule note */
+function fxBarHtml(permission, rule) {
   var disabledAttr = permission.may ? '' : ' disabled title="' + esc(permission.why || '') + '"';
-  bar.innerHTML =
+  return (
     '<div class="supacts" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">' +
     '<button data-cbsid="BKS025-B01" type="button" data-testid="fx-add" onclick="fxAddOpen()"' +
     disabledAttr +
@@ -90,7 +85,17 @@ function fxPaint() {
         '" style="color:var(--grey);font-size:var(--fs-1);margin-bottom:8px">' +
         esc(txf('Tax value uses the {name}.', { name: rule.official_name })) +
         '</div>'
-      : '');
+      : '')
+  );
+}
+/** paint the toolbar (add-rate form, disabled with the reason when the viewer may not add rates) */
+function fxPaint() {
+  var bar = document.getElementById('fx_bar');
+  if (!bar) return;
+  var permission = fxMay(),
+    reply = FX_VIEW.r || {},
+    rule = reply.rule || {};
+  bar.innerHTML = fxBarHtml(permission, rule);
   if (FX_VIEW.err && !FX_VIEW.r) {
     document.getElementById('fx_rows').innerHTML = '<div class="err" data-testid="fx-err" style="color:var(--warn-2)">' + esc(FX_VIEW.err) + '</div>';
     return;
@@ -100,56 +105,26 @@ function fxPaint() {
 /* the rates table: day · currency · rate · source · reference */
 function fxColumns(currency) {
   return [
-    {
-      key: 'date',
-      label: tx('Day'),
-      prio: 1,
-      sort: 'date',
-      w: 120,
-      cell: function (row) {
-        return bkDate(row.date);
-      }
-    },
-    {
-      key: 'from',
-      label: tx('Currency'),
-      prio: 1,
-      sort: 'from',
-      w: 100,
-      cell: function (row) {
-        return row.from;
-      }
-    },
-    {
-      key: 'rate',
-      label: tx('Rate'),
-      prio: 1,
-      num: true,
-      w: 170,
-      cell: function (row) {
-        return '1 ' + row.from + ' = ' + row.rate + ' ' + (row.to || currency);
-      }
-    },
-    {
-      key: 'source',
-      label: tx('Source'),
-      prio: 2,
-      w: 110,
-      hfilter: 'source',
-      cell: function (row) {
-        return tx(FX_SOURCE[row.source] || row.source);
-      }
-    },
-    {
-      key: 'ref',
-      label: tx('Reference'),
-      prio: 3,
-      w: 220,
-      cell: function (row) {
-        return row.source_ref || '';
-      }
-    }
+    fxCol('date', tx('Day'), 1, 120, { sort: 'date' }, function (row) {
+      return bkDate(row.date);
+    }),
+    fxCol('from', tx('Currency'), 1, 100, { sort: 'from' }, function (row) {
+      return row.from;
+    }),
+    fxCol('rate', tx('Rate'), 1, 170, { num: true }, function (row) {
+      return '1 ' + row.from + ' = ' + row.rate + ' ' + (row.to || currency);
+    }),
+    fxCol('source', tx('Source'), 2, 110, { hfilter: 'source' }, function (row) {
+      return tx(FX_SOURCE[row.source] || row.source);
+    }),
+    fxCol('ref', tx('Reference'), 3, 220, {}, function (row) {
+      return row.source_ref || '';
+    })
   ];
+}
+/** one column of the rates table: its key, heading (already through tx), priority, width, any extra settings, and how a row fills its cell */
+function fxCol(key, label, prio, width, extra, cell) {
+  return Object.assign({ key: key, label: label, prio: prio, w: width, cell: cell }, extra);
 }
 
 /* the one filter: by source */
@@ -391,12 +366,7 @@ function fxLockPaint(host, lock) {
   } /* no foreign balance: nothing to say (fine collapses) */
   var functionalCurrency = lock.functional,
     permission = (lock.may && lock.may.post) || { may: false, why: lock.why };
-  var gain = Number(lock.gain_minor || 0),
-    word = lock.posted
-      ? txf('Revalued — {no}', { no: lock.posted.entry_no })
-      : gain
-        ? txf(gain > 0 ? 'Gain {a} at the closing rate' : 'Loss {a} at the closing rate', { a: bkMoney(Math.abs(gain), functionalCurrency) })
-        : tx('At the closing rate already');
+  var word = fxLockWords(lock, functionalCurrency);
   host.innerHTML =
     '<div data-testid="lk-fx" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px">' +
     '<div style="font-weight:700">' +
@@ -413,15 +383,32 @@ function fxLockPaint(host, lock) {
         );
       })
       .join('') +
-    (!permission.may && permission.why && !lock.posted ? '<div data-testid="lk-fx-why" style="color:var(--grey);font-size:var(--fs-1)">' + esc(permission.why) + '</div>' : '') +
-    (lock.posted
-      ? ''
-      : '<button data-cbsid="BKS025-B04" type="button" data-testid="lk-fx-revalue" style="margin-top:6px"' +
-        (permission.may ? ' onclick="fxRevalue(this)"' : ' disabled title="' + esc(permission.why || '') + '"') +
-        '>' +
-        esc(tx('Revalue')) +
-        '</button>') +
+    fxLockWhy(lock, permission) +
+    fxLockRevalueButton(lock, permission) +
     '</div>';
+}
+/** the sentence on the revaluation line: revalued (with the entry number), the gain or loss at the closing rate, or already at it */
+function fxLockWords(lock, functionalCurrency) {
+  var gain = Number(lock.gain_minor || 0);
+  if (lock.posted) return txf('Revalued — {no}', { no: lock.posted.entry_no });
+  if (!gain) return tx('At the closing rate already');
+  return txf(gain > 0 ? 'Gain {a} at the closing rate' : 'Loss {a} at the closing rate', { a: bkMoney(Math.abs(gain), functionalCurrency) });
+}
+/** why the viewer may not revalue, when they may not and nothing is posted yet */
+function fxLockWhy(lock, permission) {
+  if (permission.may || !permission.why || lock.posted) return '';
+  return '<div data-testid="lk-fx-why" style="color:var(--grey);font-size:var(--fs-1)">' + esc(permission.why) + '</div>';
+}
+/** the Revalue button (greyed with the reason when the viewer may not post); none once it is posted */
+function fxLockRevalueButton(lock, permission) {
+  if (lock.posted) return '';
+  return (
+    '<button data-cbsid="BKS025-B04" type="button" data-testid="lk-fx-revalue" style="margin-top:6px"' +
+    (permission.may ? ' onclick="fxRevalue(this)"' : ' disabled title="' + esc(permission.why || '') + '"') +
+    '>' +
+    esc(tx('Revalue')) +
+    '</button>'
+  );
 }
 /** post the revaluation for the current month through the one action runner */
 function fxRevalue(btn) {

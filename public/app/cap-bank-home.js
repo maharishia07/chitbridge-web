@@ -234,7 +234,11 @@ function bkhCardFlagHtml(data) {
 /** the home under the figure: the sign-off lines (with Re-open), the api's status, the card flags, then the slot the chart is drawn into (cap-bank-chart.js; the months are the chart's, no grid of cells) */
 function bankHomeGridHtml() {
   const data = BKST.data;
-  return data && data.accounts.length ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) + '<div data-testid="bank-home-chart">' + bkcSlotsHtml(data) + '</div>' : '';
+  return data && data.accounts.length ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) + '<div data-testid="bank-home-chart">' + bkcSlotsHtml(data) + '</div>' + bkhDelegateHtml() : '';
+}
+/** NET-102: the way to Accounts > Delegate work from where the bank work is done, so the owner need not know the address */
+function bkhDelegateHtml() {
+  return '<div class="pe-note" data-testid="bank-delegate"><a href="#delegate">' + bkhE(tx('Delegate work: to your accountant, auditor or your own employees')) + '</a></div>';
 }
 /** open the lines of the newest file kept for this account and month (the cell names it); a month with none says so on the home */
 function bankHomeOpen(account, month) {

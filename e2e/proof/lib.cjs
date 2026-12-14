@@ -34,13 +34,13 @@ async function remoteShop() {
   if (!srv.host || new URL(srv.host).host.toLowerCase() !== new URL(API).host) throw new Error('remote sign-in: the users file host for that server is not the host being driven (the tester code is not sent to another host)');
   const tz = arg('tz', 'Australia/Sydney'), day = (o) => new Date(Date.now() + o * 864e5).toLocaleDateString('en-CA', { timeZone: tz }).replace(/-/g, '');
   const codes = [0, -1, 1].map((o) => srv.sign_in.tester_code_template.replace('{yyyymmdd}', day(o)).replace('{yymmdd}', day(o).slice(2)));
-  const call = async (m, p, tok, body) => { const r = await fetch(API + p, { method: m, headers: Object.assign({ 'content-type': 'application/json', 'x-forwarded-for': '10.79.' + ((++fwdN >> 8) & 255) + '.' + (fwdN & 255) }, tok ? { authorization: 'Bearer ' + tok } : {}), body: body === undefined ? undefined : JSON.stringify(body) }); const t = await r.text(); let b; try { b = JSON.parse(t); } catch (_) { b = {}; } return { status: r.status, b }; };
+  const call = async (m, p, tok, body) => { const r = await fetch(API + p, { method: m, headers: Object.assign({ 'content-type': 'application/json', 'x-device-id': RS.DEVICE /* SEC-113: no device id = NO_DEVICE */, 'x-forwarded-for': '10.79.' + ((++fwdN >> 8) & 255) + '.' + (fwdN & 255) }, tok ? { authorization: 'Bearer ' + tok } : {}), body: body === undefined ? undefined : JSON.stringify(body) }); const t = await r.text(); let b; try { b = JSON.parse(t); } catch (_) { b = {}; } return { status: r.status, b }; };
   /* the api limits sign-in asks per address (a few per 15 min): verify with the tester code first, ask only when that is refused */
   let v = null; const tryCodes = async () => { for (const c of codes) { const x = await call('POST', '/api/signin/verify', null, { email, mode: 'login', otp: c }); if (x.status === 200 && x.b.token) { v = x.b; break; } } };
   await tryCodes(); if (!v) { await call('POST', '/api/signin/ask', null, { email, mode: 'login' }); await tryCodes(); }
   if (!v) throw new Error('remote sign-in refused for the test user (tester code)');
   const me = await call('GET', '/api/entities/me', v.token); v.entity = (me.b && (me.b.entity || me.b)) || {};
-  return { email, session: RS.sessionOf(v, email) };
+  return { email, session: RS.sessionOf(v, email), device: RS.DEVICE };
 }
 function playwright() { for (const m of ['playwright', '@playwright/test', 'playwright-core']) { try { return require(m); } catch (_) { /* next */ } } throw new Error('no playwright: run npm ci in e2e/ (or set NODE_PATH to e2e/node_modules)'); }
 function axeSource() { return fs.readFileSync(path.join(__dirname, '..', 'vendor', 'axe-core', 'axe.min.js'), 'utf8'); }

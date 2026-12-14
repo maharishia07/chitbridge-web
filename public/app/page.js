@@ -31,23 +31,23 @@
     base: 'chit.base.detail@1.0',
     pages: [{ name: 'chit.base.detail', version: '1.0', script: 'crm.html' }]
   }; /* mirrors pages.json's base row: the chit page in CB CRM (CRM2) */
-  var REG = null,
+  var registryRead = null,
     LOADING = null;
 
-  function reg() {
-    return REG || BUILTIN;
+  function currentRegistry() {
+    return registryRead || BUILTIN;
   }
   function idOf(r) {
     return r.name + '@' + r.version;
   }
   function row(id) {
-    var p = reg().pages;
+    var p = currentRegistry().pages;
     for (var index = 0; index < p.length; index++) if (idOf(p[index]) === id) return p[index];
     return null;
   }
 
   function load(url) {
-    if (REG) return Promise.resolve(REG);
+    if (registryRead) return Promise.resolve(registryRead);
     if (LOADING) return LOADING;
     if (typeof fetch !== 'function') return Promise.resolve(null);
     LOADING = fetch(url || '/app/pages.json', { cache: 'no-cache' })
@@ -55,12 +55,13 @@
         return reply.ok ? reply.json() : null;
       })
       .then(function (reply) {
-        if (reply && Array.isArray(reply.pages) && reply.base) REG = reply;
+        if (reply && Array.isArray(reply.pages) && reply.base) registryRead = reply;
         LOADING = null;
-        return REG;
+        return registryRead;
       })
-      .catch(function () {
+      .catch(function (failure) {
         LOADING = null;
+        if (typeof root.cbQuiet === 'function') root.cbQuiet('page: the pages list could not be read, the built-in base page is used', failure);
         return null;
       });
     return LOADING;
@@ -68,28 +69,28 @@
 
   function resolve(page) {
     var asked = page && typeof page === 'object' ? page.page : page;
-    var base = reg().base,
-      b = row(base) || { script: 'crm.html' };
+    var base = currentRegistry().base,
+      baseRow = row(base) || { script: 'crm.html' };
     if (asked === undefined || asked === null || asked === '')
-      return { page: base, script: b.script, installed: true, fallback: false, asked: null, note: null };
+      return { page: base, script: baseRow.script, installed: true, fallback: false, asked: null, note: null };
     asked = String(asked);
-    var hit = row(asked);
-    if (hit) return { page: asked, script: hit.script, installed: true, fallback: false, asked: asked, note: null };
-    var t =
+    var found = row(asked);
+    if (found) return { page: asked, script: found.script, installed: true, fallback: false, asked: asked, note: null };
+    var note =
       typeof root.txf === 'function' ? root.txf('made with {page} — page not installed', { page: asked }) : 'made with ' + asked + ' — page not installed';
-    return { page: base, script: b.script, installed: false, fallback: true, asked: asked, note: t };
+    return { page: base, script: baseRow.script, installed: false, fallback: true, asked: asked, note: note };
   }
 
   function noteHTML(page) {
-    var r = resolve(page);
-    if (!r.fallback) return '';
+    var resolved = resolve(page);
+    if (!resolved.fallback) return '';
     return (
       '<div class="pgnote" data-testid="page-note" role="note" data-page="' +
-      esc(r.asked) +
+      esc(resolved.asked) +
       '"' +
       ' style="margin:6px 12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--neutral-tint,transparent);' +
       'color:var(--grey-2,inherit);font-size:var(--fs-1);overflow-wrap:anywhere">ℹ️ ' +
-      esc(r.note) +
+      esc(resolved.note) +
       '</div>'
     );
   }
@@ -99,7 +100,7 @@
     noteHTML: noteHTML,
     load: load,
     base: function () {
-      return reg().base;
+      return currentRegistry().base;
     }
   };
   root.CBPage = api;
