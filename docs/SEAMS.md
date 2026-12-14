@@ -31,7 +31,7 @@ of file each thing is; this says what already does the job.
 | 115 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 110 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 107 | `again` | `signin-ui.js` |  |
-| 104 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 106 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 101 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 96 | `read` | `books-grant-asks.js` |  |
 | 94 | `count` | `money-check.js` | the count /health reads |
@@ -43,10 +43,10 @@ of file each thing is; this says what already does the job.
 | 91 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 91 | `register` | `regulation.js` | register(pack) → the pack — |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
+| 89 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 89 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 87 | `host` | `chit-sheet.js` |  |
 | 87 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
-| 86 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 86 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 86 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 82 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
@@ -115,24 +115,24 @@ of file each thing is; this says what already does the job.
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 45 | `load` | `books-grant-view.js` |  |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
+| 44 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 44 | `names` | `shortcuts.js` |  |
 | 44 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
-| 43 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 43 | `says` | `adopt.js` |  |
+| 42 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 42 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 42 | `guess` | `move-in.js` | `table` (optional, PR1): |
+| 41 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `modal` | `app.html` |  |
 | 40 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
-| 40 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 40 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
-| 40 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
+| 40 | `shown` | `country-compare.js` | one side's value for the line: |
 | 40 | `note` | `device-id.js` | note(where, problem) — |
 | 40 | `head` | `list-ctl.js` |  |
 | 39 | `ensureCap` | `app.html` |  |
-| 39 | `shown` | `country-compare.js` | one side's value for the line: |
 | 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
