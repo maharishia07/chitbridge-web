@@ -131,7 +131,9 @@ function bankCheckBlocker() {
     owed = (check && check.pending) || [],
     item = owed.length ? ((check.items || []).filter((one) => one.code === (owed[0].code || owed[0]))[0] || null) : null;
   if (!item) return null;
-  return { words: tx(item.why) + ' ' + tx('Confirm it to go on.'), offer: null, confirm: item.code };
+  /* the books refuse a line dated in the future (POST /events: "That date is in the future.", seen on sit-x3), so confirming is only "go on with the others": it says so before the press */
+  const then = item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.');
+  return { words: tx(item.why) + ' ' + then, offer: null, confirm: item.code };
 }
 /** ACC-447: the owner of the books ticks the question the statement check asked; the statement is read again and the page paints */
 function bankConfirmCheck(code) {
