@@ -64,6 +64,12 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
   if (await page.locator('[data-testid="bank-currency-go"]').count()) await page.click('[data-testid="bank-currency-go"]');
   await page.waitForSelector('[data-testid="bank-list"] [data-status]', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(2500);
+  const seeAll = page.getByRole('button', { name: /^See all/ });
+  if (await seeAll.count()) {
+    await seeAll.first().click();
+    await page.waitForSelector('[data-testid^="bank-row-"]', { timeout: 20000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+  }
   await page.screenshot({ path: path.join(OUT, STEP + '-1-lines.png') });
   await dump(page, '[data-testid="bank-list"]', 1200);
   /* each line: say it is other income with its tax kind; the sheet then asks or assumes the state */
