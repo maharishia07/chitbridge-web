@@ -97,6 +97,14 @@ ok('3c the statement list: More stays beside the buttons from 761px (one action 
   assert.ok(/does not follow/.test(ctx.said2), 'no band drawn (no closing balance): the amber box still says it');
 });
 
+ok('3d phone and many accounts: figures stack unclipped at 390; the chart is the month list on a phone; the year picker is one row; ten accounts leave the body its height', () => {
+  const band = pub('app', 'bank-band.css'), css = pub('app', 'accounts-page.css'), views = pub('app', 'chart-draw-views.js');
+  assert.ok(/@media \(max-width:700px\)\{[^}]*\}[^]*\.bb-row2 \.bb-tiles\{grid-template-columns:1fr\}[^]*\.bb-row2 \.bb-tiles \.lk-fig-v\{overflow:visible;text-overflow:clip;white-space:normal/.test(band), 'tiles stack, nothing clipped');
+  assert.ok(/const bkcPhoneView = \(\) => \(window\.innerWidth <= 560 && CBDraw\.remembered\('cb\.bank\.chartView', null\) === null \? 'table' : undefined\)/.test(chart) && /view: bkcPhoneView\(\)/.test(chart), 'phone: the month list first');
+  assert.ok(/\.cb-cv-period\{display:flex;gap:8px;align-items:center;flex-wrap:nowrap/.test(views) && /\.cb-cv-period \.cb-cv-select\{flex:1 1 0;min-width:0\}/.test(views), 'the year picker stays on one row');
+  assert.ok(/\.bkh-body\{flex:1 1 auto;min-height:120px/.test(css) && /\.bkc-hero\.bkc-many\{flex-direction:row/.test(css) && /\(many \? ' bkc-many' : ''\)/.test(chart), 'many accounts: compact figures, the body keeps 120px (Kept files reachable)');
+});
+
 /* 4 · the trail */
 ok('4 the trail over the lines is "← Bank" only: no account name, no month (the band says them once)', () => {
   const ctx = { tx: (s) => s, bkhE: String, BKB: { acct: '1500', month: '2026-10', to: '2026-10-31', accts: [{ code: '1500', name: 'Business bank account' }] } };

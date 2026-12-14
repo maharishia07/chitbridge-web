@@ -46,7 +46,7 @@ const bkcToday = () => String((BKST.data && BKST.data.today) || (typeof bkToday 
 function bkcHeroHtml(data) {
   const many = data.accounts.length > 1;
   return data.accounts
-    .map((account) => '<div class="bkc-hero" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx('In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
+    .map((account) => '<div class="bkc-hero' + (many ? ' bkc-many' : '') + '" data-testid="bank-chart-hero-' + bkcE(account.account_id) + '">' + (many ? '<b>' + bkcE(bkstAccountName(account)) + '</b>' : '') + '<small>' + bkcE(tx('In your books today')) + '</small><span class="bkc-big" data-testid="bank-chart-now-' + bkcE(account.account_id) + '" aria-live="polite">…</span></div>')
     .join('');
 }
 /** where each account's controls and chart go (filled by bankChartMount) */
@@ -111,6 +111,8 @@ async function bkcFill(account, keys, view, token) {
     BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }
 }
+/** on a phone the picture is scaled to a third of its size and its words are unreadable: the month list (Table) is the first choice until the person picks another (their pick is remembered by the chart) */
+const bkcPhoneView = () => (window.innerWidth <= 560 && CBDraw.remembered('cb.bank.chartView', null) === null ? 'table' : undefined);
 /** one account: the control line and the chart */
 function bkcMountOne(host, account) {
   const slot = host.querySelector('[data-bkc="' + account.account_id + '"]');
@@ -120,6 +122,7 @@ function bkcMountOne(host, account) {
     id = String(account.account_id);
   slot.innerHTML = '<div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
+    view: bkcPhoneView(),
     tid: 'bank-chart-' + id,
     storeKey: 'cb.bank.chartView',
     codes: { view: 'BKS014-S02' },
