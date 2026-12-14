@@ -10,7 +10,7 @@ const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const cap = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8').replace(/\r\n/g, '\n');
 const per = fs.readFileSync(__dirname + '/../public/app/cap-period.js', 'utf8').replace(/\r\n/g, '\n');
 const grab = (src, name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(src); assert.ok(m, name + ' not found'); return m[0]; };
-const code = ['bkDbPeriod', 'bkDbStep', 'bkRange', 'bkPlSeed', 'bkPlWindow', 'bkPlQuery'].map((n) => grab(cap, n)).join('') + /var BK_PL = \{[^}]*\};/.exec(cap)[0] + grab(per, 'peReturnSeeClaim');
+const code = ['bkBooksStart', 'bkDbPeriod', 'bkDbStep', 'bkRange', 'bkPlSeed', 'bkPlWindow', 'bkPlQuery'].map((n) => grab(cap, n)).join('') + /var BK_PL = \{[^}]*\};/.exec(cap)[0] + grab(per, 'peReturnSeeClaim');
 function shop(start, search) {
   const ctx = { BK: { lk: start === undefined ? undefined : { booksStart: start } }, URLSearchParams, Object, Date, isNaN, location: { search: search || '' }, document: { getElementById: () => null }, bkToday: () => '2026-12-03', bkFyFrom: () => '2026-07-01', show() {}, PE_RET: { r: { period: { start: '2026-10-01', end: '2026-12-31' } } } };
   vm.createContext(ctx);

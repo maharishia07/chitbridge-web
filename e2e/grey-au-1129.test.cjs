@@ -45,6 +45,6 @@ assert.ok(!/registration|\bAU\b|'AU'/.test(src('app/cap-period.js').split('\n').
 const bank = src('app/cap-bank-home.js');
 const chart = src('app/cap-bank-chart.js');
 assert.ok(!bank.includes('bank-stmts-miss-') && !bank.includes('bkh-key'), 'ACC-459: the gap cells and the symbol key are gone');
-assert.ok(/state === 'missing' \? tx\('Missing'\)/.test(chart), 'a missing month says Missing once, in the chart note');
+assert.ok(/state === 'missing' \? \(bankHomeMayAdd\(\) \? tx\('Add'\) : tx\('Missing'\)\)/.test(chart), 'a missing month says Add (Missing for a seat that may not add) once, in the chart note');
 
 console.log('grey-au-1129: all passed');

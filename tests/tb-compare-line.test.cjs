@@ -6,7 +6,7 @@
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
 const slice = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert(a > 0 && b > a, 'found ' + from); return src.slice(a, b); };
-const ctx = { Date, BK: { lk: { booksStart: '2026-01-01' } }, bkToday: () => '2026-12-07', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d).replace('{m}', o.m).replace('{n}', o.n), bkDate: (d) => d, bkMountAttribute: () => '', bkTab() {}, bkAmountsIn: () => '' };
+const ctx = { Date, BK: { lk: { booksStart: '2026-01-01' } }, bkBooksStartMonth: () => '2026-01', bkToday: () => '2026-12-07', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d).replace('{m}', o.m).replace('{n}', o.n), bkDate: (d) => d, bkMountAttribute: () => '', bkTab() {}, bkAmountsIn: () => '' };
 vm.createContext(ctx);
 const line = fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'); /* public/app/cap-books-tbline.js */
 vm.runInContext(line + slice('function bkTbBarHTML', '/** the Total row of the trial balance'), ctx);
