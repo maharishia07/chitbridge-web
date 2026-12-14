@@ -9,10 +9,11 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const calls = { run: 0, toasts: [] };
 const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bksE: (s) => String(s), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: (n) => String(n),
-  bkbFig: (n) => (n / 100).toFixed(2), BANK_PAGE: { counts: { needs_you: 0 } }, bkbBound: () => true, toast: (m) => calls.toasts.push(m), CBAction: { run: () => { calls.run++; } }, api: () => {} };
+  bkbFig: (n) => (n / 100).toFixed(2), BANK_PAGE: { counts: { needs_you: 0 } }, bkbBound: () => true, bkQuiet() {}, crypto: require('crypto').webcrypto, TextEncoder, Uint8Array, toast: (m) => calls.toasts.push(m), CBAction: { run: () => { calls.run++; } }, api: () => {} };
 ctx.window = {}; ctx.document = { addEventListener() {} };
 vm.createContext(ctx);
 vm.runInContext(home.match(/const bkhSignOffOrder = .*;/)[0], ctx);
+vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
 vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* the page loads cap-bank-brs.js beside the store: bankStoreExceptions (MSC-030) lives there */
 const panel = (bank, books, hash, from, to) => vm.runInContext("bankStoreState.view = { brs: { ok: true, bank_balance_minor: " + bank + ", book_balance_minor: " + books + ", computed_bank_minor: " + bank + ", difference_minor: " + (bank - books) + " }, ledgerRaw: { opening_minor: 0, currency: 'AUD' }, from: '" + from + "', to: '" + to + "', acct: '1500', file: { hash: '" + hash + "' }, tab: 'statement' }; bankStoreState.mode = 'server';", ctx);
@@ -29,5 +30,7 @@ t('second panel: a surviving press is refused in the same words and never reache
   assert.ok(/423.00 unexplained/.test(calls.toasts[calls.toasts.length - 1] || ''), String(calls.toasts));
 });
 panel(1008050, 1008050, 'h2', '2026-12-01', '2026-12-02');
-t('second panel explained (difference 0): the press goes through to the api', () => { vm.runInContext('bankStoreSignOff({})', ctx); assert.strictEqual(calls.run, 1); });
-console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+vm.runInContext('bankStoreSignOff({})', ctx).then(() => { /* the press now waits for the mark queue first (BNK-new-4), so it reaches the api a moment later */
+  t('second panel explained (difference 0): the press goes through to the api', () => assert.strictEqual(calls.run, 1));
+  console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+});

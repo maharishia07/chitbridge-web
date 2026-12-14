@@ -792,6 +792,7 @@ jobs:
             tests/bank-signoff-difference-ruleq4.test.cjs \
             tests/bank-signoff-second-panel-rw04.test.cjs \
             tests/bank-signoff-unmatched-a06.test.cjs \
+            tests/bank-signoff-items-bnk4.test.cjs \
             tests/bank-suspense-caveat.test.cjs \
             tests/bank-tax-kind-suggestion.test.cjs \
             tests/bank4-signed-row-words.test.cjs \

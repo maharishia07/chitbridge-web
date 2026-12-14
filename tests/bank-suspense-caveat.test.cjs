@@ -16,6 +16,7 @@ ctx.window = { CBShopTime: { month: (i) => ['January', 'February', 'March', 'Apr
 vm.createContext(ctx);
 vm.runInContext(app('bank-tb-line.js'), ctx, { filename: 'bank-tb-line.js' });
 ctx.CBBankTbLine = ctx.window.CBBankTbLine;
+vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
 vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
 const WORDS = 'Includes A$75.00 of unreconciled items in suspense (2900): 1 item, oldest 2026-10-02. Not yet classified; GST/tax treatment not determined; results may change on classification.';
 const set = (caveat, from) => { ctx.caveat = caveat; ctx.from = from; vm.runInContext('bankStoreState.caveat = caveat; bankStoreState.view = Object.assign(bankStoreState.view || {}, { from: from })', ctx); };

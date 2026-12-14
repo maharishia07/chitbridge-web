@@ -55,3 +55,5 @@ function bankStoreExceptions(worked) {
   const net = Number(worked.computed_bank_minor) - Number(worked.book_balance_minor);
   return { minor: Number.isFinite(net) ? net : undefined, missing: undefined };
 }
+/** MSC-030: the words why the sign-off is closed while listed lines have no amount (brs().exceptions_missing), '' when none; the lines are named, the figure is never worked as if they were 0 */
+const bankStoreMissingWords = (missing = ((bankStoreState.view && bankStoreState.view.brs) || {}).exceptions_missing || []) => (missing.length ? txf('{n} listed lines have no amount ({names}): give the amount first, then sign off', { n: missing.length, names: missing.map((item) => item.name || item.id || item.date).join(', ') }) : '');

@@ -121,14 +121,17 @@ function bankStoreBatch(fn) {
 function bankStoreSend(actions) {
   const acct = bankStoreState.view.stmtAcct || bankStoreState.view.acct /* B5-07: the account the statement was read for, never the dropdown's */,
     body = { account: acct, file_hash: (bankStoreState.view.file && bankStoreState.view.file.hash) || undefined, marks: actions.map(bankStoreMark) };
+  bankSoSending(); /* the sign-off waits for this send, and stays shut if it fails */
   bankStoreState.chain = bankStoreState.chain
     .then(() => api('booksBankMarks', { body }))
     .then(() => {
+      bankSoSent(actions);
       bankStoreState.mode = 'server';
       bankStoreState.say = '';
       bankStoreState.blind = false;
     })
     .catch((failure) => {
+      bankSoSettle(failure, actions); /* a record not set up keeps the marks on the device and blocks nothing; any other failure holds them for Retry */
       bankStoreState.mode = bksNotSetUp(failure) ? 'device' : 'error';
       bankStoreState.say = bksNotSetUp(failure) ? '' : bksWhy(failure);
       bankStoreState.blind = bksCostBlind(failure);
@@ -152,9 +155,7 @@ const bankStoreLine = () =>
 
 /* ── the sign-off: the figures the Statement tab shows, carried, never worked out again ── */
 /** walk A06: how many statement lines still need a decision (the page's own "Needs you" count, BANK_PAGE.counts.needs_you); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
-function bankStoreOpenLines() {
-  return typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts ? Number(BANK_PAGE.counts.needs_you) || 0 : 0;
-}
+const bankStoreOpenLines = () => (typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts ? Number(BANK_PAGE.counts.needs_you) || 0 : 0);
 /** the lines of this statement are not read on this page yet (BANK_PAGE.counts is set when the engine has explained them): 0 "needs you" would then be a guess, and a month could be signed whose lines nobody read (BNK-new-8) */
 const bankStoreLinesUnread = () => typeof BANK_PAGE !== 'undefined' && !!BANK_PAGE && !BANK_PAGE.counts;
 const bankStoreUnreadWords = () => tx('The lines are not read on this page yet. Sign off opens once they are.');
@@ -164,7 +165,7 @@ function bankStoreStatementEnd() {
 }
 /** walk A06: the open-lines count the sign-off carries; undefined when the lines cannot be counted */
 function bankStoreUnmatchedCount() {
-  return typeof bankStoreOpenLines === 'function' && !bankStoreLinesUnread() ? bankStoreOpenLines() : undefined; /* MSC-030: lines not counted = not known: the key is left out of the body (never 0), and the sign-off is closed on the same word */
+  return typeof bankStoreOpenLines === 'function' && !bankStoreLinesUnread() ? (typeof bankSoNotInBooks === 'function' ? bankSoNotInBooks() : bankStoreOpenLines()) : undefined; /* needs you + told + asked (the three the "Not in your books" filter lists; the api refuses a month above 0); lines not counted = not known: the key is left out of the body (never 0), and the sign-off is closed on the same word (MSC-030) */
 }
 /** the file's own closing for the server (the stated row, else the last line's balance: the same two readings as bkbBankClosing), or null; a typed figure is NEVER sent as a file's closing */
 function bankStoreFileClosing(parsed) {
@@ -181,13 +182,11 @@ function bankStoreClosingTyped() {
   const typed = bankStoreState.view.parsed ? bankStoreTypedClosing(bankStoreState.view.parsed) : null;
   return typed == null ? undefined : typed;
 }
-/** MSC-030: the words why the sign-off is closed while listed lines have no amount (brs().exceptions_missing), '' when none; the lines are named, the figure is never worked as if they were 0 */
-const bankStoreMissingWords = (missing = ((bankStoreState.view && bankStoreState.view.brs) || {}).exceptions_missing || []) => (missing.length ? txf('{n} listed lines have no amount ({names}): give the amount first, then sign off', { n: missing.length, names: missing.map((item) => item.name || item.id || item.date).join(', ') }) : '');
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,
     ledger = bankStoreState.view.ledgerRaw || {};
-  return {
+  return Object.assign({
     account: bankStoreState.view.stmtAcct || bankStoreState.view.acct, /* B5-07: bound to the statement, not the dropdown */
     period_from: bankStoreState.view.from,
     period_to: bankStoreState.view.to,
@@ -202,7 +201,7 @@ function bankStoreBody() {
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
     file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
     closing_typed: bankStoreClosingTyped() /* REQ-STATEMENT-CLOSING: how the closing was got (typed or the file's own); null = not said (the signed month record), left out */
-  };
+  }, bankSoBodyPart()); /* BNK-new-4: the outstanding book entries (timing_items) and the file's full sha256, cap-bank-signoff.js */
 }
 /** the confirm names its reach: which account, which period, what difference; and that it is kept and cannot be edited */
 function bankStoreAsk(body) {
@@ -222,12 +221,16 @@ function bankStoreAsk(body) {
   };
 }
 /** Sign off: confirm, then one POST /bank/statements; the signed list grows */
-function bankStoreSignOff(btn) {
+async function bankStoreSignOff(btn) {
   if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
-  if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
-  if (bankStoreLinesUnread()) return toast(bankStoreUnreadWords()); /* a press that survives a repaint is refused too: the lines were never read (BNK-new-8) */
+  if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(bankSoLost() ? bankSoStuckWords() : tx('Signing off starts after the next update')); /* a failed send turns the mode to error: say the marks did not save, not that sign-off is not ready */
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
   if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
+  const stuck = await bankSoGate(); /* waits for the mark queue; a mark that did not save, or a sign-off that cannot name what it carries, keeps it shut in words (BNK-new-4) */
+  if (stuck) {
+    bankStorePaintLine();
+    return toast(stuck);
+  }
   const body = bankStoreBody();
   return CBAction.run(btn, () => api('booksBankStatements', { body }), {
     key: 'bank-signoff:' + bankStoreState.view.acct,
@@ -422,22 +425,20 @@ function bankStoreSignDisabled(notReady, signed) {
   const differenceWords = bankStoreDifferenceWords();
   if (differenceWords) return ' disabled aria-disabled="true" title="' + bksE(differenceWords) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
-  if (bankStoreLinesUnread()) return ' disabled aria-disabled="true" title="' + bksE(bankStoreUnreadWords()) + '"';
-  const unread = bankStoreMissingWords();
-  if (unread) return ' disabled aria-disabled="true" title="' + bksE(unread) + '"'; /* MSC-030: a listed line with no amount is not agreed, whatever the figures say */
-  const open = bankStoreOpenLines();
-  return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
+  if (bankSoWhyShut()) return ' disabled aria-disabled="true" title="' + bksE(bankSoWhyShut()) + '"'; /* every other reason, in its one order, lives in bankSoWhyShut (cap-bank-signoff.js) */
+  return '';
 }
 /** the signed line, the button and why it is greyed, as one block */
 function bankStoreSignControl(signed, notReady) {
+  const lost = bankSoLost(); /* a mark did not save: this ONE button reads Retry and saves them again; Sign off is not offered until they are saved */
   return (
     bankStoreSignedLine(signed) +
-    '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    bankStoreSignDisabled(notReady, signed) +
-    ' onclick="bankStoreSignOff(this)">' +
-    bksE(tx(signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
+    '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="' + (lost ? 'bank-marks-retry' : 'bank-signoff') + '"' +
+    (lost ? '' : bankStoreSignDisabled(notReady, signed)) +
+    ' onclick="' + (lost ? 'bankSoRetry()' : 'bankStoreSignOff(this)') + '">' +
+    bksE(tx(lost ? 'Retry saving your marks' : signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
     '</button>' +
-    (bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()) ? /* W-50: the opening question above says the mismatch; not again here */ '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
+    bankStoreSignNote(notReady)
   );
 }
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */

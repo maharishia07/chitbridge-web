@@ -26,7 +26,7 @@ check(line({ lines: [] }), '', 'no lines, no line');
 // MSC-030
 const ctx = { bankStoreState: { view: { brs: null } } };
 vm.createContext(ctx);
-vm.runInContext(fn(brs, 'bankStoreExceptions') + store.slice(store.indexOf('const bankStoreMissingWords ='), store.indexOf('\n', store.indexOf('const bankStoreMissingWords =')) + 1) + 'function txf(text, values) { return text.replace(/\\{(\\w+)\\}/g, (m, key) => values[key]); }', ctx);
+vm.runInContext(fn(brs, 'bankStoreExceptions') + brs.slice(brs.indexOf('const bankStoreMissingWords ='), brs.indexOf('\n', brs.indexOf('const bankStoreMissingWords =')) + 1) + 'function txf(text, values) { return text.replace(/\\{(\\w+)\\}/g, (m, key) => values[key]); }', ctx);
 const exceptions = (worked) => { ctx.worked = worked; return JSON.parse(JSON.stringify(vm.runInContext('bankStoreExceptions(worked)', ctx))); };
 // hand case (INR): books 111111, bank 261111, listed items 150000
 let got = exceptions({ exceptions_minor: 150000, exceptions_missing: [], computed_bank_minor: 261111, book_balance_minor: 111111 });
