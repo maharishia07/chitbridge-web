@@ -156,8 +156,10 @@
 
   /* ── the one door to the server ── */
   function ensureEP() {
-    if (typeof root.EP === 'undefined' || !root.EP) return false;
-    for (var k in MARK_ENDPOINTS) if (!root.EP[k]) root.EP[k] = MARK_ENDPOINTS[k];
+    /* 14 Dec 2026 (circle P1): accounts.html declares `const EP = {}`: a script-scope binding that is NOT root.EP, so the mark doors were never added there and every press said Not saved with nothing sent ("no endpoint marksSet"). Look the table up by its bare name first. */
+    var table = typeof EP !== 'undefined' && EP ? EP : root.EP;
+    if (!table) return false;
+    for (var k in MARK_ENDPOINTS) if (!table[k]) table[k] = MARK_ENDPOINTS[k];
     return true;
   }
   function queryString(query) {
