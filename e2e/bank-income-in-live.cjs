@@ -77,6 +77,11 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
   for (const line of LINES) {
     await rowOf(line[1]).click();
     await page.waitForTimeout(700);
+    /* the stepped flow: "Something else…" then "Name the party or account yourself…" opens the account and tax-kind boxes */
+    if (await page.locator('[data-act="flowmore"]').count()) await page.locator('[data-act="flowmore"]').first().click();
+    await page.waitForTimeout(500);
+    if (await page.locator('[data-act="flowown"]').count()) await page.locator('[data-act="flowown"]').first().click();
+    await page.waitForTimeout(700);
     const panel = page.locator('.cbl-next').first();
     console.log('  .. panel ' + line[1] + ' :: ' + flat(await panel.innerText().catch(() => '(none)')).slice(0, 500));
     const options = await panel.locator('select[data-act="acct"] option').allInnerTexts().catch(() => []);
