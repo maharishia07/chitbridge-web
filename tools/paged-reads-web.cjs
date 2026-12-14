@@ -37,7 +37,7 @@ const READS_EVERY_PAGE = /CBList\.every\s*\(|\bapiEveryPage\s*\(|\btestEvery\s*\
 const FOLLOWS_NEXT = /CBPageMore\.readAllPages\s*\(/;
 
 /** THIS call is read to the last page: the helper that follows next / every page sits around it (a per-call fact: a second, unpaged call in the same file does not inherit it) */
-const CALL_FOLLOWS = /CBPageMore\.readAll(?:Pages|Checked)\s*\(|\bapiEveryPage\b|CBList\.every\s*\(/;
+const CALL_FOLLOWS = /CBPageMore\.readAll(?:Pages|Checked)\s*\(|\bbkDuesPages\s*\(|\bapiEveryPage\b|CBList\.every\s*\(/;
 
 /** an api path from a literal: ${...} and a trailing slash become :p, the query goes */
 const pathOf = (literal) => literal.split('?')[0].replace(/\$\{[^}]*\}/g, ':p').replace(/\/+$/, '/:p');
