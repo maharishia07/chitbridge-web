@@ -24,28 +24,28 @@ const fs = require('fs');
 const path = require('path');
 const grammar = require('./readability/header-grammar.cjs');
 
-const W = path.join(__dirname, '..', 'public');
-const OUT = path.join(W, 'app', 'MODULES.md');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const OUT = path.join(PUBLIC_DIR, 'app', 'MODULES.md');
 
 const files = fs
-  .readdirSync(path.join(W, 'app'))
+  .readdirSync(path.join(PUBLIC_DIR, 'app'))
   .filter((item) => item.endsWith('.js'))
   .sort();
-const shell = fs.readFileSync(path.join(W, 'app.html'), 'utf8');
+const shell = fs.readFileSync(path.join(PUBLIC_DIR, 'app.html'), 'utf8');
 
 /* which capabilities the shell lazy-loads, and under which nav key */
 const capOf = {};
-const m = shell.match(/CAP_OF\s*=\s*\{([^}]*)\}/);
-if (m)
-  for (const pair of m[1].split(',')) {
-    const kv = pair.split(':').map((item) => item.trim().replace(/['"]/g, ''));
-    if (kv.length === 2 && kv[0] && kv[1]) (capOf[kv[1]] = capOf[kv[1]] || []).push(kv[0]);
+const capOfMatch = shell.match(/CAP_OF\s*=\s*\{([^}]*)\}/);
+if (capOfMatch)
+  for (const pair of capOfMatch[1].split(',')) {
+    const pairParts = pair.split(':').map((item) => item.trim().replace(/['"]/g, ''));
+    if (pairParts.length === 2 && pairParts[0] && pairParts[1]) (capOf[pairParts[1]] = capOf[pairParts[1]] || []).push(pairParts[0]);
   }
 
 /* a module's first line of comment is its own description — the file says what it is, not this script */
 const firstLine = (f) => {
   const text = fs
-    .readFileSync(path.join(W, 'app', f), 'utf8')
+    .readFileSync(path.join(PUBLIC_DIR, 'app', f), 'utf8')
     .split('\n')
     .slice(0, 6)
     .join(' ');
@@ -63,13 +63,14 @@ const eager = new Set([...shell.matchAll(/<script[^>]+src="\/app\/([a-z0-9-]+\.j
  */
 const called = new Set();
 for (const f of ['app.html', ...files.map((x) => 'app/' + x)]) {
-  const src = fs.readFileSync(path.join(W, f), 'utf8');
-  for (const c of src.matchAll(/ensureCap\(\s*['"]([a-z0-9-]+)['"]/g)) called.add(c[1]);
+  const shellText = fs.readFileSync(path.join(PUBLIC_DIR, f), 'utf8');
+  for (const c of shellText.matchAll(/ensureCap\(\s*['"]([a-z0-9-]+)['"]/g)) called.add(c[1]);
 }
 
 const caps = files.filter((item) => item.startsWith('cap-'));
 const rest = files.filter((item) => !item.startsWith('cap-'));
 
+/** the table rows for a list of modules: file, how it loads (eager, lazy under which nav, on demand) and what it owns */
 const rows = (list) =>
   list
     .map((item) => {
@@ -85,18 +86,18 @@ const rows = (list) =>
 /* the other public/ scripts and the pages: the file's own OWNS line says what it is (header-grammar.cjs is the one reader), else its title or first comment */
 const HEAD_LINES = 90;
 const listFiles = (dir, ext) =>
-  fs.existsSync(path.join(W, dir))
+  fs.existsSync(path.join(PUBLIC_DIR, dir))
     ? fs
-        .readdirSync(path.join(W, dir))
+        .readdirSync(path.join(PUBLIC_DIR, dir))
         .filter((item) => item.endsWith(ext))
         .map((item) => (dir ? dir + '/' : '') + item)
         .sort()
     : [];
 /* a GENERATED file (api vendor-till writes till-sw.js) is edited at its master, so it is not a module of this repo */
-const isGenerated = (rel) => /GENERATED/.test(fs.readFileSync(path.join(W, rel), 'utf8').split('\n').slice(0, 4).join(' '));
+const isGenerated = (rel) => /GENERATED/.test(fs.readFileSync(path.join(PUBLIC_DIR, rel), 'utf8').split('\n').slice(0, 4).join(' '));
 const otherScripts = [...listFiles('', '.js'), ...listFiles('lab', '.js')].filter((rel) => !isGenerated(rel));
 const pages = [...listFiles('', '.html'), ...listFiles('cmdb', '.html'), ...listFiles('docs', '.html')];
-const readText = (rel) => fs.readFileSync(path.join(W, rel), 'utf8');
+const readText = (rel) => fs.readFileSync(path.join(PUBLIC_DIR, rel), 'utf8');
 const readHead = (rel) => readText(rel).split(grammar.LINE_BREAK).slice(0, HEAD_LINES).join('\n');
 const cell = (s) => s.replace(/\s+/g, ' ').replace(/\|/g, '/').trim().slice(0, 170);
 const ownsOf = (rel) => cell(grammar.parseFields(readHead(rel), rel).fields.OWNS || '');

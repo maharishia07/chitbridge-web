@@ -40,14 +40,18 @@ var TBL_STORE = 'cb.colw';
 function tblWidths() {
   try {
     return JSON.parse(localStorage.getItem(TBL_STORE) || '{}');
-  } catch (_) {
+  } catch (failure) {
+    if (typeof cbQuiet === 'function') cbQuiet('table widths: the saved widths could not be read, the page starts with none', failure);
     return {};
   }
 }
 function tblSave(all) {
   try {
     localStorage.setItem(TBL_STORE, JSON.stringify(all));
-  } catch (_) { /* storage blocked or full: the page works without it */ }
+  } catch (failure) {
+    /* storage blocked or full: the page works without it */
+    if (typeof cbQuiet === 'function') cbQuiet('table widths: the widths could not be saved, the page works without them', failure);
+  }
 }
 
 /** ⭐ a table's identity is what its columns are CALLED — see the note above */
@@ -79,6 +83,65 @@ function tblStyle() {
   document.head.appendChild(sheet);
 }
 
+/** the drag handle on one header cell: mouse down starts, the document moves and releases it, a double-click clears this column's saved width */
+function tblWireGrip(th, key, index) {
+  var grip = document.createElement('span');
+  grip.className = 'colgrip';
+  grip.title = 'Drag to set this column’s width · double-click to reset it';
+  th.appendChild(grip);
+
+  var startX = 0,
+    startW = 0,
+    dragging = false;
+
+  grip.addEventListener('mousedown', function (e) {
+    /* ⚠️ a th is usually a sort or fold control — the drag must not also press it */
+    e.preventDefault();
+    e.stopPropagation();
+    dragging = true;
+    startX = e.clientX;
+    startW = th.getBoundingClientRect().width;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  /* ⭐ on the DOCUMENT, not the grip: a fast drag leaves the 5px handle behind instantly */
+  document.addEventListener('mousemove', function (e) {
+    if (!dragging) return;
+    var w2 = Math.max(36, Math.round(startW + (e.clientX - startX)));
+    th.style.width = th.style.minWidth = w2 + 'px';
+  });
+
+  document.addEventListener('mouseup', function () {
+    if (!dragging) return;
+    dragging = false;
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    tblRememberWidth(th, key, index);
+  });
+
+  tblClearOnDoubleClick(grip, th, key, index);
+}
+/** keep the width the person dragged this column to */
+function tblRememberWidth(th, key, index) {
+  var store = tblWidths();
+  store[key] = store[key] || {};
+  store[key][index] = Math.round(th.getBoundingClientRect().width);
+  tblSave(store);
+}
+/* ⭐ double-click clears THIS column — the way back is the same control as the way in */
+function tblClearOnDoubleClick(grip, th, key, index) {
+  grip.addEventListener('dblclick', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    th.style.width = th.style.minWidth = '';
+    var store = tblWidths();
+    if (store[key]) {
+      delete store[key][index];
+      tblSave(store);
+    }
+  });
+}
 /**
  * Wire every table under `root`, and re-apply whatever the reader has already chosen.
  * ⚠️ Idempotent: paint() calls this on every render, so it must not add a second handle each time.
@@ -94,65 +157,17 @@ function tblResizable(root) {
 
     list.forEach(function (th, index) {
       /* re-apply a remembered width */
-      var w = all[key] && all[key][index];
-      if (w)
+      var savedWidth = all[key] && all[key][index];
+      if (savedWidth)
         th.style.width = th.style.minWidth =
-          w + 'px'; /* min too: a cell's width is only a preference to the table, so a widened column would be squeezed back */
+          savedWidth + 'px'; /* min too: a cell's width is only a preference to the table, so a widened column would be squeezed back */
 
       if (th.dataset.rs) return; /* ⚠ already wired — see the idempotence note */
       th.dataset.rs = '1';
       /* ⚠️ the grip needs a positioned th — but a FROZEN header (sticky) already is one, and relative would unfreeze it */
       if (getComputedStyle(th).position === 'static') th.style.position = 'relative';
 
-      var grip = document.createElement('span');
-      grip.className = 'colgrip';
-      grip.title = 'Drag to set this column’s width · double-click to reset it';
-      th.appendChild(grip);
-
-      var startX = 0,
-        startW = 0,
-        dragging = false;
-
-      grip.addEventListener('mousedown', function (e) {
-        /* ⚠️ a th is usually a sort or fold control — the drag must not also press it */
-        e.preventDefault();
-        e.stopPropagation();
-        dragging = true;
-        startX = e.clientX;
-        startW = th.getBoundingClientRect().width;
-        document.body.style.cursor = 'col-resize';
-        document.body.style.userSelect = 'none';
-      });
-
-      /* ⭐ on the DOCUMENT, not the grip: a fast drag leaves the 5px handle behind instantly */
-      document.addEventListener('mousemove', function (e) {
-        if (!dragging) return;
-        var w2 = Math.max(36, Math.round(startW + (e.clientX - startX)));
-        th.style.width = th.style.minWidth = w2 + 'px';
-      });
-
-      document.addEventListener('mouseup', function () {
-        if (!dragging) return;
-        dragging = false;
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
-        var store = tblWidths();
-        store[key] = store[key] || {};
-        store[key][index] = Math.round(th.getBoundingClientRect().width);
-        tblSave(store);
-      });
-
-      /* ⭐ double-click clears THIS column — the way back is the same control as the way in */
-      grip.addEventListener('dblclick', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        th.style.width = th.style.minWidth = '';
-        var store = tblWidths();
-        if (store[key]) {
-          delete store[key][index];
-          tblSave(store);
-        }
-      });
+      tblWireGrip(th, key, index);
     });
   });
 }

@@ -829,6 +829,7 @@ jobs:
             tests/fw44-switcher-name-1130.test.cjs \
             tests/fw46-guide-grey-1130.test.cjs \
             tests/g3-figure-basis.test.cjs \
+            tests/helpers-generator.test.cjs \
             tests/home-assign-popup.test.cjs \
             tests/home-bits-1129.test.cjs \
             tests/home-phone-bar.test.cjs \

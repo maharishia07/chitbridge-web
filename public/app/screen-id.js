@@ -349,16 +349,16 @@
     }
   }
   function row(app, key) {
-    var m = BYAPP[app];
-    if (!m) return null;
-    var c = (key != null && m[key]) || m[hashKey()] || m[''] || null;
-    if (!c) {
+    var byKey = BYAPP[app];
+    if (!byKey) return null;
+    var code = (key != null && byKey[key]) || byKey[hashKey()] || byKey[''] || null;
+    if (!code) {
       var first = DECLARED.apps.filter(function (item) {
         return item.app === app;
       })[0];
-      c = first && first.rows[0][0];
+      code = first && first.rows[0][0];
     }
-    return c ? BYCODE[c] : null;
+    return code ? BYCODE[code] : null;
   }
   function sheet(kind) {
     var c = BYSHEET[kind];
@@ -413,18 +413,18 @@
     return T(r.screen) + ' · ' + r.code + ' — ' + T('Tap to copy the screen code');
   }
   function sheetHTML(kind) {
-    var r = sheet(kind);
-    if (!r) return '';
+    var sheetRow = sheet(kind);
+    if (!sheetRow) return '';
     ensureCss();
     return (
       '<button type="button" class="cbsid" data-cbsid="' +
-      root.esc(r.code) +
+      root.esc(sheetRow.code) +
       '" data-testid="screen-id-sheet" aria-label="' +
-      root.esc(label(r)) +
+      root.esc(label(sheetRow)) +
       '" title="' +
-      root.esc(label(r)) +
+      root.esc(label(sheetRow)) +
       '">' +
-      inner(r) +
+      inner(sheetRow) +
       '</button>'
     );
   }
@@ -463,12 +463,12 @@
   function paint() {
     paintHelp();
     if (!S.el) return;
-    var r = S.app ? row(S.app, S.key) : null;
-    S.el.innerHTML = inner(r);
-    if (r) {
-      S.el.setAttribute('data-cbsid', r.code);
-      S.el.setAttribute('aria-label', label(r));
-      S.el.title = label(r);
+    var shown = S.app ? row(S.app, S.key) : null;
+    S.el.innerHTML = inner(shown);
+    if (shown) {
+      S.el.setAttribute('data-cbsid', shown.code);
+      S.el.setAttribute('aria-label', label(shown));
+      S.el.title = label(shown);
     } else S.el.removeAttribute('data-cbsid');
   }
   if (root.addEventListener) root.addEventListener('load', paintHelp);
@@ -504,7 +504,7 @@
     var codeNode = node.querySelector('.cbsid-c');
     if (!codeNode) return; /* said on the CODE: it is the part every width shows (a phone and a list's title row hide the name) */
     /* W9: the chip says WHAT was copied and what to do with it, not a bare "Copied" — on the chip for a moment, and as a toast where the page has one */
-    var was = codeNode.textContent;
+    var before = codeNode.textContent;
     codeNode.textContent = T(ok ? 'Copied' : 'Not copied');
     node.setAttribute('data-copied', ok ? '1' : '0');
     var said = T(
@@ -519,7 +519,7 @@
       }
     }
     setTimeout(function () {
-      codeNode.textContent = was;
+      codeNode.textContent = before;
       node.removeAttribute('data-copied');
       node.removeAttribute('data-copied-says');
     }, 1400);
@@ -530,13 +530,13 @@
     e.preventDefault();
     e.stopPropagation();
     var code = node.getAttribute('data-cbsid');
-    var nav = root.navigator;
-    if (!nav || !nav.clipboard || !nav.clipboard.writeText) {
+    var navigatorApi = root.navigator;
+    if (!navigatorApi || !navigatorApi.clipboard || !navigatorApi.clipboard.writeText) {
       console.warn('screen id: no clipboard in this browser - the code ' + code + ' stays on the chip to read');
       copied(node, false);
       return;
     }
-    nav.clipboard.writeText(code).then(
+    navigatorApi.clipboard.writeText(code).then(
       function () {
         copied(node, true);
       },
