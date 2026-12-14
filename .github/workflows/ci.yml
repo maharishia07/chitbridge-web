@@ -902,6 +902,7 @@ jobs:
             tests/msc-019-pay-alloc-one-reading.test.cjs \
             tests/msc011-015-money-reads.test.cjs \
             tests/msc003-rcm-still.test.cjs \
+            tests/msc005-006-bank-keys.test.cjs \
             tests/gst-left-out-in5.test.cjs \
             tests/sec-117-auditor-source-link.test.cjs \
             tests/sec-200-no-personal-email.test.cjs \

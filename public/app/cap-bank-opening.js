@@ -186,6 +186,12 @@ function bankLaterNote(parsed) {
   const later = typeof CBBankOpening !== 'undefined' ? CBBankOpening.afterToday(parsed.lines, bkToday()) : null;
   return later ? [txn('{count} line is dated after today (the latest is {day}).', '{count} lines are dated after today (the latest is {day}).', later.count, { day: bkDate(later.last) })] : [];
 }
+/** MSC-005: the saved opening's net for this bank ledger: the server's by_account[code].net_minor (an integer, or null = a line of that ledger has no amount: NOT KNOWN, never 0); an older server sends no by_account, so the lines are netted here as before */
+function bankOpeningNetOf(reply, own) {
+  const entry = ((reply && reply.by_account) || {})[String(BANK_PAGE.acct)];
+  if (entry) return Number.isInteger(entry.net_minor) ? entry.net_minor : null; /* anything but a whole number is not known */
+  return own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
+}
 /** the opening already saved for THIS bank ledger: { figure, date } · null = none · undefined = not read yet (the read is started, the page repaints when it lands). Kept per statement (BANK_PAGE.curKey). */
 function bankOpeningSaved() {
   if (BANK_PAGE.openingSavedKey !== BANK_PAGE.curKey) {
@@ -193,8 +199,8 @@ function bankOpeningSaved() {
     BANK_PAGE.openingSaved = undefined;
     api('booksOpeningSaved', { fresh: true }).then(function (reply) {
       const own = ((reply && reply.lines) || []).filter((line) => String(line.code) === String(BANK_PAGE.acct) && !line.party_id),
-        net = own.reduce((sum, line) => sum + (Number(line.dr_minor) || 0) - (Number(line.cr_minor) || 0), 0);
-      BANK_PAGE.openingSaved = own.length ? { figure: bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
+        net = bankOpeningNetOf(reply, own);
+      BANK_PAGE.openingSaved = own.length ? { figure: net === null ? tx('not known') : bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       if (bankReadThroughOpening() && typeof bankExplain === 'function' && BANK_PAGE.rail) { bankExplain(); if (typeof bankBrs === 'function') bankBrs(); }
       bankPaint();
     }).catch(function (failure) { BANK_PAGE.openingSaved = null; bkQuiet('bank-opening-saved', failure); toast(cbRefusalSaid(failure, tx('Could not be read'))); /* the saved opening could not be read: said, with the api's code */ });
