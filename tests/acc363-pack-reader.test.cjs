@@ -57,15 +57,15 @@ assert.deepStrictEqual(['IN', 'AU', 'AE'].map(hint), ['15 characters', '', '']);
 
 /* 3 - cap-country: the tax row, the id check, the year, the scheme fallback */
 const cc = read('app/cap-country-tax.js') + '\n' + read('app/cap-country.js'); /* the tax row moved to cap-country-tax.js (CAP_WITH.country loads it first) */
-const stubs = 'var CSU = { p: null, edit: null }; function csuPackOf() { return null; } function csuCountryName(c) { return c; } function csuRow() { return Array.prototype.join.call(arguments, "|"); } function csuSel(id) { return "SEL:" + id; } function csuSchemeInfo() { return ""; } function csuTaxIdHint() { return ""; } var CSU_SCHEME_WHY = {}; function csuScheme() { return "GST"; } function esc(s) { return s; }';
-const taxParts = stubs + ['csuPack', 'csuTaxRow', 'csuTaxSummary', 'csuTaxRowHTML', 'csuTaxRegPick', 'csuTaxSchemePick', 'csuTaxNumberInput', 'csuTaxSinceInput', 'csuTaxErrorLine', 'csuYearFromPack', 'csuGstinWhy', 'csuTaxIdWhy', 'csuTodayISO'].map((n) => part(cc, n)).join('\n');
+const stubs = 'var CSU = { p: null, edit: null }; function csuFirstSetup() { return false; } function csuPackOf() { return null; } function csuCountryName(c) { return c; } function csuRow() { return Array.prototype.join.call(arguments, "|"); } function csuSel(id) { return "SEL:" + id; } function csuSchemeInfo() { return ""; } function csuTaxIdHint() { return ""; } var CSU_SCHEME_WHY = {}; function csuScheme() { return "GST"; } function esc(s) { return s; }';
+const taxParts = stubs + ['csuPack', 'csuTaxRow', 'csuTaxIdPack', 'csuTaxIdShown', 'csuTaxSummary', 'csuTaxRowHTML', 'csuTaxRegPick', 'csuTaxSchemePick', 'csuTaxInputMode', 'csuTaxNumberInput', 'csuTaxSinceSkip', 'csuDayShown', 'csuRegisteredOnWhy', 'csuTaxSinceInput', 'csuTaxErrorLine', 'csuYearFromPack', 'csuGstinWhy', 'csuNonDigits', 'csuDigitsNeeded', 'csuIdShape', 'csuUntyped', 'csuTaxShapeWhy', 'csuTaxIdWhy', 'csuTodayISO'].map((n) => part(cc, n)).join('\n');
 const row = (c, scheme) => run(form[c], taxParts, 'csuTaxRow({ country: SESSION.country, registered: true, scheme: ' + JSON.stringify(scheme) + ', number: "N" }, {})');
 assert.ok(row('IN', 'composition').includes('SEL:cs-tax-scheme') && row('IN', 'composition').includes('Composition')); ok('tax row IN: the scheme picker and "Composition"');
 for (const c of ['AU', 'AE']) assert.ok(!row(c, 'regular').includes('cs-tax-scheme') && row(c, 'regular').includes('Registered'), c);
 ok('tax row AU/AE: no scheme picker, "Registered"');
 const yr = (c) => run(form[c], taxParts, '(function () { var e = { country: SESSION.country }, s = {}; csuYearFromPack(e, s); return [e.fy, s.fy_start_month]; })()');
 assert.strictEqual(yr('IN')[0], 4); assert.strictEqual(yr('AU')[0], 7); assert.strictEqual(yr('AE')[0], 1); ok('year from the pack: IN April · AU July · AE January');
-assert.strictEqual(yr('')[0], 1); assert.strictEqual(yr('')[1], 'the usual year'); ok('no pack: calendar year, "the usual year" (not India\'s April)');
+assert.strictEqual(yr('')[0], 0); assert.strictEqual(yr('')[1], 'not set yet'); ok('no pack: not answered (0) and "not set yet", never a year of our own: not India\'s April, not January (W6-25, ACC-468)');
 const why = (c, n) => run(ctxFor(c, { CBProfileMap: { gstinChecksum: () => ({ ok: false, reason: 'checksum' }) } }), taxParts, 'csuTaxIdWhy(SESSION.country, ' + JSON.stringify(n) + ')');
 assert.ok(/GSTIN.*does not check out/.test(why('IN', '27AAPFU0939F1ZV'))); ok('id check IN: the profile map, worded with the pack\'s GSTIN');
 assert.ok(why('AU', '123').length > 0 && !/GSTIN/.test(why('AU', '123'))); assert.ok(!/GSTIN/.test(why('AE', '123'))); ok('id check AU/AE: the pack\'s own checker, no GSTIN words');

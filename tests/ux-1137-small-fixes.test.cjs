@@ -5,12 +5,12 @@ const mark = read('app/cap-mark.js'), css = read('app/list-ctl-css.js'), needs =
 const ok = (n) => console.log('  ok ' + n);
 assert(/\.mk-many \.mk-ghost \.mk-w\{display:none\}/.test(mark) && /var MANY = 3/.test(mark)); ok('UX-210: past 3 unchecked rows the Check word is a symbol');
 assert(/data-mk-all="1"/.test(mark) && /CBConfirm\(fill\(markKit\.MARK_WORDS\.checkAllAsk/.test(mark)); ok('UX-210: one bulk Check all shown, after a confirm');
-assert(/cbDuesTwin/.test(acc) && /id === 'dues' && duesNavHid/.test(acc) && /window\.cbDuesNav\(\)/.test(books)); ok('UX-211: Dues folds into the one side that holds the same list');
+assert(/cbDuesTwin/.test(acc) && /id === 'dues' && duesHidden/.test(acc) && /navIdsShown\(ids, active, duesNavHid\)/.test(acc) && /window\.cbDuesNav\(\)/.test(books)); /* the menu filter is navIdsShown(ids, active, duesHidden) since the tax-close word; cap-books.js calls cbDuesNav behind a typeof guard */ ok('UX-211: Dues folds into the one side that holds the same list');
 assert(/\.cbl \.cbl-row\.cbl-total:last-child\{position:static\}/.test(css)); ok('UX-212: the Total card is in the flow in card mode');
 assert(!needs.includes('no_terms) >= Number') && books.includes("reason === 'overdue' && (!row.overdue") && books.includes("item.needs.overdue) > 0")); ok('ACC-412: overdue is the api flag, no web rule');
 // the chip function itself
 const vm = require('vm'), ctx = { window: {}, esc: (x) => x, tx: (x) => x, bkMountAttribute: () => '', escJs: (x) => x, console };
 vm.createContext(ctx); vm.runInContext(needs, ctx);
 const chips = (n) => ctx.bkNeedChips({ party_id: 'p', needs: n });
-assert(/overdue/.test(chips({ bills: 2, no_terms: 1, overdue: 1 }))); assert(!/overdue/.test(chips({ bills: 2, no_terms: 2, overdue: 0 }))); ok('ACC-412: party chips follow the api overdue count');
+assert(/data-b="need-overdue"/.test(chips({ bills: 2, no_terms: 1, overdue: 1 }))); assert(!/data-b="need-overdue"/.test(chips({ bills: 2, no_terms: 2, overdue: 0 }))); /* the chip itself, not the word: the no-terms chip's hover rule (AW-17) says "overdue" */ ok('ACC-412: party chips follow the api overdue count');
 console.log('ux-1137-small-fixes: all ok');
