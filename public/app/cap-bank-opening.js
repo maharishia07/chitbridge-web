@@ -139,11 +139,6 @@ function bankCheckBlocker() {
 function bankConfirmCheck(code) {
   if (BKSH.ctl && BKSH.ctl.confirmCheck(code)) bankPaint();
 }
-/** ACC-447: true when this session sent the line to the owner to approve (a 202: the server holds it): it is neither added nor still to answer, so the page's "to answer" count leaves it out the same session; after a reload the next Add of the same ref answers duplicate, still waiting (the server's own answer) */
-function bankIsHeld(row) {
-  const item = bkshItemOf(row), result = item && BKSH.ctl.view().results[item.key];
-  return !!(result && result.ok && result.held);
-}
 /** ACC-447: what the Add under a ready line does, in words, for an adviser whose grant is owner_approves (it sends the line to the owner, never into the books); '' for everyone else, so the one shared sentence stands */
 function bankAddBelow() {
   return typeof CBBooksActing !== 'undefined' && CBBooksActing.proposes() ? tx('It is ready. Press Add to send it to the owner to approve. It joins your books when the owner accepts.') : '';
@@ -151,12 +146,6 @@ function bankAddBelow() {
 /** the ONE sentence for lines held for the owner (BB-P1-2, owner_approves): the Add sheet and the one-line view both say it, so a person is told plainly it is not in the books yet */
 function bankHeldWords(count) {
   return txn('Sent to the owner to approve: it joins your books when the owner accepts.', '{count} sent to the owner to approve: they join your books when the owner accepts.', count, { count });
-}
-/** ACC-447: the group a statement row counts in instead of the engine's: in the books by its own client_ref (W15-85), or sent to the owner to approve (counted in no list of lines still to answer); null when the engine's stands */
-function bankRowOverride(group, item) {
-  const one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
-  if (one && one.state === 'in_books') return 'matched';
-  return group === 'books' && typeof bankIsHeld === 'function' && bankIsHeld(item) ? 'waiting' : null;
 }
 /** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
 function bankBeforeStartWords() {

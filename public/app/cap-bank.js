@@ -578,8 +578,10 @@ const bkbNoClosingWords = () => tx("The file does not say the bank's closing bal
 /** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
 const bkbRowGroup = (item) => {
-  const group = bkbGroupOf(item.status);
-  return bankRowOverride(group, item) || (group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group); /* ACC-510: a line before the books start is in the opening balance, never "to go" */
+  const group = bkbGroupOf(item.status),
+    one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
+  if (one && one.state === 'in_books') return 'matched';
+  return group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;
 /** AD-F-02: the lines READY to add (the sheet controller's own count, the one the sheet's button reads): the Add button counts these, never the lines still to go; before the controller is there, the lines to go */

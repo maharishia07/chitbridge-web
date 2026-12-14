@@ -4,7 +4,7 @@
  * acc447-screen.test.cjs - ACC-447 screen half, no browser, no api: an adviser under owner_approves proposes, the owner accepts (reviewed or not).
  *
  * OWNS      (1) the owner is offered Accept on a row still waiting for review AND on a reviewed one, the firm never (books-actions-view.js OWNER_ACCEPTS) · ACTION_NOT_REVIEWED is gone and ACTION_SELF_REVIEW no longer says a colleague must review first
- *           (2) the ONE held sentence (bkshHeldWords) and the ONE writer (bkshSay): with no sheet open the press still says it, as a toast · a held line leaves the "to answer" count the same session · the line under a ready line says what Add does for a proposing adviser, the shared sentence for a posting one
+ *           (2) the ONE held sentence (bkshHeldWords) and the ONE writer (bkshSay): with no sheet open the press still says it, as a toast · the line under a ready line says what Add does for a proposing adviser, the shared sentence for a posting one
  *           (3) a statement question still open (a line dated after today) is the Add's blocker, said before the press with the controller's own Confirm; none once ticked, none when nothing is pending
  * CALLED BY CI (offline guards) · by hand: node e2e/acc447-screen.test.cjs
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -48,17 +48,6 @@ box.CBBooksActing.proposes = () => false;
 check(box.bankAddBelow() === '', 'a posting seat: nothing of its own, so the one shared sentence stands');
 const asks = read('bank-preview-ui-asks.js');
 check(/\(ctx\.cfg\.addBelow && ctx\.cfg\.addBelow\(\)\) \|\| inWords\(ADD_BELOW\)/.test(asks) && [asks, sheet, opening, read('cap-bank.js')].map((s) => (s.match(/Press the Add button below/g) || []).length).join() === '1,0,0,0', 'the wizard asks the host first, and the shared sentence is written once, in one file');
-
-/* (2b) a held line leaves "to answer" in the same session; any other stays */
-const bank = read('cap-bank.js');
-check(/bankRowOverride\(group, item\) \|\|/.test(bank) && /typeof bankIsHeld === 'function' && bankIsHeld\(item\) \? 'waiting' : null/.test(opening), 'the page counts a held line in no "to answer" list');
-const held = { r: null };
-const hb = { BKSH: { ctl: { view: () => ({ results: { 'bank:x-1': held.r } }) } }, bkshItemOf: () => ({ key: 'bank:x-1' }) };
-vm.createContext(hb); vm.runInContext(fn(opening, 'bankIsHeld'), hb);
-held.r = { ok: true, held: true }; check(hb.bankIsHeld({ i: 0 }) === true, 'a line sent to the owner is held');
-held.r = { ok: true, entry_no: 'E1' }; check(hb.bankIsHeld({ i: 0 }) === false, 'an added line is not held');
-held.r = { ok: false, why: 'x' }; check(hb.bankIsHeld({ i: 0 }) === false, 'a refused line is still to answer');
-held.r = undefined; check(hb.bankIsHeld({ i: 0 }) === false, 'an untouched line is still to answer');
 
 /* (3) the future-date blocker */
 const ctxB = { tx: (s) => s, bankOpeningFacts: () => null, bkbCheck: () => null, bkbE: (s) => s, bankPaint: () => { ctxB.painted = true; } };
