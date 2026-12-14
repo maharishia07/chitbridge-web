@@ -3,6 +3,7 @@
  * restore() on the way back clicks the same two buttons (one after the other) and scrolls to 340. Another tab's spot restores nothing; a spot is spent after one use.
  * GUARD: remove the remember call from bkOpenLedgerIn, or the restore call from bkLtBackToTab, or the module from accounts-start.js, and this fails.   CARD 14-accounting/books-reports-drill */
 'use strict';
+/* modules under test: public/app/cap-books-where.js · public/app/cap-books-ltree.js · public/app/accounts-start.js · public/app.html */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8');
 /* a small fake page: only what cap-books-where.js touches */
@@ -64,5 +65,6 @@ const Where = ctx.CBBooksWhere;
   assert.ok(/drill-\(line\|all\)-/.test(read('cap-books-where.js')) && /data-testid="drill-line-/.test(read('cap-books.js')) && /data-testid="drill-all-/.test(read('cap-books.js')), 'the listener names the two drill buttons cap-books.js paints');
   assert.ok(/CBBooksWhere\.restore\(\)/.test(read('cap-books-ltree.js')), 'bkLtBackToTab restores');
   assert.ok(/cap-books-where\.js/.test(read('accounts-start.js')), 'accounts-start.js loads the module');
+  assert.ok(/'books-ltree', 'books-where'/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.html'), 'utf8')), 'app.html loads it beside the Ledgers part that calls it');
   console.log('acc497b-drill-back-holds ok');
 })().catch((e) => { console.error(e); process.exit(1); });
