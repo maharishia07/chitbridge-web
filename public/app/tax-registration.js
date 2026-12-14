@@ -65,20 +65,28 @@
     held = null;
     lastAnswer = null;
   }
+  /** one word through the page's translator when it has one */
+  function wordOf(text) {
+    return typeof root.tx === 'function' ? root.tx(text) : text;
+  }
+  /** the basis the owner stated (cash or accrual), else "basis not known" */
+  function basisWords(answer) {
+    var basis = (answer && answer.asked && answer.asked.basis) || '';
+    return basis === 'cash' ? wordOf('cash basis') : basis === 'accrual' ? wordOf('accrual basis') : wordOf('basis not known');
+  }
+  /** the tax number with the pack's own word (GSTIN · ABN · TRN), else the word and "not known" */
+  function numberWords(answer) {
+    var code = answer && answer.country && answer.country.code,
+      word = typeof root.taxIdWord === 'function' ? root.taxIdWord(code) : wordOf('Tax number');
+    return word + ' ' + ((answer.tax && answer.tax.number) || wordOf('not known'));
+  }
   /** ACC-449: the client's registration in words for a firm seat, read only: what the server sent, and "not known" for what it did not (never blank, never 0) */
   function bandWords(answer) {
-    var say = typeof root.tx === 'function' ? root.tx : function (text) { return text; },
-      tax = (answer && answer.tax) || {},
-      code = answer && answer.country && answer.country.code,
-      basis = (answer && answer.asked && answer.asked.basis) || '';
-    if (tax.registered === false) return say('Tax registration') + ': ' + say('not registered');
-    if (tax.registered !== true) return say('Tax registration') + ': ' + say('not known');
-    var word = typeof root.taxIdWord === 'function' ? root.taxIdWord(code) : say('Tax number');
-    return [
-      say('Tax registration') + ': ' + say('registered'),
-      word + ' ' + (tax.number ? tax.number : say('not known')),
-      basis === 'cash' ? say('cash basis') : basis === 'accrual' ? say('accrual basis') : say('basis not known')
-    ].join(' · ');
+    var registered = answer && answer.tax && answer.tax.registered,
+      head = wordOf('Tax registration') + ': ';
+    if (registered === false) return head + wordOf('not registered');
+    if (registered !== true) return head + wordOf('not known');
+    return [head + wordOf('registered'), numberWords(answer), basisWords(answer)].join(' · ');
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
@@ -97,7 +105,7 @@
       chip = root.document.createElement('span');
       chip.className = 'ba-reg';
       chip.setAttribute('data-testid', 'ba-registration');
-      chip.setAttribute('title', root.tx ? root.tx('Read only: the owner keeps this') : 'Read only: the owner keeps this');
+      chip.setAttribute('title', wordOf('Read only: the owner keeps this'));
       band.insertBefore(chip, band.querySelector('.bv-slot'));
     }
     readAnswer().then(function (answer) {
