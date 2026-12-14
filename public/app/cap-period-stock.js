@@ -275,10 +275,10 @@ async function peMissedPost(btn, id, years) {
   });
 }
 
-/** a refused read of the return: 422 RETURN_PERIOD_UNKNOWN (the api no longer knows this device's remembered pick) drops the pick and reads ONCE more without it; any other refusal, or the second one, is thrown to the page (painted as usual) */
-async function peReturnRetry(e, retried) {
-  if (retried || !e || e.status !== 422 || ((e.data && e.data.code) || e.code) !== 'RETURN_PERIOD_UNKNOWN') throw e;
-  try { localStorage.removeItem(peRetKey()); } catch (_) { cbQuiet('peReturnRetry.forget', _); }
+/** true when the read was refused as 422 RETURN_PERIOD_UNKNOWN (the api no longer knows this device's remembered pick): the pick is dropped, so the caller may read ONCE more; false = any other refusal, nothing touched */
+function peReturnForget(failure) {
+  if (!failure || failure.status !== 422 || ((failure.data && failure.data.code) || failure.code) !== 'RETURN_PERIOD_UNKNOWN') return false;
+  try { localStorage.removeItem(peRetKey()); } catch (blocked) { cbQuiet('peReturnForget', blocked); }
   PE_RET.q = Object.assign({}, PE_RET.q, { frequency: null, simpler: null, period: null });
-  return peReturnLoad(true);
+  return true;
 }

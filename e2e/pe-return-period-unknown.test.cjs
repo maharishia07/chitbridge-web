@@ -2,7 +2,7 @@
 // @type: unit
 /**
  * pe-return-period-unknown.test.cjs - the return page after the api starts refusing an unknown period or frequency (422 RETURN_PERIOD_UNKNOWN).
- * CARD 14-accounting/period-end · OWNS: the proof of cap-period.js peReturnLoad + cap-period-stock.js peReturnRetry · CALLED BY ci.yml (the unit checks)
+ * CARD 14-accounting/period-end · OWNS: the proof of cap-period.js peReturnLoad + cap-period-stock.js peReturnForget · CALLED BY ci.yml (the unit checks)
  *
  * The owner's pick (How often, Labels) is remembered on the device (cb_ret_<entity>) and can be stale. Asserted, each with the failure it prevents:
  *   1. an unknown-period refusal drops the remembered pick and reads ONCE more without frequency, simpler and period; the second answer paints
@@ -18,7 +18,7 @@ const cut = (from, to, text) => {
   if (i < 0 || j < 0) throw new Error('block not found: ' + from);
   return t.slice(i, j);
 };
-const code = cut('const peRetKey = ', '/** read this device') + cut('/** the return for the current picks;', '/** the menu and the title say') + cut('/** a refused read of the return', null, stock);
+const code = cut('const peRetKey = ', '/** read this device') + cut('/** the return for the current picks;', '/** the menu and the title say') + cut('/** true when the read was refused as 422', null, stock);
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what); if (!cond) failed++; };
 const make = (answers) => {

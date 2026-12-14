@@ -753,7 +753,8 @@ async function peReturnLoad(retried) {
     return null;
   } catch (failure) {
     if (failure && (failure.status === 404 || (failure.status === 422 && failure.data && failure.data.code === 'RETURN_FROM_RAIL'))) return null;
-    return peReturnRetry(failure, retried); /* throws unless it was an unknown period and this is the first read */
+    if (!retried && peReturnForget(failure)) return peReturnLoad(true); /* an unknown remembered period: one more read without it */
+    throw failure;
   }
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
