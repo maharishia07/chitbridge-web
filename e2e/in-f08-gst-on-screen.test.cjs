@@ -30,7 +30,8 @@ const ctx = {
 const HELP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'helpers.js'), 'utf8');
 const between = (from, to) => HELP.slice(HELP.indexOf(from), HELP.indexOf(to));
 vm.createContext(ctx);
-vm.runInContext(between('function taxLeftOutOf(', '/** ⭐ WALK M M-F-03'), ctx); /* IN-new-5: frShow also draws the server's left-out note through the helpers' two functions */
+const ANSWERS = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'core-answers.js'), 'utf8');
+vm.runInContext(ANSWERS.slice(ANSWERS.indexOf('function taxLeftOutOf(')), ctx); /* IN-new-5: frShow also draws the server's left-out note through the helpers' two functions */
 vm.runInContext(between('function errLine(', '/** apiRead('), ctx); /* errLine, its comment and scrErr: the one card as it stands */
 vm.runInContext(SRC + '\nthis.__f = { frViewHTML, frShow, frMonths };', ctx);
 const F = ctx.__f;
