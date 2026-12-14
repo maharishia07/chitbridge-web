@@ -58,7 +58,8 @@
       var rows = (reply.lines || []).map(function (line) {
         return '<div style="display:flex;gap:10px;justify-content:space-between"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + root.esc(root.bkDate(line.date) + ' · ' + (line.what || '')) + '</span><span class="num" style="white-space:nowrap">' + root.esc(root.bkMoney(line.dr_minor ? line.dr_minor : line.cr_minor, reply.currency)) + ' ' + root.esc(said(line.dr_minor ? 'Dr' : 'Cr')) + '</span></div>';
       });
-      return { title: code + (reply.account && reply.account.name ? ' · ' + reply.account.name : ''), html: rows.join('') || root.bkDrillBody(code, reply, found[2], found[3], '', '', null) /* no lines: the line below says it in the one sentence the page already has */ };
+      var said = (reply.lines || []).length && Number(reply.total) > (reply.lines || []).length ? '<div class="sub" data-testid="focus-ledger-cut">' + root.esc(root.txf('The newest {n} of {m} entries. Open the ledger for all of them.', { n: (reply.lines || []).length, m: Number(reply.total) })) + '</div>' : ''; /* the server's total, never counted here */
+      return { title: code + (reply.account && reply.account.name ? ' · ' + reply.account.name : ''), html: rows.join('') + said || root.bkDrillBody(code, reply, found[2], found[3], '', '', null) /* no lines: the line below says it in the one sentence the page already has */ };
     });
   });
   }

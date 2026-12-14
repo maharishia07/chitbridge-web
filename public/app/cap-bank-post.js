@@ -237,8 +237,14 @@
   /** FIN-new-2: the customer's PAID sales (the books' own list, GET /party/:id/bills?state=paid; the api only lets a paid sale be refunded from the bank) → async (partyId) → [{ ref, bill_no, amount_minor }] */
   function paidSalesFor(deps) {
     return async function (partyId) {
-      var reply = await deps.api('booksPartyBills', { params: { id: partyId }, query: { side: 'customer', state: 'paid', limit: 50 } });
-      return ((reply && reply.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
+      /* every page of the customer's paid sales (the books answer page + total, no cursor: the next page is named here from them), so an older sale can still be named for the refund */
+      var whole = await CBPageMore.readAllPages(function (next, limit) {
+        return deps.api('booksPartyBills', { params: { id: partyId }, query: { side: 'customer', state: 'paid', page: next || 1, limit: limit } }).then(function (reply) {
+          var seen = reply && reply.page && reply.limit ? Number(reply.page) * Number(reply.limit) : 0;
+          return reply && Object.assign({}, reply, { next: seen && seen < Number(reply.total) ? Number(reply.page) + 1 : null });
+        });
+      }, 'bills');
+      return ((whole && whole.bills) || []).map(function (bill) { return { ref: bill.ref, bill_no: bill.bill_no || null, amount_minor: bill.amount_minor }; });
     };
   }
   /**

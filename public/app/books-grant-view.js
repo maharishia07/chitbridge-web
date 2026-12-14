@@ -144,8 +144,14 @@
     return Promise.resolve();
   }
   var flagsRead = null; /* the flags read of the Day book just answered (cap-flag.js load): readReport waits for it so the Saved column and its filter paint with the rows */
+  /** the one read of a report: Who owes whom answers a page of parties (100, then `next`) with the whole set's totals, so it is read to the end and checked against `total` (CBPageMore.readAllChecked, the owner's own bkDuesPages); every other report is one answer */
+  function readOne(report) {
+    var headers = root.CBBooksActing.headers(), run = function (query) { return root.CBBooksGrantApi.run(grantKit.viewState.o.call, report.ep, { query: query, headers: headers }); };
+    if (report.k !== 'dues' || !root.CBPageMore) return run(grantKit.queryOf(report));
+    return root.CBPageMore.readAllChecked(function (more) { return run(Object.assign({}, grantKit.queryOf(report), more)); }, 'parties', { size: 200, carry: 'asOf', idKey: 'party_id' });
+  }
   function readReport(report) {
-    return root.CBBooksGrantApi.run(grantKit.viewState.o.call, report.ep, { query: grantKit.queryOf(report), headers: root.CBBooksActing.headers() }).then(
+    return readOne(report).then(
       function (answer) { keepAnswer(report, answer); },
       function (failure) { keepFailure(failure); }
     ).then(function () { var held = flagsRead; flagsRead = null; return held; }); /* the page paints once the flags answered (or failed: never a reason to hold the books back) */

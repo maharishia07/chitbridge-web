@@ -138,12 +138,33 @@ function countsOf(found) {
   return { list_routes: found.routes.length, screens: found.screens.length, lazy: by('lazy').length, whole_range: by('whole range').length, first_page_only: by('first page only').length, default_page_only: by('default page only').length, all_pages: by('all pages').length, lazy_somewhere: found.screens.filter((screen) => screen.has_more_control && screen.calls.some((call) => call.asks_page)).length, whole_range_calls: wholeCalls, whole_range_files: by('whole range').map((screen) => screen.file).sort() };
 }
 
-function checkRatchet(counts) {
+/** the auditor-circle files: the screens whose lists a person must be able to reach to the last row (lanePagedCircle1214, 14 Dec 2026) */
+const CIRCLE_FILE = /public\/app\/(?:cap-books|cap-bank|cap-finance|cap-crm|cap-mis|cap-daybook-view|cap-attention|cap-move-in|books-grant-|accounts-|rail-bell)/;
+/** a circle list call that asks ONE page (or none, and gets the default page) in a file that never follows next or reads every page: rows past it are unreachable unless the call is marked `paged-ok: <reason>` (a lookup of one row, a total wanted, a search box). Keyed file|route; the ratchet may only shrink. */
+function circleOnePage(found, base) {
+  const out = [];
+  for (const screen of found.screens) {
+    if (!CIRCLE_FILE.test(screen.file) || screen.reads_every_page || screen.follows_next) continue;
+    const raw = fs.readFileSync(path.join(base || WEB_ROOT, screen.file), 'utf8');
+    for (const call of screen.calls) {
+      if (call.unasked === 'everything') continue; /* counted as a whole-range read already */
+      if (raw.split('\n').slice(Math.max(0, call.line - 2), call.line + 2).some((row) => /paged-ok:/.test(row))) continue;
+      out.push(screen.file + '|' + call.route);
+    }
+  }
+  return [...new Set(out)].sort();
+}
+
+function checkRatchet(counts, circleNow) {
   const ratchet = JSON.parse(fs.readFileSync(RATCHET_FILE, 'utf8'));
   const problems = [];
   if (counts.whole_range > ratchet.whole_range) problems.push('screens that read a list whole rose to ' + counts.whole_range + ' (ratchet ' + ratchet.whole_range + ')');
   if (counts.whole_range_calls > ratchet.whole_range_calls) problems.push('list calls with no page asked rose to ' + counts.whole_range_calls + ' (ratchet ' + ratchet.whole_range_calls + ')');
   counts.whole_range_files.filter((file) => !ratchet.whole_range_files.includes(file)).forEach((file) => problems.push(file + ' reads a list route with no limit/page/after: ask for a page and give the screen a "show more" (CBList onQuery), or the server answers every row'));
+  if (circleNow) {
+    const allowed = ratchet.circle_one_page || [];
+    circleNow.filter((key) => !allowed.includes(key)).forEach((key) => problems.push(key + ' asks one page of a list in an auditor-circle file and the file never follows next: read every page (CBPageMore.readAllPages / readAllChecked), page it, or mark the call paged-ok: <reason>'));
+  }
   return problems;
 }
 
@@ -154,10 +175,12 @@ if (require.main === module) {
   if (flagGiven('--write-ratchet')) {
     const old = fs.existsSync(RATCHET_FILE) ? JSON.parse(fs.readFileSync(RATCHET_FILE, 'utf8')) : null;
     if (old && (counts.whole_range > old.whole_range || counts.whole_range_calls > old.whole_range_calls)) throw new Error('refusing to raise the ratchet');
-    fs.writeFileSync(RATCHET_FILE, JSON.stringify({ whole_range: counts.whole_range, whole_range_calls: counts.whole_range_calls, whole_range_files: counts.whole_range_files }, null, 1) + '\n');
+    const circle = circleOnePage(found);
+    if (old && old.circle_one_page && circle.some((key) => !old.circle_one_page.includes(key))) throw new Error('refusing to raise the circle one-page list');
+    fs.writeFileSync(RATCHET_FILE, JSON.stringify({ whole_range: counts.whole_range, whole_range_calls: counts.whole_range_calls, whole_range_files: counts.whole_range_files, circle_one_page: circle }, null, 1) + '\n');
     console.log('wrote tools/paged-reads-web.ratchet.json: ' + counts.whole_range + ' screens, ' + counts.whole_range_calls + ' calls');
   } else if (flagGiven('--check')) {
-    const problems = checkRatchet(counts);
+    const problems = checkRatchet(counts, circleOnePage(found));
     console.log('paged reads (web): ' + counts.screens + ' screens read a list · ' + counts.lazy + ' lazy · ' + counts.whole_range + ' whole range · ' + counts.first_page_only + ' first page only · ' + counts.default_page_only + ' default page only · ' + counts.all_pages + ' all pages (read every page)');
     problems.forEach((problem) => console.log('FAIL ' + problem));
     process.exit(problems.length ? 1 : 0);
@@ -168,4 +191,4 @@ if (require.main === module) {
     found.screens.filter((screen) => screen.class === 'whole range').forEach((screen) => console.log('whole  ' + screen.file + ' · ' + screen.calls.filter((call) => !call.asks_page).map((call) => call.route.replace('GET ', '') + ':' + call.line).join(' ') + (screen.reads_every_page ? ' · reads every page' : '')));
   }
 }
-module.exports = { scan, countsOf, checkRatchet, pathOf };
+module.exports = { scan, countsOf, checkRatchet, circleOnePage, pathOf };
