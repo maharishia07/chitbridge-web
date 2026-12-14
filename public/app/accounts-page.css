@@ -334,6 +334,8 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bk-fig .bk-sub{font-size:12.5px;color:var(--muted)}
 .bk-acts{display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
 .bk-acts button{min-height:40px}
+/* ACC-509 (Athi 10 Dec, "75% of the screen is the header"): from 761px the action row is ONE row, Add · why · Sign off · More, and the sentence that says what blocks the sign-off sits under it; More no longer drops to a row of its own, so the lines get the room */
+@media (min-width:761px){#bk_body .bk-acts #bk_primary{display:contents}#bk_body .bk-acts .bk-menu{order:2}#bk_body .bk-acts [data-testid="bank-signoff-why"]{order:3;flex:1 1 100%}}
 #bk_body .bk-acts .bk-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,var(--on-accent,#fff))}
 #bk_body .bk-acts .bk-primary:hover{background:var(--accent);filter:brightness(1.08)}
 #bk_body .bk-acts .bk-primary[disabled]{opacity:.6}

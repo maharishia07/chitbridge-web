@@ -131,7 +131,7 @@ function stand() {
   const text = (sel) => p.textContent(sel);
   const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-home-chart"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a';
   /* a month opens the SUMMARY first (ACC-509 option A); "See all lines" gives the list these checks read */
-  const summaryShot = async () => { await p.waitForSelector('[data-testid="bank-summary"]', { timeout: 15000 }); await shot('02a-summary-' + (await p.evaluate(() => innerWidth)) + '.png'); };
+  const summaryShot = async () => { await p.waitForSelector('[data-testid="bank-summary"], ' + lines, { timeout: 15000 }); if (await p.locator('[data-testid="bank-summary"]').count()) await shot('02a-summary-' + (await p.evaluate(() => innerWidth)) + '.png'); }; /* the page remembers "all lines" for a statement already opened that way */
   const toLines = async () => {
     await p.waitForSelector('[data-testid="bank-summary-all"], ' + lines, { timeout: 15000 });
     if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]');
@@ -160,7 +160,7 @@ function stand() {
   ok((await p.locator('[data-testid="bank-stmts-toggle"]').count()) === 0, 'no "Add statement" toggle over the lines');
   ok(await fits(), '1366: the lines with the trail need no page scroll');
   console.log('  GEOM ' + JSON.stringify(await p.evaluate(() => ['.content', '#bk_body', '.pe-bank', '#bk_stmts', '.bkh-trail', '#bk_res', '[data-testid="bank-list"]'].map((q) => { const n = document.querySelector(q); if (!n) return q; const r = n.getBoundingClientRect(); return q + ' top ' + Math.round(r.top) + ' h ' + Math.round(r.height) + ' mb ' + getComputedStyle(n).marginBottom + ' pt ' + getComputedStyle(n).paddingTop; }))));
-  ok((await p.locator('.bb-head [data-testid="bank-finish-toggle"]').count()) === 0, 'ACC-509: no Right account? chip in the statement header');
+  ok((await p.locator('.bb-head [data-testid="bank-finish-toggle"]:not([role="menuitem"])').count()) === 0, 'ACC-509: no Right account? chip in the statement header');
   await p.click('[data-testid="bank-more"]');
   ok((await p.locator('[data-testid="bank-more-menu"] [data-testid="bank-finish-toggle"]').count()) === 1, 'ACC-509: Right account? is in More');
   await p.keyboard.press('Escape');
