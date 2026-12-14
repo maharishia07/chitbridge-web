@@ -97,6 +97,7 @@ function frPaintRail(node) {
       '</h2><p>' +
       esc(tx('Read from the rail. Check in the offline tool before filing.')) +
       '</p>' +
+      '<div id="fr_left" data-testid="fr-left-out"></div>' + /* IN-new-5: the server's left-out warning, above the month, the figures and both downloads */
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600">' +
       esc(tx('Month')) +
       '<select data-cbsid="FIN007-S01" class="inp" id="fr_month" data-testid="fr-month" onchange="frShow()">' +
@@ -134,40 +135,22 @@ function frPaintError(node, failure) {
   node.className = 'screen';
   node.innerHTML = frCard(scrErr(failure, tx('your country'), 'frRetry()'), 'fr-error');
 }
-/** the Returns screen drawn from FR: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
-function frPaint() {
-  var node = document.getElementById('screen');
-  if (!node) return;
-  node.className = 'screen';
-  if (FR.state === 'loading') {
-    node.innerHTML = frCard('<div class="loadwrap"><span class="spin"></span>' + esc(tx('Loading…')) + '</div>', 'fr-loading');
-    return;
-  }
-  if (FR.state === 'error') {
-    frPaintError(node, FR.err);
-    return;
-  }
-  if (!FR.code) {
-    node.innerHTML = frCard(
-      '<h2>' +
-        esc(tx('Country not set')) +
-        '</h2><p>' +
-        esc(tx('A return follows the country your shop keeps its books in.')) +
-        '</p>' +
-        '<a class="act" href="/settings.html#/country" data-testid="fr-country">' +
-        esc(tx('Set the country')) +
-        '</a>',
-      'fr-nocountry'
-    );
-    return;
-  }
-  var pack = FR.pack;
-  if (frPaintUnregistered(node)) return;
-  /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
-  if (pack && packRegForm(pack.id).railReturn) {
-    frPaintRail(node);
-    return;
-  }
+/** no country set: the one card that sends the person to Settings › Country */
+function frPaintNoCountry(node) {
+  node.innerHTML = frCard(
+    '<h2>' +
+      esc(tx('Country not set')) +
+      '</h2><p>' +
+      esc(tx('A return follows the country your shop keeps its books in.')) +
+      '</p>' +
+      '<a class="act" href="/settings.html#/country" data-testid="fr-country">' +
+      esc(tx('Set the country')) +
+      '</a>',
+    'fr-nocountry'
+  );
+}
+/** a country whose return is prepared in Accounts (the pack names it), or whose pack has no return yet */
+function frPaintOther(node, pack) {
   if (pack && pack.returns && pack.returns.id) {
     node.innerHTML = frCard(
       '<h2 data-testid="fr-which">' +
@@ -190,6 +173,32 @@ function frPaint() {
       '</p>',
     'fr-none'
   );
+}
+/** the Returns screen drawn from FR: loading, the read failed, no country set, the GST rail (frPaintRail), or the country pack's own return */
+function frPaint() {
+  var node = document.getElementById('screen');
+  if (!node) return;
+  node.className = 'screen';
+  if (FR.state === 'loading') {
+    node.innerHTML = frCard('<div class="loadwrap"><span class="spin"></span>' + esc(tx('Loading…')) + '</div>', 'fr-loading');
+    return;
+  }
+  if (FR.state === 'error') {
+    frPaintError(node, FR.err);
+    return;
+  }
+  if (!FR.code) {
+    frPaintNoCountry(node);
+    return;
+  }
+  var pack = FR.pack;
+  if (frPaintUnregistered(node)) return;
+  /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
+  if (pack && packRegForm(pack.id).railReturn) {
+    frPaintRail(node);
+    return;
+  }
+  frPaintOther(node, pack);
 }
 /** one table row per tax head (CGST · SGST · IGST): on your sales · credit from purchases · to pay now · credit kept */
 function frHeadRows(heads) {
@@ -231,6 +240,11 @@ function frViewHTML(reply) {
     '<p class="hint" data-testid="fr-view-note">' + esc(txf('A preview from your bills of the month, credit used in this order: {order}. Nothing is posted; the tax close opens when the month has ended.', { order: [heads[2], heads[0], heads[1]].map(function (h) { return h.name; }).join(', ') })) + '</p>'
   );
 }
+/** the server's left-out warning for the answer in hand, above everything else on the screen (tax-left-out.js; nothing is counted here; none in the answer = none drawn) */
+function frLeftOut(reply) {
+  var slot = document.getElementById('fr_left');
+  if (slot) slot.innerHTML = taxLeftOutHtml(taxLeftOutOf(reply));
+}
 /** the month chosen, on screen: the server's GSTR-3B read, painted by frViewHTML (a late answer for another month is dropped) */
 async function frShow() {
   var select = document.getElementById('fr_month'),
@@ -243,8 +257,10 @@ async function frShow() {
     var reply = await api('taxGstr', { query: { month: month, form: 'gstr3b' } });
     if (seen !== FR.viewGen) return;
     box.innerHTML = frViewHTML(reply);
+    frLeftOut(reply);
   } catch (e) {
     if (seen !== FR.viewGen) return;
+    frLeftOut(null);
     box.innerHTML = '<div data-testid="fr-view-failed">' + scrErr(e && e.code ? e : { message: tx('Could not read this month.') }, tx('this month'), 'frShow()') + '</div>'; /* DW-01b: a refusal (422 GSTR_REFUSED: no GSTIN, not India, composition) is painted by the ONE error card with the api's sentence, next step and code (data-cb-error-code), never our own words over it */
   }
 }
@@ -327,7 +343,7 @@ function frGet(form, btn) {
   return CBAction.run(
     btn,
     function () {
-      return gstrDownload(month, form, function (reply) { cb = reply && reply._cb; });
+      return gstrDownload(month, form, function (reply) { cb = reply && reply._cb; if (cb && cb.typed_not_in_return) frLeftOut(reply); });
     },
     {
       key: 'fr-' + form,
