@@ -121,14 +121,19 @@
       return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button>';
     }
     /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
+    /** the open bills in the line's own currency, and the word why for any in another (a bill is never offered against a line of a different currency) */
+    function billsByCurrency(item) {
+      var lineCur = (item.line && item.line.currency) || cfg.currency, all = item.openBills || [];
+      var other = all.filter(function (one) { return one.currency && one.currency !== lineCur; });
+      var words = other.map(function (one) { return (one.bill_no || one.ref) + ' is in ' + one.currency; }).join(', ') + ', the line is in ' + lineCur + ', so it is not offered.';
+      return { bills: all.filter(function (one) { return !one.currency || one.currency === lineCur; }), note: other.length ? '<span class="bd-why" data-testid="bd-bill-other-currency">' + escapeHtml(words) + '</span> ' : '' };
+    }
     function invoiceBox(item, asked) {
       if (item.needs === 'which_invoice' && !asked) return ''; /* the line asks it itself (askedElsewhereBox): drawn once, never twice */
-      var lineCur = (item.line && item.line.currency) || cfg.currency, all = item.openBills || [], picked = item.against && item.against[0] && item.against[0].against_ref;
-      var bills = all.filter(function (one) { return !one.currency || one.currency === lineCur; }), other = all.filter(function (one) { return one.currency && one.currency !== lineCur; });
-      var note = other.length ? '<span class="bd-why" data-testid="bd-bill-other-currency">' + escapeHtml(other.map(function (one) { return (one.bill_no || one.ref) + ' is in ' + one.currency; }).join(', ') + ', the line is in ' + lineCur + ', so it is not offered.') + '</span> ' : '';
+      var picked = item.against && item.against[0] && item.against[0].against_ref, split = billsByCurrency(item), bills = split.bills, note = split.note;
       if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
       return note + '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
-        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
+        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: one.currency || (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
         '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button> ' + keepAnswer(item);
     }
     ctx.invoiceBox = invoiceBox;

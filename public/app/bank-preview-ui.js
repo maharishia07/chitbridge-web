@@ -291,7 +291,7 @@
    */
   /** a party that already exists but is the wrong side for the line (a supplier for money in, a customer for money out): one sentence, nothing is changed on the line */
   function wrongSide(found, added) {
-    var moneyIn = (+(found.line && found.line.credit_minor) || 0) > 0;
+    var moneyIn = !!(found.line && found.line.credit_minor);
     if (moneyIn && added.role === 'supplier') return added.name + ' is a supplier, and this line is money coming in. Pick a customer, or make ' + added.name + ' a customer as well.';
     if (!moneyIn && added.role === 'customer') return added.name + ' is a customer, and this line is money going out. Pick a supplier, or make ' + added.name + ' a supplier as well.';
     return '';
