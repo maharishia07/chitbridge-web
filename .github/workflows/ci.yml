@@ -661,6 +661,7 @@ jobs:
           node tests/tb-date-typed.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
+          node e2e/tb-csv-money.test.cjs
           node tests/ux-1137-small-fixes.test.cjs
           node tests/volume-web-2026-11-20.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
