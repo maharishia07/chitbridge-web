@@ -2560,8 +2560,8 @@
    */
   function taxOfNet_(net, rate, incl) {
     var T = root.CBTax;
-    /* I-F-02: the engine's own split both ways (added on top, or taken out); the bare formula only where the engine is not loaded */
-    if (!T || typeof T.splitLineTax !== 'function') return incl ? null : roundMoney_((net * rate) / 100);
+    /* I-F-02: the engine's own split both ways (added on top, or taken out); engine not loaded = null (not known), as the inclusive case already was */
+    if (!T || typeof T.splitLineTax !== 'function') return null; /* MSC-015: no engine, no tax figure — never a second rounding rule here */
     var sp = T.splitLineTax({ net: net, rate: rate, priceIncludesTax: !!incl });
     return roundMoney_(Number(sp && sp.tax) || 0);
   }
