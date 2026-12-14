@@ -57,7 +57,7 @@ t('helpers: absent = nothing drawn (an older api, null, an empty object, no word
 function band(country, note) {
   const ledger = { gstin: '27AAPFU0939F1ZV', registration: 'regular', provisional: true, count: 0, rows: [], output: { tax: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 }, itc: { tax: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 }, net: { total: 0, cgst: 0, sgst: 0, igst: 0 } };
   if (note) ledger.typed_not_in_return = note;
-  const ctx = page({ SESSION: { country }, UI: { _taxLedger: ledger }, loadTaxLedger() {}, _misHead: (a, b) => '<h3>' + a + '</h3>' + b, misTaxMonth: () => '2026-11', inr: String, taxDroppedHTML: () => '',
+  const ctx = page({ SESSION: { country }, UI: { _taxLedger: ledger }, loadTaxLedger() {}, _misHead: (a, b) => '<h3>' + a + '</h3>' + b, misTaxMonth: () => '2026-11', inr: String, taxDroppedHTML: () => '', _misTaxHeads: () => '', _misTaxRows: () => '', 
     packRegForm: (code) => ({ railReturn: code === 'IN' }) });
   vm.runInContext(part(admin, 'misTax'), ctx);
   return vm.runInContext('misTax()', ctx);
@@ -72,7 +72,7 @@ t('Tax band (India): the warning is ABOVE the figures and the GSTR downloads; ab
 });
 t('Tax band (AU shop): told where its return is; no GST warning, even if an answer carried one', () => {
   const html = band('AU', NOTE.four);
-  assert.ok(html.includes("This band reads India's GST") && drawn(html) === 0);
+  assert.ok(html.includes('Your return is prepared in Accounts') && drawn(html) === 0);
 });
 
 /* CB Finance > Returns */
