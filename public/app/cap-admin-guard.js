@@ -46,13 +46,13 @@ function profDirtySections(map) {
  * often wants neither. A two-button dialog forces a decision about the data in order to answer a question
  * about the navigation.
  */
-function profGuard(go, map, nameMap) {
+function profGuard(proceed, map, nameMap) {
   /* ⚠️ THE MAP IS REMEMBERED FOR profGuardDo — it saves the dirty sections after the person chooses, and
      without this it would save PROFILE fields when the prompt came from Settings. */
   UI._guardMap = map || PROF_FIELDS;
   var dirty = profDirtySections(UI._guardMap);
-  if (!dirty.length) return go();
-  var Q = String.fromCharCode(39);
+  if (!dirty.length) return proceed();
+  var quote = String.fromCharCode(39);
   var names = nameMap || { ident: tx('Identity'), profile: tx('Business'), governed: tx('Storefront') };
   var what = dirty
     .map(function (item) {
@@ -60,7 +60,7 @@ function profGuard(go, map, nameMap) {
     })
     .join(', ');
 
-  UI._profGo = go;
+  UI._profGo = proceed;
   /**
    * ⚠️ modal() TAKES ONE HTML STRING, NOT (title, body, buttons). I wrote the three-argument call from memory
    * and only the first would have rendered — the fourth remembered-signature mistake today, after
@@ -80,23 +80,23 @@ function profGuard(go, map, nameMap) {
       '</div></div>' +
       '<div class="mfoot">' +
       '<button data-cbsid="ACC002-B30" data-testid="prof-guard-stay" onclick="profGuardDo(' +
-      Q +
+      quote +
       'stay' +
-      Q +
+      quote +
       ')">' +
       esc(tx('Stay here')) +
       '</button>' +
       '<button data-cbsid="ACC002-B31" data-testid="prof-guard-discard" onclick="profGuardDo(' +
-      Q +
+      quote +
       'discard' +
-      Q +
+      quote +
       ')">' +
       esc(tx('Discard')) +
       '</button>' +
       '<button data-cbsid="ACC002-B32" class="pri" data-testid="prof-guard-save" onclick="profGuardDo(' +
-      Q +
+      quote +
       'save' +
-      Q +
+      quote +
       ')">' +
       esc(tx('Save and continue')) +
       '</button>' +

@@ -49,10 +49,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
-  "tests/delegate-and-mine.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
   "tests/focus-popup-frame.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"

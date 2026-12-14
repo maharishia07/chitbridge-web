@@ -422,14 +422,14 @@ function bkTermVal(field, value, currency) {
   return String(value);
 }
 /** the change events the server lists (newest first): date · what · from → to; `extra(x, index)` may add html to a row (FIN-46: the Terms tab's Undo) */
-function bkTermEvents(list, c, tid, extra) {
-  if (!list || !list.length) return '<div class="hint" data-testid="' + tid + '-none">' + esc(tx('No changes yet')) + '</div>';
+function bkTermEvents(list, currency, testId, extra) {
+  if (!list || !list.length) return '<div class="hint" data-testid="' + testId + '-none">' + esc(tx('No changes yet')) + '</div>';
   return list
     .map(function (x, index) {
       var field = String(x.field || '').replace(/^(customer|supplier)./, '');
       return (
         '<div class="kv" data-testid="' +
-        tid +
+        testId +
         '-' +
         index +
         '"><b style="flex:0 0 96px">' +
@@ -437,9 +437,9 @@ function bkTermEvents(list, c, tid, extra) {
         '</b><span>' +
         esc(tx(BK_TERM_FIELD[field] || field)) +
         ': ' +
-        esc(bkTermVal(field, x.old, c)) +
+        esc(bkTermVal(field, x.old, currency)) +
         ' → ' +
-        esc(bkTermVal(field, x.new, c)) +
+        esc(bkTermVal(field, x.new, currency)) +
         '</span>' +
         (extra ? extra(x, index) : '') +
         '</div>'
@@ -3302,6 +3302,7 @@ async function bkLtLoad() {
     }); /* a line's place in the statement is its row id */
     if (!sel.party) bkMarksIngest(r, r.lines); /* ACC-358: the same chip on each ledger line (read + reply; the owner never sets) */
     if (BK.lt.api) BK.lt.api.refresh({ filters: bkLgFilters() });
+    bkLgOpenWanted(r.lines || []);
     bkPagerPaint('lg_pager', 'lg', r, 'Next', 'oldest first', bkLgMore); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(r, sel).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
   } catch (e) {
     if (BK.lt.sel !== sel) return;
@@ -3311,6 +3312,16 @@ async function bkLtLoad() {
   }
 }
 
+/** ACC-497: the entry a P&L / balance sheet drill line named is opened in the ledger it landed on (its journal and source show in place); said once, kept no longer */
+function bkLgOpenWanted(lines) {
+  var want = BK.lt.wantEntry;
+  BK.lt.wantEntry = null;
+  if (!want || !BK.lt.api) return;
+  var hit = lines.filter(function (item) {
+    return (want.id && item.entry_id === want.id) || (want.no && item.entry_no === want.no);
+  })[0];
+  if (hit) BK.lt.api.open(String(hit._ix), true);
+}
 /* ── the list: a CBList declaration for the chosen ledger ── */
 var BK_NO_PARTY = 'No party';
 function bkLgKind() {
@@ -4399,7 +4410,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
         ? lines
             .map(function (l, at) {
               return (
-                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + at + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\')">' +
+                '<div style="display:flex;gap:10px;justify-content:space-between"><button data-cbsid="SCR013-B01" type="button" class="bk-dl" data-testid="drill-line-' + esc(code) + '-' + at + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;min-width:0" onclick="bkOpenLedgerIn(\'' + escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(fromTab) + '\',\'' + escJs(label) + '\',\'' + escJs(l.entry_id || '') + '\',\'' + escJs(l.entry_no || '') + '\')">' +
                 esc(bkDate(l.date)) + ' · ' + bkDrillEntryNo(l) + esc(l.what || '') + '</button><span class="num" style="white-space:nowrap">' + esc(bkMoney(l.dr_minor ? l.dr_minor : l.cr_minor, currency)) + ' ' + esc(tx(l.dr_minor ? 'Dr' : 'Cr')) + '</span></div>'
               );
             })
@@ -4412,8 +4423,9 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
   }
 }
 /** the ledger's entries for a period, with Back returning to the statement it came from */
-function bkOpenLedgerIn(code, from, to, tab, label) {
+function bkOpenLedgerIn(code, from, to, tab, label, entryId, entryNo) {
   BK.lgp = { preset: 'custom', from: from, to: to };
+  BK.lt.wantEntry = entryId || entryNo ? { id: String(entryId || ''), no: String(entryNo || '') } : null; /* ACC-497: a drill LINE lands on its own entry opened, not on the ledger's top */
   BK.backTo = { tab: tab, label: label, code: String(code) };
   bkOpenLedger(code);
 }
@@ -4712,8 +4724,12 @@ function bkBsSide(title, items, heads, currency, total, totalWas, tid, asOf, fyF
   return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, currency), tid: tid }, { v: bkFig(totalWas && totalWas.month, currency), wide: true }, { v: bkFig(totalWas && totalWas.year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : []));
 }
 /** the period bar's range text: the day, then the month-ago and year-ago days when compared */
+/** ACC-496: the year-ago date is said only when the column is (the server read a year-ago sheet that is not before the books) */
+function bkBsYearDay(compare) {
+  return compare.year && !compare.year.before_books ? ' · ' + bkDate(compare.year.as_at) : '';
+}
 function bkBsRange(reply, compare) {
-  return tx('as at') + ' ' + bkDate(bkBsShownDay(reply)) + (reply.asOf && reply.asOf > bkToday() ? ' · ' + tx('year to date') : '') + (compare.month ? ' · ' + bkDate(compare.month.as_at) + ' · ' + bkDate(compare.year && compare.year.as_at) : '');
+  return tx('as at') + ' ' + bkDate(bkBsShownDay(reply)) + (reply.asOf && reply.asOf > bkToday() ? ' · ' + tx('year to date') : '') + (compare.month ? ' · ' + bkDate(compare.month.as_at) + bkBsYearDay(compare) : '');
 }
 /** the chip beside the period bar: ✓ balances, or a warning when assets and liabilities + equity differ (or the net assets do not agree) */
 function bkBsBalancedChip(balanced, reply) {
@@ -4741,6 +4757,15 @@ function bkBsCompare(pick) { var table = document.querySelector('[data-testid=bs
 function bkBsCompareStart(body) { /* starts on Compare dates: the columns the width already shows stay as they were */ var pick = body.querySelector && body.querySelector('[data-testid=bs-compare]'); if (!pick) return; pick.value = 'on'; }
 /** the closed month-by-month chart under the Balance sheet (cap-books-party.js), where that file is loaded */
 function bkBsChart(body, reply) { if (typeof cbBsChartMount === 'function') cbBsChartMount(body, reply); bkBsCompareStart(body); }
+/** ACC-496: the "A year ago" column is left out when the server read no year-ago sheet (the shop's books start later: all dashes); the server's own `before_books` / absence says so, nothing is worked out here */
+function bkBsNoYear(comparison) {
+  var empty = !comparison.year || !!comparison.year.before_books;
+  return { cls: empty ? ' bk-noyear' : '', css: empty ? '<style>.bk-noyear th:nth-child(4),.bk-noyear td:nth-child(4){display:none}</style>' : '' };
+}
+/** the server's own balanced verdict (routes/books.js balanced); the two totals compared only for an older reply */
+function bkBsBalanced(reply) {
+  return reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor);
+}
 /** the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
   bkBsSeed();
@@ -4751,20 +4776,21 @@ async function bkBS(body) {
       asAt = reply.as_at || {},
       comparison = reply.compare || {},
       custom = BK_BS.kind === 'custom',
-      ok = reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor) /* the server's own verdict (routes/books.js balanced); the compare only for an older reply */,
+      ok = bkBsBalanced(reply),
       groups = reply.groups || {},
       fyFrom = reply.fy_from || bkFyFrom(),
-      change = bkBsHasChange(reply);
+      change = bkBsHasChange(reply),
+      noYear = bkBsNoYear(comparison);
     var opts = [['today', 'Today'], ['month', 'Last month end'], ['year', 'Last year end'], ['custom', 'Pick a date']];
     var dates = custom ? '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" id="bs_asof" aria-label="' + esc(tx('As of')) + '" value="' + esc(bkBsShownDay(reply)) + '" onchange="bkBsDate()">' : '';
     var wasOf = function (side) { return bkBsWas(comparison, side); };
     var lead = bkBsLeadHTML(reply, comparison, currency);
     body.innerHTML =
-      bkStmtCss() +
+      bkStmtCss() + noYear.css +
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, noPrev: BK_BS.kind === 'today', offWhy: 'Today has no earlier period: pick another view to go back', canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) + bkBsCompareButton('bar') }) +
       lead + bkBsCompareButton('lead', change) +
-      '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
+      '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + noYear.cls + '" data-testid="bs-table"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="num">' + esc(tx('This date')) + '</th><th class="num bk-wide">' + esc(tx('A month ago')) + '</th><th class="num">' + esc(tx('A year ago')) + '</th>' + (change ? '<th class="num">' + esc(tx('Change')) + '</th><th class="num">%</th>' : '') + '</tr></thead><tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
