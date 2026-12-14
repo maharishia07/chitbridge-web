@@ -62,7 +62,7 @@ function bkLtClearFind() {
 function bkLtBackToTab() {
   var back = BK.backTo;
   BK.backTo = null;
-  if (back && typeof show === 'function') { show(back.tab); if (window.CBBooksWhere) CBBooksWhere.restore(back.tab); }
+  if (back && typeof show === 'function') { show(back.tab); if (window.CBBooksWhere) CBBooksWhere.restore(); }
 }
 /** the Pay button on an open party ledger: opens the payment for that party */
 function bkLtPayOpenParty() {

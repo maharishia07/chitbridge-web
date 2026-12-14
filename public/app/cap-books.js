@@ -4425,7 +4425,7 @@ function bkDrillBody(code, ledgerReply, from, to, fromTab, label, member) {
 function bkOpenLedgerIn(code, from, to, tab, label, entryId, entryNo) {
   BK.lgp = { preset: 'custom', from: from, to: to };
   BK.lt.wantEntry = entryId || entryNo ? { id: String(entryId || ''), no: String(entryNo || '') } : null; /* ACC-497: a drill LINE lands on its own entry opened, not on the ledger's top */
-  BK.backTo = { tab: tab, label: label, code: String(code) }; if (window.CBBooksWhere) CBBooksWhere.remember(tab); /* ACC-497b: Back finds the opened lines and the scroll again */
+  BK.backTo = { tab: tab, label: label, code: String(code) };
   bkOpenLedger(code);
 }
 /** the picker row of a statement: preset (from the pack's year) · ‹ › · the range said once · the comparison */
