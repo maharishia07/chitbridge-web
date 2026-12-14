@@ -577,11 +577,13 @@ function bankChange(btn) {
 const bkbNoClosingWords = () => tx("The file does not say the bank's closing balance. Type it from the statement.");
 /** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
+/** ACC-447: a line still on the "to answer" side that this session sent to the owner to approve: counted in no list of lines still to answer */
+const bkbHeldLine = (group, item) => group === 'books' && typeof bkshIsHeld === 'function' && bkshIsHeld(item);
 const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
   if (one && one.state === 'in_books') return 'matched';
-  if (group === 'books' && typeof bkshIsHeld === 'function' && bkshIsHeld(item)) return 'waiting'; /* ACC-447: sent to the owner to approve: counted in no list of lines still to answer */
+  if (bkbHeldLine(group, item)) return 'waiting';
   return group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;
