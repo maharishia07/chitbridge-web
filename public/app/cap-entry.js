@@ -997,7 +997,8 @@ function enReverse(id, no, fromSheet, done) {
     body,
     tx('Reverse'),
     function () {
-      var why = String(EN.why || '').trim() || tx(fromSheet ? 'Reversed from the Day book' : 'Reversed from the row');
+      var why = String(EN.why || '').trim();
+      if (!why) { toast(tx('Say why you are reversing it: a reversal needs a reason.')); return enReverse(id, no, fromSheet, done); } /* BANK-UNDO-1: the page no longer fills in a reason nobody typed (the server refuses an empty one) */
       bkOnce('rev-' + id, null, async function () {
         EN.rev[id] = EN.rev[id] || bkRef();
         try {
