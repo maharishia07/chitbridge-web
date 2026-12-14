@@ -148,16 +148,17 @@ function circleOnePage(found, base) {
   const out = [];
   for (const screen of found.screens) {
     if (!CIRCLE_FILE.test(screen.file)) continue;
-    const raw = fs.readFileSync(path.join(base || WEB_ROOT, screen.file), 'utf8');
+    const fileText = fs.readFileSync(path.join(base || WEB_ROOT, screen.file), 'utf8');
     for (const call of screen.calls) {
       if (call.unasked === 'everything' || call.follows) continue; /* a whole-range read is counted elsewhere; a call read to the last page is fine */
-      if (raw.split('\n').slice(Math.max(0, call.line - 2), call.line + 2).some((row) => /paged-ok:/.test(row))) continue;
+      if (fileText.split('\n').slice(Math.max(0, call.line - 2), call.line + 2).some((row) => /paged-ok:/.test(row))) continue;
       out.push(screen.file + '|' + call.route);
     }
   }
   return [...new Set(out)].sort();
 }
 
+/** the ratchet problems: whole-range reads may only fall, and a circle one-page call must be in the circle list (circleNow = circleOnePage of the scan) */
 function checkRatchet(counts, circleNow) {
   const ratchet = JSON.parse(fs.readFileSync(RATCHET_FILE, 'utf8'));
   const problems = [];
