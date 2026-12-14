@@ -159,7 +159,9 @@ async function run(site, o) {
       ok((await cs(p, 'body', 'backgroundColor')) === 'rgb(243, 237, 225)', 'theme · the index page itself is now Sand (' + await cs(p, 'body', 'backgroundColor') + ')');
       for (const pg of [PAGES[1], PAGES[0], PAGES[3]].filter(inScope)) {
         const q = await open(ctx, pg);
-        const bg = pg.id === 'app' ? await cs(q, 'body', 'backgroundColor') : await cs(q, 'body', 'backgroundColor');
+        /* wait for the thing itself: the page applies the stored theme when its own start-up has run (a slow runner read data-theme before that, #1180 CI 14 Dec); a page that never applies it still fails the checks below */
+        await q.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'sand', null, { timeout: 10000 }).catch(() => {});
+        const bg = await cs(q, 'body', 'backgroundColor');
         ok((await html(q, 'data-theme')) === 'sand', 'theme · ' + pg.id + ' opens in Sand (data-theme)');
         if (pg.id !== 'app') ok(bg === 'rgb(243, 237, 225)', 'theme · ' + pg.id + '\'s own background follows the theme (' + bg + ')');
         await q.close();

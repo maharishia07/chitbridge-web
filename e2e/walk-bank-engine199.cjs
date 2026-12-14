@@ -171,6 +171,7 @@ async function walkOne(browser, base, scheme, width, height) {
   fs.mkdirSync(SHOTS, { recursive: true });
   const server = await serve(), base = 'http://localhost:' + server.address().port;
   const browser = await chromium.launch({ headless: true });
+  require('./lib/press-rec.cjs').hook(browser, 'walk-bank-engine199');   /* MAP-new-1: the press recorder, one line */
   for (const scheme of ['light', 'dark']) for (const [w, h] of [[1366, 768], [390, 844]]) await walkOne(browser, base, scheme, w, h);
   await browser.close(); server.close();
   console.log(failed ? failed + ' FAILED' : 'all passed');
