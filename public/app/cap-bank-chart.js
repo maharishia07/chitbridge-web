@@ -90,6 +90,11 @@ async function bkcFigures(account, keys, today) {
   if (now !== null && values[monthKey] !== undefined) values[today.slice(0, 7)] = now; /* this month's point IS the figure above it */
   return { now, values, currency: nowReply.currency || BKST.data.currency };
 }
+/** the hero's text: a figure in the large type, or (said) a sentence that is not a figure ("Could not read your books") in the small type, so ten unreadable accounts do not fill the page with giant words */
+function bkcHeroSay(hero, text, said) {
+  hero.textContent = text;
+  hero.classList.toggle('bkc-said', !!said);
+}
 /** the figure of today, then the months of the shown period, painted into the account's hero and chart */
 async function bkcFill(account, keys, view, token) {
   const today = bkcToday(),
@@ -97,11 +102,11 @@ async function bkcFill(account, keys, view, token) {
   try {
     const figures = await bkcFigures(account, keys, today);
     if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
-    if (hero) hero.textContent = figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency);
+    if (hero) bkcHeroSay(hero, figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency), figures.now === null);
     const first = BKST.data.books_start ? String(BKST.data.books_start).slice(0, 7) : null;
     view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
   } catch (failure) {
-    if (hero) hero.textContent = cbRefusalSaid(failure, tx('Could not read your books')); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
+    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
     BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }

@@ -80,6 +80,23 @@ ok('3 the Statements bar leaves the top-right corner to the Focus button (48 px 
   assert.ok(/left = Math\.min\(rect\.right, root\.innerWidth\) - 40/.test(pub('app', 'focus-pop.js')), 'the button still sits 40 px in from the box edge');
 });
 
+ok('3b an unreadable figure is a sentence in the small type, never "Could not read your books" at 32px (ten accounts filled the page with it)', () => {
+  assert.ok(/function bkcHeroSay\(hero, text, said\)/.test(chart) && /classList\.toggle\('bkc-said', !!said\)/.test(chart));
+  assert.strictEqual((chart.match(/bkcHeroSay\(hero,/g) || []).length, 2, 'both the unreadable reply and the refusal say it small');
+  assert.ok(/\.bkc-big\.bkc-said\{font-size:14px/.test(pub('app', 'accounts-page.css')));
+});
+ok('3c the statement list: More stays beside the buttons from 761px (one action row), and the amber box does not repeat the running-balance break the facts already say', () => {
+  assert.ok(/@media \(min-width:761px\)\{#bk_body \.bk-acts #bk_primary\{display:contents\}#bk_body \.bk-acts \.bk-menu\{order:2\}/.test(pub('app', 'accounts-page.css')));
+  const opening = pub('app', 'cap-bank-opening.js');
+  const ctx = { bankFigures: () => ({}), tx: (s) => s, bkbE: String, bankLaterNote: () => [] };
+  vm.createContext(ctx);
+  vm.runInContext(fn(opening, 'bankWarnings') + opening.match(/const bankWarnSaidByBand = .*;/)[0] + fn(opening, 'bankWarnHtml') + "this.said = bankWarnHtml({ warnings: ['line 3 (row 5) 2026-09-25: the balance 10901640 does not follow from the line before (expected 11050000 cents)', 'Check the lines'] });", ctx);
+  assert.ok(!/does not follow/.test(ctx.said) && /Check the lines/.test(ctx.said), 'the break is left to the facts; other warnings stay: ' + ctx.said);
+  ctx.bankFigures = () => null;
+  vm.runInContext("this.said2 = bankWarnHtml({ warnings: ['the balance 1 does not follow from the line before'] });", ctx);
+  assert.ok(/does not follow/.test(ctx.said2), 'no band drawn (no closing balance): the amber box still says it');
+});
+
 /* 4 · the trail */
 ok('4 the trail over the lines is "← Bank" only: no account name, no month (the band says them once)', () => {
   const ctx = { tx: (s) => s, bkhE: String, BKB: { acct: '1500', month: '2026-10', to: '2026-10-31', accts: [{ code: '1500', name: 'Business bank account' }] } };
