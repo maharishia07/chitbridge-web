@@ -14,7 +14,7 @@ const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs'),
 const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(Date.now() / 1000) + 86400 }, c)); };
 const OWNER = { token: tok({ identity_id: 'ent-H', identity_type: 'entity' }), role: 'entity', name: 'Harbour', entity: 'Harbour Plumbing' };
 const CID = '33333333-3333-4333-8333-333333333333';
-const CSV = ['Date,Description,Debit Amount,Credit Amount,Balance', '12/10/2026,WALK DEPOSIT 01,,500.00,20402.00'].join('\n');
+const CSV = ['Date,Description,Debit Amount,Credit Amount,Balance', '12/10/2026,WALK DEPOSIT 01,,500.00,20402.00', '13/10/2026,EFT HARBOUR CAFE 5512,,500.00,20902.00'].join('\n');
 const ACCOUNTS = [
   { code: 'G-CASH', name: 'Cash & bank', is_group: true, role: null, parent_code: null },
   { code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: 'G-CASH' },
@@ -46,7 +46,7 @@ const posted = [];
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer({ events: [], picks: { mode: ['cash', 'bank', 'upi', 'card'], expense_class: [], income_class: [] } }));
       if (/^\/api\/books\/ledger\//.test(p)) return J(r, 200, books.ledger(p.split('/').pop(), 'Ledger', [], { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 1850000, closing_minor: 1850000 }));
-      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [{ id: CID, name: 'Harbour Cafe Pty Ltd', kind: 'customer' }], open_items: OPEN, card_sales: [] }, may: { ask: { ok: true } } });
+      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [{ id: CID, name: 'Harbour Cafe', kind: 'customer' }], open_items: OPEN, card_sales: [] }, may: { ask: { ok: true } } });
       if (/crm\/parties|relationships|parties/.test(p) && m === 'GET' && u.searchParams.get('q')) return J(r, 200, { parties: [PARTY], total: 1 });
       if (m !== 'GET') { posted.push(m + ' ' + p + ' ' + String(r.request().postData() || '').slice(0, 200)); return J(r, 200, { payment: {}, posted: { entry_no: 'RC-1' } }); }
       return J(r, 200, {});
@@ -64,7 +64,7 @@ const posted = [];
     if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]');
     await p.waitForTimeout(600);
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-0-lines.png') });
-    const row = p.locator('[data-testid="bank-list"] [data-row]').first();
+    const rowOf = (text) => p.locator('[data-testid="bank-list"] [data-row]').filter({ hasText: text }).first(), row = rowOf('WALK DEPOSIT 01');
     await row.locator('[data-act="open"]').first().click().catch(() => row.click());
     await p.waitForTimeout(500);
     say('row text: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(0, 400));
@@ -78,10 +78,21 @@ const posted = [];
     await p.fill('#crm_addq', 'Harbour');
     await p.waitForSelector('[data-testid="crm-add-mine"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="crm-add-pick"]').count() === 1, vp.tag + ': "Already your party" carries ONE "Use this party" button');
+    const chosenRole = await p.locator('[data-pa="role"][aria-pressed="true"]').first().getAttribute('data-v');
+    ok(chosenRole === 'customer', vp.tag + ': money in opens the sheet with Customer chosen (it opened with ' + chosenRole + ')');
+    const edge = await p.evaluate(() => { const box = document.querySelector('#crm_addres'), foot = [...document.querySelectorAll('button')].filter((n) => /^Cancel$/.test(n.textContent.trim())).pop(), local = [...document.querySelectorAll('[data-pa="local"]')][0]; const r = (n) => n && n.getBoundingClientRect(); return { vh: innerHeight, cancelBottom: foot && Math.round(r(foot).bottom), localBottom: local && Math.round(r(local).bottom), roleLeft: Math.round(r(document.querySelector('[data-pa="role"]')).left), roleLabelLeft: 0 }; });
+    say('sheet edges: ' + JSON.stringify(edge));
+    ok(edge.cancelBottom <= edge.vh, vp.tag + ': the sheet buttons are inside the screen (' + JSON.stringify(edge) + ')');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-2-already-your-party.png') });
     await p.click('[data-testid="crm-add-pick"]');
-    await p.waitForSelector('[data-testid="bd-keep-on-account"]', { timeout: 8000 }).catch(async () => { say('NO KEEP BUTTON: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(0, 900)); await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-no-keep.png') }); });
-    const asked = (await p.locator('[data-testid="bd-keep-on-account"]').first().innerText()).replace(/\s+/g, ' ');
+    await p.waitForTimeout(700);
+    say('after the pick: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(100, 500));
+    await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-after-use-this-party.png') });
+    /* the second line names the customer in its words: the engine finds the party and carries the open invoices */
+    const second = rowOf('EFT HARBOUR CAFE 5512');
+    await second.locator('[data-act="open"]').first().click().catch(() => second.click());
+    await p.waitForSelector('[data-testid="bd-keep-on-account"]', { timeout: 8000 }).catch(async () => { say('NO KEEP BUTTON: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(0, 900)); });
+    const asked = (await p.locator('[data-testid="bd-keep-on-account"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
     ok(/Keep A\$500\.00 on account for Harbour Cafe/.test(asked), vp.tag + ': the line asks which invoice, with the plain button "' + asked + '"');
     ok(await p.locator('[data-testid="bd-invoice-pick"]').count() >= 1, vp.tag + ': the open invoices are offered in the one picker');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-which-invoice-or-keep.png') });
