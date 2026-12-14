@@ -71,6 +71,6 @@ ok('7: bkPeriodHolding and bkBooksMonths (day-book-kind.js) are the one reader; 
 const code = strip(books);
 assert.ok(!/total_dr_minor\)\s*===\s*Number\(reply\.total_cr_minor/.test(code), 'A8: the trial balance verdict is not a browser compare');
 assert.ok(!/total_assets_minor\)\s*===\s*Number\(reply\.total_liab_equity_minor/.test(code), 'A9: the balance sheet verdict is not a browser compare');
-assert.ok((code.match(/ok = !!reply\.balanced/g) || []).length === 2, 'A8 and A9 both read reply.balanced');
+assert.ok(/ok = !!reply\.balanced/.test(code) && /function bkBsBalanced\(reply\) \{\s*return !!reply\.balanced;/.test(code) && /ok = bkBsBalanced\(reply\)/.test(code), 'A8 and A9 both read reply.balanced');
 ok('A8, A9: trial balance and balance sheet read the server verdict');
 console.log('books-dup-1211: ' + ran + ' ok');
