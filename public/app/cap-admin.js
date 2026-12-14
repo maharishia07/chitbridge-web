@@ -325,7 +325,7 @@ function misTaxSetMonth(m) {
 /** the tax ledger of a month as the api answers it, or { error } in words when it cannot be read */
 async function misTaxRead(month) {
   try {
-    return await api('taxLedger', { query: { month: month } });
+    return await CBPageMore.readAllByPage(function (page) { return api('taxLedger', { query: page > 1 ? { month: month, page: page } : { month: month } }); }, 'rows', 'count', 50); /* every page of the month's rows (today's api answers them all in the first read) */
   } catch (e) {
     return { error: (e && e.message) || 'Could not read the ledger.' };
   }
@@ -339,12 +339,9 @@ async function loadTaxLedger() {
   if (node && misBand() === 'tax') node.innerHTML = misBandHTML('tax', UI._mis || {});
   const rail = document.getElementById('mis_rail');
   if (rail && UI._mis) {
-    const b = MIS_BANDS.find(function (x) {
-      return x.key === 'tax';
-    });
-    const hv = misHeadline('tax', UI._mis);
+    const headline = misHeadline('tax', UI._mis);
     const el = rail.querySelector('[data-testid="mis-band-tax"] .misval');
-    if (el) el.innerHTML = hv.v + '<small>' + esc(hv.s) + '</small>';
+    if (el) el.innerHTML = headline.v + '<small>' + esc(headline.s) + '</small>';
   }
 }
 /**
@@ -442,27 +439,27 @@ function _misTaxRows(ledger) {
         '</div></div></div>'
       );
     })
-    .join('');
+    .join('') + (ledger.cut ? '<div class="misnote" data-testid="mis-tax-cut">' + esc(txf('Showing {n} of {m} chits. The month totals above count all of them.', { n: (ledger.rows || []).length, m: ledger.count })) + '</div>' : '');
 }
 function misTax() {
   /* ⭐ CX0: this band reads the rail's tax chits (CGST · SGST · IGST, GSTR-1 / 3B), a return only some packs file from the rail. Another country's shop is told where its own return is, in words that name no other country (REP-60). */
   if (typeof SESSION !== 'undefined' && SESSION && SESSION.country && !packRegForm(SESSION.country).railReturn)
     return _misHead('Tax', tx('Your return is prepared in Accounts.'));
-  const L = UI._taxLedger;
-  if (L === undefined || L === null) {
+  const taxLedger = UI._taxLedger;
+  if (taxLedger === undefined || taxLedger === null) {
     loadTaxLedger();
     return _misHead('Tax', tx('What this month owes, from the chits on the rail.')) + '<div class="misnote">' + tx('reading…') + '</div>';
   }
-  if (L.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(L.error) + '</div>';
+  if (taxLedger.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(taxLedger.error) + '</div>';
   const m = misTaxMonth(),
     shifted = (by) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + by, 1)).toISOString().slice(0, 7); /* the month key `by` months away */
   const head = (t, x) => '<div class="mistwo"><div>' + t + '</div><div>' + x + '</div></div>';
   return (
     _misHead(
       'Tax',
-      tx('What this month owes, from the chits on the rail. Provisional until a copy is completed; off-rail purchases are not here; this is not a filing.')
+      tx('What this month owes, from the chits on the rail. Provisional until a copy is completed. Input tax on purchases typed into the books is included. This is not a filing.')
     ) +
-    '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
+    taxLeftOutHtml(taxLeftOutOf(taxLedger)) + '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
     shifted(-1) +
     '\')">‹</button><button data-cbsid="INS001-B04" class="on">' +
@@ -471,37 +468,37 @@ function misTax() {
     shifted(1) +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
-    esc((L.gstin ? 'GSTIN ' + L.gstin : tx('no GSTIN on the profile')) + ' · ' + L.registration) +
+    esc((taxLedger.gstin ? 'GSTIN ' + taxLedger.gstin : tx('no GSTIN on the profile')) + ' · ' + taxLedger.registration) +
     '</span></div>' +
     head(
       '<div class="mislbl">' +
         tx('Output · on what I sold') +
         '</div><div class="mishero" data-testid="mis-tax-output"><bdi>' +
-        inr(L.output.tax) +
+        inr(taxLedger.output.tax) +
         '</bdi></div>' +
-        _misTaxHeads(L.output),
+        _misTaxHeads(taxLedger.output),
       '<div class="mislbl">' +
         tx('Input credit · on what I bought') +
         '</div><div class="mishero" data-testid="mis-tax-itc" style="color:var(--ok-2)"><bdi>' +
-        inr(L.itc.tax) +
+        inr(taxLedger.itc.tax) +
         '</bdi></div>' +
-        _misTaxHeads(L.itc)
+        _misTaxHeads(taxLedger.itc)
     ) +
     '<div class="mislbl" style="margin-top:12px">' +
     tx('Net for the month') +
     '</div>' +
     '<div class="mishero" data-testid="mis-tax-net"><bdi>' +
-    inr(L.net.total) +
+    inr(taxLedger.net.total) +
     '</bdi>' +
-    (L.provisional ? ' <small>' + tx('provisional') + '</small>' : '') +
+    (taxLedger.provisional ? ' <small>' + tx('provisional') + '</small>' : '') +
     '</div>' +
-    taxDroppedHTML(L) + '<div class="misnote">CGST ' +
-    inr(L.net.cgst) +
+    taxDroppedHTML(taxLedger) + '<div class="misnote">CGST ' +
+    inr(taxLedger.net.cgst) +
     ' · SGST ' +
-    inr(L.net.sgst) +
+    inr(taxLedger.net.sgst) +
     ' · IGST ' +
-    inr(L.net.igst) +
-    (L.net.cess ? ' · Cess ' + inr(L.net.cess) : '') +
+    inr(taxLedger.net.igst) +
+    (taxLedger.net.cess ? ' · Cess ' + inr(taxLedger.net.cess) : '') +
     '</div>' +
     '<div style="display:flex;gap:8px;margin:10px 0">' +
     '<button data-cbsid="INS001-B06" class="composebtn" onclick="misTaxExport(\'gstr1\')">' +
@@ -513,9 +510,9 @@ function misTax() {
     '<div class="sec">' +
     tx('The chits behind it') +
     ' · ' +
-    L.count +
+    taxLedger.count +
     '</div>' +
-    (_misTaxRows(L) || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
+    (_misTaxRows(taxLedger) || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
   );
 }
 /* The offline-tool JSON, saved as a file — the same read the band shows. T3-P1-MONEY: the download is helpers.js gstrDownload, the ONE copy CB Finance › Returns uses too. */

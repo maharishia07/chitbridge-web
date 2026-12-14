@@ -24,6 +24,7 @@ t('with no heads at all every line shows', cx.f.bkBsSide('Assets', [{ code: '1',
 // GF-03 M3 the tax ledger: a slow answer for an old month must not land under the new month's label
 const cx2 = vm.createContext({ UI: { _taxMonth: '2026-10' }, document: { getElementById: () => null }, misBand: () => 'x', MIS_BANDS: [], esc: String });
 const slow = {};
+const pager = vm.createContext({ Promise, Object, Array, Number }); pager.window = pager; vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'page-more.js'), 'utf8'), pager); cx2.CBPageMore = pager.window.CBPageMore; /* misTaxRead reads through the one pager */
 cx2.api = (name, o) => new Promise((res) => { slow[o.query.month] = () => res({ month: o.query.month }); });
 vm.runInContext(liftFns('public/app/cap-admin.js', ['misTaxMonth', 'misTaxSetMonth', 'misTaxRead', 'loadTaxLedger']) + '\nthis.f = { misTaxSetMonth };', cx2);
 (async () => {

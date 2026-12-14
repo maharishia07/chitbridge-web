@@ -46,6 +46,7 @@ const LAYER_RULES = [
   { repo: 'api', test: /^(tools|scripts)\//, layer: 'tool' },
   { repo: 'api', test: /./, layer: 'lib' },
   { repo: 'web', test: /^public\/cb-sw\.js$/, layer: 'tool' }, /* the service worker draws nothing: its one minimum is a unit test (a guard that reads it) */
+  { repo: 'web', test: /^public\/app\/cap-books-where\.js$/, layer: 'tool' }, /* the books reports' where-was-I: it only clicks the report's own buttons and sets a scroll place, paints no markup and no word; its one minimum is a unit test that reaches it (ACC-497b) */
   { repo: 'web', test: /^public\//, layer: 'ui' },
   { repo: 'web', test: /./, layer: 'tool' },
   { repo: 'engines', test: /^src\//, layer: 'engine' },
