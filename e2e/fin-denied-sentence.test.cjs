@@ -6,15 +6,16 @@ const t = (name, ok, got) => { if (ok) pass++; else { fail++; console.log('  FAI
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-finance.js'), 'utf8').replace(/\r/g, '');
 const grab = (re) => { const m = src.match(re); return m ? m[0] : ''; };
 const tabsSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-finance-tabs.js'), 'utf8').replace(/\r/g, '');
-const refusalSrc = (tabsSrc.match(/function finRefusalSaid\([\s\S]*?\n\}\n/) || [''])[0], currencySrc = (tabsSrc.match(/function finKeepCurrency\([\s\S]*?\n\}\n/) || [''])[0];
+const refusalSrc = (tabsSrc.match(/function finRefusalSaid\([\s\S]*?\n\}\n/) || [''])[0];
+const keepSrc = grab(/function finKeepFailure\(e\) \{[\s\S]*?\n\}\n/);
 const loadSrc = grab(/async function finLoad\(quiet\) \{[\s\S]*?\n\}\n/), deniedSrc = grab(/function finDenied\(reason, title\) \{[\s\S]*?\n\}\n/);
-t('cap-finance.js has finLoad and finDenied; the tabs file has finRefusalSaid', !!loadSrc && !!deniedSrc && !!refusalSrc);
+t('cap-finance.js has finLoad and finDenied; the tabs file has finRefusalSaid', !!loadSrc && !!deniedSrc && !!refusalSrc && !!keepSrc);
 const SERVER = 'Only the owner, the shop\'s accountant or bookkeeper, or the shop\'s auditor may read these figures.';
 async function paint(failure) {
   const node = { className: '', innerHTML: '' };
   const c = vm.createContext({ Promise, document: { getElementById: (id) => (id === 'screen' ? node : null) }, esc: String, tx: (x) => x, FIN: { gen: 0, api: null }, finLate: () => false, finTabLoader: () => null,
     finDuesRead: () => Promise.reject(failure), finKeepDues: () => {}, SESSION: {}, ftNav: () => {}, cbRefusalSaid: () => '', finOff: () => { node.innerHTML = 'LEDGER-OFF'; }, FIN_OWNER_ONLY: 'Only the owner may see collections.' });
-  vm.runInContext(deniedSrc + refusalSrc + currencySrc + (currencySrc ? '' : 'function finKeepCurrency() {}') + loadSrc + ';this.run = finLoad;', c);
+  vm.runInContext(deniedSrc + refusalSrc + keepSrc + loadSrc + ';this.run = finLoad;', c);
   await c.run(false);
   return node.innerHTML;
 }
