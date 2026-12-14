@@ -302,12 +302,12 @@ function stand() {
   await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
   if (!(await p.locator('[data-testid="bank-next-s0"]').count())) await openRow(p, 0);
   ok('B11', (await dlg().count()) === 0 && !/a note nobody keeps/.test(await p.textContent('[data-testid="bank-next-s0"]')) && writes().length === w0, 'B03: Cancel the note closes the sheet, the note is not on the line, nothing is written');
-  await openRow(p, 5);
-  await p.click('[data-next="s5"] [data-testid="bank-ask"]');
+  await openRow(p, 4);   /* line 5 is already told by B6's answer (the stand-in S is shared): line 4 still needs you, as in B7 */
+  await p.click('[data-next="s4"] [data-testid="bank-ask"]');
   await p.waitForSelector('[data-testid="bank-ask-title"]', { timeout: 5000 });
   await p.click('dialog[open] [data-cbsid="BKS014-B05"]');
   await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
-  ok('B11', (await dlg().count()) === 0 && (await statusOf(p, 5)) !== 'asked' && S.bodies.filter((x) => x.p === '/api/chits/send').length === sent.length, 'B05: Cancel the message closes the sheet, the line is not Asked, no chit is sent');
+  ok('B11', (await dlg().count()) === 0 && (await statusOf(p, 4)) !== 'asked' && S.bodies.filter((x) => x.p === '/api/chits/send').length === sent.length, 'B05: Cancel the message closes the sheet, the line is not Asked, no chit is sent');
   /* B19 More → B01 the reconciliation tab → B25 Print → B22 Back to the lines */
   await p.click('[data-testid="bank-more"]');
   await p.click('[data-testid="bank-tab-brs"]');
