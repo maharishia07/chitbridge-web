@@ -29,11 +29,11 @@ const ASKS = /discard|unsaved|leave|lose|are you sure|keep editing|stay|changes/
 /* ── the stand-in: the books a shop with the ledger on answers; every write is recorded and answered 200 {} ── */
 const EVENTS = { events: [{ kind: 'expense', words: 'Pay expense', icon: 'receipt', band: 'paid', preview: true, fields: [{ key: 'amount', kind: 'amount', required: true }, { key: 'narration', kind: 'text', required: false }] }], picks: { mode: ['cash', 'bank'], expense_class: [] } };
 const ACCOUNTS = [{ code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: null, active: true }];
-const standIn = (S) => (r) => {
+const standIn = (S, U) => (r) => {
   const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
   if (m !== 'GET') { let body = null; try { body = q.postDataJSON(); } catch (_) { /* no body */ } S.writes.push({ m, p, body: body ? Object.keys(body).join(',') : '' }); }
-  if (m === 'GET' && p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
-  if (m === 'GET' && p === '/api/books/health') return J(r, 200, books.health());
+  if (m === 'GET' && p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: !(U && U.off) } });
+  if (m === 'GET' && p === '/api/books/health') return J(r, 200, books.health(U && U.off ? { enabled: false } : undefined));
   if (m === 'GET' && p === '/api/books/todo') return J(r, 200, []);
   if (m === 'GET' && p === '/api/books/daybook') return J(r, 200, books.daybook([], { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14', currency: 'INR', country: 'IN' }));
   if (m === 'GET' && p === '/api/books/periods') return J(r, 200, books.periods([]));
@@ -53,13 +53,18 @@ const FIX = {
 const UNITS = [
   { id: 'fixture-right', code: 'FIX-RIGHT', fixture: 'right', open: async (p) => { await p.click('#o'); }, field: '#f', closeSel: '#x', menuSel: null, expect: 'asked-or-kept' },
   { id: 'fixture-silent', code: 'FIX-SILENT', fixture: 'silent', open: async (p) => { await p.click('#o'); }, field: '#f', closeSel: '#x', menuSel: null, expect: 'dropped' },
-  { id: 'daybook-entry', code: 'SCR022', page: 'daybook', known: { esc: 5, x: 6 }, open: async (p) => { await p.click('[data-testid="db-add"]'); await p.waitForSelector('#entrysheet[open]', { timeout: 8000 }); await p.click('#entrysheet [data-testid^="en-event-"]'); await p.waitForSelector('#entrysheet input:not([type=hidden]):not([type=file])', { timeout: 8000 }); },
+  { id: 'daybook-entry', code: 'SCR022', page: 'daybook', open: async (p) => { await p.click('[data-testid="db-add"]'); await p.waitForSelector('#entrysheet[open]', { timeout: 8000 }); await p.click('#entrysheet [data-testid^="en-event-"]'); await p.waitForSelector('#entrysheet input:not([type=hidden]):not([type=file])', { timeout: 8000 }); },
     field: '#entrysheet input:not([type=hidden]):not([type=file])', closeSel: '[data-testid="en-close"]', menuText: 'Trial balance' },
+  { id: 'receive-popup', code: 'CMP042', page: 'receivables', open: async (p) => { await p.waitForFunction(() => typeof payOpen === 'function', null, { timeout: 8000 }); await p.evaluate(() => payOpen('customer', 'pid-1', 'Test Party')); await p.waitForSelector('#pay_ref', { timeout: 8000 }); },
+    field: '#pay_ref', closeSel: '[data-pop="POP090"] [aria-label="Close"], #acc_sheet .mx', menuText: 'Trial balance' },
+  { id: 'register-step2', code: 'SCR053', url: '/settings.html#/new', noSeed: true, open: async (p) => { await p.waitForSelector('#r_shop', { timeout: 10000 }); }, field: '#r_shop', closeSel: null, menuText: null },
+  { id: 'books-on-popup', code: 'SCR045-B03', off: true, val: '2026-10-05', open: async (p) => { await p.waitForSelector('#switchOn', { timeout: 10000 }); await p.click('#switchOn'); await p.waitForSelector('[data-testid="ledger-start-date"], #ledger-start-date', { timeout: 8000 }); },
+    field: '[data-testid="ledger-start-date"] input, input[data-testid="ledger-start-date"], #ledger-start-date', closeSel: null, menuText: 'To do' },
 ];
 
 /* the roster: every form and popup the sweep is MEANT to cover; a roster entry with no unit above is "not tried: no opener scripted" */
 const ROSTER = [
-  { code: 'SCR022', what: 'Day book + Entry sheet' },
+  { code: 'SCR022', what: 'Day book + Entry sheet', known: { esc: 5, x: 6 } },
   { code: 'BKS027', what: 'Delegate work, a person chosen', known: { menu: 1 } },
   { code: 'CMP042', what: 'Receivables > Receive popup', known: { esc: 2, x: 3, back: 4 } },
   { code: 'SCR053', what: 'Register step 2', known: { refresh: 7 } },
@@ -89,17 +94,18 @@ const ROSTER = [
     const S = { writes: [] }, ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
     if (TD.injected) await ctx.clock.setFixedTime(TD.now());
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    await ctx.route('**/api/**', standIn(S));
-    await ctx.addInitScript({ content: seed });
+    await ctx.route('**/api/**', standIn(S, u));
+    if (!u.noSeed) await ctx.addInitScript({ content: seed });
     const p = await ctx.newPage(), seen = { asked: false };
     p.on('dialog', (d) => { if (d.type() === 'beforeunload') seen.asked = true; d.accept().catch(() => {}); });   /* a beforeunload prompt is the page asking; leave */
     if (u.fixture) await p.goto(base + '/fixture-' + u.fixture + '.html');
+    else if (u.url) await p.goto(base + u.url);
     else { await p.goto(base + '/accounts.html#todo'); await p.waitForTimeout(600); await p.evaluate((h) => { location.hash = h; }, u.page); await p.waitForTimeout(600); }
     await u.open(p);
-    await p.click(u.field); await p.fill(u.field, MARK);
-    return { ctx, p, S, seen };
+    await p.waitForSelector(u.field, { timeout: 8000 }); await p.click(u.field); await p.fill(u.field, u.val || MARK);
+    return { ctx, p, S, seen, val: u.val || MARK };
   }
-  const markerIn = (p) => p.evaluate((m) => { const v = [...document.querySelectorAll('input,textarea')].some((e) => String(e.value || '').includes(m)); return v || (document.body.innerText || '').includes(m); }, MARK);
+  const markerIn = (p, val) => p.evaluate((m) => { const v = [...document.querySelectorAll('input,textarea')].some((e) => String(e.value || '').includes(m)); return v || (document.body.innerText || '').includes(m); }, val);
   const questionOpen = (p) => p.evaluate((src) => { const re = new RegExp(src, 'i'); return [...document.querySelectorAll('dialog[open],[role=alertdialog],[role=dialog]')].some((e) => !e.hidden && e.getClientRects().length && re.test(e.innerText || '') && !/Close$/.test((e.innerText || '').trim())); }, ASKS.source);
 
   for (const u of UNITS) {
@@ -118,7 +124,7 @@ const ROSTER = [
           await p.click('button.nav-btn:has-text("' + u.menuText + '")', { timeout: 2500 }).catch(() => { throw new Error('NOT TRIED: the open popup holds the side menu (cannot be pressed)'); });
         }
         await p.waitForTimeout(500);
-        const askedNow = seen.asked || await questionOpen(p), here = await markerIn(p);
+        const askedNow = seen.asked || await questionOpen(p), here = await markerIn(p, h.val);
         const draftSent = S.writes.slice(w0).filter((x) => /draft|prefs|autosave|session/i.test(x.p));
         if (askedNow) { cell.result = 'asked'; cell.why = seen.asked ? 'beforeunload prompt' : 'a question on screen'; }
         else if (here) { cell.result = 'kept'; cell.why = 'the marker is still on the page'; }
