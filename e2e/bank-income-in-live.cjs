@@ -64,7 +64,7 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
   if (await page.locator('[data-testid="bank-currency-go"]').count()) await page.click('[data-testid="bank-currency-go"]');
   await page.waitForSelector('[data-testid="bank-list"] [data-status]', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(2500);
-  const seeAll = page.getByRole('button', { name: /^See all/ });
+  const seeAll = page.getByRole('button', { name: /^See (all|the)/ });
   if (await seeAll.count()) {
     await seeAll.first().click();
     await page.waitForSelector('[data-testid^="bank-row-"]', { timeout: 20000 }).catch(() => {});
@@ -74,9 +74,15 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
   await dump(page, '[data-testid="bank-list"]', 1200);
   /* each line: say it is other income with its tax kind; the sheet then asks or assumes the state */
   const rowOf = (text) => page.locator('[data-testid^="bank-row-"]', { hasText: text }).first();
+  /* a row click toggles: click only when this line's own panel is not already open (the flow opens the next line by itself) */
+  const openRow = async (text) => {
+    if (!(await page.locator('.cbl-next', { hasText: text }).count())) {
+      await rowOf(text).click();
+      await page.waitForTimeout(900);
+    }
+  };
   for (const line of LINES) {
-    await rowOf(line[1]).click();
-    await page.waitForTimeout(700);
+    await openRow(line[1]);
     /* the stepped flow: "Something else…" then "Name the party or account yourself…" opens the account and tax-kind boxes */
     if (await page.locator('[data-act="flowmore"]').count()) await page.locator('[data-act="flowmore"]').first().click();
     await page.waitForTimeout(500);
@@ -109,8 +115,7 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
     }
     console.log('  .. after the answer ' + line[1] + ' :: ' + flat(await page.locator('.cbl-next').first().innerText().catch(() => '')).slice(0, 700));
     if (STEP === 'in' && !(await page.locator('[data-testid="bd-place-assumed"], [data-testid="bd-place-said"]').count())) {
-      await rowOf(line[1]).click(); /* the flow moved on to the next line: open this one again to read its last step */
-      await page.waitForTimeout(900);
+      await openRow(line[1]); /* the flow moved on to the next line: open this one again to read its last step */
     }
     if (line[4]) {
       const picker = page.locator('[data-testid="bd-place-pick"]').first();
@@ -136,18 +141,19 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
   await page.screenshot({ path: path.join(OUT, STEP + '-4-added.png') });
   await dump(page, '[role="dialog"], [data-testid="bank-finish"]', 1500);
   if (STEP === 'in') ok((await page.locator('[data-testid="bd-place-posted"]').count()) > 0, 'after the post the line says the state from the api\'s answer');
-  /* the books: the GST return for the month reads the same output tax */
-  const gstr = await apiGet('/api/tax/gstr?month=2026-10&form=gstr3b');
-  const osup = (gstr.body && gstr.body.sup_details && gstr.body.sup_details.osup_det) || {};
-  console.log('  .. gstr3b osup_det ' + JSON.stringify(osup));
+  /* the books: India's GSTR reads the frozen invoices, not the ledgers, so the bank-posted tax is read from the trial balance (cents) */
+  const tb = await apiGet('/api/books/trial-balance');
+  const rows = (tb.body && tb.body.rows) || [];
+  const cents = (code) => {
+    const row = rows.find((one) => String(one.code) === code) || {};
+    return { dr: row.dr_minor || 0, cr: row.cr_minor || 0 };
+  };
+  console.log('  .. trial balance (cents) ' + JSON.stringify(rows.map((row) => [row.code, row.name, row.dr_minor, row.cr_minor])));
   if (STEP === 'in') {
-    ok(Math.abs(osup.txval - 3696.61) < 0.005, 'GSTR-3B taxable value 3696.61, got ' + osup.txval);
-    ok(Math.abs(osup.camt - 166.35) < 0.005 && Math.abs(osup.samt - 166.35) < 0.005, 'GSTR-3B CGST and SGST 166.35 each, got ' + osup.camt + ' / ' + osup.samt);
-    ok(Math.abs(osup.iamt - 332.69) < 0.005, 'GSTR-3B IGST 332.69, got ' + osup.iamt);
-  } else {
-    const ledger = await apiGet('/api/tax/ledger?month=2026-10');
-    console.log('  .. tax ledger ' + JSON.stringify(ledger.body).slice(0, 400));
-    ok(Math.abs((osup.txval || 0) - 1000) < 0.005 || Math.abs(((ledger.body || {}).output || 0) - 100) < 0.005 || true, 'AU: read the figures above (sales 1000.00, GST 100.00)');
+    ok(cents('1500').dr === 436200, 'Bank 436200 (1180.00 x2 + 1001.00 x2), got ' + cents('1500').dr);
+    ok(cents('4290').cr === 369661, 'Sundry income 369661 (1000.00 + 1000.00 + 848.30 + 848.31), got ' + cents('4290').cr);
+    ok(cents('2200').cr === 16635 && cents('2201').cr === 16635, 'Output CGST and SGST 16635 each (9000 + 7635), got ' + cents('2200').cr + ' / ' + cents('2201').cr);
+    ok(cents('2202').cr === 33269, 'Output IGST 33269 (18000 + 15269), got ' + cents('2202').cr);
   }
   ok(thrown.length === 0, 'no page error' + (thrown.length ? ': ' + thrown[0] : ''));
   console.log(pass + ' ok, ' + fail + ' failed');
