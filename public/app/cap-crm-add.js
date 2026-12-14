@@ -4,7 +4,7 @@
  * CALLED BY cap-crm.js (crmAddOpen: crm.html's Add party) · cap-bank-sheet.js (a Bank line's "Add as supplier / customer": the same sheet, prefilled with the line's name and kind).
  *           crm.html loads it after cap-crm.js; accounts.html loads it with the Bank group. It reads only the page's api, ui.dialog, tx, esc and toast.
  * FLOW      open({ q, role, ... }) → search (server) → Add → api(custAdd | supAdd) → contact rest → closeModal → toast → opts.onAdded({ made, id, role, name }).
- *           opts: q (the name) · role customer|supplier|both · roles (the choices offered; default all three) · rows() the page's loaded parties to match meanwhile · normalize(list) · chips(item) ·
+ *           opts: onPick({ id, name, role }) (a host that takes a party that already exists: each "Already your party" row then has Use this party) · q (the name) · role customer|supplier|both · roles (the choices offered; default all three) · rows() the page's loaded parties to match meanwhile · normalize(list) · chips(item) ·
  *           icon(name) · onOpen(item) (a result's Open; none = the row is only shown) · onAdded(result) · onCancel() · found:false skips the network look (a Bank line is a name, not a handle).
  * CARD      11-crm-and-marketing/crm-parties
  * ID        CRM001
@@ -109,6 +109,14 @@
     toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
   }
+  /** BANK-PICK-PARTY-1: the host takes a party that already exists: the sheet closes, nothing is added, the host gets { id, name, role } (the role the sheet was opened for) */
+  async function pickIt(item) {
+    var id = item && String(item.party_id || '');
+    if (!id || STATE.busy) return;
+    STATE.busy = true;
+    closeModal();
+    await STATE.opts.onPick({ id: id, name: partyNameOf(item), role: STATE.role });
+  }
   function badEmail() {
     toast(catalogueText('That e-mail does not look right.'));
     STATE.busy = false;
@@ -159,8 +167,11 @@
     var open = STATE.opts.onOpen
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
+    var pick = STATE.opts.onPick /* BANK-PICK-PARTY-1: a host that takes an existing party (the Bank line) gets a button that picks them */
+      ? '<button data-cbsid="CRM001-B12" type="button" class="act sm" data-pa="pick" data-k="' + esc(item.party_id || '') + '" data-testid="crm-add-pick">' + esc(catalogueText('Use this party')) + '</button>'
+      : '';
     return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
-      esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + '</div>';
+      esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + pick + '</div>';
   }
   function foundHtml(entry, index) {
     return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span><b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
@@ -247,6 +258,7 @@
     else if (action === 'found') addIt('found', (STATE.found || [])[+control.getAttribute('data-i')]);
     else if (action === 'local') addIt('local');
     else if (action === 'open' && STATE.opts.onOpen) STATE.opts.onOpen(openedParty(control.getAttribute('data-k')));
+    else if (action === 'pick' && STATE.opts.onPick) pickIt(openedParty(control.getAttribute('data-k')));
   }
   /** Enter in the one field (rule 4): read what was typed now, not after the pause, then press the one way forward when there is exactly one (Add as local); with matches to choose from nothing is added for them */
   function onEnter(event) {
