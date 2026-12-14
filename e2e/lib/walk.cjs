@@ -16,6 +16,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
 const TD = require('./today.cjs');
+const { blockFonts } = require('./block-fonts.cjs');
 const PR = require('./press-rec.cjs');   /* MAP-new-1: what the walk pressed, filled and opened, written beside the shots (press-<walk>.json) */
 const SHOW = process.argv.includes('--show') || process.env.WALK_SHOW === '1';
 const ROOT = path.join(__dirname, '..', '..');
@@ -82,7 +83,7 @@ async function start(name, opts) {
     at = at || {};
     const c = await browser.newContext(Object.assign({ viewport: opts.viewport || { width: 1280, height: 860 }, locale: at.locale || 'en-IN', timezoneId: at.timezoneId || 'Asia/Kolkata', serviceWorkers: 'block' },
       at.geolocation ? { geolocation: at.geolocation, permissions: ['geolocation'] } : {}));
-    await c.route(/fonts.(googleapis|gstatic).com/, (r) => r.abort());
+    await blockFonts(c);   /* e2e/lib/block-fonts.cjs: the one font-host route */
     if (PROD) {
       c.on('request', (q) => { let h = ''; try { h = new URL(q.url()).host; } catch (_) {} if (h === PROD) { refused.push(q.method() + ' ' + q.url()); console.log('REFUSED · a local walk asked the PRODUCTION host: ' + q.method() + ' ' + q.url()); } });
       await c.route((u) => u.host === PROD, (r) => r.abort('blockedbyclient'));

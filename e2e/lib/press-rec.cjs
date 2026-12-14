@@ -97,6 +97,7 @@ function make(walkName) {
  * Coarser than a w.step() walk on purpose: a press counts only when the whole walk passed.
  */
 function hook(browser, name) {
+  require('./block-fonts.cjs').onBrowser(browser);   /* the own-browser walks keep off the font hosts like walk.cjs does, recorder on or off (the same on any box) */
   if (OFF) return browser;
   try {
     const rec = make(name);
