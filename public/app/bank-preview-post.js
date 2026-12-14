@@ -61,7 +61,7 @@
         var one = asked(key);
         if (!one) return { ok: false, why: 'This line is not asking about money already recorded.' };
         var entry = one.warnings.map(function (w) { return w.entry_no; }).filter(Boolean)[0];
-        preview.results[key] = { ok: false, same: true, why: 'Already recorded' + (entry ? ' as ' + entry : '') + '. Nothing is added.' };
+        preview.results[key] = { ok: false, same: true, why: 'Already recorded' + (entry ? ' as ' + entry : '') + '. Nothing is added.' }; /* sum-ok: words, not money */
         return { ok: true };
       },
       secondPayment: function (key) {

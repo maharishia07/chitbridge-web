@@ -136,6 +136,16 @@
         bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: one.currency || (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
         '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button> ' + keepAnswer(item);
     }
+    /** BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words for each warning, and the person's two answers */
+    function alreadyPaidBox(item, result) {
+      var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
+      return (
+        '<span class="bd-ask" data-testid="bd-already-paid">' + escapeHtml(words || result.why) + '</span> ' +
+        '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + dataKey(item) + '>Same money</button> ' +
+        '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + dataKey(item) + '>A second payment</button>'
+      );
+    }
+    ctx.alreadyPaidBox = alreadyPaidBox;
     ctx.invoiceBox = invoiceBox;
   }
   /** the tax kind question and the question of a payment to the tax office; each function lands on the one shared `ctx` */
@@ -247,16 +257,7 @@
         '<button data-cbsid="BKS017-B37" type="button" class="bd-btn" data-act="billno"' + dataKey(item) + '>No, pick an account</button>'
       );
     }
-    /** BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words for each warning, and the person's two answers */
-    function alreadyPaidBox(item, result) {
-      var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
-      return (
-        '<span class="bd-ask" data-testid="bd-already-paid">' + escapeHtml(words || result.why) + '</span> ' +
-        '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + dataKey(item) + '>Same money</button> ' +
-        '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + dataKey(item) + '>A second payment</button>'
-      );
-    }
-    Object.assign(ctx, { whichAccountBox, whichBillBox, alreadyPaidBox });
+    Object.assign(ctx, { whichAccountBox, whichBillBox });
   }
   /* ---- W-116 (5 Dec 2026, Athi: "make it as a flow"): the open Bank line asks ONE question at a time -------------------------------------------------------------------------------
    * Presentation and flow only: every answer is the same data-act press the boxes made before (kind · useacct · addown · addparty · meant · change), every choice and its words come from
