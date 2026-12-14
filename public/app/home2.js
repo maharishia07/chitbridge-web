@@ -291,15 +291,6 @@
   function doorLinkHTML(door) {
     return '<a href="' + esc(door.h || '#') + '">' + esc(door.t) + ' ›</a>';
   }
-  /** the Start here card of a shop with nothing started: a done step shows a tick (states: app/home2-first.js), the one primary is the first step still to do (W-61) */
-  function firstRunHTML(home) {
-    var all = root.CBHome2First.states(home), next = all.next && all.next.step, href = function (step) { return esc(home.shell.route ? home.shell.route(step.entry) : step.entry.route); };
-    var steps = all.rows.map(function (row, index) {
-      return '<a href="' + href(row.step) + '" data-cbsid="HOM001-B23" data-testid="ix2-step-' + row.step.id + '"' + (row.done ? ' class="done" data-done="1"' : row === all.next ? ' class="next"' : '') + '><i>' + (row.done ? '✓' : index + 1) + '</i>' + esc(sayText(row.step.words)) + '</a>';
-    });
-    var nextHTML = next ? '<a class="df-next" href="' + href(next) + '" data-cbsid="HOM001-B23" data-testid="ix2-next">' + esc(typeof root.txf === 'function' ? root.txf('Next: {step}', { step: sayText(next.words) }) : 'Next: ' + sayText(next.words)) + '</a>' : '';
-    return '<span class="df-t">' + esc(sayText('Start here')) + '</span><span class="df-i">' + steps.join('') + '</span>' + nextHTML;
-  }
   /** the needs-you count as the biggest digit, then up to 3 doors (1 on a phone), then "+n" for the rest */
   function doorsHTML(home, doors) {
     var cap = home.phone.matches ? 1 : 3, shownDoors = doors.slice(0, cap);
@@ -307,14 +298,13 @@
       shownDoors.map(doorLinkHTML).join('') + '</span>' +
       (doors.length > cap ? '<button type="button" class="ix-more" data-more="1" data-cbsid="HOM001-B23">+' + (doors.length - cap) + '</button>' : '');
   }
-  function doFirstHTML(home, doors, firstRun) { return !doors.length && root.CBHome2First.states(home).waiting ? '' : firstRun ? firstRunHTML(home) : doors.length ? doorsHTML(home, doors) : '<span class="df-t q">' + esc(sayText('Nothing needs you')) + '</span>'; } /* '' while a read is out or failed: Start here and Nothing needs you both claim what the reads have not shown */
   /* Do first: the needs-you count as the biggest digit, then up to 3 doors (verb + count + door); nothing = one quiet line; a shop with nothing started = its first steps */
   function doFirst(home) {
     if (!home.df) return; /* the host was replaced (a signed-out row over Home, ?cleaned=1): nothing to paint into */
     var allCards = pillarCards(home), doors = doorsOf(home, allCards); root.CBHome2First.learn(home, later); /* ACC-513: the bank step's tick comes from the Bank card's own facts */
-    var started = allCards.some(function (card) { return rank(card) < 2; }), firstRun = home.shell.manifest && allCards.length > 0 && !started && !doors.length && !!root.CBHome2First.states(home).next; /* every step done = the card hides */
+    var started = allCards.some(function (card) { return rank(card) < 2; }), fresh = home.shell.manifest && allCards.length > 0 && !started && !doors.length, firstRun = fresh && !!root.CBHome2First.states(home).next; /* every step done = the card hides */
     home.host.classList.toggle('first', firstRun);
-    var html = doFirstHTML(home, doors, firstRun);
+    var html = root.CBHome2First.html(home, doors, fresh, doorsHTML);
     if (home.df.getAttribute('data-sig') !== html) {
       home.df.setAttribute('data-sig', html); home.df.innerHTML = html;
     }
@@ -496,5 +486,5 @@
     if (live && live.setWork) live.setWork(figures);
     else pending = figures;
   }
-  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: function (home) { return root.CBHome2First.firstSteps(home); }, firstRunHTML: firstRunHTML };
+  root.CBHome2 = { mount: mountAndKeep, setWork: setWork, headline: headline, firstSteps: function (home) { return root.CBHome2First.firstSteps(home); }, firstRunHTML: function (home) { return root.CBHome2First.firstRunHTML(home); } };
 })(window);
