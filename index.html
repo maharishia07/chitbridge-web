@@ -391,6 +391,7 @@ function open_(){
   if (!SESS) return signedOut('');
   GEN++; ALERTS = [];
   var g = GEN;
+  if (window.CBPractice) CBPractice.start(); /* an in-page sign-in: the practice read and the hold start now, not at the next second */
   mountShell();
   CBOnePerson.traces(MINE).then(function(r){
     if (g !== GEN || !MINE) return;

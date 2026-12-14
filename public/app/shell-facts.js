@@ -321,7 +321,8 @@
       isFirm: isFirm,
       practiceFirst: practiceFirst,
       once: function (url) {
-        return factsOnce(ctx, url);
+        var held = root.CBPractice && root.CBPractice.holding && root.CBPractice.holding(); /* HOME-AFTER-SIGNIN-1: Home's own asks (the bank step, Your work) wait for the practice answer or its ceiling like the cards do */
+        return held ? practiceFirst().then(function () { return factsOnce(ctx, url); }) : factsOnce(ctx, url);
       },
       read: function (onlyId) {
         readFacts(ctx, onlyId);

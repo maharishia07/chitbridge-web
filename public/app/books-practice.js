@@ -414,16 +414,20 @@
   }
   /* l16 firmhome: Home's card facts and the "Your clients" card ask THIS first: a firm (clients, no trade of its own) hides the shop cards and asks for only what it draws, so
      they wait for the one practice read (at most `ms`) and then know which Home they are on. Never rejects. */
-  var settleNow = null,
-    settledOnce = new root.Promise(function (go) { settleNow = go; });
+  var settleNow = null, settledOnce = null, settleIsDone = false;
+  function newSettle() { settleIsDone = false; settledOnce = new root.Promise(function (go) { settleNow = function (answer) { settleIsDone = true; go(answer); }; }); }
+  newSettle(); /* one per login: another sign-in in this page waits for ITS answer (tick renews it) */
   function settle() { practiceKit.practiceState.pending = false; release(); dropWaiting(); if (settleNow) settleNow(true); }
   /* l16 R4-2: the wait is for the ANSWER, not for 3 s. A practice answer held past 3 s used to let Home decide "not a firm": the auditor saw the shop Home and the page asked 31 calls against a budget of 8. The ceiling is
      only a hang-guard (a read that never returns); a slow answer shows the loading frame (drawWaiting) and Home waits for it. */
   var SETTLE_CEILING = 25000;
+  /* HOME-AFTER-SIGNIN-1 (R4-2 owner: the l16 firm-home lane): a login with no hint (a NEW sign-in: the hint is per token) waited for the practice answer with no end, so one slow read kept every shop
+     card unasked. It waits this long only (8 s: past it a person thinks the page is stuck), then the shop cards are asked; a late firm answer redraws Home, no card URL twice (shell-facts once()). */
+  var UNKNOWN_LOGIN_WAIT = 8000;
   function settled(ms) {
     /* l16 W5: while a known firm's practice read has failed, nothing decides "a shop": the cards keep waiting for the retry */
     if (practiceKit.practiceState.failedFirm) return settledOnce;
-    return root.Promise.race([settledOnce, new root.Promise(function (go) { root.setTimeout(function () { if (hintRaw() !== "0" && !practiceKit.practiceState.data) return; go(false); /* a firm or a login not yet known keeps waiting on the frame and its retry */ }, ms || SETTLE_CEILING + 50); })]);
+    return root.Promise.race([settledOnce, new root.Promise(function (go) { root.setTimeout(function () { if (hintRaw() === '1' && !practiceKit.practiceState.data) return; go(false); /* a known firm keeps waiting on the frame and its retry */ }, Math.max(0, (ms || (hintRaw() === '' ? UNKNOWN_LOGIN_WAIT : SETTLE_CEILING + 50)) - (Date.now() - (practiceKit.practiceState.since || Date.now())))); })]); /* counted from the sign-in, not from each ask */
   }
   /** what the last answer said (a firm or not) for THIS login, kept per browser only to word the loading frame and to decide whether Home holds its paint; the page never decides from it.
       Stored as "1:<token tail>" / "0:<token tail>" so another login in the same browser reads as unknown. */
@@ -437,35 +441,36 @@
     }
   }
   function hint(set) {
-    try {
-      if (set !== undefined) root.localStorage.setItem('cb_practice_hint', (set ? '1' : '0') + ':' + (token() || '').slice(-12));
-    } catch (failure) {
-      if (root.cbQuiet) root.cbQuiet('practice:hint', failure);
-    }
+    try { if (set !== undefined) root.localStorage.setItem('cb_practice_hint', (set ? '1' : '0') + ':' + (token() || '').slice(-12)); } catch (failure) { if (root.cbQuiet) root.cbQuiet('practice:hint', failure); }
     return hintRaw() === '1';
   }
   /** l16 R5-2: Home paints ONLY the loading frame while this login may be a firm (signed in, and the last answer for this login was not "a shop"): no shop card, no card facts, until settled() answers.
       A login known to be a shop (hint 0) paints at once as before, so an owner is never slower. */
   var holding = !!token() && hintRaw() !== '0', meSays; /* meSays: /me's is_practice (true | false), undefined until /me answers */
-  function release() {
-    if (!holding) return;
-    holding = false;
-    root.document.documentElement.classList.remove('bp-hold');
-  }
+  function release() { if (holding) { holding = false; root.document.documentElement.classList.remove('bp-hold'); } }
   /* api #1378: /me says whether this shop is a practice, for every seat (employees too), so Home knows at once: a shop paints without waiting for the practice read */
   root.document.addEventListener('cb:me', function (ev) {
     var says = ev && ev.detail && ev.detail.is_practice;
     if (typeof says !== 'boolean') return;
     meSays = says; hint(says);
-    if (!says) release();
+    if (!says) { release(); if (settleNow) settleNow(false); } /* /me said "a shop": the cards need no practice answer */
   });
-  if (holding) {
+  function hold() { /* Home holds its paint (the loading frame only) while this login may be a firm: at load, and at an in-page sign-in */
+    holding = true;
     root.document.documentElement.classList.add('bp-hold');
-    var hideStyle = root.document.createElement('style');
-    hideStyle.textContent = 'html.bp-hold [data-testid="shell-areas"],html.bp-hold [data-testid="shell-sidetools"],html.bp-hold #railbox{display:none!important}html.bp-hold .cbsh-nv:not([data-go="home"]){visibility:hidden}';
-    (root.document.head || root.document.documentElement).appendChild(hideStyle);
-    root.setTimeout(function () { if (!practiceKit.practiceState.failedFirm) release(); }, SETTLE_CEILING + 500);
+    if (!root.document.getElementById('bp_hold_style')) {
+      var hideStyle = root.document.createElement('style'); hideStyle.id = 'bp_hold_style';
+      hideStyle.textContent = 'html.bp-hold [data-testid="shell-areas"],html.bp-hold [data-testid="shell-sidetools"],html.bp-hold #railbox,html.bp-hold #ix2{display:none!important}html.bp-hold [data-testid="practice-loading"]{display:block!important}html.bp-hold .cbsh-nv:not([data-go="home"]){visibility:hidden}';
+      (root.document.head || root.document.documentElement).appendChild(hideStyle);
+    }
+    var unknown = hintRaw() === '';
+    root.setTimeout(function () {
+      if (practiceKit.practiceState.failedFirm) return;
+      if (unknown && practiceKit.practiceState.pending) { practiceKit.practiceState.gaveUp = true; dropWaiting(); } /* the wait is over: Home draws; a late answer still redraws it */
+      release();
+    }, (unknown ? UNKNOWN_LOGIN_WAIT : SETTLE_CEILING) + 500);
   }
+  if (holding) hold();
   /* l16 n12: a firm's Home draws neither the two side buttons (We lean on / Leans on us) nor the Your work strip: one class, set from the one rule, hides them with no flash (the hold above covers the wait) */
   function markFirm() {
     root.document.documentElement.classList.toggle('bp-firm', hidesShopCards('sides'));
@@ -473,21 +478,16 @@
   var fs = root.document.createElement('style');
   fs.textContent = 'html.bp-firm [data-testid="shell-sidetools"],html.bp-firm .cbsh-side,html.bp-firm #railbox,html.bp-firm .ix-sw,html.bp-firm [data-testid="till-paired"]{display:none!important}html.bp-firm:not(.bp-setup) .cbsh-main[data-tab=home] .cbsh-sec.setup{display:none!important}'; /* W9: a firm's Home is its practice only: the folded "What it all stands on" holds only the cards FIRM_KEEPS names (its own Setup), so it is not drawn on Home; the Setup button reveals it (shell go) */
   (root.document.head || root.document.documentElement).appendChild(fs);
-  function dropWaiting() {
-    var w = root.document.getElementById('bp_wait');
-    if (w && w.parentNode) w.parentNode.removeChild(w);
-  }
+  function dropById(id) { var n = root.document.getElementById(id); if (n && n.parentNode) n.parentNode.removeChild(n); } /* one remover for the frames */
+  function dropWaiting() { dropById('bp_wait'); }
   /** the practice frame while the one practice read is still out (after 0.8 s): a heading and a loading line, replaced by the practice when it answers, removed when it says there is none */
   function drawWaiting() {
     var areas = root.document.querySelector('[data-testid="shell-areas"]');
     if (!areas || root.document.getElementById('bp_wait') || root.document.getElementById('bp_practice')) return;
     var waitingBox = root.document.createElement('section');
-    waitingBox.id = 'bp_wait';
-    waitingBox.setAttribute('data-testid', 'practice-loading');
-    waitingBox.setAttribute('role', 'status');
-    waitingBox.setAttribute('aria-live', 'polite');
+    [['id', 'bp_wait'], ['data-testid', 'practice-loading'], ['role', 'status'], ['aria-live', 'polite']].forEach(function (attr) { waitingBox.setAttribute(attr[0], attr[1]); });
     waitingBox.style.margin = '0 0 16px';
-    waitingBox.innerHTML = (hint() ? '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(translate('Your practice')) + '</h2>' : '') + '<p class="sub">' + escapeHtml(translate('Loading')) + '</p>';
+    waitingBox.innerHTML = (hint() ? '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(translate('Your practice')) + '</h2>' : '') + '<p class="sub">' + escapeHtml(translate('Still loading')) + '</p>';
     areas.parentNode.insertBefore(waitingBox, areas);
   }
   /** l16 W5: a login known to be a firm (hint 1) whose practice read failed (429 / 5xx / no answer): a calm frame with a retry, never the shop Home. An unknown login keeps hold-then-decide. */
@@ -496,19 +496,16 @@
     var areas = root.document.querySelector('[data-testid="shell-areas"]');
     if (!areas || root.document.getElementById('bp_failed')) return;
     var failedBox = root.document.createElement('section');
-    failedBox.id = 'bp_failed';
-    failedBox.setAttribute('data-testid', 'practice-failed');
-    failedBox.setAttribute('role', 'alert');
+    [['id', 'bp_failed'], ['data-testid', 'practice-failed'], ['role', 'alert']].forEach(function (attr) { failedBox.setAttribute(attr[0], attr[1]); });
     failedBox.style.margin = '0 0 16px';
     /* a login known to be a firm is titled "Your practice"; a login the page does not know yet (a fresh browser) is titled "Home": the frame never claims what it has not been told */
     var title = hintRaw() === '1' ? translate('Your practice') : translate('Home');
     failedBox.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(title) + '</h2><div data-testid="practice-failed-frame"></div>';
     areas.parentNode.insertBefore(failedBox, areas);
-    root.CBShell.readFailed(failedBox.lastChild, { what: translate('Your practice'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
+    root.CBShell.readFailed(failedBox.lastChild, { what: translate(hintRaw() === '1' ? 'Your practice' : 'The client list'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
       practiceKit.practiceState.failedFirm = false;
       practiceKit.practiceState.token = null; /* the next tick reads again */
-      var f = root.document.getElementById('bp_failed');
-      if (f && f.parentNode) f.parentNode.removeChild(f);
+      dropById('bp_failed');
       tick();
     } });
   }
@@ -517,19 +514,21 @@
     practiceKit.practiceState.pending = false;
     practiceKit.practiceState.failStatus = status || 0; practiceKit.practiceState.failError = error || null;
     if (error && error.code && status < 500 && status !== 429) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
-    if (hintRaw() !== '0') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
-    settle(); /* a known shop: the shop Home, as before */
+    if (hintRaw() === '1') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
+    if (hintRaw() === '') drawFailed(); /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
+    settle(); /* a known shop, or a login not known yet: the shop Home */
   }
-  /** W15: an answer with no client, for a login /me (or the last answer) says is a practice */
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */
   function clientCount(data) { var rows = data.clients.length, total = data && data.total; return typeof total === 'number' && isFinite(total) && total >= rows ? total : rows; }
   function emptyFirm(answer) { return !!answer && !!answer.clients && !answer.clients.length && (meSays === true || (meSays === undefined && hintRaw() === '1')); }
+  function newLogin() { practiceKit.practiceState.gaveUp = false; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0') hold(); } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
   function tick() {
     var tokenNow = token();
     if (!tokenNow) return;
     if (practiceKit.practiceState.token !== tokenNow) {
       practiceKit.practiceState.token = tokenNow;
       practiceKit.practiceState.data = null;
+      newLogin();
       practiceKit.practiceState.drawn = false;
       practiceKit.practiceState.fl = null; practiceKit.practiceState.flReady = false; practiceKit.practiceState.flOff = false; practiceKit.practiceState.flTotal = 0; /* another login: its own flags */
       practiceKit.practiceState.pending = true;
@@ -539,6 +538,7 @@
         if (emptyFirm(answer)) answer.practice_empty = true; /* W15: a firm's employee who holds no client yet is still on the practice (its own empty screen), never the shop Home */
         if (!answer || !answer.clients || (!answer.clients.length && !answer.practice_empty)) { hint(false); return settle(); }
         practiceKit.practiceState.data = answer;
+        dropById('bp_failed'); /* an answer after the failed line: the practice replaces it */
         hint(answer.own_trade === false);
         markFirm();
         root.dispatchEvent(new root.Event('cb-practice'));
@@ -549,7 +549,7 @@
       /* a read that never answers is a failed read too (the 25 s hang): the frame, not the shop Home */
       root.setTimeout(function () { if (practiceKit.practiceState.token === tokenNow && practiceKit.practiceState.pending && !practiceKit.practiceState.data && !practiceKit.practiceState.failedFirm) failedRead(0); }, SETTLE_CEILING);
     } else if (practiceKit.practiceState.data && !root.document.getElementById('bp_practice')) draw();
-    else if (practiceKit.practiceState.pending && !practiceKit.practiceState.data && (holding || Date.now() - practiceKit.practiceState.since > 800)) drawWaiting();
+    else if (practiceKit.practiceState.pending && !practiceKit.practiceState.data && (holding || Date.now() - practiceKit.practiceState.since > 800) && !practiceKit.practiceState.gaveUp) drawWaiting();
   }
   function start() {
     tick();
