@@ -10,9 +10,9 @@ of file each thing is; this says what already does the job.
 | used by | name | defined in | what it is for |
 |---|---|---|---|
 | 260 | `rows` | `crm.js` | still in them: |
-| 252 | `list` | `amend.js` | list(entity_id, chit_id) — |
+| 253 | `list` | `amend.js` | list(entity_id, chit_id) — |
 | 234 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
-| 219 | `words` | `variant.browser.js` |  |
+| 220 | `words` | `variant.browser.js` |  |
 | 184 | `answer` | `availability.js` | from March; then nearest. |
 | 172 | `withEntity` | `books-hooks.js` |  |
 | 163 | `item` | `bank-band.js` |  |
@@ -24,7 +24,7 @@ of file each thing is; this says what already does the job.
 | 125 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 125 | `pack` | `books-store-packs.js` |  |
 | 124 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
-| 121 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
+| 122 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 119 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 118 | `next` | `dayopen.js` | the next thing to do — |
 | 116 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
@@ -34,7 +34,7 @@ of file each thing is; this says what already does the job.
 | 107 | `again` | `signin-ui.js` |  |
 | 103 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 98 | `read` | `books-grant-asks.js` |  |
-| 97 | `count` | `money-check.js` | the count /health reads |
+| 98 | `count` | `money-check.js` | the count /health reads |
 | 94 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 93 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 92 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
@@ -52,7 +52,7 @@ of file each thing is; this says what already does the job.
 | 82 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 82 | `failed` | `service.js` | what every catch answers: |
 | 81 | `account` | `home-facts.js` | OMITTED: |
-| 79 | `record` | `access-events.js` |  |
+| 80 | `record` | `access-events.js` |  |
 | 79 | `named` | `bank-rec-log.js` | W15-71: |
 | 79 | `table` | `convert.js` | over a stale one should get the fresher answer without having to remove anything. |
 | 78 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
@@ -166,20 +166,20 @@ of file each thing is; this says what already does the job.
 | 35 | `chart` | `fx-rates.js` |  |
 | 35 | `group` | `identity.js` | again in a different costume. |
 | 35 | `internalSpec` | `problem.js` | A route whose catch must not widen into known(err) (a read that always answered 500) calls problem(req, res, i |
+| 35 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 35 | `allowed` | `trips.js` | let _idsFrom = null, |
 | 34 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
 | 34 | `carry` | `catalogue-blueprint.js` | AN ARRAY IS NOT A STRING — |
 | 34 | `governance` | `home-facts.js` |  |
 | 34 | `base` | `qty.js` | handing it over keeps this file free of a dependency that would have to be vendored in a fixed order. |
-| 34 | `asks` | `readiness.js` | asks(origin, vertical) → { asked: |
 | 33 | `figures` | `bank-demo.js` |  |
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 33 | `post` | `books-manual.js` | POST /events — |
+| 33 | `plan` | `books-missed-years.js` |  |
 | 32 | `done` | `attach-ui.js` |  |
 | 32 | `kept` | `cb-lock.js` | a kept value, or null |
 | 32 | `later` | `focus-pop.js` | var observer = null, queued = false; |
-| 32 | `plan` | `books-missed-years.js` |  |
 | 32 | `network` | `home-facts-network.js` | Firms only (28 Nov ruling). |
 | 32 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 32 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
@@ -206,6 +206,6 @@ of file each thing is; this says what already does the job.
 | 29 | `refusalOf` | `bill-number-taken.js` | the refusal thrown as data: |
 | 28 | `textOf` | `bank-statement-file.js` | the file's text: |
 | 28 | `match` | `itemmatch.js` | actually state. |
+| 28 | `actions` | `rail-actions.js` | the whole answer for GET /chits/:id |
 | 28 | `pick` | `scalecode.js` | pull out the digits one letter marks, as a string, in order |
 | 27 | `facts` | `books-grant-reports.js` |  |
-| 27 | `today` | `kural.js` |  |
