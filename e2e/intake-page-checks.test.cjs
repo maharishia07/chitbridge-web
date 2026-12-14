@@ -25,10 +25,11 @@ const THRESHOLD = 4.5;
 const root = html.match(/:root\{([^}]*)\}/)[1];
 const token = (name) => root.match(new RegExp('--' + name + ':\\s*(#[0-9a-fA-F]{6})'))[1];
 const ruleColour = (sel, prop) => {
-  const m = html.match(new RegExp(sel.replace(/\./g, '\\.') + '\\{[^}]*?' + prop + ':\\s*(#[0-9a-fA-F]{6}|var\\(--[\\w-]+\\))'));
+  const m = html.match(new RegExp(sel.replace(/\./g, '\\.') + '\\{[^}]*?' + prop + ':\\s*(#[0-9a-fA-F]{6}|var\\(--[\\w-]+(?:,\\s*#[0-9a-fA-F]{6})?\\))'));
   if (!m) return null;
-  const v = m[1].match(/^var\(--([\w-]+)\)$/);
-  return v ? token(v[1]) : m[1];
+  const v = m[1].match(/^var\(--([\w-]+)(?:,\s*(#[0-9a-fA-F]{6}))?\)$/);
+  if (!v) return m[1];
+  return new RegExp('--' + v[1] + ':').test(root) ? token(v[1]) : v[2]; /* as the browser does: the page's own token, else the fallback colour */
 };
 const INK = token('ink'), GREY = token('grey'), OK = token('ok'), BLUE = token('blue'), PURPLE = token('purple'), BG = token('bg');
 const CARD = '#ffffff', CREAM = '#faf8f3';

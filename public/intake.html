@@ -25,10 +25,10 @@
   input,textarea,select{ width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font-size:13px; font-family:inherit; }
   textarea{ min-height:70px; resize:vertical; }
   button{ font-size:13px; font-weight:700; border:0; border-radius:9px; padding:9px 15px; cursor:pointer; }
-  .pri{ background:var(--blue); color:#fff; } .pur{ background:var(--purple); color:#fff; } .gh{ background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .pri{ background:var(--blue); color:#fff; } .pur{ background:var(--purple); color:#fff; } .gh{ background:var(--card); color:var(--ink); border:1px solid var(--line); }
   .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .cap{ border:1px solid var(--line); border-radius:11px; padding:12px 13px; margin-bottom:10px; background:#fff; }
-  .chn{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--blue); background:#eef3fb; border-radius:5px; padding:2px 7px; }
+  .cap{ border:1px solid var(--line); border-radius:11px; padding:12px 13px; margin-bottom:10px; background:var(--card); }
+  .chn{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--blue); background:var(--blue-tint,#eef3fb); border-radius:5px; padding:2px 7px; }
   .from{ font-size:11.5px; color:var(--grey); }
   .msg{ font-size:13px; margin:7px 0; white-space:pre-wrap; }
   .draft{ background:#f7f6fd; border:1px solid #e4dff6; border-radius:9px; padding:10px 12px; margin-top:8px; font-size:12.5px; }
@@ -38,7 +38,7 @@
   .err{ color:#c0453b; font-size:12px; margin-top:6px; }
   .ok{ color:var(--ok); }
   .badge{ font-size:9.5px; font-weight:800; color:var(--ok); }
-  .netpill{ position:fixed; top:10px; right:12px; font-size:11px; font-weight:700; border-radius:999px; padding:4px 11px; z-index:50; border:1px solid var(--line); background:#fff; color:var(--ok); }
+  .netpill{ position:fixed; top:10px; right:12px; font-size:11px; font-weight:700; border-radius:999px; padding:4px 11px; z-index:50; border:1px solid var(--line); background:var(--card); color:var(--ok); }
   .netpill.off{ background:#fdf6e9; color:#7f5f1b; border-color:#e8d9b8; }
 </style>
 </head>
@@ -55,6 +55,7 @@
 var API = cbApiParam(new URLSearchParams(location.search).get('api')) || window.CB_API;
 var TOK = null,
   ME = null;
+/* paints the online / offline pill: online (with the count still syncing), or offline (with what is saved locally) */
 function paintPill(s) {
   var node = el('netpill');
   if (!node) return;
@@ -116,6 +117,7 @@ function loginSay(words) {
   if (el('lg_err')) el('lg_err').textContent = words;
 }
 var _stage = 'email';
+/* the two-step sign-in: the e-mail first, then the code sent to it; says why in words when a step is refused */
 async function doLogin() {
   var email = (el('lg_email') || {}).value;
   email = (email || '').trim();
@@ -165,6 +167,7 @@ async function load() {
   el('app').innerHTML = mig + sim + '<div id="caps">' + list + '</div>';
   restoreIntake();
 }
+/* one captured message as a card: where it came from, what it says, and the drafted chit when one exists */
 function capCard(c) {
   var draft = c.structured ? draftHtml(c.structured) : '';
   return (

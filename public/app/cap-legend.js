@@ -980,7 +980,7 @@ function _foundTabHtml() {
   const lvlBadge = (l, t) => {
     const tt = t && t > l ? '<span class=arw>→</span>L' + t : '';
     return (
-      '<span title="Foundation maturity — L1 to L5, see the Legend" style="font-size:var(--fs-1);font-weight:800;color:var(--ok-2);background:var(--ok-tint);border:1px solid #bfe0cf;border-radius:6px;padding:1px 7px">L' +
+      '<span title="Foundation maturity — L1 to L5, see the Legend" style="font-size:var(--fs-1);font-weight:800;color:var(--ok-2);background:var(--ok-tint);border:1px solid var(--ok-line);border-radius:6px;padding:1px 7px">L' +
       l +
       tt +
       '</span>'
@@ -1103,7 +1103,7 @@ function _storiesTabHtml() {
     <div style="font-size:var(--fs-1);color:var(--grey);text-align:center;padding-top:2px">Companion set to the ⬢ Capabilities map — the “what it feels like” beside the “what’s built”.</div>
   </div>`;
 }
-
+/* the Security tab of the Legend: each protection with its honest level, and the open gaps only for a signed-in person */
 function _secTabHtml() {
   const LV = { strong: ['var(--ok-3)', '✓ strong'], partial: ['var(--warn-2)', '◐ partial'], gap: ['var(--disp)', '○ gap'] };
   const row = (s) => { /* L-sec-web-screens-10#L28: the legend opens with no sign-in; its open gaps (Raise it) are for a signed-in person */
@@ -1394,7 +1394,7 @@ function _workTabHtml() {
       <span style="width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:var(--blue-tint);border:1px solid var(--line);color:var(--on-card)">${o.icon}</span>
       <span style="font-family:'Space Grotesk';font-weight:700;font-size:var(--fs-3)">${esc(o.name)}</span>
       <span style="font-family:'Space Mono';font-size:var(--fs-1);color:${R};background:var(--blue-tint);border:1px solid var(--line);border-radius:6px;padding:1px 6px">${esc(o.pid)}</span>
-      <span style="margin-inline-start:auto;font-size:var(--fs-1);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:${o.live ? 'var(--ok-3)' : 'var(--grey-2)'};border:1px ${o.live ? 'solid #bfe0cf' : 'dashed #c2c6cc'};border-radius:5px;padding:1px 6px">${o.live ? 'Live' : 'Designed'}</span>
+      <span style="margin-inline-start:auto;font-size:var(--fs-1);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:${o.live ? 'var(--ok-3)' : 'var(--grey-2)'};border:1px ${o.live ? 'solid var(--ok-line)' : 'dashed #c2c6cc'};border-radius:5px;padding:1px 6px">${o.live ? 'Live' : 'Designed'}</span>
     </div>
     <div style="font-size:var(--fs-2);color:var(--ink);background:var(--blue-tint);border-inline-start:3px solid ${R};border-radius:0 8px 8px 0;padding:7px 11px;margin:9px 0 8px;line-height:1.5"><b style="font-family:'Space Mono';font-size:var(--fs-1);letter-spacing:.08em;text-transform:uppercase;color:${R};margin-inline-end:7px">${tx('Achieves')}</b>${o.obj}</div>
     <div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:8px;line-height:1.55">${o.flow}</div>
@@ -1575,7 +1575,7 @@ function _openLegendImpl() {
   const built = CAP_CATALOGUE.filter((item) => item.load !== 'planned').length;
   const loadBadge = (c) => {
     if (c.load === 'eager')
-      return `<span style="font-size:var(--fs-1);font-weight:700;color:var(--ok-3);background:var(--ok-tint);border:1px solid #bfe0cf;border-radius:6px;padding:1px 7px">always on</span>`;
+      return `<span style="font-size:var(--fs-1);font-weight:700;color:var(--ok-3);background:var(--ok-tint);border:1px solid var(--ok-line);border-radius:6px;padding:1px 7px">always on</span>`;
     if (c.load === 'planned')
       return `<span style="font-size:var(--fs-1);font-weight:700;color:var(--warn-3);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:6px;padding:1px 7px">planned</span>`;
     const on = !!LOADED[c.id];
@@ -1606,7 +1606,7 @@ function _openLegendImpl() {
     const t = c.govTarget && c.govTarget > c.gov ? `→L${c.govTarget}` : '';
     const badge = na
       ? `<span style="font-size:var(--fs-1);font-weight:800;color:var(--grey);background:var(--neutral-tint);border:1px solid var(--line);border-radius:6px;padding:1px 7px">gov · N/A</span>`
-      : `<span title="Governance maturity — 1 to 5, see the Legend" style="font-size:var(--fs-1);font-weight:800;color:var(--ink-2);background:var(--ok-tint);border:1px solid #bfe0cf;border-radius:6px;padding:1px 7px">gov · L${c.gov}${t}</span>`;
+      : `<span title="Governance maturity — 1 to 5, see the Legend" style="font-size:var(--fs-1);font-weight:800;color:var(--ink-2);background:var(--ok-tint);border:1px solid var(--ok-line);border-radius:6px;padding:1px 7px">gov · L${c.gov}${t}</span>`;
     const under = c.governedUnder
       ? `<span style="font-size:var(--fs-1);color:var(--grey)">under <b style="color:var(--ok-2);font-weight:600">${esc(c.governedUnder)}</b></span>`
       : '';
