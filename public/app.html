@@ -2030,6 +2030,7 @@ function entHandle() {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+/** the business name of this entity, as the co-assist login id says it */
 function entBiz() {
   return entHandle();
 }
@@ -2231,6 +2232,7 @@ function openLegend() {
       if (typeof toast === 'function') toast('Legend unavailable — check your connection.');
     });
 }
+/** hide the legend and empty its host */
 function closeLegend() {
   _legendOpen = false;
   const node = document.getElementById('lbhost');
@@ -2400,6 +2402,7 @@ function openBlueprint(id) {
     false
   );
 }
+/** the "governed by work pattern" block of the blueprint card, as markup */
 function blueprintSettingsHTML() {
   return (
     '<div class="sec" style="margin-top:18px">' +
@@ -2443,6 +2446,7 @@ function blueprintSettingsHTML() {
 let ASSIST_LIB = []; // current-context Q&A set (from the DB)
 let _assistCache = {}; // per-context session cache (runtime only — NOT a source of truth)
 let _assistLoading = false;
+/** read the assist questions of one context once (cached by context); a failed read leaves the cached list or none */
 function loadAssistQ(ctx) {
   ctx = ctx || '*';
   if (_assistCache[ctx]) {

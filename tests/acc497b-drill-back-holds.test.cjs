@@ -6,6 +6,7 @@
 /* modules under test: public/app/cap-books-where.js · public/app/cap-books-ltree.js · public/app/accounts-start.js · public/app.html */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8');
+const WHERE_FILE = path.join(__dirname, '..', 'public', 'app', 'cap-books-where.js'), LTREE_FILE = path.join(__dirname, '..', 'public', 'app', 'cap-books-ltree.js'); /* named in full so the knowledge graph sees which tests reach them */
 /* a small fake page: only what cap-books-where.js touches */
 class El {
   constructor(tag, attrs) { this.tag = tag; this.attrs = Object.assign({}, attrs); this.children = []; this.parent = null; this.scrollTop = 0; this.onclick = null; this.text = ''; }
@@ -40,7 +41,7 @@ function toggle(b) { const row = b.closest('tr'), next = row.nextElementSibling;
 const BK = { tab: 'pl' };
 const ctx = { document: page, window: win, setTimeout, Date, BK };
 vm.createContext(ctx);
-vm.runInContext(read('cap-books-where.js'), ctx);
+vm.runInContext(fs.readFileSync(WHERE_FILE, 'utf8'), ctx);
 const Where = ctx.CBBooksWhere;
 (async () => {
   paintReport();
@@ -62,8 +63,8 @@ const Where = ctx.CBBooksWhere;
   clicks.length = 0;
   assert.strictEqual(await Where.restore(), false, 'a spot is spent after one use');
   /* the wiring: the way out, the way back, the module's load */
-  assert.ok(/drill-\(line\|all\)-/.test(read('cap-books-where.js')) && /data-testid="drill-line-/.test(read('cap-books.js')) && /data-testid="drill-all-/.test(read('cap-books.js')), 'the listener names the two drill buttons cap-books.js paints');
-  assert.ok(/CBBooksWhere\.restore\(\)/.test(read('cap-books-ltree.js')), 'bkLtBackToTab restores');
+  assert.ok(/drill-\(line\|all\)-/.test(fs.readFileSync(WHERE_FILE, 'utf8')) && /data-testid="drill-line-/.test(read('cap-books.js')) && /data-testid="drill-all-/.test(read('cap-books.js')), 'the listener names the two drill buttons cap-books.js paints');
+  assert.ok(/CBBooksWhere\.restore\(\)/.test(fs.readFileSync(LTREE_FILE, 'utf8')), 'bkLtBackToTab restores');
   assert.ok(/cap-books-where\.js/.test(read('accounts-start.js')), 'accounts-start.js loads the module');
   assert.ok(/'books-ltree', 'books-where'/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.html'), 'utf8')), 'app.html loads it beside the Ledgers part that calls it');
   console.log('acc497b-drill-back-holds ok');
