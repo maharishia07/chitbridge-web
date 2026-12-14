@@ -101,7 +101,8 @@ ok('3d phone and many accounts: figures stack unclipped at 390; the chart is the
   const band = pub('app', 'bank-band.css'), css = pub('app', 'accounts-page.css'), views = pub('app', 'chart-draw-views.js');
   assert.ok(/@media \(max-width:700px\)\{[^}]*\}[^]*\.bb-row2 \.bb-tiles\{grid-template-columns:1fr\}[^]*\.bb-row2 \.bb-tiles \.lk-fig-v\{overflow:visible;text-overflow:clip;white-space:normal/.test(band), 'tiles stack, nothing clipped');
   assert.ok(/const bkcPhoneView = \(\) => \(window\.innerWidth <= 560 && CBDraw\.remembered\('cb\.bank\.chartView', null\) === null \? 'table' : undefined\)/.test(chart) && /view: bkcPhoneView\(\)/.test(chart), 'phone: the month list first');
-  assert.ok(/\.cb-cv-period\{display:flex;gap:8px;align-items:center;flex-wrap:nowrap/.test(views) && /\.cb-cv-period \.cb-cv-select\{flex:1 1 0;min-width:0\}/.test(views), 'the year picker stays on one row');
+  assert.ok(/#bk_stmts \.cb-cv-period\{flex-wrap:nowrap\}#bk_stmts \.cb-cv-period \.cb-cv-select\{flex:1 1 0;min-width:0\}/.test(css), 'the Bank year picker stays on one row');
+  assert.ok(/\.cb-cv-period\{display:flex;gap:8px;align-items:center;flex-wrap:wrap/.test(views), 'every other chart keeps the shared wrap, so nothing scrolls sideways at 390');
   assert.ok(/\.bkh-body\{flex:1 1 auto;min-height:120px/.test(css) && /\.bkc-hero\.bkc-many\{flex-direction:row/.test(css) && /\(many \? ' bkc-many' : ''\)/.test(chart), 'many accounts: compact figures, the body keeps 120px (Kept files reachable)');
 });
 
