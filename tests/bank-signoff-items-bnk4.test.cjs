@@ -171,7 +171,7 @@ t('each reason shuts Sign off with its OWN words, all from bankSoWhyShut: lines 
   assert.ok(/1 line waits for the owner to accept/.test(said.waiting), 'waiting has its own words: ' + said.waiting);
   const mix = page(); mix.BANK_PAGE.counts = { needs_you: 2, told: 1, asked: 0 }; mix.BANK_PAGE.rows = [{ status: 'bank-only', waiting: true, i: 0 }, { status: 'bank-only', i: 1 }];
   assert.strictEqual(run(mix, 'bankSoNotInBooks()'), 3);
-  assert.ok(/1 needs you, 1 told[^,]*, 1 waits for the owner to accept/.test(run(mix, 'bankSoWhyShut()')), 'a mix names each kind with its count: ' + run(mix, 'bankSoWhyShut()'));
+  assert.ok(/1 needs you, 1 told \(seen at the bank, no entry yet\), 1 waits for the owner to accept/.test(run(mix, 'bankSoWhyShut()')), 'a mix names each kind with its count: ' + run(mix, 'bankSoWhyShut()'));
   const blank = page(); run(blank, "bankStoreState.view.brs.exceptions_missing = [{ side: 'ledger', id: 'E9', date: '2026-11-20', name: 'Rent' }]"); said.noAmount = run(blank, 'bankSoWhyShut()');
   Object.keys(said).forEach((key) => assert.ok(said[key], key + ' shuts Sign off with words'));
   assert.ok(/Rent/.test(said.noAmount) && /no amount/.test(said.noAmount), 'the line with no amount is named: ' + said.noAmount);
