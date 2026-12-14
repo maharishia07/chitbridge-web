@@ -325,7 +325,7 @@ function misTaxSetMonth(m) {
 /** the tax ledger of a month as the api answers it, or { error } in words when it cannot be read */
 async function misTaxRead(month) {
   try {
-    return await api('taxLedger', { query: { month: month } });
+    return await CBPageMore.readAllByPage(function (page) { return api('taxLedger', { query: page > 1 ? { month: month, page: page } : { month: month } }); }, 'rows', 'count', 50); /* every page of the month's rows (today's api answers them all in the first read) */
   } catch (e) {
     return { error: (e && e.message) || 'Could not read the ledger.' };
   }
@@ -339,12 +339,9 @@ async function loadTaxLedger() {
   if (node && misBand() === 'tax') node.innerHTML = misBandHTML('tax', UI._mis || {});
   const rail = document.getElementById('mis_rail');
   if (rail && UI._mis) {
-    const b = MIS_BANDS.find(function (x) {
-      return x.key === 'tax';
-    });
-    const hv = misHeadline('tax', UI._mis);
+    const headline = misHeadline('tax', UI._mis);
     const el = rail.querySelector('[data-testid="mis-band-tax"] .misval');
-    if (el) el.innerHTML = hv.v + '<small>' + esc(hv.s) + '</small>';
+    if (el) el.innerHTML = headline.v + '<small>' + esc(headline.s) + '</small>';
   }
 }
 /**
@@ -442,7 +439,7 @@ function _misTaxRows(ledger) {
         '</div></div></div>'
       );
     })
-    .join('');
+    .join('') + (ledger.cut ? '<div class="misnote" data-testid="mis-tax-cut">' + esc(txf('Showing {n} of {m} chits. The month totals above count all of them.', { n: (ledger.rows || []).length, m: ledger.count })) + '</div>' : '');
 }
 function misTax() {
   /* ⭐ CX0: this band reads the rail's tax chits (CGST · SGST · IGST, GSTR-1 / 3B), a return only some packs file from the rail. Another country's shop is told where its own return is, in words that name no other country (REP-60). */
