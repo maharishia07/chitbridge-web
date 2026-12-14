@@ -100,6 +100,16 @@ const heads = (item) => Object.assign({}, item.tax.heads, { rate: undefined });
   const given = bodyOf((await income('IN', '29', '1180.00', '27')).item);
   assert.deepStrictEqual([given.output_tax_minor, given.output_tax_heads_minor, given.place_of_supply], [18000, { igst: 18000 }, '27']);
   assert.deepStrictEqual([assumed.tax_rate, given.tax_rate, bodyOf((await income('AU', '', '1100.00')).item).tax_rate], ['18', '18', undefined]);
+  /* ACC-514: an India credit nobody has answered holds no rate and cannot be added; the rate is the person's pick, never a suggestion already chosen */
+  const unanswered = await (async () => {
+    await Place.warm(async () => ({ invoice_party: { state_code: '29' } }));
+    const ctl = Preview.create({ engine: { recon: globalThis.CBBankRecon, project: globalThis.CBBankProject, entry: globalThis.CBBankEntry, statementCheck: globalThis.CBBankStatementCheck }, currency: 'INR', account: '1500', ledger: () => ({ lines: [], opening_minor: 100000, posted_refs: [] }), post: async () => ({ ok: true }), paidSales: async () => [], lockedMonth: () => null, statementCurrency: () => 'INR', amountText: (value) => String(Preview.minorOf(value)), postable: Post.POSTABLE, typeOf: Post.typeOf, taxRegistered: true, place: Place.placeOf, suggestOpts: Object.assign({ country: 'IN', learned: [], parties: [], open_items: [], own_accounts: [], card_sales: [] }, Place.shopOpt()), parseOpts: { country: 'IN', currency: 'INR' } });
+    ctl.answer('gst_basis', 'cash');
+    await ctl.load(['Date,Description,Debit,Credit,Balance', '24/10/2026,MISC CREDIT SERVICE FEE,,1180.00,2000.00'].join('\n'), 'i.csv');
+    return ctl.view().items[0];
+  })();
+  assert.ok(!unanswered.ready && !(unanswered.tax && unanswered.tax.tax_minor > 0), 'an unanswered India credit holds no tax and is not ready');
+  ok('ACC-514: an India credit with no answer carries no rate and is not ready (the rate is the person\'s pick)');
   ok('the post body: the heads always, the place ONLY when a person gave it (the api tags the assumed one itself); tax_rate with the heads (api #1841), none for a one-head pack');
   assert.ok(REF);
 
