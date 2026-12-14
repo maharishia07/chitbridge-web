@@ -10,7 +10,9 @@ assert.ok(start > 0 && end > start, 'bankStoreBody not found');
 const brs = { book_balance_minor: 111111, computed_bank_minor: 261111, bank_balance_minor: 261111, difference_minor: 0 };
 const ctx = { bankStoreState: { view: { brs, ledgerRaw: { opening_minor: 0, currency: 'inr' }, acct: '1510', from: '2026-04-01', to: '2026-04-30', file: { hash: 'h' } } }, bkCur: () => 'INR' };
 vm.createContext(ctx);
-vm.runInContext(src.slice(start, end) + '\nthis.__b = bankStoreBody();', ctx);
+/* the body reads its helpers (statement end, open-lines count, typed closing) from the same file: lift them with it */
+const pick = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at > 0, name + ' not found'); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
+vm.runInContext(['bankStoreStatementEnd', 'bankStoreOpenLines', 'bankStoreUnmatchedCount', 'bankStoreClosingTyped'].map(pick).join('') + src.slice(start, end) + '\nthis.__b = bankStoreBody();', ctx);
 const b = ctx.__b;
 assert.strictEqual(b.exceptions_minor, 150000); console.log('  ok  the body carries the listed items net: 150000');
 assert.strictEqual(b.closing_bank_minor - b.closing_books_minor - b.exceptions_minor, b.difference_minor); console.log('  ok  bank - books - items = difference (the sum the api checks)');

@@ -665,6 +665,7 @@ jobs:
           node tests/tb-date-typed.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
+          node e2e/tb-csv-money.test.cjs
           node tests/ux-1137-small-fixes.test.cjs
           node tests/volume-web-2026-11-20.test.cjs
       # UX-199 (20 Nov): TAG AT BUILD TIME. The identity census as a ratchet: open popups and controls may not rise above e2e/ui-identity.baseline.json (0); a code with no row in the register snapshot is open. No docs checkout needed.
@@ -685,6 +686,8 @@ jobs:
         run: node e2e/token-guard.cjs
       - name: The screen does not calculate a money figure the server answers (ratchet in four sections; e2e/guard-browser-sum.baseline.json; money-std split 13 Dec)
         run: node e2e/guard-browser-sum.cjs && node tests/guard-screen-calc.test.cjs
+      - name: The money-standard codemod refuses every hostile fixture and rewrites the plain ones exactly (tools/money-codemod.cjs; MONEY-STD-SWAP-PLAN section 1; never edits a product file)
+        run: node tests/money-codemod.test.cjs
       - name: The process map names files and functions that exist (PM1; docs/process/flows.json)
         run: node e2e/process-map.cjs
       - name: Docs beside the code have not drifted (MODULES.md; regenerate with node tools/gen-modules-doc.cjs)
@@ -724,7 +727,7 @@ jobs:
           fi
       # 13 Dec (laneTestEnrol1213): 176 offline source pins and guards that were in NO CI step and no pack (so they rotted while develop stayed green) now run here.
       # Proved green on develop 1fad7700b on sit-in (sit-web-ci-check.sh, node 22). Add a new test file HERE (or a pack); e2e/guard-test-enrolled.cjs fails a file nothing reaches.
-      - name: Offline pins and guards enrolled 13 Dec (176 files that no step ran; every file must pass, none is skipped)
+      - name: Offline pins and guards enrolled 13 Dec (176 files that no step ran, +39 re-aimed 13 Dec laneRedTests2; every file must pass, none is skipped)
         if: ${{ !cancelled() }}
         run: |
           fail=0
@@ -905,6 +908,45 @@ jobs:
             tests/walkx-product-lab-step-title.test.cjs \
             tests/webreds-2026-11-20.test.cjs \
             tests/work-queue.test.cjs \
+            e2e/bank-before-books-start.test.cjs \
+            e2e/bank-opening-offer.test.cjs \
+            e2e/bank-sure-match.test.cjs \
+            e2e/bank-tax-kind-list.test.cjs \
+            e2e/bb-p1-2-propose.test.cjs \
+            e2e/books-start-dialog-removed.test.cjs \
+            e2e/circle-ui-guard.cjs \
+            e2e/guard-xss-handler-payloads.cjs \
+            e2e/report-pick.test.cjs \
+            tests/acc-472-focus-popup.test.cjs \
+            tests/acc-510-before-books-start-one-count.test.cjs \
+            tests/ad-f02-bank-add-ready.test.cjs \
+            tests/au4-walk-1204-nav-bas.test.cjs \
+            tests/ba-statement-items.test.cjs \
+            tests/bank-one-card-1203.test.cjs \
+            tests/compare-cost-blind.test.cjs \
+            tests/country-tax-pick.test.cjs \
+            tests/delegate-in-place.test.cjs \
+            tests/drift-display-1138.test.cjs \
+            tests/ledger-whole-range-1133.test.cjs \
+            tests/ops-walk-1202-bank-named-figures.test.cjs \
+            tests/ops-walk-1202-register-pack-line.test.cjs \
+            tests/ops-walk-1202-small-fixes.test.cjs \
+            tests/paged-reads-web.test.cjs \
+            tests/readab-web-units.test.cjs \
+            tests/reg-ux-1203.test.cjs \
+            tests/reopen-signoff-1129.test.cjs \
+            tests/rep74-overview-follows-picker.test.cjs \
+            tests/rw3firm-1130.test.cjs \
+            tests/sample-no-real-ids.test.cjs \
+            tests/setup-gate-1202.test.cjs \
+            tests/signin-tidy-1210.test.cjs \
+            tests/signin-ui.test.cjs \
+            tests/standards-date-rule.test.cjs \
+            tests/unpaid-bills-owed-row.test.cjs \
+            tests/w3-03-register-existing.test.cjs \
+            tests/walku-bank-stale-line.test.cjs \
+            tests/walkx-credit-note-cell.test.cjs \
+            tests/walkx-rail-first-tab.test.cjs \
             ; do
             node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; }
           done

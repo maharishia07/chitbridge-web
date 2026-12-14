@@ -28,5 +28,5 @@ BKB.parsedRaw = { opening_minor: 1000000, lines: [line('2026-12-06', 100)] };
 BKB.parsed = BKB.parsedRaw;
 assert.strictEqual(unit.bankReadThroughOpening(), false, 'none before the day: unchanged');
 const bank = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
-assert.ok(/BKB\.parsedRaw = parsed/.test(bank), 'bankTake keeps the file as read');
+assert.ok(/parsedRaw: parsed\b/.test(bank), 'bankTake keeps the file as read (cap-bank.js sets it in one Object.assign(BKB, { ..., parsedRaw: parsed, parsed, ... }))');
 console.log('ok bank-before-books-start: 9 checks');

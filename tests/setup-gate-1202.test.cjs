@@ -70,7 +70,7 @@ function register(pk) {
   for (const f of ['engine/locale.js', 'app/shop-time.js']) vm.runInContext(read(f), cx);
   vm.runInContext(read('app/register-form.js'), cx);
   const hp = read('app/helpers.js'); vm.runInContext(hp.slice(hp.indexOf('var FORMAT_SAMPLE_AMOUNT'), hp.indexOf('/* ⭐ T3-P1-MONEY: THE ONE GSTR DOWNLOAD')), cx);
-  vm.runInContext("REG = { step: 'otp', spin: { installation: { country: 'AU' }, countries: [" + JSON.stringify(pk) + "] }, country: 'AU' }; renderRegister = function () {};", cx);
+  vm.runInContext("REG = { step: 'otp', spin: { installation: { country: 'AU' }, countries: [" + JSON.stringify(pk) + "] }, country: '" + (pk.code || 'AU') + "' }; renderRegister = function () {};", cx);
   return (code) => vm.runInContext(code, cx);
 }
 const AU = { code: 'AU', currency: 'AUD', fy_start_month: 7, tax: { scheme: 'GST', id: 'ABN' }, locale: 'en-AU', languages: ['en'], zones: ['Australia/Sydney', 'Australia/Perth', 'Australia/Eucla'], offer: { timezone: '' } };

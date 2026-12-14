@@ -24,6 +24,6 @@ check('rhythm: at <= 600 px every button, field and menu item has the 44 px floo
 check('rhythm: adjacent menu items and action rows keep the 8 px step', /\.nav,[^{]*\{gap:var\(--sp-2\)!important\}/.test(rhythm));
 check('rhythm: the one shell pulls the floor into every page (@import in shell.js CSS)', shell.includes('@import url(/app/rhythm.css);'));
 check('W-41: the Print setup save bar is the shared sticky action bar', /class="pr-savebar cb-actionbar"/.test(read('cap-print.js')) && /\.cb-actionbar\{position:sticky;bottom:0/.test(rhythm));
-check('rhythm: a checkbox or radio label row is the 44 px target', rhythm.includes('label:has(input[type=checkbox]),label:has(input[type=radio]){display:inline-flex'));
+check('rhythm: a checkbox or radio label row is the 44 px target (except the practice list rows, which keep their own sizes: 46e01e001, 5 Dec)', rhythm.includes('label:has(input[type=checkbox]):not([data-testid^="practice-row-"] *),label:has(input[type=radio]):not([data-testid^="practice-row-"] *){display:inline-flex') && /label:has\(input\[type=radio\]\)[^}]*min-height:max\(44px,var\(--act-h,44px\)\)!important/.test(rhythm));
 check('rhythm: links that act as controls and file pickers have the floor too', rhythm.includes('a:is([data-testid="crm-back"],[data-testid^="fm-"]') && !rhythm.includes('a[data-testid]:not(') && rhythm.includes('input[type=file]{min-height:max(44px,var(--act-h,44px))!important'));
 process.exit(bad ? 1 : 0);

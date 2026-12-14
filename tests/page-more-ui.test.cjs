@@ -10,13 +10,15 @@ const { seedOf, Pager, UI } = Limits;
 let fail = 0;
 const t = async (name, fn) => { try { await fn(); console.log('  ok   ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + e.message); } };
 const BIG = 10441;
-const make = (store) => { const s = seedOf(BIG); return { s, pager: Pager.create({ keyOf: (r) => r.id, first: s.first, fetch: s.fetch, store, listKey: 'ui-test' }) }; };
+let live = null; /* the pager made last: settle() waits for its page chain (End reads 104 pages, one timer tick each; a fixed 5 ms was only enough on a fast timer) */
+const make = (store) => { const s = seedOf(BIG); const made = { s, pager: Pager.create({ keyOf: (r) => r.id, first: s.first, fetch: s.fetch, store, listKey: 'ui-test' }) }; live = made.pager; return made; };
 
 /** a host that records its listeners; press(code) clicks the element carrying data-pm, key() sends a key from an element */
 function hostOf() {
   const on = {}; return { on, addEventListener: (ev, fn) => { on[ev] = fn; }, press: (pm, page) => on.click({ target: { closest: () => ({ getAttribute: (k) => (k === 'data-pm' ? pm : String(page)) }) } }), key: (key, jump) => on.keydown({ key, preventDefault() {}, target: { getAttribute: (k) => (jump && k === 'data-pm' ? 'jump' : null), value: jump } }) };
 }
-const settle = () => new Promise((r) => setTimeout(r, 5));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const settle = async () => { await sleep(5); for (let i = 0; i < 2000 && live && live.loading(); i++) await sleep(2); await sleep(5); };
 
 (async () => {
   await t('scroll mode: the indicator uses the server total, the current page is bold, only the mode toggle shows', () => {
