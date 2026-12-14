@@ -93,6 +93,11 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
     const want = STEP === 'in' ? kinds.find((text) => /18/.test(text)) : kinds.find((text) => /taxable|gst/i.test(text));
     if (want) await panel.locator('select[data-act="taxkind"]').selectOption({ label: want });
     await page.waitForTimeout(900);
+    const cash = page.getByRole('button', { name: 'Cash', exact: true });
+    if (await cash.count()) {
+      await cash.first().click(); /* the shop's own word on cash or accrual, asked once */
+      await page.waitForTimeout(1200);
+    }
     if (STEP === 'exp') {
       const supplier = page.locator('[data-act="supplierfield"]').first();
       if (await supplier.count()) {
