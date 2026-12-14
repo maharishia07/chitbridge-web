@@ -1103,7 +1103,6 @@ function _storiesTabHtml() {
     <div style="font-size:var(--fs-1);color:var(--grey);text-align:center;padding-top:2px">Companion set to the ⬢ Capabilities map — the “what it feels like” beside the “what’s built”.</div>
   </div>`;
 }
-
 /* the Security tab of the Legend: each protection with its honest level, and the open gaps only for a signed-in person */
 function _secTabHtml() {
   const LV = { strong: ['var(--ok-3)', '✓ strong'], partial: ['var(--warn-2)', '◐ partial'], gap: ['var(--disp)', '○ gap'] };

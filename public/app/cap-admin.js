@@ -8944,7 +8944,6 @@ async function workRoutingLoad(force) {
   }
   return _WROUTE;
 }
-
 function workRoutingHTML() {
   var d = _WROUTE;
   if (!d) return '<div style="color:var(--grey);font-size:var(--fs-2)">' + '<span class="spin"></span> ' + tx('reading where work goes…') + '</div>';

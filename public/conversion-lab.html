@@ -740,7 +740,6 @@ async function loadCatalogue() {
     say('could not read the catalogue: ' + (e && e.message));
   }
 }
-
 async function loadChit() {
   var s = session();
   if (!s || !s.token) {

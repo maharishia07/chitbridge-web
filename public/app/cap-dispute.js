@@ -1487,7 +1487,6 @@ async function submitResolve(chitId, disputeId, partyId) {
       );
     };
   }
-
   /* sheet: false until a page opts in (tasks.html sets it) — the chit sheet then paints inSheet; app.html's sheet keeps the workshop's own form */
   root.CBDispute = { open: open, mount: mount, reload: listLoad, inSheet: inSheet, raise: raiseAsk, sheet: false, EP: root.CB_DISPUTE_EP };
 })(typeof window !== 'undefined' ? window : globalThis);

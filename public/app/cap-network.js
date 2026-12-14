@@ -5246,7 +5246,6 @@ function _netCapBlockedReason(node, capKey) {
   if (visibility !== 'private') return '';
   return 'Not applicable while this store is private — a storefront needs someone who can see it.';
 }
-
 function _netOptionsTab(node) {
   var holds = node.holds || [];
   return (

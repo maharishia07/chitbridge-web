@@ -133,7 +133,6 @@ var TABS = [
 var sel = 'india',
   tab = 'catalogue',
   view = 'store';
-
 // one settings row: its label and value, tagged SET HERE, CAPPED BY NETWORK or FROM NETWORK (copied at Build), with the override link
 function fld(label, value, source, hint) {
   var cls = source === 'own' ? 'own' : source === 'cap' ? 'cap' : 'inh';
@@ -241,7 +240,6 @@ function catalogueTab(s) {
       '</div></div>'
     );
   };
-
   var rows = SKUS.map(function (item) {
     var L = landed(item.eur, cur);
     var priced = mode === 'convert' ? fmtMoney(L.total, cur) : item.own && item.own[s.key] ? fmtMoney(item.own[s.key], cur) : null;
@@ -362,7 +360,6 @@ function val(s, k) {
 function src(s, k) {
   return s.own && s.own[k] !== undefined ? 'own' : 'inherited';
 }
-
 // the left tree: the network and its stores, each store a row to open
 function drawTree() {
   document.getElementById('tree').innerHTML =
@@ -593,7 +590,6 @@ function holders() {
   });
   return out;
 }
-
 function drawPage() {
   if (view === 'locate') {
     document.getElementById('page').innerHTML = locateScreen();

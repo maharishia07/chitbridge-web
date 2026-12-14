@@ -1220,7 +1220,6 @@ async function call(path, opts) {
   if (!reply.ok) throw new Error(j.message || j.error || reply.status + '');
   return j;
 }
-
 /* puts a short message at the top of the page for six seconds, red-edged when it is a refusal */
 function say(msg, bad) {
   var node = document.getElementById('main');

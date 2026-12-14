@@ -25,7 +25,6 @@ if (typeof EP !== 'undefined') {
     connectorReceipts: { m: 'GET', p: '/api/connectors/:actorId/receipts', ok: 'y' }
   });
 }
-
 async function acLoadDevices(id) {
   UI.acConnsErr = null;
   var ok = false,

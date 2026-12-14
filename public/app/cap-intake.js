@@ -84,7 +84,6 @@ function paintIntake() {
   var node = document.getElementById('intake_body');
   if (node) node.innerHTML = intakeBodyHTML();
 }
-
 /* the coloured channel chip of a captured message: WhatsApp, Email, Web or SMS */
 function _chn(c) {
   var M = { whatsapp: ['var(--ok-2)', 'WhatsApp'], email: ['var(--blue)', 'Email'], web: ['var(--purple-2)', 'Web'], sms: ['var(--warn-2)', 'SMS'] };

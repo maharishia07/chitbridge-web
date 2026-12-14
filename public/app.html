@@ -29900,7 +29900,6 @@ function amendPaint() {
       ${ic('✕', 'Cancel', 'closeModal()', 'flex:0 0 58px')}
     </div>`, false, { pop: 'POP015' });
 }
-
 async function amendSave(forceNull, reason_code) {
   /* ⚠️ THE CHIT COMES FROM THE CARD, NOT FROM UI.sel. Design 2 opens this card without ever setting UI.sel, so
      reading the global would have filed the correction against whatever chit Design 1 last had open — or against
@@ -30010,7 +30009,6 @@ function chitTermsBlock(c) {
     'definition afterwards does not change this chit.</div></div>'
   );
 }
-
 function chitAttBlock(c) {
   const atts = attsVis(c.atts);
   if (!atts.length) return '';

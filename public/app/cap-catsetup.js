@@ -3337,7 +3337,6 @@ function catsetSfUnit(unit) {
   if (definition.unit && units.indexOf(definition.unit) < 0) delete definition.unit;
   catsetFaceSave({ units: units, defaults: definition }).then(catsetPaintDetail);
 }
-
 function catsetSfDefUnit(unit) {
   var face = CATSET_FACE || {};
   var definition = Object.assign({}, face.defaults || {});
@@ -3345,7 +3344,6 @@ function catsetSfDefUnit(unit) {
   if (!definition.unit) delete definition.unit;
   catsetFaceSave({ defaults: definition }).then(catsetPaintDetail);
 }
-
 function catsetSfFacet(k) {
   var face = CATSET_FACE || {};
   var facets = Object.assign({}, face.facets || {});

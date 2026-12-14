@@ -1801,7 +1801,6 @@ function cbcatGoUncategorised() {
   UI._prodCatg = '__none';
   navTo('catalogue');
 }
-
 function cbcatCss() {
   if (document.getElementById('cbcat_css')) return;
   var node = document.createElement('style');
