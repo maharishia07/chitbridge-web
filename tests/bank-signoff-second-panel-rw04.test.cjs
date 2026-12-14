@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const calls = { run: 0, toasts: [] };
 const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bksE: (s) => String(s), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: (n) => String(n),
-  bkbFig: (n) => (n / 100).toFixed(2), BKB: { counts: { needs_you: 0 } }, bkbBound: () => true, toast: (m) => calls.toasts.push(m), CBAction: { run: () => { calls.run++; } }, api: () => {} };
+  bkbFig: (n) => (n / 100).toFixed(2), BANK_PAGE: { counts: { needs_you: 0 } }, bkbBound: () => true, toast: (m) => calls.toasts.push(m), CBAction: { run: () => { calls.run++; } }, api: () => {} };
 ctx.window = {}; ctx.document = { addEventListener() {} };
 vm.createContext(ctx);
 vm.runInContext(home.match(/const bkhSignOffOrder = .*;/)[0], ctx);

@@ -11,7 +11,7 @@ const line = (name) => { const at = text.indexOf('const ' + name + ' ='); return
 let ready = 0;
 const ctx = {
   tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
-  bkbE: (s) => s, BKB: { text: 'csv' }, bkbReadOnly: () => false, bkbMayAct: () => true, bkbSeatNoPrimary: () => '', bankOpeningFacts: () => null, bankSheetOpen: () => {},
+  bkbE: (s) => s, BANK_PAGE: { text: 'csv' }, bkbReadOnly: () => false, bkbMayAct: () => true, bkbSeatNoPrimary: () => '', bankOpeningFacts: () => null, bankSheetOpen: () => {},
   bkbCount: () => 4, bkbReadyCount: () => ready, bankStoreGreySign: () => ''
 };
 vm.createContext(ctx);
