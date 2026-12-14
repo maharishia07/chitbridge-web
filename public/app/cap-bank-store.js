@@ -181,6 +181,8 @@ function bankStoreClosingTyped() {
   const typed = bankStoreState.view.parsed ? bankStoreTypedClosing(bankStoreState.view.parsed) : null;
   return typed == null ? undefined : typed;
 }
+/** MSC-030: the words why the sign-off is closed while listed lines have no amount (brs().exceptions_missing), '' when none; the lines are named, the figure is never worked as if they were 0 */
+const bankStoreMissingWords = (missing = ((bankStoreState.view && bankStoreState.view.brs) || {}).exceptions_missing || []) => (missing.length ? txf('{n} listed lines have no amount ({names}): give the amount first, then sign off', { n: missing.length, names: missing.map((item) => item.name || item.id || item.date).join(', ') }) : '');
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,

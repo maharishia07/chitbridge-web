@@ -1,5 +1,5 @@
 /* app/cap-bank-brs.js — CB ACCOUNTS · BANK: the reconciliation statement's CSV, print and download, and its lists of unmatched lines. Split out of cap-bank.js, code moved verbatim.
- * OWNS      bankBrsCsv · bankBrsPrint · bankBrsDownload · bkbBrsList · bankStoreExceptions · bankStoreMissingWords (what the sign-off carries and says about the listed lines, MSC-030)
+ * OWNS      bankBrsCsv · bankBrsPrint · bankBrsDownload · bkbBrsList · bankStoreExceptions (what the sign-off carries of the listed lines, MSC-030)
  * CALLED BY public/accounts.html (script tag right after cap-bank.js); cap-bank.js (bankBrsPaint) and the BRS tab's buttons call it at run time; its functions are global
  * FLOW      bankBrsPaint (cap-bank.js) → bkbBrsList per unmatched list · the tab's buttons → bankBrsDownload → bankBrsCsv · bankBrsPrint
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -54,9 +54,4 @@ function bankStoreExceptions(worked) {
   if (worked.exceptions_minor !== undefined) return { minor: worked.exceptions_minor, missing: worked.exceptions_missing };
   const net = Number(worked.computed_bank_minor) - Number(worked.book_balance_minor);
   return { minor: Number.isFinite(net) ? net : undefined, missing: undefined };
-}
-/** MSC-030: the words why the sign-off is closed while listed lines have no amount (brs().exceptions_missing), '' when none; the lines are named, the figure is never worked as if they were 0 */
-function bankStoreMissingWords() {
-  const worked = bankStoreState.view && bankStoreState.view.brs, missing = (worked && worked.exceptions_missing) || [];
-  return missing.length ? txf('{n} listed lines have no amount ({names}): give the amount first, then sign off', { n: missing.length, names: missing.map((item) => item.name || item.id || item.date).join(', ') }) : '';
 }
