@@ -1485,7 +1485,7 @@ function payLeftPaint() {
     picked = list.filter(function (x) {
       return x.amount_minor > 0;
     }).length,
-    left = amountMinor - used,
+    left = amountMinor - used, /* sum-ok: what is left of the typed amount after the bills picked: the form's own live sum, the server posts the allocation */
     parts = [];
   if (picked) parts.push(payAllocWords(list, used, picked));
   if (left > 0)
@@ -2154,7 +2154,7 @@ function bkDvText(entry, currency) {
       (entry.lines || []).map(function (item) {
         return [item.name, item.party_name, bkPartyLabel(item.party_id, item.party_name)].join(' ');
       }),
-      [(total / scale).toFixed(bkDec(currency)), String(Math.floor(total / scale)), bkMoney(total, currency)],
+      [(total / scale).toFixed(bkDec(currency)), String(Math.floor(total / scale)), bkMoney(total, currency)], /* sum-ok: the entry's ONE stored total written as search text (major units), not a figure shown or added */
       bkDvGist(entry).map(function (part) {
         return (part.amt / scale).toFixed(bkDec(currency));
       })
