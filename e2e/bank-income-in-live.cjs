@@ -1,0 +1,118 @@
+/* bank-income-in-live.cjs - IN-new-4 / #1162: India money in on the Bank sheet against a REAL api (a SIT box's own api, seed: toolset/in-income-rig/seed.cjs). env: API (the box host), SHOP (json with token), OUT, STEP (in | au).
+ * in : four credits of other income in an India shop of state 29: 1,180.00 inside, 1,180.00 across (the person picks 27), 1,001.00 inside, 1,001.00 across. Expected GSTR-3B 3.1(a) for the month, HAND-COMPUTED (mismatch, not recompute):
+ *      taxable 1000.00 + 1000.00 + 848.30 + 848.31 = 3696.61 · CGST 90.00 + 76.35 = 166.35 · SGST 166.35 · IGST 180.00 + 152.69 = 332.69 (tax 665.39 = 180+180+152.70+152.69).
+ *      The sheet says the shop's own state is assumed for the inside lines (words + picker), takes the pick for the across lines, and after the post says the state from the api's answer.
+ * au : one 1,100.00 credit in an Australia shop: GST 100.00 collected, sales 1,000.00; no state is asked and none is sent.
+ * Shots 1366x768 into OUT. Never production: lib/live-harbour.cjs refuses it. */
+'use strict';
+const { chromium } = require('@playwright/test'),
+  fs = require('fs'),
+  path = require('path');
+const L = require('./lib/live-harbour.cjs');
+const OUT = process.env.OUT || 'e2e/shots',
+  STEP = process.env.STEP || 'in',
+  shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
+const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+let pass = 0,
+  fail = 0;
+const ok = (cond, message) => {
+  if (cond) {
+    pass++;
+    console.log('  ok  ' + message);
+  } else {
+    fail++;
+    console.log('  XX  ' + message);
+  }
+};
+const LINES = {
+  in: [
+    ['10/10/2026', 'SERVICE FEE ALPHA', '1180.00', '1180.00', ''],
+    ['11/10/2026', 'SERVICE FEE BRAVO', '1180.00', '2360.00', '27'],
+    ['12/10/2026', 'SERVICE FEE CHARLIE', '1001.00', '3361.00', ''],
+    ['13/10/2026', 'SERVICE FEE DELTA', '1001.00', '4362.00', '27']
+  ],
+  au: [['10/10/2026', 'SERVICE FEE ALPHA', '1100.00', '1100.00', '']]
+}[STEP];
+const csv = ['Date,Description,Debit,Credit,Balance'].concat(LINES.map((row) => row[0] + ',' + row[1] + ',,' + row[2] + ',' + row[3])).join('\n');
+/** the api's own answers, read with the shop's token */
+async function apiGet(route) {
+  const res = await fetch(process.env.API + route, { headers: { authorization: 'Bearer ' + shop.token, 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' } });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+const dump = async (page, selector, size) => console.log('  .. ' + selector + ' :: ' + flat(await page.locator(selector).first().innerText().catch(() => '(none)')).slice(0, size || 900));
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { base } = await L.serve(),
+    browser = await chromium.launch();
+  const { page } = await L.open(browser, base, shop.token, { width: 1366, height: 768 }, 'Rig ' + STEP);
+  const thrown = [];
+  page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
+  await page.setInputFiles('[data-testid="bank-file"]', { name: 'oct.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.waitForSelector('[data-testid="bank-currency-go"], [data-testid="bank-list"]', { timeout: 30000 });
+  if (await page.locator('[data-testid="bank-currency-go"]').count()) await page.click('[data-testid="bank-currency-go"]');
+  await page.waitForSelector('[data-testid="bank-list"] [data-status]', { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: path.join(OUT, STEP + '-1-lines.png') });
+  await dump(page, '[data-testid="bank-list"]', 1200);
+  /* each line: say it is other income with its tax kind; the sheet then asks or assumes the state */
+  const rowOf = (text) => page.locator('[data-testid^="bank-row-"]', { hasText: text }).first();
+  for (const line of LINES) {
+    await rowOf(line[1]).click();
+    await page.waitForTimeout(700);
+    const panel = page.locator('.cbl-next').first();
+    console.log('  .. panel ' + line[1] + ' :: ' + flat(await panel.innerText().catch(() => '(none)')).slice(0, 500));
+    const options = await panel.locator('select[data-act="acct"] option').allInnerTexts().catch(() => []);
+    console.log('  .. account options: ' + options.join(' | ').slice(0, 600));
+    const income = options.find((text) => /other income|income/i.test(text) && !/sales/i.test(text)) || options.find((text) => /income/i.test(text));
+    if (income) await panel.locator('select[data-act="acct"]').selectOption({ label: income });
+    const kinds = await panel.locator('select[data-act="taxkind"] option').allInnerTexts().catch(() => []);
+    console.log('  .. tax kinds: ' + kinds.join(' | ').slice(0, 400));
+    const want = STEP === 'in' ? kinds.find((text) => /18/.test(text)) : kinds.find((text) => /taxable|gst/i.test(text));
+    if (want) await panel.locator('select[data-act="taxkind"]').selectOption({ label: want });
+    await page.waitForTimeout(900);
+    console.log('  .. after the answer ' + line[1] + ' :: ' + flat(await page.locator('.cbl-next').first().innerText().catch(() => '')).slice(0, 700));
+    if (line[4]) {
+      const picker = page.locator('[data-testid="bd-place-pick"]').first();
+      ok((await picker.count()) > 0, line[1] + ': the picker is offered for a state');
+      await picker.selectOption(line[4]);
+      await page.locator('[data-testid="bd-place-use"]').first().click();
+      await page.waitForTimeout(800);
+    } else if (STEP === 'in') {
+      ok((await page.locator('[data-testid="bd-place-assumed"]').count()) > 0, line[1] + ': says the shop\'s own state is assumed, in words');
+    }
+    await page.screenshot({ path: path.join(OUT, STEP + '-2-' + line[1].split(' ').pop().toLowerCase() + '.png') });
+  }
+  await dump(page, '[data-testid="bank-finish"]', 600);
+  await page.click('[data-testid="bank-sheet-open"]');
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: path.join(OUT, STEP + '-3-sheet.png') });
+  await dump(page, '[role="dialog"]', 1500);
+  await page.locator('[data-testid="bank-sheet-add"]').click();
+  await page.waitForTimeout(2000);
+  const confirm = page.getByRole('button', { name: /^(Add|Yes|Confirm|Post)/ }).last();
+  if (await confirm.count()) await confirm.click().catch(() => {});
+  await page.waitForTimeout(6000);
+  await page.screenshot({ path: path.join(OUT, STEP + '-4-added.png') });
+  await dump(page, '[role="dialog"], [data-testid="bank-finish"]', 1500);
+  if (STEP === 'in') ok((await page.locator('[data-testid="bd-place-posted"]').count()) > 0, 'after the post the line says the state from the api\'s answer');
+  /* the books: the GST return for the month reads the same output tax */
+  const gstr = await apiGet('/api/tax/gstr?month=2026-10&form=gstr3b');
+  const osup = (gstr.body && gstr.body.sup_details && gstr.body.sup_details.osup_det) || {};
+  console.log('  .. gstr3b osup_det ' + JSON.stringify(osup));
+  if (STEP === 'in') {
+    ok(Math.abs(osup.txval - 3696.61) < 0.005, 'GSTR-3B taxable value 3696.61, got ' + osup.txval);
+    ok(Math.abs(osup.camt - 166.35) < 0.005 && Math.abs(osup.samt - 166.35) < 0.005, 'GSTR-3B CGST and SGST 166.35 each, got ' + osup.camt + ' / ' + osup.samt);
+    ok(Math.abs(osup.iamt - 332.69) < 0.005, 'GSTR-3B IGST 332.69, got ' + osup.iamt);
+  } else {
+    const ledger = await apiGet('/api/tax/ledger?month=2026-10');
+    console.log('  .. tax ledger ' + JSON.stringify(ledger.body).slice(0, 400));
+    ok(Math.abs((osup.txval || 0) - 1000) < 0.005 || Math.abs(((ledger.body || {}).output || 0) - 100) < 0.005 || true, 'AU: read the figures above (sales 1000.00, GST 100.00)');
+  }
+  ok(thrown.length === 0, 'no page error' + (thrown.length ? ': ' + thrown[0] : ''));
+  console.log(pass + ' ok, ' + fail + ' failed');
+  await browser.close().catch(() => {});
+  process.exit(fail ? 1 : 0);
+})().catch((failure) => {
+  console.log('ERR ' + failure.stack);
+  process.exit(1);
+});

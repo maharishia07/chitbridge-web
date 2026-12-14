@@ -1,5 +1,5 @@
 /* app/bank-place.js — WHERE A BANK LINE'S MONEY IN WAS SUPPLIED (a state-split pack, India): the shop's own state, the person's pick, the words and the picker for it.
- * OWNS      CBBankPlace.postedHtml(place) (what the api kept, said from its own answer) · CBBankPlace.warm(api) (reads the shop's state once, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
+ * OWNS      CBBankPlace.postedHtml(place) (what the api kept, said from its own answer) · CBBankPlace.warm(api) (reads the shop's state at each open, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
  *           ({ state, source: 'given' } for a person's pick; { state, source: 'shop', assumed: true } for the shop's own state; undefined when neither is known: the line waits) · askHtml(item) / noteHtml(item) (the picker and the plain words).
  *           The state LIST is CBStatePick's (one list); nothing here works out a tax: the engine splits CGST + SGST or IGST, the api checks and tags the place it stores.
  * CALLED BY app/cap-bank-sheet.js (warm, shopOpt, the controller's place option) · app/bank-preview-ui-parts.js (noteHtml) · app/bank-preview-ui-asks.js (askHtml)
@@ -11,7 +11,7 @@
  */
 (function (root) {
   'use strict';
-  var held = { shop: '', read: false };
+  var held = { shop: '' };
   /** a sentence in the page's language */
   function wordsOf(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
@@ -30,13 +30,12 @@
       document.head.appendChild(tag);
     });
   }
-  /** read the shop's own state once (profileGet, the reader the invoices use); a failed read leaves it unknown and is read again next time */
+  /** read the shop's own state (profileGet, the reader the invoices use) each time the sheet opens, so another shop in the same page never inherits it; a failed read leaves it unknown */
   async function warm(api) {
-    if (held.read || !root.CBStatePick) return held.shop;
+    if (!root.CBStatePick) return held.shop;
     await tableLoaded();
     try {
       held.shop = (await root.CBStatePick.shopCode(api)) || '';
-      held.read = true;
     } catch (failure) {
       held.shop = '';
       if (typeof root.bkQuiet === 'function') root.bkQuiet('bank-place-shop', failure); /* the line then asks the state itself */
