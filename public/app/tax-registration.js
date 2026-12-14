@@ -69,10 +69,17 @@
   function wordOf(text) {
     return typeof root.tx === 'function' ? root.tx(text) : text;
   }
-  /** the basis the owner stated (cash or accrual), else "basis not known" */
+  /** does the country's pack offer a choice of basis (pack.tax.timing.bases holds two or more: Australia's cash or accrual)? false where it holds one (India, the UAE) and when no pack is known */
+  function offersBasis(code) {
+    var pack = typeof root.shopReg === 'function' ? root.shopReg(code) : null,
+      bases = pack && pack.tax && pack.tax.timing && pack.tax.timing.bases;
+    return !!bases && bases.length > 1;
+  }
+  /** the basis the owner stated (cash or accrual); else "basis not known" only where the pack offers the choice, and nothing where it does not (the question would not exist) */
   function basisWords(answer) {
     var basis = (answer && answer.asked && answer.asked.basis) || '';
-    return basis === 'cash' ? wordOf('cash basis') : basis === 'accrual' ? wordOf('accrual basis') : wordOf('basis not known');
+    if (basis === 'cash' || basis === 'accrual') return wordOf(basis + ' basis');
+    return offersBasis(answer && answer.country && answer.country.code) ? wordOf('basis not known') : '';
   }
   /** the tax number with the pack's own word (GSTIN · ABN · TRN), else the word and "not known" */
   function numberWords(answer) {
@@ -85,7 +92,7 @@
     var registered = answer && answer.tax && answer.tax.registered;
     if (registered === false) return wordOf('Not registered for tax');
     if (registered !== true) return wordOf('Tax registration not known');
-    return [wordOf('Tax registered'), numberWords(answer), basisWords(answer)].join(' · ');
+    return [wordOf('Tax registered'), numberWords(answer), basisWords(answer)].filter(Boolean).join(' · ');
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {

@@ -65,8 +65,8 @@ async function firmCall(testCase, method, body) {
         await page.waitForFunction(() => { const node = document.querySelector('[data-testid="ba-registration"]'); return node && node.textContent.length > 0; }, null, { timeout: 20000 }).catch(() => {});
         const text = (await chip.first().textContent().catch(() => '')) || '';
         console.log('  .. ' + label + ' chip :: ' + text);
-        const basisWords = testCase.basis === 'accrual' ? 'accrual basis' : 'basis not known';
-        ok(text.indexOf('Tax registered · ') === 0 && text.includes(' ' + testCase.number + ' · ' + basisWords), label + ': the band says registered, the number and the basis (or "not known")');
+        const tail = testCase.basis === 'accrual' ? ' · accrual basis' : testCase.country === 'AU' ? ' · basis not known' : ''; /* India has one basis: no basis is asked there */
+        ok(text.indexOf('Tax registered · ') === 0 && text.endsWith(' ' + testCase.number + tail), label + ': the band says registered, the number, and the basis only where the country has the choice');
         ok((await chip.first().locator('button, a, input, select, [onclick]').count()) === 0, label + ': the chip holds no control and no link');
         ok(!/undefined|null|\bNaN\b/.test(text), label + ': no raw value in the words');
         ok((await page.locator('#ba_band [data-cb-error-code]').count()) === 0, label + ': no refusal shown in the band');

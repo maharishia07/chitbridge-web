@@ -25,7 +25,7 @@ function makeBand() {
 let band = makeBand();
 const host = { querySelector: (sel) => (sel === '#ba_band' ? band : null) };
 const doc = { createElement: () => ({ setAttribute(key, value) { this[key] = value; }, className: '', textContent: '' }), head: { appendChild() {} } };
-const sandbox = { tx: (s) => s, esc: (s) => String(s), document: doc, CBBooksGrantApi: { HEADER: 'X-Books-For', ROLE_HEADER: 'X-Books-Role' }, taxIdWord: (code) => (code === 'IN' ? 'GSTIN' : code === 'AU' ? 'ABN' : 'Tax number'),
+const sandbox = { shopReg: (code) => ({ tax: { timing: { bases: code === 'AU' ? ['cash', 'accrual'] : ['accrual'] } } }), tx: (s) => s, esc: (s) => String(s), document: doc, CBBooksGrantApi: { HEADER: 'X-Books-For', ROLE_HEADER: 'X-Books-Role' }, taxIdWord: (code) => (code === 'IN' ? 'GSTIN' : code === 'AU' ? 'ABN' : 'Tax number'),
   api: async () => { calls++; if (failRead) throw new Error('refused'); return reply; } };
 sandbox.window = sandbox; vm.createContext(sandbox);
 vm.runInContext(read('books-acting.js'), sandbox);
@@ -44,8 +44,9 @@ for (const role of ['adviser', 'auditor']) {
 /* (2) the words, from the cut answer */
 const IN_ANSWER = { country: { code: 'IN', name: 'India' }, tax: { registered: true, number: '29ABCDE1234F1Z5' }, asked: { basis: 'cash' } };
 check(T.bandWords(IN_ANSWER) === 'Tax registered · GSTIN 29ABCDE1234F1Z5 · cash basis', 'India, registered: the number with the pack\'s word, and the basis');
-check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true, number: '51824753556' }, asked: { basis: 'accrual' } }) === 'Tax registered · ABN 51824753556 · accrual basis', 'Australia: the ABN, accrual basis');
-check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true } }) === 'Tax registered · ABN not known · basis not known', 'registered with no number or basis held: "not known" in words');
+check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true, number: '12345679016' }, asked: { basis: 'accrual' } }) === 'Tax registered · ABN 12345679016 · accrual basis', 'Australia: the ABN, accrual basis');
+check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true } }) === 'Tax registered · ABN not known · basis not known', 'Australia, registered with no number or basis held: "not known" in words (the pack offers the choice)');
+check(T.bandWords({ country: { code: 'IN' }, tax: { registered: true, number: '29ABCDE1234F1Z5' } }) === 'Tax registered · GSTIN 29ABCDE1234F1Z5', 'India, no basis stated: no basis asked (the pack has one basis, no choice)');
 check(T.bandWords({ country: { code: 'IN' }, tax: { registered: false } }) === 'Not registered for tax', 'the owner said not registered');
 check(T.bandWords({ country: { code: 'IN' }, tax: {} }) === 'Tax registration not known', 'never said: not known, not "not registered"');
 check(T.bandWords(null) === 'Tax registration not known', 'a refused or failed read: not known');
