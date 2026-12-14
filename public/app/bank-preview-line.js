@@ -105,6 +105,20 @@
     var paid = Math.min(+pick.amount_minor || 0, +proposal.amount_minor || 0); /* a receipt settles the invoice up to what is open; the rest stays on the customer's account (the existing excess acknowledge), never auto-split */
     return Object.assign({}, proposal, { against: [{ against_ref: pick.against_ref, bill_no: pick.bill_no || null, amount_minor: paid }], on_account_minor: Math.max(0, (+proposal.amount_minor || 0) - paid) });
   }
+  /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
+  function invoiceHold(proposal, type, preview, ref) {
+    var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
+    return asking && !(preview.keep && preview.keep[ref]) ? 'which_invoice' : null;
+  }
+  /** the owner said no: an expense is posted as a new one (not_this_bill, noted by the api); a payment asks which account instead */
+  function billNo(preview, key, asked) {
+    if (asked.via !== 'event') {
+      preview.results[key] = { ok: false, why: BankWords.say('whichAccount'), needs: 'which_account', bill: null };
+      return;
+    }
+    preview.notBill[key] = true; /* "no, it is a new expense": the next Add sends not_this_bill and the api posts it, noting it */
+    delete preview.results[key];
+  }
   /** the owner picked an open invoice for a customer receipt (Which invoice did they pay?): { ok } and the pick kept by line (the row's open figure; the allocation is capped when the proposal is built), or { ok: false, why } */
   function pickBill(preview, key, ref) {
     var item = preview.items.filter(function (one) { return one.key === key; })[0],
@@ -170,7 +184,7 @@
     };
   }
   /** the statement line (index i) joined to what the engine said about it, ready to paint and to post */
-  function lineOf_(projected, statementLine, proposal, lockedMonth, toCreate, moved) {
+  function lineOf_(projected, statementLine, proposal, lockedMonth, toCreate, moved, keep) {
     var blockers = projected.blockers || [],
       lock = lockOf_(projected, statementLine, lockedMonth, moved),
       named = partyProposalFor_(toCreate, projected.i);
@@ -185,7 +199,8 @@
       closed: lock.closed,
       moveTo: lock.moveTo,
       party: projected.party ? Object.assign({}, projected.party) : null,
-      didYouMean: (named && named.did_you_mean) || []
+      didYouMean: (named && named.did_you_mean) || [],
+      kept: !!(keep && keep[projected.ref]) /* the owner chose to keep this receipt on the customer's account */
     };
     return Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
   }
@@ -270,6 +285,8 @@
     MATCH_WINDOW_DAYS: MATCH_WINDOW_DAYS,
     lockHold: lockHold,
     withBillPick: withBillPick,
+    invoiceHold: invoiceHold,
+    billNo: billNo,
     pickBill: pickBill,
     refundMethods: refundMethods,
     billsUsed: billsUsed,

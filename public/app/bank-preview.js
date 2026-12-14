@@ -165,12 +165,7 @@
     if (loan) return loan;
     if (type === 'payment_made' && !(proposal.against && proposal.against.length)) return 'which_account'; /* BB-P1-3: a party alone settles no bill, so it is not ready until the owner says which account the money was for (a payment against an open bill stays ready) */
     if (opts.taxRegistered === true && type === 'expense' && !proposal.tax) return 'tax_kind';
-    return invoiceHold_(proposal, type, preview, ref);
-  }
-  /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
-  function invoiceHold_(proposal, type, preview, ref) {
-    var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
-    return asking && !(preview.keep && preview.keep[ref]) ? 'which_invoice' : null;
+    return Line.invoiceHold(proposal, type, preview, ref);
   }
   /** the host cannot post this proposal: its kind is not on the host's list (a taxed receipt is posted since l16-bankmatch-fix: POST /events other_income carries output_tax_minor) */
   function cannotPostHere_(proposal, type, opts) {
@@ -208,8 +203,7 @@
     preview.projection = out;
     preview.refusal = null;
     preview.items = out.lines.map(function (projected, index) {
-      var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved);
-      item.kept = !!preview.keep[item.ref]; /* the owner chose to keep this receipt on the customer's account */
+      var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved, preview.keep);
       item.resolveWhy = preview.resolveRefusal[projected.ref] || null;
       item.tillAsked = !!(item.ask && item.ask.answers && item.ask.answers.length === 2 && !preview.ticks[projected.ref]); /* W-58: the till question (card takings already in the till?) is still unanswered: it comes BEFORE the cash-or-accrual question */
       item.alreadyWhy = alreadyOf_(preview, index, opts, projected.ref);
@@ -278,8 +272,7 @@
     var clean = picked ? { status: 'existing', id: edit.id, name: edit.name } : { status: 'new', name: String((edit && edit.name) || '').trim(), kind: edit && edit.kind };
     if (clean.status === 'new' && !clean.name) return { ok: false, why: 'Give the new party a name.' };
     preview.partyEdits[key] = clean;
-    delete preview.resolveRefusal[key]; /* the owner changed this line: the old refusal no longer applies */
-    delete preview.keep[key]; /* BANK-PICK-PARTY-1: who it is changed, so "keep on account" for the old party no longer stands */
+    delete preview.resolveRefusal[key], delete preview.keep[key]; /* the owner changed this line: the old refusal and "keep on account" for the old party no longer stand */
     projectAgain(opts, preview);
     return { ok: true };
   }
@@ -484,21 +477,12 @@
     delete preview.results[key];
     projectAgain(opts, preview);
   }
-  /** the owner said no: an expense is posted as a new one (not_this_bill, noted by the api); a payment asks which account instead */
-  function billNo_(preview, key, asked) {
-    if (asked.via !== 'event') {
-      preview.results[key] = { ok: false, why: BankWords.say('whichAccount'), needs: 'which_account', bill: null };
-      return;
-    }
-    preview.notBill[key] = true; /* "no, it is a new expense": the next Add sends not_this_bill and the api posts it, noting it */
-    delete preview.results[key];
-  }
   /** BB-P1-3: the answer to the api's "one open bill of this party is for exactly this amount": yes settles THAT bill on the next Add, no is a new expense or asks which account (never silent) */
   function useBill(opts, preview, key, yes) {
     var asked = preview.results[key];
     if (!asked || asked.needs !== 'which_bill' || !asked.bill) return { ok: false, why: 'This line is not asking about a bill.' };
     if (yes) billYes_(opts, preview, key, asked);
-    else billNo_(preview, key, asked);
+    else Line.billNo(preview, key, asked);
     return { ok: true };
   }
   /**
