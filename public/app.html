@@ -192,13 +192,9 @@
      *     hover 1.103 (grey 5.25)   sel-2 1.170 (grey 4.95)   picked 1.254 (grey 4.62)
      * Dark has far more headroom and takes bigger steps; see the dark theme.
      */
-    --hover:#F1F4F8; --sel-2:#E6EEF8; --picked:#E0EBF8;
-    /* THE BORDERS OF THE THREE TINTS (Athi 14 Dec 2026: "add the border colours"). A tint box (--danger-tint, --warn-tint, --ok-tint) borders itself with its own line, not --line. Light = the shade used most often in the app (danger #f0c9c6 x8, warn #e8d7ae x4 of 3 tied, ok #bfe3cb x4 of 2 tied); dark = one step above the dark fill so the edge shows and does not glare. A theme table that never names them (the engine APP_THEMES) falls back here. */
-    --danger-line:#f0c9c6; --warn-line:#e8d7ae; --ok-line:#bfe3cb;
+    --hover:#F1F4F8; --sel-2:#E6EEF8; --picked:#E0EBF8; --danger-line:#f0c9c6; --warn-line:#e8d7ae; --ok-line:#bfe3cb; /* tint box borders (Athi 14 Dec: add the border colours); dark: below */
   }
-  :root[data-theme=dark],:root[data-theme=slate],:root[data-theme=hcdark],:root[data-theme=terminal]{
-    --danger-line:#5A2E2A; --warn-line:#52431F; --ok-line:#254A35;
-  }
+  :root[data-theme=dark],:root[data-theme=slate],:root[data-theme=hcdark],:root[data-theme=terminal]{--danger-line:#5A2E2A;--warn-line:#52431F;--ok-line:#254A35}
   /* ⭐ TYPE · SPACING · RADIUS TOKENS (2026-08-16, backlog 26). Athi, after asking whether the font work was
      page-by-page: *"backlog type and spacing tokens and you can work autonomously later."*
      ⚠️ THE ANSWER TO THAT QUESTION IS WHY THESE EXIST: where a token exists, one line changes the whole product
