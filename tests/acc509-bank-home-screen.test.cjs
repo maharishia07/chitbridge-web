@@ -82,7 +82,7 @@ ok('3 the Statements bar leaves the top-right corner to the Focus button (48 px 
 
 ok('3b an unreadable figure is a sentence in the small type, never "Could not read your books" at 32px (ten accounts filled the page with it)', () => {
   assert.ok(/function bkcHeroSay\(hero, text, said\)/.test(chart) && /classList\.toggle\('bkc-said', !!said\)/.test(chart));
-  assert.strictEqual((chart.match(/bkcHeroSay\(hero,/g) || []).length, 2, 'both the unreadable reply and the refusal say it small');
+  assert.strictEqual((chart.match(/if \(hero\) bkcHeroSay\(hero,/g) || []).length, 2,'both the unreadable reply and the refusal say it small');
   assert.ok(/\.bkc-big\.bkc-said\{font-size:14px/.test(pub('app', 'accounts-page.css')));
 });
 ok('3c the statement list: More stays beside the buttons from 761px (one action row), and the amber box does not repeat the running-balance break the facts already say', () => {
