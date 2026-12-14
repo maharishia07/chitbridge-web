@@ -43,12 +43,12 @@ for (const role of ['adviser', 'auditor']) {
 
 /* (2) the words, from the cut answer */
 const IN_ANSWER = { country: { code: 'IN', name: 'India' }, tax: { registered: true, number: '29ABCDE1234F1Z5' }, asked: { basis: 'cash' } };
-check(T.bandWords(IN_ANSWER) === 'Tax registration: registered · GSTIN 29ABCDE1234F1Z5 · cash basis', 'India, registered: the number with the pack\'s word, and the basis');
-check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true, number: '51824753556' }, asked: { basis: 'accrual' } }) === 'Tax registration: registered · ABN 51824753556 · accrual basis', 'Australia: the ABN, accrual basis');
-check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true } }) === 'Tax registration: registered · ABN not known · basis not known', 'registered with no number or basis held: "not known" in words');
-check(T.bandWords({ country: { code: 'IN' }, tax: { registered: false } }) === 'Tax registration: not registered', 'the owner said not registered');
-check(T.bandWords({ country: { code: 'IN' }, tax: {} }) === 'Tax registration: not known', 'never said: not known, not "not registered"');
-check(T.bandWords(null) === 'Tax registration: not known', 'a refused or failed read: not known');
+check(T.bandWords(IN_ANSWER) === 'Registered for tax · GSTIN 29ABCDE1234F1Z5 · cash basis', 'India, registered: the number with the pack\'s word, and the basis');
+check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true, number: '51824753556' }, asked: { basis: 'accrual' } }) === 'Registered for tax · ABN 51824753556 · accrual basis', 'Australia: the ABN, accrual basis');
+check(T.bandWords({ country: { code: 'AU' }, tax: { registered: true } }) === 'Registered for tax · ABN not known · basis not known', 'registered with no number or basis held: "not known" in words');
+check(T.bandWords({ country: { code: 'IN' }, tax: { registered: false } }) === 'Not registered for tax', 'the owner said not registered');
+check(T.bandWords({ country: { code: 'IN' }, tax: {} }) === 'Tax registration not known', 'never said: not known, not "not registered"');
+check(T.bandWords(null) === 'Tax registration not known', 'a refused or failed read: not known');
 check(!/(^|\D)0(\D|$)|undefined|null/.test(T.bandWords({ country: { code: 'IN' }, tax: { registered: true }, asked: {} })), 'a missing field never prints 0, undefined or null');
 
 /* (3)(5) the band */
@@ -57,7 +57,7 @@ check(!/(^|\D)0(\D|$)|undefined|null/.test(T.bandWords({ country: { code: 'IN' }
   A.enter({ id: 's1', name: 'One' }, 'adviser');
   A.wireBanner(host, { onBack() {}, onSwitch() {} });
   await new Promise((resolve) => setTimeout(resolve, 20));
-  check(band.chip && band.chip.textContent === 'Tax registration: registered · GSTIN 29ABCDE1234F1Z5 · cash basis', 'the band chip says the client\'s registration');
+  check(band.chip && band.chip.textContent === 'Registered for tax · GSTIN 29ABCDE1234F1Z5 · cash basis', 'the band chip says the client\'s registration');
   check(band.chip['data-testid'] === 'ba-registration' && band.chip.tagName === undefined && band.chip.onclick === undefined && band.chip.href === undefined, 'the chip is plain text: no button, no link, no handler');
   check(calls === 1, 'one read for the band');
 
@@ -67,14 +67,14 @@ check(!/(^|\D)0(\D|$)|undefined|null/.test(T.bandWords({ country: { code: 'IN' }
   band = makeBand();
   A.wireBanner(host, { onBack() {}, onSwitch() {} });
   await new Promise((resolve) => setTimeout(resolve, 20));
-  check(calls === 2 && band.chip.textContent === 'Tax registration: not registered', 'another client reads its own registration, never the first one\'s');
+  check(calls === 2 && band.chip.textContent === 'Not registered for tax', 'another client reads its own registration, never the first one\'s');
 
   /* a refused read (a seat the server does not let read it) says not known in words */
   A.enter({ id: 's3', name: 'Three' }, 'auditor');
   failRead = true; band = makeBand();
   A.wireBanner(host, { onBack() {}, onSwitch() {} });
   await new Promise((resolve) => setTimeout(resolve, 20));
-  check(band.chip.textContent === 'Tax registration: not known', 'a refused read: "not known" in words, no blank');
+  check(band.chip.textContent === 'Tax registration not known', 'a refused read: "not known" in words, no blank');
   failRead = false;
 
   /* (5) the owner's own books: no chip */

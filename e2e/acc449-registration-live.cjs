@@ -66,7 +66,7 @@ async function firmCall(testCase, method, body) {
         const text = (await chip.first().textContent().catch(() => '')) || '';
         console.log('  .. ' + label + ' chip :: ' + text);
         const basisWords = testCase.basis === 'accrual' ? 'accrual basis' : 'basis not known';
-        ok(text.indexOf('Tax registration: registered · ') === 0 && text.includes(' ' + testCase.number + ' · ' + basisWords), label + ': the band says registered, the number and the basis (or "not known")');
+        ok(text.indexOf('Registered for tax · ') === 0 && text.includes(' ' + testCase.number + ' · ' + basisWords), label + ': the band says registered, the number and the basis (or "not known")');
         ok((await chip.first().locator('button, a, input, select, [onclick]').count()) === 0, label + ': the chip holds no control and no link');
         ok(!/undefined|null|\bNaN\b/.test(text), label + ': no raw value in the words');
         ok((await page.locator('#ba_band [data-cb-error-code]').count()) === 0, label + ': no refusal shown in the band');

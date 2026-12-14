@@ -82,11 +82,10 @@
   }
   /** ACC-449: the client's registration in words for a firm seat, read only: what the server sent, and "not known" for what it did not (never blank, never 0) */
   function bandWords(answer) {
-    var registered = answer && answer.tax && answer.tax.registered,
-      head = wordOf('Tax registration') + ': ';
-    if (registered === false) return head + wordOf('not registered');
-    if (registered !== true) return head + wordOf('not known');
-    return [head + wordOf('registered'), numberWords(answer), basisWords(answer)].join(' · ');
+    var registered = answer && answer.tax && answer.tax.registered;
+    if (registered === false) return wordOf('Not registered for tax');
+    if (registered !== true) return wordOf('Tax registration not known');
+    return [wordOf('Registered for tax'), numberWords(answer), basisWords(answer)].join(' · ');
   }
   /** the band of a firm seat's client screen carries the client's registration, read only (no control, no link); only while a firm acts for a client, and the client's answer is forgotten when another client is entered */
   function paintBand(host) {
@@ -105,7 +104,7 @@
       chip = root.document.createElement('span');
       chip.className = 'ba-reg';
       chip.setAttribute('data-testid', 'ba-registration');
-      chip.setAttribute('title', wordOf('Read only: the owner keeps this'));
+      chip.setAttribute('title', wordOf('Tax registration, read only: the owner keeps it'));
       band.insertBefore(chip, band.querySelector('.bv-slot'));
     }
     readAnswer().then(function (answer) {
