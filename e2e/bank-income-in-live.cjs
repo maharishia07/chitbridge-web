@@ -108,6 +108,10 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
       }
     }
     console.log('  .. after the answer ' + line[1] + ' :: ' + flat(await page.locator('.cbl-next').first().innerText().catch(() => '')).slice(0, 700));
+    if (STEP === 'in' && !(await page.locator('[data-testid="bd-place-assumed"], [data-testid="bd-place-said"]').count())) {
+      await rowOf(line[1]).click(); /* the flow moved on to the next line: open this one again to read its last step */
+      await page.waitForTimeout(900);
+    }
     if (line[4]) {
       const picker = page.locator('[data-testid="bd-place-pick"]').first();
       ok((await picker.count()) > 0, line[1] + ': the picker is offered for a state');
