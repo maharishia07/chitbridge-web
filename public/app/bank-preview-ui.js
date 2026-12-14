@@ -305,12 +305,14 @@
   }
   /** after a party is chosen the question the line now asks comes into view (a phone shows the top of the row and the question sits below it) */
   function showQuestion(key) {
-    setTimeout(function () {
+    [150, 600].forEach(function (wait) {
+      setTimeout(function () {
       var box = document.querySelector('[data-act="invoicekeep"][data-key="' + key + '"], [data-testid="bd-invoice-pick"]');
       var list = box && box.closest ? box.closest('.cbl-list') : null;
       if (list && list.scrollIntoView) list.scrollIntoView({ block: 'start' }); /* a phone shows the band first and the list below it: bring the list up, then the question */
       if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
-    }, 150);
+      }, wait); /* the row paints again once the engine answers: the second try lands after it */
+    });
   }
   /** the button the person would press next once the selects hold everything the answer needs: 'useacct' (account and tax kind), 'taxuse' (the tax kind alone), else '' */
   function readyAnswer(chosenFor, action, key) {
