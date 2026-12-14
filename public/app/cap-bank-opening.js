@@ -151,6 +151,17 @@ function bankBeforeStartWords() {
   const before = bankBeforeStart();
   return before.count && !bkbCount('books') ? txn('Nothing to answer. This line is before your books start ({date}), so it belongs in your opening balance.', 'Nothing to answer. These {count} lines are before your books start ({date}), so they belong in your opening balance.', before.count, { date: bkDate(before.date) }) : '';
 }
+/** ACC-510b: the ONE door beside the "before your books start" sentence: the Opening balances page (the existing one, with the bank row filled when the statement offers a figure); '' when there is nothing before the start or the seat may only read */
+function bankBeforeDoorHtml(testid) {
+  if (!bankBeforeStartWords() || bkbReadOnly()) return '';
+  return '<button data-cbsid="BKS014-B85" type="button" class="act bb-door" data-testid="' + testid + '" onclick="bankBeforeDoor()">' + bkbE(tx('Enter the opening balance')) + '</button>';
+}
+/** ACC-510b: the door pressed: Review first when the statement offers an opening figure (the bank row filled), else the Opening balances page as it is */
+function bankBeforeDoor() {
+  const facts = bankOpeningFacts();
+  if (facts && facts.offer) return bankOpeningUse();
+  bkTab('opening');
+}
 /** true when this seat on this page may open the Add sheet (app.html loads cap-bank.js without the Statements box, so the sheet may not exist) */
 function bankCanOpenSheet() {
   return typeof bankSheetOpen === 'function' && !!BKB.text && !!bkbMayAct();
@@ -267,6 +278,7 @@ function bankSummaryButtonHtml(figures, keys) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
   const record = bankSummaryRecord(); /* ACC-518: the blocker's own button, the same words the row and the Add button say */
   if (record) return record;
+  if (bankBeforeDoorHtml('bank-summary-before-door')) return bankBeforeDoorHtml('bank-summary-before-door').replace('class="act bb-door"', 'class="pri bk-primary"'); /* ACC-510b: every line is before the books start: the one button is the door to the opening balance */
   if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="bank-summary-answer" onclick="bankTraverseAnswer()">' + bkbE(tx('Answer the lines')) + '</button>';
   return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
