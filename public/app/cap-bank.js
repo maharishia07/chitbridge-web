@@ -579,8 +579,7 @@ function bankChange(btn) {
 const bkbNoClosingWords = () => tx("The file does not say the bank's closing balance. Type it from the statement.");
 /** the lines of one group, from the rows the engine explained (a count of rows, nothing summed) */
 /** the group a row counts in: the engine's, except a line the books hold by its own client_ref (posted in a later month because its own was locked, W15-85): the controller says it is in the books */
-/** a line still to answer that falls before the books start (the opening balance holds it) */
-const bkbBeforeBooks = (item, group) => group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i];
+const bkbBeforeBooks = (item, group) => group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && !!bankBeforeStart().at[item.i]; /* a line still to answer that falls before the books start (the opening balance holds it) */
 const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
