@@ -23,8 +23,9 @@
     "api"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "1649c445f8",
    "status": "shared"
   },
@@ -43,10 +44,11 @@
     "api"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/names.js"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "068fe399ff",
    "status": "shared"
   },
@@ -65,8 +67,9 @@
     "api"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "45da16cb97",
    "status": "shared"
   },
@@ -85,10 +88,11 @@
     "api"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/names.js"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "068fe399ff",
    "status": "duplicate-of lib/core.js#shared"
   }

@@ -23,13 +23,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/compare-cost-blind.test.cjs",
     "tests/refusal-path.test.cjs",
     "e2e/bank-cost-blind.test.cjs",
     "e2e/guard-raw-fetch.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "7faa69d6f9",
    "status": "shared"
   },
@@ -49,12 +50,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/compare-cost-blind.test.cjs",
     "e2e/guard-circle-errors.cjs",
     "e2e/guard-raw-fetch.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "718799b23b",
    "status": "shared"
   },
@@ -73,14 +75,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-191-chit-sheet-not-decided.test.cjs",
     "tests/chit-doc-head-1129.test.cjs",
     "tests/chit-mark-paid-dead.test.cjs",
     "tests/chit-sheet-captured.test.cjs",
     "tests/chit-sheet-expense.test.cjs"
    ],
-   "test_count": 11,
+   "reached_test_count": 11,
+   "own_tests": [],
    "family": "84ff50f18c",
    "status": "shared"
   },
@@ -100,12 +103,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/chit-sheet-captured.test.cjs",
     "tests/chit-sheet-expense.test.cjs",
     "e2e/books-web-breaks.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "525ad807e5",
    "status": "shared"
   },
@@ -124,12 +128,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/fin111-statement-currency.test.cjs",
     "tests/r8-bank-asat-signoff.test.cjs",
     "e2e/finw2-1130.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "dee2979c6f",
    "status": "shared"
   },
@@ -148,8 +153,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "696acfd2b7",
    "status": "shared"
   },
@@ -168,8 +174,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "1d30dcefb8",
    "status": "shared"
   },
@@ -188,8 +195,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "e029f575fc",
    "status": "shared"
   },
@@ -208,11 +216,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "a8581a98cf",
    "status": "shared"
   },
@@ -232,11 +241,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "e2e/bank-sure-match.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "2579571db1",
    "status": "shared"
   },
@@ -256,10 +266,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/r8-bank-asat-signoff.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "00cc960847",
    "status": "shared"
   },
@@ -278,10 +289,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/bank-sheet-first-answer-keeps-row.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "505bfa251f",
    "status": "shared"
   },
@@ -300,8 +312,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "4a0fc41b6a",
    "status": "shared"
   },
@@ -320,11 +333,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/bank-sheet-first-answer-keeps-row.test.cjs",
     "e2e/finw2-1130.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "a630ff80df",
    "status": "shared"
   },
@@ -344,10 +358,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/reopen-signoff-1129.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "a1162b5eef",
    "status": "shared"
   },
@@ -366,12 +381,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acct-c-f03-bank-summary.test.cjs",
     "tests/reopen-signoff-1129.test.cjs",
     "tests/w4bank-home-1130.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "251e41b76c",
    "status": "shared"
   },
@@ -390,14 +406,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/bank-signoff-difference-ruleq4.test.cjs",
     "tests/bank-signoff-second-panel-rw04.test.cjs",
     "tests/bank-signoff-unmatched-a06.test.cjs",
     "tests/r6bank-account-chip-signed.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "cc062f80b2",
    "status": "shared"
   },
@@ -416,13 +433,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/r8-06-made-by-one-sentence.test.cjs",
     "tests/r8hold-live-shape.test.cjs",
     "e2e/adviser-bank.test.cjs",
     "e2e/bank-stamps-r714.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "04d05091aa",
    "status": "shared"
   },
@@ -442,11 +460,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bank-add-one-mark-request.test.cjs",
     "e2e/bank-sheet-first-answer-keeps-row.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "f62cd7d2f8",
    "status": "shared"
   },
@@ -466,12 +485,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/ops-walk-1202-bank-named-figures.test.cjs",
     "tests/r8-bank-asat-signoff.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "1ddcf0bbae",
    "status": "shared"
   },
@@ -490,8 +510,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "b43781d2d2",
    "status": "shared"
   },
@@ -511,10 +532,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "55c380d1d4",
    "status": "shared"
   },
@@ -533,13 +555,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-518-add-blocker-one-reader.test.cjs",
     "tests/ad-f02-bank-add-ready.test.cjs",
     "tests/bank-one-card-1203.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "81f433ed97",
    "status": "shared"
   },
@@ -560,12 +583,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bank-add-one-mark-request.test.cjs",
     "e2e/bank-add-blocker-proof.cjs",
     "e2e/bank-sheet-first-answer-keeps-row.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "a215512892",
    "status": "shared"
   },
@@ -584,10 +608,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/ad-f02-bank-add-ready.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "046244f662",
    "status": "shared"
   },
@@ -607,11 +632,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bank-signoff-second-panel-rw04.test.cjs",
     "tests/write-door-receipts.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "f6ce3d9c77",
    "status": "shared"
   },
@@ -632,10 +658,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/r8-bank-asat-signoff.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "46dd141505",
    "status": "shared"
   },
@@ -657,14 +684,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acct-c-f04-bank-difference.test.cjs",
     "tests/bank-signoff-difference-ruleq4.test.cjs",
     "tests/bank-signoff-second-panel-rw04.test.cjs",
     "tests/bank-suspense-caveat.test.cjs"
    ],
-   "test_count": 7,
+   "reached_test_count": 7,
+   "own_tests": [],
    "family": "8d64deea9c",
    "status": "shared"
   },
@@ -684,10 +712,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/r8-bank-asat-signoff.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "8a3a466400",
    "status": "shared"
   },
@@ -706,10 +735,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/t3a-money.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "c373aed481",
    "status": "shared"
   },
@@ -728,10 +758,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/r8-bank-asat-signoff.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "7840891b75",
    "status": "shared"
   },
@@ -754,11 +785,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/r8-bank-asat-signoff.test.cjs",
     "e2e/finw2-1130.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "52161ce6e3",
    "status": "shared"
   },
@@ -777,13 +809,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/reopen-signoff-1129.test.cjs",
     "tests/volume-web-2026-11-20.test.cjs",
     "tests/write-door-receipts.test.cjs",
     "e2e/books-parts.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "58b29299be",
    "status": "shared"
   },
@@ -809,12 +842,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-410-return-one-source.test.cjs",
     "tests/nopr9-ledger-count.test.cjs",
     "e2e/books-parts.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "f4f8d84185",
    "status": "shared"
   },
@@ -833,8 +867,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "1c96109139",
    "status": "shared"
   },
@@ -854,10 +889,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/cb-accounts-breaks.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "5b21d04b18",
    "status": "shared"
   },
@@ -876,10 +912,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/cb-accounts.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "53b0227b26",
    "status": "shared"
   },
@@ -898,13 +935,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/accfix-1121-debitnote.test.cjs",
     "e2e/dues-ageing-one-answer.test.cjs",
     "e2e/dues-one-sign.test.cjs",
     "e2e/raw-id-words.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "140bcc37a3",
    "status": "shared"
   },
@@ -944,14 +982,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/accfix-1121-debitnote.test.cjs",
     "tests/ba-statement-items.test.cjs",
     "tests/bank-map-card.test.cjs",
     "tests/bank-signoff-difference-ruleq4.test.cjs"
    ],
-   "test_count": 21,
+   "reached_test_count": 21,
+   "own_tests": [],
    "family": "f631e626e6",
    "status": "shared"
   },
@@ -1003,14 +1042,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/accfix-1121-yearclose.test.cjs",
     "tests/bank-signoff-difference-ruleq4.test.cjs",
     "tests/bank-signoff-second-panel-rw04.test.cjs"
    ],
-   "test_count": 35,
+   "reached_test_count": 35,
+   "own_tests": [],
    "family": "758c0aa529",
    "status": "shared"
   },
@@ -1029,14 +1069,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/books-start-default-period.test.cjs",
     "tests/nopr9-ledger-count.test.cjs",
     "tests/onep2-pl-one-path.test.cjs",
     "e2e/stmts-pl-bs.test.cjs",
     "e2e/walk-x-r2r.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "b875ca3a77",
    "status": "shared"
   },
@@ -1056,14 +1097,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bk-dv-no-source-dash.test.cjs",
     "tests/daybook-view-as.test.cjs",
     "tests/tb-twelve-months.test.cjs",
     "tests/unpaid-bills-owed-row.test.cjs",
     "e2e/books-web-breaks.cjs"
    ],
-   "test_count": 9,
+   "reached_test_count": 9,
+   "own_tests": [],
    "family": "d80f25c691",
    "status": "shared"
   },
@@ -1083,10 +1125,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/ui-codes.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "aa21763b9f",
    "status": "shared"
   },
@@ -1108,14 +1151,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/daybook-view-as.test.cjs",
     "tests/ledger-columns.test.cjs",
     "tests/nopr9-bs-netted-drill.test.cjs",
     "tests/tb-twelve-months.test.cjs",
     "tests/ye-f04-carried-words.test.cjs"
    ],
-   "test_count": 8,
+   "reached_test_count": 8,
+   "own_tests": [],
    "family": "46c38c93b0",
    "status": "shared"
   },
@@ -1135,10 +1179,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/dues-paging-1204.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "14ac26f67c",
    "status": "shared"
   },
@@ -1157,13 +1202,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/fin-collect-sides.test.cjs",
     "tests/t3a-money.test.cjs",
     "e2e/dues-ageing-one-answer.test.cjs",
     "e2e/dues-one-sign.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "abfb9ded77",
    "status": "shared"
   },
@@ -1183,8 +1229,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "21d4f7cb7e",
    "status": "shared"
   },
@@ -1203,10 +1250,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bf-direction-1129.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "670f245d3c",
    "status": "shared"
   },
@@ -1231,14 +1279,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/onep1-return-one-path.test.cjs",
     "tests/tb-date-typed.test.cjs",
     "tests/w48-todo-refusal-error-card.test.cjs",
     "e2e/books-parts.test.cjs",
     "e2e/stmts-pl-bs.test.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "157db9bcb0",
    "status": "shared"
   },
@@ -1257,11 +1306,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/shop-bookkeeper.test.cjs",
     "e2e/bank-seat-may.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "8abb9c50c0",
    "status": "shared"
   },
@@ -1283,13 +1333,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/onep1-return-one-path.test.cjs",
     "tests/seat-one-decider.test.cjs",
     "tests/shop-bookkeeper.test.cjs",
     "e2e/action-grant.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "48ea1ad2b7",
    "status": "shared"
   },
@@ -1308,10 +1359,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/report-pick.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "a379b2a479",
    "status": "shared"
   },
@@ -1331,11 +1383,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/guard-browser-sum.cjs",
     "e2e/ui-money.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "749c0effe3",
    "status": "shared"
   },
@@ -1388,14 +1441,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/accfix-1121-debitnote.test.cjs",
     "tests/accfix-1121-payleft.test.cjs",
     "tests/acct-c-f01-lock-income.test.cjs",
     "tests/acct-c-f02-lock-month.test.cjs",
     "tests/acct-c-f12-asset-ask.test.cjs"
    ],
-   "test_count": 67,
+   "reached_test_count": 67,
+   "own_tests": [],
    "family": "e168747fd5",
    "status": "shared"
   },
@@ -1418,13 +1472,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/books-doc.test.cjs",
     "e2e/finance-guard.cjs",
     "e2e/money-input-guard.cjs",
     "e2e/ui-money.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "461e21adda",
    "status": "shared"
   },
@@ -1446,14 +1501,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acct-c-f12-asset-ask.test.cjs",
     "e2e/entry-keyed-money.test.cjs",
     "e2e/entry-preview-ref.test.cjs",
     "e2e/manual-entry-breaks.cjs",
     "e2e/ui-money.test.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "5d1b412647",
    "status": "shared"
   },
@@ -1473,12 +1529,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/books-doc.test.cjs",
     "e2e/finance-guard.cjs",
     "e2e/ui-money.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "bc7fa708ed",
    "status": "shared"
   },
@@ -1497,10 +1554,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/grey-au-1129.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "0bf6fed248",
    "status": "shared"
   },
@@ -1527,14 +1585,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/aw17-need-rules.test.cjs",
     "tests/books-paging.test.cjs",
     "tests/bs-prev-today.test.cjs",
     "tests/daybook-view-as.test.cjs",
     "tests/journey-1210-reports.test.cjs"
    ],
-   "test_count": 24,
+   "reached_test_count": 24,
+   "own_tests": [],
    "family": "dc43a502d2",
    "status": "shared"
   },
@@ -1559,13 +1618,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acct-c-f12-asset-ask.test.cjs",
     "tests/reopen-signoff-1129.test.cjs",
     "e2e/action-state.cjs",
     "e2e/manual-entry-breaks.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "4be4f1080d",
    "status": "shared"
   },
@@ -1584,10 +1644,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/dues-ageing-one-answer.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "92f1056c19",
    "status": "shared"
   },
@@ -1606,12 +1667,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/journey-1210-reports.test.cjs",
     "e2e/dues-ageing-one-answer.test.cjs",
     "e2e/report-pick.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "c664c277a4",
    "status": "shared"
   },
@@ -1638,14 +1700,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc486-party-find-best.test.cjs",
     "tests/journey-1210-reports.test.cjs",
     "tests/r6-quarter-signoff.test.cjs",
     "e2e/books-doc.test.cjs",
     "e2e/cb-accounts-breaks.cjs"
    ],
-   "test_count": 8,
+   "reached_test_count": 8,
+   "own_tests": [],
    "family": "bea0eb21ef",
    "status": "shared"
   },
@@ -1679,14 +1742,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-410-return-one-source.test.cjs",
     "tests/bank-map-card.test.cjs",
     "tests/daybook-view-as.test.cjs",
     "tests/journey-1210-reports.test.cjs",
     "tests/ledger-chart.test.cjs"
    ],
-   "test_count": 14,
+   "reached_test_count": 14,
+   "own_tests": [],
    "family": "a1cf7ccf55",
    "status": "shared"
   },
@@ -1705,11 +1769,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/seat-one-decider.test.cjs",
     "tests/shop-bookkeeper.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "9aa74789e6",
    "status": "shared"
   },
@@ -1732,12 +1797,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/books-doc.test.cjs",
     "e2e/books-web-breaks.cjs",
     "e2e/manual-entry-breaks.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "55476352a6",
    "status": "shared"
   },
@@ -1756,14 +1822,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/ledger-chart.test.cjs",
     "tests/onep2-bs-one-path.test.cjs",
     "tests/onep2-pl-one-path.test.cjs",
     "tests/onep2-tb-one-path.test.cjs",
     "tests/tb-compare-line.test.cjs"
    ],
-   "test_count": 7,
+   "reached_test_count": 7,
+   "own_tests": [],
    "family": "830ab9cf23",
    "status": "shared"
   },
@@ -1786,14 +1853,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/nopr9-ledger-count.test.cjs",
     "tests/sheets-links.test.cjs",
     "tests/tb-compare-line.test.cjs",
     "tests/tb-date-typed.test.cjs",
     "tests/tb-heading-asat.test.cjs"
    ],
-   "test_count": 10,
+   "reached_test_count": 10,
+   "own_tests": [],
    "family": "735f5e3f24",
    "status": "shared"
   },
@@ -1812,8 +1880,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "6161441f26",
    "status": "shared"
   },
@@ -1833,13 +1902,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/ledger-columns.test.cjs",
     "e2e/bank-add-flow-w54-57.test.cjs",
     "e2e/bank-stamps-r714.test.cjs",
     "e2e/daybook-bank-line.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "6e44cbe1e1",
    "status": "shared"
   },
@@ -1871,14 +1941,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/books-paging.test.cjs",
     "tests/books-start-default-period.test.cjs",
     "tests/date-typed-day.test.cjs"
    ],
-   "test_count": 26,
+   "reached_test_count": 26,
+   "own_tests": [],
    "family": "6ea71044db",
    "status": "shared"
   },
@@ -1898,11 +1969,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bank-closing-typed.test.cjs",
     "tests/crm-timeline-hidden.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "fa42372aa8",
    "status": "shared"
   },
@@ -1921,10 +1993,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/dues-ageing-one-answer.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "1ec4351775",
    "status": "shared"
   },
@@ -1954,14 +2027,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/accfix-1121-staffledger.test.cjs",
     "tests/compare-cost-blind.test.cjs",
     "tests/write-door-receipts.test.cjs",
     "e2e/books-doc.test.cjs",
     "e2e/books-parts.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "67ff6b4c6d",
    "status": "shared"
   },
@@ -1980,12 +2054,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc468-fy-start-one-helper.test.cjs",
     "tests/ledger-chart.test.cjs",
     "tests/neutral-core.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "72b58d3886",
    "status": "shared"
   },
@@ -2007,14 +2082,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/wx-pay-name.test.cjs",
     "e2e/finance-guard.cjs",
     "e2e/till-pay-shot.cjs",
     "e2e/till-ready.cjs",
     "e2e/walk-finance-payables.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "290a43a138",
    "status": "shared"
   },
@@ -2033,10 +2109,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/payments.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "b210a26fb1",
    "status": "shared"
   },
@@ -2055,14 +2132,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-dues-module.test.cjs",
     "tests/crm-late-words.test.cjs",
     "tests/crm-timeline-hidden.test.cjs",
     "tests/crm-unbilled-list.test.cjs",
     "e2e/dues-one-sign.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "5c381154a9",
    "status": "shared"
   },
@@ -2081,10 +2159,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-groups-reach.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "e7e08eb942",
    "status": "shared"
   },
@@ -2104,11 +2183,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/crm-groups-guard.cjs",
     "e2e/walk-crm-popups.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "6f1b464b9b",
    "status": "shared"
   },
@@ -2127,11 +2207,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-groups-reach.test.cjs",
     "tests/crm-send-offline-door.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "389b681fc8",
    "status": "shared"
   },
@@ -2150,8 +2231,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "68ce0dc5b1",
    "status": "shared"
   },
@@ -2170,8 +2252,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "20b50acc4e",
    "status": "shared"
   },
@@ -2190,10 +2273,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/crm-breaks.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "eb94f783a7",
    "status": "shared"
   },
@@ -2215,10 +2299,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/crm-groups-guard.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "7aa5c47112",
    "status": "shared"
   },
@@ -2244,10 +2329,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/crm-groups-guard.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "4379f80f22",
    "status": "shared"
   },
@@ -2272,11 +2358,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-groups-reach.test.cjs",
     "e2e/crm-breaks.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "89fcce407b",
    "status": "shared"
   },
@@ -2299,8 +2386,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "dbde31eaeb",
    "status": "shared"
   },
@@ -2322,8 +2410,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "7424c323d8",
    "status": "shared"
   },
@@ -2344,11 +2433,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-groups-reach.test.cjs",
     "tests/crm-one-lead-test.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "b833fbc80b",
    "status": "shared"
   },
@@ -2371,8 +2461,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "206f922798",
    "status": "shared"
   },
@@ -2392,10 +2483,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-timeline-hidden.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "dd0d083835",
    "status": "shared"
   },
@@ -2414,8 +2506,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "d5f4d9c9d8",
    "status": "shared"
   },
@@ -2435,8 +2528,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "95dfbca323",
    "status": "shared"
   },
@@ -2455,8 +2549,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "259629295e",
    "status": "shared"
   },
@@ -2476,8 +2571,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "ade101ca89",
    "status": "shared"
   },
@@ -2500,10 +2596,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-one-lead-test.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "201511f375",
    "status": "shared"
   },
@@ -2523,11 +2620,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-groups-reach.test.cjs",
     "e2e/crm-breaks.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "a41dff51bd",
    "status": "shared"
   },
@@ -2553,14 +2651,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-groups-reach.test.cjs",
     "tests/crm-leads-import.test.cjs",
     "tests/crm-max-data-rows.test.cjs",
     "tests/crm-timeline-hidden.test.cjs",
     "tests/crm-unbilled-list.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "c05f9cb5bb",
    "status": "shared"
   },
@@ -2584,10 +2683,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/ui-codes-crm.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "abb0c188af",
    "status": "shared"
   },
@@ -2610,10 +2710,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/drift-display-1138.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "6794512558",
    "status": "shared"
   },
@@ -2632,8 +2733,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "71ac31a708",
    "status": "shared"
   },
@@ -2653,10 +2755,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-timeline-hidden.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "37afb9007f",
    "status": "shared"
   },
@@ -2675,10 +2778,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/accfix-1121-staffledger.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "582e4e9ed7",
    "status": "shared"
   },
@@ -2697,8 +2801,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "b19752417f",
    "status": "shared"
   },
@@ -2717,10 +2822,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/finance-guard.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "14a995fa44",
    "status": "shared"
   },
@@ -2739,11 +2845,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bf-direction-1129.test.cjs",
     "tests/sheets-links.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "49c5dbfd2e",
    "status": "shared"
   },
@@ -2770,12 +2877,13 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/bf-direction-1129.test.cjs",
     "tests/sheets-links.test.cjs",
     "e2e/rep-19-mis-overdue-words.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "b261fa994b",
    "status": "shared"
   },
@@ -2795,10 +2903,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/finance-guard.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "f744919463",
    "status": "shared"
   },
@@ -2817,8 +2926,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "741f42ae91",
    "status": "shared"
   },
@@ -2838,10 +2948,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/finance-guard.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "33fb14696e",
    "status": "shared"
   },
@@ -2860,10 +2971,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/g3-figure-basis.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "c8afa2039c",
    "status": "shared"
   },
@@ -2882,8 +2994,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "8020cdf74c",
    "status": "shared"
   },
@@ -2902,10 +3015,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/ye-f12-opening-years-words.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "efe5b10c1e",
    "status": "shared"
   },
@@ -2924,8 +3038,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "7dcbe4d73b",
    "status": "shared"
   },
@@ -2951,14 +3066,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acct-c-f12-asset-ask.test.cjs",
     "tests/bank-map-card.test.cjs",
     "tests/r8-bank-asat-signoff.test.cjs",
     "tests/reopen-signoff-1129.test.cjs",
     "tests/write-door-receipts.test.cjs"
    ],
-   "test_count": 8,
+   "reached_test_count": 8,
+   "own_tests": [],
    "family": "c6adcd9589",
    "status": "shared"
   },
@@ -2977,8 +3093,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "656e1a0e44",
    "status": "shared"
   },
@@ -2998,12 +3115,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acct-c-f12-asset-ask.test.cjs",
     "tests/reopen-signoff-1129.test.cjs",
     "tests/write-door-receipts.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "a57f95511a",
    "status": "shared"
   },
@@ -3022,10 +3140,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/vault-keys.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "5647c4c573",
    "status": "shared"
   },
@@ -3044,14 +3163,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/compare-cost-blind.test.cjs",
     "tests/refusal-path.test.cjs",
     "e2e/fail-words.test.cjs",
     "e2e/intake-page-checks.test.cjs",
     "e2e/lens2-1129-web.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "774cb5cdbc",
    "status": "shared"
   },
@@ -3071,14 +3191,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/confirm-values-before-close.test.cjs",
     "tests/trace-layer.test.cjs",
     "tests/ux-1137-small-fixes.test.cjs",
     "e2e/action-state.cjs",
     "e2e/books-start-dialog-removed.test.cjs"
    ],
-   "test_count": 7,
+   "reached_test_count": 7,
+   "own_tests": [],
    "family": "4fa82ebdcb",
    "status": "shared"
   },
@@ -3098,11 +3219,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-timeline-hidden.test.cjs",
     "e2e/raw-id-words.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "d997d82804",
    "status": "shared"
   },
@@ -3155,14 +3277,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-472-focus-popup.test.cjs",
     "tests/rail-parts.test.cjs",
     "tests/till-one-clock.test.cjs",
     "tests/todo-nothing-waiting.test.cjs",
     "tests/write-door-receipts.test.cjs"
    ],
-   "test_count": 19,
+   "reached_test_count": 19,
+   "own_tests": [],
    "family": "4951e4b7a2",
    "status": "shared"
   },
@@ -3204,13 +3327,14 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/refusal-path.test.cjs",
     "e2e/bank-cost-blind.test.cjs",
     "e2e/books-parts.test.cjs",
     "e2e/guard-circle-errors.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "3f4fd0f985",
    "status": "shared"
   },
@@ -3235,14 +3359,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/readab-1129-handlers.test.cjs",
     "e2e/fail-words.test.cjs",
     "e2e/guard-circle-errors.cjs",
     "e2e/intake-page-checks.test.cjs",
     "e2e/l15-confirm-money-actions.test.cjs"
    ],
-   "test_count": 14,
+   "reached_test_count": 14,
+   "own_tests": [],
    "family": "9fb871fbf3",
    "status": "shared"
   },
@@ -3263,14 +3388,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/ops-walk-1202-accounts-steps.test.cjs",
     "tests/price-moved-ui.test.cjs",
     "tests/refusal-path.test.cjs",
     "e2e/books-start-dialog-removed.test.cjs",
     "e2e/books-start.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "1bf35ce56b",
    "status": "shared"
   },
@@ -3344,14 +3470,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/ae-f03-setup-asks.test.cjs",
     "tests/attach-mount.test.cjs",
     "tests/bank-map-card.test.cjs",
     "tests/bank-signoff-second-panel-rw04.test.cjs",
     "tests/board-trace.test.cjs"
    ],
-   "test_count": 120,
+   "reached_test_count": 120,
+   "own_tests": [],
    "family": "fc5dc40b94",
    "status": "shared"
   },
@@ -3478,14 +3605,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-410-return-one-source.test.cjs",
     "tests/acc-472-focus-popup.test.cjs",
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/acc-518-add-blocker-one-reader.test.cjs"
    ],
-   "test_count": 365,
+   "reached_test_count": 365,
+   "own_tests": [],
    "family": "742a56465d",
    "status": "shared"
   },
@@ -3567,14 +3695,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-518-add-blocker-one-reader.test.cjs",
     "tests/acc290-need-kind-band.test.cjs",
     "tests/acc363-pack-reader.test.cjs",
     "tests/accfix-1121-debitnote.test.cjs"
    ],
-   "test_count": 143,
+   "reached_test_count": 143,
+   "own_tests": [],
    "family": "ba3e9cbf08",
    "status": "shared"
   },
@@ -3610,14 +3739,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/acc-518-add-blocker-one-reader.test.cjs",
     "tests/accfix-1121-payleft.test.cjs",
     "tests/ad-f02-bank-add-ready.test.cjs"
    ],
-   "test_count": 32,
+   "reached_test_count": 32,
+   "own_tests": [],
    "family": "1a5b525f8c",
    "status": "shared"
   },
@@ -3638,14 +3768,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/api-every-page.test.cjs",
     "tests/books-lists-follow-pages.test.cjs",
     "tests/cap-connector-reissue.test.cjs",
     "tests/catalogue-mine-follows-pages.test.cjs",
     "tests/connector-trace-lists-follow-pages.test.cjs"
    ],
-   "test_count": 8,
+   "reached_test_count": 8,
+   "own_tests": [],
    "family": "4ce1e14183",
    "status": "shared"
   },
@@ -3664,13 +3795,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/compare-cost-blind.test.cjs",
     "tests/refusal-path.test.cjs",
     "e2e/detail-chip-errwords.test.cjs",
     "e2e/shell-problem-words.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "880b482c34",
    "status": "shared"
   },
@@ -3775,14 +3907,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-410-return-one-source.test.cjs",
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/acc-518-add-blocker-one-reader.test.cjs",
     "tests/acc290-need-kind-band.test.cjs"
    ],
-   "test_count": 661,
+   "reached_test_count": 661,
+   "own_tests": [],
    "family": "69dcd4b3b7",
    "status": "shared"
   },
@@ -3801,11 +3934,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/cat-133-138-item-form-categories.test.cjs",
     "e2e/ux-109-reach-sweep.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "e745e866a6",
    "status": "shared"
   },
@@ -3824,8 +3958,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "139f96c495",
    "status": "shared"
   },
@@ -3845,14 +3980,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/cat-258-unpriced-bands-web.test.cjs",
     "e2e/cat-131-def-live.test.cjs",
     "e2e/defs-batch.test.cjs",
     "e2e/ord-43-unresolved-order-ref.test.cjs",
     "e2e/tax-slab-ui.test.cjs"
    ],
-   "test_count": 6,
+   "reached_test_count": 6,
+   "own_tests": [],
    "family": "280337f339",
    "status": "shared"
   },
@@ -3872,14 +4008,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/cat-131-def-live.test.cjs",
     "e2e/defs-batch.test.cjs",
     "e2e/ord-43-unresolved-order-ref.test.cjs",
     "e2e/reviews12-screens.test.cjs",
     "e2e/tax-slab-ui.test.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "adffa30307",
    "status": "shared"
   },
@@ -3921,14 +4058,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/books-grant-fail-loud.test.cjs",
     "tests/country-first-form.test.cjs",
     "tests/dispute-helpers.test.cjs",
     "tests/move-in-render.test.cjs",
     "tests/ops-walk-1202-register-pack-line.test.cjs"
    ],
-   "test_count": 15,
+   "reached_test_count": 15,
+   "own_tests": [],
    "family": "c6443e6c9b",
    "status": "shared"
   },
@@ -3952,14 +4090,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bank-suspense-caveat.test.cjs",
     "tests/books-suspense-list.test.cjs",
     "tests/cap-mark-sheet.test.cjs",
     "tests/compose-catalogue-fill.test.cjs",
     "tests/journey-1210-reports.test.cjs"
    ],
-   "test_count": 149,
+   "reached_test_count": 149,
+   "own_tests": [],
    "family": "88b5faa456",
    "status": "shared"
   },
@@ -3978,12 +4117,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/compare-cost-blind.test.cjs",
     "tests/refusal-path.test.cjs",
     "e2e/guard-raw-fetch.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "156577a647",
    "status": "shared"
   },
@@ -4002,14 +4142,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/api-every-page.test.cjs",
     "e2e/api-envelope.cjs",
     "e2e/list-cut-not-paged.test.cjs",
     "e2e/reviews11-screens.test.cjs",
     "e2e/unwrap-siblings.test.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "bb00d61c8d",
    "status": "shared"
   },
@@ -4034,14 +4175,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bf-direction-1129.test.cjs",
     "e2e/cap-traceability-minimums.test.cjs",
     "e2e/empty-states.cjs",
     "e2e/list-behaviour.cjs",
     "e2e/list-unit.cjs"
    ],
-   "test_count": 7,
+   "reached_test_count": 7,
+   "own_tests": [],
    "family": "605a5766a9",
    "status": "shared"
   },
@@ -4210,14 +4352,17 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-509-bank-two-screens.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/acc290-need-kind-band.test.cjs",
     "tests/acc342-todo-no-action.test.cjs",
     "tests/acc363-pack-reader.test.cjs"
    ],
-   "test_count": 344,
+   "reached_test_count": 344,
+   "own_tests": [
+    "tests/dispute-helpers.test.cjs"
+   ],
    "family": "097c4830b4",
    "status": "shared"
   },
@@ -4255,14 +4400,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/aw17-need-rules.test.cjs",
     "tests/country-first-form.test.cjs",
     "tests/grey-setup.test.cjs",
     "tests/journey-1210-reports.test.cjs",
     "tests/match-billed.test.cjs"
    ],
-   "test_count": 32,
+   "reached_test_count": 32,
+   "own_tests": [],
    "family": "3c6153bf63",
    "status": "shared"
   },
@@ -4294,14 +4440,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/bell-line.test.cjs",
     "tests/books-practice-parts.test.cjs",
     "tests/cap-mark-sheet.test.cjs",
     "tests/cap-quotes-rounds.test.cjs",
     "tests/chit-sheet-captured.test.cjs"
    ],
-   "test_count": 45,
+   "reached_test_count": 45,
+   "own_tests": [],
    "family": "66b4480633",
    "status": "shared"
   },
@@ -4320,11 +4467,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/reg-ux-1203.test.cjs",
     "e2e/locale-pack-tag.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "31f587a40d",
    "status": "shared"
   },
@@ -4351,14 +4499,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/accfix-1121-yearclose.test.cjs",
     "tests/bank-one-card-1203.test.cjs",
     "tests/books-practice-parts.test.cjs",
     "tests/currency-words-one-reader-1204.test.cjs",
     "tests/esc-prim.test.cjs"
    ],
-   "test_count": 24,
+   "reached_test_count": 24,
+   "own_tests": [],
    "family": "a73ffbc95c",
    "status": "shared"
   },
@@ -4377,14 +4526,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/chunk0-web-proofs2.test.cjs",
     "tests/country-first-form.test.cjs",
     "tests/crm-consent-law-line.test.cjs",
     "tests/crm-one-name.test.cjs",
     "e2e/bank17.cjs"
    ],
-   "test_count": 21,
+   "reached_test_count": 21,
+   "own_tests": [],
    "family": "acf452d463",
    "status": "shared"
   },
@@ -4405,12 +4555,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc363-pack-reader.test.cjs",
     "e2e/g1-tax-registration.test.cjs",
     "e2e/tax-dropped-line.test.cjs"
    ],
-   "test_count": 3,
+   "reached_test_count": 3,
+   "own_tests": [],
    "family": "9eabaf6c3a",
    "status": "shared"
   },
@@ -4429,11 +4580,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/neutral-core.test.cjs",
     "e2e/cx4-pack-words.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "6fdf33db96",
    "status": "shared"
   },
@@ -4459,14 +4611,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc363-pack-reader.test.cjs",
     "tests/books-grant-parts.test.cjs",
     "tests/crm-add-tax-number.test.cjs",
     "tests/fin116-registration-notice.test.cjs",
     "tests/firm-parity-1211.test.cjs"
    ],
-   "test_count": 21,
+   "reached_test_count": 21,
+   "own_tests": [],
    "family": "b433d48896",
    "status": "shared"
   },
@@ -4492,14 +4645,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/crm-add-tax-number.test.cjs",
     "tests/crm-leads-import.test.cjs",
     "tests/crm-one-name.test.cjs",
     "tests/wx-pay-name.test.cjs",
     "e2e/bank-add-party-w26.test.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "37b585d48b",
    "status": "shared"
   },
@@ -4519,13 +4673,14 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/accfix-1121-modes.test.cjs",
     "tests/chit-doc-head-1129.test.cjs",
     "tests/neutral-core.test.cjs",
     "tests/walkx-credit-note-cell.test.cjs"
    ],
-   "test_count": 4,
+   "reached_test_count": 4,
+   "own_tests": [],
    "family": "b24dbef655",
    "status": "shared"
   },
@@ -4544,8 +4699,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "42d8b67fd9",
    "status": "shared"
   },
@@ -4568,14 +4724,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/compare-cost-blind.test.cjs",
     "tests/delegate-in-place.test.cjs",
     "tests/refusal-path.test.cjs",
     "tests/w48-todo-refusal-error-card.test.cjs",
     "e2e/empty-states.cjs"
    ],
-   "test_count": 13,
+   "reached_test_count": 13,
+   "own_tests": [],
    "family": "cd220ae4d0",
    "status": "shared"
   },
@@ -4596,14 +4753,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/books-grant-fail-loud.test.cjs",
     "tests/books-grant-parts.test.cjs",
     "tests/books-suspense-list.test.cjs",
     "tests/cap-mark-sheet.test.cjs",
     "tests/delegate-and-mine.test.cjs"
    ],
-   "test_count": 11,
+   "reached_test_count": 11,
+   "own_tests": [],
    "family": "47ea40c75d",
    "status": "shared"
   },
@@ -4630,14 +4788,15 @@
     "web"
    ],
    "tier": "core",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc363-pack-reader.test.cjs",
     "tests/accfix-1121-ledgergroups.test.cjs",
     "tests/accfix-1121-modes.test.cjs",
     "tests/ae-f07-slab-pack-words.test.cjs",
     "tests/chit-doc-head-1129.test.cjs"
    ],
-   "test_count": 12,
+   "reached_test_count": 12,
+   "own_tests": [],
    "family": "f780349d46",
    "status": "shared"
   },
@@ -4656,11 +4815,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/rw3home-1130.test.cjs",
     "tests/shop-zone.test.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "c6c1d9a262",
    "status": "shared"
   },
@@ -4686,14 +4846,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc363-pack-reader.test.cjs",
     "tests/chit-doc-head-1129.test.cjs",
     "tests/crm-add-tax-number.test.cjs",
     "e2e/cx4-pack-words.cjs",
     "e2e/india-words-guard.cjs"
    ],
-   "test_count": 10,
+   "reached_test_count": 10,
+   "own_tests": [],
    "family": "b618bcbf84",
    "status": "shared"
   },
@@ -4712,14 +4873,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/inbooks-1128-web.test.cjs",
     "tests/misfix-1121-web.test.cjs",
     "tests/walkm-f07-f08-busy-and-grey.test.cjs",
     "tests/walkn-1129-web.test.cjs",
     "e2e/catp-1129.test.cjs"
    ],
-   "test_count": 5,
+   "reached_test_count": 5,
+   "own_tests": [],
    "family": "249767629d",
    "status": "shared"
   },
@@ -4738,14 +4900,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/ae-f03-setup-asks.test.cjs",
     "tests/country-tax-pick.test.cjs",
     "tests/ctry-149-cash-warnings.test.cjs",
     "tests/ctry-149-warning-card.test.cjs",
     "tests/set87-registered-on-form.test.cjs"
    ],
-   "test_count": 7,
+   "reached_test_count": 7,
+   "own_tests": [],
    "family": "acc1c0aa3f",
    "status": "shared"
   },
@@ -4764,10 +4927,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/tax-slab-ui.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [
+    "e2e/tax-slab-ui.test.cjs"
+   ],
    "family": "f7767028d4",
    "status": "shared"
   },
@@ -4788,10 +4954,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/base-ref-default.test.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [
+    "tests/base-ref-default.test.cjs"
+   ],
    "family": "6d927efc64",
    "status": "shared"
   },
@@ -4810,8 +4979,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "c5c7d44bbc",
    "status": "shared"
   },
@@ -4831,8 +5001,9 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [],
-   "test_count": 0,
+   "reached_by_tests": [],
+   "reached_test_count": 0,
+   "own_tests": [],
    "family": "f48bf4ad2f",
    "status": "shared"
   },
@@ -4852,11 +5023,12 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/guard-screen-calc.test.cjs",
     "e2e/guard-browser-sum.cjs"
    ],
-   "test_count": 2,
+   "reached_test_count": 2,
+   "own_tests": [],
    "family": "7f9273a49a",
    "status": "shared"
   },
@@ -4875,10 +5047,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/readability-frozen.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [
+    "e2e/readability-frozen.cjs"
+   ],
    "family": "17178dee30",
    "status": "shared"
   },
@@ -4897,10 +5072,13 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/readability-frozen.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [
+    "e2e/readability-frozen.cjs"
+   ],
    "family": "5521a6583a",
    "status": "shared"
   },
@@ -4920,10 +5098,11 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "e2e/readability-guard.cjs"
    ],
-   "test_count": 1,
+   "reached_test_count": 1,
+   "own_tests": [],
    "family": "61cc71fc9e",
    "status": "shared"
   },
@@ -4944,14 +5123,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bf-direction-1129.test.cjs",
     "tests/confirm-values-before-close.test.cjs",
     "tests/fin-collect-sides.test.cjs",
     "tests/page-loads-ui-select.test.cjs",
     "tests/sheets-links.test.cjs"
    ],
-   "test_count": 12,
+   "reached_test_count": 12,
+   "own_tests": [],
    "family": "bcce344e8a",
    "status": "shared"
   },
@@ -4970,14 +5150,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/bank-chart-ties.test.cjs",
     "tests/country-first-form.test.cjs",
     "tests/country-tax-pick.test.cjs",
     "tests/neutral-core.test.cjs",
     "tests/page-loads-ui-select.test.cjs"
    ],
-   "test_count": 43,
+   "reached_test_count": 43,
+   "own_tests": [],
    "family": "abff62d256",
    "status": "shared"
   },
@@ -4996,14 +5177,17 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/acc-191-chit-sheet-not-decided.test.cjs",
     "tests/acc-410-return-one-source.test.cjs",
     "tests/acc-472-focus-popup.test.cjs",
     "tests/acc-510-before-books-start-one-count.test.cjs",
     "tests/acc-518-add-blocker-one-reader.test.cjs"
    ],
-   "test_count": 703,
+   "reached_test_count": 703,
+   "own_tests": [
+    "e2e/declutter-ratchet.cjs"
+   ],
    "family": "b83c02e0a0",
    "status": "shared"
   },
@@ -5023,14 +5207,15 @@
     "web"
    ],
    "tier": "shared",
-   "tests": [
+   "reached_by_tests": [
     "tests/g3-figure-basis.test.cjs",
     "e2e/bank-preview.test.cjs",
     "e2e/g1-catalogue-tax-fields.test.cjs",
     "e2e/g1-tax-registration.test.cjs",
     "e2e/lighthouse-check.js"
    ],
-   "test_count": 9,
+   "reached_test_count": 9,
+   "own_tests": [],
    "family": "8bc995e746",
    "status": "shared"
   }

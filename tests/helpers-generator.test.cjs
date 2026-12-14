@@ -23,6 +23,7 @@ assert.deepStrictEqual(row('lib/core.js', 'viaIndex').callers, ['lib/e.js', 'lib
 for (const gone of ['testOnly', 'list', 'keyOnly', 'oneCaller', 'nested']) assert.ok(!reg.helpers.some((r) => r.name === gone), gone + ' is not a row (test-only, own-local, key-only, one caller, nested)');
 assert.deepStrictEqual(row('lib/core.js', 'shared').callers, ['lib/b.js', 'lib/c.js'], 'a clone in another file takes no callers from the original');
 assert.strictEqual(row('lib/d.js', 'shared').status, 'duplicate-of lib/core.js#shared', 'the same body in two files is a clone row, kept');
-assert.strictEqual(row('lib/core.js', 'shared').tests[0], 'tests/names.js', 'a test naming a helper is listed, never counted as a caller');
+assert.strictEqual(row('lib/core.js', 'shared').reached_by_tests[0], 'tests/names.js', 'a test naming a helper is listed as reaching it, never counted as a caller');
+assert.deepStrictEqual(row('lib/core.js', 'shared').own_tests, [], 'a test not named after the module is reached-by only, not an own test');
 assert.ok(reg.helpers.every((r) => /^HLP-A-[0-9a-f]{8}$/.test(r.id)), 'an id comes from file and name: no minting step');
 console.log('helpers-generator: ok (' + reg.helpers.length + ' rows)');
