@@ -695,7 +695,7 @@ function bkIsShopName(n) {
 /** the bill's number as a link that opens the chit sheet, with its time — "Bill C2/26-27/0002 12:30" (the word is the caller's) */
 function bkBillPart(s, tid, noTime) {
   if (!s || !(s.ref || s.chit_id)) return '';
-  var no = s.ref ? '<span class="mono">' + esc(s.ref) + '</span>' : esc(tx('Open'));
+  var no = s.ref && !cbIsRawId(s.ref) ? '<span class="mono">' + esc(s.ref) + '</span>' : esc(tx('Open')); /* FIN-173: a machine id is never the bill's number */
   var link = s.chit_id
     ? '<a data-cbsid="CMP044-C02"' + bkMountAttribute('CMP044') + ' href="#" data-testid="' + esc(tid) + '" onclick="event.stopPropagation();openChitSheet(\'' + escJs(s.chit_id) + '\');return false">' + no + '</a>'
     : no;
@@ -1618,7 +1618,7 @@ function payOutcomePaint(r) {
   PAY.id = r.payment.payment_id;
   var o = r.outcome || {},
     bills = (o.settled || []).map(function (item) {
-      return item.bill_no || item.against_ref;
+      return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date);
     }),
     cheque = r.payment.status === 'cheque_received',
     html = '';
@@ -1770,9 +1770,18 @@ function bkTabMark(open) {
   var tabs = document.getElementById('bk_tabs');
   if (tabs) Array.prototype.forEach.call(tabs.children, function (el) { el.classList.toggle('sel', el.getAttribute('data-testid') === 'bk-tab-' + open); });
 }
+/** THE one reader of the day the books start (api GET /periods books_start, kept by bkPeriodsLoad in BK.lk): undefined = not read yet · null = the books have no start · 'YYYY-MM-DD'. Every screen asks here (a source guard fails a second store or reader). */
+function bkBooksStart() {
+  return Object(BK.lk).booksStart;
+}
+/** the month key ('YYYY-MM') of the books' start, null when unread or none */
+function bkBooksStartMonth() {
+  var day = bkBooksStart();
+  return day ? String(day).slice(0, 7) : null;
+}
 /** does this view open on the books' start, so it waits once for its one read (bkPeriodsLoad)? PATTERN-A (W-51): the Day book, the P&L and the Ledgers (its "With activity" count asks the same window: a firm opening Ledgers first counted the opening-only equity ledger as moved) wait; an older api or a refused read opens them on the year's first day */
 function bkTabWaitsForBooksStart(tabName) {
-  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && Object(BK.lk).booksStart === undefined;
+  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && bkBooksStart() === undefined;
 }
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
@@ -2354,7 +2363,7 @@ function bkDvJournalTotal(entry, currency) {
 /** the Day book's period: Today · This month · This FY · Custom — applies on pick (no Show button); bkRange('db') reads it */
 function bkDbPeriod(preset, custom) {
   var today = bkToday(), year = bkFyFrom(),
-    fy = [year, Object(BK.lk).booksStart || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
+    fy = [year, bkBooksStart() || ''].sort().pop(); /* PATTERN-A (W-51): the default window opens on the later of the year's first day and the day the books start (the api's one books_start, read by bkPeriodsLoad): every screen's default is this */
   if (preset === 'today') return { preset: 'today', from: today, to: today };
   if (preset === 'month') return { preset: 'month', from: today.slice(0, 7) + '-01', to: today };
   if (preset === 'custom' && custom && custom.from && custom.to) return { preset: 'custom', from: custom.from, to: custom.to };
@@ -4296,7 +4305,7 @@ async function bkTB(body) {
         return bkTbRowHTML(row, reply, monthly ? null : comparison, currency, asOf, monthly ? bkTbMonthCells(row, reply, comparison, currency) : '');
       })
       .join('');
-    var ok = Number(reply.total_dr_minor) === Number(reply.total_cr_minor);
+    var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
@@ -4758,9 +4767,9 @@ function bkBsNoYear(comparison) {
   var empty = !comparison.year || !!comparison.year.before_books;
   return { cls: empty ? ' bk-noyear' : '', css: empty ? '<style>.bk-noyear th:nth-child(4),.bk-noyear td:nth-child(4){display:none}</style>' : '' };
 }
-/** the server's own balanced verdict (routes/books.js balanced); the two totals compared only for an older reply */
+/** DUP-A9: the server's own balanced verdict (routes/books.js /balance-sheet balanced), never a compare in the browser */
 function bkBsBalanced(reply) {
-  return reply.balanced != null ? !!reply.balanced : Number(reply.total_assets_minor) === Number(reply.total_liab_equity_minor);
+  return !!reply.balanced;
 }
 /** the Balance sheet tab: net assets first, "as at" a day with ‹ ›, this date beside a month ago and a year ago, by the pack's own chart heads */
 async function bkBS(body) {
@@ -4992,26 +5001,33 @@ async function bkRemindTarget(pid) {
   })[0];
   if (!bill) throw new Error('nothing open');
   bill = Object.assign({}, bill, { due_minor: dueOf(bill) });
-  var line = null,
-    acts = null;
+  var isChit = !/^ev:/i.test(String(bill.against_ref || '')); /* INV-new-1: a bill keyed in the books (ev:…) has no chit, so no chit read and no thread to read */
+  var chit = isChit ? await bkRemindChit(bill.against_ref) : { line: null, acts: null };
+  var reach = await bkRemindReach(pid);
+  return { chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
+}
+/** the chit behind a bill: its actions and its first live line; a failed read says so once and the reminder goes without them */
+async function bkRemindChit(chitId) {
   try {
-    var chitReply = await api('chit', { params: { id: bill.against_ref } });
-    acts = chitReply && chitReply.actions;
+    var chitReply = await api('chit', { params: { id: chitId } });
     var liveLines = ((chitReply && chitReply.live_set) || []).filter(function (e) { return e && !e.removed && e.line_id; });
-    line = liveLines.length ? liveLines[0].line_id : null;
+    return { acts: chitReply && chitReply.actions, line: liveLines.length ? liveLines[0].line_id : null };
   } catch (failure) {
     bkFailedRead('bill-line', failure, tx("Could not read the bill's details, so the reminder goes without them."), {});
+    return { line: null, acts: null };
   }
-  /* can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
-  var reach = null;
+}
+/** can the reminder reach anyone? a party with no phone, no e-mail and not on the network is told the truth (null = not known: the old words stand) */
+async function bkRemindReach(pid) {
   try {
     var rec = await api('crmParty', { params: { id: pid } });
-    if (rec) reach = !!(rec.phone || rec.email || rec.on_chitbridge);
+    return rec ? !!(rec.phone || rec.email || rec.on_chitbridge) : null;
   } catch (failure) {
     bkFailedRead('remind-reach', failure, tx('Could not check whether they can be reached.'), {});
+    return null;
   }
-  return { chit_id: bill.against_ref, line_id: line, actions: acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach };
 }
+
 var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
   closeModal();
@@ -5033,17 +5049,22 @@ function bkRemind(pid, btn) {
     { key: 'remind:' + pid, failed: tx('No open bill to remind about'), outcome: bkRemindOpen }
   );
 }
+/** the reminder's words: a bill with a number says "bill INV-0042", one without says "your bill of 13 Dec 2026" (never "bill Bill of …"); the due or was-due verb follows the day */
+function bkRemindWords(name, bill, currency, late) {
+  var number = bill.bill_no || (bill.against_ref && !cbIsRawId(bill.against_ref) ? bill.against_ref : '');
+  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: bkDate(bill.due_date) });
+  return txf(
+    late ? 'Hello {name}, a reminder: {what} for {amt} was due on {date}. Please pay when you can.' : 'Hello {name}, a reminder: {what} for {amt} is due on {date}. Please pay by then.',
+    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: bkDate(bill.due_date) }
+  );
+}
 /* open the reminder thread for one bill with the reminder words already written */
 function bkRemindOpen(target) {
   var name = target.party || '';
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
   var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
-  var text = txf(
-    late
-      ? 'Hello {name}, a reminder: bill {no} for {amt} was due on {date}. Please pay when you can.'
-      : 'Hello {name}, a reminder: bill {no} for {amt} is due on {date}. Please pay by then.',
-    { name: name, no: target.bill.bill_no || '', amt: bkMoney(target.bill.due_minor, target.currency), date: bkDate(target.bill.due_date) }
-  );  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  var text = bkRemindWords(name, target.bill, target.currency, late);
+  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
     pop: 'POP094',
@@ -5051,9 +5072,9 @@ function bkRemindOpen(target) {
     titleTestid: 'remind_title',
     body:
       '<div data-testid="remind_for" style="font-size:var(--fs-1);margin-bottom:8px">' +
-      esc((target.bill.bill_no || '') + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
+      esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
       '</div>' +
-      '<div id="remind_thread" data-testid="remind_thread"></div>',
+      (target.chit_id ? '<div id="remind_thread" data-testid="remind_thread"></div>' : '<div data-testid="remind_nothread"><p>' + esc(tx('This bill has no message thread, so nothing can be sent from here. Ring them, or add a follow-up.')) + '</p><p class="sub" data-testid="remind_draft">' + esc(text) + '</p></div>'),
     footerHtml: '<button data-cbsid="CMP005-B01"' + bkMountAttribute('CMP005') + ' onclick="bkRemindClose()">' + tx('Close') + '</button>'
   });
   CBThread.mount('remind_thread', {
@@ -5225,7 +5246,7 @@ async function bkNeedDo(pid, ref, button) {
   else if (row.action === 'answer') bkNeedAnswer(row, button);
 }
 function bkBillTitle(row) {
-  return [row.bill_no || row.ref, row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
+  return [row.bill_no || (row.ref && !cbIsRawId(row.ref) ? row.ref : ''), row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
 }
 /** who holds a bill and since when, from the hold's own fields (mark.by_name, mark.at); says nothing about an attachment */
 function bkHeldBy(m) {
@@ -5312,7 +5333,7 @@ function bkPbTableHTML(pid, pbState, answer, currency) {
   var sortable = on !== 'needs';
   var spec = [
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
-    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id }, 'bills-' + pid + '-' + index, true); } },
+    { k: 'bill', label: 'Bill', w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days overdue', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
@@ -5715,20 +5736,17 @@ function bkFyPrev(fy) {
 }
 /** the year and month a day falls in — the server's own row first (GET /periods start_date…end_date), the shop's year start when the month has no row yet */
 function bkPeriodOfDay(dayKey, lockState) {
-  var text = Object.keys((lockState && lockState.info) || {}).filter(function (item) {
-    var x = lockState.info[item];
-    return x.start_date && x.end_date && String(x.start_date).slice(0, 10) <= dayKey && dayKey <= String(x.end_date).slice(0, 10) && Number(x.period) >= 1;
-  })[0];
-  if (text) return { fy: text.split('|')[0], p: Number(text.split('|')[1]) };
+  var held = bkPeriodHolding(Object.values((lockState && lockState.info) || {}), dayKey); /* DUP-7: the one "which month holds this day" */
+  if (held) return { fy: String(held.fiscal_year), p: Number(held.period) };
   var startMonth = bkYearStart(),
     month = Number(dayKey.slice(5, 7)),
-    y = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;
-  return { fy: bkFyName(y), p: ((month - startMonth + 12) % 12) + 1 };
+    firstYear = month >= startMonth ? Number(dayKey.slice(0, 4)) : Number(dayKey.slice(0, 4)) - 1;
+  return { fy: bkFyName(firstYear), p: ((month - startMonth + 12) % 12) + 1 };
 }
 /** "This FY (Jul–Jun)" / "Whole year (Jul–Jun)" — the word with the shop's own months, ONE catalogue sentence (CX2) */
-function bkFyWord(w) {
-  var m = bkMonths();
-  return txf((w || 'This FY') + ' ({a}–{b})', { a: tx(m[0]), b: tx(m[11]) });
+function bkFyWord(word) {
+  var months = bkMonths();
+  return txf((word || 'This FY') + ' ({a}–{b})', { a: tx(months[0]), b: tx(months[11]) });
 }
 /** the period's status is a server enum — it becomes a word through CBLockWords.stateWord (ONE word per state, E13), never shown raw */
 /** W15-71: the seat that only READS the client's books (an auditor under a grant): every write control is left out, not greyed; the server refuses the writes too */
@@ -5768,23 +5786,23 @@ async function bkPeriodsLoad() {
   var reply = await api('booksPeriods'),
     rows = {},
     info = {},
-    yrs = {};
+    yearsSeen = {};
   ((reply && reply.periods) || []).forEach(function (periodRow) {
     var month = Number(periodRow.period);
     if (month >= 1 && month <= 12) {
       rows[periodRow.fiscal_year + '|' + month] = periodRow.status;
       info[periodRow.fiscal_year + '|' + month] = periodRow;
-      yrs[periodRow.fiscal_year] = 1;
+      yearsSeen[periodRow.fiscal_year] = 1;
     }
   });
-  yrs[bkFyNow()] = 1;
+  yearsSeen[bkFyNow()] = 1;
   var lockState = (BK.lk = BK.lk || {});
   lockState.rows = rows;
   lockState.booksStart = (reply && reply.books_start && reply.books_start.start_date) || null; /* W-16: until the api's one books' start (#1629) is read from /bank/statement-files, the first month holding an entry */
   lockState.toLock = reply && Number.isInteger(reply.months_to_lock) ? reply.months_to_lock : null; /* W4-13: the server's one count */
   lockState.info = info;
-  lockState.years = Object.keys(yrs).sort().reverse();
-  if (!lockState.fy || !yrs[lockState.fy]) lockState.fy = bkFyNow();
+  lockState.years = Object.keys(yearsSeen).sort().reverse();
+  if (!lockState.fy || !yearsSeen[lockState.fy]) lockState.fy = bkFyNow();
   return lockState;
 }
 /** the newest hard-locked month in the periods list the screen already holds, as 'fy|month' ('' when none): only it may be reopened (the server refuses the rest in words) */

@@ -15,7 +15,7 @@ let n = 0;
 const ok = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log('  ok   ' + name); });
 const cap = read('public/app/cap-books.js');
 const grab = (name) => { const m = new RegExp(String.raw`(?:async )?function ${name}\([^)]*\) \{[\s\S]*?\n\}\n`).exec(cap); assert.ok(m, name + ' not found'); return m[0]; };
-const FIX = { currency: 'AUD', rows: [{ code: '1000', name: 'Cash', dr_minor: 500000 }, { code: '4000', name: 'Sales', cr_minor: 500000 }], total_dr_minor: 500000, total_cr_minor: 500000 };
+const FIX = { currency: 'AUD', rows: [{ code: '1000', name: 'Cash', dr_minor: 500000 }, { code: '4000', name: 'Sales', cr_minor: 500000 }], total_dr_minor: 500000, total_cr_minor: 500000, balanced: true };
 async function open(seat, search, state) {
   const calls = [], body = { innerHTML: '' };
   const ctx = {

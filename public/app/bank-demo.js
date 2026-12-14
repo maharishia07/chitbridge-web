@@ -115,7 +115,7 @@
   function chartOf() {
     var pack = packOf();
     if (!pack) return { expense: [], income: [], taxKinds: [] };
-    var entry = root.CBBankEntry, day = new Date().toISOString().slice(0, 10), listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* W-67: the ONE reader (CBBankEntry.taxKinds); an engine without it offers none, never a shorter list of the pack's own */
+    var entry = root.CBBankEntry, day = root.CBShopTime ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10) /* utc-ok: only when the shop clock is not loaded */, listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, day) : []; /* W-67: the ONE reader (CBBankEntry.taxKinds); an engine without it offers none, never a shorter list of the pack's own */
     return { expense: pack.expense_classes || [], income: pack.income_classes || [], taxKinds: listed.map(function (one) { return { id: one.id, name: String(one.name).replace(/\s*supply$/i, '') }; }) };
   }
   /** the engine's closed "What is this?" list (CBBankEntry.whatIsThis); null when the engine does not carry it yet */

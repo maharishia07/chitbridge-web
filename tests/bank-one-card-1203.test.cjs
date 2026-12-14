@@ -34,8 +34,13 @@ ok('W-50 one figures row (3 figures), one lines-to-go line; the bar, the currenc
 ok('W-50 the small print is behind More: detailsHtml carries the currency, lines in the books and who shows more, once each', () => {
   const d = Band.detailsHtml({ currency: 'AUD', total: 2, inBooks: 0, differenceWords: 'The bank shows A$20,535.00 more', tid: 'bank-finish' });
   assert.strictEqual(count(d, /All amounts in/g), 1); assert.strictEqual(count(d, /0 of 2 in your books/g), 1); assert.strictEqual(count(d, /The bank shows/g), 1);
-  const page = read('app/cap-bank.js'), opening = read('app/cap-bank-opening.js'); /* the actions row moved to cap-bank-opening.js (ACC-509/518, 10 Dec) */
-  assert.ok(/bankMoreHtml\(BKB\.brs, BKB\.tab !== 'brs', bankBandDetails\(figures\)\)/.test(opening) && /skipOpening: !!bankOpeningFacts\(\)/.test(page) && /compact: true/.test(page));
+  const page = read('app/cap-bank.js');
+  /* what More is handed (not the call text): the band's details exactly once, after the "Right account?" place (ACC-509) */
+  const opening = read('app/cap-bank-opening.js'), start = opening.indexOf('function bankBandActsHtml('), src = opening.slice(start, opening.indexOf('\n}\n', start) + 3);
+  const ctx = { BKB: { brs: null, tab: 'lines' }, CBBankBand: Band, bankPrimaryHtml: () => '', bankBandDetails: () => d, bankMoreHtml: (worked, store, details) => '<menu>' + details + '</menu>' };
+  require('vm').createContext(ctx); require('vm').runInContext(src + ';this.out = bankBandActsHtml({});', ctx);
+  assert.strictEqual(count(ctx.out, /All amounts in/g), 1); assert.strictEqual(count(ctx.out, /0 of 2 in your books/g), 1); assert.ok(ctx.out.indexOf(Band.RIGHT_SLOT) >= 0 && ctx.out.indexOf(Band.RIGHT_SLOT) < ctx.out.indexOf('All amounts in'), 'the Right account place comes first, the small print follows');
+  assert.ok(/skipOpening: !!bankOpeningFacts\(\)/.test(page) && /compact: true/.test(page));
 });
 ok('W-50 the sign-off reason does not repeat the mismatch while the question card is up', () => {
   assert.ok(/!\(typeof bankOpeningFacts === 'function' && bankOpeningFacts\(\)\)/.test(read('app/cap-bank-store.js')));
