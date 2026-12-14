@@ -101,10 +101,6 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function._load (node:internal/modules/cjs/loader:1309:12) | at wrapModuleLoad (node:int"
   },
-  "tests/bank-map-card.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
-  },
   "tests/bank-one-card-1203.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   W-50 the sign-off reason does not repeat the mismatch while the question card is up |"
