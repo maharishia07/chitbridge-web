@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 function page(open) {
   const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)), bksE: (s) => String(s), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: (n) => String(n),
-    BANK_PAGE: open === undefined ? {} : { counts: { needs_you: open } }, toasts: [], pressed: 0, bkbBound: () => true, bkbFig: (m) => String(m), toast: (m) => ctx.toasts.push(m), CBAction: { run: () => { ctx.pressed += 1; } } }; /* open undefined = the lines are not read on this page yet */
+    BANK_PAGE: open === undefined ? {} : { counts: { needs_you: open } }, toasts: [], pressed: 0, bkQuiet() {}, crypto: require('crypto').webcrypto, TextEncoder, Uint8Array, bkbBound: () => true, bkbFig: (m) => String(m), toast: (m) => ctx.toasts.push(m), CBAction: { run: () => { ctx.pressed += 1; } } }; /* open undefined = the lines are not read on this page yet */
   ctx.window = {}; ctx.document = { addEventListener() {} };
   vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
@@ -38,8 +38,10 @@ t('lines not read: a press is refused in the same words and nothing is sent', ()
   const ctx = page(undefined); vm.runInContext("bankStoreState.mode = 'server'; bankStoreSignOff({})", ctx);
   assert.deepStrictEqual(ctx.toasts, ['The lines are not read on this page yet. Sign off opens once they are.']); assert.strictEqual(ctx.pressed, 0);
 });
-t('lines read with 0 open: the same press goes through to the confirm', () => {
-  const ctx = page(0); vm.runInContext("bankStoreState.mode = 'server'; bankStoreSignOff({})", ctx);
-  assert.deepStrictEqual(ctx.toasts, []); assert.strictEqual(ctx.pressed, 1);
-});
-console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+(async () => {
+  try { /* the press waits for the mark queue first (bankSoGate, BNK-new-4), so it is awaited */
+    const ctx = page(0); await vm.runInContext("bankStoreState.mode = 'server'; bankStoreSignOff({})", ctx);
+    assert.deepStrictEqual(ctx.toasts, []); assert.strictEqual(ctx.pressed, 1); pass++; console.log('  ok  lines read with 0 open: the same press goes through to the confirm');
+  } catch (e) { fail++; console.log('  FAIL lines read with 0 open: the same press goes through to the confirm\n      ' + e.message); }
+  console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exitCode = fail ? 1 : 0;
+})();

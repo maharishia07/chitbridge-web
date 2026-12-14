@@ -33,6 +33,7 @@ function page(opts) {
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-home.js', 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx);
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-signoff.js', 'utf8'), ctx, { filename: 'cap-bank-signoff.js' });
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-store.js', 'utf8'), ctx, { filename: 'cap-bank-store.js' });
+  vm.runInContext(fs.readFileSync(P + 'app/cap-bank-brs.js', 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* bankStoreMissingWords (MSC-030) */
   vm.runInContext("bankStoreState.mode = 'server'; bankStoreState.view = { acct: '1500', stmtAcct: '1500', from: '2026-11-01', to: '2026-11-30', parsed: { to: '2026-11-30', lines: [], closing_minor: 7500 }, file: BANK_PAGE.file, brs: { ok: true, bank_balance_minor: 7500, book_balance_minor: 8200, computed_bank_minor: 7500, difference_minor: 0, issued_not_presented: [], deposited_not_credited: [] }, ledgerRaw: { opening_minor: 0, currency: 'AUD', asat: { opening_minor: 0 } } };", ctx);
   return ctx;
 }
@@ -162,7 +163,7 @@ t('lines told (seen at the bank, no entry yet) and asked (waiting) keep Sign off
 t('each reason shuts Sign off with its OWN words, all from bankSoWhyShut: lines not read (key left out, never 0), told, asked, a listed line with no amount', () => {
   const said = {};
   const unread = page(); unread.BANK_PAGE.counts = undefined;
-  assert.strictEqual(run(unread, "'unmatched_lines' in bankStoreBody()"), false, 'lines not read: the key is left out of the body, not 0');
+  assert.ok(!('unmatched_lines' in JSON.parse(run(unread, 'JSON.stringify(bankStoreBody())'))), 'lines not read: the key is left out of the body, not 0');
   said.unread = run(unread, 'bankSoWhyShut()');
   const told = page(); told.BANK_PAGE.counts = { needs_you: 0, told: 1, asked: 0 }; said.told = run(told, 'bankSoWhyShut()');
   const asked = page(); asked.BANK_PAGE.counts = { needs_you: 0, told: 0, asked: 1 }; said.asked = run(asked, 'bankSoWhyShut()');
