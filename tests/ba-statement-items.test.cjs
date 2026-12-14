@@ -12,6 +12,7 @@ const ctx = { bankStoreState: { view: { brs, ledgerRaw: { opening_minor: 0, curr
 vm.createContext(ctx);
 /* the body reads its helpers (statement end, open-lines count, typed closing) from the same file: lift them with it */
 const pick = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at > 0, name + ' not found'); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
+vm.runInContext('function bankSoBodyPart() { return {}; }', ctx); /* BNK-new-4: the sign-off's list and hash are cap-bank-signoff.js; this test is about exceptions_minor */
 vm.runInContext(['bankStoreStatementEnd', 'bankStoreOpenLines', 'bankStoreUnmatchedCount', 'bankStoreClosingTyped'].map(pick).join('') + src.slice(start, end) + '\nthis.__b = bankStoreBody();', ctx);
 const b = ctx.__b;
 assert.strictEqual(b.exceptions_minor, 150000); console.log('  ok  the body carries the listed items net: 150000');

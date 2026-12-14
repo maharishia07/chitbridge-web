@@ -29,5 +29,7 @@ t('second panel: a surviving press is refused in the same words and never reache
   assert.ok(/423.00 unexplained/.test(calls.toasts[calls.toasts.length - 1] || ''), String(calls.toasts));
 });
 panel(1008050, 1008050, 'h2', '2026-12-01', '2026-12-02');
-t('second panel explained (difference 0): the press goes through to the api', () => { vm.runInContext('bankStoreSignOff({})', ctx); assert.strictEqual(calls.run, 1); });
-console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+vm.runInContext('bankStoreSignOff({})', ctx).then(() => { /* the press now waits for the mark queue first (BNK-new-4), so it reaches the api a moment later */
+  t('second panel explained (difference 0): the press goes through to the api', () => assert.strictEqual(calls.run, 1));
+  console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+});
