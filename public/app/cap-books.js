@@ -662,8 +662,8 @@ function bkDayBillsLink(s, tid) {
   );
 }
 /* open the popover listing the bills one day-book entry settled */
-function bkDayBillsOpen(tid) {
-  var bills = (BK.dayBills || {})[tid] || [];  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+function bkDayBillsOpen(entryId) {
+  var bills = (BK.dayBills || {})[entryId] || [];  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(1),
     pop: 'POP093',
@@ -2340,7 +2340,7 @@ function bkDvNext(entry, currency, asLines, noParty, mine) {
     CBList.nextRow([esc(tx('Code')) + ' · ' + esc(tx('Ledger')), esc(tx('Debit')), esc(tx('Credit'))], [110, 110]) +
     '</div>' +
     bkDvJournalLines(entry, currency, noParty, mine) +
-    bkDvJournalTotal(entry, currency) +
+    bkDvJournalTotal(entry, currency) + bkBankLineHTML(entry) +
     '</div>'
   );
 }
