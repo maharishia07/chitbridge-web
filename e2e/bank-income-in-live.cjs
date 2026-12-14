@@ -2,6 +2,7 @@
  * in : four credits of other income in an India shop of state 29: 1,180.00 inside, 1,180.00 across (the person picks 27), 1,001.00 inside, 1,001.00 across. Expected GSTR-3B 3.1(a) for the month, HAND-COMPUTED (mismatch, not recompute):
  *      taxable 1000.00 + 1000.00 + 848.30 + 848.31 = 3696.61 · CGST 90.00 + 76.35 = 166.35 · SGST 166.35 · IGST 180.00 + 152.69 = 332.69 (tax 665.39 = 180+180+152.70+152.69).
  *      The sheet says the shop's own state is assumed for the inside lines (words + picker), takes the pick for the across lines, and after the post says the state from the api's answer.
+ * exp: FIN-116b, ONE bank expense of 1,180.00 with 18% tax in a regular shop (the credit is claimed: expense 1,000.00 + input tax 180.00 = 1,180.00) and in a composition shop (no credit: the whole 1,180.00 is the cost, said in words). The same spec runs on both shops; the scheme is in the shop json.
  * au : one 1,100.00 credit in an Australia shop: GST 100.00 collected, sales 1,000.00; no state is asked and none is sent.
  * Shots 1366x768 into OUT. Never production: lib/live-harbour.cjs refuses it. */
 'use strict';
@@ -31,9 +32,20 @@ const LINES = {
     ['12/10/2026', 'SERVICE FEE CHARLIE', '1001.00', '3361.00', ''],
     ['13/10/2026', 'SERVICE FEE DELTA', '1001.00', '4362.00', '27']
   ],
-  au: [['10/10/2026', 'SERVICE FEE ALPHA', '1100.00', '1100.00', '']]
+  au: [['10/10/2026', 'SERVICE FEE ALPHA', '1100.00', '1100.00', '']],
+  exp: [['10/10/2026', 'OFFICE STATIONERY PURCHASE', '1180.00', '', '']]
 }[STEP];
-const csv = ['Date,Description,Debit,Credit,Balance'].concat(LINES.map((row) => row[0] + ',' + row[1] + ',,' + row[2] + ',' + row[3])).join('\n');
+const csv = ['Date,Description,Debit,Credit,Balance'].concat(LINES.map((row) => (STEP === 'exp' ? row[0] + ',' + row[1] + ',' + row[2] + ',,8820.00' : row[0] + ',' + row[1] + ',,' + row[2] + ',' + row[3]))).join('\n');
+/** a GSTIN of the given state with its check character (the standard mod-36 sum) */
+function gstin(state, pan) {
+  const set = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    body = state + pan + '1Z';
+  const sum = body.split('').reduce((total, ch, i) => {
+    const v = set.indexOf(ch) * (i % 2 ? 2 : 1);
+    return total + Math.floor(v / 36) + (v % 36);
+  }, 0);
+  return body + set[(36 - (sum % 36)) % 36];
+}
 /** the api's own answers, read with the shop's token */
 async function apiGet(route) {
   const res = await fetch(process.env.API + route, { headers: { authorization: 'Bearer ' + shop.token, 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' } });
@@ -63,13 +75,22 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
     console.log('  .. panel ' + line[1] + ' :: ' + flat(await panel.innerText().catch(() => '(none)')).slice(0, 500));
     const options = await panel.locator('select[data-act="acct"] option').allInnerTexts().catch(() => []);
     console.log('  .. account options: ' + options.join(' | ').slice(0, 600));
-    const income = options.find((text) => /other income|income/i.test(text) && !/sales/i.test(text)) || options.find((text) => /income/i.test(text));
+    const income = STEP === 'exp' ? options.find((text) => /stationery|office|general|admin/i.test(text)) || options[1] : options.find((text) => /other income|income/i.test(text) && !/sales/i.test(text)) || options.find((text) => /income/i.test(text));
     if (income) await panel.locator('select[data-act="acct"]').selectOption({ label: income });
     const kinds = await panel.locator('select[data-act="taxkind"] option').allInnerTexts().catch(() => []);
     console.log('  .. tax kinds: ' + kinds.join(' | ').slice(0, 400));
     const want = STEP === 'in' ? kinds.find((text) => /18/.test(text)) : kinds.find((text) => /taxable|gst/i.test(text));
     if (want) await panel.locator('select[data-act="taxkind"]').selectOption({ label: want });
     await page.waitForTimeout(900);
+    if (STEP === 'exp') {
+      const supplier = page.locator('[data-act="supplierfield"]').first();
+      if (await supplier.count()) {
+        console.log('  .. the line asks the supplier number (scheme ' + shop.scheme + ')');
+        await supplier.fill(gstin('27', 'AAPFU0939F'));
+        await page.locator('[data-act="supplier"]').first().click();
+        await page.waitForTimeout(2500);
+      }
+    }
     console.log('  .. after the answer ' + line[1] + ' :: ' + flat(await page.locator('.cbl-next').first().innerText().catch(() => '')).slice(0, 700));
     if (line[4]) {
       const picker = page.locator('[data-testid="bd-place-pick"]').first();
