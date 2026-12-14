@@ -42,6 +42,7 @@
     chit: 'a chit',
     needs: 'Clearing needs the latest update on this system',
     noteGone: 'This note was removed, so its client cannot be opened',
+    noteFar: 'This note is too far back to find here. Open the client from your client list',
     clientGone: 'This client is no longer in your practice, so the record cannot be opened'
   };
   var KIND = {

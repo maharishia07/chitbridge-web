@@ -74,8 +74,10 @@ assert.ok(why('AU', '123').length > 0 && !/GSTIN/.test(why('AU', '123'))); asser
 const mis = read('app/cap-admin.js');
 const band = (c) => run(form[c], 'var UI = { _taxLedger: undefined }; function loadTaxLedger() {} function _misHead(a, b) { return a + ":" + b; }' + part(mis, 'misTax'), 'misTax()');
 assert.ok(band('IN').includes('reading…')); ok('MIS band IN: reads the rail');
-for (const c of ['AU', 'AE']) assert.ok(band(c).includes("This band reads India's GST"), c);
+for (const c of ['AU', 'AE']) assert.ok(band(c).includes('Your return is prepared in Accounts') && !/India/.test(band(c)), c + ' (REP-60: no other country named)');
 ok('MIS band AU/AE: told where the return is');
+const split = run(form.AU, part(mis, '_misSplitBar'), '_misSplitBar({ committed: 0, forecast: 0 })');
+assert.ok(/Counter bills are not counted here/.test(split) && /No value on any chit yet/.test(split)); ok('MIS Position band with no chit value: says counter bills are not counted, in words (REP-60)');
 
 /* 5 - guard: no quoted country-code literal in code (comments stripped) in the ACC-363 files */
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');

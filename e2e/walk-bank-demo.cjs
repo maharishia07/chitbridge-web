@@ -75,6 +75,7 @@ const NARRATIVE_CSV = 'Date,Narrative,Debit Amount,Credit Amount,Balance\n19/10/
   const server = await serve();
   const base = 'http://localhost:' + server.address().port;
   const browser = await chromium.launch({ headless: !process.argv.includes('--show') });
+  require('./lib/press-rec.cjs').hook(browser, 'walk-bank-demo');   /* MAP-new-1: the press recorder, one line */
   const broken = await browser.newPage();
   await broken.route('**/engine/bank-project.js', (route) => route.abort());
   await broken.goto(base + '/bank-demo.html');

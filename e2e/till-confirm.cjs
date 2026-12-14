@@ -66,6 +66,8 @@ const say = (l, ok, d) => { console.log('  ' + String(l).padEnd(36) + '· ' + d 
   console.log('\n── with three bills still waiting ' + '─'.repeat(27));
   const stuck = await p.evaluate(async () => {
     sureClose();
+    /* the till re-reads its own state on a timer (HOST.state -> STATE), which is right: so the three waiting bills are what the HOST reports, not a value set once in STATE that the next poll puts back to the true 0 (flaky, web run 49222841233) */
+    const realState = HOST.state.bind(HOST); HOST.state = async () => Object.assign({}, await realState(), { queued: 3 });
     STATE = Object.assign({}, STATE || {}, { queued: 3 });
     await sureSheet('close');
     return { text: document.getElementById('surebody').innerText.replace(/\s+/g, ' ').trim(),

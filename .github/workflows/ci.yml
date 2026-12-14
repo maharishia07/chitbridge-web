@@ -91,7 +91,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
         run: node tests/vertical-box.test.cjs
       - name: AU R6 quarter sign-off P2-7/8/13 (BAS opens on the overdue quarter, Checked names its quarter, one line reading for every seat)
@@ -543,6 +543,7 @@ jobs:
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
           node e2e/paged-circle-reads.test.cjs
+          node e2e/paged-tasks-bell-reads.test.cjs
           node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
@@ -870,6 +871,7 @@ jobs:
             tests/period-pick-quarters.test.cjs \
             tests/pr-ready.test.cjs \
             tests/r6bank-account-chip-signed.test.cjs \
+            tests/r8-04-day-book-opened-entry-names-line.test.cjs \
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
@@ -896,6 +898,7 @@ jobs:
             tests/msc-002-parties-check.test.cjs \
             tests/msc-013-crm-late-count.test.cjs \
             tests/msc-019-pay-alloc-one-reading.test.cjs \
+            tests/gst-left-out-in5.test.cjs \
             tests/sec-117-auditor-source-link.test.cjs \
             tests/sec-200-no-personal-email.test.cjs \
             tests/set87-registered-on-form.test.cjs \

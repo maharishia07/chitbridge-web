@@ -384,38 +384,18 @@ function taxDroppedHTML(ledger) {
     '</div></div>'
   );
 }
-function misTax() {
-  /* ⭐ CX0: this band is India's GST (CGST · SGST · IGST, GSTR-1 / 3B from the rail). Another country's shop is told where its own return is. */
-  if (typeof SESSION !== 'undefined' && SESSION && SESSION.country && !packRegForm(SESSION.country).railReturn)
-    return _misHead('Tax', tx("This band reads India's GST. Your return is prepared in Accounts."));
-  const L = UI._taxLedger;
-  if (L === undefined || L === null) {
-    loadTaxLedger();
-    return _misHead('Tax', tx('What this month owes, from the chits on the rail.')) + '<div class="misnote">' + tx('reading…') + '</div>';
-  }
-  if (L.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(L.error) + '</div>';
-  const m = misTaxMonth();
-  const prev = (function () {
-    const date = new Date(m + '-01T00:00:00Z');
-    date.setUTCMonth(date.getUTCMonth() - 1);
-    return date.toISOString().slice(0, 7);
-  })();
-  const next = (function () {
-    const date = new Date(m + '-01T00:00:00Z');
-    date.setUTCMonth(date.getUTCMonth() + 1);
-    return date.toISOString().slice(0, 7);
-  })();
-  const head = (t, x) => '<div class="mistwo"><div>' + t + '</div><div>' + x + '</div></div>';
-  const heads = (h) =>
+/** the tax heads of one month (or one chit) as a small table: Taxable · CGST · SGST · IGST · Cess · Tax */
+function _misTaxHeads(heads) {
+  return (
     '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--fs-2)">' +
     [
-      ['Taxable', h.taxable],
-      ['CGST', h.cgst],
-      ['SGST', h.sgst],
-      ['IGST', h.igst]
+      ['Taxable', heads.taxable],
+      ['CGST', heads.cgst],
+      ['SGST', heads.sgst],
+      ['IGST', heads.igst]
     ]
-      .concat(h.cess ? [['Cess', h.cess]] : [])
-      .concat([['Tax', h.tax]])
+      .concat(heads.cess ? [['Cess', heads.cess]] : [])
+      .concat([['Tax', heads.tax]])
       .map(function (item) {
         return (
           '<tr><td style="color:var(--grey);padding:2px 0">' +
@@ -426,8 +406,12 @@ function misTax() {
         );
       })
       .join('') +
-    '</table>';
-  const rows = (L.rows || [])
+    '</table>'
+  );
+}
+/** the chit rows of the tax band: one line a chit, its side, whether it is still provisional, and its tax */
+function _misTaxRows(ledger) {
+  return (ledger.rows || [])
     .map(function (item) {
       const tone = item.side === 'output' ? 'var(--warn-3)' : item.side === 'itc' ? 'var(--ok-2)' : 'var(--grey)';
       return (
@@ -459,51 +443,65 @@ function misTax() {
       );
     })
     .join('');
+}
+function misTax() {
+  /* ⭐ CX0: this band reads the rail's tax chits (CGST · SGST · IGST, GSTR-1 / 3B), a return only some packs file from the rail. Another country's shop is told where its own return is, in words that name no other country (REP-60). */
+  if (typeof SESSION !== 'undefined' && SESSION && SESSION.country && !packRegForm(SESSION.country).railReturn)
+    return _misHead('Tax', tx('Your return is prepared in Accounts.'));
+  const taxLedger = UI._taxLedger;
+  if (taxLedger === undefined || taxLedger === null) {
+    loadTaxLedger();
+    return _misHead('Tax', tx('What this month owes, from the chits on the rail.')) + '<div class="misnote">' + tx('reading…') + '</div>';
+  }
+  if (taxLedger.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(taxLedger.error) + '</div>';
+  const m = misTaxMonth(),
+    shifted = (by) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + by, 1)).toISOString().slice(0, 7); /* the month key `by` months away */
+  const head = (t, x) => '<div class="mistwo"><div>' + t + '</div><div>' + x + '</div></div>';
   return (
     _misHead(
       'Tax',
-      tx('What this month owes, from the chits on the rail. Provisional until a copy is completed; off-rail purchases are not here; this is not a filing.')
+      tx('What this month owes, from the chits on the rail. Provisional until a copy is completed. Input tax on purchases typed into the books is included. This is not a filing.')
     ) +
-    '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
+    taxLeftOutHtml(taxLeftOutOf(taxLedger)) + '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
-    prev +
+    shifted(-1) +
     '\')">‹</button><button data-cbsid="INS001-B04" class="on">' +
     esc(m) +
     '</button><button data-cbsid="INS001-B05" onclick="misTaxSetMonth(\'' +
-    next +
+    shifted(1) +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
-    esc((L.gstin ? 'GSTIN ' + L.gstin : tx('no GSTIN on the profile')) + ' · ' + L.registration) +
+    esc((taxLedger.gstin ? 'GSTIN ' + taxLedger.gstin : tx('no GSTIN on the profile')) + ' · ' + taxLedger.registration) +
     '</span></div>' +
     head(
       '<div class="mislbl">' +
         tx('Output · on what I sold') +
         '</div><div class="mishero" data-testid="mis-tax-output"><bdi>' +
-        inr(L.output.tax) +
+        inr(taxLedger.output.tax) +
         '</bdi></div>' +
-        heads(L.output),
+        _misTaxHeads(taxLedger.output),
       '<div class="mislbl">' +
         tx('Input credit · on what I bought') +
         '</div><div class="mishero" data-testid="mis-tax-itc" style="color:var(--ok-2)"><bdi>' +
-        inr(L.itc.tax) +
+        inr(taxLedger.itc.tax) +
         '</bdi></div>' +
-        heads(L.itc)
+        _misTaxHeads(taxLedger.itc)
     ) +
     '<div class="mislbl" style="margin-top:12px">' +
     tx('Net for the month') +
     '</div>' +
     '<div class="mishero" data-testid="mis-tax-net"><bdi>' +
-    inr(L.net.total) +
+    inr(taxLedger.net.total) +
     '</bdi>' +
-    (L.provisional ? ' <small>' + tx('provisional') + '</small>' : '') +
+    (taxLedger.provisional ? ' <small>' + tx('provisional') + '</small>' : '') +
     '</div>' +
-    taxDroppedHTML(L) + '<div class="misnote">CGST ' +
-    inr(L.net.cgst) +
+    taxDroppedHTML(taxLedger) + '<div class="misnote">CGST ' +
+    inr(taxLedger.net.cgst) +
     ' · SGST ' +
-    inr(L.net.sgst) +
+    inr(taxLedger.net.sgst) +
     ' · IGST ' +
-    inr(L.net.igst) +
-    (L.net.cess ? ' · Cess ' + inr(L.net.cess) : '') +
+    inr(taxLedger.net.igst) +
+    (taxLedger.net.cess ? ' · Cess ' + inr(taxLedger.net.cess) : '') +
     '</div>' +
     '<div style="display:flex;gap:8px;margin:10px 0">' +
     '<button data-cbsid="INS001-B06" class="composebtn" onclick="misTaxExport(\'gstr1\')">' +
@@ -515,9 +513,9 @@ function misTax() {
     '<div class="sec">' +
     tx('The chits behind it') +
     ' · ' +
-    L.count +
+    taxLedger.count +
     '</div>' +
-    (rows || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
+    (_misTaxRows(taxLedger) || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
   );
 }
 /* The offline-tool JSON, saved as a file — the same read the band shows. T3-P1-MONEY: the download is helpers.js gstrDownload, the ONE copy CB Finance › Returns uses too. */
@@ -557,7 +555,7 @@ function _misHead(t, s) {
 }
 function _misSplitBar(m) {
   var tot = m.committed + m.forecast;
-  if (!tot) return '<div class="misnote">No value on any chit yet.</div>';
+  if (!tot) return '<div class="misnote">' + tx('No value on any chit yet. Counter bills are not counted here.') + '</div>';
   var cp = Math.round((m.committed / tot) * 100);
   return (
     '<div class="misplit"><span style="background:var(--blue);width:' +
