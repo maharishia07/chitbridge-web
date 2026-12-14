@@ -64,6 +64,11 @@ function bankSoWhyShut() {
   const missing = bankSoMissingIds();
   return missing ? txf('{n} outstanding lines carry no entry reference, so the sign-off cannot name them. Reload the page and read the statement again.', { n: missing }) : '';
 }
+/** the press before the page is ready: no worked statement, or the page is not in server mode (a failed send turns the mode to error: say the marks did not save, not that sign-off is not ready); '' when ready */
+function bankSoNotReadyWords() {
+  const view = bankStoreState.view;
+  return !view.brs || !view.brs.ok || bankStoreState.mode !== 'server' ? (bankSoLost() ? bankSoStuckWords() : tx('Signing off starts after the next update')) : '';
+}
 /** the sentence for whatever stands in the way (a mark that did not save first), '' when nothing does */
 function bankSoStuckWords() {
   return bankSoLost() ? tx('Some of your marks did not save, so this month cannot be signed off yet. Retry saving them.') : bankSoWhyShut();
