@@ -201,7 +201,7 @@ function bankStoreBody() {
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
     file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
     closing_typed: bankStoreClosingTyped() /* REQ-STATEMENT-CLOSING: how the closing was got (typed or the file's own); null = not said (the signed month record), left out */
-  }, bankSoBodyPart()); /* BNK-new-4: the outstanding book entries (timing_items) and the file's full sha256, cap-bank-signoff.js */
+  }, bankSoBodyPart()); /* BNK-new-4: the outstanding book entries (timing_items) and the file's full sha256, cap-bank-brs.js */
 }
 /** the confirm names its reach: which account, which period, what difference; and that it is kept and cannot be edited */
 function bankStoreAsk(body) {
@@ -426,7 +426,7 @@ function bankStoreSignDisabled(notReady, signed) {
   const differenceWords = bankStoreDifferenceWords();
   if (differenceWords) return ' disabled aria-disabled="true" title="' + bksE(differenceWords) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
-  if (bankSoWhyShut()) return ' disabled aria-disabled="true" title="' + bksE(bankSoWhyShut()) + '"'; /* every other reason, in its one order, lives in bankSoWhyShut (cap-bank-signoff.js) */
+  if (bankSoWhyShut()) return ' disabled aria-disabled="true" title="' + bksE(bankSoWhyShut()) + '"'; /* every other reason, in its one order, lives in bankSoWhyShut (cap-bank-brs.js) */
   return '';
 }
 /** the signed line, the button and why it is greyed, as one block */

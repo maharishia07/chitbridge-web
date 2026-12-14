@@ -17,7 +17,7 @@ t('10 the account name is the account record name; no file label (a period or a 
 t('11 the chip counts what the list shows, one counter', () => {
   const ctx = { esc: String, document: { addEventListener() {} }, module: { exports: {} } }; ctx.window = ctx; vm.createContext(ctx);
   const src = rd('bank-band.js');
-  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* BNK-new-4: the store's queue and body read this module */
   vm.runInContext(src, ctx);
   const band = ctx.CBBankBand || ctx.window.CBBankBand || (ctx.module.exports && ctx.module.exports.toggleHtml ? ctx.module.exports : null);
   assert.ok(band && band.toggleHtml, 'toggleHtml exported');
@@ -29,7 +29,7 @@ function page12() {
   const ctx = { tx, txf, bksE: String, bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: String, BANK_PAGE: { counts: { needs_you: 0 } }, BKST: { data: { signed_as_at: { accounts: [] } } } };
   ctx.window = {}; ctx.document = { addEventListener() {} }; vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
-  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* BNK-new-4: the store's queue and body read this module */
   vm.runInContext(rd('cap-bank-store.js'), ctx);
   vm.runInContext("bankStoreState.mode='server'; bankStoreState.view={brs:{ok:true},acct:'1500',from:'2026-07-01',to:'2026-09-25',file:{hash:'h'}}; bankStoreState.statements=[{period_from:'2026-07-01',period_to:'2026-09-30',at:'2026-11-28'}];", ctx);
   return ctx;

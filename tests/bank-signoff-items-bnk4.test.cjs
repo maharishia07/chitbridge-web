@@ -1,6 +1,6 @@
 /* tests/bank-signoff-items-bnk4.test.cjs: BNK-new-4 (P1, web half). The sign-off must not ask the server to trust a figure from the browser alone:
  * it carries the BOOK entries the page lists as outstanding (timing_items: [{ entry_id }], no amounts), the full 64-hex file hash beside the short one, and it waits for the mark queue.
- * Runs the real cap-bank-signoff.js + cap-bank-store.js (+ the real engine: explain and brs) in a vm with a stub page. HAND-COMPUTED figures below.
+ * Runs the real cap-bank-brs.js + cap-bank-store.js (+ the real engine: explain and brs) in a vm with a stub page. HAND-COMPUTED figures below.
  *   Statement 10-30 Nov: S1 in 100.00 (10 Nov), S2 out 25.00 (12 Nov), S3 out 40.00 (16 Nov, an entry was POSTED from this line).
  *   Closing: bank 35.00 (100.00 - 25.00 - 40.00); books at 30 Nov 28.00 (100.00 - 25.00 - 7.00 - 40.00); 28.00 + the 7.00 cheque = 35.00: tied, difference 0.
  *   Books: E1 Dr 100.00 · E2 Cr 25.00 · E3 Cr 7.00 cheque not yet presented, 20 Nov (a second, zero-net line of E3 on 21 Nov) · E4 Dr 9.00 dated 2 Dec · E5 Cr 40.00 posted from S3 · E6 Cr 3.00 dated 1 Dec.
@@ -31,9 +31,8 @@ function page(opts) {
   vm.createContext(ctx);
   for (const engine of ['tax', 'money', 'bank-files', 'bank-json', 'bank-entry', 'bank-recon-match', 'bank-brs', 'bank-recon']) vm.runInContext(fs.readFileSync(P + 'engine/' + engine + '.js', 'utf8'), ctx, { filename: engine + '.js' }); /* the engine as the page loads it (CBRegulation lives in tax.js) */
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-home.js', 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx);
-  vm.runInContext(fs.readFileSync(P + 'app/cap-bank-signoff.js', 'utf8'), ctx, { filename: 'cap-bank-signoff.js' });
+  vm.runInContext(fs.readFileSync(P + 'app/cap-bank-brs.js', 'utf8'), ctx, { filename: 'cap-bank-brs.js' });
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-store.js', 'utf8'), ctx, { filename: 'cap-bank-store.js' });
-  vm.runInContext(fs.readFileSync(P + 'app/cap-bank-brs.js', 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* bankStoreMissingWords (MSC-030) */
   vm.runInContext("bankStoreState.mode = 'server'; bankStoreState.view = { acct: '1500', stmtAcct: '1500', from: '2026-11-01', to: '2026-11-30', parsed: { to: '2026-11-30', lines: [], closing_minor: 7500 }, file: BANK_PAGE.file, brs: { ok: true, bank_balance_minor: 7500, book_balance_minor: 8200, computed_bank_minor: 7500, difference_minor: 0, issued_not_presented: [], deposited_not_credited: [] }, ledgerRaw: { opening_minor: 0, currency: 'AUD', asat: { opening_minor: 0 } } };", ctx);
   return ctx;
 }
@@ -60,7 +59,7 @@ t('the list IS the BRS\'s own lists (the figure and the sign-off name the same l
   const worked = run(ctx, 'bankStoreState.view.brs');
   assert.strictEqual(worked.issued_not_presented.length + worked.deposited_not_credited.length, 1, 'the BRS lists exactly the one cheque');
   assert.strictEqual(run(ctx, 'bankSoTimingItems().length'), 1);
-  const src = fs.readFileSync(P + 'app/cap-bank-signoff.js', 'utf8');
+  const src = fs.readFileSync(P + 'app/cap-bank-brs.js', 'utf8');
   assert.ok(/issued_not_presented/.test(src) && !/unmatched_ledger/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'bankSoListed reads the BRS result, never the unmatched list again');
 });
 t('[] is sent when nothing is listed, and the items carry an entry_id only (no amounts)', () => {

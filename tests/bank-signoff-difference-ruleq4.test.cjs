@@ -12,7 +12,7 @@ function page(books) {
   ctx.window = {}; ctx.document = { addEventListener() {} };
   vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
-  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* BNK-new-4: the store's queue and body read this module */
   vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
   vm.runInContext("bankStoreState.view = { brs: { ok: true, bank_balance_minor: 2149100, book_balance_minor: " + books + ", computed_bank_minor: 2149100, difference_minor: " + (2149100 - books) + " }, ledgerRaw: { opening_minor: 2082250, currency: 'AUD' }, from: '2026-10-01', to: '2026-10-31', acct: '1500', file: { hash: 'h1' }, tab: 'statement' }; bankStoreState.mode = 'server';", ctx);
   return ctx;

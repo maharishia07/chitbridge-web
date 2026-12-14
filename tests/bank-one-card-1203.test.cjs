@@ -43,7 +43,7 @@ ok('W-50 the small print is behind More: detailsHtml carries the currency, lines
   assert.ok(/skipOpening: !!bankOpeningFacts\(\)/.test(page) && /compact: true/.test(page));
 });
 ok('W-50 the sign-off reason does not repeat the mismatch while the question card is up', () => {
-  assert.ok(/!\(typeof bankOpeningFacts === 'function' && bankOpeningFacts\(\)\)/.test(read('app/cap-bank-signoff.js')));
+  assert.ok(/!\(typeof bankOpeningFacts === 'function' && bankOpeningFacts\(\)\)/.test(read('app/cap-bank-brs.js')));
 });
 ok('W-49 the badge says "Not ready yet" and its hover says what to do; an entry may carry its own `works` line', () => {
   const shell = read('app/shell.js');

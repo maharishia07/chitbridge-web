@@ -15,7 +15,7 @@ function world(pages) {
   const ctx = { console, tx: (s) => s, txf: (s) => s, bkbE: String, bkbReadOnly: () => false, document: { getElementById: () => null }, Promise,
     api: async (key, opts) => { calls.push(Object.assign({ key }, opts.query)); return pages[calls.length - 1]; } };
   ctx.window = ctx; vm.createContext(ctx);
-  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* BNK-new-4: the store's queue and body read this module */
   vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
   return { calls, read: () => vm.runInContext('bankStoreReadLog({ acct: "1500", from: "2026-07-01", to: "2026-12-01" })', ctx) };
 }
