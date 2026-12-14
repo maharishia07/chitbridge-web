@@ -5329,10 +5329,6 @@ function appearanceApply() {
  * someone who set Reduce Motion because animation triggers migraine got animation back on every other device.
  * For an ordinary preference that is an annoyance; for these it is the product becoming unusable somewhere.
  */
-function appearancePush() {
-  CBAvatar.push();
-} /* b166 — moved to CBAvatar */
-
 /**
  * Seed appearance from the server. Returns true only if something actually CHANGED, so the caller re-renders
  * only then — an unconditional repaint on every boot would undo work in progress for no reason.
@@ -16815,23 +16811,6 @@ function availOf(d) {
   return isFinite(n) ? { qty: n, as_of: a.as_of || null, source: a.source || null } : null;
 }
 
-function availText(d) {
-  var a = availOf(d);
-  return a ? String(a.qty) : tx('N/A');
-}
-
-/** How old the count is, in words — '' when it is fresh enough not to matter, or when there is no count. */
-function availAge(d) {
-  var a = availOf(d);
-  if (!a || !a.as_of) return '';
-  var nestedT = Date.parse(a.as_of);
-  if (isNaN(nestedT)) return '';
-  var hrs = (Date.now() - nestedT) / 36e5;
-  if (hrs < 24) return '';
-  var days = Math.floor(hrs / 24);
-  return days === 1 ? tx('counted yesterday') : txf('counted {n} days ago', { n: days });
-}
-
 /** The chip the catalogue row and the storefront both use, so the two can never say different things. */
 /**
  * ⭐⭐ WHERE A PRICE WAS READ, AND WHEN — Athi, 2026-09-02: *"if it is gold bullion, then the price changes
@@ -16842,7 +16821,7 @@ function availAge(d) {
  * the Pricing panel already says *"a market-referenced price without a reading date is a rumour"* — this is that
  * sentence made true on the screen it is said about.
  *
- * ⭐ THE SAME TREATMENT AS `availChipHTML`, DELIBERATELY. Stock shows its figure and then its age; a price does
+ * ⭐ THE SAME TREATMENT AS the stock chip (availChipHTML, since removed), DELIBERATELY. Stock shows its figure and then its age; a price does
  * the same. One rule read twice — a number without a timestamp is not an answer — and a reader who has learnt it
  * on the shelf figure does not have to learn it again on the price.
  *
@@ -16873,24 +16852,6 @@ function priceSrcHTML(d) {
     '</b>' +
     (when ? ' · ' + esc(when) : '') +
     '</div>'
-  );
-}
-
-function availChipHTML(d) {
-  var a = availOf(d);
-  var age = availAge(d);
-  var col = !a ? 'var(--grey)' : a.qty === 0 ? 'var(--warn-2)' : 'var(--ok-2)';
-  return (
-    '<span class="availchip" title="' +
-    esc(a ? tx('On the shelf') + (age ? ' · ' + age : '') : tx('No stock figure has been recorded for this item.')) +
-    '"' +
-    ' style="font-size:var(--fs-1);font-weight:700;color:' +
-    col +
-    ';white-space:nowrap;' +
-    'font-variant-numeric:tabular-nums">' +
-    esc(availText(d)) +
-    '</span>' +
-    (age ? '<span style="font-size:var(--fs-1);color:var(--grey)"> · ' + esc(age) + '</span>' : '')
   );
 }
 
@@ -27220,19 +27181,6 @@ function counterHasKey() {
   } catch (_) {
     return false;
   }
-}
-async function counterMint() {
-  if (typeof ensureCap === 'function') await ensureCap('admin'); /* keysMint lives in cap-admin, which loads on demand */
-  const reply = await api('keysMint', {
-    body: { name: 'counter · ' + (navigator.platform || 'this device') + ' · ' + new Date().toISOString().slice(0, 10), scopes: ['till'], days: 365 }
-  });
-  if (!reply || !reply.key) throw new Error('no key came back');
-  /* ⚠️ the key and the shop it belongs to are written TOGETHER — a key whose shop we did not record is a key we cannot trust */
-  try {
-    localStorage.setItem('cb_till_key', reply.key);
-    localStorage.setItem('cb_till_entity', SESSION.entityId || '');
-  } catch (_) {}
-  return reply.key;
 }
 /**
  * ⭐⭐ THE SHOP'S OWN SCREEN. Athi, 2026-09-08: *"how we can bring it to instagram, facebook, whatsapp status, in the tv in the

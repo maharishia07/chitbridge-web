@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert(i > 0 && j > i, 'cut points moved: ' + a); return src.slice(i, j); };
-const code = cut('function bkSideHalf', '/** a supplier the shop has paid ahead') + cut('function bkDuesAdvance', '/** the bills a party') + cut('function bkDuesRows', '/** ⚑ Needs you for the Dues list');
+const code = cut('function bkSideHalf', '/** a supplier the shop has paid ahead') + cut('function bkDuesAdvance', '/* the column list of the Dues grid') + cut('function bkDuesRows', '/** ⚑ Needs you for the Dues list');
 const sb = { BK: { duesRaw: { parties: [] } } };
 vm.createContext(sb);
 vm.runInContext(code + '\nthis.__t = { bkDuesRows, bkSideHalf };', sb);
