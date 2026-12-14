@@ -5,7 +5,7 @@
    Run: node tests/bank-undo-1-reverse-needs-reason.test.cjs */
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const src = fs.readFileSync(__dirname + '/../public/app/cap-entry.js', 'utf8');
-const from = src.indexOf('function enReverse('), to = src.indexOf('\n}\n', from) + 3;
+const from = src.indexOf('function enReverseBody('), end = src.indexOf('function enReverse(', from), to = src.indexOf('\n}\n', end) + 3; /* the body, the send and the question: three small functions in a row */
 assert(from > 0 && to > from, 'enReverse is found');
 const calls = [], toasts = [], asked = [];
 const ctx = {
