@@ -20,6 +20,8 @@ function page(reply) {
     api: async (key, request) => { calls.push({ key, request }); if (reply instanceof Error) throw reply; return reply; }
   };
   vm.createContext(context);
+  context.window = context; /* role-names.js hangs CBRoles on the page's global (root) */
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'role-names.js'), 'utf8'), context, { filename: 'role-names.js' }); /* the page's one refusal map (CBRoles), as app.html loads it */
   vm.runInContext(source, context, { filename: FILE });
   return { context, shown, toasts, calls };
 }
@@ -65,6 +67,22 @@ function page(reply) {
     assert.doesNotMatch(locked, /c2RepricePreview|<button/, 'no press is offered');
     assert.match(locked, /An invoice was issued, so the prices are fixed\./);
     assert.match(locked, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
+  });
+  await step('ACC-323 · a refusal with no `say` is said in the registered words of its code, never the machine word: COST_BLIND (no say) reads the cost-blind sentence, an unknown code the general one, `say` still wins', async () => {
+    const view = page({});
+    const chit = (reprice) => ({ live_set: [{ particulars: 'Rice', price: null }], actions: { reprice } });
+    const blind = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'cost_blind', code: 'COST_BLIND' }));
+    assert.match(blind, /Your seat cannot see costs\. Ask the owner\./);
+    assert.doesNotMatch(blind, /cost_blind/);
+    assert.match(blind, /data-cb-error-code="COST_BLIND"/);
+    const unknown = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'some_machine_word', code: 'SOMETHING_NEW' }));
+    assert.match(unknown, /Your seat cannot open this\. Ask the owner\./);
+    assert.doesNotMatch(unknown, /some_machine_word/);
+    const noCode = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'x' }));
+    assert.match(noCode, />Your seat cannot open this\. Ask the owner\.</);
+    const said = view.context.c2RepriceRefusedHtml(chit({ ok: false, why: 'cost_blind', code: 'COST_BLIND', say: 'Prices are for the owner.' }));
+    assert.match(said, /Prices are for the owner\./);
+    assert.doesNotMatch(said, /Your seat cannot see costs/);
   });
   await step('ACC-323 · the Order tab draws the refusal in the button\'s place, or the button', async () => {
     const page2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-chit2.js'), 'utf8');

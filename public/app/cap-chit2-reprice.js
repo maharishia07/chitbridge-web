@@ -2,7 +2,7 @@
  * ID        DTL006
  * OWNER     cb-orders
  * RISK      money
- * OWNS      REPRICE_STATE · c2RepriceRefusedHtml · c2RepricePreview · c2RepriceScope · c2RepricePaint · c2RepriceApply
+ * OWNS      REPRICE_STATE · c2RepriceRefusedHtml · c2RepriceRefusedWords · c2RepricePreview · c2RepriceScope · c2RepricePaint · c2RepriceApply
  * CALLED BY app.html CAP_WITH (chit2: loaded with cap-chit2.js, ensureCap('chit2')); cap-chit2.js (the Order tab's Price from catalogue button) calls it at run time; its functions are global
  * FLOW      the Order tab → c2RepricePreview → POST c2Reprice { preview: true } → c2RepricePaint (the overlay) → c2RepriceApply → POST c2Reprice → loadChit2 (cap-chit2.js)
  * CARD      06-orders/README
@@ -22,7 +22,12 @@ var REPRICE_STATE = { plan: null, busy: false, only_unpriced: false };
 function c2RepriceRefusedHtml(chit) {
   var claim = chit && chit.actions && chit.actions.reprice;
   if (!claim || claim.ok !== false) return '';
-  return '<span data-testid="c2-reprice-why" data-cb-error-code="' + esc(claim.code || '') + '" style="font-size:var(--fs-2);color:var(--grey)">' + esc(claim.say || claim.why || '') + '</span>';
+  return '<span data-testid="c2-reprice-why" data-cb-error-code="' + esc(claim.code || '') + '" style="font-size:var(--fs-2);color:var(--grey)">' + esc(c2RepriceRefusedWords(claim)) + '</span>';
+}
+/** the words of a refused price-from-catalogue: the server's own `say`, else the registered sentence of its code (a seat that may not see prices: COST_BLIND, CBRoles.refusal('costs')), else the shared general refusal sentence; never the machine word `why`, never empty */
+function c2RepriceRefusedWords(claim) {
+  if (claim.say) return claim.say;
+  return CBRoles.refusal(claim.code === 'COST_BLIND' ? 'costs' : 'any');
 }
 
 /** open the overlay, ask the server for the plan (nothing is written) and paint it; a failed read is painted as words */
