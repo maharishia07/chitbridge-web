@@ -570,9 +570,9 @@ function peGstStillMinor(answer) {
 function peGstStillTotal(answer) {
   return typeof answer.still_to_pay_total_minor === 'number' ? answer.still_to_pay_total_minor : answer.pay_total_minor || 0;
 }
-/** ACC-336 / MSC-003: the reverse-charge amount still to pay per head. The server's own still_to_pay_rcm_minor when it sends the key — an object (empty when no head owes), or null when it cannot be told (then the page says "not known", never a figure). An older server sends no key: what is left of still_to_pay_total_minor after the forward heads is handed out head by head, never more than the head owes. */
+/** ACC-336 / MSC-003: the reverse-charge amount still to pay per head. The server's own still_to_pay_rcm_minor when it sends the key (a month with no reverse charge sends { head: 0 }: a known nothing). An older server sends no key: what is left of still_to_pay_total_minor after the forward heads is handed out head by head, never more than the head owes. */
 function peGstRcmStill(answer) {
-  if ('still_to_pay_rcm_minor' in answer) return answer.still_to_pay_rcm_minor;
+  if (answer.still_to_pay_rcm_minor && typeof answer.still_to_pay_rcm_minor === 'object') return answer.still_to_pay_rcm_minor;
   const owed = answer.rcm_minor || {};
   if (typeof answer.still_to_pay_total_minor !== 'number') return owed;
   const forward = peGstStillMinor(answer);
@@ -583,16 +583,6 @@ function peGstRcmStill(answer) {
     left -= still[item];
   });
   return still;
-}
-/** MSC-003: when the server could not tell the reverse charge still to pay, the total is shown as "without the reverse charge, which is not known" with the server's own sentence — never as the full amount to pay */
-function peGstRcmUnknownHTML(answer) {
-  if (answer.still_to_pay_rcm_minor !== null && !answer.still_to_pay_rcm_note) return '';
-  return (
-    '<div class="pe-note" data-testid="pg-rcm-unknown">' +
-    esc(txf('{amount}, without the reverse charge, which is not known', { amount: peMoney(peGstStillTotal(answer)) })) +
-    (answer.still_to_pay_rcm_note ? ' · ' + esc(answer.still_to_pay_rcm_note) : '') +
-    '</div>'
-  );
 }
 /** the close's answer painted: credit used · reverse charge where owed · what is payable per head · what is carried (the pack's word) */
 function peGstSetOff(answer) {
@@ -615,7 +605,7 @@ function peGstPaintClose(answer, resId, outId) {
       esc(txf(answer.form ? 'Period closed · {no}' : 'Month closed · {no}', { no: answer.entry_no || '' })) +
       '</div>' +
       html;
-  html += peGstStillTotal(answer) > 0 ? peGstPayForm(answer) : peGstRcmUnknownHTML(answer); /* MSC-003: a reverse charge not known is said even when nothing else is left to pay */
+  if (peGstStillTotal(answer) > 0) html += peGstPayForm(answer);
   peEl(resId).innerHTML = html;
   peEl(outId).innerHTML = '';
 }
@@ -663,12 +653,11 @@ async function peGstCloseReturn(btn) {
 function peGstPayForm(r) {
   const toPay = peGstStillMinor(r), /* ACC-336: what is STILL to pay after the payments named for the period; an older server sends only payable_minor */
     heads = peGstHeadsOf(r).filter((item) => toPay[item + '_minor']),
-    rcmStill = peGstRcmStill(r) || {}, /* ACC-336: reverse charge still owed after the payments named for the period; null (not known) offers no prefilled head */
+    rcmStill = peGstRcmStill(r), /* ACC-336: reverse charge still owed after the payments named for the period */
     list = peGstRcmHeadsOf(r).filter((item) => rcmStill[item]);
   const label = r.ref_label || 'Challan number',
     hint = r.ref_hint || tx('The CPIN on the challan'); /* no ref words: an older server, which answered India alone */
   return (
-    peGstRcmUnknownHTML(r) +
     '<div class="pe-card" data-testid="pg-pay-form"><div class="pe-form">' +
     peField('pgp_bank', 'Paid from', peSel('pgp_bank', peModeList(), 'bank')) +
     peField('pgp_ch', label, peInput('pgp_ch', '', hint)) +
