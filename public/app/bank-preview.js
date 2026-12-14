@@ -204,7 +204,7 @@
     preview.refusal = null;
     preview.items = out.lines.map(function (projected, index) {
       var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved, preview.keep);
-      item.why = Line.plainWhy(item.why, (item.party && item.party.name) || Line.partyNameOf(opts, item)); /* the engine's reason names a party by its key: say its name */
+      item.why = Line.plainWhy(item.why, (item.party && item.party.name) || Line.partyNameOf(opts, item), item.event && item.event.party); /* the engine's reason names a party by its key: say its name */
       item.resolveWhy = preview.resolveRefusal[projected.ref] || null;
       item.tillAsked = !!(item.ask && item.ask.answers && item.ask.answers.length === 2 && !preview.ticks[projected.ref]); /* W-58: the till question (card takings already in the till?) is still unanswered: it comes BEFORE the cash-or-accrual question */
       item.alreadyWhy = alreadyOf_(preview, index, opts, projected.ref);

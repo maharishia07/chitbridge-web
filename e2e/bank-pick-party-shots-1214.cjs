@@ -14,11 +14,12 @@ const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs'),
 const tok = (c) => { const e = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return e({ alg: 'none' }) + '.' + e(Object.assign({ exp: Math.floor(Date.now() / 1000) + 86400 }, c)); };
 const OWNER = { token: tok({ identity_id: 'ent-H', identity_type: 'entity' }), role: 'entity', name: 'Harbour', entity: 'Harbour Plumbing' };
 const CID = '33333333-3333-4333-8333-333333333333';
-const CSV = ['Date,Description,Debit Amount,Credit Amount,Balance', '12/10/2026,WALK DEPOSIT 01,,500.00,20402.00', '13/10/2026,EFT HARBOUR CAFE 5512,,500.00,20902.00'].join('\n');
+const CSV = ['Date,Description,Debit Amount,Credit Amount,Balance', '12/10/2026,WALK DEPOSIT 01,,500.00,20402.00', '13/10/2026,EFT HARBOUR CAFE 5512,,500.00,20902.00', '14/10/2026,WALK DEPOSIT 03,,50.00,20952.00'].join('\n');
 const ACCOUNTS = [
   { code: 'G-CASH', name: 'Cash & bank', is_group: true, role: null, parent_code: null },
   { code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: 'G-CASH' },
   { code: '1500', name: 'Business bank account', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true }];
+const SID = '44444444-4444-4444-8444-444444444444';
 const PARTY = { party_id: CID, display_name: 'Harbour Cafe Pty Ltd', party_no: 'P-00003', role: 'customer' };
 const OPEN = [{ ref: 'INV-7', bill_no: 'INV-7', party: CID, side: 'customer', open_minor: 110000, date: '2026-09-01', due_date: '2026-09-30' }, { ref: 'INV-8', bill_no: 'INV-8', party: CID, side: 'customer', open_minor: 30000, date: '2026-09-15', due_date: '2026-10-15' }];
 const posted = [];
@@ -46,8 +47,8 @@ const posted = [];
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer({ events: [], picks: { mode: ['cash', 'bank', 'upi', 'card'], expense_class: [], income_class: [] } }));
       if (/^\/api\/books\/ledger\//.test(p)) return J(r, 200, books.ledger(p.split('/').pop(), 'Ledger', [], { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 1850000, closing_minor: 1850000 }));
-      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [{ id: CID, name: 'Harbour Cafe', kind: 'customer' }], open_items: OPEN, card_sales: [] }, may: { ask: { ok: true } } });
-      if (/crm\/parties|relationships|parties/.test(p) && m === 'GET' && u.searchParams.get('q')) return J(r, 200, { parties: [PARTY], total: 1 });
+      if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'AUD', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Harbour Plumbing', rail_chits: [], parties: [], books: { parties: [{ id: SID, name: 'Harbour Freight', kind: 'supplier' }, { id: CID, name: 'Harbour Cafe', kind: 'customer' }], open_items: OPEN, card_sales: [] }, may: { ask: { ok: true } } });
+      if (/crm\/parties|relationships|parties/.test(p) && m === 'GET' && u.searchParams.get('q')) return J(r, 200, /Freight/i.test(u.searchParams.get('q')) ? { parties: [{ party_id: SID, display_name: 'Harbour Freight Pty Ltd', party_no: 'P-00004', role: 'supplier' }], total: 1 } : { parties: [PARTY], total: 1 });
       if (m !== 'GET') { posted.push(m + ' ' + p + ' ' + String(r.request().postData() || '').slice(0, 200)); return J(r, 200, { payment: {}, posted: { entry_no: 'RC-1' } }); }
       return J(r, 200, {});
     });
@@ -115,8 +116,22 @@ const posted = [];
     const kept = await p.evaluate(() => { const c = (typeof BKSH !== 'undefined' && BKSH.ctl) || (typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ctl); const it = c && c.view().items.filter((x) => /HARBOUR CAFE/.test(x.line.narration))[0]; return it ? { needs: it.needs, state: it.state, kept: it.kept } : null; });
     ok(kept && kept.kept === true && !kept.needs, vp.tag + ': after Keep the line is answered (kept, no longer asking): ' + JSON.stringify(kept));
     const head = (await p.locator('body').innerText()).replace(/\s+/g, ' ');
-    ok(/1 of 2 lines to answer/.test(head), vp.tag + ': the head counts only the line still to answer (1 of 2): ' + (head.match(/\d of \d lines? to answer/) || ['none'])[0]);
+    ok(/2 of 3 lines to answer/.test(head), vp.tag + ': the head counts only the line still to answer (2 of 3): ' + (head.match(/\d of \d lines? to answer/) || ['none'])[0]);
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-4-kept-on-account.png') });
+    /* a SUPPLIER picked for money in: what the person reads (one sentence, never a raw refusal) */
+    const third = rowOf('WALK DEPOSIT 03');
+    await third.locator('[data-act="open"]').first().click().catch(() => third.click());
+    await p.waitForTimeout(500);
+    for (const act of ['flowmore', 'flowown']) { const b2 = p.locator('[data-act="' + act + '"]').first(); if (await b2.count()) { await b2.click(); await p.waitForTimeout(400); } }
+    await p.locator('[data-act="addparty"]').first().click();
+    await p.waitForSelector('#crm_addq', { timeout: 8000 });
+    await p.fill('#crm_addq', 'Freight');
+    await p.waitForSelector('[data-testid="crm-add-pick"]', { timeout: 8000 });
+    await p.click('[data-testid="crm-add-pick"]');
+    await p.waitForTimeout(1200);
+    const supplierSaid = (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ');
+    say('supplier for money in: ' + supplierSaid.slice(supplierSaid.indexOf('WALK DEPOSIT 03'), supplierSaid.indexOf('WALK DEPOSIT 03') + 600));
+    await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-4b-supplier-for-money-in.png') });
     /* Receive: the popup now asks the day the money moved (today at first) and refuses a cleared day in words */
     await p.evaluate((id) => payOpen('customer', id, 'Harbour Cafe'), CID);
     await p.waitForSelector('[data-testid="pay_date"]', { timeout: 8000 });

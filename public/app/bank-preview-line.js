@@ -207,8 +207,10 @@
   }
   var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
   /** the engine's reason as the owner reads it: a party it names by key is named by its name, a day written YYYY-MM-DD is written the way every label writes it, the sentence starts with a capital */
-  function plainWhy(why, partyName) {
-    var text = String(why || '').replace(UUID_, partyName || 'this party').replace(/\b\d{4}-\d{2}-\d{2}\b/g, dateText);
+  function plainWhy(why, partyName, partyId) {
+    var text = String(why || '');
+    if (partyId && String(partyId).length > 2) text = text.split(String(partyId)).join(partyName || 'this party'); /* the party's own key, whatever its shape (a uuid, P-00003) */
+    text = text.replace(UUID_, partyName || 'this party').replace(/\b\d{4}-\d{2}-\d{2}\b/g, dateText);
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 

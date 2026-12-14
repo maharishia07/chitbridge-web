@@ -225,8 +225,8 @@
   function scrollPanelIntoView(host) {
     setTimeout(function () {
       var panel = host && host.querySelector ? host.querySelector('.cbl-next:not([hidden])') : null; /* a test's stand-in host has no DOM */
-      var question = panel && panel.querySelector ? panel.querySelector('.bd-ask') : null; /* the ONE question the line asks: on a phone the list is a sliver and the panel is taller than it, so the question is what must show */
-      if (question && question.scrollIntoView) question.scrollIntoView({ block: 'start' });
+      var asks = panel && panel.querySelector && panel.querySelector('[data-testid="bd-invoice-pick"]'), question = asks && asks.previousElementSibling, list = question && question.closest ? question.closest('.cbl-list') : null;
+      if (list && question.className.indexOf('bd-ask') >= 0) list.scrollTop += question.getBoundingClientRect().top - list.getBoundingClientRect().top; /* only the question of which invoice, only the list moves (a phone's list is a sliver under the band), never the page */
       else if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
     }, 60);
   }

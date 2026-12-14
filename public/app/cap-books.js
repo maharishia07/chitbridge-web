@@ -1203,7 +1203,7 @@ function payAdvToggle() {
 function payDateField(kind) {
   return (
     '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
-    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '"></label>'
+    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>'
   );
 }
 /** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
