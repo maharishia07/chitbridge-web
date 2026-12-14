@@ -139,6 +139,7 @@
   function paintFacts(ctx, card, spot) {
     factsOnce(ctx, card.facts)
       .then(function (reply) {
+        spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered (Home's first sentence waits for every card) */
         var refused = noMoneyHTML(reply);
         if (refused) {
           spot.innerHTML = refused; /* AF-F-03: the books refuse this seat the figures: greyed with the server's sentence, no figure, no "Set up" invite */
@@ -151,6 +152,7 @@
         leadByData(ctx);
       })
       .catch(function () {
+        spot.setAttribute('data-read', 'failed');
         spot.innerHTML = '<span class="f" title="' + esc(ctx.W.factsFailed) + '">—</span>';
       });
   }

@@ -36,23 +36,23 @@
   }
   /* PRAC150: the list is the server's whole answer (no page words = every client). Should the server ever answer a page (has_more), the rest is read here, page by page at the contract's own maximum,
      so the list, the tiles' rows and the count never stop at the first page. The next page is asked at the size the server answered (page n+1 of the same limit): a page number only means something at one page size. The count and the tiles are the server's (total, band), never counted from rows. */
-  function readAll() {
-    return read().then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit)); });
+  function readAll(tok) {
+    return read(undefined, undefined, tok).then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), tok); });
   }
-  function restOf(answer, page, limit) {
+  function restOf(answer, page, limit, tok) {
     if (!answer || answer.failed === true || answer.has_more !== true || !Array.isArray(answer.clients) || !(limit >= 1) || page > 50) return answer;
-    return read(undefined, '?page=' + page + '&limit=' + limit).then(function (next) {
+    return read(undefined, '?page=' + page + '&limit=' + limit, tok).then(function (next) {
       if (!next || next.failed === true || !Array.isArray(next.clients) || !next.clients.length) return answer;
       answer.clients = answer.clients.concat(next.clients);
       answer.has_more = next.has_more === true;
-      return restOf(answer, page + 1, limit);
+      return restOf(answer, page + 1, limit, tok);
     });
   }
-  function read(left, query) {
-    left = left === undefined ? 3 : left;
-    return root.fetch(base() + PRACTICE_ENDPOINT.practice.p + (query || ''), { method: PRACTICE_ENDPOINT.practice.m, headers: { Authorization: 'Bearer ' + token() } }).then(function (r) {
+  function read(left, query, tok) {
+    left = left === undefined ? 3 : left; tok = tok || token(); /* the token the read was asked for: a slow answer is never sent on under another login's token */
+    return root.fetch(base() + PRACTICE_ENDPOINT.practice.p + (query || ''), { method: PRACTICE_ENDPOINT.practice.m, headers: { Authorization: 'Bearer ' + tok } }).then(function (r) {
       if (r.status === 503 && left > 0) {
-        return new Promise(function (go) { root.setTimeout(go, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000); }).then(function () { return read(left - 1, query); });
+        return new Promise(function (go) { root.setTimeout(go, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000); }).then(function () { return read(left - 1, query, tok); });
       }
       if (r.ok) return r.json(); /* l16 W5: rate-limited or failing is NOT "no practice" (the caller must not decide "a shop" from it); a firm's refusal (403, 409, 503 with its code) is said, not an empty section; any other login that may not read the practice, or a server without it: nothing is drawn (laneRefusalShown) */
       return r.status === 429 || r.status >= 500 || hintRaw() === '1' ? (root.cbRefusalRead ? root.cbRefusalRead(r) : root.Promise.resolve(null)).then(function (error) { return { failed: true, status: r.status, error: error }; }) : null;
@@ -271,7 +271,7 @@
   function holdersOn() { return !!root.CBAssign && root.CBAssign.hasHolders((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []); }
   /** ASSIGN-1: read the practice again after an assign, so the Held by column shows what the server now holds */
   function reloadAfterAssign() {
-    return readAll().then(function (answer) { if (answer && !answer.failed) { practiceKit.practiceState.data = answer; practiceKit.practiceState.keepList = true; draw(); } });
+    var asked = token(); return readAll(asked).then(function (answer) { if (answer && !answer.failed && token() === asked) { /* an answer for a login that has gone is dropped */ practiceKit.practiceState.data = answer; practiceKit.practiceState.keepList = true; draw(); } });
   }
   /** ASSIGN-W2: the plug, the noun and the row facts of THIS list, read by the chip, the bar, the keys and Undo; "said" is the server's verdict (may_assign) and nothing else */
   function assignOpts() {
@@ -476,7 +476,7 @@
     root.document.documentElement.classList.toggle('bp-firm', hidesShopCards('sides'));
   }
   var fs = root.document.createElement('style');
-  fs.textContent = 'html.bp-firm [data-testid="shell-sidetools"],html.bp-firm .cbsh-side,html.bp-firm #railbox,html.bp-firm .ix-sw,html.bp-firm [data-testid="till-paired"]{display:none!important}html.bp-firm:not(.bp-setup) .cbsh-main[data-tab=home] .cbsh-sec.setup{display:none!important}'; /* W9: a firm's Home is its practice only: the folded "What it all stands on" holds only the cards FIRM_KEEPS names (its own Setup), so it is not drawn on Home; the Setup button reveals it (shell go) */
+  fs.textContent = 'html.bp-firm [data-testid="shell-sidetools"],html.bp-firm .cbsh-side,html.bp-firm #railbox,html.bp-firm .ix-sw,html.bp-firm [data-testid="till-paired"]{display:none!important}html.bp-firm:not(.bp-setup) .cbsh-main[data-tab=home] .cbsh-sec.setup{display:none!important}#bp_failed .btn{font:inherit;font-weight:700;min-height:36px;padding:6px 16px;border:1px solid currentColor;border-radius:18px;background:var(--card,#fff);color:inherit;cursor:pointer}'; /* W9: a firm's Home is its practice only: the folded "What it all stands on" holds only the cards FIRM_KEEPS names (its own Setup), so it is not drawn on Home; the Setup button reveals it (shell go) */
   (root.document.head || root.document.documentElement).appendChild(fs);
   function dropById(id) { var n = root.document.getElementById(id); if (n && n.parentNode) n.parentNode.removeChild(n); } /* one remover for the frames */
   function dropWaiting() { dropById('bp_wait'); }
@@ -502,9 +502,9 @@
     var title = hintRaw() === '1' ? translate('Your practice') : translate('Home');
     failedBox.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(title) + '</h2><div data-testid="practice-failed-frame"></div>';
     areas.parentNode.insertBefore(failedBox, areas);
-    root.CBShell.readFailed(failedBox.lastChild, { what: translate(hintRaw() === '1' ? 'Your practice' : 'The client list'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
-      practiceKit.practiceState.failedFirm = false;
-      practiceKit.practiceState.token = null; /* the next tick reads again */
+    root.CBShell.readFailed(failedBox.lastChild, { what: translate(hintRaw() === '1' ? 'Your practice' : 'Some of Home'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
+      practiceKit.practiceState.failedFirm = false; practiceKit.practiceState.retrying = true;
+      practiceKit.practiceState.token = null; /* the next tick reads again (no hold: what is drawn stays) */
       dropById('bp_failed');
       tick();
     } });
@@ -521,19 +521,17 @@
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */
   function clientCount(data) { var rows = data.clients.length, total = data && data.total; return typeof total === 'number' && isFinite(total) && total >= rows ? total : rows; }
   function emptyFirm(answer) { return !!answer && !!answer.clients && !answer.clients.length && (meSays === true || (meSays === undefined && hintRaw() === '1')); }
-  function newLogin() { practiceKit.practiceState.gaveUp = false; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0') hold(); } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
+  function newLogin() { var st = practiceKit.practiceState; st.gaveUp = false; st.failedFirm = false; meSays = undefined; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0' && !st.retrying) hold(); st.retrying = false; } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
   function tick() {
     var tokenNow = token();
     if (!tokenNow) return;
     if (practiceKit.practiceState.token !== tokenNow) {
-      practiceKit.practiceState.token = tokenNow;
-      practiceKit.practiceState.data = null;
-      newLogin();
-      practiceKit.practiceState.drawn = false;
+      practiceKit.practiceState.token = tokenNow; practiceKit.practiceState.data = null; newLogin(); practiceKit.practiceState.drawn = false;
       practiceKit.practiceState.fl = null; practiceKit.practiceState.flReady = false; practiceKit.practiceState.flOff = false; practiceKit.practiceState.flTotal = 0; /* another login: its own flags */
-      practiceKit.practiceState.pending = true;
-      practiceKit.practiceState.since = Date.now();
-      readAll().then(function (answer) {
+      practiceKit.practiceState.pending = true; practiceKit.practiceState.since = Date.now();
+      var mine = function () { return practiceKit.practiceState.token === tokenNow; }; /* an answer of a login that is no longer this page's is dropped */
+      readAll(tokenNow).then(function (answer) {
+        if (!mine()) return;
         if (answer && answer.failed === true) return failedRead(answer.status, answer.error);
         if (emptyFirm(answer)) answer.practice_empty = true; /* W15: a firm's employee who holds no client yet is still on the practice (its own empty screen), never the shop Home */
         if (!answer || !answer.clients || (!answer.clients.length && !answer.practice_empty)) { hint(false); return settle(); }
@@ -545,7 +543,7 @@
         flagsStart(); /* a firm's own bookmarks: one more read, after the practice drew */
         settle();
         tick();
-      }, function (failure) { if (root.cbQuiet) root.cbQuiet('practice:read', failure); failedRead(0); });
+      }, function (failure) { if (root.cbQuiet) root.cbQuiet('practice:read', failure); if (mine()) failedRead(0); });
       /* a read that never answers is a failed read too (the 25 s hang): the frame, not the shop Home */
       root.setTimeout(function () { if (practiceKit.practiceState.token === tokenNow && practiceKit.practiceState.pending && !practiceKit.practiceState.data && !practiceKit.practiceState.failedFirm) failedRead(0); }, SETTLE_CEILING);
     } else if (practiceKit.practiceState.data && !root.document.getElementById('bp_practice')) draw();

@@ -38,10 +38,17 @@
     learn.asked = true;
     home.shell.facts(step.entry.facts).then(function (reply) { statementRead = statementIn(reply); repaint(home); }, function () { learn.asked = false; });
   }
-  /** the steps with their state, and the first one still to do (next is null when all are done: the card hides) */
+  /** HOME-AFTER-SIGNIN-1: true until the reads Home's first sentence ticks from have ANSWERED well: /me (the shop's country), the bank step's facts, and every card's facts (data-read="ok", set by the shell when a card is painted); an unknown or failed read is not "nothing started" and not "nothing needs you" */
+  function waiting(home) {
+    var avatar = root.CBAvatar || {}, entries = (home.manifest && home.manifest.entries) || [], el = home.shell.el || root.document;
+    var bankAsked = firstSteps(home).some(function (step) { return step.id === 'bank'; });
+    var cardPending = entries.some(function (entry) { var spot = entry.facts && entry.state === 'built' && entry.ready !== false ? el.querySelector('[data-testid="shell-facts-' + entry.id + '"]') : null; return !!spot && spot.getAttribute('data-read') !== 'ok'; });
+    return !(avatar.shopCountry && avatar.shopCountry()) || (bankAsked && statementRead === null) || cardPending;
+  }
+  /** the steps with their state, and the first one still to do (next is null when all are done, or while a read is out: the card hides) */
   function states(home) {
-    var rows = firstSteps(home).map(function (step) { return { step: step, done: stepDone(step.id) }; });
-    return { rows: rows, next: rows.filter(function (row) { return !row.done; })[0] || null };
+    var rows = firstSteps(home).map(function (step) { return { step: step, done: stepDone(step.id) }; }), out = waiting(home);
+    return { rows: rows, waiting: out, next: out ? null : rows.filter(function (row) { return !row.done; })[0] || null };
   }
   root.CBHome2First = { firstSteps: firstSteps, states: states, learn: learn, statementIn: statementIn };
 })(window);
