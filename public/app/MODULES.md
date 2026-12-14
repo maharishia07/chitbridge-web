@@ -164,7 +164,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (172)
+## Shared (173)
 
 | file | loading | what it is |
 |---|---|---|
@@ -196,6 +196,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-preview-ui.js` | — | bank-preview-ui.js — the ONE painter of the Bank-to-books statement lines (shared by the no-login demo and the in-app Bank sheet) |
 | `bank-preview.js` | — | bank-preview.js — BANK STATEMENT → BOOKS, the ONE module: load → match → proposals → preview → confirm with reach → post |
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
+| `bank-waiting.js` | — |  |
 | `bank-words.js` | — |  |
 | `barcode.js` | eager | CBBarcode — Code 128 as inline SVG, no dependency, no network |
 | `bill-print-rows.js` | — | the two rows the printed bill reads from the PACK and the ENGINE (AU document gallery, gaps 1 and 2; split out of bill-print.html to keep it under 500 |
@@ -358,7 +359,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 139 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 140 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 70 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 20 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 31 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -405,4 +406,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*316 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*317 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
