@@ -78,7 +78,7 @@ t('Tax band (AU shop): told where its return is; no GST warning, even if an answ
 /* CB Finance > Returns */
 function returnsPage(replyFor) {
   const slot = { innerHTML: '' }, view = { innerHTML: '' }, out = { innerHTML: '' };
-  const ctx = page({ FR: { viewGen: 0 }, frViewHTML: () => '<p>figures</p>', fmtMoney: String, scrErr: () => 'ERR', frNotesHtml: () => '', frTotalsHtml: () => '',
+  const ctx = page({ RETURNS_TAB: { viewGen: 0 }, frViewHTML: () => '<p>figures</p>', fmtMoney: String, scrErr: () => 'ERR', frNotesHtml: () => '', frTotalsHtml: () => '',
     CBAction: { run: async (btn, fn, opts) => { const value = await fn(); opts.outcome(value); } },
     gstrDownload: async (month, form, onReply) => { onReply(replyFor(form)); return form + '-' + month + '.json'; },
     api: async (name, o) => replyFor(o.query.form) });
