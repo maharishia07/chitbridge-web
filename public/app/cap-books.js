@@ -3292,7 +3292,7 @@ async function bkLtLoad() {
       r = await api('booksStatement', { params: { id: sel.party } });
       BK.stmt[sel.party] = r;
     } else {
-      var rr = await Promise.all([api('booksLedger', { params: { account: sel.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg')) }), ctrl ? booksDuesLoad(true) : null]); /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
+      var rr = await Promise.all([api('booksLedger', { params: { account: sel.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg'), ctrl ? { parties_check: 1 } : {}) }), ctrl ? booksDuesLoad(true) : null]); /* MSC-002: a control account asks the server's own parties check (GET /ledger/:account?parties_check=1) */ /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
       r = rr[0];
       if (ctrl) bkLtTreePaint();
     }
@@ -3694,8 +3694,8 @@ function bkLgActions() {
 }
 /**
  * ⭐ THE ONE FIGURES LINE (2026-10-03: the closing was shown three times with changing signs): "Opening ₹x Cr · Closing ₹y Cr", or "Balance ₹x Cr" once when they are the same,
- * and for a control account "✓ parties agree". Every figure is the server's. The parties check reads the API's `parties_check` when it sends one; until it does the page makes the
- * one comparison it always made — the parties' balances (the one /dues read) against the ledger's closing (listed in the PR as an API field).
+ * and for a control account "✓ parties agree". Every figure is the server's. The parties check is the API's `parties_check` (asked with ?parties_check=1); when the server sends none the page says nothing
+ * about the parties: it never compares the two itself (MSC-002).
  */
 function bkLgFigs(ledgerReply, currency, selection) {
   var opening = Number(ledgerReply.opening_minor || 0),
@@ -3710,12 +3710,6 @@ function bkLgFigs(ledgerReply, currency, selection) {
       }).length;
     if (partiesCheck && typeof partiesCheck.agree === 'boolean')
       check = partiesCheck.agree ? { agree: true } : { agree: false, amount: Number(partiesCheck.amount_minor || 0), n: partiesCheck.entries != null ? Number(partiesCheck.entries) : none };
-    else {
-      var total = bkLtParties(selection.code).reduce(function (sum, item) {
-        return sum + Number(item.balance_minor || 0);
-      }, 0);
-      check = total === closing ? { agree: true } : { agree: false, amount: closing - total, n: none };
-    }
   }
   return { text: parts.join(' · ') + (check && check.agree ? ' · ' + tx('✓ parties agree') : ''), same: same, check: check };
 }
