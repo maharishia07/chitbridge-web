@@ -464,7 +464,9 @@ function c2PaneOrd(d) {
   );
   out +=
     '<div style="padding:9px 16px;border-bottom:1px solid var(--line)">' +
-    c2RepriceButtonHtml(d) +
+    (c2RepriceRefusedHtml(d) ||
+      '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview()">₹ Price from catalogue</button>' +
+        '<span style="font-size:var(--fs-1);color:var(--grey);margin-inline-start:9px">shows what would change before anything is written</span>') +
     '</div>';
 
   /**

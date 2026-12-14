@@ -2,7 +2,7 @@
  * ID        DTL006
  * OWNER     cb-orders
  * RISK      money
- * OWNS      REPRICE_STATE · c2RepriceButtonHtml · c2RepricePreview · c2RepriceScope · c2RepricePaint · c2RepriceApply
+ * OWNS      REPRICE_STATE · c2RepriceRefusedHtml · c2RepricePreview · c2RepriceScope · c2RepricePaint · c2RepriceApply
  * CALLED BY app.html CAP_WITH (chit2: loaded with cap-chit2.js, ensureCap('chit2')); cap-chit2.js (the Order tab's Price from catalogue button) calls it at run time; its functions are global
  * FLOW      the Order tab → c2RepricePreview → POST c2Reprice { preview: true } → c2RepricePaint (the overlay) → c2RepriceApply → POST c2Reprice → loadChit2 (cap-chit2.js)
  * CARD      06-orders/README
@@ -18,17 +18,11 @@
    ⚠️ AND IT IS AN OVERLAY, not an inline expansion, so the page does not jump under the reader's thumb. */
 var REPRICE_STATE = { plan: null, busy: false, only_unpriced: false };
 
-/** the Order tab's Price-from-catalogue control (ACC-323): the button as it always was, unless the server says on the chit that it cannot be done (actions.reprice = { ok: false, code, say }): then the server's own sentence stands in its place, with its code, and no press is offered. Absent or ok: the button, so an order with no prices keeps it */
-function c2RepriceButtonHtml(chit) {
+/** the Order tab's Price-from-catalogue control (ACC-323): when the server says on the chit that it cannot be done (actions.reprice = { ok: false, code, say }) its own sentence, with its code, stands in the button's place and no press is offered; '' when absent or ok, so the button stays (an order with no prices keeps it) */
+function c2RepriceRefusedHtml(chit) {
   var claim = chit && chit.actions && chit.actions.reprice;
-  if (claim && claim.ok === false)
-    return (
-      '<span data-testid="c2-reprice-why" data-cb-error-code="' + esc(claim.code || '') + '" style="font-size:var(--fs-2);color:var(--grey)">' + esc(claim.say || claim.why || '') + '</span>'
-    );
-  return (
-    '<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview()">₹ Price from catalogue</button>' +
-    '<span style="font-size:var(--fs-1);color:var(--grey);margin-inline-start:9px">shows what would change before anything is written</span>'
-  );
+  if (!claim || claim.ok !== false) return '';
+  return '<span data-testid="c2-reprice-why" data-cb-error-code="' + esc(claim.code || '') + '" style="font-size:var(--fs-2);color:var(--grey)">' + esc(claim.say || claim.why || '') + '</span>';
 }
 
 /** open the overlay, ask the server for the plan (nothing is written) and paint it; a failed read is painted as words */

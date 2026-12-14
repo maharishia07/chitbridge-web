@@ -57,15 +57,18 @@ function page(reply) {
     assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(body), 'no hex colour');
     assert.ok(/background:var\(--blue\);color:var\(--on-accent\)/.test(body), 'accent background carries the on-accent text colour');
   });
-  await step('ACC-323 · the button: absent or ok true keeps the press (an order with no prices keeps it too); ok false shows the server sentence and code, no press', async () => {
+  await step('ACC-323 · the control: absent or ok true says nothing (the button stays; so for an order with no prices); ok false gives the server sentence and code, nothing to press', async () => {
     const view = page({});
-    const chit = (actions, extra) => Object.assign({ live_set: [{ particulars: 'Rice' }], actions }, extra || {});
-    for (const actions of [undefined, {}, { reprice: { ok: true } }]) assert.match(view.context.c2RepriceButtonHtml(chit(actions)), /onclick="c2RepricePreview\(\)"/, 'the button stays: ' + JSON.stringify(actions));
-    assert.match(view.context.c2RepriceButtonHtml(chit(undefined, { live_set: [{ particulars: 'Rice', price: null }] })), /Price from catalogue/, 'an order with no prices keeps the button');
-    const locked = view.context.c2RepriceButtonHtml(chit({ reprice: { ok: false, why: 'invoice_issued', code: 'INVOICE_MONEY_LOCKED', say: 'An invoice was issued, so the prices are fixed.' } }));
+    const chit = (actions) => ({ live_set: [{ particulars: 'Rice', price: null }], actions });
+    for (const actions of [undefined, {}, { reprice: { ok: true } }]) assert.strictEqual(view.context.c2RepriceRefusedHtml(chit(actions)), '', 'no refusal: ' + JSON.stringify(actions));
+    const locked = view.context.c2RepriceRefusedHtml(chit({ reprice: { ok: false, why: 'invoice_issued', code: 'INVOICE_MONEY_LOCKED', say: 'An invoice was issued, so the prices are fixed.' } }));
     assert.doesNotMatch(locked, /c2RepricePreview|<button/, 'no press is offered');
     assert.match(locked, /An invoice was issued, so the prices are fixed\./);
     assert.match(locked, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
+  });
+  await step('ACC-323 · the Order tab draws the refusal in the button\'s place, or the button', async () => {
+    const page2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-chit2.js'), 'utf8');
+    assert.match(page2, /\(c2RepriceRefusedHtml\(d\) \|\|\s+'<button data-cbsid="DTL006-B01" class="btn" onclick="c2RepricePreview\(\)">/, 'the refusal first, else the button');
   });
   await step('ACC-323 · a 409 from the preview is painted in the overlay with the server words and its code', async () => {
     const refused = Object.assign(new Error('An invoice was issued, so the prices are fixed.'), { code: 'INVOICE_MONEY_LOCKED', status: 409 });
