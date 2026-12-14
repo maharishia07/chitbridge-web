@@ -80,7 +80,7 @@ const posted = [];
     ok(await p.locator('[data-testid="crm-add-pick"]').count() === 1, vp.tag + ': "Already your party" carries ONE "Use this party" button');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-2-already-your-party.png') });
     await p.click('[data-testid="crm-add-pick"]');
-    await p.waitForSelector('[data-testid="bd-keep-on-account"]', { timeout: 8000 });
+    await p.waitForSelector('[data-testid="bd-keep-on-account"]', { timeout: 8000 }).catch(async () => { say('NO KEEP BUTTON: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(0, 900)); await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-no-keep.png') }); });
     const asked = (await p.locator('[data-testid="bd-keep-on-account"]').first().innerText()).replace(/\s+/g, ' ');
     ok(/Keep A\$500\.00 on account for Harbour Cafe/.test(asked), vp.tag + ': the line asks which invoice, with the plain button "' + asked + '"');
     ok(await p.locator('[data-testid="bd-invoice-pick"]').count() >= 1, vp.tag + ': the open invoices are offered in the one picker');
