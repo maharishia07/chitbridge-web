@@ -855,17 +855,17 @@ function bkbBrsRows(statement) {
     .join('');
 }
 /** R8-01: what the sheet says instead of "nothing is unexplained": a sign-off made before rule 4 says it in the ONE legacy words (bkhLegacyWords, from the api's legacy_difference_minor), or the lines that still need you; '' when neither */
-function bkbSheetGap(rec, open) {
-  if (rec && rec.legacy_difference_minor) return bkhLegacyWords({ legacy_minor: rec.legacy_difference_minor, currency: rec.currency });
-  return rec && open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : '';
+function bkbSheetGap(record, open) {
+  if (record && record.legacy_difference_minor) return bkhLegacyWords({ legacy_minor: record.legacy_difference_minor, currency: record.currency });
+  return open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : ''; /* 14 Dec: a month nobody signed (no record) with a line still open is not "nothing unexplained" either: the same open-lines answer the sign-off gate reads */
 }
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
 function bkbBrsVerdict(brs) {
-  const gap = brs.tied ? bkbSheetGap(typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0) : '';
-  if (gap) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(gap) + '</div>'; /* ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone */
-  return brs.tied
-    ? '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>'
-    : '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(brs.note || '') + '</div>';
+  const warn = (text) => '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(text) + '</div>';
+  if (!brs.tied) return warn(brs.note || '');
+  const gap = bkbSheetGap(typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, typeof bankSoNotInBooks === 'function' ? bankSoNotInBooks() : typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0);
+  if (gap) return warn(gap); /* ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone */
+  return '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>';
 }
 /** the page when there is no reconciliation to show: no closing balance on the file (read only: nothing to type; else a box to type it in) or the engine's refusal; '' when there is one */
 function bkbBrsGate(statement) {
