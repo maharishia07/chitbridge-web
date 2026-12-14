@@ -86,7 +86,7 @@ const dump = async (page, selector, size) => console.log('  .. ' + selector + ' 
     console.log('  .. panel ' + line[1] + ' :: ' + flat(await panel.innerText().catch(() => '(none)')).slice(0, 500));
     const options = await panel.locator('select[data-act="acct"] option').allInnerTexts().catch(() => []);
     console.log('  .. account options: ' + options.join(' | ').slice(0, 600));
-    const income = STEP === 'exp' ? options.find((text) => /stationery|office|general|admin/i.test(text)) || options[1] : options.find((text) => /other income|income/i.test(text) && !/sales/i.test(text)) || options.find((text) => /income/i.test(text));
+    const income = STEP === 'exp' ? options.find((text) => /stationery|office|general|admin/i.test(text)) || options[1] : options.find((text) => /^Sundry income$/i.test(text.trim())) || options.find((text) => /income/i.test(text) && !/^Not income/i.test(text) && !/sales/i.test(text));
     if (income) await panel.locator('select[data-act="acct"]').selectOption({ label: income });
     const kinds = await panel.locator('select[data-act="taxkind"] option').allInnerTexts().catch(() => []);
     console.log('  .. tax kinds: ' + kinds.join(' | ').slice(0, 400));
