@@ -52,6 +52,6 @@ function bkbBrsList(title, list, testId) {
 /** MSC-030: the listed items' net and the lines with no amount, exactly as the engine's brs() returned them ({ minor, missing }); an older engine (no exceptions_minor) gives the net the page always worked out, only when both its figures are numbers; otherwise minor is undefined = not known */
 function bankStoreExceptions(worked) {
   if (worked.exceptions_minor !== undefined) return { minor: worked.exceptions_minor, missing: worked.exceptions_missing };
-  const net = Number(worked.computed_bank_minor) - Number(worked.book_balance_minor);
+  const net = Number(worked.computed_bank_minor) - Number(worked.book_balance_minor); /* sum-ok: an engine older than v1.149.0 gives no exceptions_minor; its own two balances are read the old way until the pin lands */
   return { minor: Number.isFinite(net) ? net : undefined, missing: undefined };
 }
