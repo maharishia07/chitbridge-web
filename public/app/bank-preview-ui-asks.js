@@ -113,17 +113,20 @@
         '<button data-cbsid="BKS017-B38" type="button" class="bd-btn" data-act="receipt"' + dataKey(item) + '>Use this receipt</button>';
     }
     ctx.receiptBox = receiptBox;
+    /** BANK-PICK-PARTY-1: the way out that settles nothing: keep the receipt on the customer's account, said and pressed, or (once pressed) the sentence that says so */
+    function keepAnswer(item) {
+      var money = ctx.amountText({ amount_minor: item.line && item.line.credit_minor, currency: (item.line && item.line.currency) || cfg.currency });
+      var partyName = item.partyName || (item.party && item.party.name) || 'this customer';
+      if (item.kept) return '<span class="bd-ask" data-testid="bd-kept-on-account">' + escapeHtml(money + ' stays on ' + partyName + "'s account. Nothing is settled.") + '</span> ';
+      return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button>';
+    }
     /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
     function invoiceBox(item) {
       var bills = item.openBills || [], picked = item.against && item.against[0] && item.against[0].against_ref;
       if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
-      var who = (item.party && item.party.name) || 'this customer', money = ctx.amountText({ amount_minor: item.line && item.line.credit_minor, currency: (item.line && item.line.currency) || cfg.currency });
-      var keep = item.kept
-        ? '<span class="bd-ask" data-testid="bd-kept-on-account">' + escapeHtml(money + ' stays on ' + who + "'s account. Nothing is settled.") + '</span> '
-        : '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + who) + '</button>';
       return '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
         bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
-        '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button> ' + keep;
+        '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button> ' + keepAnswer(item);
     }
     ctx.invoiceBox = invoiceBox;
   }

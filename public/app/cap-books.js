@@ -1030,9 +1030,7 @@ function payOpen(kind, partyId, pre) {
       bkMoneyInput({ id: 'pay_amt', on: 'payPreviewSoon()', minor: offer ? offer.pay_minor : null, extra: 'required data-required-msg="' + esc(tx('Type the amount')) + '"' }) +
       '</label>' +
       (offer ? '<div data-testid="pay_offer" style="font-size:var(--fs-1);color:var(--grey)">' + esc(offer.words) + '</div>' : '') +
-      '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
-      '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '"></label>' + /* BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
-      '<label>' +
+      payDateField(kind) + '<label>' +
       tx('How') +
       '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="pay_mode" data-testid="pay_mode" onchange="payModePaint()"><option value="cash">' +
       tx('Cash') +
@@ -1200,6 +1198,19 @@ function payAdvToggle() {
   PAY.advice = !!(document.getElementById('pay_adv') || {}).checked;
   PAY.ack = [];
   payPreviewSoon(0);
+}
+/** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
+function payDateField(kind) {
+  return (
+    '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
+    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '"></label>'
+  );
+}
+/** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
+function payDayMissing(node) {
+  if (payDay()) return false;
+  if (node) node.textContent = tx('Choose the date the money moved');
+  return true;
 }
 /**
  * ⭐⭐ THE ONE PLACE W1's TRIGGER LIVES (owner, 2026-10-08: W1 "nothing owed" fires ONLY when the payment carries an allocation — bills
@@ -1460,10 +1471,7 @@ function payRecord(viaBand) {
     if (node) node.textContent = tx('Type the amount');
     return;
   }
-  if (!((document.getElementById('pay_date') || {}).value || '').trim()) {
-    if (node) node.textContent = tx('Choose the date the money moved');
-    return;
-  }
+  if (payDayMissing(node)) return;
   var open = payOpenWarnings();
   if (open.length && viaBand !== true) return; /* the band is up: only its own buttons record */
   var refused = payRefusal(payAllocs(), amt);

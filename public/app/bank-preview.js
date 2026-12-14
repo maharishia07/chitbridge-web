@@ -412,7 +412,7 @@
    */
   function create(opts) {
     var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
-    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), {
+    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
       },
@@ -434,10 +434,6 @@
       carry: function () { return Reach.carryAnswers(preview); }, adopt: function (kept) { Reach.adoptAnswers(preview, kept); projectAgain(opts, preview); }, /* ACC-518: the answers by line ref survive a re-read of the statement (the opening recorded) */
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
-      /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
-      keepOnAccount: function (key) { preview.keep[key] = true; projectAgain(opts, preview); return { ok: true }; } /* the owner chose to keep this receipt on the customer's account */,
-      pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; } /* Which invoice did they pay? */,
-      useBill: function (key, yes) { return useBill(opts, preview, key, yes); },
       answer: function (name, value) {
         answerOne_(opts, preview, name, value);
       },
@@ -450,6 +446,14 @@
         return viewOf_(preview);
       }
     });
+  }
+  /** the three answers about which invoice a receipt settles (BB-P1-3: the api said one open bill is for exactly this amount; yes settles THAT bill on the next Add, never silently, no asks which account) · Which invoice did they pay? · keep it on the customer's account */
+  function billMethods(opts, preview) {
+    return {
+      keepOnAccount: function (key) { preview.keep[key] = true; projectAgain(opts, preview); return { ok: true }; },
+      pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; },
+      useBill: function (key, yes) { return useBill(opts, preview, key, yes); }
+    };
   }
   /** the words of the confirm popup for what a press would reach; null when it reaches nothing */
   function confirmTextOf_(opts, preview) {

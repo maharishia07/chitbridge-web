@@ -162,14 +162,18 @@
     var rows = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []).filter(function (item) { return matches(item, lowered); });
     return rows.slice(0, 4);
   }
+  /** BANK-PICK-PARTY-1: a host that takes an existing party (the Bank line) gets a button that picks them; none for a host that does not */
+  function pickHtml(item) {
+    return STATE.opts.onPick
+      ? '<button data-cbsid="CRM001-B14" type="button" class="act sm" data-pa="pick" data-k="' + esc(item.party_id || '') + '" data-testid="crm-add-pick">' + esc(catalogueText('Use this party')) + '</button>'
+      : '';
+  }
   function mineHtml(item) {
     var chips = STATE.opts.chips ? STATE.opts.chips(item) : '';
     var open = STATE.opts.onOpen
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
-    var pick = STATE.opts.onPick /* BANK-PICK-PARTY-1: a host that takes an existing party (the Bank line) gets a button that picks them */
-      ? '<button data-cbsid="CRM001-B14" type="button" class="act sm" data-pa="pick" data-k="' + esc(item.party_id || '') + '" data-testid="crm-add-pick">' + esc(catalogueText('Use this party')) + '</button>'
-      : '';
+    var pick = pickHtml(item);
     return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
       esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + pick + '</div>';
   }
@@ -257,8 +261,12 @@
     if (action === 'role') chooseRole(control.getAttribute('data-v'));
     else if (action === 'found') addIt('found', (STATE.found || [])[+control.getAttribute('data-i')]);
     else if (action === 'local') addIt('local');
-    else if (action === 'open' && STATE.opts.onOpen) STATE.opts.onOpen(openedParty(control.getAttribute('data-k')));
-    else if (action === 'pick' && STATE.opts.onPick) pickIt(openedParty(control.getAttribute('data-k')));
+    else handOver(action, openedParty(control.getAttribute('data-k')));
+  }
+  /** Open and Use this party hand the row's party to the host that asked for them (a host with neither does nothing) */
+  function handOver(action, party) {
+    var take = { open: STATE.opts.onOpen, pick: STATE.opts.onPick ? pickIt : null }[action];
+    if (take) take(party);
   }
   /** Enter in the one field (rule 4): read what was typed now, not after the pause, then press the one way forward when there is exactly one (Add as local); with matches to choose from nothing is added for them */
   function onEnter(event) {
