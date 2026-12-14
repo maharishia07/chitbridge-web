@@ -2334,6 +2334,7 @@ function bkDvNext(entry, currency, asLines, noParty, mine) {
     entryNo +
     '">' +
     (asLines ? '' : '<div data-testid="db-gist-' + entryNo + '" style="color:var(--grey);font-size:var(--fs-1);padding:2px 0 4px">' + gist + '</div>') +
+    bkPostedByHTML(entry) /* R8-11: the opened entry says who made it (the one sentence), nothing for the owner's own */ +
     '<div style="' +
     grey +
     '">' +
