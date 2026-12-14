@@ -865,10 +865,12 @@ function bkbSheetGap(record, open) {
   if (kinds && kinds.needs !== open) return txf('{n} statement lines are not explained or not in your books yet: {kinds}.', { n: open, kinds: bankSoKindWords(kinds) }); /* told, asked or waiting lines are named with their count, never all called "need you" */
   return open ? txf('{n} statement lines still need you: they are not explained.', { n: open }) : ''; /* 14 Dec: a month nobody signed (no record) with a line still open is not "nothing unexplained" either: the same open-lines answer the sign-off gate reads */
 }
+/** the lines not in the books, by the sign-off gate's own count (needs you + told + asked, cap-bank-brs.js); null = not known (lines not read on this page, or no counting function): not known is never zero */
+const bkbSheetOpen = () => (typeof bankSoNotInBooks === 'function' && !(typeof bankStoreLinesUnread === 'function' && bankStoreLinesUnread()) ? bankSoNotInBooks() : null);
 /** the line under the rows: tied (✓) or the engine's note on why not (⚠) */
 function bkbBrsVerdict(reconciliation) {
   if (!reconciliation.tied) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(reconciliation.note || '') + '</div>';
-  const open = typeof bankSoNotInBooks === 'function' && !(typeof bankStoreLinesUnread === 'function' && bankStoreLinesUnread()) ? bankSoNotInBooks() : null; /* the sign-off gate's own count (needs you + told + asked, cap-bank-brs.js); null = not known (lines not read on this page, or no counting function): not known is never zero */
+  const open = bkbSheetOpen();
   const gapWords = bkbSheetGap(typeof bankStoreSignedNow === 'function' ? bankStoreSignedNow() : null, open); /* ONE word for unexplained: the record the Bank page and the trial balance read, never a 0.00 from the sheet alone; a legacy sign-off is known without counting */
   if (gapWords || open === null) return '<div class="pe-warn" data-testid="brs-untied">⚠ ' + bkbE(gapWords || tx('The statement lines are not read yet, so this sheet cannot say whether anything is unexplained.')) + '</div>';
   return '<div class="pe-ok" data-testid="brs-tied">✓ ' + bkbE(bankFigures() && !bankFigures().nil ? tx('Nothing is unexplained: every difference is a named line below.') : tx('The books reconcile to the bank: every difference is a named item.')) + '</div>';
