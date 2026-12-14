@@ -384,12 +384,6 @@ function taxDroppedHTML(ledger) {
     '</div></div>'
   );
 }
-/** the month key (YYYY-MM) `by` months from `month` */
-function _misMonthShift(month, by) {
-  const date = new Date(month + '-01T00:00:00Z');
-  date.setUTCMonth(date.getUTCMonth() + by);
-  return date.toISOString().slice(0, 7);
-}
 /** the tax heads of one month (or one chit) as a small table: Taxable · CGST · SGST · IGST · Cess · Tax */
 function _misTaxHeads(heads) {
   return (
@@ -460,10 +454,9 @@ function misTax() {
     return _misHead('Tax', tx('What this month owes, from the chits on the rail.')) + '<div class="misnote">' + tx('reading…') + '</div>';
   }
   if (L.error) return _misHead('Tax', '') + '<div class="miswarn">' + esc(L.error) + '</div>';
-  const m = misTaxMonth();
-  const prev = _misMonthShift(m, -1), next = _misMonthShift(m, 1);
+  const m = misTaxMonth(),
+    shifted = (by) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + by, 1)).toISOString().slice(0, 7); /* the month key `by` months away */
   const head = (t, x) => '<div class="mistwo"><div>' + t + '</div><div>' + x + '</div></div>';
-  const rows = _misTaxRows(L);
   return (
     _misHead(
       'Tax',
@@ -471,11 +464,11 @@ function misTax() {
     ) +
     '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
-    prev +
+    shifted(-1) +
     '\')">‹</button><button data-cbsid="INS001-B04" class="on">' +
     esc(m) +
     '</button><button data-cbsid="INS001-B05" onclick="misTaxSetMonth(\'' +
-    next +
+    shifted(1) +
     '\')">›</button></span>' +
     '<span class="misbar-r" style="font-size:var(--fs-1);color:var(--grey)">' +
     esc((L.gstin ? 'GSTIN ' + L.gstin : tx('no GSTIN on the profile')) + ' · ' + L.registration) +
@@ -522,7 +515,7 @@ function misTax() {
     ' · ' +
     L.count +
     '</div>' +
-    (rows || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
+    (_misTaxRows(L) || '<div class="misnote">' + tx('No chit in this month.') + '</div>')
   );
 }
 /* The offline-tool JSON, saved as a file — the same read the band shows. T3-P1-MONEY: the download is helpers.js gstrDownload, the ONE copy CB Finance › Returns uses too. */
