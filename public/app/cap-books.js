@@ -1402,12 +1402,20 @@ function payAllocs() {
   });
 }
 /** F-20: what the money does to the bills it is set against: settles them, or (a part payment) pays part of them and says what is left open */
-function payAllocWords(list, used, n) {
-  var open = list.reduce(function (total, x) {
-    return total + (x.amount_minor > 0 && x.amount_minor < x.open_minor ? x.open_minor - x.amount_minor : 0);
-  }, 0);
-  if (!open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', n, { amt: bkMoney(used) });
-  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', n, { amt: bkMoney(used), open: bkMoney(open) });
+function payAllocWords(sums) {
+  if (!sums.open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', sums.n, { amt: bkMoney(sums.used) });
+  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', sums.n, { amt: bkMoney(sums.used), open: bkMoney(sums.open) });
+}
+/** MSC-019: the ONE reading of the allocation list the person typed → { used: the amounts applied, n: the bills they go to, open: what the part-paid bills still have open }; the words, the line under the table and the refusal all read this */
+function payAllocSums(list) {
+  var sums = { used: 0, n: 0, open: 0 };
+  list.forEach(function (alloc) {
+    if (!(alloc.amount_minor > 0)) return;
+    sums.used += alloc.amount_minor;
+    sums.n += 1;
+    if (alloc.amount_minor < alloc.open_minor) sums.open += alloc.open_minor - alloc.amount_minor;
+  });
+  return sums;
 }
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
@@ -1426,15 +1434,10 @@ function payLeftPaint() {
     return;
   }
   var list = payAllocs(),
-    used = list.reduce(function (total, x) {
-      return total + (x.amount_minor > 0 ? x.amount_minor : 0);
-    }, 0),
-    n = list.filter(function (x) {
-      return x.amount_minor > 0;
-    }).length,
-    left = amt - used,
+    sums = payAllocSums(list),
+    left = amt - sums.used,
     parts = [];
-  if (n) parts.push(payAllocWords(list, used, n));
+  if (sums.n) parts.push(payAllocWords(sums));
   if (left > 0)
     parts.push(
       txf(PAY.kind === 'supplier' ? '{amt} stays with {name} as an advance' : '{amt} is kept as an advance from {name}', { amt: bkMoney(left), name: PAY.name })
@@ -1481,11 +1484,8 @@ function payRefusal(allocations, amount) {
   var bad = allocations.filter(function (x) {
     return x.amount_minor < 0 || !isFinite(x.amount_minor) || x.amount_minor > x.open_minor || (x.disputed && x.amount_minor > 0);
   })[0];
-  var used = allocations.reduce(function (total, x) {
-    return total + (x.amount_minor > 0 ? x.amount_minor : 0);
-  }, 0);
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('More than that bill has open');
-  if (used > amount) return tx('More applied than paid');
+  if (payAllocSums(allocations).used > amount) return tx('More applied than paid');
   return null;
 }
 /** W15-96: the bills this payment would settle that the auditor has put on hold — [{ no, by, note }] (the proposal rows' mark, the Day book's own); none when nothing is held */
