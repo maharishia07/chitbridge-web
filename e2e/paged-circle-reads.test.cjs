@@ -52,7 +52,8 @@ function duesServer(n, lie) {
   let refused = null; try { await ctx.CBBankPost.adapter({ api: billsServer(230, true).api }).paidSales('P1'); } catch (failure) { refused = failure; }
   t('a list whose total disagrees with the rows is refused LIST_MOVED, never half shown', !!refused && refused.code === 'LIST_MOVED', refused && refused.code);
 
-  const kit = ctx.CBBooksGrantKit, dues = { k: 'dues', ep: 'readDues', day: 'asOf', more: { control: '1' } };
+  const kit = ctx.CBBooksGrantKit; kit.viewState = { period: { from: '2026-07-01', to: '2027-06-30' }, day: '', since: null }; /* the screen's own state: the period in force */
+  const dues = { k: 'dues', ep: 'readDues', day: 'asOf', more: { control: '1' } };
   const d = duesServer(450), got = await kit.readReport(dues, d.run);
   t('Who owes whom: 450 parties, all reachable, once', got.parties.length === 450 && new Set(got.parties.map((p) => p.party_id)).size === 450, got.parties.length);
   t('Who owes whom: 3 asks of 200, the control flag rides on every ask', d.asked.length === 3 && d.asked.every((q) => q.control === '1' && Number(q.limit) === 200), d.asked);
