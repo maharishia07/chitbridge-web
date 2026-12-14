@@ -3,9 +3,9 @@
  * OWNER     cb-accounting
  * RISK      plain
  * CARD      14-accounting/books
- * OWNS      View as (A Table · B Words · C List · D Accounts) — the one gist line CBList draws under each entry, per mode, remembered per person on this device · the Ledger filter (a choice of the accounts present on the entries held) and its strip
- * CALLED BY cap-books.js (bkDvMount: gist · bkDvRowsShown: rows · bkDaybook: mount); loaded by accounts-start.js
- * FLOW      pick a mode → localStorage → the list repaints (CBList refresh) · pick a ledger → rows narrow to the entries that touch it → ONE ledger read (booksLedger, limit 1) → the strip says the server's closing balance
+ * OWNS      View as (A Table · B Words · C List · D Accounts) — the one gist line CBList draws under each entry, per mode, remembered per person on this device · the Classification filter (a CBList filter beside Kind, Tender, Counter, Person: the accounts present on the entries held) and its strip · the auditor's open question, said under the entry it is about, with Answer
+ * CALLED BY cap-books.js (bkDvMount: gist · bkDaybook: mount); loaded by accounts-start.js
+ * FLOW      pick a mode → localStorage → the list repaints (CBList refresh) · pick a classification (CBList's own filter; rows() marks the repaint, the filter's match says the pick, the page's watcher updates the strip) → rows narrow to the entries that touch it → ONE ledger read (booksLedger, limit 1) → the strip says the server's closing balance
  * ⭐ NO SECOND LIST: CBList stays the one renderer; this file only chooses the words of the gist line. ⭐ NOTHING IS ADDED HERE: the filter's figure is the ledger's own closing_minor over the range (the Ledgers page reads the same route); the entries' amounts come from bkDvGist, the page's one reader.
  *   D is today's line (every account with its amount). A is the account names only, the account the entry is counted as first; B says it in one sentence; C is the counted-as account alone.
  */
@@ -13,7 +13,7 @@
   'use strict';
   var KEY = 'cb.db.viewas',
     MODES = [['A', 'Table'], ['B', 'Words'], ['C', 'List'], ['D', 'Accounts']],
-    state = { ledger: '' };
+    state = { ledger: '', host: null, seen: '', painted: false };
   /** the remembered mode (this device); until a person picks one: A, the Table, on a wide screen, B, the Words, on a phone (Athi 10 Dec, daybook redesign) */
   function mode() {
     var saved = '';
@@ -45,14 +45,26 @@
     var initials = who.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase(); }).slice(0, 2).join('') || '·';
     return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(initials) + '</span>';
   }
+  /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
+  function classLine(entry) {
+    var first = (root.bkDvGist(entry)[0] || {}).name;
+    return first ? '<small class="dbv-cls" data-testid="db-class" style="color:var(--grey)">' + root.esc(first) + '</small>' : '';
+  }
+  /** the auditor's open question to THIS seat, said in words under the entry with Answer (P-04: it was hidden inside the entry until clicked); '' when no question waits on this seat. The mark is the api's, read by the one mark control (cap-mark.js turn / row). */
+  function askLine(entry) {
+    var mk = root.BK && root.BK.mk, id = entry && entry.entry_id, row = mk && id != null ? mk.row(id) : null;
+    if (!row || !row.note || mk.turn(id) !== 'waiting') return '';
+    var who = row.by_firm || row.by_name || root.tx('Your auditor');
+    return '<span class="dbv-ask" data-testid="db-ask-' + root.esc(entry.entry_no) + '"><b>' + root.esc(root.txf('{who} asks:', { who: who })) + '</b> <span>' + root.esc(row.note) + '</span> <button type="button" class="btn sm" data-cbsid="CMP058-B02" data-dbv-answer="' + root.esc(id) + '" data-testid="db-answer-' + root.esc(entry.entry_no) + '">' + root.esc(root.tx('Answer')) + '</button></span>';
+  }
   /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
   function tableCols(cols, currency) {
     if (mode() !== 'A') return cols.filter(function (c) { return c.key === 'date' || c.pin === 'end' || c.key === 'mark' || c.key === 'evidence' || c.key === 'flag'; }); /* Words, List and Accounts read the entry from the gist line: the flow keeps the date, the chips and the pinned amount */
     var amount = function (key, label) {
       return { key: key, label: label, prio: 1, num: true, keep: true, html: true, w: 130, sort: 'amount', cell: function (e) { var n = root.dayBookTotal(e); return '<span class="dbv-n" data-testid="db-' + key + '-' + root.esc(e.entry_no) + '">' + (n == null ? '' : plain(n, currency)) + '</span>'; } /* an entry balances: Debit and Credit are the api's one total_minor */ };
     };
-    var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e); } };
-    cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240 }) : c; }); /* Debit and Credit say the amount: no third copy, and the date keeps its room; Debit and Credit are `keep`: a narrow box squeezes the description, never leaves the amount out (walk run 15: they were dropped first, being last of the same priority) */
+    var desc = { key: 'desc', label: root.tx('Description'), prio: 1, html: true, cell: function (e) { return '<span class="dbv-d">' + root.esc(reason(e)) + '</span>' + madeBy(e) + classLine(e) + askLine(e); } };
+    cols = cols.filter(function (c) { return c.key !== 'amount'; }).map(function (c) { return c.key === 'date' ? Object.assign({}, c, { w: 150 }) : c.key === 'mark' ? Object.assign({}, c, { w: 240, keep: true }) : c.key === 'bill' ? Object.assign({}, c, { label: root.tx('Source') }) : c; }); /* the Bill column is where the entry came from (a bill, a walk-in day, a bank line): the Table calls it Source (P-05); it stays in the chooser, not among the five that open */ /* Debit and Credit say the amount: no third copy, and the date keeps its room; Debit and Credit are `keep`: a narrow box squeezes the description, never leaves the amount out (walk run 15: they were dropped first, being last of the same priority) */
     var at = cols.map(function (c) { return c.key; }).indexOf('date') + 1;
     return cols.slice(0, at).concat([desc, amount('debit', root.tx('Debit')), amount('credit', root.tx('Credit'))], cols.slice(at));
   }
@@ -81,18 +93,32 @@
   /** the gist line as trusted markup for CBList's gistHtml: A is the reason BIG, then small: A the account it is counted as, B the words (counted as, amount, side), C nothing, D today's line (P-08) */
   function html(entry, currency, base) {
     var chosen = mode();
-    if (chosen === 'D') return root.esc(gist(entry, currency, base));
+    if (chosen === 'D') return root.esc(gist(entry, currency, base)) + askLine(entry);
     var parts = root.bkDvGist(entry), reason = entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '', small = function (testid, text) { return ' <small data-testid="' + testid + '" style="color:var(--grey)">' + root.esc(text) + '</small>'; };
-    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>';
-    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : ''));
+    if (chosen === 'C') return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + askLine(entry);
+    return '<b data-testid="db-reason" class="cbl-clamp2">' + root.esc(reason) + '</b>' + (chosen === 'B' ? small('db-words', gist(entry, currency, base)) : small('db-class', parts.length ? parts[0].name : '')) + askLine(entry);
   }
   /** an entry touches this ledger when one of its lines carries the code */
   function touches(entry, code) {
     return (entry.lines || []).some(function (item) { return String(item.code) === String(code); });
   }
-  /** the entries the Ledger filter keeps (all of them when none is picked) */
+  /** the Classification filter, one of the list's own (beside Kind, Tender, Counter, Person): an entry matches when one of its lines carries the account; the options are the accounts present on the entries held */
+  function filter(entries) {
+    return { key: 'class', label: root.tx('Classification'), all: root.tx('Classification'), match: function (entry, code) { state.seen = code; return touches(entry, code); }, /* the list asks every row once per paint with the picked account: that is how the strip learns the pick (CBList's state() is not usable on a list that kept its default columns) */ options: ledgers(entries).map(function (item) { return { v: item[0], label: item[0] + ' ' + item[1] }; }) };
+  }
+  /** the rows the list draws: all of them, and a mark that a paint began (the filter, its chip's × and Clear all all repaint through here) */
   function rows(all) {
-    return state.ledger ? all.filter(function (entry) { return touches(entry, state.ledger); }) : all;
+    state.seen = '';
+    state.painted = true;
+    return all;
+  }
+  /** after a paint the strip follows the account the filter was asked with (none asked: none picked) */
+  function follow() {
+    if (!state.painted) return;
+    state.painted = false;
+    if (state.seen === state.ledger) return;
+    state.ledger = state.seen;
+    strip(state.host);
   }
   /** the accounts present on the entries held, by code: [[code, name]] */
   function ledgers(entries) {
@@ -106,15 +132,14 @@
   }
   /** the strip under the switch: the server's closing balance of the picked ledger over the range (one read), or nothing */
   async function strip(host) {
-    var box = host.querySelector('[data-testid="db-ledger-strip"]');
+    var box = host && host.querySelector('[data-testid="db-ledger-strip"]');
     if (!box) return;
     if (!state.ledger) { box.textContent = ''; return; }
     var book = root.BK.dv, want = state.ledger;
     try {
       var reply = await root.api('booksLedger', { params: { account: want }, query: { from: book.range.from, to: book.range.to, limit: 1 } });
       if (state.ledger !== want) return;
-      var shown = rows(book.r.entries || []).length;
-      box.textContent = root.txf('{n} entries touch {a}; its balance at the end of this range: {m}', { n: shown, a: (reply.account && reply.account.name) || want, m: root.bkDrCr(reply.closing_minor, reply.currency) });
+      box.textContent = root.txf('{a}: balance at the end of this range: {m}', { a: (reply.account && reply.account.name) || want, m: root.bkDrCr(reply.closing_minor, reply.currency) });
     } catch (failure) {
       root.bkQuiet('daybook-ledger-strip', failure);
       box.textContent = '';
@@ -125,19 +150,29 @@
   function markCut() {
     var more = root.tx('more');
     [].forEach.call(root.document.querySelectorAll('#bk_dvlist .cbl-clamp2'), function (line) {
-      var cut = !line.classList.contains('open') && line.scrollHeight > line.clientHeight + 1, gist = line.parentNode;
+      var cut = !line.classList.contains('open') && line.scrollHeight > line.clientHeight + 1, gist = line.parentNode; /* sum-ok: a one-pixel rounding slack on a measured height, not money */
       if (!gist || !gist.setAttribute) return;
       if (cut) { gist.setAttribute('data-cut', ''); gist.setAttribute('data-more', more); } else gist.removeAttribute('data-cut');
     });
   }
   /** a tap on a cut narration opens it whole, the next closes it; the row itself does not open (the capture listener ends the click before the list's own handler). A line that fits is not a target. */
-  function onTap(event) {
-    var cut = event.target && event.target.closest ? event.target.closest('#bk_dvlist .cbl-clamp2') : null;
-    if (!cut) return;
-    var open = cut.classList.contains('open');
-    if (!open && cut.scrollHeight <= cut.clientHeight + 1) return;
+  /** Answer on an entry's question line opens that question's own sheet (the one mark control); true when the tap was an Answer */
+  function answerTap(event) {
+    var button = event.target && event.target.closest ? event.target.closest('[data-dbv-answer]') : null;
+    var id = button && button.getAttribute ? button.getAttribute('data-dbv-answer') : null;
+    if (id == null) return false;
     event.stopPropagation();
-    cut.classList.toggle('open', !open);
+    if (root.BK && root.BK.mk) root.BK.mk.sheet(id, {});
+    return true;
+  }
+  function onTap(event) {
+    if (answerTap(event)) return;
+    var line = event.target && event.target.closest ? event.target.closest('#bk_dvlist .cbl-clamp2') : null;
+    if (!line) return;
+    var open = line.classList.contains('open');
+    if (!open && line.scrollHeight <= line.clientHeight + 1) return; /* sum-ok: a one-pixel rounding slack on a measured height, not money */
+    event.stopPropagation();
+    line.classList.toggle('open', !open);
     markCut();
   }
   function watch() {
@@ -145,7 +180,7 @@
     watching = true;
     root.document.addEventListener('click', onTap, true);
     var queued = false, later = root.requestAnimationFrame || root.setTimeout;
-    var run = function () { if (queued) return; queued = true; later(function () { queued = false; markCut(); }); };
+    var run = function () { if (queued) return; queued = true; later(function () { queued = false; markCut(); follow(); }); };
     new root.MutationObserver(run).observe(root.document.body, { childList: true, subtree: true });
     root.addEventListener('resize', run);
   }
@@ -155,16 +190,11 @@
     sheet();
     watch();
     state.ledger = '';
+    state.host = host;
     host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
       select('db_viewas', 'CMP041-S01', root.tx('View as'), MODES.map(function (item) { return [item[0], item[0] + ' · ' + root.tx(item[1])]; }), mode()) +
-      select('db_ledger', 'CMP041-S01', root.tx('Ledger'), [['', root.tx('Every ledger')]].concat(ledgers(root.BK.dv.r.entries).map(function (item) { return [item[0], item[0] + ' ' + item[1]]; })), '') +
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
     host.querySelector('#db_viewas').onchange = function (event) { setMode(event.target.value); };
-    host.querySelector('#db_ledger').onchange = function (event) {
-      state.ledger = event.target.value;
-      root.BK.dv.api.refresh();
-      strip(host);
-    };
   }
-  root.CBDayView = { mount: mount, gist: gist, html: html, rows: rows, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

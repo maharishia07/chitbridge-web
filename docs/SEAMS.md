@@ -31,7 +31,7 @@ of file each thing is; this says what already does the job.
 | 115 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 110 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
 | 107 | `again` | `signin-ui.js` |  |
-| 104 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
+| 106 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 101 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 96 | `read` | `books-grant-asks.js` |  |
 | 94 | `count` | `money-check.js` | the count /health reads |
@@ -42,11 +42,11 @@ of file each thing is; this says what already does the job.
 | 91 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 91 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 91 | `register` | `regulation.js` | register(pack) → the pack — |
+| 90 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
 | 89 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
 | 87 | `host` | `chit-sheet.js` |  |
 | 87 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
-| 86 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 86 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 86 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
 | 82 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
@@ -76,8 +76,8 @@ of file each thing is; this says what already does the job.
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
 | 63 | `name` | `role-names.js` | the one word for the role |
+| 61 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 61 | `statement` | `books-practice.js` | SPECBAL G2: |
-| 60 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 60 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 59 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 58 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
@@ -114,25 +114,25 @@ of file each thing is; this says what already does the job.
 | 46 | `changes` | `books-store.js` |  |
 | 46 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 45 | `load` | `books-grant-view.js` |  |
+| 45 | `names` | `shortcuts.js` |  |
 | 45 | `guard` | `amend.js` | would disturb what has gone out. |
-| 44 | `names` | `shortcuts.js` |  |
+| 44 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 44 | `field` | `finance-terms.js` | one number field, or null (= not set); throws a shopkeeper sentence |
 | 44 | `counter` | `repeat-supply.js` | the customer COUNTERS: |
-| 43 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 43 | `says` | `adopt.js` |  |
+| 42 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 42 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 42 | `guess` | `move-in.js` | `table` (optional, PR1): |
+| 41 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 40 | `modal` | `app.html` |  |
 | 40 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
-| 40 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 40 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
-| 40 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
+| 40 | `shown` | `country-compare.js` | one side's value for the line: |
 | 40 | `note` | `device-id.js` | note(where, problem) — |
 | 40 | `head` | `list-ctl.js` |  |
 | 39 | `ensureCap` | `app.html` |  |
-| 39 | `shown` | `country-compare.js` | one side's value for the line: |
 | 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
@@ -144,13 +144,13 @@ of file each thing is; this says what already does the job.
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 37 | `form` | `accounts-shell-unsaved.js` |  |
 | 37 | `bkDate` | `cap-books.js` |  |
+| 37 | `control` | `period-pick.js` | the control: |
 | 37 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
 | 37 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 36 | `start` | `app.html` |  |
 | 36 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 36 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 36 | `place` | `focus-pop.js` | the buttons follow their boxes: |
-| 36 | `control` | `period-pick.js` | the control: |
 | 36 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 36 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
