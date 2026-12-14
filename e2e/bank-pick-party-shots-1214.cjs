@@ -86,7 +86,7 @@ const posted = [];
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-2-already-your-party.png') });
     await p.click('[data-testid="crm-add-pick"]');
     await p.waitForTimeout(700);
-    say('picked line as the controller holds it: ' + JSON.stringify(await p.evaluate(() => { const c = (typeof BKSH !== 'undefined' && BKSH.ctl) || (typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ctl); const it = c && c.view().items.filter((x) => /WALK DEPOSIT/.test(x.line.narration))[0]; return it ? { needs: it.needs, state: it.state, openBills: (it.openBills || []).length, event: it.event, against: it.against, party: it.party } : 'no controller'; })));
+    say('picked line as the controller holds it: ' + JSON.stringify(await p.evaluate(() => { const c = (typeof BKSH !== 'undefined' && BKSH.ctl) || (typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ctl); const it = c && c.view().items.filter((x) => /WALK DEPOSIT/.test(x.line.narration))[0]; return it ? { needs: it.needs, state: it.state, openBills: (it.openBills || []).length, event: it.event, against: it.against, why: it.resolveWhy, blockers: it.blockers, entry: !!it.entry } : 'no controller'; })));
     say('after the pick: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(100, 500));
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-after-use-this-party.png') });
     /* the second line names the customer in its words: the engine finds the party and carries the open invoices */
