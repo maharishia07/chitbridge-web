@@ -358,9 +358,10 @@ function stand() {
   ok('B12', await p.locator(sel('bank-line-add')).isEnabled(), 'B78: a line with its answer ready has Add this line live (' + was + ')');
   const wr = writes().length;
   await p.click(sel('bank-line-add'), { timeout: 5000 }).catch(() => {});   /* B78: a held button fails the check above, not the whole walk */
-  await p.waitForFunction((w0) => { const e = document.querySelector('[data-testid="bank-line-of"]'); return !e || e.textContent.trim() !== w0; }, was,{ timeout: 8000 }).catch(() => {});
-  const hostWords = (await p.locator(sel('bank-line-host')).count()) ? (await p.textContent(sel('bank-line-host'))).replace(/[0-9]/g, '#').replace(/\s+/g, ' ').trim().slice(0, 260) : '(no host)';
-  ok('B12', writes().length === wr + 1, 'B78: "Add this line" posts the owner\'s one answer (' + (writes().length - wr) + ' write; ' + S.bodies.slice(-2).map((x) => x.m + ' ' + x.p).join(', ') + '; the card says: ' + hostWords + ')');
+  await p.waitForFunction(() => /Not added:/.test((document.querySelector('[data-testid="bank-line-host"]') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  /* this line is the bank-only one (no party yet): the owner's Add is refused with the words that say why, and nothing is written (the refusal sentence only: no row words in the log) */
+  const said = (await p.locator(sel('bank-line-host')).count()) ? (((await p.textContent(sel('bank-line-host'))).match(/Not added: [^.]*\./) || [''])[0]) : '';
+  ok('B12', said.length > 12 && writes().length === wr, 'B78: "Add this line" with no party picked is refused with its words and writes nothing ("' + said + '")');
   await p.click(sel('bank-line-back')).catch(() => {});   /* B75 */
   await p.waitForSelector(sel('bank-summary-answer') + ',' + sel('bank-summary-all'), { timeout: 6000 }).catch(() => {});
   ok('B12', (await p.locator(sel('bank-line-screen')).count()) === 0 && (await p.locator(sel('bank-summary-all')).count()) === 1, 'B75: "Summary" leaves the line screen for the summary');
