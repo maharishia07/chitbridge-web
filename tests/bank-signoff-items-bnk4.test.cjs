@@ -143,6 +143,28 @@ t('the refusal words of the server reach the person (the sign-off adds no handle
   const store = fs.readFileSync(P + 'app/cap-bank-store.js', 'utf8');
   assert.ok(/CBAction\.run\(btn, \(\) =>/.test(store) && !/onFail/.test(store.slice(store.indexOf('function bankStoreSignOff'), store.indexOf('/* ── what is drawn'))), 'bankStoreSignOff leaves the failure to CBAction (the words shown)');
 });
+t('lines told (seen at the bank, no entry yet) and asked (waiting) keep Sign off shut and are counted in unmatched_lines: one told, one asked, both, none', async () => {
+  const cases = [[{ needs_you: 0, told: 1, asked: 0 }, 1], [{ needs_you: 0, told: 0, asked: 1 }, 1], [{ needs_you: 0, told: 1, asked: 1 }, 2], [{ needs_you: 0, told: 0, asked: 0 }, 0], [{ needs_you: 1, told: 1, asked: 1 }, 3]];
+  for (const [counts, total] of cases) {
+    const ctx = page();
+    ctx.BKB.counts = counts;
+    assert.strictEqual(run(ctx, 'bankStoreBody().unmatched_lines'), total, JSON.stringify(counts) + ' counted');
+    const button = run(ctx, 'bankStoreSignButton()');
+    if (!total) { assert.ok(!/disabled/.test(button.split('>')[0]), 'none: open'); continue; }
+    assert.ok(/data-testid="bank-signoff"[^>]*disabled/.test(button) || /disabled[^>]*data-testid="bank-signoff"/.test(button), total + ': shut');
+    assert.ok(new RegExp(total + ' lines? (is|are) not in your books yet').test(button) && /Not in your books/.test(button), 'the sentence counts them and names the filter');
+    assert.strictEqual((button.match(/data-cbsid=/g) || []).length, 1, 'no new control code');
+    await run(ctx, 'bankStoreSignOff(null)');
+    assert.ok(!ctx.calls.some((c) => c.name === 'booksBankStatements'), 'a press that survives a repaint is not sent');
+    assert.strictEqual(counts.needs_you, run(ctx, 'BKB.counts.needs_you'), 'needs_you itself is left as it was');
+  }
+});
+t('the api sentence is shown as it comes if it still refuses (409 BANK_SIGNOFF_NET_UNPROVEN)', async () => {
+  const ctx = page({ api: (name) => (name === 'booksBankStatements' ? Promise.reject(Object.assign(new Error('The listed items do not explain the gap (BANK_SIGNOFF_NET_UNPROVEN).'), { status: 409 })) : Promise.resolve({ ok: true })) });
+  ctx.CBAction = { run: async (btn, fn) => { try { await fn(); } catch (failure) { ctx.toast(failure.message); } } };
+  await run(ctx, 'bankStoreSignOff(null)');
+  assert.ok(ctx.toasts.some((said) => /BANK_SIGNOFF_NET_UNPROVEN/.test(said)), 'the refusal words reach the person untouched: ' + ctx.toasts);
+});
 t('a signed month shows its listed items from the answer: "3 items explained 500.00"; nothing when not recorded', () => {
   const ctx = { tx: (x) => x, txf: (x, o) => String(x).replace(/\{(\w+)\}/g, (m, k) => o[k]), console };
   vm.createContext(ctx); ctx.window = ctx;

@@ -164,7 +164,7 @@ function bankStoreStatementEnd() {
 }
 /** walk A06: the open-lines count the sign-off carries */
 function bankStoreUnmatchedCount() {
-  return typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0;
+  return typeof bankSoNotInBooks === 'function' ? bankSoNotInBooks() : typeof bankStoreOpenLines === 'function' ? bankStoreOpenLines() : 0; /* needs you + told + asked: the three the "Not in your books" filter lists (the api refuses a month above 0) */
 }
 /** the file's own closing for the server (the stated row, else the last line's balance: the same two readings as bkbBankClosing), or null; a typed figure is NEVER sent as a file's closing */
 function bankStoreFileClosing(parsed) {
@@ -424,8 +424,7 @@ function bankStoreSignDisabled(notReady, signed) {
   if (gap) return ' disabled aria-disabled="true" title="' + bksE(gap) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
   if (bankSoWhyShut()) return ' disabled aria-disabled="true" title="' + bksE(bankSoWhyShut()) + '"';
-  const open = bankStoreOpenLines();
-  return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
+  return '';
 }
 /** the signed line, the button and why it is greyed, as one block */
 function bankStoreSignControl(signed, notReady) {

@@ -24,6 +24,15 @@ function bankSoTimingItems() {
   const seen = {};
   return bankSoListed().map(bankSoEntryId).filter((id) => id && !seen[id] && (seen[id] = true)).map((id) => ({ entry_id: id }));
 }
+/** lines on the page that are not in the books yet: Needs you + told (seen at the bank, no entry yet) + asked (waiting for an answer): the three the "Not in your books" filter lists, and the count the sign-off carries; counts.needs_you itself is untouched */
+function bankSoNotInBooks() {
+  const counts = (typeof BKB !== 'undefined' && BKB && BKB.counts) || {};
+  return (Number(counts.needs_you) || 0) + (Number(counts.told) || 0) + (Number(counts.asked) || 0);
+}
+/** the sentence for those lines: how many, the next step, and where they are listed */
+function bankSoNotInBooksWords(count) {
+  return txf(count === 1 ? '{n} line is not in your books yet. Record it, or wait for the answer, before you sign off. The "Not in your books" filter lists it.' : '{n} lines are not in your books yet. Record them, or wait for the answer, before you sign off. The "Not in your books" filter lists them.', { n: count });
+}
 /** how many listed lines cannot be named to the server (an older api sent no entry id): the sign-off is not sent on a guess */
 function bankSoMissingIds() {
   return bankSoListed().filter((listed) => !bankSoEntryId(listed)).length;
@@ -47,6 +56,8 @@ function bankSoBodyPart() {
 const bankSoLost = () => BANKSO.lost.length > 0;
 /** why Sign off cannot go yet, in words, for a cause that is not a lost mark (the entry ids the list needs): '' when nothing is in the way. The file's fingerprint is made at the press (bankSoGate) */
 function bankSoWhyShut() {
+  const notIn = bankSoNotInBooks();
+  if (notIn) return bankSoNotInBooksWords(notIn);
   const missing = bankSoMissingIds();
   return missing ? txf('{n} outstanding lines carry no entry reference, so the sign-off cannot name them. Reload the page and read the statement again.', { n: missing }) : '';
 }
@@ -89,9 +100,14 @@ function bankSoRetry() {
   if (again.length) bankStoreSend(again);
   return bankStoreState.chain;
 }
-/** the sentences beside the button: a mark that did not save, and the difference that keeps Sign off shut */
+/** the line beside the button that counts the lines not in the books yet (none while a lost mark is the first thing to put right) */
+function bankSoNotInNote() {
+  const count = bankSoLost() ? 0 : bankSoNotInBooks();
+  return count ? '<span class="pe-note" data-testid="bank-notin-why">' + bksE(bankSoNotInBooksWords(count)) + '</span>' : '';
+}
+/** the sentences beside the button: a mark that did not save, the lines not in the books yet, and the difference that keeps Sign off shut */
 function bankStoreSignNote(notReady) {
   const lost = bankSoLost() ? '<span class="pe-note" data-testid="bank-marks-why">' + bksE(bankSoStuckWords()) + '</span>' : '',
     gap = bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()); /* W-50: the opening question above says the mismatch; not again here */
-  return lost + (gap ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '');
+  return lost + bankSoNotInNote() + (gap ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '');
 }
