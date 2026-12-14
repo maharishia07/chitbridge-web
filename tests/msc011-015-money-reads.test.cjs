@@ -18,6 +18,6 @@ const fn = cut(app, 'function rollupBuckets()', '\n  return b;\n}\n');
 const UI = { rollup: [{ key: 'pending', chits: 2, total_value: 1100, by_currency: [{ currency_code: 'INR', total_value: 1000 }, { currency_code: 'USD', total_value: 100 }] }] };
 const b = vm.runInNewContext(fn + '; rollupBuckets()', { UI });
 assert.strictEqual(b.open.c, 2);
-assert.deepStrictEqual(b.open.rows.map((r) => r.currency + r.amt), ['INR1000', 'USD100']);
+assert.strictEqual(b.open.rows.map((r) => r.currency + r.amt).join(), 'INR1000,USD100');
 assert.strictEqual('s' in b.open, false, 'no single sum across currencies');
 console.log('msc011-015-money-reads ok');
