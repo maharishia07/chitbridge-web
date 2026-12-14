@@ -4831,6 +4831,10 @@ function bkSideHalf(item, who) {
 function bkDuesAdvance(p) {
   return bkDuesSide(p) === 'pay' && Number(p.balance_minor) > 0;
 }
+/** a customer who paid ahead (a minus balance on the customer side: the shop owes THEM) is not counted among those who owe and is never reminded (DUES-CREDIT-SIDE-1; the api's side_groups.cadv) */
+function bkDuesCustomerCredit(p) {
+  return bkDuesSide(p) === 'rcv' && Number(p.balance_minor) < 0;
+}
 function bkDuesSide(p) {
   if (p.side === 'supplier') return 'pay';
   if (p.side === 'customer') return 'rcv';
@@ -4882,7 +4886,8 @@ function bkDuesCols(c) {
           amt(p, p.balance_minor) +
           '</b>' +
           bkDuesForeign(p) +
-          (bkDuesAdvance(p) ? ' <span data-b="advance" style="color:var(--grey)">· ' + esc(tx('advance paid — they owe you')) + '</span>' : '')
+          (bkDuesAdvance(p) ? ' <span data-b="advance" style="color:var(--grey)">· ' + esc(tx('advance paid — they owe you')) + '</span>' : '') +
+          (bkDuesCustomerCredit(p) ? ' <span data-b="credit" style="color:var(--grey)">· ' + esc(tx('paid in advance — you owe them')) + '</span>' : '')
         );
       }
     },
@@ -4961,7 +4966,7 @@ function bkDuesActs(p) {
     ')">' +
     esc(tx(bkDuesAdvance(p) ? 'Get back' : rcv && Number(p.balance_minor) < 0 ? 'Adjust' : rcv ? 'Receive' : 'Pay')) +
     '</button>' +
-    (rcv
+    (rcv && !bkDuesCustomerCredit(p)
       ? '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="dues-remind-' +
         id +
         '" onclick="event.stopPropagation();bkRemind(\'' +
@@ -5560,13 +5565,20 @@ function bkDuesServerHead(key) {
   var heads = BK.duesRaw && BK.duesRaw.side_groups, head = heads && heads[key];
   return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
 }
+/** DUES-CREDIT-SIDE-1: the heads are To collect and Customers paid ahead, and the big figure the shop knew (the debtors' control, the trial balance) is their NET: when a customer has paid ahead the page says all three, from the server's whole-set heads (never added here), so no number stands unexplained */
+function bkDuesNetLine(reply, currency) {
+  var heads = reply && reply.side_groups, paid = heads && heads.cadv, owed = heads && heads.rcv;
+  if (!paid || !owed || !paid.count || typeof reply.total_minor !== 'number') return '';
+  return txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(owed.total_minor, currency), paid: bkMoney(Math.abs(paid.total_minor), currency), net: bkMoney(reply.total_minor, currency) });
+}
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(c) {
   return {
     default: 'side',
-    order: ['rcv', 'adv', 'pay'],
+    order: ['rcv', 'cadv', 'adv', 'pay'],
     by: function (p) {
       if (bkDuesAdvance(p)) return [tx('Advance paid'), 'adv'];
+      if (bkDuesCustomerCredit(p)) return [tx('Customers paid ahead'), 'cadv'];
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
@@ -5688,6 +5700,8 @@ async function bkDues(body, onlySide) {
       },
       empty: { title: tx(bkDuesEmptyWord(onlySide)) }
     }); bkDuesPatternBox(onlySide, body, reply);
+    var netLine = onlySide === 'pay' ? '' : bkDuesNetLine(reply, currency), netHost = document.getElementById('bkl_dues');
+    if (netLine && netHost) netHost.insertAdjacentHTML('beforebegin', '<div data-testid="dues-net" class="muted" style="padding:4px 12px">' + esc(netLine) + '</div>');
   } catch (failure) {
     body.innerHTML = scrErr(failure, tx('what parties owe')); /* the ONE failure card: the api's code and words, never a private sentence */
   }
