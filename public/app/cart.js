@@ -2565,10 +2565,10 @@
     var split = engine.splitLineTax({ net: net, rate: rate, priceIncludesTax: priceIncludesTax });
     return roundMoney_(Number(split && split.tax) || 0);
   }
-  function money(nestedLines, o) {
-    o = o || {};
-    var offers = o.offers || [],
-      ctx = o.ctx || {
+  function money(nestedLines, opts) {
+    opts = opts || {};
+    var offers = opts.offers || [],
+      ctx = opts.ctx || {
         now: new Date(),
         currency: null,
         money: function (n) {
@@ -2576,12 +2576,12 @@
         }
       };
     var taxOf =
-      typeof o.taxOf === 'function'
-        ? o.taxOf
+      typeof opts.taxOf === 'function'
+        ? opts.taxOf
         : function () {
             return null;
           };
-    var incl = !!(o.priceIncludesTax != null ? o.priceIncludesTax : ctx.priceIncludesTax); /* WX-O2C: the shop's shelf prices include tax */
+    var incl = !!(opts.priceIncludesTax != null ? opts.priceIncludesTax : ctx.priceIncludesTax); /* WX-O2C: the shop's shelf prices include tax */
     var gross = nestedLines.reduce(function (sum, item) {
       return sum + (Number(item.unitPrice) || 0) * (Number(item.qty) || 0);
     }, 0);
