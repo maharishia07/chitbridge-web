@@ -145,7 +145,8 @@
   }
   var flagsRead = null; /* the flags read of the Day book just answered (cap-flag.js load): readReport waits for it so the Saved column and its filter paint with the rows */
   function readReport(report) {
-    return root.CBBooksGrantApi.run(grantKit.viewState.o.call, report.ep, { query: grantKit.queryOf(report), headers: root.CBBooksActing.headers() }).then(
+    var headers = root.CBBooksActing.headers();
+    return grantKit.readReport(report, function (query) { return root.CBBooksGrantApi.run(grantKit.viewState.o.call, report.ep, { query: query, headers: headers }); }).then(
       function (answer) { keepAnswer(report, answer); },
       function (failure) { keepFailure(failure); }
     ).then(function () { var held = flagsRead; flagsRead = null; return held; }); /* the page paints once the flags answered (or failed: never a reason to hold the books back) */

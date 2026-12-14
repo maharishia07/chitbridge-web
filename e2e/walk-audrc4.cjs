@@ -40,7 +40,7 @@ W.run('audrc4', async (w) => {
         const entries = [mk('JV-0009', '2026-06-29', '2026-07-20T03:00:00.000Z', 123400, 'Late sale'), mk('JV-0010', '2025-07-05', '2025-07-05T05:00:00.000Z', 100000, ''), mk('JV-0002', '2025-07-05', '2025-07-05T05:00:00.000Z', 54321, 'Cash sale'), mk('JV-0001', '2025-07-04', '2025-07-04T05:00:00.000Z', 54321, 'Cash sale')];
         return J(r, 200, Object.assign(ex, { currency: 'INR', entries, count: entries.length }));
       }
-      const ex = example('GET ' + p); ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); return J(r, 200, ex);
+      const ex = example('GET ' + p); ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); if (Array.isArray(ex.parties) && ex.total != null) ex.total = 0; /* the emptied list says it holds none: Who owes whom is read to the end and checked against its total */ return J(r, 200, ex);
     }
     return J(r, 200, {});
   });
