@@ -129,12 +129,19 @@
     if (key === 'sales_minor' && nothing) return grantKit.words('No income');
     if ((key === 'dr_minor' || key === 'cr_minor') && (nothing || String(value) === '0')) return '';
     if (/^age_/.test(key)) return agedMoney(key, value);
-    if (key === 'balance_minor' && row.side === 'customer' && Number(value) < 0) return minorWords(String(Math.abs(Number(value)))) + ' ' + grantKit.words('paid ahead'); /* DUES-CREDIT-SIDE-1: a customer who paid more than the bill is owed BY the shop: the amount and the words, never a bare minus */
-    return minorWords(owedValue(row, key, value));
+    return minorWords(owedValue(row, key, value)) + paidAheadWords(row, key, value);
   }
   /** a supplier's balance is what is owed, so no minus; every other value as it came */
   function owedValue(row, key, value) {
-    return row.side === 'supplier' && key === 'balance_minor' ? String(Math.abs(Number(value))) : value;
+    return (row.side === 'supplier' || isPaidAhead(row, key, value)) && key === 'balance_minor' ? String(Math.abs(Number(value))) : value;
+  }
+  /** DUES-CREDIT-SIDE-1: a customer whose balance is a minus paid more than the bill: the shop owes THEM */
+  function isPaidAhead(row, key, value) {
+    return key === 'balance_minor' && row.side === 'customer' && Number(value) < 0;
+  }
+  /** the words after such an amount (never a bare minus) */
+  function paidAheadWords(row, key, value) {
+    return isPaidAhead(row, key, value) ? ' ' + grantKit.words('paid ahead') : '';
   }
   /** an aged bucket: an empty one is blank, as the leaders print it (W21); one never read is a dash */
   function agedMoney(key, value) {
