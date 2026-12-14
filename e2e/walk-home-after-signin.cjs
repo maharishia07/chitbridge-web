@@ -66,7 +66,9 @@ W.run('home-after-signin', async (w) => {
       const how = (S.how && S.how.byUser && asked && S.how.byUser[asked[1]]) || S.how || { wait: 0, body: SHOP };
       if (how.abort) return r.abort('failed');
       if (how.wait) await new Promise((done) => setTimeout(done, how.wait));
-      return how.status ? C.json(r, how.status, { error: 'Server error' }) : C.json(r, 200, how.body).catch(() => {});
+      const sent = how.status ? C.json(r, how.status, { error: 'Server error' }) : C.json(r, 200, how.body).catch(() => {});
+      if (S.lateResolve && asked && asked[1] === '1') S.lateResolve(); /* user 1's held answer has now been sent */
+      return sent;
     }
     if (/^\/api\/(facts\/|work\/facts)/.test(p)) {
       S.facts.push(p.replace('/api/', ''));
@@ -103,8 +105,8 @@ W.run('home-after-signin', async (w) => {
       const samples = [];
       const sampler = setInterval(() => { body().then((text) => samples.push(text)).catch(() => {}); }, 300);
       try {
-        const t1 = nowMs();
         if (how.twice) {
+          S.late = new Promise((done) => { S.lateResolve = done; });
           await formIn(how);
           await until(() => /Still loading/.test(document.body.innerText), null, 15000);
           await page.evaluate(() => { try { localStorage.removeItem('cb_sess'); } catch (_) {} window.dispatchEvent(new StorageEvent('storage', { key: 'cb_sess' })); }); /* signed out in another tab */
@@ -133,7 +135,7 @@ W.run('home-after-signin', async (w) => {
         }
         if (how.body === FIRM && !how.twice) {
           await until(() => !!document.querySelector('#bp_practice'), null, 30000).catch(() => { throw new Error('the firm answer did not draw the practice'); });
-          await page.waitForTimeout(1500);
+          await until((figure) => !document.body.innerText.includes(figure), FIGURE, 10000).catch(() => {}); /* the shop figure goes when the firm's answer redraws; the check below says if it stayed */
           const text = await body();
           if (text.includes(FIGURE)) throw new Error('a shop figure is left standing in a firm\'s Home: ' + text.slice(0, 200));
           const dups = S.facts.length - asks().length;
@@ -149,8 +151,8 @@ W.run('home-after-signin', async (w) => {
           await shoot(name + ' failed line');
         }
         if (how.twice) {
-          const wait = 17500 - (nowMs() - t1);
-          if (wait > 0) await page.waitForTimeout(wait); /* user 1's firm answer (16 s) has now arrived, after user 2's sign-in */
+          await S.late; /* user 1's firm answer (held 16 s) has been sent, after user 2's sign-in */
+          await until(() => !!document.querySelector('#bp_practice') || document.documentElement.classList.contains('bp-firm') || /^1:/.test(localStorage.getItem('cb_practice_hint') || ''), null, 2500).catch(() => {}); /* wait for the BAD state (user 1's practice in user 2's Home); the page has had its time to show it, the checks below say if it did */
           const mine = await page.evaluate(() => ({ practice: !!document.querySelector('#bp_practice'), firm: document.documentElement.classList.contains('bp-firm'), hint: localStorage.getItem('cb_practice_hint') || '', text: document.body.innerText, card: (document.querySelector('[data-testid="shell-facts-finance"]') || { textContent: '' }).textContent }));
           if (mine.practice || mine.firm || /Client One/.test(mine.text)) throw new Error('user 1\'s late answer reached user 2\'s Home: ' + JSON.stringify({ practice: mine.practice, firm: mine.firm }));
           if (/^1:/.test(mine.hint)) throw new Error('user 1\'s answer wrote the "firm" hint under user 2\'s token: ' + mine.hint);
