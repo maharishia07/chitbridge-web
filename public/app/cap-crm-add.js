@@ -174,16 +174,16 @@
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
     var pick = pickHtml(item);
-    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
+    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span> <b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
       esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + pick + '</div>';
   }
   function foundHtml(entry, index) {
-    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span><b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
+    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span> <b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
       esc(entry.user_id || '') + '</span><span class="hint">' + (entry.city ? ' · ' + esc(entry.city) : '') + '</span></span>' +
       '<button data-cbsid="CMP007" type="button" class="act sm" data-pa="found" data-i="' + index + '" data-testid="crm-add-this">' + esc(catalogueText('Add')) + '</button></div>';
   }
   function localHtml(text, alone) {
-    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span><b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
+    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span> <b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
       '</b><br><span class="hint">' + esc(catalogueText('Bills are yours only until they join.')) + '</span></span>' +
       '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(catalogueText('Add as local')) + '</button></div>';
   }

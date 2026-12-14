@@ -202,7 +202,15 @@
       didYouMean: (named && named.did_you_mean) || [],
       kept: !!(keep && keep[projected.ref]) /* the owner chose to keep this receipt on the customer's account */
     };
-    return Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
+    Object.assign(item, proposalOf_(proposal), carriedOf_(projected), standingOf_(projected, lock.closed));
+    item.why = plainWhy(item.why, item.party && item.party.name);
+    return item;
+  }
+  var UUID_ = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+  /** the engine's reason as the owner reads it: a party it names by key is named by its name, a day written YYYY-MM-DD is written the way every label writes it, the sentence starts with a capital */
+  function plainWhy(why, partyName) {
+    var text = String(why || '').replace(UUID_, partyName || 'this party').replace(/\b\d{4}-\d{2}-\d{2}\b/g, dateText);
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
   /**
@@ -286,6 +294,7 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     invoiceHold: invoiceHold,
+    plainWhy: plainWhy,
     billNo: billNo,
     pickBill: pickBill,
     refundMethods: refundMethods,

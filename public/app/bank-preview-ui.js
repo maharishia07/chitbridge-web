@@ -299,8 +299,16 @@
       if (said.ok && added.picked) said = cfg.controller().resolveLine(key); /* BANK-PICK-PARTY-1: a party that already exists is the whole answer (the engine proposes the receipt or payment with that party, and the open bills); a new party still waits for its account */
       if (!said.ok) cfg.say(said.why);
       cfg.changed(key, 'answered');
+      showQuestion(key);
     });
     return { ok: true };
+  }
+  /** after a party is chosen the question the line now asks comes into view (a phone shows the top of the row and the question sits below it) */
+  function showQuestion(key) {
+    setTimeout(function () {
+      var box = document.querySelector('[data-act="invoicekeep"][data-key="' + key + '"], [data-testid="bd-invoice-pick"]');
+      if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+    }, 150);
   }
   /** the button the person would press next once the selects hold everything the answer needs: 'useacct' (account and tax kind), 'taxuse' (the tax kind alone), else '' */
   function readyAnswer(chosenFor, action, key) {
