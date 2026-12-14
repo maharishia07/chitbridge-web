@@ -10,10 +10,11 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  *
  * Decides nothing: whether a line waits is the server's list. A line in the list reads "Waiting for the owner" and is not "to answer" (it is sent, nothing is posted yet). A read that failed says "not known": the band never says Matched on a guess.
- * REUSE (named in the PR): CBBooksGrantApi actionsList (the one queue read) · CBBooksActing.headers() (the firm seat's headers) · the open-actions rule of the api (an accepted, returned or withdrawn action is no longer open, so its line is not waiting)
+ * REUSE (named in the PR): CBBooksGrantApi actionsList (the one queue read) · CBBooksActing.headers() (the firm seat's headers) · every page of the list (a short list is never the whole) · the open-actions rule of the api (an accepted, returned or withdrawn action is no longer open, so its line is not waiting)
  */
 (function (root) {
   'use strict';
+  var PAGE = 100, MAX_PAGES = 20; /* 2,000 open actions at most; past that the state is unknown */
   var HOLD_MS = 20000; /* the list is read again after this long, and after every Add */
   var seen = { at: 0, refs: null, ok: null };
   /** the bank refs of the open actions: client_ref that starts 'bank:' */
@@ -24,15 +25,28 @@
     });
     return out;
   }
-  /** the page's own read: the open actions of this seat's books (an owner, an adviser or a bookkeeper; the api decides what each may see) */
-  function readOpen() {
-    return root.CBBooksGrantApi.run(root.CBBooksActing.grantCall(root.CFG.API_BASE, root.SESS.token), 'actionsList', { headers: root.CBBooksActing.headers(), query: { limit: 100 } });
+  /** the whole list: every page until the server's own total is reached (HOLD up to MAX_PAGES); a list that cannot be completed says so (complete false), never a short list read as the whole */
+  async function readPages(fetchPage) {
+    var actions = [], total = 0, page = 1, reply;
+    do {
+      reply = await fetchPage(page);
+      actions = actions.concat((reply && reply.actions) || []);
+      total = Number((reply && reply.total) || 0);
+      page++;
+    } while (actions.length < total && reply && (reply.actions || []).length && page <= MAX_PAGES);
+    return { actions: actions, total: total, complete: actions.length >= total };
   }
-  /** read the waiting list (kept for HOLD_MS); a failure is remembered as unknown, never as "nothing waits" */
+  /** the page's own read: the open actions of this seat's books (an owner, an adviser or a bookkeeper; the api decides what each may see), every page */
+  function readOpen() {
+    var call = root.CBBooksActing.grantCall(root.CFG.API_BASE, root.SESS.token);
+    return readPages(function (page) { return root.CBBooksGrantApi.run(call, 'actionsList', { headers: root.CBBooksActing.headers(), query: { limit: PAGE, page: page } }); });
+  }
+  /** read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown, never as "nothing waits" */
   async function load(read) {
     if (seen.ok !== null && Date.now() - seen.at < HOLD_MS) return seen.refs;
     try {
-      seen = { at: Date.now(), refs: refsOf(await (read || readOpen)()), ok: true };
+      var reply = await (read || readOpen)();
+      seen = { at: Date.now(), refs: refsOf(reply), ok: !reply || (reply.complete !== false && !(Number(reply.total) > ((reply.actions || []).length))) };
     } catch (failure) {
       seen = { at: Date.now(), refs: {}, ok: false };
     }
@@ -50,6 +64,6 @@
   function reset() {
     seen = { at: 0, refs: null, ok: null };
   }
-  root.CBBankWaiting = { load: load, holdsRef: holdsRef, state: state, reset: reset, refsOf: refsOf };
+  root.CBBankWaiting = { load: load, holdsRef: holdsRef, state: state, reset: reset, refsOf: refsOf, readPages: readPages };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWaiting;
 })(typeof window !== 'undefined' ? window : globalThis);
