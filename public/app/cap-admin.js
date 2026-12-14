@@ -462,7 +462,7 @@ function misTax() {
   return (
     _misHead(
       'Tax',
-      tx('What this month owes, from the chits on the rail. Provisional until a copy is completed; off-rail purchases are not here; this is not a filing.')
+      tx('What this month owes, from the chits on the rail. Provisional until a copy is completed. Input tax on purchases typed into the books is included. This is not a filing.')
     ) +
     taxLeftOutHtml(taxLeftOutOf(ledger)) + '<div class="misbar" style="margin-bottom:8px"><span class="seg">' +
     '<button data-cbsid="INS001-B03" onclick="misTaxSetMonth(\'' +
