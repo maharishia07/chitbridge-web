@@ -95,11 +95,11 @@
   }
   /** the list or the log of the owner, whichever view is on */
   function readList() {
-    var read = panel.view === 'looks' ? api('grantsLog', { query: { limit: 100 } }) : api('grantsList');
+    var read = panel.view === 'looks' ? api('grantsLog', { query: { limit: root.CBBooksGrantVisits.ASKED } }) : api('grantsList');
     return read.then(
       function (answer) {
         panel.why = null;
-        if (panel.view === 'looks') panel.looks = root.CBBooksGrantVisits.rows(answer);
+        if (panel.view === 'looks') root.CBBooksGrantVisits.keep(panel, answer);
         else { panel.given = (answer && answer.given) || []; panel.parents = (answer && answer.parents) || []; }
         return root.CBBooksGrantFirms.asking(firmsCtx()).then(weekly);
       },
@@ -235,6 +235,7 @@
   /** who looked at these books: one row per visit, newest first (the pages in the row's detail) */
   function paintLooks(host) {
     panel.o.mountList(host, root.CBBooksGrantVisits.config({ nameOf: nameOf, route: whatWords, when: whenWords, col: col, why: panel.why }, panel.looks));
+    root.CBBooksGrantVisits.paintCut(host, panel.looksCut);
   }
 
   /* ── Give access: the consent, then a confirm that names the reach ── */

@@ -118,7 +118,7 @@ W.run('books-adviser', async (w) => {
       if (!firmOk(h) || asOwner(h)) return refuse(r, 403, 'BOOKS_GRANT_NONE', 'No access has been given for these books.');
       const cur = h['x-books-for'] === S2 ? 'AUD' : 'INR';
       if (p === '/api/books/trial-balance') { const ex = example('GET /api/books/trial-balance'); return J(r, 200, Object.assign(ex, { currency: cur, rows: [line(ex.rows[0], { code: '1000', name: 'Cash', group: 'Assets', dr_minor: 123400, cr_minor: 0 })], total_dr_minor: 123400, total_cr_minor: 123400, balanced: true })); }
-      const ex = example('GET ' + p); if ('currency' in ex) ex.currency = cur; ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); return J(r, 200, ex); /* only the keys the api's own example has (the owner's page the doors open also reads /health: X1) */
+      const ex = example('GET ' + p); if ('currency' in ex) ex.currency = cur; ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); if (Array.isArray(ex.parties) && ex.total != null) ex.total = 0; /* the emptied list says it holds none: Who owes whom is read to the end and checked against its total */ return J(r, 200, ex); /* only the keys the api's own example has (the owner's page the doors open also reads /health: X1) */
     }
     return J(r, 200, {});
   });
