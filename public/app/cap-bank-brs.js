@@ -1,5 +1,5 @@
 /* app/cap-bank-brs.js — CB ACCOUNTS · BANK: the reconciliation statement's CSV, print and download, and its lists of unmatched lines. Split out of cap-bank.js, code moved verbatim.
- * OWNS      bankBrsCsv · bankBrsPrint · bankBrsDownload · bkbBrsList · bankStoreExceptions (what the sign-off carries of the listed lines, MSC-030)
+ * OWNS      bankBrsCsv · bankBrsPrint · bankBrsDownload · bkbBrsList · bankStoreListedItems (what the sign-off carries of the listed lines, MSC-030)
  * CALLED BY public/accounts.html (script tag right after cap-bank.js); cap-bank.js (bankBrsPaint) and the BRS tab's buttons call it at run time; its functions are global
  * FLOW      bankBrsPaint (cap-bank.js) → bkbBrsList per unmatched list · the tab's buttons → bankBrsDownload → bankBrsCsv · bankBrsPrint
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -50,7 +50,7 @@ function bkbBrsList(title, list, testId) {
   return '<div class="pe-sub">' + bkbE(tx(title)) + '</div><div class="pe-rows" data-testid="' + testId + '">' + rows + '</div>';
 }
 /** MSC-030: the listed items' net and the lines with no amount, exactly as the engine's brs() returned them ({ minor, missing }); an older engine (no exceptions_minor) gives the net the page always worked out, only when both its figures are numbers; otherwise minor is undefined = not known */
-function bankStoreExceptions(worked) {
+function bankStoreListedItems(worked) {
   if (worked.exceptions_minor !== undefined) return { minor: worked.exceptions_minor, missing: worked.exceptions_missing };
   const net = Number(worked.computed_bank_minor) - Number(worked.book_balance_minor); /* sum-ok: an engine older than v1.149.0 gives no exceptions_minor; its own two balances are read the old way until the pin lands */
   return { minor: Number.isFinite(net) ? net : undefined, missing: undefined };
