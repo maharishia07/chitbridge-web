@@ -14,15 +14,18 @@ const lines = [['2026-12-03', 0, 110000], ['2026-12-04', 165000, 0], ['2026-12-0
 function world(start, status) {
   const ctx = {
     BKB: { parsed: { lines }, rows: lines.map((line, i) => ({ i, status: (status && status[i]) || 'bank-only' })) }, CBBankOpening: require('../public/app/bank-opening-offer.js'),
-    bkBooksStart: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
+    booksStartOf: () => start, bkToday: () => '2026-12-10', bkDate: () => '10 Dec', bkbGroupOf: () => 'books',
     txn: (one, other, n, v) => (n === 1 ? one : other).replace('{count}', n).replace('{date}', v.date)
   };
   vm.createContext(ctx);
   vm.runInContext(pick(opening, 'bankBeforeStart') + pick(opening, 'bankBeforeStartWords') + rowGroup + 'const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;this.api = { bankBeforeStart, bankBeforeStartWords, bkbCount };', ctx);
   return ctx.api;
 }
-const root = { esc: (s) => String(s), tx: (s) => s };
-vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root });
+/* CBLabKit.figure: the band draws its tiles and the go row beneath them only through the one label kit (bank-band.js tilesHtml); a minimal stand-in carries the label and the value */
+const root = { esc: (s) => String(s), tx: (s) => s, CBLabKit: { figure: (o) => '<div class="fig">' + o.label + ' ' + o.value + '</div>' } };
+/* month words come from helpers.js monthNames (the one list; bank-band.js no longer carries its own) */
+const monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+vm.runInNewContext(app('bank-band.js'), { globalThis: root, window: root, monthNames });
 const band = root.CBBankBand;
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log('  ok   ' + name); };

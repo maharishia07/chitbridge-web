@@ -1779,9 +1779,9 @@ function bkBooksStartMonth() {
   var day = bkBooksStart();
   return day ? String(day).slice(0, 7) : null;
 }
-/** does this view wait once for the books' start (its one read, bkPeriodsLoad)? EVERY books view does while the start is unread: one rule, no list to drift (the Day book, the P&L, Ledgers, the TB's day list and the months chart each read the start; a view added later cannot forget it). Once read, no tab waits again; an older api or a refused read opens the view on the year start. */
-function bkTabWaitsForBooksStart() {
-  return bkBooksStart() === undefined;
+/** does this view open on the books' start, so it waits once for its one read (bkPeriodsLoad)? PATTERN-A (W-51): the Day book, the P&L and the Ledgers (its "With activity" count asks the same window: a firm opening Ledgers first counted the opening-only equity ledger as moved) wait; an older api or a refused read opens them on the year's first day */
+function bkTabWaitsForBooksStart(tabName) {
+  return ['daybook', 'pl', 'ledgers'].indexOf(tabName) >= 0 && bkBooksStart() === undefined;
 }
 /* open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened */
 function bkTab(tabName, silent) {
@@ -1816,8 +1816,8 @@ function bkTab(tabName, silent) {
       opening: bkOpeningView,
       accounts: bkAccounts
     }[tabName];
-  var needStart = bkTabWaitsForBooksStart();
-  if (painter) needStart ? bkPeriodsLoad().then(function () { BK.lkReuse = true; try { painter(body); } finally { BK.lkReuse = false; } }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
+  var needStart = bkTabWaitsForBooksStart(tabName);
+  if (painter) needStart ? bkPeriodsLoad().then(function () { painter(body); }, function (failure) { bkFailedRead('periods-start', failure, tx('Could not read the months, so this view opens without the books start.'), {}); painter(body); }) : painter(body);
 }
 function bkRange(id) {
   if (id === 'db' && BK.dbp) return { from: BK.dbp.from, to: BK.dbp.to };
@@ -5797,7 +5797,6 @@ var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
  * server makes a year's months the first time an entry lands in it). Month lock and Packs both read it; the year they show is one.
  */
 async function bkPeriodsLoad() {
-  if (BK.lkReuse && BK.lk && BK.lk.years) { BK.lkReuse = false; return BK.lk; } /* the tab that waited for the books' start has just read the months: the painter's own first call in the same turn takes that read (finding 3 costs no extra trip); any later call, after an await or another act, reads again */
   var reply = await api('booksPeriods'),
     rows = {},
     info = {},

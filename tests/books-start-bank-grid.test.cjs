@@ -9,8 +9,7 @@ const from = src.indexOf('const bkhBeforeBooks'), to = src.indexOf('/** the coun
 assert(from > 0 && to > from, 'the state helpers are found');
 const dueAt = src.indexOf('const bkhMonthsDue'), dueEnd = src.indexOf('\n', dueAt);
 assert(dueAt > 0, 'bkhMonthsDue is found');
-let startDay = '2026-12-02';
-const ctx = { bkBooksStartMonth: () => (startDay ? String(startDay).slice(0, 7) : null), BKST: { data: {} }, BANK_HOME: { known: true, signed: {} }, bkhSignedIn: () => false, bkhThisMonth: () => '2026-12', bkhTally: () => ({ signed: 0, unfiled: 0 }) };
+const ctx = { BKST: { data: { books_start: '2026-12-02' } }, BANK_HOME: { known: true, signed: {} }, bkhSignedIn: () => false, bkhThisMonth: () => '2026-12', bkhTally: () => ({ signed: 0, unfiled: 0 }) };
 vm.createContext(ctx);
 vm.runInContext(src.slice(from, to) + src.slice(dueAt, dueEnd) + '\nthis.state = bankHomeState; this.due = bkhMonthsDue; this.before = bkhBeforeBooks;', ctx);
 const acct = { account_id: 'a1' };
@@ -19,7 +18,7 @@ const states = months.map((month) => ctx.state(acct, month, undefined));
 assert.deepStrictEqual(states, ['before', 'before', 'before', 'before', 'before', 'current'], 'Jul-Nov are before the books, Dec is in progress: ' + states);
 assert.strictEqual(ctx.due({ months, accounts: [acct] }), 0, 'no month is due for a shop that started this month');
 assert.strictEqual(ctx.state(acct, '2026-09', { missing: false }), 'open', 'a month before the start that holds a kept statement still shows it');
-startDay = null; /* the one reader (bkBooksStart): null = no start */
+ctx.BKST.data = { books_start: null };
 assert.strictEqual(ctx.state(acct, '2026-07', undefined), 'missing', 'no start known (an older api): the old reading, missing');
 assert.strictEqual(ctx.due({ months, accounts: [acct] }), 5, 'no start known: the old count of 5 months due');
 console.log('  ok  the sign-off grid: months before the books start are "before", never missing, never due');
@@ -27,7 +26,7 @@ console.log('  ok  the sign-off grid: months before the books start are "before"
 /* FW2-08 (walk 27 Nov 2026): the clearing ledger "Card and EFTPOS settlements" (chart role 'card', api lib/cash-roles TRANSIT) holds no statement and was asked for one every month ("7 missing").
    Hand: a bank ledger (role 'bank') and a user's own bank ledger (no role) with no statement: Oct is missing. The card ledger: Oct is not_asked (never missing, never counted);
    once a statement is kept for it (a cell) or signed (a sign-off), its gaps are missing again. A month before the books start stays 'before' for every ledger. */
-startDay = '2026-08-01'; ctx.BKST.data = { cells: [] };
+ctx.BKST.data = { books_start: '2026-08-01', cells: [] };
 ctx.BKB = { accts: [{ code: '1500', role: 'bank' }, { code: '1505', role: null }, { code: '1520', role: 'card' }] };
 const bank = { account_id: 'b', code: '1500' }, own = { account_id: 'o', code: '1505' }, card = { account_id: 'c', code: '1520' };
 assert.strictEqual(ctx.state(bank, '2026-10', undefined), 'missing', 'a bank ledger with no statement for Oct: missing');
