@@ -1,4 +1,4 @@
-/* tests/acc-499-chart-dropdown-1214.test.cjs — ACC-499 (14 Dec 2026): the Chart dropdown reaches "This week by weekday" and "Cash next 30 days"; a flat cash forecast says so in one sentence.
+/* tests/acc-499-chart-dropdown-1214.cases.cjs — ACC-499 (14 Dec 2026): the Chart dropdown reaches "This week by weekday" and "Cash next 30 days"; a flat cash forecast says so in one sentence.
  * HAND-COMPUTED  the finding's shop (5 months of trading, nothing falling due in 30 days): cash 8,664,800 minor (A$86,648.00) on all 30 days, so start = end = lowest = A$86,648.00;
  *   the cash picture is the sentence "Nothing is expected in or out in the next 30 days, so your cash stays at A$86,648.00." and draws no line;
  *   a forecast that moves (8,664,800 then 8,500,000) draws the cash line with the dropdown: Line (its own drawing) · Columns · Bars · Table, never "Columns with last year" (cash has no last year);
