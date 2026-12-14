@@ -100,6 +100,8 @@ jobs:
         run: node tests/misfix-1121-web.test.cjs
       - name: PATTERN-A (W-15) the Bank sign-off grid leaves out the months before the books start
         run: node tests/books-start-bank-grid.test.cjs
+      - name: BANK-UNDO-1 a reversal needs a reason the person typed
+        run: node tests/bank-undo-1-reverse-needs-reason.test.cjs
       - name: PATTERN-A (W-51) Day book and P&L open on one default window (the books start), the BAS door on its own period
         run: node tests/books-start-default-period.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
