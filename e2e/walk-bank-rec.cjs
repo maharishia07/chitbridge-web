@@ -327,10 +327,10 @@ function stand() {
   const sel = (t) => '[data-testid="' + t + '"]';
   const ofWords = async () => ((await p.locator(sel('bank-line-of')).count()) ? (await p.textContent(sel('bank-line-of'))).trim() : '');
   const listN = () => p.locator(sel('bank-list') + '.cbl [data-status]').count();
-  const n0 = await listN();
+  const nAll = await listN();
   await p.click(sel('bank-all-summary'));   /* B79 */
   await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 }).catch(() => {});
-  ok('B12', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + n0 + ' lines were listed)');
+  ok('B12', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + nAll + ' lines were listed)');
   await p.click(sel('bank-summary-details-open'));   /* B73 */
   const dOpen = await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded');
   const dTotals = (await p.locator(sel('bank-summary-totals')).isVisible()) ? (await p.textContent(sel('bank-summary-totals'))).trim() : '';
@@ -339,7 +339,7 @@ function stand() {
   ok('B12', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
   await p.click(sel('bank-summary-all'));   /* B74 */
   await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 }).catch(() => {});
-  ok('B12', (await listN()) === n0 && n0 >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + n0 + ')');
+  ok('B12', (await listN()) === nAll && nAll >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + nAll + ')');
   await p.click(sel('bank-all-summary'));
   await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 });
   await p.click(sel('bank-summary-answer'));   /* B72 */
