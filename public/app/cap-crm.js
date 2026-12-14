@@ -431,31 +431,31 @@ async function crmFuRead(query) {
 /** the soonest open follow-up of each party, and the server's own late count, from GET /followups (the list row carries neither) */
 async function crmFuJoin(rows, r) {
   if (r && r.alerts && r.alerts.followups_overdue != null) return; // the older shape sent them with the list (the API's list carries only the dues count: the follow-ups are read below)
-  var f;
+  var followRead;
   try {
-    f = await crmFuRead({ scope: crmOwner() ? 'all' : 'mine', done: '0' });
+    followRead = await crmFuRead({ scope: crmOwner() ? 'all' : 'mine', done: '0' });
   } catch (e) {
     console.warn('CRM: the follow-ups could not be read for the Next column —', (e && e.message) || e);
     toast(cbRefusalSaid(e, tx('Could not be read'))); /* said, with the api's code; the list still stands without its Next column */
     return;
   } /* the list stands without its Next column; the Follow-ups screen says why on its own */
-  var list = ((f && f.followups) || []).map(crmFuFrom),
-    by = {},
+  var list = ((followRead && followRead.followups) || []).map(crmFuFrom),
+    soonest = {},
     late = {};
-  list.forEach(function (x) {
-    var k = String(x.party_id),
-      cur = by[k];
-    if (!cur || String(x.due_at) < String(cur.due_at)) by[k] = x;
-    if (x.late) late[k] = true;
+  list.forEach(function (followup) {
+    var key = String(followup.party_id),
+      held = soonest[key];
+    if (!held || String(followup.due_at) < String(held.due_at)) soonest[key] = followup;
+    if (followup.late) late[key] = true;
   });
   rows.forEach(function (item) {
-    var x = by[String(item.party_id)];
-    if (x) {
-      item.next_followup_at = x.due_at;
+    var followup = soonest[String(item.party_id)];
+    if (followup) {
+      item.next_followup_at = followup.due_at;
       item.next_followup_late = !!late[String(item.party_id)];
     }
   });
-  if (f && f.late != null) CRM.alerts = Object.assign({}, CRM.alerts, { followups_overdue: Number(f.late) }); /* MSC-013: the server's late count of the WHOLE set; when it sends none the alert is left as it was, never counted from the rows */
+  if (followRead && followRead.late != null) CRM.alerts = Object.assign({}, CRM.alerts, { followups_overdue: Number(followRead.late) }); /* MSC-013: the server's late count of the WHOLE set; when it sends none the alert is left as it was, never counted from the rows */
 }
 /** the page's own guard on the list (the server already does both): a merged party is never a row; the same party twice is one row with both roles */
 function crmNormalize(parties) {
