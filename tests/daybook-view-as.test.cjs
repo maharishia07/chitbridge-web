@@ -109,7 +109,7 @@ setTimeout(() => {
   const mod = fs.readFileSync(__dirname + '/../public/app/cap-daybook-view.js', 'utf8');
   assert(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(mod.replace(/\/\*[\s\S]*?\*\//, '')), 'theme: no colour literal, so the dark theme and the AA contrast hold');
   // string layer: every visible word goes through tx / txf (the locale catalogue), never concatenated English
-  assert(/root\.tx\('View as'\)/.test(mod) && /root\.txf\('\{n\} entries touch/.test(mod), 'string layer: visible words through tx / txf');
+  assert(/root\.tx\('View as'\)/.test(mod) && /root\.txf\('\{a\}: balance at the end of this range/.test(mod) && !/\.filter\([^\n]*\)\.length/.test(mod), 'string layer: visible words through tx / txf');
   // a read that could not be made leaves the strip empty and says it through bkQuiet (the page's one quiet sentence), never a half figure
   ctx.api = async () => { throw new Error('could not read'); };
   V.rows([entry, other]); cf.match(entry, '4010');

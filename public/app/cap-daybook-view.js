@@ -138,8 +138,7 @@
     try {
       var reply = await root.api('booksLedger', { params: { account: want }, query: { from: book.range.from, to: book.range.to, limit: 1 } });
       if (state.ledger !== want) return;
-      var shown = (book.r.entries || []).filter(function (entry) { return touches(entry, want); }).length;
-      box.textContent = root.txf('{n} entries touch {a}; its balance at the end of this range: {m}', { n: shown, a: (reply.account && reply.account.name) || want, m: root.bkDrCr(reply.closing_minor, reply.currency) });
+      box.textContent = root.txf('{a}: balance at the end of this range: {m}', { a: (reply.account && reply.account.name) || want, m: root.bkDrCr(reply.closing_minor, reply.currency) });
     } catch (failure) {
       root.bkQuiet('daybook-ledger-strip', failure);
       box.textContent = '';
