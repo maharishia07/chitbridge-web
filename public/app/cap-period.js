@@ -650,13 +650,13 @@ async function peGstCloseReturn(btn) {
   });
 }
 /** the payment form: paid from · the pack's reference (its label and hint come from the server — never "challan" typed for another country) · an amount per head the close left payable */
-function peGstPayForm(r) {
-  const toPay = peGstStillMinor(r), /* ACC-336: what is STILL to pay after the payments named for the period; an older server sends only payable_minor */
-    heads = peGstHeadsOf(r).filter((item) => toPay[item + '_minor']),
-    rcmStill = peGstRcmStill(r), /* ACC-336: reverse charge still owed after the payments named for the period */
-    list = peGstRcmHeadsOf(r).filter((item) => rcmStill[item]);
-  const label = r.ref_label || 'Challan number',
-    hint = r.ref_hint || tx('The CPIN on the challan'); /* no ref words: an older server, which answered India alone */
+function peGstPayForm(closeAnswer) {
+  const toPay = peGstStillMinor(closeAnswer), /* ACC-336: what is STILL to pay after the payments named for the period; an older server sends only payable_minor */
+    heads = peGstHeadsOf(closeAnswer).filter((item) => toPay[item + '_minor']),
+    rcmStill = peGstRcmStill(closeAnswer), /* ACC-336: reverse charge still owed after the payments named for the period */
+    list = peGstRcmHeadsOf(closeAnswer).filter((item) => rcmStill[item]);
+  const label = closeAnswer.ref_label || 'Challan number',
+    hint = closeAnswer.ref_hint || tx('The CPIN on the challan'); /* no ref words: an older server, which answered India alone */
   return (
     '<div class="pe-card" data-testid="pg-pay-form"><div class="pe-form">' +
     peField('pgp_bank', 'Paid from', peSel('pgp_bank', peModeList(), 'bank')) +
