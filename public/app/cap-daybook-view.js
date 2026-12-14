@@ -38,12 +38,11 @@
     var parts = root.bkDvGist(entry);
     return entry.narration || root.bkDvParty(entry) || (parts[0] || {}).name || '';
   }
-  /** the person chip, only when the maker is not the owner (ACC-501): initials, the full words on hover; the api's posted_by only */
+  /** the person chip, only when the maker is not the owner (ACC-501): the person in WORDS ("Alex Accountant (staff)", the one formatter madeByWho), the whole sentence on hover; the api's posted_by only (R8-11: initials alone said nothing to an auditor) */
   function madeBy(entry) {
-    var words = root.bkPostedByText ? root.bkPostedByText(entry) : '', who = (entry.posted_by && entry.posted_by.name) || '';
+    var words = root.bkPostedByText ? root.bkPostedByText(entry) : '', who = root.CBBooksActing && root.CBBooksActing.madeByWho ? root.CBBooksActing.madeByWho(entry) : '';
     if (!words) return '';
-    var initials = who.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase(); }).slice(0, 2).join('') || '·';
-    return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(initials) + '</span>';
+    return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(who || words) + '</span>';
   }
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {
