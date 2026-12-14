@@ -610,12 +610,12 @@ function peGstPaintClose(answer, resId, outId) {
 }
 /** close a GST period for the chosen year and period */
 async function peGstClose(btn) {
-  const fy = peVal('pg_fy'),
+  const fiscalYear = peVal('pg_fy'),
     period = Number(peVal('pg_p'));
   await bkOnce('pe-gst-close', btn, async () => {
     try {
-      const r = (await api('perGstClose', { body: { fy, period, client_ref: 'gstclose-' + fy + '-' + period } })) || {};
-      PE.gst = Object.assign({ fy, period }, r);
+      const r = (await api('perGstClose', { body: { fy: fiscalYear, period, client_ref: 'gstclose-' + fiscalYear + '-' + period } })) || {};
+      PE.gst = Object.assign({ fy: fiscalYear, period }, r);
       peGstPaintClose(r, 'pg_res', 'pg_out');
     } catch (e) {
       peBad('pg_out', e);
@@ -718,7 +718,7 @@ function peRetRemember() {
         simpler: PE_RET.q.simpler || null
       })
     );
-  } catch (_) { cbQuiet('peRetRecall.store', _); }
+  } catch (failure) { cbQuiet('peRetRecall.store', failure); }
 }
 /** read this device's remembered return picks (owner only) */
 function peRetRecall() {
@@ -738,7 +738,7 @@ const peRetDash = () => '<span style="color:var(--grey)">—</span>';
 /** what the shop calls its return — BAS, VAT return — before the server has answered (the pack's word), else the neutral "Tax close" */
 const peReturnName = () => PE_RET.word || (typeof packWord === 'function' && packWord('returnName')) || tx('Tax close');
 /** the return for the current picks; null when this shop's return is not read from the ledgers (India: 422 RETURN_FROM_RAIL) or the server predates the route (404) */
-async function peReturnLoad() {
+async function peReturnLoad(retried) {
   const query = {};
   ['period', 'on', 'frequency', 'simpler', 'stagger', 'emirate'].forEach((item) => {
     if (PE_RET.q[item] != null && PE_RET.q[item] !== '') query[item] = String(PE_RET.q[item]);
@@ -751,9 +751,9 @@ async function peReturnLoad() {
     if (reply && (reply.form || reply.needs === 'registration')) return reply; /* G1 NW-15: the no-return answer has no form; the server's flag decides, never the page */
     PE_RET.why = (reply && reply.code === 'RETURN_FROM_RAIL' && reply.why) || '';
     return null;
-  } catch (e) {
-    if (e && (e.status === 404 || (e.status === 422 && e.data && e.data.code === 'RETURN_FROM_RAIL'))) return null;
-    throw e;
+  } catch (failure) {
+    if (failure && (failure.status === 404 || (failure.status === 422 && failure.data && failure.data.code === 'RETURN_FROM_RAIL'))) return null;
+    return peReturnRetry(failure, retried); /* throws unless it was an unknown period and this is the first read */
   }
 }
 /** the menu and the title say what the pack calls it — BAS, VAT return, GST return — instead of the neutral "Tax close & pay" */
