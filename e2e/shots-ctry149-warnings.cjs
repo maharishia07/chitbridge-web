@@ -21,7 +21,7 @@ const mod = new Module(path.join(__dirname, 'walk-returns-part.cjs'), module); m
 mod._compile('const WARN = ' + JSON.stringify(WARN) + ';\n' + rsrc + '\nmodule.exports = { open };', mod.filename);
 const { open } = mod.exports;
 const AU_ZONES = ['Australia/Sydney'];
-const PROF = { migrated: true, done: true, required: false, country: { code: 'AU', name: 'Australia' }, currency: 'AUD', fy_start_month: 7, tax: { registered: true, number: '51824753556', scheme: 'GST' }, timezone: 'Australia/Sydney', zones: AU_ZONES,
+const PROF = { migrated: true, done: true, required: false, country: { code: 'AU', name: 'Australia' }, currency: 'AUD', fy_start_month: 7, tax: { registered: true, number: '98765432122', scheme: 'GST' }, timezone: 'Australia/Sydney', zones: AU_ZONES,
   constituted: false, constituted_by: { products: false, chits: false, entries: false }, countries: [{ code: 'AU', name: 'Australia', currency: 'AUD', fy_start_month: 7, zones: AU_ZONES, locale: 'en-AU', books: true }],
   source: {}, pack: { id: 'AU', version: '1.0.9', books: true, code: null, why: null } };
 W.run('ctry149', async (w) => {

@@ -1,18 +1,12 @@
 {
  "_": "functions declared and never mentioned again (dead since a redesign). A new one fails e2e/guard-orphan-fns.cjs; this list may only shrink.",
  "orphans": [
-  "appearancePush public/app.html",
-  "bkBillStanding public/app/cap-books.js",
-  "bkOwedRead public/app/cap-books.js",
   "bkRangeHTML public/app/cap-books.js",
-  "bkStmtRead public/app/cap-books.js",
   "cardNote public/till.html",
   "cbAttachFlush public/app/attach-ui.js",
-  "cbAttachSafeText public/app/attach-ui.js",
   "cbAttachStage public/app/attach-ui.js",
   "cbAttachStaged public/app/attach-ui.js",
   "cbAttachUnstage public/app/attach-ui.js",
-  "counterMint public/app.html",
   "densitySet public/till.html",
   "ean13ok public/till.html",
   "editKeep public/offer-lab-next.html",
@@ -28,7 +22,6 @@
   "rcvBalLine public/till.html",
   "setPair public/offer-lab-next.html",
   "stdAbbrs public/app/cap-standards.js",
-  "testCasesForScreen public/app/cap-testing.js",
   "watchMain public/testing.html"
  ]
 }

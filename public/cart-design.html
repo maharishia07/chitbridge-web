@@ -41,7 +41,7 @@
 <script src="/app/kbd-press.js"></script>   <!-- Enter and Space press a role=button span: the rail, Change links, remove marks -->
 <script src="app/catalogue-lines.js"></script>
 <script src="engine/locale.js"></script><script src="app/shop-time.js"></script>   <!-- cart-ui reads CBLocale (money/symbol) — as shop.html and the app load it (2026-09-28) -->
-<script src="engine/money.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
+<script src="engine/money.js"></script><script src="engine/money-line-total.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
 <script src="/app/sheet-keys.js"></script><script src="app/cart.js"></script>
 <style>
   :root{ --ink:#1d2530; --grey:#6a707a; --line:#e3e6ea; --paper:#f7f8fa; --blue:#3F66A6; --blue-soft:#eef4ff;
@@ -215,6 +215,7 @@ function rmFile(i) {
   paint();
 }
 
+/** the step rail: one chip per step, the current step marked "now", the earlier ones "done" */
 function railHTML() {
   return STEPS.map(function (item, index) {
     var cls = index === S.step ? 'st now' : index < S.step ? 'st done' : 'st';

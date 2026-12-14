@@ -27,7 +27,9 @@ ok('W-50 one figures row (3 figures), one lines-to-go line; the bar, the currenc
   assert.strictEqual(count(h, /class="fig"/g), 3);
   assert.strictEqual(count(h, /bank-finish-togo/g), 1);
   assert.ok(!/bb-progress|bank-finish-progress|bank-finish-currency|bank-finish-dir|All amounts in/.test(h), h);
-  assert.ok(/Statement[^]*Your books[^]*Difference/.test(h) && /Unexplained A\$20,000\.00/.test(h), 'the figures are unchanged');
+  assert.ok(/Statement[^]*Your books[^]*Difference/.test(h) && /A\$20,535\.00/.test(h), 'the figures are unchanged');
+  /* ACC-510 (#1116, 10 Dec): with a Difference tile the go row no longer says "Unexplained" a second time (the two said the same thing) */
+  assert.ok(!/Unexplained/.test(h), 'Unexplained is not said beside a Difference tile');
 });
 ok('W-50 the small print is behind More: detailsHtml carries the currency, lines in the books and who shows more, once each', () => {
   const d = Band.detailsHtml({ currency: 'AUD', total: 2, inBooks: 0, differenceWords: 'The bank shows A$20,535.00 more', tid: 'bank-finish' });

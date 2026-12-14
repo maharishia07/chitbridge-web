@@ -18,15 +18,15 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\r\n').join('\n');
 
-/* the premise, pinned: both real confirm dialogs remove themselves BEFORE they call the callback */
+/* the premise, pinned (since #1142, 13 Dec, the dialogs call onOk(values) after removing themselves; onOk( matches both forms): both real confirm dialogs remove themselves BEFORE they call the callback */
 const words = read('public/app/cb-words.js');
 const closeAt = words.indexOf('var close = function (yes)');
 const closeBody = words.slice(closeAt, words.indexOf('};', closeAt));
-assert.ok(closeBody.indexOf('node.remove()') > 0 && closeBody.indexOf('node.remove()') < closeBody.indexOf('onOk()'), 'CBConfirm removes the dialog, then calls onOk');
+assert.ok(closeBody.indexOf('node.remove()') > 0 && closeBody.indexOf('node.remove()') < closeBody.indexOf('onOk('), 'CBConfirm removes the dialog, then calls onOk');
 const app = read('public/app.html');
 const askAt = app.indexOf('function confirmAsk(');
 const askBody = app.slice(askAt, app.indexOf('/**', askAt));
-assert.ok(askBody.indexOf('closeModal()') > 0 && askBody.indexOf('closeModal()') < askBody.indexOf('onOk()'), 'confirmAsk closes the modal, then calls onOk');
+assert.ok(askBody.indexOf('closeModal()') > 0 && askBody.indexOf('closeModal()') < askBody.indexOf('onOk('), 'confirmAsk closes the modal, then calls onOk');
 
 /* a page whose confirm behaves like the real ones, and whose date field keeps the handlers it is given */
 function pageWorld() {
