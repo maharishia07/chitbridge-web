@@ -777,6 +777,7 @@ function cbcatSelect(id) {
 function cbcatRules(form) {
   return { parent: form.parent || null, default_slab: form.default_slab || null };
 }
+/* starts a new category: opens the edit form empty, and on a phone shows the detail pane */
 function cbcatNew() {
   CBCAT_UI.mode = 'edit';
   CBCAT_UI.sel = null;
@@ -1800,7 +1801,6 @@ function cbcatGoUncategorised() {
   UI._prodCatg = '__none';
   navTo('catalogue');
 }
-
 function cbcatCss() {
   if (document.getElementById('cbcat_css')) return;
   var node = document.createElement('style');
@@ -1810,7 +1810,7 @@ function cbcatCss() {
     'background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:1px 9px;flex:0 0 auto}',
     '.cbcat-badge{font-size:var(--fs-1);font-weight:700;border-radius:6px;padding:1px 7px;text-transform:uppercase;letter-spacing:.04em}',
     '.cbcat-badge.ret{background:var(--neutral-tint);color:var(--ink-2)}',
-    '.cbcat-err{font-size:var(--fs-2);color:var(--disp);background:var(--danger-tint);border:1px solid #f0c9c6;border-radius:9px;padding:8px 11px;margin:8px 0}',
+    '.cbcat-err{font-size:var(--fs-2);color:var(--disp);background:var(--danger-tint);border:1px solid var(--danger-line);border-radius:9px;padding:8px 11px;margin:8px 0}',
     '.cbcat-note{font-size:var(--fs-2);line-height:1.55;color:var(--warn-3);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:9px;padding:9px 11px;margin-bottom:11px}',
     '.cbcat-note.warn{color:var(--warn-2)}',
     '.cbcat-stat{display:flex;align-items:baseline;gap:9px;margin-bottom:4px}',

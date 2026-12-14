@@ -2539,10 +2539,6 @@ function bkDvHead() {
     slot: bkDvStepSlot(period, dayRange)
   };
 }
-/** the Day book rows to show: all, narrowed by the Ledger filter */
-function bkDvRowsShown(all) {
-  return window.CBDayView ? window.CBDayView.rows(all) : all; /* the Ledger filter of the View-as line (cap-daybook-view.js) */
-}
 /** the Evidence state of an entry (CBEvidence.stateOf, the chip's own): flag · none · nodoc · held; null when the server sent none */
 /** R8 (R5 #3): a purchase return the BAS netted off the claim (unsupported_input.returned_items, the server's) is listed with the purchases behind See them */
 function bkDvClaimReturn(e) {
@@ -2756,9 +2752,9 @@ function bkDvActions() {
 }
 /** declare the Day book's list once per read: its columns, grouping, five filters (Kind · Tender · Counter · Person · Evidence), sorts, search, next level, CSV — the page paints nothing else */
 function bkDvMount(el) {
-  var d = BK.dv,
-    currency = d.r.currency, day = window.CBDayView,
-    filters = bkDvFilters(d.r.entries),
+  var book = BK.dv,
+    currency = book.r.currency, day = window.CBDayView,
+    filters = bkDvFilters(book.r.entries).concat(day ? [day.filter(book.r.entries)] : []), /* the Classification filter (cap-daybook-view.js) stands beside Kind, Tender, Counter, Person */
     cols = day ? day.tableCols(bkDvColumns(currency), currency) : bkDvColumns(currency),
     preset = BK.dvPreset; /* a link from another page (BAS: See them) opens the list narrowed; once */
   BK.dvPreset = null; BK.dvTie = preset ? BK.dvClaim : null; /* R8: See them also lists the returns netted, and the tie line says how the list adds up to the BAS */
@@ -2770,7 +2766,7 @@ function bkDvMount(el) {
     t: tx,
     view: day ? day.view() : 'lines' /* the Table is the grid (wide default), Words/List/Accounts read as a line a record (Athi, 2026-10-02) */,
     rows: function () {
-      return bkDvRowsShown(d.r.entries || []);
+      return day ? day.rows(book.r.entries || []) : book.r.entries || []; /* the paint mark that lets the classification strip follow (cap-daybook-view.js) */
     },
     rowClass: function (e) {
       return BK.mk && BK.mk.state().may ? BK.mk.rowClass(e.entry_id) : '';
