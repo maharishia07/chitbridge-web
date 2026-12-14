@@ -68,7 +68,7 @@ const other = { lines: [{ code: '5010', name: 'Rent', dr_minor: 50 }] };
 assert.deepStrictEqual(Array.from(V.ledgers([entry, other]), (x) => x[0]), ['1010', '4010', '5010']);
 const cf = V.filter([entry, other]);
 assert.strictEqual(cf.key, 'class', 'ACC-467: the classification is one of the list\'s own filters');
-assert.deepStrictEqual(cf.options.map((o) => o.v), ['1010', '4010', '5010'], 'the options are the accounts on the entries held');
+assert.deepStrictEqual(Array.from(cf.options, (o) => o.v), ['1010', '4010', '5010'], 'the options are the accounts on the entries held');
 assert(cf.match(entry, '4010') && !cf.match(other, '4010'), 'an entry matches when one of its lines carries the account');
 assert.strictEqual(V.rows([entry, other]).length, 2, 'no second row list: V.rows hands every row back, CBList filters (the Ledger select is gone)');
 // ACC-467 P-08: the classification is small under the big reason in the Table; the auditor's question is said in words with Answer (P-04); the Bill column is called Source (P-05)

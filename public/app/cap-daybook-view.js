@@ -54,7 +54,7 @@
     var mk = root.BK && root.BK.mk, id = entry && entry.entry_id, row = mk && id != null ? mk.row(id) : null;
     if (!row || !row.note || mk.turn(id) !== 'waiting') return '';
     var who = row.by_firm || row.by_name || root.tx('Your auditor');
-    return '<span class="dbv-ask" data-testid="db-ask-' + root.esc(entry.entry_no) + '"><b>' + root.esc(root.txf('{who} asks:', { who: who })) + '</b> <span>' + root.esc(row.note) + '</span> <button type="button" class="btn sm" data-dbv-answer="' + root.esc(id) + '" data-testid="db-answer-' + root.esc(entry.entry_no) + '">' + root.esc(root.tx('Answer')) + '</button></span>';
+    return '<span class="dbv-ask" data-testid="db-ask-' + root.esc(entry.entry_no) + '"><b>' + root.esc(root.txf('{who} asks:', { who: who })) + '</b> <span>' + root.esc(row.note) + '</span> <button type="button" class="btn sm" data-cbsid="CMP058-B02" data-dbv-answer="' + root.esc(id) + '" data-testid="db-answer-' + root.esc(entry.entry_no) + '">' + root.esc(root.tx('Answer')) + '</button></span>';
   }
   /** the Table's columns: Description, Debit, Credit added to the page's own; Date and the mark chips stay; Ref and Source are the page's Entry and Tender, left to the chooser */
   function tableCols(cols, currency) {
@@ -159,9 +159,10 @@
   /** Answer on an entry's question line opens that question's own sheet (the one mark control); true when the tap was an Answer */
   function answerTap(event) {
     var button = event.target && event.target.closest ? event.target.closest('[data-dbv-answer]') : null;
-    if (!button) return false;
+    var id = button && button.getAttribute ? button.getAttribute('data-dbv-answer') : null;
+    if (id == null) return false;
     event.stopPropagation();
-    if (root.BK && root.BK.mk) root.BK.mk.sheet(button.getAttribute('data-dbv-answer'), {});
+    if (root.BK && root.BK.mk) root.BK.mk.sheet(id, {});
     return true;
   }
   function onTap(event) {
