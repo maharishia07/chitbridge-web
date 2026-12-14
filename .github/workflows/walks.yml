@@ -78,6 +78,15 @@ jobs:
         env:
           WALKS_ONLY: ${{ needs.select.outputs.mode == 'list' && needs.select.outputs.files || '' }}
         run: node e2e/run-shard.cjs ${{ matrix.shard }} 6
+      # MAP-new-1 (14 Dec): the press record of a develop run (what each walk pressed and opened; no typed value, no visible words) is kept 7 days for the coverage map
+      - name: Keep the press record of this shard (develop only)
+        if: ${{ always() && github.ref == 'refs/heads/develop' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: press-rec-shard-${{ matrix.shard }}
+          path: e2e/shots/press-*.json
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Keep the screenshots of a failed shard
         if: failure()
         uses: actions/upload-artifact@v4
