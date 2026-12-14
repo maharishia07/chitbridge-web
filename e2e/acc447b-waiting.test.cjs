@@ -55,7 +55,7 @@ const REF = 'bank:' + 'a'.repeat(24) + '-1', OTHER = 'bank:' + 'b'.repeat(24) + 
   await W.load(async () => open);
   const ctx = { bkbGroupOf: (status) => (status === 'bank-only' ? 'books' : 'matched'), bkshItemOf: () => null, bankBeforeStart: () => ({ at: {} }) };
   const oneLine = fs.readFileSync(app('cap-bank.js'), 'utf8').split('\n').filter((line) => line.startsWith('const bkbBeforeBooks = '))[0];
-  ctx.bkbBeforeBooks = new Function('ctx', 'with (ctx) { return (' + oneLine.replace(/^const bkbBeforeBooks = /, '').replace(/;$/, '') + '); }')(ctx);
+  ctx.bkbBeforeBooks = new Function('ctx', 'with (ctx) { return (' + oneLine.replace(/^const bkbBeforeBooks = /, '').replace(/;\s*(\/\*.*\*\/)?\s*$/, '') + '); }')(ctx);
   const group = new Function('ctx', 'with (ctx) { return (' + lift('cap-bank.js', 'const bkbRowGroup = (item) => {').replace(/^const bkbRowGroup = /, '').replace(/;$/, '') + '); }')(ctx);
   assert.strictEqual(group({ status: 'bank-only', i: 0, waiting: true }), 'waiting');
   assert.strictEqual(group({ status: 'bank-only', i: 1, waiting: false }), 'books');
