@@ -93,14 +93,13 @@
   function mayRead() {
     return CBMay.load('access', function () { return api('readMay', { query: { screen: 'access' } }); });
   }
-  var LOOKS_ASKED = 100; /* looks asked of the log: the newest ones */
   /** the list or the log of the owner, whichever view is on */
   function readList() {
-    var read = panel.view === 'looks' ? api('grantsLog', { query: { limit: LOOKS_ASKED } }) : api('grantsList');
+    var read = panel.view === 'looks' ? api('grantsLog', { query: { limit: root.CBBooksGrantVisits.ASKED } }) : api('grantsList');
     return read.then(
       function (answer) {
         panel.why = null;
-        if (panel.view === 'looks') { panel.looks = root.CBBooksGrantVisits.rows(answer); panel.looksCut = root.CBBooksGrantVisits.cutOf(answer, LOOKS_ASKED); /* the api answers no total or cursor: a full page of looks may be cut, and is said so */ }
+        if (panel.view === 'looks') root.CBBooksGrantVisits.keep(panel, answer);
         else { panel.given = (answer && answer.given) || []; panel.parents = (answer && answer.parents) || []; }
         return root.CBBooksGrantFirms.asking(firmsCtx()).then(weekly);
       },
@@ -235,10 +234,8 @@
   }
   /** who looked at these books: one row per visit, newest first (the pages in the row's detail) */
   function paintLooks(host) {
-    var old = root.document.querySelector('[data-testid="bg-looks-cut"]');
-    if (old) old.remove();
     panel.o.mountList(host, root.CBBooksGrantVisits.config({ nameOf: nameOf, route: whatWords, when: whenWords, col: col, why: panel.why }, panel.looks));
-    if (panel.looksCut && host.insertAdjacentHTML) host.insertAdjacentHTML('beforebegin', '<p class="sub" data-testid="bg-looks-cut">' + esc(words('Showing the newest looks only; older looks are not listed here.')) + '</p>');
+    root.CBBooksGrantVisits.paintCut(host, panel.looksCut);
   }
 
   /* ── Give access: the consent, then a confirm that names the reach ── */

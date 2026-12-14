@@ -65,5 +65,17 @@
       empty: screen.why ? { title: words('Only the owner sees this'), body: screen.why } : { title: words('Nobody has looked yet'), body: words('Visits show here.') }
     };
   }
-  root.CBBooksGrantVisits = { cutOf: cutOf, rows: rows, config: config };
+  /** the cut note above the list: drawn when the log came back full (only the newest looks are shown), removed when not */
+  function paintCut(host, cut) {
+    var old = root.document.querySelector('[data-testid="bg-looks-cut"]');
+    if (old) old.remove();
+    if (cut && host.insertAdjacentHTML) host.insertAdjacentHTML('beforebegin', '<p class="sub" data-testid="bg-looks-cut">' + esc(words('Showing the newest looks only; older looks are not listed here.')) + '</p>');
+  }
+  var ASKED = 100; /* looks asked of the log: the newest ones (the api answers no total or cursor, so a full page may be cut, and is said so) */
+  /** the panel keeps the visits of an answer and whether the log may be cut */
+  function keep(panel, answer) {
+    panel.looks = rows(answer);
+    panel.looksCut = cutOf(answer, ASKED);
+  }
+  root.CBBooksGrantVisits = { ASKED: ASKED, keep: keep, cutOf: cutOf, paintCut: paintCut, rows: rows, config: config };
 })(typeof window !== 'undefined' ? window : globalThis);

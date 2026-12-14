@@ -67,6 +67,7 @@ function duesServer(n, lie) {
   const visits = ctx.CBBooksGrantVisits;
   t('Who looked: a full page of looks says it may be cut', visits.cutOf({ looks: new Array(100).fill({}) }, 100) === true);
   t('Who looked: 99 looks is the whole log', visits.cutOf({ looks: new Array(99).fill({}) }, 100) === false);
+  { const panel = {}; visits.keep(panel, { looks: new Array(visits.ASKED).fill({}) }); t('Who looked: the panel keeps the cut flag of a full page of ASKED looks', visits.ASKED === 100 && panel.looksCut === true, panel); }
   const note = ctx.CBFocusLedger.cutNote;
   t('focus popup: 50 of 120 says so, with the server\'s total', /The newest 50 of 120/.test(note({ lines: new Array(50).fill({}), total: 120 })) && /focus-ledger-cut/.test(note({ lines: new Array(50).fill({}), total: 120 })));
   t('focus popup: 50 of 50 and no lines say nothing', note({ lines: new Array(50).fill({}), total: 50 }) === '' && note({ lines: [], total: 9 }) === '' && note({}) === '');
