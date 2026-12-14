@@ -116,7 +116,7 @@ ok('4 the trail over the lines is "← Bank" only: no account name, no month (th
 /* 5 · Right account? in More */
 ok('5 a compact band has no Right account? chip in its head; the host More menu carries it as an item with the same count; the public demo band (not compact) keeps its chip', () => {
   const root = { esc: String, document: { addEventListener() {} } };
-  vm.runInNewContext(pub('app', 'bank-band.js'), { globalThis: root, window: root });
+  vm.runInNewContext(pub('app', 'bank-band.js'), { globalThis: root, window: root, monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] }); /* the band names its dates with the page's monthNames (develop, 14 Dec) */
   const band = root.CBBankBand, items = ['ok', 'ok', 'bad'].map((state, i) => ({ id: 'f' + i, state, text: 'x' }));
   const actions = '<div class="bk-acts"><div class="bk-pop" role="menu">' + band.RIGHT_SLOT + '<button role="menuitem">The statement and sign-off</button></div></div>';
   const base = { tid: 'bank-finish', account: 'Business bank account', from: '2026-10-01', to: '2026-10-31', count: 3, right: items, actions, currency: 'AUD' };
@@ -131,10 +131,12 @@ ok('5 a compact band has no Right account? chip in its head; the host More menu 
   assert.ok(/CBBankBand\.RIGHT_SLOT/.test(pub('app', 'cap-bank-opening.js')), 'the page puts the slot at the top of its More menu');
 });
 ok('2d level label thinning is for the drawn chart only: 5 level months give the TABLE 5 figures and their words, the chart 2 labels; a month with no figure is blank (a dash in the list)', () => {
-  const five = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'].map((key, i) => ({ key, label: key.slice(5), value: i === 5 ? null : 10000000, title: key })), opts = { fmt, tid: 't', valueLabels: 'ends', shownKeys: { '2026-07': 1, '2026-11': 1 }, noteOf: (point) => 'w' + point.key.slice(5) };
-  const rows = ctx2.CBDraw.seriesRows(five, opts);
+  const five = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'].map((key, i) => ({ key, label: key.slice(5), value: i === 5 ? null : 10000000, title: key })); /* the real mount path: it picks the end labels itself, the Table must not follow them */
+  let rows = null; ctx2.CBList = { mount: (body, spec) => { rows = spec.rows(); } };
+  const mountOf = (view) => { const host = { ownerDocument: null, addEventListener() {}, querySelector: () => ({}), innerHTML: '' }; ctx2.CBDraw.seriesMount(host, five, { fmt, tid: 't', valueLabels: 'ends', view, storage: { getItem: () => null, setItem() {} }, noteOf: (key) => 'w' + String(key).slice(-2) }); return host; };
+  mountOf('table');
   assert.strictEqual(rows.filter((row) => row.amount).length, 5, 'the table shows every month that has a figure');
-  assert.ok(rows.slice(0, 5).every((row) => /^w\d\d$/.test(row.note)), 'and its word'); assert.strictEqual(rows[5].amount, '', 'no figure from the server: blank');
-  assert.strictEqual((ctx2.CBDraw.series('line', five, opts).match(/A\$/g) || []).length, 2, 'the chart carries the two end labels only');
+  assert.ok(rows.slice(0, 5).every((row) => /^w\d\d$/.test(row.note)), 'and its word'); assert.strictEqual(rows[5].amount, '', 'no figure from the server: blank (the list shows a dash)');
+  assert.strictEqual((mountOf('line').innerHTML.match(/A\$/g) || []).length, 2, 'the chart carries the two end labels only');
 });
 console.log(n + ' checks passed');
