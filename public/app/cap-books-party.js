@@ -383,7 +383,7 @@ function cbBsChartValues(replies) {
 /** the figures of the shown months, drawn; a newer pick that answered first wins (the token) */
 async function cbBsChartFill(keys, view, host, token) {
   const today = String(bkToday()).slice(0, 10),
-    first = BK.lk && BK.lk.booksStart ? String(BK.lk.booksStart).slice(0, 7) : null;
+    first = bkBooksStartMonth();
   try {
     const replies = await cbBsChartReplies(keys, today);
     if (token !== BS_CHART.tokens) return;
@@ -442,7 +442,7 @@ async function cbBsChartDraw(slot) {
     codes: { view: 'CMP040-S01' },
     aria: tx('Balance sheet by month end'),
     fmt: (minor) => bkMoney(minor, BS_CHART.currency),
-    firstKey: BK.lk && BK.lk.booksStart ? String(BK.lk.booksStart).slice(0, 7) : null,
+    firstKey: bkBooksStartMonth(),
     monthWord: cbBsChartMonth,
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month end'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
   });
