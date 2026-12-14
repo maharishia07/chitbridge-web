@@ -6,7 +6,7 @@
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('  ok  ' + m); };
 const src = ['cap-country-tax.js', 'cap-country.js'].map((f) => fs.readFileSync(__dirname + '/../public/app/' + f, 'utf8')).join('\n');
-const reply = (warnings) => ({ done: true, country: { code: 'AU' }, currency: 'AUD', fy_start_month: 7, tax: { registered: true, number: '51824753556' }, countries: [],
+const reply = (warnings) => ({ done: true, country: { code: 'AU' }, currency: 'AUD', fy_start_month: 7, tax: { registered: true, number: '98765432122' }, countries: [],
   asks: [{ key: 'basis_ground', label: 'Why the cash basis may be used', kind: 'choice', options: [{ value: 'small_business_entity', label: 'Small business' }], why: 'Say which rule.', warnings }] });
 function load(saveReply) {
   const outcomes = []; const nodes = { 'cs-save': {} };
@@ -23,7 +23,7 @@ function load(saveReply) {
   vm.runInContext(src, cx);
   const host = { innerHTML: '' };
   sb.CSU.host = host; sb.CSU.loading = false; sb.CSU.readErr = true; sb.CSU.flags = {};
-  sb.CSU.p = { done: true, country: { code: 'AU' }, currency: 'AUD', fy_start_month: 7, tax: { registered: true, number: '51824753556' }, countries: [] };
+  sb.CSU.p = { done: true, country: { code: 'AU' }, currency: 'AUD', fy_start_month: 7, tax: { registered: true, number: '98765432122' }, countries: [] };
   sb.csuPrefill(); sb.renderCountrySetup();
   return { sb, host, outcomes };
 }

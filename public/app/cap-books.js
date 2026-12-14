@@ -4812,20 +4812,6 @@ function bkDuesSide(p) {
   if (p.side !== 'both' && 'lt_1y' in b && !('lt_6m' in b) && !('m6_1y' in b)) return 'pay';
   return Number(p.balance_minor) < 0 ? 'pay' : 'rcv';
 }
-/** the bills a party's statement holds — read once, on the first time its row opens (the party's own statement route) */
-async function bkStmtRead(pid, list) {
-  if (BK.stmt[pid] || (BK.stmtBusy || {})[pid]) return;
-  BK.stmtBusy = BK.stmtBusy || {};
-  BK.stmtBusy[pid] = true;
-  try {
-    BK.stmt[pid] = await api('booksStatement', { params: { id: pid } });
-  } catch (failure) {
-    BK.stmt[pid] = bkFailedRead('statement', failure, tx('Could not read this party statement.'), { lines: [] });
-  }
-  delete BK.stmtBusy[pid];
-  var stmtList = CBList.get(list);
-  if (stmtList) stmtList.refresh();
-}
 /* the column list of the Dues grid (who, bills, oldest, amount owed) */
 function bkDuesCols(c) {
   var dash = '<span style="color:var(--grey)">—</span>',
@@ -5071,40 +5057,6 @@ function bkRemindOpen(target) {
     thread_type: 'external',
     context: { host: 'dues', source: 'remind' }
   });
-}
-/**
- * ⭐ W15-95: what is still owed on each bill — the pay sheet's own open-bills reader (POST /payments/preview, `checks: true`), read once when a party's bills open. The figure is the
- * books' one due figure (due_minor: net of the receipts on account, books-engines.netOpen — what Remind asks for); nothing here works out an allocation. A bill the reader does not list
- * is paid in full. `reply.proposal[].entry_id` joins a row to its line on the statement (the same entry).
- */
-async function bkOwedRead(pid, list) {
-  if (BK.owed[pid] || (BK.owedBusy || {})[pid]) return;
-  BK.owedBusy = BK.owedBusy || {};
-  BK.owedBusy[pid] = true;
-  try {
-    var reply = await api('booksPayPreview', {
-      body: { party_id: pid, direction: bkPartyKind(pid) === 'supplier' ? 'out' : 'in', amount_minor: 1, currency: bkCur(), allocate: 'none', checks: true }
-    });
-    BK.owed[pid] = reply;
-    var marks = bkMarkControl();
-    if (marks && reply && reply.mark_actions)
-      marks.ingest(
-        ((reply && reply.proposal) || []).map(function (row) {
-          return { entry_id: row.entry_id, mark: row.mark };
-        }),
-        { mark_actions: reply.mark_actions }
-      );
-  } catch (failure) {
-    BK.owed[pid] = bkFailedRead('owed', failure, tx('Could not read what is open for this party.'), { proposal: [] });
-  }
-  delete BK.owedBusy[pid];
-  var listApi = CBList.get(list);
-  if (listApi) listApi.refresh();
-}
-/** a bill's standing from its own figures: 'paid' (nothing owed) · 'part' (less owed than the bill) · 'unpaid'; '' when the owed figure is hidden from this reader */
-function bkBillStanding(amount, owed) {
-  if (owed == null) return '';
-  return owed <= 0 ? 'paid' : owed < amount ? 'part' : 'unpaid';
 }
 var BK_STANDING = { paid: 'Paid', part: 'Part paid', unpaid: 'Unpaid' };
 /** the two things a reviewer and the books say about an open bill, beside Pay (W15-96): the auditor's hold (the Day book's mark) and "No tax invoice" (the Day book's evidence flag) — both the server's, on the bill's row */

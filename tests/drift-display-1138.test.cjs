@@ -14,7 +14,7 @@ const bad = [];
 const need = (ok, why) => { if (!ok) bad.push(why); };
 const priv = R('cap-crm-privacy-register.js');
 need(/e\.status === 403 \? 'refused' : 'error'/.test(priv), '6: a 403 is no longer the state refused');
-need(priv.includes('empty: crmPrivEmpty,') && priv.includes("if (PRV.state === 'refused') return { title: tx('Your login cannot see privacy requests.')"), '6: the refused state has no words of its own');
+need(/empty: crmPrivEmpty\b/.test(priv) && priv.includes("if (PRV.state === 'refused') return { title: tx('Your login cannot see privacy requests.')"), '6: the refused state has no words of its own');
 need(/t\.signed \+ t\.unfiled > 0 && data\.unexplained && data\.unexplained\.no_run/.test(R('cap-bank-home.js')), '10b: the no_run phrase prints on an account with no signed month');
 const leads = R('cap-crm-leads.js');
 need(/verdict\.code === 'read_only' \|\| verdict\.code === 'comment_only' \? crmViewWhy\(\)/.test(leads), '21: the lead Move-to button lost the seat refusal words');

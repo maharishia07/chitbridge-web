@@ -4,16 +4,18 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8').split('\r\n').join('\n');
-const fn = (name) => { const at = text.indexOf('function ' + name + '('); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
+/* the Add button's readiness half lives in cap-bank-opening.js since ACC-518 (#1128: bankAddReadyHtml, bankAddBlocker, bankCanOpenSheet, bankSeatRefusal); bankPrimaryHtml stays in cap-bank.js */
+const opening = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-opening.js'), 'utf8').split('\r\n').join('\n');
+const fn = (name) => { const src = text.indexOf('function ' + name + '(') >= 0 ? text : opening; const at = src.indexOf('function ' + name + '('); return src.slice(at, src.indexOf('\n}\n', at) + 2); };
 const line = (name) => { const at = text.indexOf('const ' + name + ' ='); return text.slice(at, text.indexOf('\n', at) + 1); };
 let ready = 0;
 const ctx = {
   tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
   bkbE: (s) => s, BKB: { text: 'csv' }, bkbReadOnly: () => false, bkbMayAct: () => true, bkbSeatNoPrimary: () => '', bankOpeningFacts: () => null, bankSheetOpen: () => {},
-  bkbCount: () => 4, bkbReadyCount: () => ready
+  bkbCount: () => 4, bkbReadyCount: () => ready, bankStoreGreySign: () => ''
 };
 vm.createContext(ctx);
-vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + ';this.primary=bankPrimaryHtml;', ctx);
+vm.runInContext(fn('bankPrimaryHtml') + fn('bankPrimaryGreyed') + fn('bankAddButton') + fn('bankCanOpenSheet') + fn('bankSeatRefusal') + fn('bankAddBlocker') + fn('bankAddReadyHtml') + ';this.primary=bankPrimaryHtml;', ctx);
 let pass = 0;
 const ok = (name, f) => { f(); pass++; console.log('  ok   ' + name); };
 ok('4 to go, 0 ready: greyed, with the sentence, no "Add 4"', () => {

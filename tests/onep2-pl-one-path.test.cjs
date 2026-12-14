@@ -91,7 +91,7 @@ const YEAR = '?from=2025-07-01&to=2026-06-30', WANT = 'booksPL{"compare":"year",
   const flagRig = (role, mode) => {
     const asked = [], ctl = { _off: false, _ready: false, destroyed: 0 };
     const extra = {
-      CBBooksActing: { current: () => role ? { role, store: { id: 'S1' } } : null, onClear: () => () => {} },
+      CBBooksActing: { current: () => role ? { role, store: { id: 'S1' } } : null, ownerChores: () => !role || role === 'owner', onClear: () => () => {} },
       bkFlagCall: () => {},
       CBFlag: { use: (cfg) => {
         asked.push(['use', cfg.kind, cfg.call && cfg.call.name, cfg.entity()]);
@@ -140,8 +140,8 @@ const YEAR = '?from=2025-07-01&to=2026-06-30', WANT = 'booksPL{"compare":"year",
     assert.ok(has(cap)); assert.ok(!has(cap.replace("(compare && x.change_over && bkExplainOn() ?", "(false ?").replace(/data-pl-ex=/g, 'x=')));
   });
   await ok('PR3 MUTATION: dropping the seat gate (owner would paint) goes red', () => {
-    const gate = /var seat = typeof CBBooksActing[^\n]*\n  return !!seat && seat\.role !== 'owner'/;
-    assert.ok(gate.test(cap)); assert.ok(!gate.test(cap.replace("!!seat && seat.role !== 'owner' &&", "")));
+    const gate = /var seat = typeof CBBooksActing[^\n]*\n  return !!seat && !CBBooksActing\.ownerChores\(\)/; /* the one owner-or-seat answer (books-acting.js ownerChores: no context or role owner) */
+    assert.ok(gate.test(cap)); assert.ok(!gate.test(cap.replace('!!seat && !CBBooksActing.ownerChores() &&', '')));
   });
   /* ---- the guard ---- */
   const dir = path.join(__dirname, '..', 'public/app');

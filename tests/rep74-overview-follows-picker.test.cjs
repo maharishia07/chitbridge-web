@@ -12,6 +12,7 @@ ctx.CBDraw = { bars: (pts, o) => '<svg data-n="' + pts.length + '" data-hatch="'
 vm.createContext(ctx);
 vm.runInContext(read('public/app/mis-charts.js'), ctx); // sets root.MC (globalThis in the context)
 ctx.MC = ctx.MC || ctx.window.MC;
+vm.runInContext(read('public/app/tax-registration.js'), ctx); ctx.CBTaxReg = ctx.window.CBTaxReg; /* the ONE reader of 'registered' (G1): overview labels ask it */
 vm.runInContext(read('public/app/cap-books-overview.js') + '\nthis.ov = { OVERVIEW, OV_TREND, ovSalesCards, ovCmpSelect };', ctx);
 const { OVERVIEW, ovSalesCards, ovCmpSelect } = ctx.ov;
 ctx.ovWidth = () => 600; ctx.ovHigh = () => 200;

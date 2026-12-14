@@ -21,6 +21,7 @@ function page(seat) {
     BKST: { data, fy: 2027, cur: 2027 }, calls,
     tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m)),
     bkstMonth: (m) => ({ '10': 'Oct' }[m.slice(5)] || m), bkstAccountName: (a) => a.name, bkMoney: MONEY, esc: (s) => String(s), bkhE: undefined,
+    bkYearStart: () => 7, /* ACC-468: the one year helper (cap-books.js); the fixture's year runs Jul-Jun, bankHomeSigned asks the sign-offs of it */
     bkbMayAct: () => seat !== 'auditor', bkbActing: () => seat === 'adviser',
     bkReasonDialog: (options) => { calls.dialog = options; },
     bkOnce: (key, btn, fn) => fn(),

@@ -5,6 +5,7 @@
 const fs = require('fs'), assert = require('assert'), vm = require('vm');
 const ctx = { BK: { tbCmp: 'trend' }, tx: (v) => v, esc: (v) => String(v), bkFig: () => '-', bkDrCr: (v) => 'D' + v, monthNames: () => ['Jan', 'Feb', 'Mar'], window: {} };
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(__dirname + '/../public/app/ui-money.js', 'utf8') + '\nthis.CBUiMoney = CBUiMoney;', ctx); /* the CSV money cell reads the one minor-unit text helper, as on the page */
 vm.runInContext(fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'), ctx);
 const kinds = { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' };
 Object.keys(kinds).forEach((key) => { ctx.BK.tbCmp = key; assert.strictEqual(ctx.bkTbKind(), kinds[key], key); });
@@ -34,7 +35,8 @@ const cells = ctx.bkTbMonthCells({ dr_minor: 1, rise_good: 1, months_minor: [nul
 assert(cells.includes('-') && cells.includes('D5') && cells.includes('D7'), 'before the books blank, then the figures');
 assert(ctx.bkTbLegend().includes('data-testid="tb-legend"'), 'the legend names the colours');
 const books = fs.readFileSync(__dirname + '/../public/app/cap-books.js', 'utf8');
-assert(books.includes('compare: bkTbKind()') && books.includes('bkTbLegend()') && books.includes('bkTbMonthCells('), 'bkTB asks for the compare kind and draws the 12 months + legend');
+const tbLineSrc = fs.readFileSync(__dirname + '/../public/app/cap-books-tbline.js', 'utf8'); /* the legend call moved into bkTbFoot, in the line's own file */
+assert(books.includes('compare: bkTbKind()') && tbLineSrc.includes('bkTbLegend()') && books.includes('bkTbMonthCells('), 'bkTB asks for the compare kind and draws the 12 months + legend');
 // Export (W6-26): the CSV carries the server's figures as plain decimals through the page's ONE cell writer; the pick saves through the ONE saver
 const saved = [];
 Object.assign(ctx, { bkDec: () => 2, bkCsvCell: (v) => '[' + v + ']', bkSaveCsv: (name, text) => saved.push([name, text]), bkToday: () => '2026-12-10', bkMountAttribute: () => '', BK: { tbCmp: 'year', tbShowOnly: 'all', tbLast: null } });
