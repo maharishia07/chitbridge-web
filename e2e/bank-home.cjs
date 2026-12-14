@@ -304,7 +304,6 @@ function stand() {
     await ctx.close();
     async function shot2(name) { await p.screenshot({ path: path.join(SHOTS, name) }); }
   }
-  await scale();
   /* ACC-509 · a fresh shop (no statement kept yet): the shots of the before/after pair at both widths */
   {
     const { ctx: freshCtx, p: freshPage } = await open(stand());
@@ -314,6 +313,7 @@ function stand() {
     await freshPage.screenshot({ path: path.join(SHOTS, '31-fresh-390.png') });
     await freshCtx.close();
   }
+  await scale();
 
   ok(...C.finish());
 
