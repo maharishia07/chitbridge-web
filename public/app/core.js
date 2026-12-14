@@ -68,6 +68,7 @@ function cbCutOf(query, out) {
 function cbCutLog(where, failure) {
   if (typeof cbQuiet === 'function') cbQuiet(where, failure);
 }
+/** a GET list that was cut for a caller that asked no page (LIST_CUT_NOT_PAGED): kept in the error ring and shown once per route; the answer itself is untouched */
 function cbCutNote(key, query, out) {
   try {
     var facts = cbCutOf(query, out);
@@ -1248,6 +1249,12 @@ function cbIdemKey(endpoint, outboxSafe, CB, requestId, attempt, stepKey) {
   return null;
 }
 
+/** P1 (14 Dec): an endpoint name this page never registered is a PROGRAMMING fault: it goes to console.error (kept in CBERRS, sent with an incident) and the error the caller shows keeps its old words */
+function unknownEndpoint(key) {
+  if (typeof console !== 'undefined') console.error('no endpoint ' + key + ': not registered on this page');
+  return new Error('no endpoint ' + key);
+}
+
 /* ⭐ FIN-63 · ONE KEY PER ATTEMPT for a money write (EP row idem:'attempt'), the same rule as shop.html attemptKey (API-3 S36).
    The SAME key goes with every send of the same body (a second tap, a retry after a lost answer or the 90 s deadline), so the
    server records the payment once and answers the retry with the FIRST answer (middleware/idempotency.js). A settled answer
@@ -1348,10 +1355,7 @@ function answerWords(body, status) {
 const actingHeaders = () => (typeof CBBooksActing !== 'undefined' ? CBBooksActing.headers() : {}); const actingEp = (ep) => (ep && typeof CBBooksActing !== 'undefined' ? CBBooksActing.guard(ep) : ep); /* the store header never goes outside /api/books*: a call outside it is refused before it is sent */
 async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
   const ep = actingEp(epOf(key));
-  if (!ep) {
-    if (typeof console !== 'undefined') console.error('no endpoint ' + key + ': not registered on this page'); /* kept in CBERRS and sent with an incident: a programming fault, not only a toast */
-    throw new Error('no endpoint ' + key);
-  }
+  if (!ep) throw unknownEndpoint(key);
   cblog('debug', ep.m + ' ' + key);
   // Double-fire guard: block a repeat of the SAME in-flight mutation (same endpoint+params). GETs are free.
   const lockKey = ep.m !== 'GET' ? key + ':' + JSON.stringify(params || {}) : null;

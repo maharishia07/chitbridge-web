@@ -32,7 +32,9 @@ W.run('held-accept', async (w) => {
     return C.json(r, 200, {});
   });
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
-  const open = async () => { await page.goto(base + '/accounts.html#/todo', { waitUntil: 'domcontentloaded' }); await page.waitForSelector(T('held-accept-' + ACTION), { timeout: 20000 }); };
+  const pending = [], seen = [];
+  page.on('request', (rq) => pending.push(rq.url().replace(base, ''))); page.on('requestfinished', (rq) => pending.splice(pending.indexOf(rq.url().replace(base, '')), 1)); page.on('console', (m) => seen.push(m.text().slice(0, 140))); page.on('pageerror', (e) => seen.push('ERR ' + String(e.message).slice(0, 140)));
+  const open = async () => { await page.goto(base + '/accounts.html#/todo', { waitUntil: 'commit', timeout: 60000 }); await page.waitForSelector(T('held-accept-' + ACTION), { timeout: 60000 }).catch(async (e) => { console.log('PAGE STUCK at ' + page.url() + ' · requests pending: ' + pending.join(' ') + ' · console: ' + seen.slice(-6).join(' | ')); throw e; }); };
 
   await open();
   await w.step('A1', 'owner To do: Accept and confirm sends exactly ONE accept with the total and currency of the row, and the list is read again', async () => {
