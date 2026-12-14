@@ -182,8 +182,10 @@ function bkhUnexplainedMonths(data, account) {
 function bankHomeStateOf(data, account, month) {
   return bankHomeState(account, month, data.cells.filter((cell) => cell.account_id === account.account_id && cell.month === month)[0]);
 }
-/** W4-10: the months that are DUE to be signed (the ones before this month began), never the twelve of the year: a month not begun or in progress is not owed yet; a sign-off already made on a later month still counts, so the count never passes the total */
-const bkhMonthsDue = (data) => Math.max(data.months.filter((month) => month < bkhThisMonth() && !bkhBeforeBooks(month)).length, ...data.accounts.map((account) => { const t = bkhTally(data, [account]); return t.signed + t.unfiled; }));
+/** MSC-006 (older server, no months_due): the months that are DUE to be signed counted from the month list here */
+const bkhMonthsDueHere = (data) => Math.max(data.months.filter((month) => month < bkhThisMonth() && !bkhBeforeBooks(month)).length, ...data.accounts.map((account) => { const t = bkhTally(data, [account]); return t.signed + t.unfiled; }));
+/** W4-10 / MSC-006: the months that are DUE to be signed (the ones before this month began), never the twelve of the year: a month not begun or in progress is not owed yet; a sign-off already made on a later month still counts, so the count never passes the total */
+const bkhMonthsDue = (data) => (data.months_due === undefined ? bkhMonthsDueHere(data) : Number.isInteger(data.months_due) ? data.months_due : null);
 /** bankfix2: the signed months that still HOLD (not overtaken by a later entry, no difference carried) + the signed-no-file ones: the "n of m" counts these, never a month the books moved under */
 function bankHomeLapsed(data, account, month) {
   return bankHomeStateOf(data, account, month) === 'signed' && !!(bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month));
@@ -222,7 +224,8 @@ function bkhSignedLinesHtml(data) {
 function bkhSignedWords(data, account) {
   const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
   const noRun = t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : ''; /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */
-  return txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: bkhMonthsDue(data) }) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
+  const due = bkhMonthsDue(data); /* MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
+  return (due === null ? txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held }) : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due })) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
 }
 /** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */
 function bkhCardFlagHtml(data) {
