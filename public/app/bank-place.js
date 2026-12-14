@@ -58,8 +58,8 @@
   /** the picker: the one state list, a button to use the pick; the line's own words say why it is asked */
   function pickerHtml(item, why) {
     var options = ((root.CBStatePick && root.CBStatePick.choices()) || []).map(function (one) { return '<option value="' + escapedText(one.value) + '">' + escapedText(one.label) + '</option>'; }).join('');
-    return '<span class="bd-ask" data-testid="bd-place-ask">' + escapedText(why) + '</span> <select class="bd-inp" data-testid="bd-place-pick" aria-label="' + escapedText(wordsOf('State of the sale')) + '" data-act="placefield" data-key="' + escapedText(item.key) + '"><option value="">' + escapedText(wordsOf('Pick the state')) + '</option>' + options +
-      '</select> <button type="button" class="bd-btn" data-act="placepick" data-testid="bd-place-use" data-key="' + escapedText(item.key) + '">' + escapedText(wordsOf('Use this state')) + '</button>';
+    return '<span class="bd-ask" data-testid="bd-place-ask">' + escapedText(why) + '</span> <select class="bd-inp" data-cbsid="BKS017-S15" data-testid="bd-place-pick" aria-label="' + escapedText(wordsOf('State of the sale')) + '" data-act="placefield" data-key="' + escapedText(item.key) + '"><option value="">' + escapedText(wordsOf('Pick the state')) + '</option>' + options +
+      '</select> <button data-cbsid="BKS017-B53" type="button" class="bd-btn" data-act="placepick" data-testid="bd-place-use" data-key="' + escapedText(item.key) + '">' + escapedText(wordsOf('Use this state')) + '</button>';
   }
   /** a line that waits because the shop's OWN state is not known: a pick would not help (the supply is the shop's state against the sale's, and the api refuses it too), so the line says what to add, with no picker */
   function askHtml(item) {
