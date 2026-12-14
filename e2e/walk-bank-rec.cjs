@@ -101,6 +101,7 @@ function stand() {
       if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
       if (p === '/api/books/health') return J(r, 200, books.health());
       if (p === '/api/books/todo') return J(r, 200, []);
+      if (p === '/api/books/daybook') return J(r, 200, books.daybook([], { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14', currency: 'INR', country: 'IN' }));   /* the page asks for the Day book on some runs (a race with the Bank tab); the stand-in used to answer {} and the contract check B0 failed on a box where it was asked: the same answer every other books walk gives */
       if (p === '/api/books/periods') return J(r, 200, books.periods([]));
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer(EVENTS));
@@ -256,6 +257,58 @@ function stand() {
   await p.selectOption('#bk_acct', '1501');
   await p.waitForSelector('[data-testid="bank-acct-changed"]', { timeout: 5000 });
   ok('B10', (await p.locator('[data-testid="bank-list"]').count()) === 0 && (await p.locator('[data-testid="bank-res"] *').count()) === 0, 'B5-07: changing the bank account clears the statement, its marks and the reconciliation, and asks for the file again');
+  await ctx.close();
+
+  /* ── B11 · the Bank page's own buttons, each pressed for what it must do (MAP-new-1, slice 1: Bank details, the cancels, the reconciliation tab) ──
+     a press without a check is not worth counting: every press below says what it did on the screen or in what was written */
+  ({ ctx, p } = await open(S, {}));
+  await load(p);
+  await p.evaluate(() => { window.__printed = 0; window.print = function () { window.__printed++; }; });
+  const dlg = () => p.locator('dialog[open]');
+  /* B27 Bank details opens the dialog (POP092) · B28 Save with a wrong last 4 says why and stays open · B29 Cancel keeps nothing */
+  await p.click('[data-testid="bank-details-open"]');
+  await p.waitForSelector('dialog[open] #bk_dlast4', { timeout: 5000 });
+  ok('B11', /Bank details of this account/.test(await dlg().innerText()), 'B27: Bank details opens its dialog');
+  await p.fill('#bk_dlast4', '12a4');
+  await p.click('dialog[open] [data-cbsid="BKS014-B28"]');
+  const bad = await p.locator('[data-testid="bank-details-bad"]').count() ? (await p.textContent('[data-testid="bank-details-bad"]')).trim() : '';
+  ok('B11', bad.length > 10 && (await dlg().count()) === 1, 'B28: Save with a wrong last 4 digits stays open and says why ("' + bad.slice(0, 60) + '")');
+  await p.click('dialog[open] [data-cbsid="BKS014-B29"]');
+  await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+  const kept = () => p.evaluate(() => Object.keys(localStorage).filter((k) => /acctdetails/.test(k)).map((k) => localStorage.getItem(k)).join('|'));
+  ok('B11', (await dlg().count()) === 0 && !/1234/.test(await kept()), 'B29: Cancel closes the dialog and keeps nothing');
+  await p.click('[data-testid="bank-details-open"]');
+  await p.waitForSelector('dialog[open] #bk_dlast4', { timeout: 5000 });
+  await p.fill('#bk_dlast4', '1234');
+  await p.click('dialog[open] [data-cbsid="BKS014-B28"]');
+  await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+  ok('B11', (await dlg().count()) === 0 && /1234/.test(await kept()), 'B28: Save with the right last 4 digits closes the dialog and keeps them on this device');
+  /* B03 / B05 the two Cancels: nothing is written, the line is unchanged */
+  const w0 = writes().length;
+  await openRow(p, 0);
+  await p.click('[data-next="s0"] [data-testid="bank-note"]');
+  await p.waitForSelector('[data-testid="bank-note-text"]', { timeout: 5000 });
+  await p.fill('[data-testid="bank-note-text"]', 'a note nobody keeps');
+  await p.click('dialog[open] [data-cbsid="BKS014-B03"]');
+  await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+  if (!(await p.locator('[data-testid="bank-next-s0"]').count())) await openRow(p, 0);
+  ok('B11', (await dlg().count()) === 0 && !/a note nobody keeps/.test(await p.textContent('[data-testid="bank-next-s0"]')) && writes().length === w0, 'B03: Cancel the note closes the sheet, the note is not on the line, nothing is written');
+  await openRow(p, 5);
+  await p.click('[data-next="s5"] [data-testid="bank-ask"]');
+  await p.waitForSelector('[data-testid="bank-ask-title"]', { timeout: 5000 });
+  await p.click('dialog[open] [data-cbsid="BKS014-B05"]');
+  await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
+  ok('B11', (await dlg().count()) === 0 && (await statusOf(p, 5)) !== 'asked' && S.bodies.filter((x) => x.p === '/api/chits/send').length === sent.length, 'B05: Cancel the message closes the sheet, the line is not Asked, no chit is sent');
+  /* B19 More → B01 the reconciliation tab → B25 Print → B22 Back to the lines */
+  await p.click('[data-testid="bank-more"]');
+  await p.click('[data-testid="bank-tab-brs"]');
+  await p.waitForSelector('[data-testid="bank-brs-print"]', { timeout: 6000 }).catch(() => {});
+  ok('B11', (await p.locator('[data-testid="bank-brs-print"]').count()) === 1, 'B01: the reconciliation tab shows its Print and Back buttons');
+  await p.click('[data-testid="bank-brs-print"]').catch(() => {});
+  ok('B11', (await p.evaluate(() => window.__printed)) === 1, 'B25: Print the reconciliation asks the browser to print once');
+  await p.click('[data-testid="bank-tab-lines"]').catch(() => {});
+  await p.waitForSelector('[data-testid="bank-list"]', { timeout: 5000 }).catch(() => {});
+  ok('B11', (await p.locator('[data-testid="bank-list"]').count()) === 1 && (await p.locator('[data-testid="bank-brs-print"]').count()) === 0, 'B22: Back to the lines shows the lines again and leaves the reconciliation');
   await ctx.close();
 
   /* ── B9 · rule 13 ── */
