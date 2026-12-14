@@ -66,6 +66,6 @@ const Where = ctx.CBBooksWhere;
   assert.ok(/drill-\(line\|all\)-/.test(fs.readFileSync(WHERE_FILE, 'utf8')) && /data-testid="drill-line-/.test(read('cap-books.js')) && /data-testid="drill-all-/.test(read('cap-books.js')), 'the listener names the two drill buttons cap-books.js paints');
   assert.ok(/CBBooksWhere\.restore\(\)/.test(fs.readFileSync(LTREE_FILE, 'utf8')), 'bkLtBackToTab restores');
   assert.ok(/cap-books-where\.js/.test(read('accounts-start.js')), 'accounts-start.js loads the module');
-  assert.ok(/'books-ltree', 'books-where'/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.html'), 'utf8')), 'app.html loads it beside the Ledgers part that calls it');
+  assert.ok(/'books-where', 'books-ltree'/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.html'), 'utf8')), 'app.html loads it beside the Ledgers part that calls it');
   console.log('acc497b-drill-back-holds ok');
 })().catch((e) => { console.error(e); process.exit(1); });
