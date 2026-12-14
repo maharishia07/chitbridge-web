@@ -57,5 +57,24 @@ function page(reply) {
     assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(body), 'no hex colour');
     assert.ok(/background:var\(--blue\);color:var\(--on-accent\)/.test(body), 'accent background carries the on-accent text colour');
   });
+  await step('ACC-323 · the button: absent or ok true keeps the press (an order with no prices keeps it too); ok false shows the server sentence and code, no press', async () => {
+    const view = page({});
+    const chit = (actions, extra) => Object.assign({ live_set: [{ particulars: 'Rice' }], actions }, extra || {});
+    for (const actions of [undefined, {}, { reprice: { ok: true } }]) assert.match(view.context.c2RepriceButtonHtml(chit(actions)), /onclick="c2RepricePreview\(\)"/, 'the button stays: ' + JSON.stringify(actions));
+    assert.match(view.context.c2RepriceButtonHtml(chit(undefined, { live_set: [{ particulars: 'Rice', price: null }] })), /Price from catalogue/, 'an order with no prices keeps the button');
+    const locked = view.context.c2RepriceButtonHtml(chit({ reprice: { ok: false, why: 'invoice_issued', code: 'INVOICE_MONEY_LOCKED', say: 'An invoice was issued, so the prices are fixed.' } }));
+    assert.doesNotMatch(locked, /c2RepricePreview|<button/, 'no press is offered');
+    assert.match(locked, /An invoice was issued, so the prices are fixed\./);
+    assert.match(locked, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
+  });
+  await step('ACC-323 · a 409 from the preview is painted in the overlay with the server words and its code', async () => {
+    const refused = Object.assign(new Error('An invoice was issued, so the prices are fixed.'), { code: 'INVOICE_MONEY_LOCKED', status: 409 });
+    const view = page(refused);
+    await view.context.c2RepricePreview();
+    const sheet = view.shown[view.shown.length - 1];
+    assert.match(sheet, /An invoice was issued, so the prices are fixed\./);
+    assert.match(sheet, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
+    assert.match(sheet, /Close/);
+  });
   console.log('cap-chit2-reprice: ' + steps + ' steps passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });
