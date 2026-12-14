@@ -78,7 +78,7 @@ const posted = [];
     await p.fill('#crm_addq', 'Harbour');
     await p.waitForSelector('[data-testid="crm-add-mine"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="crm-add-pick"]').count() === 1, vp.tag + ': "Already your party" carries ONE "Use this party" button');
-    const chosenRole = await p.locator('[data-pa="role"][aria-pressed="true"]').first().getAttribute('data-v');
+    const chosenRole = await p.locator('[data-pa="role"]:checked').first().getAttribute('data-v');
     ok(chosenRole === 'customer', vp.tag + ': money in opens the sheet with Customer chosen (it opened with ' + chosenRole + ')');
     const edge = await p.evaluate(() => { const box = document.querySelector('#crm_addres'), foot = [...document.querySelectorAll('button')].filter((n) => /^Cancel$/.test(n.textContent.trim())).pop(), local = [...document.querySelectorAll('[data-pa="local"]')][0]; const r = (n) => n && n.getBoundingClientRect(); return { vh: innerHeight, cancelBottom: foot && Math.round(r(foot).bottom), localBottom: local && Math.round(r(local).bottom), roleLeft: Math.round(r(document.querySelector('[data-pa="role"]')).left), roleLabelLeft: 0 }; });
     say('sheet edges: ' + JSON.stringify(edge));
@@ -86,6 +86,7 @@ const posted = [];
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-2-already-your-party.png') });
     await p.click('[data-testid="crm-add-pick"]');
     await p.waitForTimeout(700);
+    say('picked line as the controller holds it: ' + JSON.stringify(await p.evaluate(() => { const c = (typeof BKSH !== 'undefined' && BKSH.ctl) || (typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ctl); const it = c && c.view().items.filter((x) => /WALK DEPOSIT/.test(x.line.narration))[0]; return it ? { needs: it.needs, state: it.state, openBills: (it.openBills || []).length, event: it.event, against: it.against, party: it.party } : 'no controller'; })));
     say('after the pick: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(100, 500));
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-3-after-use-this-party.png') });
     /* the second line names the customer in its words: the engine finds the party and carries the open invoices */

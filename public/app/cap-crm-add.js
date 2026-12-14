@@ -243,7 +243,7 @@
   function chooseRole(value) {
     STATE.role = value;
     document.querySelectorAll('[data-pa="role"]').forEach(function (item) {
-      item.setAttribute('aria-pressed', String(item.getAttribute('data-v') === value));
+      item.checked = item.getAttribute('data-v') === value;
     });
   }
   /** one delegated press on the sheet: a role, a found party, the local add, or Open */
@@ -285,15 +285,15 @@
     timer = setTimeout(search, 250);
     paintResults();
   }
-  /** the role choices, one literal button each (an element has ONE code, written where it is drawn) */
+  /** the role choices, one literal radio each with its word AFTER it (walk 14 Dec, Athi: the radio stands before its word); an element has ONE code, written where it is drawn */
   function roleButtons(roles) {
-    var pressed = function (one) {
-      return ' aria-pressed="' + (one === STATE.role) + '"';
+    var radio = function (code, one, word) {
+      return '<label class="rolechoice" style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><input data-cbsid="' + code + '" type="radio" name="crm_role" data-pa="role" data-v="' + one + '"' + (one === STATE.role ? ' checked' : '') + ' data-testid="crm-add-role-' + one + '"> ' + esc(catalogueText(word)) + '</label>';
     };
     var all = {
-      customer: '<button data-cbsid="CRM001-B08" type="button" data-pa="role" data-v="customer"' + pressed('customer') + ' data-testid="crm-add-role-customer">' + esc(catalogueText('Customer')) + '</button>',
-      supplier: '<button data-cbsid="CRM001-B09" type="button" data-pa="role" data-v="supplier"' + pressed('supplier') + ' data-testid="crm-add-role-supplier">' + esc(catalogueText('Supplier')) + '</button>',
-      both: '<button data-cbsid="CRM001-B10" type="button" data-pa="role" data-v="both"' + pressed('both') + ' data-testid="crm-add-role-both">' + esc(catalogueText('Both')) + '</button>'
+      customer: radio('CRM001-B08', 'customer', 'Customer'),
+      supplier: radio('CRM001-B09', 'supplier', 'Supplier'),
+      both: radio('CRM001-B10', 'both', 'Both')
     };
     return roles
       .map(function (one) {
