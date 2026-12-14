@@ -143,7 +143,7 @@ function bkTbExportHTML() {
 }
 /** one cell of a money column: the server's minor units as plain decimals (never a currency symbol, so a spreadsheet reads a number) */
 function bkTbCsvMoney(minor, currency) {
-  return minor == null ? '' : (Number(minor) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency)); /* csv-ok */
+  return minor == null ? '' : CBUiMoney.minorText(minor, currency, { mark: '.' }); /* csv-ok: the one minor-unit text helper (string arithmetic), a spreadsheet mark */
 }
 /** the trial balance on screen as CSV text: code, ledger, debit, credit, then what the compare drew (the server's own figures) */
 function bkTbCsv(reply) {

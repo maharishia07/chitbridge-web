@@ -119,13 +119,14 @@ function rawColours(text) {
       }
     };
   }
-  const panel = (cards) => ({ querySelectorAll: () => cards });
+  /* querySelector: the Till card's sales-trend node (shell-fact-trend, trendOf) is absent here, so the headline carries trend: null */
+  const panel = (cards) => ({ querySelectorAll: () => cards, querySelector: () => null });
   const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   check(same(api.headline(panel([])), { n: '', w: '', full: '', tone: 'q', amber: 0 }), 'home2: a row with no card has no figure and no word');
   check(same(api.headline(panel([card('not_started', '', 'Till')])), { n: '', w: '', full: 'Set up Till', tone: 'q', amber: 0 }), 'home2: a row with only not-started cards says nothing on its line (Start here names the steps), never a 0 or the same words six times');
-  check(same(api.headline(panel([card('in_use', '12 bills today · 4 paid', 'Till'), card('needs_you', '3 invoices overdue · A$40', 'Dues')])), { n: '3', w: 'invoices overdue', full: '3 invoices overdue · A$40', tone: 'dn', amber: 1 }), 'home2: the needs-you fact leads: its number, its first two words, the whole fact as the title, amber 1');
-  check(same(api.headline(panel([card('in_use', '12 bills today · 4 paid', 'Till')])), { n: '12', w: 'bills today', full: '12 bills today · 4 paid', tone: '', amber: 0 }), 'home2: with nothing needing you the first fact of a card in use leads');
-  check(same(api.headline(panel([card('in_use', '0 open', 'Till')])), { n: '', w: '0 open', full: '0 open', tone: '', amber: 0 }), 'home2: a leading 0 is never shown as the figure');
+  check(same(api.headline(panel([card('in_use', '12 bills today · 4 paid', 'Till'), card('needs_you', '3 invoices overdue · A$40', 'Dues')])), { n: '3', w: 'invoices overdue', full: '3 invoices overdue · A$40', tone: 'dn', amber: 1, trend: null }), 'home2: the needs-you fact leads: its number, its first two words, the whole fact as the title, amber 1');
+  check(same(api.headline(panel([card('in_use', '12 bills today · 4 paid', 'Till')])), { n: '12', w: 'bills today', full: '12 bills today · 4 paid', tone: '', amber: 0, trend: null }), 'home2: with nothing needing you the first fact of a card in use leads');
+  check(same(api.headline(panel([card('in_use', '0 open', 'Till')])), { n: '', w: '0 open', full: '0 open', tone: '', amber: 0, trend: null }), 'home2: a leading 0 is never shown as the figure');
   /* mount with nothing to draw */
   check(api.mount({ manifest: () => ({}) }, {}) === null && api.mount({ manifest: () => ({ home2: {} }) }, null) === null && api.mount({}, {}) === null, 'home2: mount draws nothing without a manifest home2 or a host (fail closed)');
   check(rawColours(source).length === 0, 'home2: no raw colour of its own (the theme decides, light and dark, at 1366 and 390)');

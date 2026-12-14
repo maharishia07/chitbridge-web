@@ -26,7 +26,8 @@ assert.ok(/taxKinds:\s*taxKinds/.test(bundle), 'the web copy of bank-entry expor
 ok('the web bank-entry carries taxKinds and the rated engine behind it (a stale pin would list India\'s zero kinds only)');
 
 const ui = src('app/bank-preview-ui.js');
-const use = ui.slice(ui.indexOf('function useAccount'), ui.indexOf('return {', ui.indexOf('function useTax')));
+/* the slice ends at answerActions' own `return {` line: a bare 'return {' would stop inside useTax, whose refusals are `return { ok: false ...` */
+const use = ui.slice(ui.indexOf('function useAccount'), ui.indexOf('    return {\n', ui.indexOf('function useTax')));
 assert.ok(/function onLine\(said\)/.test(ui) && /return onLine\(said\)/.test(use), 'Use this account says its refusal on the line');
 assert.ok(/line: true, why: 'Choose what kind of /.test(use) && /return onLine\(cfg\.controller\(\)\.resolveLine\(key, \{ account: item\.event\.class, tax_kind: kind \}\)\)/.test(use), 'Use this (the tax kind alone) says its refusals on the line');
 ok('a refused account / tax-kind answer is said on the line (not at the top of the sheet behind the Add popup)');

@@ -228,9 +228,9 @@
   }
   /** the margin, applied only where the entity said it may be */
   function snapWhole(n, unit, shop) {
-    var r = unitRule(unit, shop);
-    if (!r.decimals || !r.band) return n;
-    if (n < r.floor) return n; /* below the minimum, the number is kept exactly as typed */
+    var rule = unitRule(unit, shop);
+    if (!rule.decimals || !rule.band) return n;
+    if (n < rule.floor) return n; /* below the minimum, the number is kept exactly as typed */
     /**
      * ⭐⭐ IT ROUNDS DOWN, NOT TO THE NEAREST (Athi, 2026-09-12: *"round is good, basically floor, ground"*).
      *
@@ -240,15 +240,15 @@
      * this file's own rule stays intact: *"A MODEL NEVER SILENTLY CORRECTS UPWARD."*
      * ⚠️ So 1.010 is one kilo and 0.995 stays 0.995. Both are deliberate.
      */
-    var w = Math.floor(n);
-    if (w <= 0) return n; /* never toward nothing */
+    var whole = Math.floor(n);
+    if (whole <= 0) return n; /* never toward nothing */
     /**
      * ⚠️⚠️ THE COMPARISON IS ROUNDED, AND THE EXAMPLE ATHI GAVE IS EXACTLY WHY. |1.01 - 1| is
      * 0.010000000000000009 in binary floating point, so a bare <= 0.01 refused the one case he asked for by
      * nine quintillionths of a kilo. ⭐ The band is compared at the same three places the quantity itself is
      * held to — anything finer is not a weight, it is an artefact of how the number is stored.
      */
-    return Math.round(Math.abs(n - w) * 1000) / 1000 <= r.band ? w : n;
+    return Math.round(Math.abs(n - whole) * 1000) / 1000 <= rule.band ? whole : n;
   }
   /**
    * ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -837,7 +837,7 @@
           unit_price: u.amount,
           asking_price: u.asking,
           offered: u.offered,
-          line_total: isFinite(u.amount) ? u.amount * q : null,
+          line_total: isFinite(u.amount) ? CBMoneyLineTotal.lineTotal(q, u.amount, 0, currencyOf(ns)) : null,
           // The MODEL travels with the line, so what was agreed can be read back later — a '4' means
           // something different on a pack of 12 than on a metre of cable.
           model: o.model || 'count',
