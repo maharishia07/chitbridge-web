@@ -549,6 +549,7 @@ jobs:
           node e2e/unwrap-siblings.test.cjs
           node e2e/list-cut-not-paged.test.cjs
           node e2e/paged-circle-reads.test.cjs
+          node e2e/paged-tasks-bell-reads.test.cjs
           node e2e/list-figure-whole.test.cjs
           node e2e/till-names.test.cjs
           node e2e/toast-live-host.test.cjs
