@@ -122,8 +122,7 @@ function bkcMountOne(host, account) {
     id = String(account.account_id);
   slot.innerHTML = '<div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
-    view: bkcPhoneView(),
-    tid: 'bank-chart-' + id,
+    tid: 'bank-chart-' + id, view: bkcPhoneView(),
     storeKey: 'cb.bank.chartView',
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
