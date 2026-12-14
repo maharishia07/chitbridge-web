@@ -108,7 +108,7 @@ const posted = [];
     const dayShown = await p.inputValue('[data-testid="pay_date"]'), dayIso = await p.evaluate(() => document.getElementById('pay_date').value);
     ok(/^\d{4}-\d{2}-\d{2}$/.test(dayIso) && /2026/.test(dayShown), vp.tag + ': the Receive popup shows a "Date received" field, today at first (' + dayShown + ')');
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-5-receive-date.png') });
-    await p.evaluate(() => { document.getElementById('pay_date').value = ''; payRecord(); });
+    await p.evaluate(() => { document.getElementById('pay_amt').value = '500.00'; document.getElementById('pay_date').value = ''; payRecord(); });
     await p.waitForTimeout(500);
     const why = (await p.locator('[data-testid="pay_why"]').innerText()).replace(/\s+/g, ' ');
     ok(/Choose the date the money moved/.test(why), vp.tag + ': a cleared date is refused in words: "' + why + '"');
