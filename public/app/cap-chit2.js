@@ -467,7 +467,6 @@ function c2PaneOrd(d) {
       (unpriced ? ' · <span style="color:var(--warn-2)">' + unpriced + ' with no price</span>' : '')
   );
   out += c2RepriceBarHtml(d);
-
   /**
    * ⭐⭐ GOODS THAT ARRIVED CAN BECOME YOUR OWN PRODUCTS — offered HERE, beside the lines, because that is
    * where somebody is standing when the question arises. A menu item would make it a chore to go and do
