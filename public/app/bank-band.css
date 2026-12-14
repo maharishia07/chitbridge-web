@@ -32,6 +32,7 @@
   .bb-gorow{gap:4px 10px}
   .bb-cur{margin-left:0;flex-basis:100%}
   .bb-right{gap:2px 12px;font-size:13px}
+  .bb-right .act{min-height:32px;padding:0 10px;font-size:13px}/* ACC-509: Wrong account? Change and Bank details sit side by side on a phone (they stacked, 100px of the lines' room) */
 }
 /* the status chips of the bank lines (the list's own views): they wrap, never scroll sideways */
 .cbl[data-cbl^="bank"] .cbl-views{flex-wrap:wrap;overflow:visible}
