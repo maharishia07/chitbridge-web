@@ -997,6 +997,10 @@ function payNameOf(rowName, prefill) {
  *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
  *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
  */
+/** the state of one opened Receive / Pay form: who, a fresh ref, no acknowledgements yet, the offer and what follows it */
+function payFresh(kind, partyId, name, offer, opened) {
+  return { kind: kind, partyId: partyId, name: name, ref: bkRef(), seq: 0, ack: [], advice: false, preview: null, offer: offer, after: opened.after || null };
+}
 function payOpen(kind, partyId, pre) {
   var r = partyRowOf(kind, partyId) || {};
   /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
@@ -1007,18 +1011,7 @@ function payOpen(kind, partyId, pre) {
     offer = o.offer && o.offer.valid ? o.offer : null;
   nm = payNameOf(nm, o);
   if (typeof pre === 'string' || o === pre) pre = null;
-  PAY = {
-    kind: kind,
-    partyId: partyId,
-    name: partyNameOf(r) || d.name || nm || '',
-    ref: bkRef(),
-    seq: 0,
-    ack: [],
-    advice: false,
-    preview: null,
-    offer: offer,
-    after: o.after || null
-  }; /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  PAY = payFresh(kind, partyId, partyNameOf(r) || d.name || nm || '', offer, o); /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
     titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
