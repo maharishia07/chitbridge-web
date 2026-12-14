@@ -136,10 +136,10 @@ function setup(askFor) {
   ok('"Same money" posts nothing and says which entry already holds it');
 
   /* 4b - twins: two identical lines are a twin only when the statement's running balance is printed on both; a pasted overlap (no balance) is not */
-  const same = (balance) => [{ item: { key: 'a', party: { id: CID }, line: { date: '2026-11-05', credit_minor: 5000, debit_minor: 0, balance_minor: balance } } }, { item: { key: 'b', party: { id: CID }, line: { date: '2026-11-05', credit_minor: 5000, debit_minor: 0, balance_minor: balance && balance + 5000 } } }].map((one) => one.item);
+  const twins = (balance) => [{ item: { key: 'a', party: { id: CID }, line: { date: '2026-11-05', credit_minor: 5000, debit_minor: 0, balance_minor: balance } } }, { item: { key: 'b', party: { id: CID }, line: { date: '2026-11-05', credit_minor: 5000, debit_minor: 0, balance_minor: balance && balance + 5000 } } }].map((one) => one.item);
   const KIT = require(pub('app/bank-preview-post.js'));
-  assert.deepStrictEqual(KIT.markTwins(same(10000)).map((one) => !!one.twin), [false, true], 'both balances printed: the second is a twin');
-  assert.deepStrictEqual(KIT.markTwins(same(null)).map((one) => !!one.twin), [false, false], 'no balance: not a twin, the books are asked');
+  assert.deepStrictEqual(KIT.markTwins(twins(10000)).map((one) => !!one.twin), [false, true], 'both balances printed: the second is a twin');
+  assert.deepStrictEqual(KIT.markTwins(twins(null)).map((one) => !!one.twin), [false, false], 'no balance: not a twin, the books are asked');
   ok('a repeat is a twin only when the running balance is printed on both lines');
 
   /* 5 - a changed answer on who the line is forgets the second-payment choice */
