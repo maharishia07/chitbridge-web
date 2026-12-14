@@ -2,6 +2,7 @@
  * it carries the BOOK entries the page lists as outstanding (timing_items: [{ entry_id }], no amounts), the full 64-hex file hash beside the short one, and it waits for the mark queue.
  * Runs the real cap-bank-signoff.js + cap-bank-store.js (+ the real engine: explain and brs) in a vm with a stub page. HAND-COMPUTED figures below.
  *   Statement 10-30 Nov: S1 in 100.00 (10 Nov), S2 out 25.00 (12 Nov), S3 out 40.00 (16 Nov, an entry was POSTED from this line).
+ *   Closing: bank 35.00 (100.00 - 25.00 - 40.00); books at 30 Nov 28.00 (100.00 - 25.00 - 7.00 - 40.00); 28.00 + the 7.00 cheque = 35.00: tied, difference 0.
  *   Books: E1 Dr 100.00 · E2 Cr 25.00 · E3 Cr 7.00 cheque not yet presented, 20 Nov (a second, zero-net line of E3 on 21 Nov) · E4 Dr 9.00 dated 2 Dec · E5 Cr 40.00 posted from S3 · E6 Cr 3.00 dated 1 Dec.
  *   E1, E2, E5 are matched; E3 is the one outstanding item in range (listed once); E4 and E6 are after the statement end, so they are no reconciling items at 30 Nov. timing_items = [{ entry_id: 'E3' }].
  * Run: node tests/bank-signoff-items-bnk4.test.cjs   (CI / a booked box only) */
@@ -28,7 +29,7 @@ function page(opts) {
     BKB: { to: '2026-11-30', counts: { needs_you: 0 }, text: TEXT, ledgerRaw: { lines: [] }, file: { name: 'x.csv', hash: SHORT } } };
   ctx.window = ctx; ctx.self = ctx; ctx.document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
   vm.createContext(ctx);
-  for (const engine of ['tax', 'bank-files', 'bank-json', 'bank-recon']) vm.runInContext(fs.readFileSync(P + 'engine/' + engine + '.js', 'utf8'), ctx, { filename: engine + '.js' }); /* the engine as the page loads it (CBRegulation lives in tax.js) */
+  for (const engine of ['tax', 'money', 'bank-files', 'bank-json', 'bank-entry', 'bank-recon-match', 'bank-brs', 'bank-recon']) vm.runInContext(fs.readFileSync(P + 'engine/' + engine + '.js', 'utf8'), ctx, { filename: engine + '.js' }); /* the engine as the page loads it (CBRegulation lives in tax.js) */
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-home.js', 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx);
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-signoff.js', 'utf8'), ctx, { filename: 'cap-bank-signoff.js' });
   vm.runInContext(fs.readFileSync(P + 'app/cap-bank-store.js', 'utf8'), ctx, { filename: 'cap-bank-store.js' });
@@ -39,8 +40,8 @@ function run(ctx, code) { return vm.runInContext(code, ctx); }
 /** the page's state after the engine explained the fixture: the real explain, then the real brs over its unmatched lines (what bankExplain and bankBrs do) */
 function explained(ctx, raw, lines) {
   ctx.__raw = raw; ctx.__lines = lines; ctx.__ledger = mapped(raw);
-  run(ctx, "globalThis.__ex = CBBankRecon.explain(__lines, __ledger, [], { window_days: 3, line_refs: ['r3', 'r1', 'r2'], posted: { r3: 'J5' } }); BKB.ledgerRaw = { lines: __raw }; BKB.ledger = __ledger;");
-  run(ctx, "bankStoreState.view.brs = CBBankRecon.brs({ asOf: BKB.to, bookBalance_minor: 8200, bankBalance_minor: 7500, unmatched_ledger: __ex.unmatched_ledger || [], unmatched_stmt: [] }); BKB.brs = bankStoreState.view.brs");
+  run(ctx, "globalThis.__ex = CBBankRecon.explain(__lines, __ledger, [], { window_days: 3, line_refs: ['r1', 'r2', 'r3'], posted: { r1: 'J5' }, country: 'AU' }); BKB.ledgerRaw = { lines: __raw }; BKB.ledger = __ledger;");
+  run(ctx, "bankStoreState.view.brs = CBBankRecon.brs({ asOf: BKB.to, bookBalance_minor: 2800, bankBalance_minor: 3500, unmatched_ledger: __ex.unmatched_ledger || [], unmatched_stmt: [], country: 'AU' }); BKB.brs = bankStoreState.view.brs");
   return ctx;
 }
 
@@ -156,7 +157,7 @@ t('a signed month shows its listed items from the answer: "3 items explained 500
 
 (async () => {
   for (const [name, fn] of queue) {
-    try { await fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); }
+    try { await fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.stack || e.message).split('\n').slice(0, 5).join(' | ')); }
   }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

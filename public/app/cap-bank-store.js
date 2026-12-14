@@ -221,7 +221,7 @@ function bankStoreAsk(body) {
 /** Sign off: confirm, then one POST /bank/statements; the signed list grows */
 async function bankStoreSignOff(btn) {
   if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
-  if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
+  if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(bankSoLost() ? bankSoStuckWords() : tx('Signing off starts after the next update')); /* a failed send turns the mode to error: say the marks did not save, not that sign-off is not ready */
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
   if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
   const stuck = await bankSoGate(); /* waits for the mark queue; a mark that did not save, or a sign-off that cannot name what it carries, keeps it shut in words (BNK-new-4) */
@@ -426,12 +426,6 @@ function bankStoreSignDisabled(notReady, signed) {
   if (bankSoWhyShut()) return ' disabled aria-disabled="true" title="' + bksE(bankSoWhyShut()) + '"';
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
-}
-/** the sentences beside the button: a mark that did not save, and the difference that keeps Sign off shut */
-function bankStoreSignNote(notReady) {
-  const lost = bankSoLost() ? '<span class="pe-note" data-testid="bank-marks-why">' + bksE(bankSoStuckWords()) + '</span>' : '',
-    gap = bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()); /* W-50: the opening question above says the mismatch; not again here */
-  return lost + (gap ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '');
 }
 /** the signed line, the button and why it is greyed, as one block */
 function bankStoreSignControl(signed, notReady) {
