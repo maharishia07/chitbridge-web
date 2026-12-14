@@ -938,6 +938,7 @@ jobs:
             e2e/bank-opening-offer.test.cjs \
             e2e/r811-opened-entry-made-by.test.cjs \
             e2e/bank-sure-match.test.cjs \
+            e2e/bank-keep-on-account-1214.test.cjs \
             e2e/bank-tax-kind-list.test.cjs \
             e2e/bb-p1-2-propose.test.cjs \
             e2e/acc447-screen.test.cjs \

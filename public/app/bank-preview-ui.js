@@ -180,6 +180,7 @@
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
       interest: function (key) { return useInterest(cfg, chosenFor, key); },
+      invoicekeep: function (key) { return cfg.controller().keepOnAccount(key); },
       invoicepick: function (key) { var ref = chosenFor('invoicefield', key); return ref ? cfg.controller().pickBill(key, ref) : { ok: false, line: true, why: root.CBBankWords.say('pickInvoice') }; } /* the receipt settles the invoice picked */,
       receipt: function (key) { var ref = chosenFor('receiptfield', key); return ref ? cfg.controller().receipt(key, ref) : { ok: false, line: true, why: 'Choose which receipt the bank sent back.' }; } /* BB-P1-1: the returned cheque's receipt */,
       liability: function (key, target) { return useLiability(cfg, key, target); },

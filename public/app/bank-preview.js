@@ -165,7 +165,12 @@
     if (loan) return loan;
     if (type === 'payment_made' && !(proposal.against && proposal.against.length)) return 'which_account'; /* BB-P1-3: a party alone settles no bill, so it is not ready until the owner says which account the money was for (a payment against an open bill stays ready) */
     if (opts.taxRegistered === true && type === 'expense' && !proposal.tax) return 'tax_kind';
-    return null;
+    return invoiceHold_(proposal, type, preview, ref);
+  }
+  /** BANK-PICK-PARTY-1: money in from a named customer who has open bills settles none of them until the owner says which, or says to keep it on account (never silent, never spread by a guess) */
+  function invoiceHold_(proposal, type, preview, ref) {
+    var asking = type === 'payment_received' && proposal.open_bills && proposal.open_bills.length && !(proposal.against && proposal.against.length);
+    return asking && !(preview.keep && preview.keep[ref]) ? 'which_invoice' : null;
   }
   /** the host cannot post this proposal: its kind is not on the host's list (a taxed receipt is posted since l16-bankmatch-fix: POST /events other_income carries output_tax_minor) */
   function cannotPostHere_(proposal, type, opts) {
@@ -204,6 +209,7 @@
     preview.refusal = null;
     preview.items = out.lines.map(function (projected, index) {
       var item = lineOf_(projected, preview.parsed.lines[index], preview.proposals[index], opts.lockedMonth, out.parties_to_create || [], preview.moved);
+      item.kept = !!preview.keep[item.ref]; /* the owner chose to keep this receipt on the customer's account */
       item.resolveWhy = preview.resolveRefusal[projected.ref] || null;
       item.tillAsked = !!(item.ask && item.ask.answers && item.ask.answers.length === 2 && !preview.ticks[projected.ref]); /* W-58: the till question (card takings already in the till?) is still unanswered: it comes BEFORE the cash-or-accrual question */
       item.alreadyWhy = alreadyOf_(preview, index, opts, projected.ref);
@@ -254,7 +260,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -273,6 +279,7 @@
     if (clean.status === 'new' && !clean.name) return { ok: false, why: 'Give the new party a name.' };
     preview.partyEdits[key] = clean;
     delete preview.resolveRefusal[key]; /* the owner changed this line: the old refusal no longer applies */
+    delete preview.keep[key]; /* BANK-PICK-PARTY-1: who it is changed, so "keep on account" for the old party no longer stands */
     projectAgain(opts, preview);
     return { ok: true };
   }
@@ -301,7 +308,7 @@
       return one.key === key;
     })[0];
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
-    delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
+    delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
@@ -411,7 +418,7 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
     return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
@@ -435,6 +442,7 @@
       answered: function (key) { return !!preview.resolved[key]; } /* W-13: can the person's answer be taken back? */,
       changeAnswer: function (key) { Reach.takeAnswerBack(preview, key); projectAgain(opts, preview); return { ok: true }; }, /* W-13 */
       /** BB-P1-3: the api said one open bill of this party is for exactly this amount; the owner says yes (the line settles THAT bill, posted on the next Add, never silently) or no (the line asks which account) */
+      keepOnAccount: function (key) { preview.keep[key] = true; projectAgain(opts, preview); return { ok: true }; } /* the owner chose to keep this receipt on the customer's account */,
       pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; } /* Which invoice did they pay? */,
       useBill: function (key, yes) { return useBill(opts, preview, key, yes); },
       answer: function (name, value) {
