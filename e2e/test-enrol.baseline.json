@@ -1,41 +1,13 @@
 {
  "about": "Test files no CI step and no pack reaches (13 Dec 2026). May only SHRINK: enrol a file (a ci.yml step or packs.json) and delete its line. unenrolled groups: enrol-ci (static, passes: add to a ci.yml step) | enrol-ci-after-fix (red on develop: fix first, then the step) | enrol-pack (needs a browser or the api: add to toolset/packs.json) | retire (reason, 30 days unchanged). retired = removed from running on purpose, with the reason. library_only = reached by a pack or a caller but named in no workflow (derived by `node e2e/guard-test-enrolled.cjs --write`; the CI run without the toolset trusts it).",
  "unenrolled": {
-  "e2e/bank-before-books-start.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "e2e/bank-opening-offer.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
   "e2e/bank-refund-sales-return.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: false !== true | at /work/e2e/bank-refund-sales-return.test.cjs:53:12"
   },
-  "e2e/bank-sure-match.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: expected: 1, | operator: 'strictEqual', | diff: 'simple' | }"
-  },
-  "e2e/bank-tax-kind-list.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "e2e/bb-p1-2-propose.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at /work/e2e/bb-p1-2-propose.test.cjs:43:13 | at process.processTicksAndRejections (node:i"
-  },
-  "e2e/books-start-dialog-removed.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
   "e2e/chart-draw-views.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
-  },
-  "e2e/circle-ui-guard.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   rhythm: the one shell pulls the floor into every page (@import in shell.js CSS) | ok "
   },
   "e2e/guard-app-utc-today.cjs": {
    "group": "enrol-ci-after-fix",
@@ -57,17 +29,9 @@
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
   },
-  "e2e/guard-xss-handler-payloads.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
-  },
   "e2e/guard-xss-handlers.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
-  },
-  "e2e/report-pick.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
   },
   "e2e/secreopen-xss-handler.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -77,73 +41,21 @@
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
   },
-  "tests/acc-472-focus-popup.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
   "tests/acc-509-bank-two-screens.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Module.load (node:internal/modules/cjs/loader:1505:32) | at Function._load (node:intern"
-  },
-  "tests/acc-510-before-books-start-one-count.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Object..js (node:internal/modules/cjs/loader:1913:10) | at Module.load (node:internal/m"
-  },
-  "tests/ad-f02-bank-add-ready.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at wrapModuleLoad (node:internal/modules/cjs/loader:254:19) | at Function.executeUserEntry"
-  },
-  "tests/au4-walk-1204-nav-bas.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: FAIL an unknown (return not read yet) keeps the entry - window is not defined | ok  the op"
-  },
-  "tests/ba-statement-items.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function._load (node:internal/modules/cjs/loader:1309:12) | at wrapModuleLoad (node:int"
   },
   "tests/bank-map-card.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b; re-aimed on l2/devred-tests-1213 or web PR 1152 (PM/DEVRED-TESTS-TRIAGE-1213.md)"
   },
-  "tests/bank-one-card-1203.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   W-50 the sign-off reason does not repeat the mismatch while the question card is up |"
-  },
-  "tests/compare-cost-blind.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at listOnTimeout (node:internal/timers:585:17) | at process.processTimers (node:internal/t"
-  },
-  "tests/country-tax-pick.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/drift-display-1138.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: FAIL 6: the refused state has no words of its own"
-  },
   "tests/focus-popup-frame.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
   },
-  "tests/ledger-whole-range-1133.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: 'JV/49', | ...} | at /work/tests/ledger-whole-range-1133.test.cjs:27:10"
-  },
   "tests/links-to-not-ready.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/ops-walk-1202-bank-named-figures.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: assert.ok(/bkbFig\\(Math\\.abs\\(line\\.minor\\), undefined, true\\)/.test(src)) | 5 checks, 3 f"
-  },
-  "tests/ops-walk-1202-register-pack-line.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   MUTATION: the pack line removed from the step → red | ok   W-04 the money sample has "
-  },
-  "tests/ops-walk-1202-small-fixes.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: assert.ok(/bkDrillLink\\(x\\.code, x\\.name, 'tb',[^\\n]*null, true/.test(BOOKS)) | ok   MUTAT"
   },
   "tests/page-more-limits.test.cjs": {
    "group": "enrol-ci-after-fix",
@@ -152,70 +64,6 @@
   "tests/page-more-ui.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   scroll mode ignores the page keys (the browser scrolls); the mode survives a reload t"
-  },
-  "tests/paged-reads-web.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: assert.ok(checkRatchet(worse).length >= 2) | 4 passed, 1 failed"
-  },
-  "tests/readab-web-units.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
-  },
-  "tests/reg-ux-1203.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok   W-45 the public New shop page is named \"Register\", not \"Settings\" (page title, bar na"
-  },
-  "tests/reopen-signoff-1129.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok  the trial balance bank line says it too (bank-tb-line.js) | ok  the signed list line s"
-  },
-  "tests/rep74-overview-follows-picker.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at wrapModuleLoad (node:internal/modules/cjs/loader:254:19) | at Function.executeUserEntry"
-  },
-  "tests/rw3firm-1130.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/sample-no-real-ids.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/setup-gate-1202.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
-  },
-  "tests/signin-tidy-1210.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/signin-ui.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: ok  SSO P1b: sign-in puts the live provider button FIRST then \"or\" then the form; registra"
-  },
-  "tests/standards-date-rule.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at wrapModuleLoad (node:internal/modules/cjs/loader:254:19) | at Function.executeUserEntry"
-  },
-  "tests/unpaid-bills-owed-row.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5) | at"
-  },
-  "tests/w3-03-register-existing.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: diff: 'simple' | } | Node.js v22.23.5"
-  },
-  "tests/walku-bank-stale-line.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: at Object.<anonymous> (/work/tests/walku-bank-stale-line.test.cjs:21:9) | at Module._compi"
-  },
-  "tests/walkx-credit-note-cell.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: assert.ok(/Settlement/.test(out)) | ok R2 an invoice still shows Unpaid and Mark paid"
-  },
-  "tests/walkx-rail-first-tab.test.cjs": {
-   "group": "enrol-ci-after-fix",
-   "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: The expression evaluated to a falsy value: | assert.ok(/firstTabWithWork\\(rollupBuckets\\(\\"
   }
  },
  "retired": {},

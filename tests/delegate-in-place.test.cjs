@@ -18,8 +18,9 @@ ctx.document = { getElementById: (id) => node(id), querySelector: (q) => (q === 
 vm.createContext(ctx);
 for (const f of ['cap-employees-copy.js', 'cap-employees.js', 'cap-employees-give.js']) vm.runInContext(src(f), ctx, { filename: f });
 (async () => {
-  const host = node('host'), body = node('emp_give_body'); // the picker paints into emp_give_body, not the mount host
+  const host = node('host');
   await ctx.CBEmployees.mountAccess(host, { token: 't', base: '' });
+  const body = node('emp_give_body'); /* cap-employees-give.js paints the picker into #emp_give_body (inside the host), not into the host itself (ACC-383/384) */
   assert.ok(body.innerHTML.includes('emp_give_who') && body.innerHTML.includes('Asha') && !body.innerHTML.includes('Off Person'), 'the picker lists the people who are on');
   const pick = node('emp_give_who'); pick.value = 'p1'; pick.onchange.call(pick);
   assert.ok(node('emp_more').innerHTML.includes('emp-level-work') && node('emp_more').innerHTML.includes('emp_access_go'), 'the panel opens in place with the server\'s choices');

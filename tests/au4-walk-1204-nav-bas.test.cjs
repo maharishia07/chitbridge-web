@@ -13,7 +13,9 @@ const t = (name, fn) => { try { fn(); console.log('  ok  ' + name); } catch (e) 
 
 const fnSource = /function taxNavHid\(active\) \{[\s\S]*?\n\}\n/.exec(page);
 const hid = (read, active) => {
-  const box = { peReturnNotRegistered: () => !!(read && read.needs === 'registration') };
+  /* G1 (981c66fa6, Task-17): the answer is the ONE web reader's, CBTaxReg.known() (app/tax-registration.js): false only for the owner's explicit "not registered", true registered, null unknown */
+  const known = read && read.needs === 'registration' ? false : read ? true : null;
+  const box = { window: { CBTaxReg: { known: () => known } } };
   vm.runInNewContext(fnSource[0] + '; result = taxNavHid(' + JSON.stringify(active) + ');', box);
   return box.result;
 };
@@ -24,7 +26,7 @@ t('an unknown (return not read yet) keeps the entry', () => assert.strictEqual(h
 t('the open return view keeps its own button', () => assert.strictEqual(hid({ needs: 'registration' }, 'gstclose'), false));
 t('the menu filters the entry through taxNavHid through the one cap-period reader, with no request of its own', () => {
   assert.ok(/id === 'gstclose' && taxNavHid\(active\)/.test(page), 'navPaint does not filter gstclose');
-  assert.ok(/peReturnNotRegistered\(\)/.test(page), 'the menu does not ask the one reader');
+  assert.ok(/window\.CBTaxReg\.known\(\) === false/.test(page), 'the menu does not ask the one reader (CBTaxReg.known)');
   assert.ok(!/taxNavRead/.test(page), 'the menu makes a request of its own again');
 });
 t('AU4-02 the sign-off panel calls the unexplained figure unexplained, never a difference', () => {

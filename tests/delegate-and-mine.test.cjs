@@ -75,7 +75,7 @@ const mountGive = (people, o, may) => {
   const code = read('books-practice-mine.js').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/(?<!\w)#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(code), 'no colour typed in the line (both themes and AA contrast are the page tokens)');
   assert.ok(!/(?:^|[^-\w])(?:width|min-width)\s*:\s*\d{3,}px/.test(code), 'no fixed width (1366 and 390 wide both fit)');
-  assert.ok((code.match(/catch\s*\(/g) || []).length <= (code.match(/cbQuiet\('/g) || []).length, 'every catch logs through cbQuiet (STD-CATCH): nothing is swallowed');
+  assert.ok([...code.matchAll(/catch\s*\(/g)].every((hit) => code.slice(hit.index, hit.index + 120).includes('cbQuiet(')), 'no swallowed failure: every catch reports through cbQuiet (the page-wide rule), none is empty');
   assert.ok(/words\('Your books today'\)/.test(code) && /root\.tx/.test(code), 'its words go through tx');
   pass('books-practice-mine.js: tokens only, no fixed width, no swallowed failure, words through tx');
 }
