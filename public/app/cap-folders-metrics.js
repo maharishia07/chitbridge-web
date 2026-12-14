@@ -25,6 +25,44 @@ function _mBox(label, value, hint, tone) {
     '</div>'
   );
 }
+/** one folder's row in the totals strip: its name, open/unassigned, its own count and (when different) the count with its sub-folders */
+function _reconFolderRow(item) {
+  var segments = item.segments || {};
+  return (
+    '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:var(--fs-2)">' +
+    '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ' +
+    esc(item.name) +
+    '</span>' +
+    '<span style="color:var(--grey);font-size:var(--fs-1)">' +
+    (segments.open || 0) +
+    ' open · ' +
+    (segments.unassigned || 0) +
+    ' unassigned</span>' +
+    '<span style="font-weight:800;min-width:34px;text-align:end">' +
+    item.own +
+    '</span>' +
+    (item.tree !== item.own
+      ? '<span style="color:var(--grey);font-size:var(--fs-1);min-width:52px;text-align:end">' + item.tree + ' w/ sub</span>'
+      : '<span style="min-width:52px"></span>') +
+    '</div>'
+  );
+}
+/** the strip's verdict: "adds up", or how many chits are unaccounted for */
+function _reconVerdict(recon) {
+  return recon.reconciles
+    ? '<span style="color:var(--ok-3);font-weight:800">' + tx('✓ adds up') + '</span>'
+    : '<span style="color:var(--disp);font-weight:800">✗ ' + Math.abs((recon.discrepancy || {}).missing || 0) + ' unaccounted for</span>';
+}
+/** the folders that hold anything, the biggest roll-up first */
+function _reconFoldersByWeight(recon) {
+  return (recon.folders || [])
+    .filter(function (item) {
+      return item.own || item.tree;
+    })
+    .sort(function (first, second) {
+      return (second.tree || second.own) - (first.tree || first.own);
+    });
+}
 /**
  * ⭐ THE RECONCILIATION — Athi, 2026-08-10: *"total number of tasks in the database should be the sum of all the
  * tasks under the folder, according to its status."*
@@ -39,44 +77,16 @@ function _mBox(label, value, hint, tone) {
  * unaccounted for the strip goes red and names the gap. A total that balances by luck is one that will one day not.
  */
 function _reconStrip() {
-  var r = _FLD.recon;
-  if (!r) return '';
-  var fs = (r.folders || [])
-    .filter(function (item) {
-      return item.own || item.tree;
-    })
-    .sort(function (first, second) {
-      return (second.tree || second.own) - (first.tree || first.own);
-    });
-  var sums = '<b>' + r.total + '</b> total &nbsp;=&nbsp; <b>' + r.unfiled + '</b> unfiled &nbsp;+&nbsp; <b>' + r.filed + '</b> in folders';
-  var verdict = r.reconciles
-    ? '<span style="color:var(--ok-3);font-weight:800">' + tx('✓ adds up') + '</span>'
-    : '<span style="color:var(--disp);font-weight:800">✗ ' + Math.abs((r.discrepancy || {}).missing || 0) + ' unaccounted for</span>';
+  var recon = _FLD.recon;
+  if (!recon) return '';
+  var fs = _reconFoldersByWeight(recon);
+  var sums = '<b>' + recon.total + '</b> total &nbsp;=&nbsp; <b>' + recon.unfiled + '</b> unfiled &nbsp;+&nbsp; <b>' + recon.filed + '</b> in folders';
+  var verdict = _reconVerdict(recon);
   /* ⚠️ `own` AND `tree` BOTH, never one. A parent showing only its own rows makes the tree look smaller than its
      branches; showing only the roll-up makes a parent look full when everything is actually one level down. */
   var rows = fs.length
     ? fs
-        .map(function (item) {
-          var s = item.segments || {};
-          return (
-            '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:var(--fs-2)">' +
-            '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ' +
-            esc(item.name) +
-            '</span>' +
-            '<span style="color:var(--grey);font-size:var(--fs-1)">' +
-            (s.open || 0) +
-            ' open · ' +
-            (s.unassigned || 0) +
-            ' unassigned</span>' +
-            '<span style="font-weight:800;min-width:34px;text-align:end">' +
-            item.own +
-            '</span>' +
-            (item.tree !== item.own
-              ? '<span style="color:var(--grey);font-size:var(--fs-1);min-width:52px;text-align:end">' + item.tree + ' w/ sub</span>'
-              : '<span style="min-width:52px"></span>') +
-            '</div>'
-          );
-        })
+        .map(_reconFolderRow)
         .join('')
     : '<div style="font-size:var(--fs-1);color:var(--grey);padding:5px 0">No folders, all unfiled</div>';
 
@@ -89,14 +99,14 @@ function _reconStrip() {
     verdict +
     '</div>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-top:2px">' +
-    (r.overall || {}).assigned +
+    (recon.overall || {}).assigned +
     ' assigned · ' +
-    (r.overall || {}).unassigned +
+    (recon.overall || {}).unassigned +
     ' unassigned — a chit can be open and unassigned, and that is the pile worth seeing.</div>' +
     '<div style="margin-top:8px">' +
     rows +
     '</div>' +
-    (r.reconciles
+    (recon.reconciles
       ? ''
       : '<div style="font-size:var(--fs-1);color:var(--disp);margin-top:7px">⚠️ Totals differ<br>Folder hidden from you</div>') +
     '</div>'
