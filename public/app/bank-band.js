@@ -308,8 +308,18 @@
   function totalsLine(parsed, fmt, say) {
     var lines = (parsed && parsed.lines) || [];
     if (!lines.length) return '';
+    if (typeof parsed.credit_total_minor === 'number' && typeof parsed.debit_total_minor === 'number') return totalsFromReader(parsed, fmt, say);
     var sum = function (field) { return lines.reduce(function (total, line) { return total + (Number(line[field]) || 0); }, 0); };
     return say('Money in') + ' ' + fmt(sum('credit_minor')) + ' · ' + say('Money out') + ' ' + fmt(sum('debit_minor'));
+  }
+  /** MSC-007: the reader's own money in and out (credit_total_minor, debit_total_minor), never complete while totals_missing names a line with no amount: those rows are named and, where a balance moved beside the empty row, said as a question for a person to answer: nothing is filled in */
+  function totalsFromReader(parsed, fmt, say) {
+    var line = say('Money in') + ' ' + fmt(parsed.credit_total_minor) + ' · ' + say('Money out') + ' ' + fmt(parsed.debit_total_minor),
+      missing = parsed.totals_missing || [],
+      moved = missing.filter(function (item) { return item.balance_moved_minor != null; })[0];
+    if (!missing.length) return line;
+    line += ' · ' + say('Not complete: no amount on row') + ' ' + missing.map(function (item) { return item.row; }).join(', ');
+    return moved ? line + ' · ' + say('the balance moved by') + ' ' + fmt(Math.abs(moved.balance_moved_minor)) + ' ' + say(moved.balance_moved_minor < 0 ? 'out' : 'in') + ' ' + say('on row') + ' ' + moved.row + ': ' + say('is that the amount?') : line; /* sum-ok: only the direction word (in or out) of a figure the engine gave, nothing is worked out */
   }
   /** S1-sheet390 (P-J): the More menu hangs from its button's end; at 390 the button sits near the start and the menu ran off the left edge, under the nav. It is slid back inside the page's own box (#bk_body), at any width. */
   function keepInside(pop) {

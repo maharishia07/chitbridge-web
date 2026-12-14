@@ -12,6 +12,7 @@ function page(open) {
   vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-home.js'), 'utf8').match(/const bkhSignOffOrder = .*;/)[0], ctx); /* the ONE sign-off order lives in cap-bank-home.js; the store reads it at call time */
   vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-brs.js'), 'utf8'), ctx, { filename: 'cap-bank-brs.js' }); /* the page loads cap-bank-brs.js beside the store: bankStoreListedItems (MSC-030) lives there */
   vm.runInContext("bankStoreState.view = { brs: { ok: true, bank_balance_minor: 2082250, book_balance_minor: 2082250, computed_bank_minor: 2082250, difference_minor: 0 }, ledgerRaw: { opening_minor: 0, currency: 'AUD' }, from: '2026-07-01', to: '2026-09-30', acct: '1500', file: { hash: 'h1' }, tab: 'statement' }; bankStoreState.mode = 'server';", ctx);
   return ctx;
 }
