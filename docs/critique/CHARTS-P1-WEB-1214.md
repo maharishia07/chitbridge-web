@@ -1,0 +1,6 @@
+# Critique · CHARTS-P1-WEB-1214 (ACC-499 chart half) — written before the code, 14 Dec 2026
+(a) Assumptions checked: the Chart dropdown exists on Sales by month and Profit by month only (cap-books-overview.js ovChartSwitch, TRUE); weekday and cash call CBDraw.bars / CBDraw.cashLine directly (TRUE); the cash series is one balance per day (mis-charts.js cashPoints, TRUE), so "flat" = the same balance on every day = nothing falls due in or out.
+(b) Conflicts: ONE shared drawer (CBDraw.series) for the other views; the chosen view is remembered by the one key cb.ov.chartView; cb-reports owns the meaning, so no figure is computed here: the sentence reads the figure the picture already prints (startWords).
+(c) Simpler way: widen ovChartSwitch (a base view per picture) instead of a second switch; no new component.
+(d) Risks: cash has no last year, so its list starts at Line (its own drawing); a remembered "Columns with last year" falls back to the picture's own first view. Context colours (rising cost vs rising income) are NOT in this round: they need cb-reports to say which pictures carry a cost, and the shared drawer's reason roles; named in the PR, not guessed.
+(e) VERDICT: BUILD WITH CHANGES — dropdown on weekday and cash + the flat-cash sentence; colours deferred to cb-reports.

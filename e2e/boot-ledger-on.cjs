@@ -57,7 +57,10 @@ const OWNER = { token: tok({ identity_id: 'ent-M', identity_type: 'entity' }), r
       p.on('console', (m) => { if (m.type() === 'error' && (m.location().url || '').indexOf('127.0.0.1') >= 0) errs.push(m.text().slice(0, 140)); }); /* the stand-in aborts every address outside the machine: only this page's own errors count */
       p.on('pageerror', (e) => errs.push('pageerror ' + e.message.slice(0, 140)));
       await p.goto(base + '/' + page);
-      await p.waitForTimeout(2500);
+      /* wait for the thing itself, with a limit (was a fixed 2,500 ms: a slow runner had not drawn the card yet): the page is quiet, and on accounts the off card (or, on, the opened page) is there */
+      await p.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      if (page === 'accounts.html' && !on) await p.waitForSelector('[data-testid="acc-off"]', { timeout: 15000 }).catch(() => {}); /* a card that never comes still fails the check below */
+      if (page === 'accounts.html' && on) await p.waitForFunction(() => document.body && document.body.innerText.trim().length > 40 && !document.querySelector('[data-testid="acc-off"]'), null, { timeout: 15000 }).catch(() => {});
       ok(bad.length === 0 || (old && !on), label + ': no failed request' + (bad.length ? ' (' + bad.join(', ') + ')' : ''));
       ok(errs.length === 0, label + ': a clean console' + (errs.length ? ' (' + errs[0] + ')' : ''));
       if (!on && !old) ok(seen.indexOf('/api/books/health') < 0, label + ': never asks GET /books/health');

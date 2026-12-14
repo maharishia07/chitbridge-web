@@ -231,11 +231,12 @@ function ovCard(tid, code, title, svg, legend, table, tableCode) {
 }
 /* ═══ Journey 07 (W6-30/34): Chart ▾ on the sales and profit pictures — the existing bars with last year (the default) · Line · Columns · Bars · Table, ONE shared drawer (CBDraw.series); the choice is remembered ═══ */
 const OV_VIEWS = [['withlast', 'Columns with last year'], ['line', 'Line'], ['columns', 'Columns'], ['bars', 'Bars'], ['table', 'Table']];
+const OV_CASH_VIEWS = OV_VIEWS.slice(1); /* ACC-499: the cash picture has no last year: its own drawing is the Line, then the shared Columns · Bars · Table */
 const OV_VIEW_KEY = 'cb.ov.chartView';
 const OV_CHARTS = {};
 /** the picture's body for the chosen view: the card's own bars (with last year), or the shared drawer's svg, or nothing (Table: the figures sit in the card's table under it) */
 function ovChartBody(chart, view) {
-  if (view === 'withlast') return chart.bars;
+  if (view === chart.base) return chart.bars;
   if (view === 'table') return '';
   return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), { fmt: ovMoney, tid: chart.tid + '-' + view, aria: chart.aria });
 }
@@ -248,17 +249,17 @@ function ovMessageTitle(plain, fig, noun) {
   return tx(noun) + ' ' + tx(bp > 0 ? 'up' : 'down') + ' ' + CBUiMoney.percentText(Math.abs(bp), false) + ' ' + tx('on') + ' ' + tx(same);
 }
 /** the remembered view, or the default when none or one this page no longer offers */
-function ovChartView() {
-  var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, 'withlast') : 'withlast';
-  return OV_VIEWS.some(function (item) { return item[0] === view; }) ? view : 'withlast';
+function ovChartView(views, base) {
+  var view = CBDraw.remembered ? CBDraw.remembered(OV_VIEW_KEY, base) : base;
+  return views.some(function (item) { return item[0] === view; }) ? view : base;
 }
 /** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
-function ovChartSwitch(tid, points, barsHtml, aria) {
+function ovChartSwitch(tid, points, barsHtml, aria, cash) {
   if (!barsHtml) return '';
-  var view = ovChartView();
-  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria };
+  var views = cash ? OV_CASH_VIEWS : OV_VIEWS, base = views[0][0], view = ovChartView(views, base);
+  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base };
   return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
-    OV_VIEWS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
+    views.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
     '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
 }
 /** the one change listener on the pictures' area, put once (the area stays; its pictures are painted again) */
@@ -287,7 +288,7 @@ function ovSalesCards(a) {
     days = MC.weekdayPoints(a.weekdays, deps);
   return (
     (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far'), MC.monthTable(a.bars, 'sold_minor', deps, true), 'BKS026-B08')) +
-    ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(a.weekdays, deps), 'BKS026-B10')
+    ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(a.weekdays, deps), 'BKS026-B10')
   );
 }
 function ovProfitCard(a) {
@@ -311,7 +312,10 @@ function ovCashCard(a) {
   if (!a.cash || !a.cash.series || !a.cash.series.length) return '';
   var deps = ovDeps(),
     out = MC.cashPoints(a.cash, deps);
-  var svg = CBDraw.cashLine(out.points, { width: ovWidth(), height: ovHigh(), id: 'ovcash', tid: 'ov-cashline-svg', title: tx('Cash for the next 30 days'), desc: MC.cashWords(a.cash, deps), startWords: out.startWords, endWords: out.endWords, lowestAt: out.lowestAt, lowestWords: out.lowestWords });
+  var flat = out.points.length > 1 && out.points.every(function (point) { return point.value === out.points[0].value; }), /* the same figure on every day: nothing falls due in or out */
+    svg = flat
+      ? '<p class="ov-n" data-testid="ov-cash-flat">' + esc(txf('Nothing is expected in or out in the next 30 days, so your cash stays at {amount}.', { amount: out.startWords })) + '</p>'
+      : ovChartSwitch('ov-cash', out.points, CBDraw.cashLine(out.points, { width: ovWidth(), height: ovHigh(), id: 'ovcash', tid: 'ov-cashline-svg', title: tx('Cash for the next 30 days'), desc: MC.cashWords(a.cash, deps), startWords: out.startWords, endWords: out.endWords, lowestAt: out.lowestAt, lowestWords: out.lowestWords }), tx('Cash for the next 30 days'), true);
   return ovCard('cashline', 'BKS026-P07', 'Cash, next 30 days', svg, MC.cashNote(a.cash, a.as_at, deps), out.table, 'BKS026-B13'); /* G3 NW-16 + INT-03: the day it is read at and the card money on the way that the forecast leaves out */
 }
 /** profit PER ITEM is not drawn: it needs what each item cost (REP-29); the screen says so, never an empty chart */
