@@ -207,6 +207,7 @@
       if (item.needs === 'which_account') return ctx.whichAccountBox(item);
       if (needsAny(item, ['interest', 'interest_too_big', 'which_loan'])) return ctx.interestBox(item);
       if (item.needs === 'which_receipt') return ctx.receiptBox(item);
+      if (item.needs === 'which_invoice') return ctx.invoiceBox(item); /* BANK-PICK-PARTY-1: the party is known and has open bills: pick one, or keep the money on account */
       return '';
     }
     /** ONE test for "this line is held": the engine still asks it something, or proposes it as not ready; the row chip and step 3 both read it, so a row never says Needs you while step 3 says Ready */
