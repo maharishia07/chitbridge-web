@@ -38,14 +38,14 @@ of file each thing is; this says what already does the job.
 | 94 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 93 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
 | 92 | `said` | `chits-contract.js` | A body that carried its own `code` keeps it (it is the Problem code too); else `code` names it. |
+| 91 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 91 | `items` | `books-store.js` | PERF1: |
 | 91 | `order` | `mint.js` | whatever order the array or the driver felt like, which is the same non-determinism in a new coat. |
 | 91 | `root` | `platformroot.js` | the uuid of this deployment's root entity, or null if none is configured |
 | 91 | `register` | `regulation.js` | register(pack) → the pack — |
-| 90 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
 | 90 | `catalogue` | `books-manual.js` | GET /events → the grid. |
+| 89 | `host` | `cap-books-where.js` | the report's own body |
 | 89 | `till` | `home-facts.js` | undefined then, and JSON leaves an undefined key out. |
-| 88 | `host` | `chit-sheet.js` |  |
 | 87 | `schemaValidate` | `validate.js` | options.legacy(errors, req) → the frozen body for the first failure (the request is there for a body that coun |
 | 86 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 86 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
@@ -67,17 +67,17 @@ of file each thing is; this says what already does the job.
 | 72 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 71 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
 | 70 | `write` | `junitresults.js` | control characters are not legal XML at all — |
+| 69 | `lines` | `cart.js` |  |
 | 69 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
-| 68 | `lines` | `cart.js` |  |
 | 68 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 68 | `posted` | `books-event-guard.js` | post through the one writer; a look-alike rides on the answer as a non-blocking warning |
 | 68 | `note` | `dbwatch.js` |  |
 | 65 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
+| 63 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 63 | `name` | `role-names.js` | the one word for the role |
 | 63 | `statement` | `books-practice.js` | SPECBAL G2: |
-| 62 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 60 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 60 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
 | 58 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
@@ -151,6 +151,7 @@ of file each thing is; this says what already does the job.
 | 36 | `start` | `app.html` |  |
 | 36 | `held` | `books-grant-api.js` |  |
 | 36 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
+| 36 | `next` | `cap-stock.js` | the next level: |
 | 36 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 36 | `place` | `focus-pop.js` | the buttons follow their boxes: |
 | 36 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
@@ -158,7 +159,6 @@ of file each thing is; this says what already does the job.
 | 36 | `lookup` | `regulation.js` | lookup(country) → its pack, or the UNKNOWN answer (unknown_) — |
 | 35 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 35 | `value` | `books-doc.js` |  |
-| 35 | `next` | `cap-stock.js` | the next level: |
 | 35 | `build` | `bookpack.js` | mismatches are named; the caller shows them and never marks such a pack clean. |
 | 35 | `setting` | `books-store.js` | FROM books_setting s LEFT JOIN identities i ON i.identity_id = s.entity_id WHERE s.entity_id = $1`; |
 | 35 | `group` | `identity.js` | again in a different costume. |
@@ -175,6 +175,7 @@ of file each thing is; this says what already does the job.
 | 33 | `chip` | `screen-id.js` | var S = { app: |
 | 33 | `summary` | `books-credit-waits.js` | the answer's `credit_waiting`: |
 | 33 | `post` | `books-manual.js` | POST /events — |
+| 32 | `done` | `attach-ui.js` |  |
 | 32 | `kept` | `cb-lock.js` | a kept value, or null |
 | 32 | `later` | `focus-pop.js` | var observer = null, queued = false; |
 | 32 | `plan` | `books-missed-years.js` |  |
@@ -182,7 +183,6 @@ of file each thing is; this says what already does the job.
 | 32 | `close` | `person-session.js` | When device_id is null the jti is looked for under every device (an owner revoking a jti from the list). |
 | 32 | `move` | `posting-rcm-base.js` | a bill whose base is not `from` (accepted as an asset or for use) is refused; a rate whose lines hold less tha |
 | 32 | `heads` | `tax-lines.js` | The heads, summed. |
-| 31 | `done` | `attach-ui.js` |  |
 | 31 | `refusal` | `books-grant-asks.js` | the failure with its message said in words when its code is known |
 | 31 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 31 | `currency` | `ui-money.js` | the currency a money field uses: |
