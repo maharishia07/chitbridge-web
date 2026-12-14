@@ -34,7 +34,12 @@ W.run('held-accept', async (w) => {
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
   const pending = [], seen = [];
   page.on('request', (rq) => pending.push(rq.url().replace(base, ''))); page.on('requestfinished', (rq) => pending.splice(pending.indexOf(rq.url().replace(base, '')), 1)); page.on('console', (m) => seen.push(m.text().slice(0, 140))); page.on('pageerror', (e) => seen.push('ERR ' + String(e.message).slice(0, 140)));
-  const open = async () => { await page.goto(base + '/accounts.html#/todo', { waitUntil: 'commit', timeout: 60000 }); await page.waitForSelector(T('held-accept-' + ACTION), { timeout: 60000 }).catch(async (e) => { console.log('PAGE STUCK at ' + page.url() + ' · requests pending: ' + pending.join(' ') + ' · console: ' + seen.slice(-6).join(' | ')); throw e; }); };
+  /** opens To do afresh: leaves the page first, because a goto to the same #/todo address is only a hash change and keeps the old list */
+  const open = async () => {
+    await page.goto('about:blank');
+    await page.goto(base + '/accounts.html#/todo', { waitUntil: 'commit', timeout: 60000 });
+    await page.waitForSelector(T('held-accept-' + ACTION), { timeout: 60000 });
+  };
 
   await open();
   await w.step('A1', 'owner To do: Accept and confirm sends exactly ONE accept with the total and currency of the row, and the list is read again', async () => {
@@ -46,6 +51,7 @@ W.run('held-accept', async (w) => {
     if (b.total_minor !== 33000 || b.currency !== 'AUD' || b.body_hash !== 'hash-58bc' || b.store_id !== STORE) throw new Error('accept body wrong: ' + JSON.stringify(b));
     if (!sent[0].idem) throw new Error('the accept carries no Idempotency-Key');
     if (await page.locator(T('held-accept-' + ACTION)).count()) throw new Error('the held row is still listed after the accept');
+    return { ok: true, saw: 'one accept, ' + sent[0].body.total_minor + ' ' + sent[0].body.currency + ', key sent' };
   });
   S.posts.length = 0; S.heldOpen = true; await open();
   await w.step('R1', 'owner To do: Return with a note sends exactly ONE return with the note', async () => {
@@ -54,11 +60,13 @@ W.run('held-accept', async (w) => {
     const sent = S.posts.filter((x) => /\/return$/.test(x.path));
     if (sent.length !== 1) throw new Error('expected exactly 1 return, saw ' + sent.length);
     if (sent[0].body.reason !== 'Please check the amount' || sent[0].body.body_hash !== 'hash-58bc') throw new Error('return body wrong: ' + JSON.stringify(sent[0].body));
+    return { ok: true, saw: 'one return with the note' };
   });
   await w.step('E1', 'an endpoint name the page never registered is said to the error log (CBERRS, sent with an incident), not only to the person ("Not posted" hid a programming fault)', async () => {
     const said = await page.evaluate(async () => { try { await api('noSuchEndpointForPin'); return 'resolved'; } catch (e) { return String((e && e.message) || e); } });
     if (!/noSuchEndpointForPin/.test(said)) throw new Error('the unknown endpoint did not say its own name: ' + said);
     const kept = await page.evaluate(() => (window.CBERRS || []).map((x) => x.what).join(' | '));
     if (!/no endpoint noSuchEndpointForPin/.test(kept)) throw new Error('the unknown endpoint did not reach the error log: ' + kept);
+    return { ok: true, saw: 'named and kept in CBERRS' };
   });
 });
