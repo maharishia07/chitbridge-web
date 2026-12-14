@@ -35,7 +35,7 @@
 
   /** a refusal's code → the plain sentence (what happened · what it means · what to do); a code not listed keeps the server's own words */
   var REFUSALS = {
-    ACTION_SELF_REVIEW: 'You prepared this, so a colleague has to send it back. Nothing changed.' /* the api still says it for a RETURN by the one who prepared; the owner accepts reviewed or not (DECISIONS 1736) */,
+    ACTION_SELF_REVIEW: 'You prepared this, so a colleague has to review it or send it back. Nothing changed.' /* on develop the api answers it only to a RETURN by the one who prepared (a review by the preparer is recorded self-reviewed, DECISIONS 1736); the words fit both presses */,
     ACTION_BODY_CHANGED: 'This is not the entry you were shown. Open it again. Nothing was saved.',
     ACTION_ACCESS_ENDED: 'The access this was prepared under has ended. You can send it back.',
     ACTION_REF_OPEN: 'An action with this reference is already waiting. Open it from the queue.',

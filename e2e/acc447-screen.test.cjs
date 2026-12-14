@@ -26,7 +26,7 @@ const mixed = [{ state: 'waiting_accept' }, { state: 'waiting_accept' }, { state
 check(mixed.filter((r) => may.mayAccept(true, r)).length === 3 && mixed.filter((r) => may.mayAccept(false, r)).length === 0, 'mixed list (2 reviewed, 1 not, 1 closed): the owner may accept 3, a firm person none');
 check(/when: function \(r\) \{ return mayAccept\(owner, r\); \}/.test(actions) && /picked\.filter\(function \(r\) \{ return mayAccept\(view\.o\.mode === 'owner', r\); \}\)/.test(actions), 'the row button and the bulk accept read the one mayAccept');
 check(/return !owner && r\.state === 'waiting_review'/.test(actions), 'the firm gets Review, never Accept');
-check(!/ACTION_NOT_REVIEWED/.test(grant) && /ACTION_SELF_REVIEW: 'You prepared this, so a colleague has to send it back\./.test(grant) && !/colleague has to review/.test(grant), 'no refusal tells the owner a colleague must review first');
+check(!/ACTION_NOT_REVIEWED/.test(grant) && /ACTION_SELF_REVIEW: 'You prepared this, so a colleague has to review it or send it back\. Nothing changed\.'/.test(grant) && !/before you accept/.test(grant), 'no refusal tells the owner a colleague must review first');
 check(/entryHtml\(rows\[0\], seen\)/.test(actions) && /reviewLine\(rows\)/.test(actions) && /are not reviewed/.test(actions) && /reviewWords\(rows\[0\]\)/.test(actions), 'the confirm shows the entry and the review words before the press');
 check(/total_minor: row\.total_minor, currency: row\.currency/.test(actions), 'the accept still carries the total and currency of the ROW, never the preview');
 
