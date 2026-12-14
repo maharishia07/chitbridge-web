@@ -33,7 +33,7 @@ function PAGE_SCRIPT() {
     };
     var target = function (e) { var t = e.target; return t && t.closest ? t.closest('[data-cbsid],button,a,[role=button],[role=tab],[role=menuitem],input,select,textarea,summary,[data-testid]') : null; };
     document.addEventListener('click', function (e) {
-      try { var el = target(e); if (!el) return; var d = describe(el); d.k = 'press'; d.url = location.pathname + location.hash; lastPress = { at: Date.now(), id: d.sid || d.testid || d.words || '' }; send(d); } catch (x) { /* swallowed */ }
+      try { var el = target(e); if (!el) return; var d = describe(el); d.k = 'press'; d.url = location.pathname + location.hash; lastPress = { at: performance.now(), id: d.sid || d.testid || d.words || '' }; send(d); } catch (x) { /* swallowed */ }
     }, { capture: true, passive: true });
     document.addEventListener('change', function (e) {
       try { var el = target(e); if (!el) return; var d = describe(el); delete d.words; d.k = 'fill'; d.name = el.getAttribute('name') || ''; d.url = location.pathname + location.hash; send(d); } catch (x) { /* swallowed */ }
@@ -45,7 +45,7 @@ function PAGE_SCRIPT() {
         if (!el || seen.has(el) || !el.matches) return; if (!el.matches(POP)) return; seen.add(el);
         var h = el.querySelector && el.querySelector('h1,h2,h3,[data-testid$="title"]');
         send({ k: 'popup', pop: el.getAttribute('data-pop') || '', testid: el.getAttribute('data-testid') || '', words: clean(el.getAttribute('aria-label') || (h && h.textContent) || ''),
-          opener: Date.now() - lastPress.at < 3000 ? lastPress.id : '', url: location.pathname + location.hash });
+          opener: performance.now() - lastPress.at < 3000 ? lastPress.id : '', url: location.pathname + location.hash });
       } catch (x) { /* swallowed */ }
     };
     var scan = function (n) { if (!n || n.nodeType !== 1) return; note(n); try { var l = n.querySelectorAll(POP); for (var i = 0; i < l.length; i++) note(l[i]); } catch (x) { /* swallowed */ } };
@@ -80,7 +80,7 @@ function make(walkName) {
     finish(dir, extra) {
       if (OFF) return null;
       try {
-        const out = Object.assign({ schema: 'press-rec/1', walk: walkName, finished: new Date().toISOString(), steps: Object.keys(steps).length,
+        const out = Object.assign({ schema: 'press-rec/1', walk: walkName, finished: new Date().toISOString() /* clock-ok: when the recorder wrote its file (a run stamp), never a shop date */, steps: Object.keys(steps).length,
           where: process.env.PRESS_WHERE || null, web_sha: process.env.WEB_SHA || null, api_sha: process.env.API_SHA || null,   /* a run on a server names its commits; a stand-in walk in CI leaves them null (the artifact's run has the sha) */
           events: events.map((e) => Object.assign({}, e, { ok: e.step == null ? null : steps[e.step] === undefined ? null : steps[e.step] })) }, extra || {});
         const d = dir || process.env.PRESS_REC_DIR || path.join(__dirname, '..', 'shots'); fs.mkdirSync(d, { recursive: true });
