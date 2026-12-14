@@ -53,4 +53,8 @@ countCtx.BANK_PAGE.counts = { needs_you: 0 };
 check(vm.runInContext('bankStoreUnmatchedCount()', countCtx), 0, 'lines read and none open: a known 0');
 countCtx.BANK_PAGE.counts = { needs_you: 3 };
 check(vm.runInContext('bankStoreUnmatchedCount()', countCtx), 3, 'lines read, 3 open');
+/* a name two bank files both declare is silently replaced by the later script (the first draft of the listed-items reader shared a name with the store's posted-not-accepted painter): every top-level function or const of the files loaded together is declared once */
+const declared = {};
+['cap-bank-store.js', 'cap-bank-brs.js'].forEach((file) => (read(file).match(/^(?:async )?function \w+|^const \w+ =/gm) || []).forEach((head) => { const name = head.replace(/^(?:async )?function |^const | =$/g, ''); declared[name] = (declared[name] || []).concat(file); }));
+check(Object.keys(declared).filter((name) => declared[name].length > 1).join(','), '', 'no function or const is declared by both cap-bank-store.js and cap-bank-brs.js (or twice in one)');
 console.log('\n  ✓ ' + checks + ' passed · ' + checks + ' checks');
