@@ -1,6 +1,6 @@
 /* app/bank-place.js — WHERE A BANK LINE'S MONEY IN WAS SUPPLIED (a state-split pack, India): the shop's own state, the person's pick, the words and the picker for it.
  * OWNS      CBBankPlace.postedHtml(place) (what the api kept, said from its own answer) · CBBankPlace.warm(api) (reads the shop's state at each open, from the api's own profile answer, and loads the state table) · shopOpt() → { shop_state } for the engine's options · placeOf(picked) → the place the engine is handed
- *           ({ state, source: 'given' } for a person's pick; { state, source: 'shop', assumed: true } for the shop's own state; undefined when neither is known: the line waits) · askHtml(item) / noteHtml(item) (the picker and the plain words).
+ *           ({ state, source: 'given' } for a person's pick; { state, source: 'shop', assumed: true } for the shop's own state; undefined when neither is known: the line waits) · askHtml(item) (the words of a line that waits for the shop's own state) / noteHtml(item) (the plain words and the picker).
  *           The state LIST is CBStatePick's (one list); nothing here works out a tax: the engine splits CGST + SGST or IGST, the api checks and tags the place it stores.
  * CALLED BY app/cap-bank-sheet.js (warm, shopOpt, the controller's place option) · app/bank-preview-ui-parts.js (noteHtml) · app/bank-preview-ui-asks.js (askHtml)
  * FLOW      sheet opens → warm(api) → profile state_code kept → each line: placeOf(picked) → engine options { shop_state, place_of_supply } → the tax record echoes place_of_supply { state, source, assumed } → noteHtml says it
@@ -61,9 +61,9 @@
     return '<span class="bd-ask" data-testid="bd-place-ask">' + escapedText(why) + '</span> <select class="bd-inp" data-testid="bd-place-pick" aria-label="' + escapedText(wordsOf('State of the sale')) + '" data-act="placefield" data-key="' + escapedText(item.key) + '"><option value="">' + escapedText(wordsOf('Pick the state')) + '</option>' + options +
       '</select> <button type="button" class="bd-btn" data-act="placepick" data-testid="bd-place-use" data-key="' + escapedText(item.key) + '">' + escapedText(wordsOf('Use this state')) + '</button>';
   }
-  /** a line that waits for the state (the shop's own state is not known): the question and the picker */
+  /** a line that waits because the shop's OWN state is not known: a pick would not help (the supply is the shop's state against the sale's, and the api refuses it too), so the line says what to add, with no picker */
   function askHtml(item) {
-    return pickerHtml(item, wordsOf("Which state is this sale in? Your own state is not on file, so the tax cannot be split."));
+    return '<span class="bd-ask" data-testid="bd-place-ask" data-line-ask="' + escapedText(item.key) + '">' + escapedText(wordsOf('Your own state is not on file, so the tax of this sale cannot be split. Add your tax number in Settings, Country setup, then read the lines again.')) + '</span>';
   }
   /** a line that carries output tax by head says where the sale is, in words; a state only assumed (the shop's own) says so and can be changed */
   function noteHtml(item) {

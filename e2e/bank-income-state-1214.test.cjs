@@ -4,7 +4,7 @@
  * bank-income-state-1214.test.cjs - India money in: the Bank sheet hands the engine the shop's state and the person's pick, and the line carries its output tax by head (IN-new-4, api #1809 / #1814).
  *
  * OWNS      the proof, with the web's own adopted engines (bank-entry, bank-recon v1.148.0), that (1) 1,180.00 at 18% inside the state is 18000 = CGST 9000 + SGST 9000 and across the state IGST 18000, (2) 1,001.00 is 15270 inside
- *           (7635 + 7635) and 15269 across, (3) AU 1,100.00 is GST 10000 as before, (4) a shop whose state is not known waits (needs place_of_supply) and asks with the picker, (5) the shop's own state is only ASSUMED, said in
+ *           (7635 + 7635) and 15269 across, (3) AU 1,100.00 is GST 10000 as before, (4) a shop whose state is not known waits (needs place_of_supply) and says what to add (no picker: a pick would not settle it), (5) the shop's own state is only ASSUMED, said in
  *           words with a picker to change it, and (6) the post body carries the heads and sends the place only when a person gave it.
  *           HAND-COMPUTED (engines #251 body): 1,180.00 intra Cr income 1,000.00 + CGST 90.00 + SGST 90.00 · inter IGST 180.00 · 1,001.00 intra 152.70 (76.35 + 76.35), inter IGST 152.69 · AU 1,100.00 GST 100.00.
  * CALLED BY ci.yml: node e2e/bank-income-state-1214.test.cjs
@@ -79,13 +79,11 @@ const heads = (item) => Object.assign({}, item.tax.heads, { rate: undefined });
   r = await income('IN', '', '1180.00');
   assert.strictEqual(r.item.needs, 'place_of_supply');
   assert.strictEqual(r.item.ready, false);
-  assert.ok(/data-testid="bd-place-pick"/.test(Place.askHtml(r.item)) && /Which state is this sale in\?/.test(Place.askHtml(r.item)));
-  ok('IN, the shop\'s state not known and no pick: the line waits (needs place_of_supply) and asks with the picker');
+  assert.ok(/Your own state is not on file/.test(Place.askHtml(r.item)) && !/bd-place-pick/.test(Place.askHtml(r.item)));
+  ok('IN, the shop\'s own state not known: the line waits (needs place_of_supply) and says what to add, with no picker');
   r.ctl.place(r.item.key, '29');
-  const picked = r.ctl.view().items[0];
-  assert.strictEqual(picked.ready, true);
-  assert.deepStrictEqual([picked.tax.tax_minor, picked.tax.place_of_supply.source, picked.tax.place_of_supply.assumed], [18000, 'given', false]);
-  ok('the pick settles it: ready, 18000, place 29 given by a person');
+  assert.strictEqual(r.ctl.view().items[0].ready, false);
+  ok('a pick does not settle it: the supply is the shop\'s state against the sale\'s, so the line keeps waiting (the api refuses it too)');
 
   r = await income('IN', '29', '1180.00');
   const said = Place.noteHtml(r.item);
