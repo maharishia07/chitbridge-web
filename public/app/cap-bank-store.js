@@ -2,7 +2,7 @@
  * OWNS      bankStoreLoad (read the log, replay the marks through the SAME CBBankRecon.step, newest wins) · bankStoreAppend (one mark per step action, in order) ·
  *           the sign-off ("Sign off this reconciliation": the BRS figures the page already shows, carried, behind one confirm) · bankStorePanel (one line saying where the
  *           marks are kept, the signed statements, the posted lines no accept names) · bankStoreNoteWords · bankStoreSignedClosing · the line's action list (bkbRowActions) and the rule that Ask · Add missing · Note leave the row while the answer flow draws the line (W-116b: bkbFoldIntoFlow · bkbLineActions · bkbLineAct).
- * CALLED BY cap-bank.js (bankRun · bkbStep · bankPaint · the note box), loaded after it by public/accounts.html. Is handed cap-bank.js's BKB at load (bankStoreState.view) and reads its bkb* helpers by name.
+ * CALLED BY cap-bank.js (bankRun · bkbStep · bankPaint · the note box), loaded after it by public/accounts.html. Is handed cap-bank.js's BANK_PAGE at load (bankStoreState.view) and reads its bkb* helpers by name.
  * FLOW      bankRun → bankStoreLoad → GET /bank/log → replay → bankStoreState.view.rec · a step → bkbStep → bankStoreAppend → POST /bank/marks · Sign off → confirm → POST /bank/statements
  * ⭐ ONE CALCULATION: nothing is worked out here. The replay is CBBankRecon.step, the sign-off carries CBBankRecon.brs's own figures (bankStoreState.view.brs), the server stamps who and when.
  * ⭐ UNTIL THE SQL RUNS (api b864) every door answers 503 "arrives after the next update": the marks stay in localStorage as today, one line says so, and nothing is lost.
@@ -151,12 +151,12 @@ const bankStoreLine = () =>
       : tx('Could not reach the shared record. Saved on this device for now.'); /* FIN-118: never the server's raw sentence (it named a route); the words are ours */
 
 /* ── the sign-off: the figures the Statement tab shows, carried, never worked out again ── */
-/** walk A06: how many statement lines still need a decision (the page's own "Needs you" count, BKB.counts.needs_you); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
+/** walk A06: how many statement lines still need a decision (the page's own "Needs you" count, BANK_PAGE.counts.needs_you); 0 when the page holds no statement. A month is signed off only when it is 0 (the api refuses above it: 409 BANK_LINES_UNMATCHED) */
 function bankStoreOpenLines() {
-  return typeof BKB !== 'undefined' && BKB && BKB.counts ? Number(BKB.counts.needs_you) || 0 : 0;
+  return typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts ? Number(BANK_PAGE.counts.needs_you) || 0 : 0;
 }
-/** the lines of this statement are not read on this page yet (BKB.counts is set when the engine has explained them): 0 "needs you" would then be a guess, and a month could be signed whose lines nobody read (BNK-new-8) */
-const bankStoreLinesUnread = () => typeof BKB !== 'undefined' && !!BKB && !BKB.counts;
+/** the lines of this statement are not read on this page yet (BANK_PAGE.counts is set when the engine has explained them): 0 "needs you" would then be a guess, and a month could be signed whose lines nobody read (BNK-new-8) */
+const bankStoreLinesUnread = () => typeof BANK_PAGE !== 'undefined' && !!BANK_PAGE && !BANK_PAGE.counts;
 const bankStoreUnreadWords = () => tx('The lines are not read on this page yet. Sign off opens once they are.');
 /** walk AU-R5: the statement's own last day, YYYY-MM-DD */
 function bankStoreStatementEnd() {
@@ -472,7 +472,7 @@ const bkbRowActions = (mayAct, askRight) => bkbRailActionsFor(askRight).concat(b
 /** W-116b: Ask the party · Add missing · Note belong to the answer flow while the flow draws the line (one question per step); the row keeps its own buttons for the lines the flow does not draw */
 const bkbFlowOwns = ['ask', 'add', 'note'];
 const bkbFoldIntoFlow = (item) =>
-  bkbFlowOwns.indexOf(item.id) < 0 ? item : Object.assign({}, item, { when: (row) => !(BKB.ui && row.item && BKB.ui.flowDraws(row.item, row.result)) && (!item.when || item.when(row)) });
+  bkbFlowOwns.indexOf(item.id) < 0 ? item : Object.assign({}, item, { when: (row) => !(BANK_PAGE.ui && row.item && BANK_PAGE.ui.flowDraws(row.item, row.result)) && (!item.when || item.when(row)) });
 /** the flow's list of this line's actions (the ones its row would show, with the server's reason when one is held), by the line's key in the answers controller */
 function bkbLineActions(key) {
   const raw = bkbRawOfKey(key);
@@ -488,6 +488,6 @@ function bkbLineAct(key, id) {
   if (found) found.run(raw);
 }
 /** the statement row (raw) of an answers key */
-const bkbRawOfKey = (key) => BKB.rows.filter((found) => { const item = typeof bkshItemOf === 'function' ? bkshItemOf(found) : null; return item && item.key === key; })[0] || null;
+const bkbRawOfKey = (key) => BANK_PAGE.rows.filter((found) => { const item = typeof bkshItemOf === 'function' ? bkshItemOf(found) : null; return item && item.key === key; })[0] || null;
 /** may this seat ask a party about a line: the server's answer, or "after an update" until the rail has answered (the one place the sentence is written) */
-const bkbAskRight = () => (BKB.rail && BKB.rail.may && BKB.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };
+const bkbAskRight = () => (BANK_PAGE.rail && BANK_PAGE.rail.may && BANK_PAGE.rail.may.ask) || { ok: false, say: tx('Asking starts after an update') };

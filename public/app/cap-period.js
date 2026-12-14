@@ -570,13 +570,13 @@ function peGstStillMinor(answer) {
 function peGstStillTotal(answer) {
   return typeof answer.still_to_pay_total_minor === 'number' ? answer.still_to_pay_total_minor : answer.pay_total_minor || 0;
 }
-/** ACC-336: the reverse-charge amount to prefill per head. The server sends no per-head still for reverse charge, only still_to_pay_total_minor, so what is left of that total after the forward heads is handed out head by head, never more than the head owes; an older server (no total) leaves the owed figure as it was */
+/** ACC-336 / MSC-003: the reverse-charge amount still to pay per head. The server's own still_to_pay_rcm_minor when it sends the key (a month with no reverse charge sends { head: 0 }: a known nothing). An older server sends no key: what is left of still_to_pay_total_minor after the forward heads is handed out head by head, never more than the head owes. */
 function peGstRcmStill(answer) {
-  const owed = answer.rcm_minor || {};
+  if (answer.still_to_pay_rcm_minor && typeof answer.still_to_pay_rcm_minor === 'object') return answer.still_to_pay_rcm_minor;
+  const owed = answer.rcm_minor || {}, still = {};
   if (typeof answer.still_to_pay_total_minor !== 'number') return owed;
   const forward = peGstStillMinor(answer);
   let left = answer.still_to_pay_total_minor - peGstHeadsOf(answer).reduce((sum, item) => sum + (forward[item + '_minor'] || 0), 0);
-  const still = {};
   Object.keys(owed).forEach((item) => {
     still[item] = Math.max(0, Math.min(owed[item] || 0, left));
     left -= still[item];
@@ -649,13 +649,13 @@ async function peGstCloseReturn(btn) {
   });
 }
 /** the payment form: paid from · the pack's reference (its label and hint come from the server — never "challan" typed for another country) · an amount per head the close left payable */
-function peGstPayForm(r) {
-  const toPay = peGstStillMinor(r), /* ACC-336: what is STILL to pay after the payments named for the period; an older server sends only payable_minor */
-    heads = peGstHeadsOf(r).filter((item) => toPay[item + '_minor']),
-    rcmStill = peGstRcmStill(r), /* ACC-336: reverse charge still owed after the payments named for the period */
-    list = peGstRcmHeadsOf(r).filter((item) => rcmStill[item]);
-  const label = r.ref_label || 'Challan number',
-    hint = r.ref_hint || tx('The CPIN on the challan'); /* no ref words: an older server, which answered India alone */
+function peGstPayForm(closeAnswer) {
+  const toPay = peGstStillMinor(closeAnswer), /* ACC-336: what is STILL to pay after the payments named for the period; an older server sends only payable_minor */
+    heads = peGstHeadsOf(closeAnswer).filter((item) => toPay[item + '_minor']),
+    rcmStill = peGstRcmStill(closeAnswer), /* ACC-336: reverse charge still owed after the payments named for the period */
+    list = peGstRcmHeadsOf(closeAnswer).filter((item) => rcmStill[item]);
+  const label = closeAnswer.ref_label || 'Challan number',
+    hint = closeAnswer.ref_hint || tx('The CPIN on the challan'); /* no ref words: an older server, which answered India alone */
   return (
     '<div class="pe-card" data-testid="pg-pay-form"><div class="pe-form">' +
     peField('pgp_bank', 'Paid from', peSel('pgp_bank', peModeList(), 'bank')) +

@@ -37,7 +37,7 @@ ok('W-50 the small print is behind More: detailsHtml carries the currency, lines
   const page = read('app/cap-bank.js');
   /* what More is handed (not the call text): the band's details exactly once, after the "Right account?" place (ACC-509) */
   const opening = read('app/cap-bank-opening.js'), start = opening.indexOf('function bankBandActsHtml('), src = opening.slice(start, opening.indexOf('\n}\n', start) + 3);
-  const ctx = { BKB: { brs: null, tab: 'lines' }, CBBankBand: Band, bankPrimaryHtml: () => '', bankBandDetails: () => d, bankMoreHtml: (worked, store, details) => '<menu>' + details + '</menu>' };
+  const ctx = { BANK_PAGE: { brs: null, tab: 'lines' }, CBBankBand: Band, bankPrimaryHtml: () => '', bankBandDetails: () => d, bankMoreHtml: (worked, store, details) => '<menu>' + details + '</menu>' };
   require('vm').createContext(ctx); require('vm').runInContext(src + ';this.out = bankBandActsHtml({});', ctx);
   assert.strictEqual(count(ctx.out, /All amounts in/g), 1); assert.strictEqual(count(ctx.out, /0 of 2 in your books/g), 1); assert.ok(ctx.out.indexOf(Band.RIGHT_SLOT) >= 0 && ctx.out.indexOf(Band.RIGHT_SLOT) < ctx.out.indexOf('All amounts in'), 'the Right account place comes first, the small print follows');
   assert.ok(/skipOpening: !!bankOpeningFacts\(\)/.test(page) && /compact: true/.test(page));

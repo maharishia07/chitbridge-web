@@ -121,7 +121,7 @@ function periodRows() {
     /* the keys of the lines, to give the stand-in a mark that names them */
     await p.focus(SEPCELL); await p.keyboard.press('Enter');
     await p.waitForSelector(LINES, { timeout: 15000 });
-    const keys = await p.evaluate(() => BKB.rows.filter((r) => r.key).map((r) => ({ key: r.key, was: r.was, status: r.status })));
+    const keys = await p.evaluate(() => BANK_PAGE.rows.filter((r) => r.key).map((r) => ({ key: r.key, was: r.was, status: r.status })));
     ok(keys.length >= 3, 'a month\'s lines open from the keyboard: ' + keys.length + ' lines');
     ok(S.rail === 0, 'the rail (parties and bank details) was never asked by the auditor seat');
     ok(await gone(p, ['[data-testid="bank-sheet-open"]', '[data-testid="bank-signoff"]', '[data-testid="bank-wrong-account"]', '[data-testid="bank-details-open"]', '[data-testid="bank-change"]', '[data-testid^="bank-lock-reopen"]', '[data-testid="bank-rail-failed"]']), 'lines: no Add to your books, no Sign off, no Wrong account, no Reopen, no rail failure notice');
