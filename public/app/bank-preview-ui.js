@@ -299,36 +299,8 @@
       if (said.ok && added.picked) said = cfg.controller().resolveLine(key); /* BANK-PICK-PARTY-1: a party that already exists is the whole answer (the engine proposes the receipt or payment with that party, and the open bills); a new party still waits for its account */
       if (!said.ok) cfg.say(said.why);
       cfg.changed(key, 'answered');
-      showQuestion(key);
     });
     return { ok: true };
-  }
-  /**
-   * after a party is chosen the question the line now asks comes into view (a phone shows the band first and the list under it is a sliver). The page repaints the list when the engine
-   * has answered, so the scroll is tied to that repaint: it waits for the question to be drawn, scrolls ONCE, and never when the person has scrolled or pressed something since.
-   */
-  function showQuestion(key) {
-    var done = false, seen = null, quiet = null, ask = '[data-act="invoicekeep"][data-key="' + key + '"], [data-testid="bd-invoice-pick"][data-key="' + key + '"]';
-    var stop = function () {
-      done = true;
-      clearTimeout(quiet);
-      if (seen) seen.disconnect();
-      ['wheel', 'touchstart', 'keydown'].forEach(function (name) { document.removeEventListener(name, stop, true); });
-    };
-    var scroll = function () {
-      var box = document.querySelector(ask);
-      if (!box || done) return;
-      stop();
-      if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
-      if (box.focus) box.focus({ preventScroll: true }); /* the question holds the focus: a screen reader reads it, the next key answers it */
-    };
-    ['wheel', 'touchstart', 'keydown'].forEach(function (name) { document.addEventListener(name, stop, true); });
-    if (root.MutationObserver) {
-      seen = new MutationObserver(function () { clearTimeout(quiet); quiet = setTimeout(scroll, 250); }); /* once the repaints have gone quiet */
-      seen.observe(document.body, { childList: true, subtree: true });
-    }
-    setTimeout(stop, 8000);
-    quiet = setTimeout(scroll, 250);
   }
   /** the button the person would press next once the selects hold everything the answer needs: 'useacct' (account and tax kind), 'taxuse' (the tax kind alone), else '' */
   function readyAnswer(chosenFor, action, key) {

@@ -225,7 +225,9 @@
   function scrollPanelIntoView(host) {
     setTimeout(function () {
       var panel = host && host.querySelector ? host.querySelector('.cbl-next:not([hidden])') : null; /* a test's stand-in host has no DOM */
-      if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+      var question = panel && panel.querySelector ? panel.querySelector('.bd-ask') : null; /* the ONE question the line asks: on a phone the list is a sliver and the panel is taller than it, so the question is what must show */
+      if (question && question.scrollIntoView) question.scrollIntoView({ block: 'center' });
+      else if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
     }, 60);
   }
   /** a press on a line (the list opens its answers) brings the answers into view */
