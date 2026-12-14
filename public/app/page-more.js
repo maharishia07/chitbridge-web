@@ -196,19 +196,27 @@
    * (the page limit, or an api that stopped answering rows), so a screen says "Showing N of M" and never presents a part as the whole.
    */
   function readAllByPage(readPage, rowsKey, totalKey, maxPages) {
-    var held = 0;
-    return readAllPages(function (next) {
-      var page = next || 1;
+    var seenFirst = {}, rows = [], first = null, left = maxPages || 50;
+    function finish() {
+      var out = Object.assign({}, first); out[rowsKey] = rows; out.next = null;
+      out.cut = out[totalKey] != null && rows.length < Number(out[totalKey]);
+      return out;
+    }
+    function step(page) {
       return Promise.resolve(readPage(page)).then(function (reply) {
-        var got = reply && Array.isArray(reply[rowsKey]) ? reply[rowsKey].length : 0, whole = reply ? Number(reply[totalKey]) : 0;
-        held += got;
-        var asked = reply && reply.next != null ? Number(reply.next) : (got > 0 && held < whole ? page + 1 : null);
-        return Object.assign({}, reply, { next: asked });
+        if (!reply) return first ? finish() : reply;
+        var got = Array.isArray(reply[rowsKey]) ? reply[rowsKey] : [], mark = got.length ? JSON.stringify(got[0]) : null;
+        if (first && mark != null && seenFirst[mark]) return finish();
+        if (mark != null) seenFirst[mark] = true;
+        if (!first) first = reply;
+        rows = rows.concat(got);
+        var whole = Number(reply[totalKey]), more;
+        if (Object.prototype.hasOwnProperty.call(reply, 'next')) more = reply.next == null ? null : Number(reply.next);
+        else more = got.length > 0 && rows.length < whole ? page + 1 : null;
+        return more && --left > 0 ? step(more) : finish();
       });
-    }, rowsKey, maxPages || 50).then(function (all) {
-      all.cut = all[totalKey] != null && (all[rowsKey] || []).length < Number(all[totalKey]);
-      return all;
-    });
+    }
+    return step(1);
   }
 
   root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, readAllByPage: readAllByPage, PAGE_LIMIT: PAGE_LIMIT };

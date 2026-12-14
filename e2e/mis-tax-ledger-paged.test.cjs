@@ -22,13 +22,15 @@ const readSrc = grab(/async function misTaxRead\(month\) \{[\s\S]*?\n\}\n/), row
 t('cap-admin.js has misTaxRead and _misTaxRows', !!readSrc && !!rowsSrc, [!!readSrc, !!rowsSrc]);
 
 /** a stand-in tax ledger: n rows; pageSize 200 = the new answer, 0 = today's (all rows at once); stopAt = rows past it never come */
-function ledgerServer(n, pageSize, stopAt) {
+function ledgerServer(n, pageSize, stopAt, mode) {
   const asked = [];
   const api = async (key, o) => {
     asked.push(o.query.page || null);
-    const page = Number(o.query.page || 1), size = pageSize || n || 1, from = (page - 1) * size, to = Math.min(n, from + size, stopAt == null ? n : stopAt);
+    const page = mode === 'ignore' ? 1 : Number(o.query.page || 1), size = pageSize || n || 1, from = (page - 1) * size, to = Math.min(n, from + size, stopAt == null ? n : stopAt);
     const rows = []; for (let i = from; i < to; i++) rows.push({ chit_id: 'c' + i, subject: 'Sale ' + i, side: 'output', heads: { tax: 100 + i, taxable: 1000 }, provisional: false });
-    return { month: o.query.month, output: n * 100, itc: 0, net: n * 100, count: n, rows };
+    const reply = { month: o.query.month, output: n * 100, itc: 0, net: n * 100, count: n, rows };
+    if (mode === 'next') reply.next = to < n && to > from ? page + 1 : null;
+    return reply;
   };
   return { api, asked };
 }
@@ -50,5 +52,9 @@ function reader(server) {
   { const s = ledgerServer(450, 200, 200), c = reader(s), L = await c.misTaxRead('2026-11'), html = c.misTaxRows(L);
     t('an api that stops at 200 of 450: the 200 held and the month cut', L.rows.length === 200 && L.cut === true, [L.rows.length, L.cut]);
     t('a cut month says "Showing 200 of 450 chits"', /data-testid="mis-tax-cut"/.test(html) && /Showing 200 of 450 chits/.test(html), html.slice(-200)); }
+  { const s = ledgerServer(450, 200, null, 'next'), c = reader(s), L = await c.misTaxRead('2026-11');
+    t('an api that names `next`: 450 rows, 3 asks, stops on next null', L.rows.length === 450 && s.asked.length === 3 && L.cut === false, [L.rows.length, s.asked]); }
+  { const s = ledgerServer(450, 200, null, 'ignore'), c = reader(s), L = await c.misTaxRead('2026-11');
+    t('an api that ignores page and repeats rows: no doubled rows, the month is cut', L.rows.length === 200 && new Set(L.rows.map((r) => r.chit_id)).size === L.rows.length && L.cut === true && s.asked.length <= 2, [L.rows.length, L.cut, s.asked]); }
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();
