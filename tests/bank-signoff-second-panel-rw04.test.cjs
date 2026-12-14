@@ -13,6 +13,7 @@ const ctx = { tx: (s) => s, txf: (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k
 ctx.window = {}; ctx.document = { addEventListener() {} };
 vm.createContext(ctx);
 vm.runInContext(home.match(/const bkhSignOffOrder = .*;/)[0], ctx);
+vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
 vm.runInContext(src, ctx, { filename: 'cap-bank-store.js' });
 const panel = (bank, books, hash, from, to) => vm.runInContext("bankStoreState.view = { brs: { ok: true, bank_balance_minor: " + bank + ", book_balance_minor: " + books + ", computed_bank_minor: " + bank + ", difference_minor: " + (bank - books) + " }, ledgerRaw: { opening_minor: 0, currency: 'AUD' }, from: '" + from + "', to: '" + to + "', acct: '1500', file: { hash: '" + hash + "' }, tab: 'statement' }; bankStoreState.mode = 'server';", ctx);
 panel(2149100, 2149100, 'h1', '2026-12-01', '2026-12-01'); /* first statement of the month: agrees */

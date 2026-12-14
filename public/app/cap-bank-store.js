@@ -121,14 +121,17 @@ function bankStoreBatch(fn) {
 function bankStoreSend(actions) {
   const acct = bankStoreState.view.stmtAcct || bankStoreState.view.acct /* B5-07: the account the statement was read for, never the dropdown's */,
     body = { account: acct, file_hash: (bankStoreState.view.file && bankStoreState.view.file.hash) || undefined, marks: actions.map(bankStoreMark) };
+  bankSoSending(); /* the sign-off waits for this send, and stays shut if it fails */
   bankStoreState.chain = bankStoreState.chain
     .then(() => api('booksBankMarks', { body }))
     .then(() => {
+      bankSoSent(actions);
       bankStoreState.mode = 'server';
       bankStoreState.say = '';
       bankStoreState.blind = false;
     })
     .catch((failure) => {
+      bankSoSettle(failure, actions); /* a record not set up keeps the marks on the device and blocks nothing; any other failure holds them for Retry */
       bankStoreState.mode = bksNotSetUp(failure) ? 'device' : 'error';
       bankStoreState.say = bksNotSetUp(failure) ? '' : bksWhy(failure);
       bankStoreState.blind = bksCostBlind(failure);
@@ -182,7 +185,7 @@ function bankStoreClosingTyped() {
 function bankStoreBody() {
   const worked = bankStoreState.view.brs,
     ledger = bankStoreState.view.ledgerRaw || {};
-  return {
+  return Object.assign({
     account: bankStoreState.view.stmtAcct || bankStoreState.view.acct, /* B5-07: bound to the statement, not the dropdown */
     period_from: bankStoreState.view.from,
     period_to: bankStoreState.view.to,
@@ -196,7 +199,7 @@ function bankStoreBody() {
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
     file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
     closing_typed: bankStoreClosingTyped() /* REQ-STATEMENT-CLOSING: how the closing was got (typed or the file's own); null = not said (the signed month record), left out */
-  };
+  }, bankSoBodyPart()); /* BNK-new-4: the outstanding book entries (timing_items) and the file's full sha256, cap-bank-signoff.js */
 }
 /** the confirm names its reach: which account, which period, what difference; and that it is kept and cannot be edited */
 function bankStoreAsk(body) {
@@ -216,11 +219,16 @@ function bankStoreAsk(body) {
   };
 }
 /** Sign off: confirm, then one POST /bank/statements; the signed list grows */
-function bankStoreSignOff(btn) {
+async function bankStoreSignOff(btn) {
   if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
   if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
   if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
+  const stuck = await bankSoGate(); /* waits for the mark queue; a mark that did not save, or a sign-off that cannot name what it carries, keeps it shut in words (BNK-new-4) */
+  if (stuck) {
+    bankStorePaintLine();
+    return toast(stuck);
+  }
   const body = bankStoreBody();
   return CBAction.run(btn, () => api('booksBankStatements', { body }), {
     key: 'bank-signoff:' + bankStoreState.view.acct,
@@ -415,19 +423,27 @@ function bankStoreSignDisabled(notReady, signed) {
   const gap = bankStoreDifferenceWords();
   if (gap) return ' disabled aria-disabled="true" title="' + bksE(gap) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
+  if (bankSoWhyShut()) return ' disabled aria-disabled="true" title="' + bksE(bankSoWhyShut()) + '"';
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }
+/** the sentences beside the button: a mark that did not save, and the difference that keeps Sign off shut */
+function bankStoreSignNote(notReady) {
+  const lost = bankSoLost() ? '<span class="pe-note" data-testid="bank-marks-why">' + bksE(bankSoStuckWords()) + '</span>' : '',
+    gap = bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()); /* W-50: the opening question above says the mismatch; not again here */
+  return lost + (gap ? '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '');
+}
 /** the signed line, the button and why it is greyed, as one block */
 function bankStoreSignControl(signed, notReady) {
+  const lost = bankSoLost(); /* a mark did not save: this ONE button reads Retry and saves them again; Sign off is not offered until they are saved */
   return (
     bankStoreSignedLine(signed) +
-    '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="bank-signoff"' +
-    bankStoreSignDisabled(notReady, signed) +
-    ' onclick="bankStoreSignOff(this)">' +
-    bksE(tx(signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
+    '<button data-cbsid="BKS014-B08" type="button" class="' + (signed ? 'act' : 'pri bk-primary') + '" data-testid="' + (lost ? 'bank-marks-retry' : 'bank-signoff') + '"' +
+    (lost ? '' : bankStoreSignDisabled(notReady, signed)) +
+    ' onclick="' + (lost ? 'bankSoRetry()' : 'bankStoreSignOff(this)') + '">' +
+    bksE(tx(lost ? 'Retry saving your marks' : signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
     '</button>' +
-    (bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()) ? /* W-50: the opening question above says the mismatch; not again here */ '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
+    bankStoreSignNote(notReady)
   );
 }
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */

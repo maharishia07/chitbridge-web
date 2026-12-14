@@ -1,0 +1,91 @@
+/* app/cap-bank-signoff.js — CB ACCOUNTS · BANK: what a sign-off carries so the server never has to trust a figure from the browser alone (BNK-new-4, P1), and the queue of marks it must wait for.
+ * OWNS      bankSoListed (the BRS's own book-side lists: the figure and the sign-off's list are one list) · bankSoTimingItems · bankSoMakeSha · bankSoMissingIds · bankSoBodyPart · bankSoStuckWords · bankSoGate · bankSoSending/Sent/Settle (the mark queue) · bankSoRetry
+ * CALLED BY cap-bank-store.js (the body, the gate, the button, the send queue); loaded by accounts.html after cap-bank-brs.js; its functions are global
+ * FLOW      the engine explains the statement → its BRS lists the outstanding book lines → timing_items [{ entry_id }] (no amounts) · a mark → bankStoreSend → bankSoSending/Sent/Lost → Sign off waits for the queue, stays shut and offers Retry when a mark did not save
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * ID        BKS014
+ * OWNER     cb-finance
+ * RISK      money
+ */
+'use strict';
+var BANKSO = { pending: 0, lost: [], sha: '' };
+/** the outstanding book lines: the BRS's OWN two book-side lists (cheques not yet presented · deposits not yet credited), already cut to the statement's last day with their net — so the figure the page shows and the list the sign-off names are one list */
+function bankSoListed() {
+  const worked = bankStoreState.view && bankStoreState.view.brs;
+  return worked && worked.ok ? (worked.issued_not_presented || []).concat(worked.deposited_not_credited || []) : [];
+}
+/** the entry id of a listed line: the ledger read's own live line at the position its id carries ("J3#0" → line 0), checked against the entry number the BRS names; '' when it cannot be told */
+function bankSoEntryId(listed) {
+  const lines = bksLiveLines(((typeof BKB !== 'undefined' && BKB.ledgerRaw) || {}).lines), line = lines[Number(String(listed.id).split('#')[1])];
+  return line && line.entry_id && String(line.ref) === String(listed.entry_no) ? String(line.entry_id) : '';
+}
+/** the entries those lines belong to, once each (an entry can hold two lines on the bank account): [{ entry_id }], no amounts; the server reads each entry's own figures */
+function bankSoTimingItems() {
+  const seen = {};
+  return bankSoListed().map(bankSoEntryId).filter((id) => id && !seen[id] && (seen[id] = true)).map((id) => ({ entry_id: id }));
+}
+/** how many listed lines cannot be named to the server (an older api sent no entry id): the sign-off is not sent on a guess */
+function bankSoMissingIds() {
+  return bankSoListed().filter((listed) => !bankSoEntryId(listed)).length;
+}
+/** the file's full sha256 (hex), made from the text the page holds; '' when this device cannot make one (no crypto) or holds no text */
+async function bankSoMakeSha() {
+  const text = typeof BKB !== 'undefined' && BKB.text;
+  try {
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text))));
+    return text ? Array.from(bytes).map((byte) => byte.toString(16).padStart(2, '0')).join('') : '';
+  } catch (failure) {
+    bkQuiet('bank-sha256', failure); /* the person sees the sentence at Sign off: this device could not fingerprint the file */
+    return '';
+  }
+}
+/** the two fields a sign-off adds: the list, and the file's full sha256 (left out, never made up) */
+function bankSoBodyPart() {
+  return { timing_items: bankSoTimingItems(), file_sha256: BANKSO.sha || undefined };
+}
+/** a mark queue that did not save: the marks held for Retry */
+const bankSoLost = () => BANKSO.lost.length > 0;
+/** why Sign off cannot go yet, in words, for a cause that is not a lost mark (the entry ids the list needs): '' when nothing is in the way. The file's fingerprint is made at the press (bankSoGate) */
+function bankSoWhyShut() {
+  const missing = bankSoMissingIds();
+  return missing ? txf('{n} outstanding lines carry no entry reference, so the sign-off cannot name them. Reload the page and read the statement again.', { n: missing }) : '';
+}
+/** the sentence for whatever stands in the way (a mark that did not save first), '' when nothing does */
+function bankSoStuckWords() {
+  return bankSoLost() ? tx('Some of your marks did not save, so this month cannot be signed off yet. Retry saving them.') : bankSoWhyShut();
+}
+/** the Sign off's gate: waits for the mark queue to empty (said once), then the sentence that keeps it shut, '' when it may go */
+async function bankSoGate() {
+  if (BANKSO.pending) {
+    toast(tx('Saving your marks first…'));
+    await bankStoreState.chain;
+  }
+  BANKSO.sha = await bankSoMakeSha(); /* the file's full fingerprint, made now from the text held; the short hash the marks use is its first 16 */
+  const noFingerprint = typeof BKB !== 'undefined' && BKB.file && !BANKSO.sha ? tx('This statement file could not be fingerprinted on this device, so it cannot be signed off from here. Load the file again.') : '';
+  return bankSoStuckWords() || noFingerprint;
+}
+/** the send queue's three moments (cap-bank-store.js bankStoreSend calls them): sending, sent, did not save */
+function bankSoSending() {
+  BANKSO.pending += 1;
+}
+/** a send that failed: a record not set up (503) keeps the marks on the device and blocks nothing; any other failure holds them for Retry */
+function bankSoSettle(failure, actions) {
+  if (bksNotSetUp(failure)) bankSoSent(actions);
+  else bankSoFailed(actions);
+}
+function bankSoSent(actions) {
+  BANKSO.pending = Math.max(0, BANKSO.pending - 1);
+  const sent = (actions || []).map((action) => action.key + '|' + action.act);
+  BANKSO.lost = BANKSO.lost.filter((action) => sent.indexOf(action.key + '|' + action.act) < 0);
+}
+function bankSoFailed(actions) {
+  BANKSO.pending = Math.max(0, BANKSO.pending - 1);
+  BANKSO.lost = BANKSO.lost.concat(actions || []);
+}
+/** Retry: the marks that did not save go again, in the order made (a mark the server already holds is a repeat of the same key, which the replay reads newest-wins) */
+function bankSoRetry() {
+  const again = BANKSO.lost.slice();
+  BANKSO.lost = [];
+  if (again.length) bankStoreSend(again);
+  return bankStoreState.chain;
+}

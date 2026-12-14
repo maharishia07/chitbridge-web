@@ -20,6 +20,7 @@ function world(fail) {
     api: async (key, opts) => { calls.push({ key, marks: opts.body.marks.length, first: opts.body.marks[0].key, last: opts.body.marks[opts.body.marks.length - 1].key }); if (fail) throw Object.assign(new Error('could not reach'), { status: 500 }); return {}; }
   };
   ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), ctx, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
   vm.runInContext(read('cap-bank-store.js'), ctx, { filename: 'cap-bank-store.js' });
   vm.runInContext("bankStoreState.mode = 'server'; bankStoreState.view = { acct: 'A1', stmtAcct: 'A1', file: { hash: 'h1' } };", ctx);
   return { ctx, calls, run: (code) => vm.runInContext(code, ctx), settle: () => vm.runInContext('bankStoreState.chain', ctx) };

@@ -65,7 +65,18 @@
   function notComparableWords(translate) { return translate('The books could not be compared with the statement (another currency)'); }
   /** bank4 (FABLE-1130-3 / bankgrid1 P3): the status WORD of one sign-off row of GET /bank/log (statements[]), from the api's ONE status (status/why/apart_now_minor), never the as-signed difference alone: "Tied" only for status reconciled; a row from an older api (no status) says what it carried. Returns { tied, words } */
   var ROW_WHY_WORDS = { books_moved: 'Books changed since the sign-off: {a} apart from the statement', earlier_untied: 'An earlier month is signed with {a} unexplained', unexplained: '{a} unexplained' };
+  /** BNK-new-4: the items a sign-off listed as explained, from the answer's own timing_items and timing_minor (the api's, never added here): "3 items explained 500.00"; '' when the answer holds none or did not record them */
+  function itemsWords(row, options) {
+    var items = row && row.timing_items;
+    if (!items || !items.length || row.timing_minor == null) return '';
+    return options.txf(items.length === 1 ? '{n} item explained {amount}' : '{n} items explained {amount}', { n: items.length, amount: options.money(Math.abs(Number(row.timing_minor)), row.currency) });
+  }
+  /** the status word of one sign-off row, then what its listed items explained */
   function rowWords(row, options) {
+    var status = rowStatusWords(row, options), items = itemsWords(row, options);
+    return items ? { tied: status.tied, words: status.words + ' · ' + items } : status;
+  }
+  function rowStatusWords(row, options) {
     var minor = Math.abs(Number(row.difference_minor || 0)), apart = Math.abs(Number(row.apart_now_minor || 0)) || minor;
     if (row.status === undefined || row.status === null) return row.tied ? { tied: true, words: options.tx('Tied') } : { tied: false, words: options.tx('Difference') + ' ' + options.money(minor, row.currency) };
     if (row.status === 'reconciled') return { tied: true, words: options.tx('Tied') };
@@ -130,5 +141,5 @@
       button.onclick = function () { if (o.onDay) o.onDay(button.getAttribute('data-day')); };
     });
   }
-  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, exclusionWords: exclusionWords, rowWords: rowWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml };
+  root.CBBankTbLine = { html: html, wire: wire, wordsOf: wordsOf, exclusionWords: exclusionWords, rowWords: rowWords, itemsWords: itemsWords, notComparableWords: notComparableWords, laterWords: laterWords, caveatHtml: caveatHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

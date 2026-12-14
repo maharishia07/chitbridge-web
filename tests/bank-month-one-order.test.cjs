@@ -33,6 +33,7 @@ const storeSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'ca
 const store = { window: {}, document: { addEventListener() {} }, tx: (x) => x, txf: (x) => x };
 vm.createContext(store);
 vm.runInContext(src.match(/const bkhSignOffOrder = .*;/)[0], store);
+vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app', 'cap-bank-signoff.js'), 'utf8'), store, { filename: 'cap-bank-signoff.js' }); /* BNK-new-4: the store's queue and body read this module */
 vm.runInContext(storeSrc, store, { filename: 'cap-bank-store.js' });
 store.rows = signOffs.map((item) => Object.assign({ file_hash: 'h-' + item.seq }, item)); /* the api's answer order: seq 303, 295, 292 */
 store.run = (call) => vm.runInContext(call, store);
