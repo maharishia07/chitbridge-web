@@ -70,7 +70,7 @@ const posted = [];
     say('row text: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(0, 400));
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-1-line-open.png') });
     /* the Add party door: Something else > Name it yourself > + Add as customer */
-    for (const act of ['flowmore', 'flowown']) { const b1 = p.locator('[data-act="' + act + '"]').first(); if (await b1.count()) { await b1.click(); await p.waitForTimeout(300); } }
+    for (const act of ['flowmore', 'flowown']) { const b1 = p.locator('[data-act="' + act + '"]').first(); say('press ' + act + ': ' + (await b1.count())); if (await b1.count()) { await b1.click(); await p.waitForTimeout(400); say('now: ' + (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ').slice(150, 700)); } }
     const add = p.locator('[data-act="addparty"]').first();
     ok(await add.count() === 1, vp.tag + ': the line offers "Add as customer"');
     await add.click();
