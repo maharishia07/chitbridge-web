@@ -21,7 +21,7 @@ of file each thing is; this says what already does the job.
 | 146 | `list` | `cap-flag.js` |  |
 | 142 | `entry` | `books-store.js` |  |
 | 135 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
-| 124 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
+| 125 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 124 | `pack` | `books-store-packs.js` |  |
 | 124 | `lines` | `catalogue-read.js` | own products are the ones they maintain, and an arbitrary interleave would put a rule where a decision belongs |
 | 121 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
@@ -30,10 +30,10 @@ of file each thing is; this says what already does the job.
 | 116 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 116 | `check` | `books-nightly.js` | check(entity) → the result stored as last_check |
 | 111 | `refusal` | `availability.js` | and is not judged here (stamp keeps its own rule for those). |
+| 107 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 107 | `again` | `signin-ui.js` |  |
-| 106 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 102 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
-| 96 | `read` | `books-grant-asks.js` |  |
+| 97 | `read` | `books-grant-asks.js` |  |
 | 95 | `count` | `money-check.js` | the count /health reads |
 | 94 | `door` | `signin.js` | offering a shift handover to a counter that cannot bill would be the same dead end in a new coat. |
 | 93 | `adopt` | `counter-kinds.js` | A line the server names gets the server's row; a line the catalogue took the client's kind off (`changes[].to  |
@@ -123,11 +123,11 @@ of file each thing is; this says what already does the job.
 | 42 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
 | 42 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
+| 41 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 41 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 41 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 40 | `modal` | `app.html` |  |
-| 40 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 40 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 40 | `shown` | `country-compare.js` | one side's value for the line: |
 | 40 | `note` | `device-id.js` | note(where, problem) — |
@@ -144,6 +144,7 @@ of file each thing is; this says what already does the job.
 | 38 | `resolve` | `catalogue-build.js` | resolve(sourceKey, commercials) → the SHARED catalogue (by reference) with the entity's COMMERCIALS overlaid p |
 | 37 | `form` | `accounts-shell-unsaved.js` |  |
 | 37 | `bkDate` | `cap-books.js` |  |
+| 37 | `more` | `lab-kit.js` | idKey: |
 | 37 | `control` | `period-pick.js` | the control: |
 | 37 | `profile` | `country-setup.js` | row FOR UPDATE in the same statement, so two saves of one shop merge over each other's answer, never over a st |
 | 37 | `rail` | `home-facts.js` | action greyed with `say`; it branches on `why`, never on the words. |
@@ -153,7 +154,6 @@ of file each thing is; this says what already does the job.
 | 36 | `field` | `cap-crm-add.js` | the text of one of the sheet's own fields, trimmed ('' when the field is not open) |
 | 36 | `model` | `chit-sheet.js` | function stepWords(m) { return m.readOnly ·· m.expenseDoc ? '' : |
 | 36 | `place` | `focus-pop.js` | the buttons follow their boxes: |
-| 36 | `more` | `lab-kit.js` | idKey: |
 | 36 | `columns` | `field-ledger.js` | columns(root, tables) → { table: |
 | 36 | `customer` | `mintuserid.js` | silently becomes a second identity. |
 | 35 | `value` | `books-doc.js` |  |
