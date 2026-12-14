@@ -10,7 +10,7 @@
  * ⭐ ONE READ: one GET /api/governance/country-setup a minute for the whole page (the answer is shared by every caller); a failed read is not remembered; reset() after the owner saves the Tax row.
  * Host globals (accounts.html · finance.html · catalogue pages): api (EP.countrySetup from app/accounts-shell.js).
 
- * OWNS      CBTaxReg { read · known · showsTaxWords · reset }
+ * OWNS      CBTaxReg { read · creditOf · known · showsTaxWords · reset }
  * CALLED BY accounts.html (the return's menu entry) · app/cap-opening.js (the tax ledgers offered) · app/cap-books-overview.js (Income, tax out) · further tax-word screens as they move (e2e/g1-tax-word-readers.test.cjs lists who is still to move)
  * FLOW      read() → api('countrySetup') → answer.tax.registered (boolean | absent) → true | false | null → showsTaxWords(state)
  */
@@ -40,6 +40,11 @@
     held = mine;
     return mine.promise;
   }
+  /** FIN-116b: may this shop claim input credit, as the SERVER says it (answer.tax.input_credit): true · false · null (key absent or a read that failed is unknown, never yes) */
+  function creditOf(answer) {
+    var flag = answer && answer.tax && answer.tax.input_credit;
+    return typeof flag === 'boolean' ? flag : null;
+  }
   /** true unless the owner said "not registered": unknown shows the tax words */
   function showsTaxWords(state) {
     return state !== false;
@@ -53,5 +58,5 @@
     held = null;
     lastAnswer = null;
   }
-  root.CBTaxReg = { read: read, known: known, showsTaxWords: showsTaxWords, reset: reset };
+  root.CBTaxReg = { read: read, creditOf: creditOf, known: known, showsTaxWords: showsTaxWords, reset: reset };
 })(typeof window !== 'undefined' ? window : globalThis);

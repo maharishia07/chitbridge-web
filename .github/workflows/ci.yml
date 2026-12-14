@@ -773,6 +773,7 @@ jobs:
             tests/acc486-party-find-best.test.cjs \
             tests/accfix-1121-yearclose.test.cjs \
             tests/accw2-disabled-close.test.cjs \
+            tests/acting-marks-write.test.cjs \
             tests/actions-queue-every-page-1203.test.cjs \
             tests/add-staff-label-line.test.cjs \
             tests/ae-f03-setup-asks.test.cjs \
@@ -803,6 +804,7 @@ jobs:
             tests/bs-compare-dropdown.test.cjs \
             tests/bs-prev-today.test.cjs \
             tests/cap-definitions-words.test.cjs \
+            tests/cap-mark-ep-lexical.test.cjs \
             tests/cap-quotes-rounds.test.cjs \
             tests/catalogue-import-rejects.test.cjs \
             tests/catalogue-mine-follows-pages.test.cjs \
