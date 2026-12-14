@@ -125,18 +125,18 @@ of file each thing is; this says what already does the job.
 | 42 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 41 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 41 | `parts` | `country-compare.js` | the parts of one row of one country; [] for an unknown row |
+| 41 | `note` | `device-id.js` | note(where, problem) — |
 | 41 | `mint` | `api-keys.js` | Throws { status, message } on a validation or limit failure. |
 | 41 | `guess` | `move-in.js` | `table` (optional, PR1): |
 | 40 | `modal` | `app.html` |  |
 | 40 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
 | 40 | `shown` | `country-compare.js` | one side's value for the line: |
-| 40 | `note` | `device-id.js` | note(where, problem) — |
 | 40 | `head` | `list-ctl.js` |  |
+| 40 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 40 | `balance` | `reward-store.js` | about to write anyway persists them, and the caller that is only looking does not have to. |
 | 39 | `ensureCap` | `app.html` |  |
 | 39 | `group` | `cart.js` | A heading's control adds ONE of each — |
 | 39 | `panel` | `sides.js` |  |
-| 39 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 39 | `faultOf` | `capture-contract.js` | keeps that status: |
 | 39 | `clock` | `sla.js` | delivered on time, and the party at fault would be the one who fixed it. |
 | 38 | `card` | `cap-shop.js` |  |
