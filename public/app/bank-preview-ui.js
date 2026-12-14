@@ -308,6 +308,7 @@
    * has answered, so the scroll is tied to that repaint: it waits for the question to be drawn, scrolls ONCE, and never when the person has scrolled or pressed something since.
    */
   function showQuestion(key) {
+    root.__showQ = { called: 1 };
     var done = false, seen = null, quiet = null, ask = '[data-act="invoicekeep"][data-key="' + key + '"], [data-testid="bd-invoice-pick"][data-key="' + key + '"]';
     var stop = function () {
       done = true;
@@ -317,6 +318,7 @@
     };
     var scroll = function () {
       var box = document.querySelector(ask);
+      root.__showQ.tick = (root.__showQ.tick || 0) + 1; root.__showQ.found = !!box; root.__showQ.done = done;
       if (!box || done) return;
       stop();
       if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
