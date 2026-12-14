@@ -63,6 +63,8 @@ function make(walkName) {
     /** the next events belong to this step */
     begin(id) { cur = id; },
     /** the step ended: its verdict is what decides whether its presses count */
+    /** the same as end() without the page drain: for the process-exit handler of hook() */
+    endSync(id, ok) { steps[id] = !!ok; cur = null; },
     async end(id, ok) {
       try { await Promise.race([Promise.all(ctxs.flatMap((c) => c.pages().map((p) => p.evaluate(() => 0)))), new Promise((r) => setTimeout(r, 800))]); } catch (_) { /* a page that is gone has nothing pending */ }
       steps[id] = !!ok; cur = null;
@@ -88,10 +90,21 @@ function make(walkName) {
   return rec;
 }
 
+/**
+ * ONE LINE for a walk that opens its own browser and has no w.step(): PR.hook(browser, '<walk name>') right after chromium.launch().
+ * The whole walk is ONE step called 'walk': its verdict is the exit code (0 = every check passed), written when the process exits, so a presses-then-fails walk credits nothing.
+ * Coarser than a w.step() walk on purpose: a press counts only when the whole walk passed.
+ */
+function hook(browser, name) {
+  const rec = make(name); if (OFF) return browser;
+  hookBrowser(browser, rec); rec.begin('walk');
+  process.on('exit', (code) => { try { rec.endSync('walk', code === 0); rec.finish(null, { whole_walk: true }); } catch (_) { /* never */ } });
+  return browser;
+}
 /** a walk that opens its own browser: one line, rec = make(name); hookBrowser(browser, rec) before its first newContext; rec.finish() at the end */
 function hookBrowser(browser, rec) {
   const open = browser.newContext.bind(browser);
   browser.newContext = async function () { const c = await open.apply(null, arguments); await rec.attach(c); return c; };
   return browser;
 }
-module.exports = { wordHash, make, hookBrowser, PAGE_SCRIPT };
+module.exports = { wordHash, make, hookBrowser, hook, PAGE_SCRIPT };

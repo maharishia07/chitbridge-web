@@ -86,6 +86,7 @@ function stand() {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'walk-bank-rec');   /* MAP-new-1: the press recorder, one line */
   const threw = [];
 
   async function open(S, o) {

@@ -51,6 +51,7 @@ const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balan
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, browser = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(browser, 'walk-staff-books');   /* MAP-new-1: the press recorder, one line */
   for (const seat of ['staff', 'owner']) {
     for (const [width, height] of [[1366, 768], [390, 844]]) {
       for (const theme of ['cream', 'dark']) {
