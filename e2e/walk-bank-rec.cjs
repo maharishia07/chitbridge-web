@@ -265,9 +265,11 @@ function stand() {
   await load(p);
   await p.evaluate(() => { window.__printed = 0; window.print = function () { window.__printed++; }; });
   const dlg = () => p.locator('dialog[open]');
+  /* the band's account checks sit behind More (B19) and their menu item (CMP065 toggle) */
+  const openAccountChecks = async () => { await p.click('[data-testid="bank-more"]'); await p.locator('[data-bb-toggle]').first().click(); };
   /* B27 Bank details opens the dialog (POP092) · B28 Save with a wrong last 4 says why and stays open · B29 Cancel keeps nothing */
   /* the right-hand account checks fold in the band: its toggle (CMP065) opens them, and Bank details is among them */
-  await p.locator('[data-bb-toggle]:visible').first().click();
+  await openAccountChecks();
   ok('B11', await p.locator('[data-testid="bank-details-open"]').isVisible(), 'CMP065: the band toggle opens the account checks that hold Bank details');
   await p.click('[data-testid="bank-details-open"]');
   await p.waitForSelector('dialog[open] #bk_dlast4', { timeout: 5000 });
@@ -280,7 +282,7 @@ function stand() {
   await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 4000 }).catch(() => {});
   const kept = () => p.evaluate(() => Object.keys(localStorage).filter((k) => /acctdetails/.test(k)).map((k) => localStorage.getItem(k)).join('|'));
   ok('B11', (await dlg().count()) === 0 && !/1234/.test(await kept()), 'B29: Cancel closes the dialog and keeps nothing');
-  if (!(await p.locator('[data-testid="bank-details-open"]').isVisible())) await p.locator('[data-bb-toggle]:visible').first().click();
+  if (!(await p.locator('[data-testid="bank-details-open"]').isVisible())) await openAccountChecks();
   await p.click('[data-testid="bank-details-open"]');
   await p.waitForSelector('dialog[open] #bk_dlast4', { timeout: 5000 });
   await p.fill('#bk_dlast4', '1234');
