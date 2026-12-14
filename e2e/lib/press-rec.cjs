@@ -81,6 +81,7 @@ function make(walkName) {
       if (OFF) return null;
       try {
         const out = Object.assign({ schema: 'press-rec/1', walk: walkName, finished: new Date().toISOString(), steps: Object.keys(steps).length,
+          where: process.env.PRESS_WHERE || null, web_sha: process.env.WEB_SHA || null, api_sha: process.env.API_SHA || null,   /* a run on a server names its commits; a stand-in walk in CI leaves them null (the artifact's run has the sha) */
           events: events.map((e) => Object.assign({}, e, { ok: e.step == null ? null : steps[e.step] === undefined ? null : steps[e.step] })) }, extra || {});
         const d = dir || process.env.PRESS_REC_DIR || path.join(__dirname, '..', 'shots'); fs.mkdirSync(d, { recursive: true });
         const f = path.join(d, 'press-' + walkName + '.json'); fs.writeFileSync(f, JSON.stringify(out)); return f;
@@ -96,9 +97,12 @@ function make(walkName) {
  * Coarser than a w.step() walk on purpose: a press counts only when the whole walk passed.
  */
 function hook(browser, name) {
-  const rec = make(name); if (OFF) return browser;
-  hookBrowser(browser, rec); rec.begin('walk');
-  process.on('exit', (code) => { try { rec.endSync('walk', code === 0); rec.finish(null, { whole_walk: true }); } catch (_) { /* never */ } });
+  if (OFF) return browser;
+  try {
+    const rec = make(name);
+    hookBrowser(browser, rec); rec.begin('walk');
+    process.on('exit', (code) => { try { rec.endSync('walk', code === 0); rec.finish(null, { whole_walk: true }); } catch (_) { /* never */ } });
+  } catch (e) { try { console.log('press recorder off for ' + name + ': ' + String(e && e.message || e).split('\n')[0].slice(0, 120)); } catch (_) { /* never */ } }
   return browser;
 }
 /** a walk that opens its own browser: one line, rec = make(name); hookBrowser(browser, rec) before its first newContext; rec.finish() at the end */
