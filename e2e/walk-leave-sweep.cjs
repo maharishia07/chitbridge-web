@@ -65,6 +65,22 @@ const UNITS = [
   { id: 'register-step2', code: 'SCR053', url: '/settings.html#/new', noSeed: true, open: async (p) => { await p.waitForSelector('#r_shop', { timeout: 10000 }); }, field: '#r_shop', closeSel: null, menuText: null },
   { id: 'books-on-popup', code: 'SCR045-B03', page: 'todo', prior: '/settings.html', off: true, val: '2026-10-05', open: async (p) => { await p.waitForSelector('#switchOn', { timeout: 10000 }); await p.click('#switchOn'); await p.waitForSelector('[data-testid="ledger-start-date"], #ledger-start-date', { timeout: 8000 }); },
     field: '[data-testid="ledger-start-date"] input, input[data-testid="ledger-start-date"], #ledger-start-date', closeSel: null, menuText: 'To do' },
+  { id: 'sale-invoice', code: 'ACC002-sale-invoice', covers: ['POP220'], what: 'New sales invoice', page: 'receivables', open: async (p) => { await p.waitForFunction(() => typeof CBBooksDoc !== 'undefined', null, { timeout: 8000 }); await p.evaluate(() => CBBooksDoc.open('sale_invoice', 'receivables')); await p.waitForSelector('#bd_what', { timeout: 8000 }); },
+    field: '#bd_what', closeSel: '[data-pop="POP220"] [aria-label="Close"], #acc_sheet .mx', menuText: 'Trial balance' },
+  { id: 'bill', code: 'ACC002-bill', covers: ['POP220'], what: 'New bill', page: 'payables', open: async (p) => { await p.waitForFunction(() => typeof CBBooksDoc !== 'undefined', null, { timeout: 8000 }); await p.evaluate(() => CBBooksDoc.open('supplier_bill', 'payables')); await p.waitForSelector('#bd_what', { timeout: 8000 }); },
+    field: '#bd_what', closeSel: '[data-pop="POP220"] [aria-label="Close"], #acc_sheet .mx', menuText: 'Trial balance' },
+  { id: 'country-setup', code: 'ACC-packs', covers: [], what: 'Country setup (Packs)', page: 'packs', open: async (p) => { await p.waitForSelector('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', { timeout: 10000 }); },
+    field: 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', closeSel: null, menuText: 'Trial balance' },
+  { id: 'opening-balances', code: 'BKS022', covers: ["BKS022"], what: 'Opening balances', page: 'opening', open: async (p) => { await p.waitForSelector('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', { timeout: 10000 }); },
+    field: 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', closeSel: null, menuText: 'Trial balance' },
+  { id: 'give-access', code: 'ACC-access', covers: [], what: 'Give access (Who can see my books)', page: 'access', open: async (p) => { await p.waitForSelector('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', { timeout: 10000 }); },
+    field: 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', closeSel: null, menuText: 'Trial balance' },
+  { id: 'rates', code: 'BKS025', covers: ["BKS025"], what: 'Rates', page: 'rates', open: async (p) => { await p.waitForSelector('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', { timeout: 10000 }); },
+    field: 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', closeSel: null, menuText: 'Trial balance' },
+  { id: 'shop-ledgers', code: 'BKS028', covers: ["BKS028"], what: 'Shop ledgers', page: 'ledgers', open: async (p) => { await p.waitForSelector('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', { timeout: 10000 }); },
+    field: 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', closeSel: null, menuText: 'Trial balance' },
+  { id: 'move-in', code: 'ACC-movein', covers: [], what: 'Move in', page: 'movein', open: async (p) => { await p.waitForSelector('main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', { timeout: 10000 }); },
+    field: 'main input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]), main textarea', closeSel: null, menuText: 'Trial balance' },
   { id: 'delegate-role', code: 'BKS027', page: 'delegate', open: async (p) => { await p.waitForSelector('#emp_give_who', { timeout: 10000 }); },
     type: async (p) => { await p.selectOption('#emp_give_who', 'p1'); await p.waitForSelector('[data-testid="emp-level-books"]', { timeout: 8000 }); await p.check('[data-testid="emp-level-books"]'); },
     read: (p) => p.evaluate(() => { const e = document.querySelector('[data-testid="emp-level-books"]'); return !!(e && e.checked); }), closeSel: null, menuText: 'Trial balance' },
@@ -72,9 +88,14 @@ const UNITS = [
 
 /* the roster: every form and popup the sweep is MEANT to cover; a roster entry with no unit above is "not tried: no opener scripted" */
 const ROSTER = [
-  { code: 'SCR022', what: 'Day book + Entry sheet', known: { esc: 5, x: 6 } },
+  { code: 'SCR022', covers: ['SCR022', 'POP120'], what: 'Day book + Entry sheet', known: { esc: 5, x: 6 } },
   { code: 'BKS027', what: 'Delegate work, a person chosen', known: { menu: 1 } },
-  { code: 'CMP042', what: 'Receivables > Receive popup', known: { esc: 2, x: 3, back: 4 } },
+  { code: 'ACC002-sale-invoice', covers: ['POP220'], what: 'New sales invoice' }, { code: 'ACC002-bill', covers: ['POP220'], what: 'New bill' },
+  { code: 'ACC-packs', covers: [], what: 'Country setup (Packs)' }, { code: 'BKS022', covers: ['BKS022'], what: 'Opening balances' }, { code: 'ACC-access', covers: [], what: 'Give access (Who can see my books)' },
+  { code: 'BKS025', covers: ['BKS025'], what: 'Rates' }, { code: 'BKS028', covers: ['BKS028'], what: 'Shop ledgers' }, { code: 'ACC-movein', covers: [], what: 'Move in' },
+  { code: 'POP091', covers: ['POP091'], what: 'Bank: Answer the lines (bankAsk), needs the bank statement stand-in of walk-bank-rec: no opener yet' },
+  { code: 'POP217', covers: ['POP217'], what: 'Return popup (askReturn, a reason typed), needs a held row in the To do stand-in: no opener yet' },
+  { code: 'CMP042', covers: ['POP090', 'CMP042'], what: 'Receivables > Receive popup', known: { esc: 2, x: 3, back: 4 } },
   { code: 'SCR053', what: 'Register step 2', known: { refresh: 7 } },
   { code: 'SCR045-B03', what: 'Switch the books on? popup', known: { back: 8 } },
 ];
@@ -162,7 +183,7 @@ const ROSTER = [
   const real = cells.filter((c) => !/^FIX-/.test(c.code));
   const tried = real.filter((c) => c.result !== 'not tried');
   const out = { schema: 'dropout/1', walk: 'walk-leave-sweep', clock: TD.TODAY, units_in_roster: ROSTER.length, units_tried: [...new Set(tried.map((c) => c.code))].length, ways_tried: tried.length, ways_asked: tried.filter((c) => c.result === 'asked').length,
-    dropped: tried.filter((c) => c.result === 'dropped').length, kept: tried.filter((c) => c.result === 'kept').length, cells: real, roster: ROSTER.map((r) => ({ code: r.code, what: r.what, scripted: UNITS.some((u) => u.code === r.code) })), known };
+    dropped: tried.filter((c) => c.result === 'dropped').length, kept: tried.filter((c) => c.result === 'kept').length, cells: real, roster: ROSTER.map((r) => ({ code: r.code, what: r.what, scripted: UNITS.some((u) => u.code === r.code), covers: r.covers || [r.code] })), known };
   fs.writeFileSync(path.join(SHOTS, 'dropout-leave-sweep.json'), JSON.stringify(out));
   console.log('SWEEP roster ' + out.units_in_roster + ' · units tried ' + out.units_tried + ' · ways tried ' + out.ways_tried + ' · asked ' + out.ways_asked + ' · dropped ' + out.dropped + ' · kept ' + out.kept);
   await b.close(); srv.close();
