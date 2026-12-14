@@ -27,7 +27,7 @@ console.log('  ok  the sign-off grid: months before the books start are "before"
    Hand: a bank ledger (role 'bank') and a user's own bank ledger (no role) with no statement: Oct is missing. The card ledger: Oct is not_asked (never missing, never counted);
    once a statement is kept for it (a cell) or signed (a sign-off), its gaps are missing again. A month before the books start stays 'before' for every ledger. */
 ctx.BKST.data = { books_start: '2026-08-01', cells: [] };
-ctx.BKB = { accts: [{ code: '1500', role: 'bank' }, { code: '1505', role: null }, { code: '1520', role: 'card' }] };
+ctx.BANK_PAGE = { accts: [{ code: '1500', role: 'bank' }, { code: '1505', role: null }, { code: '1520', role: 'card' }] };
 const bank = { account_id: 'b', code: '1500' }, own = { account_id: 'o', code: '1505' }, card = { account_id: 'c', code: '1520' };
 assert.strictEqual(ctx.state(bank, '2026-10', undefined), 'missing', 'a bank ledger with no statement for Oct: missing');
 assert.strictEqual(ctx.state(own, '2026-10', undefined), 'missing', "a user's own bank ledger (no role) is still asked");

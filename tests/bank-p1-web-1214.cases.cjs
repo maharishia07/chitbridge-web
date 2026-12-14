@@ -67,7 +67,7 @@ ok('ACC-509b: on a phone the three figures share one row and the totals take one
 });
 ok('FIN-26: no "Ask the party" on a card settlement, still on a payment from a party', () => {
   const rows = app('cap-bank-rows.js');
-  const ctx = { BKB: { rail: { parties: [{ party_id: 'p' }] } } };
+  const ctx = { BANK_PAGE: { rail: { parties: [{ party_id: 'p' }] } } };
   vm.createContext(ctx);
   vm.runInContext('const bankLineHasParty = ' + rows.slice(rows.indexOf('const bankLineHasParty = ') + 'const bankLineHasParty = '.length, rows.indexOf('\n', rows.indexOf('const bankLineHasParty = '))) + 'this.has = bankLineHasParty;', ctx);
   assert.strictEqual(ctx.has({ sugg: { what: { kind: 'card_settlement' }, event: { type: 'contra' } } }), false, 'card settlement');
@@ -78,11 +78,11 @@ ok('FIN-26: no "Ask the party" on a card settlement, still on a payment from a p
 });
 ok('FIN-26: the heading "Bank reconciliation as at <the last day>" is on the trail, once', () => {
   const home = app('cap-bank-home.js');
-  const ctx = { BKB: { parsed: { to: '2026-12-07' } }, bkhE: (s) => s, txf: (s, v) => s.replace('{d}', v.d), bkDate: () => '7 Dec 2026' };
+  const ctx = { BANK_PAGE: { parsed: { to: '2026-12-07' } }, bkhE: (s) => s, txf: (s, v) => s.replace('{d}', v.d), bkDate: () => '7 Dec 2026' };
   vm.createContext(ctx);
   vm.runInContext(pick(home, 'bankAsAtHtml') + 'this.f = bankAsAtHtml;', ctx);
   assert.ok(/Bank reconciliation as at 7 Dec 2026/.test(ctx.f()) && /bank-home-asat/.test(ctx.f()));
-  ctx.BKB.parsed = null;
+  ctx.BANK_PAGE.parsed = null;
   assert.strictEqual(ctx.f(), '');
   assert.ok(/bankAsAtHtml\(\) \+ '<\/nav>'/.test(home), 'the trail carries it');
 });

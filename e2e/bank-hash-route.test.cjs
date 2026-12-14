@@ -18,7 +18,7 @@ let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 const opened = [];
 const sandbox = {
-  location: { hash: '' }, BKB: { view: 'home' }, BANK_HOME: {}, bkbEl: () => ({}), bkhShowing: () => false, bkhAccountByCode: (code) => (code === '1500' ? { code } : null),
+  location: { hash: '' }, BANK_PAGE: { view: 'home' }, BANK_HOME: {}, bkbEl: () => ({}), bkhShowing: () => false, bkhAccountByCode: (code) => (code === '1500' ? { code } : null),
   bkhCellOf: () => ({ missing: false }), bankHomeOpen: (account, month) => opened.push(account.code + '/' + month), bankHomeShow: () => opened.push('home')
 };
 vm.createContext(sandbox);
