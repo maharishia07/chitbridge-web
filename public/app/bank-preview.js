@@ -303,6 +303,7 @@
     })[0];
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
     delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
+    delete preview.dupAck[key]; /* a new answer for the line: the second-payment choice was for the old one */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */

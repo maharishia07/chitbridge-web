@@ -174,7 +174,7 @@
   /**
    * the body POST /payments takes for a line the bank shows as money in from / out to a party: the statement line's own figure (minor units, never worked out here), the statement
    * account's mode, the line's own client_ref (a replay answers the first payment). allocate 'none': the receipt waits on account and Dues settles it against bills; the owner decides, nothing is allocated here.
-   * acknowledge same_again: a line the owner ticked, or a second identical line on the SAME statement (item.twin), is a real second payment the bank itself shows, so the server's "Already paid?" is answered.
+   * acknowledge same_again: a second identical line on the SAME statement whose running balance is printed on both (item.twin) is a real second payment the bank itself shows, so the server's "Already paid?" is answered; a tick answers nothing.
    */
   /** the statement line's own figure in minor units, whichever side it is on (nothing is worked out) */
   function lineFigure(line) {

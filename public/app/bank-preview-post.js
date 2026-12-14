@@ -45,14 +45,15 @@
     return todo.map(function (item) {
       var line = item.line || {}, party = partySignOf_(item);
       var sign = [party, line.date, line.credit_minor, line.debit_minor].join('|');
-      var twin = !!party && !!seen[sign];
-      seen[sign] = true;
+      var proven = line.balance_minor != null; /* the statement's running balance is what proves a repeat is a second payment: without it (a pasted overlap looks the same) the books are asked */
+      var twin = !!party && proven && !!seen[sign];
+      if (proven) seen[sign] = true;
       return twin ? Object.assign({}, item, { twin: true }) : item;
     });
   }
   /**
    * the answers to the api's "Already paid?" (BANK-TICK-SAME-AGAIN-1): "Same money" posts nothing and says which entry already holds it; "A second payment" keeps the warnings the person saw, for THIS line only,
-   * and the line is ready again, so the next Add sends them. A re-answer about who the line is forgets both (bank-preview.js editParty / resolveLine).
+   * and the line is ready again, so the next Add sends them. A new answer for the line forgets the choice: both editParty and resolveLine delete it (bank-preview.js).
    */
   function dupMethods(opts, preview, projectAgain) {
     var asked = function (key) { var one = preview.results[key]; return one && one.needs === 'same_again' ? one : null; };

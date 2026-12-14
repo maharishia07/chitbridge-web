@@ -1195,7 +1195,7 @@ function payAdvToggle() {
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
 /** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
 function bkPayWindowWords() {
-  return tx('The books only ask about a receipt typed in the last 24 hours and dated today; an older one is not caught.');
+  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
 }
 function payDateField(kind) {
   return (
