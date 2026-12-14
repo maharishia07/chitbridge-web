@@ -120,9 +120,31 @@ function bankBeforeStart() {
 /** ACC-518: the ONE reason adding is held, or null when nothing holds it: the opening-balance question is unanswered. { words: the sentence every reader says (the row, the Add button's title, the summary and its button), offer: the Record answer or null }. The row, the Add button and the summary read THIS, never their own copy of the test. */
 function bankAddBlocker() {
   const facts = bankOpeningFacts();
-  if (!facts) return null;
+  if (!facts) return bankCheckBlocker();
   const offer = facts.offer || null;
   return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
+}
+/** ACC-447: the second reason Add is held, said BEFORE the press: the statement check has a question still unanswered (a line dated after today, a line before the books start). { words: the check's own sentence, confirm: its code } or null; the Confirm button is the controller's own confirmCheck, nothing new */
+function bankCheckBlocker() {
+  const check = typeof bkbCheck === 'function' ? bkbCheck() : null,
+    owed = (check && check.pending) || [],
+    item = owed.length ? ((check.items || []).filter((one) => one.code === (owed[0].code || owed[0]))[0] || null) : null;
+  if (!item) return null;
+  /* the books refuse a line dated in the future (POST /events: "That date is in the future.", seen on sit-x3), so confirming is only "go on with the others": it says so before the press */
+  const then = item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.');
+  return { words: tx(item.why) + ' ' + then, offer: null, confirm: item.code };
+}
+/** ACC-447: the owner of the books ticks the question the statement check asked; the statement is read again and the page paints */
+function bankConfirmCheck(code) {
+  if (BKSH.ctl && BKSH.ctl.confirmCheck(code)) bankPaint();
+}
+/** ACC-447: what the Add under a ready line does, in words, for an adviser whose grant is owner_approves (it sends the line to the owner, never into the books); '' for everyone else, so the one shared sentence stands */
+function bankAddBelow() {
+  return typeof CBBooksActing !== 'undefined' && CBBooksActing.proposes() ? tx('It is ready. Press Add to send it to the owner to approve. It joins your books when the owner accepts.') : '';
+}
+/** the ONE sentence for lines held for the owner (BB-P1-2, owner_approves): the Add sheet and the one-line view both say it, so a person is told plainly it is not in the books yet */
+function bankHeldWords(count) {
+  return txn('Sent to the owner to approve: it joins your books when the owner accepts.', '{count} sent to the owner to approve: they join your books when the owner accepts.', count, { count });
 }
 /** ACC-510: the band's one sentence for the lines before the books start; '' when there are none or lines remain to answer */
 function bankBeforeStartWords() {
@@ -233,6 +255,7 @@ function bankRowBlocker() {
 /** ACC-518: the Record button the blocker names (the banner's own press: one confirm, then POST /opening), '' when there is nothing to record */
 function bankAddBlockerButton(testid) {
   const blocker = bankAddBlocker();
+  if (blocker && blocker.confirm) return '<p class="pe-note" data-testid="' + testid + '-why">' + bkbE(blocker.words) + '</p><button data-cbsid="BKS014-B80" type="button" class="pri bk-primary" data-testid="' + testid + '-confirm" onclick="bankConfirmCheck(\'' + bkbE(blocker.confirm) + '\')">' + bkbE(tx('Confirm and go on')) + '</button>';
   return blocker && blocker.offer ? '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankOpeningRecord()">' + bkbE(blocker.words) + '</button>' : '';
 }
 /** ACC-518: the summary's Record button, or '' (a reader who may not act gets none: then the banner stays, so the question is never hidden without its button) */
