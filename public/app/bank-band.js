@@ -151,14 +151,15 @@
       counts = factCounts(items),
       agree = counts.ok;
     /* ACC-509 (P-02): asMenuItem is the same press as an item of the page's More menu (the head keeps one line); the one click handler below opens the facts either way */
-    return '<button type="button" data-cbsid="CMP065-B01"' + (asMenuItem ? ' role="menuitem" onclick="bankMoreToggle(false)"' : '') + ' class="' + (asMenuItem ? 'bk-mi ' : '') + 'bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + bad + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (counts.bad ? ' · ' + MARK.bad + ' ' + counts.bad : '') + (counts.none ? ' · ' + MARK.none + ' ' + counts.none : '') + ' <span aria-hidden="true">▾</span></button>';
+    return '<button type="button" data-cbsid="CMP065-B01"' + (asMenuItem ? ' role="menuitem" onclick="bankMoreToggle(false)"' : '') + ' class="' + (asMenuItem ? 'bk-mi ' : '') + 'bb-rtoggle' + (bad ? ' bb-bad' : '') + '" data-bb-toggle aria-expanded="' + (bad && !asMenuItem) + '" data-testid="' + root.esc(tid) + '-toggle">' + root.esc(sayText('Right account?')) + ' ' + MARK.ok + ' ' + agree + (counts.bad ? ' · ' + MARK.bad + ' ' + counts.bad : '') + (counts.none ? ' · ' + MARK.none + ' ' + counts.none : '') + ' <span aria-hidden="true">▾</span></button>';
   }
-  function rightHtml(items, testId, extraHtml) {
-    var counts = factCounts(items),
+  function rightHtml(items, testId, extraHtml, folded) {
+    var hide = folded || !items.some(function (one) { return one.state === 'bad'; }), /* ACC-509b: a compact band never opens the facts by itself: they sit behind "Right account?" in More, so the rows come first */
+      counts = factCounts(items),
       agree = counts.ok,
       open = counts.none;
     return (
-      '<div class="bb-right' + (items.some(function (one) { return one.state === 'bad'; }) ? ' bb-has-bad' : '') + '"' + (items.some(function (one) { return one.state === 'bad'; }) ? '' : ' hidden') + ' data-cbsid="CMP065-D02" data-testid="' + root.esc(testId) + '" role="group" aria-label="' + root.esc(sayText('Right account?')) + '"><b>' + root.esc(sayText('Right account?')) + '</b>' +
+      '<div class="bb-right' + (items.some(function (one) { return one.state === 'bad'; }) ? ' bb-has-bad' : '') + '"' + (hide ? ' hidden' : '') + ' data-cbsid="CMP065-D02" data-testid="' + root.esc(testId) + '" role="group" aria-label="' + root.esc(sayText('Right account?')) + '"><b>' + root.esc(sayText('Right account?')) + '</b>' +
       (agree ? '<span class="bb-sum bb-ok" data-testid="' + root.esc(testId) + '-agree">' + MARK.ok + ' ' + agree + ' ' + root.esc(sayText('agree')) + '</span>' : '') +
       (open ? '<span class="bb-sum bb-none" data-testid="' + root.esc(testId) + '-open">' + MARK.none + ' ' + open + ' ' + root.esc(sayText('not in the file')) + '</span>' : '') +
       items.map(function (one) {
@@ -174,7 +175,7 @@
       '<div class="bb-tiles" data-testid="' + root.esc(prefix) + '-tiles">' +
       label.figure({ label: sayText('Statement'), value: fact.statement, line: true }) +
       label.figure({ label: sayText('Your books'), value: fact.books, line: true }) +
-      label.figure({ label: sayText('Difference'), value: fact.difference, line: true, loud: true, good: tied }) +
+      label.figure({ label: sayText('Difference'), value: fact.difference, line: true, loud: !fact.beforeWords, good: tied }) /* ACC-510b: lines before the books start are no gap to chase: the chip is not amber, the sentence beside it says why */ +
       '</div>'
     );
   }
@@ -200,12 +201,20 @@
     if (!fact.total) return many(fact.toGo || 0, 'line to go', 'lines to go');
     return (fact.toGo || 0) + ' ' + sayText('of') + ' ' + fact.total + ' ' + sayText(fact.total === 1 ? 'line to answer.' : 'lines to answer.');
   }
+  /** ACC-510b: the one door beside the sentence about lines before the books start: the host's own (cap-bank-opening.js bankBeforeDoorHtml, the existing Opening balances page); the public demo has none */
+  function doorHtml(prefix) {
+    return typeof root.bankBeforeDoorHtml === 'function' ? root.bankBeforeDoorHtml(prefix + '-before-door') : '';
+  }
+  /** the sentence of what is left (and what is unexplained), then ACC-510b: the one door beside a sentence about lines before the books start */
+  function goSentenceHtml(fact, prefix, go) {
+    var tail = fact.unexplained && !fact.difference ? ' · ' + root.esc(sayText('Unexplained')) + ' ' + root.esc(fact.unexplained) : ''; /* ACC-510: with a Difference tile, "Unexplained" says the same thing twice */
+    return '<span class="bb-go' + (fact.beforeWords ? ' bb-go-note' : '') + '" data-cbsid="CMP065-D03" data-testid="' + root.esc(prefix) + '-togo" aria-live="polite">' + root.esc(go) + tail + '</span>' + (fact.beforeWords ? doorHtml(prefix) : '');
+  }
   /** the go row: the lines to go (or "Nothing left to add"), what is unexplained, the progress bar and the currency line */
   function goRowHtml(fact, prefix, tied, curHtml) {
-    var go = tied ? sayText('Nothing left to add') : goWords(fact);
-    return (
-      '<div class="bb-gorow">' + (fact.differenceWords && !fact.compact ? '<span class="bb-dir" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</span>' : '') + '<span class="bb-go" data-cbsid="CMP065-D03" data-testid="' + root.esc(prefix) + '-togo" aria-live="polite">' + root.esc(go) + (fact.unexplained && !fact.difference ? ' · ' + root.esc(sayText('Unexplained')) + ' ' + root.esc(fact.unexplained) : '') /* ACC-510: with a Difference tile, "Unexplained" says the same thing twice */ + '</span>' + (fact.compact ? '' : progressHtml(fact, prefix)) + '</div>' + (fact.compact ? '' : curHtml) + '</div>'
-    );
+    var go = tied ? sayText('Nothing left to add') : goWords(fact),
+      dir = fact.differenceWords && !fact.compact ? '<span class="bb-dir" data-testid="' + root.esc(prefix) + '-dir">' + root.esc(fact.differenceWords) + '</span>' : '';
+    return '<div class="bb-gorow">' + dir + goSentenceHtml(fact, prefix, go) + (fact.compact ? '' : progressHtml(fact, prefix)) + '</div>' + (fact.compact ? '' : curHtml) + '</div>';
   }
   /** W-50: what the compact band keeps out of the way (the bar of lines in the books · the currency said once · who shows more): the page's More menu carries it, said once */
   function detailsHtml(fact, prefix) {
@@ -246,7 +255,7 @@
     return (
       '<section class="bb' + (tied ? ' bb-nil' : '') + '" data-cbsid="CMP065-D01" data-testid="' + root.esc(prefix) + '" data-tied="' + tied + '" aria-label="' + root.esc(sayText('Bank statement')) + '">' +
       headHtml(fact, prefix, !!tiles, curHtml) +
-      (fact.right && fact.right.length ? rightHtml(fact.right, prefix + '-right', fact.rightAct) : '') +
+      (fact.right && fact.right.length ? rightHtml(fact.right, prefix + '-right', fact.rightAct, fact.compact) : '') +
       (tiles ? '<div class="bb-row2">' : '') + tiles +
       (tiles ? goRowHtml(fact, prefix, tied, curHtml) : '') +
       '</section>'

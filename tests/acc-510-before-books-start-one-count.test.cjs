@@ -58,3 +58,6 @@ ok('no second copy: the date test lives only in the engine; the offer and the ad
   assert.ok(/beforeStart\(facts\.lines, start\)/.test(offer), 'the one running balance asks the engine classification');
 });
 console.log('\n' + pass + ' passed');
+
+/* ACC-510b · ACC-509b · FIN-26 (14 Dec 2026): the Bank statement screens' last P1 faults, proven in tests/bank-p1-web-1214.cases.cjs */
+require('./bank-p1-web-1214.cases.cjs');

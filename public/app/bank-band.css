@@ -15,6 +15,7 @@
 .bb-tiles .lk-fig{min-width:0}
 .bb-gorow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
 .bb-go{font-size:15px;font-weight:700;color:var(--amber-i,var(--ask-i,#7a5205));white-space:nowrap}
+.bb-go.bb-go-note{white-space:normal;flex:1 1 260px;min-width:0;overflow-wrap:anywhere}/* ACC-510b: the sentence for lines before the books start wraps whole at 1366 and 390 */
 .bb-nil .bb-go{color:var(--green-d,#0d4a2b)}
 .bb-progress{flex:1 1 180px;display:flex;align-items:center;gap:12px;min-width:0}
 .bb-progress .lk-bar{flex:1}
@@ -102,3 +103,27 @@
 #bkt_host .bd-table tr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:flex-start}
 #bkt_host .bd-table td{border:0;padding:2px 0}
 #bkt_host .bd-table td:last-child{flex:1 1 100%}
+
+/* ACC-509b · ACC-510b: the rows come first. The facts sit behind "Right account?" in More; the sentence for lines before the books start has its own row with its one door; on a phone the three figures share one row and the totals wait in More. */
+.bb-row2 .bb-gorow:has(.bb-go-note){flex:1 1 100%}
+.bb-gorow .bb-door{min-height:32px;padding:0 12px;font-size:13px;flex:none}
+@media (max-width:700px){
+  .bb-head .bb-totals{flex-basis:100%;font-size:12px}
+  .bb-row2 .bb-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .bb-row2 .bb-tiles .lk-fig-line{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;padding:3px 6px}
+  .bb-row2 .bb-tiles .lk-fig-l{font-size:10px}
+  .bb-row2 .bb-tiles .lk-fig-v{font-size:13px;overflow-wrap:anywhere}
+  .bb-head .bb-acts{flex-basis:100%;gap:6px}
+  .bb-head .bb-acts .pe-note{flex:1 1 100%;font-size:12px}
+  .pe-bad.bk-wrong{padding:6px 10px;gap:4px 10px;font-size:13px}
+  .bk-wrong .bk-wrong-acts .act{min-height:32px;padding:0 10px;font-size:13px}
+}
+@media (min-width:701px){.pe-bad.bk-wrong{padding:6px 12px;gap:4px 12px;font-size:13.5px}.bk-wrong>span:first-child{flex:1 1 420px;min-width:0}.bk-wrong .bk-wrong-acts{flex:0 1 auto}.bk-wrong .bk-wrong-acts .act{min-height:32px;padding:0 12px;font-size:13px}}
+.bkh-trail .bkh-asat{margin:0;font-size:13.5px;font-weight:700;color:var(--ink,#1d1b16);min-width:0;overflow-wrap:anywhere}
+@media (max-width:700px){
+  .bkh-trail{padding-right:44px;flex-wrap:wrap}/* the expand control of the card sits at the right: the heading never runs under it */
+  .bk-wrong .bk-wrong-acts{flex-wrap:nowrap;width:100%}.bk-wrong .bk-wrong-acts .act{width:auto;flex:1 1 auto;white-space:normal}
+  .bb-row2 .bb-tiles .lk-fig-v{font-size:12.5px;white-space:nowrap;overflow-wrap:normal}
+  .bb-row2 .bb-tiles .lk-fig-line{padding:3px 4px}
+}
+.pe-bad.bk-wrong{margin:0 0 2px}

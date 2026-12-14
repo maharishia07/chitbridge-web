@@ -105,7 +105,7 @@ function bkbRailActionsFor(askRight) {
       icon: '✉',
       label: 'Ask the party',
       tid: 'bank-ask',
-      when: (r) => r.status === 'bank-only' || r.status === 'suggested' || r.status === 'check',
+      when: (r) => (r.status === 'bank-only' || r.status === 'suggested' || r.status === 'check') && bankLineHasParty(r),
       why: () =>
         !askRight.ok ? askRight.say : !((BANK_PAGE.rail && BANK_PAGE.rail.parties) || []).length ? tx('Nobody on the network to ask. Add it in your books instead.') : '',
       run: (r) => bankAsk(r)
@@ -172,6 +172,8 @@ function bankList() {
     }
   });
 }
+/** FIN-26: a line that moves money between the shop's own ledgers (a card or EFTPOS settlement, a transfer) has nobody to ask: "Ask the party" is not offered on it */
+const bankLineHasParty = (r) => !(r.sugg && ((r.sugg.what && r.sugg.what.kind === 'card_settlement') || (r.sugg.event && r.sugg.event.type === 'contra')));
 const bankIsParty = (r) => !!(r.sugg && r.sugg.event && /^(payment_received|payment_made|cheque_dishonoured)$/.test(r.sugg.event.type));
 
 /* ── the actions: device marks (accept · undo · note), the ONE books writer (record), the rail (ask) ── */
