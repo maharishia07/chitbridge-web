@@ -453,6 +453,11 @@ function bkshItemOf(row) {
   const ref = BKSH.refs[row.i];
   return (BKSH.ctl.view().items || []).filter((one) => one.key === ref)[0] || null;
 }
+/** ACC-447: true when this session sent the line to the owner to approve (a 202: the server holds it): it is neither added nor still to answer, so the page's "to answer" count leaves it out the same session; after a reload the next Add of the same ref answers duplicate, still waiting (the server's own answer) */
+function bkshIsHeld(row) {
+  const item = bkshItemOf(row), result = item && BKSH.ctl.view().results[item.key];
+  return !!(result && result.ok && result.held);
+}
 /**
  * the answers under a line on the Bank page's own list (W15-14): the SAME painter the sheet uses, on the same controller, mounted on the list's host (a press on a button of an open row is heard there).
  * `changed(key, 'answered'|'asked')` repaints what reads the lines. Null until the controller has read this statement.

@@ -581,6 +581,7 @@ const bkbRowGroup = (item) => {
   const group = bkbGroupOf(item.status),
     one = group !== 'matched' && typeof bkshItemOf === 'function' ? bkshItemOf(item) : null;
   if (one && one.state === 'in_books') return 'matched';
+  if (group === 'books' && typeof bkshIsHeld === 'function' && bkshIsHeld(item)) return 'waiting'; /* ACC-447: sent to the owner to approve: counted in no list of lines still to answer */
   return group === 'books' && (item.status === 'bank-only' || item.status === 'suggested') && typeof bankBeforeStart === 'function' && bankBeforeStart().at[item.i] ? 'opening' : group; /* ACC-510: a line before the books start is in the opening balance, never "to go" */
 };
 const bkbCount = (key) => BKB.rows.filter((item) => bkbRowGroup(item) === key).length;

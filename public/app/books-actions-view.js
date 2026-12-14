@@ -25,6 +25,8 @@
   var OPEN = { waiting_review: 1, waiting_accept: 1, open: 1 };
   /** the owner accepts work that is reviewed or not (DECISIONS.md 1736; api acceptableFirst), so a row still waiting for review is offered Accept as well, with its review state in words beside it */
   var OWNER_ACCEPTS = { waiting_review: 1, waiting_accept: 1 };
+  /** the ONE "may accept" test: the owner, on a row still open (reviewed or not); the row button and the bulk accept both read it, a firm person never */
+  function mayAccept(owner, r) { return !!owner && OWNER_ACCEPTS[r.state] === 1; }
   var view = { host: null, o: {}, queue: 'team', rows: [], total: 0, why: null, unclear: null };
 
   function words(s) {
@@ -176,7 +178,7 @@
     return [
       { id: 'details', tid: 'ba-details', label: words('Details'), run: openDetails },
       { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review'; }, run: askReview },
-      { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return owner && OWNER_ACCEPTS[r.state] === 1; }, run: function (r) { askAccept([r]); } },
+      { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return mayAccept(owner, r); }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
     ];
   }
@@ -194,7 +196,7 @@
       },
       columns: columns(),
       actions: actionsFor(),
-      bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return OWNER_ACCEPTS[r.state] === 1; })); } }] : undefined,
+      bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return mayAccept(view.o.mode === 'owner', r); })); } }] : undefined,
       search: function (row) {
         return [kindWords(row), byWords(row.prepared), stateWords(row)].join(' ');
       },
@@ -321,7 +323,7 @@
   /** the review state of what is about to be posted, in the ONE words reviewWords says (one row: its state; several: how many were not reviewed) */
   function reviewLine(rows) {
     var none = rows.filter(function (r) { return r.review_state !== 'reviewed' && r.review_state !== 'self_reviewed'; }).length;
-    return '<div data-testid="ba-accept-review">' + esc(rows.length === 1 ? reviewWords(rows[0]) : none + ' ' + words('of these are not reviewed')) + '</div>';
+    return '<div data-testid="ba-accept-review">' + esc(rows.length === 1 ? reviewWords(rows[0]) : none + ' ' + words('of these') + ' ' + rows.length + ' ' + words('are not reviewed')) + '</div>';
   }
   /** read the entry of ONE action before the confirm; any failure leaves the body's own words (the accept still carries the total it shows) */
   function readEntry(rows) {
