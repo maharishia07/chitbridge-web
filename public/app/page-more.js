@@ -205,18 +205,29 @@
     function step(page) {
       return Promise.resolve(readPage(page)).then(function (reply) {
         if (!reply) return first ? finish() : reply;
-        var got = Array.isArray(reply[rowsKey]) ? reply[rowsKey] : [], mark = got.length ? JSON.stringify(got[0]) : null;
-        if (first && mark != null && seenFirst[mark]) return finish();
-        if (mark != null) seenFirst[mark] = true;
-        if (!first) first = reply;
+        var got = Array.isArray(reply[rowsKey]) ? reply[rowsKey] : [];
+        if (repeatsAPage(seenFirst, got)) return finish();
+        first = first || reply;
         rows = rows.concat(got);
-        var whole = Number(reply[totalKey]), more;
-        if (Object.prototype.hasOwnProperty.call(reply, 'next')) more = reply.next == null ? null : Number(reply.next);
-        else more = got.length > 0 && rows.length < whole ? page + 1 : null;
-        return more && --left > 0 ? step(more) : finish();
+        var onward = pageAfter(reply, page, got.length > 0 && rows.length < Number(reply[totalKey]));
+        return onward && --left > 0 ? step(onward) : finish();
       });
     }
     return step(1);
+  }
+
+  /** repeatsAPage: true when this page opens with a row an earlier page opened with (an api that ignores `page`); a page's opening row is remembered in `seen`. */
+  function repeatsAPage(seen, got) {
+    if (!got.length) return false;
+    var mark = JSON.stringify(got[0]), again = !!seen[mark];
+    seen[mark] = true;
+    return again;
+  }
+
+  /** pageAfter: the page to read next. An answer that carries the key `next` is believed (null = the last page); one without it goes on while rows are still short of the count. */
+  function pageAfter(reply, page, shortOfCount) {
+    if (Object.prototype.hasOwnProperty.call(reply, 'next')) return reply.next == null ? null : Number(reply.next);
+    return shortOfCount ? page + 1 : null;
   }
 
   root.CBPageMore = { create: create, keepScroll: keepScroll, nearEnd: nearEnd, readAllPages: readAllPages, readAllChecked: readAllChecked, readAllByPage: readAllByPage, PAGE_LIMIT: PAGE_LIMIT };
