@@ -167,12 +167,18 @@ t('each reason shuts Sign off with its OWN words, all from bankSoWhyShut: lines 
   said.unread = run(unread, 'bankSoWhyShut()');
   const told = page(); told.BANK_PAGE.counts = { needs_you: 0, told: 1, asked: 0 }; said.told = run(told, 'bankSoWhyShut()');
   const asked = page(); asked.BANK_PAGE.counts = { needs_you: 0, told: 0, asked: 1 }; said.asked = run(asked, 'bankSoWhyShut()');
+  const waiting = page(); waiting.BANK_PAGE.counts = { needs_you: 1, told: 0, asked: 0 }; waiting.BANK_PAGE.rows = [{ status: 'bank-only', waiting: true, i: 0 }]; said.waiting = run(waiting, 'bankSoWhyShut()'); /* ACC-447b: an adviser's Add the owner has not accepted: not in the books */
+  assert.strictEqual(run(waiting, 'bankSoNotInBooks()'), 1, 'the waiting line is counted once, inside needs you');
+  assert.ok(/1 line waits for the owner to accept/.test(said.waiting), 'waiting has its own words: ' + said.waiting);
+  const mix = page(); mix.BANK_PAGE.counts = { needs_you: 2, told: 1, asked: 0 }; mix.BANK_PAGE.rows = [{ status: 'bank-only', waiting: true, i: 0 }, { status: 'bank-only', i: 1 }];
+  assert.strictEqual(run(mix, 'bankSoNotInBooks()'), 3);
+  assert.ok(/1 needs you, 1 told[^,]*, 1 waits for the owner to accept/.test(run(mix, 'bankSoWhyShut()')), 'a mix names each kind with its count: ' + run(mix, 'bankSoWhyShut()'));
   const blank = page(); run(blank, "bankStoreState.view.brs.exceptions_missing = [{ side: 'ledger', id: 'E9', date: '2026-11-20', name: 'Rent' }]"); said.noAmount = run(blank, 'bankSoWhyShut()');
   Object.keys(said).forEach((key) => assert.ok(said[key], key + ' shuts Sign off with words'));
   assert.ok(/Rent/.test(said.noAmount) && /no amount/.test(said.noAmount), 'the line with no amount is named: ' + said.noAmount);
   assert.ok(/not read/.test(said.unread), 'unread says so: ' + said.unread);
-  assert.strictEqual(new Set(Object.values(said)).size >= 3, true, 'the unread, not-in-books and no-amount words differ');
-  [unread, told, asked, blank].forEach((ctx, i) => assert.ok(/disabled/.test(run(ctx, 'bankStoreSignDisabled(false, false)')), 'the button is shut: case ' + i));
+  assert.strictEqual(new Set(Object.values(said)).size >= 4, true, 'the unread, not-in-books and no-amount words differ');
+  [unread, told, asked, waiting, blank].forEach((ctx, i) => assert.ok(/disabled/.test(run(ctx, 'bankStoreSignDisabled(false, false)')), 'the button is shut: case ' + i));
 });
 t('the api sentence is shown as it comes if it still refuses (409 BANK_SIGNOFF_NET_UNPROVEN)', async () => {
   const ctx = page({ api: (name) => (name === 'booksBankStatements' ? Promise.reject(Object.assign(new Error('The listed items do not explain the gap (BANK_SIGNOFF_NET_UNPROVEN).'), { status: 409 })) : Promise.resolve({ ok: true })) });

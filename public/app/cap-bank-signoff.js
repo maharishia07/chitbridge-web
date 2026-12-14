@@ -29,9 +29,24 @@ function bankSoNotInBooks() {
   const counts = (typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts) || {};
   return (Number(counts.needs_you) || 0) + (Number(counts.told) || 0) + (Number(counts.asked) || 0);
 }
-/** the sentence for those lines: how many, the next step, and where they are listed */
+/** the lines not in the books, by KIND, each counted once: needs you · told · asked · waiting (ACC-447b: a line whose Add an adviser proposed and the owner has not accepted; the row says waiting, and it leaves the kind the engine counted it in, so the total is bankSoNotInBooks) */
+function bankSoKinds() {
+  const counts = (typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.counts) || {}, kinds = { needs: Number(counts.needs_you) || 0, told: Number(counts.told) || 0, asked: Number(counts.asked) || 0, waiting: 0 };
+  const own = { 'bank-only': 'needs', check: 'needs', suggested: 'needs', told: 'told', asked: 'asked' };
+  ((typeof BANK_PAGE !== 'undefined' && BANK_PAGE && BANK_PAGE.rows) || []).filter((row) => row.waiting === true && own[row.status] && kinds[own[row.status]] > 0).forEach((row) => { kinds[own[row.status]] -= 1; kinds.waiting += 1; });
+  return kinds;
+}
+/** the kinds in words, each with its count: "2 need you, 1 told, 1 waits for the owner to accept"; '' when none */
+function bankSoKindWords(kinds) {
+  const part = (n, one, many) => (n ? txf(n === 1 ? one : many, { n }) : '');
+  return [part(kinds.needs, '{n} needs you', '{n} need you'), part(kinds.told, '{n} told (seen at the bank, no entry yet)', '{n} told (seen at the bank, no entry yet)'), part(kinds.asked, '{n} asked (waiting for an answer)', '{n} asked (waiting for an answer)'), part(kinds.waiting, '{n} waits for the owner to accept', '{n} wait for the owner to accept')].filter(Boolean).join(', ');
+}
+/** the sentence for those lines: how many, the next step, and where they are listed; lines that only wait for the owner say that; a mix names each kind with its count */
 function bankSoNotInBooksWords(count) {
-  return txf(count === 1 ? '{n} line is not in your books yet. Record it, or wait for the answer, before you sign off. The "Not in your books" filter lists it.' : '{n} lines are not in your books yet. Record them, or wait for the answer, before you sign off. The "Not in your books" filter lists them.', { n: count });
+  const kinds = bankSoKinds(), many = count !== 1, mixed = Object.keys(kinds).filter((key) => kinds[key] > 0).length > 1;
+  if (count && kinds.waiting === count) return txf(many ? '{n} lines wait for the owner to accept. Sign off once they are in your books. The "Not in your books" filter lists them.' : '{n} line waits for the owner to accept. Sign off once it is in your books. The "Not in your books" filter lists it.', { n: count });
+  const base = txf(many ? '{n} lines are not in your books yet. Record them, or wait for the answer, before you sign off. The "Not in your books" filter lists them.' : '{n} line is not in your books yet. Record it, or wait for the answer, before you sign off. The "Not in your books" filter lists it.', { n: count });
+  return mixed ? base + ' ' + bankSoKindWords(kinds) + '.' : base;
 }
 /** how many listed lines cannot be named to the server (an older api sent no entry id): the sign-off is not sent on a guess */
 function bankSoMissingIds() {
