@@ -77,7 +77,9 @@
   /** what a press did: lines tried, added, failed, and (BANK-TICK-SAME-AGAIN-1) the ones the api asked "Already paid?" about, which are asking and not failed; `asking` and `held` appear only when there are some */
   function tally_(preview, todo, failed, held) {
     var asking = failed.filter(function (item) { return preview.results[item.key].needs === 'same_again'; }).length;
-    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length - asking }; /* sum-ok: counts of lines, not money */
+    var sum = { tried: todo.length, added: todo.filter(function (item) { return preview.results[item.key].ok; }).length, failed: failed.length };
+    sum.added = Math.max(0, sum.added - held); /* sum-ok: a count of held lines, not money */
+    sum.failed = Math.max(0, sum.failed - asking); /* sum-ok: a count of lines, not money */
     if (asking) sum.asking = asking;
     return sum;
   }

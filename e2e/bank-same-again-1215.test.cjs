@@ -89,8 +89,7 @@ function setup(askFor) {
 
   /* the box paints the api's own words and the two answers */
   const ctx = { cfg: { currency: 'AUD' }, escapeHtml: String, amountText: (m) => 'A$' + (m.amount_minor / 100).toFixed(2), dataKey: (i) => ' data-key="' + i.key + '"' };
-  ASKS.addReceiptAsks(ctx);
-  const html = ctx.alreadyPaidBox({ key: 'k' }, asked);
+  const html = ASKS.alreadyPaidBox(ctx, { key: 'k' }, asked);
   assert.ok(html.includes(WARNING.words) && html.includes('data-act="dupsame"') && html.includes('data-act="dupsecond"') && html.includes('BKS017-B55') && html.includes('BKS017-B56'), html);
   ok('the question carries the api words, "Same money" and "A second payment"');
 
