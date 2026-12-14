@@ -68,6 +68,7 @@ function resolveRequire(files, fromRel, spec) {
 
 /** the calls one file makes into the file it requires: by destructured name (renames followed) or by alias.name */
 function creditRequire(f, rq, target, rel, credit) {
+  if (rq.inline) return credit(target, rq.inline, rel); /* require('./x').name( : the member is named right there */
   const local = new Map((rq.names || []).map((n) => [n.local, n.exported]));
   for (const c of f.calls) {
     if (c.holder == null && local.has(c.name)) credit(target, local.get(c.name), rel);
@@ -75,13 +76,17 @@ function creditRequire(f, rq, target, rel, credit) {
   }
 }
 
+/** "a, b: c" from a destructuring pattern → [{ exported: 'a', local: 'a' }, { exported: 'b', local: 'c' }] */
+function destructuredNames(list) {
+  return list.split(',').map((p) => p.trim().split(':').map((s) => s.trim())).filter((p) => p[0]).map((p) => ({ exported: p[0], local: p[1] || p[0] }));
+}
+
 /** the requires the scanner does not list because they sit inside a function: `require('./x').name(`, `const { a, b: c } = require('./x')` and `const X = require('./x')` anywhere in the text (RECOUNTED 14 Dec: sumMinor had 32 caller files, the list said 26) */
 function inlineRequires(source) {
   const found = [];
   for (const m of source.matchAll(/require\(['"](\.[^'"]+)['"]\)\.([A-Za-z_$][\w$]*)/g)) found.push({ spec: m[1], inline: m[2] });
   for (const m of source.matchAll(/(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(['"](\.[^'"]+)['"]\)/g)) {
-    const names = m[1].split(',').map((p) => p.trim().split(':').map((s) => s.trim())).filter((p) => p[0]).map((p) => ({ exported: p[0], local: p[1] || p[0] }));
-    found.push({ spec: m[2], names });
+    found.push({ spec: m[2], names: destructuredNames(m[1]) });
   }
   for (const m of source.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\(['"](\.[^'"]+)['"]\)/g)) found.push({ spec: m[2], alias: m[1] });
   return found;
@@ -91,7 +96,6 @@ function inlineRequires(source) {
 function requireCallers(files, credit) {
   for (const [rel, f] of files) {
     for (const rq of f.requires.concat(inlineRequires(f.src))) {
-      if (rq.inline) { const target = resolveRequire(files, rel, rq.spec); if (target && target !== rel) credit(target, rq.inline, rel); continue; }
       const target = resolveRequire(files, rel, rq.spec || '');
       if (target && target !== rel) creditRequire(f, rq, target, rel, credit);
     }
