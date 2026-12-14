@@ -1402,12 +1402,20 @@ function payAllocs() {
   });
 }
 /** F-20: what the money does to the bills it is set against: settles them, or (a part payment) pays part of them and says what is left open */
-function payAllocWords(list, used, n) {
-  var open = list.reduce(function (total, x) {
-    return total + (x.amount_minor > 0 && x.amount_minor < x.open_minor ? x.open_minor - x.amount_minor : 0);
-  }, 0);
-  if (!open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', n, { amt: bkMoney(used) });
-  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', n, { amt: bkMoney(used), open: bkMoney(open) });
+function payAllocWords(sums) {
+  if (!sums.open) return txn('{amt} settles {count} bill', '{amt} settles {count} bills', sums.n, { amt: bkMoney(sums.used) });
+  return txn('{amt} part-pays {count} bill, {open} still open', '{amt} part-pays {count} bills, {open} still open', sums.n, { amt: bkMoney(sums.used), open: bkMoney(sums.open) });
+}
+/** MSC-019: the ONE reading of the allocation list the person typed → { used: the amounts applied, n: the bills they go to, open: what the part-paid bills still have open }; the words, the line under the table and the refusal all read this */
+function payAllocSums(list) {
+  var sums = { used: 0, n: 0, open: 0 };
+  list.forEach(function (alloc) {
+    if (!(alloc.amount_minor > 0)) return;
+    sums.used += alloc.amount_minor;
+    sums.n += 1;
+    if (alloc.amount_minor < alloc.open_minor) sums.open += alloc.open_minor - alloc.amount_minor;
+  });
+  return sums;
 }
 /** the line under the table — says where the money goes, and follows every edit */
 function payLeftPaint() {
@@ -1426,15 +1434,10 @@ function payLeftPaint() {
     return;
   }
   var list = payAllocs(),
-    used = list.reduce(function (total, x) {
-      return total + (x.amount_minor > 0 ? x.amount_minor : 0);
-    }, 0),
-    n = list.filter(function (x) {
-      return x.amount_minor > 0;
-    }).length,
-    left = amt - used,
+    sums = payAllocSums(list),
+    left = amt - sums.used,
     parts = [];
-  if (n) parts.push(payAllocWords(list, used, n));
+  if (sums.n) parts.push(payAllocWords(sums));
   if (left > 0)
     parts.push(
       txf(PAY.kind === 'supplier' ? '{amt} stays with {name} as an advance' : '{amt} is kept as an advance from {name}', { amt: bkMoney(left), name: PAY.name })
@@ -1481,11 +1484,8 @@ function payRefusal(allocations, amount) {
   var bad = allocations.filter(function (x) {
     return x.amount_minor < 0 || !isFinite(x.amount_minor) || x.amount_minor > x.open_minor || (x.disputed && x.amount_minor > 0);
   })[0];
-  var used = allocations.reduce(function (total, x) {
-    return total + (x.amount_minor > 0 ? x.amount_minor : 0);
-  }, 0);
   if (bad) return bad.disputed ? tx('A disputed bill takes nothing') : tx('More than that bill has open');
-  if (used > amount) return tx('More applied than paid');
+  if (payAllocSums(allocations).used > amount) return tx('More applied than paid');
   return null;
 }
 /** W15-96: the bills this payment would settle that the auditor has put on hold — [{ no, by, note }] (the proposal rows' mark, the Day book's own); none when nothing is held */
@@ -3292,7 +3292,7 @@ async function bkLtLoad() {
       r = await api('booksStatement', { params: { id: sel.party } });
       BK.stmt[sel.party] = r;
     } else {
-      var rr = await Promise.all([api('booksLedger', { params: { account: sel.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg')) }), ctrl ? booksDuesLoad(true) : null]); /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
+      var rr = await Promise.all([api('booksLedger', { params: { account: sel.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg'), ctrl ? { parties_check: 1 } : {}) }), ctrl ? booksDuesLoad(true) : null]); /* MSC-002: a control account asks the server's own parties check (GET /ledger/:account?parties_check=1) */ /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
       r = rr[0];
       if (ctrl) bkLtTreePaint();
     }
@@ -3694,8 +3694,8 @@ function bkLgActions() {
 }
 /**
  * ⭐ THE ONE FIGURES LINE (2026-10-03: the closing was shown three times with changing signs): "Opening ₹x Cr · Closing ₹y Cr", or "Balance ₹x Cr" once when they are the same,
- * and for a control account "✓ parties agree". Every figure is the server's. The parties check reads the API's `parties_check` when it sends one; until it does the page makes the
- * one comparison it always made — the parties' balances (the one /dues read) against the ledger's closing (listed in the PR as an API field).
+ * and for a control account "✓ parties agree". Every figure is the server's. The parties check is the API's `parties_check` (asked with ?parties_check=1); when the server sends none the page says nothing
+ * about the parties: it never compares the two itself (MSC-002).
  */
 function bkLgFigs(ledgerReply, currency, selection) {
   var opening = Number(ledgerReply.opening_minor || 0),
@@ -3710,12 +3710,6 @@ function bkLgFigs(ledgerReply, currency, selection) {
       }).length;
     if (partiesCheck && typeof partiesCheck.agree === 'boolean')
       check = partiesCheck.agree ? { agree: true } : { agree: false, amount: Number(partiesCheck.amount_minor || 0), n: partiesCheck.entries != null ? Number(partiesCheck.entries) : none };
-    else {
-      var total = bkLtParties(selection.code).reduce(function (sum, item) {
-        return sum + Number(item.balance_minor || 0);
-      }, 0);
-      check = total === closing ? { agree: true } : { agree: false, amount: closing - total, n: none };
-    }
   }
   return { text: parts.join(' · ') + (check && check.agree ? ' · ' + tx('✓ parties agree') : ''), same: same, check: check };
 }
@@ -5554,6 +5548,11 @@ function bkDuesNeeds() {
     }
   };
 }
+/** the server's whole-set head for one Dues group (GET /dues side_groups { rcv, adv, pay } → { count, total_minor }), or null: an older api, or a seat the figures are hidden from */
+function bkDuesServerHead(key) {
+  var heads = BK.duesRaw && BK.duesRaw.side_groups, head = heads && heads[key];
+  return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
+}
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(c) {
   return {
@@ -5564,18 +5563,12 @@ function bkDuesGroup(c) {
       var s = bkDuesSide(p);
       return [tx(s === 'rcv' ? 'To collect' : 'To pay'), s];
     },
-    /* the group line: how many parties, and what they owe in all */
-    fig: function (rows) {
-      return (
-        txn('{count} party', '{count} parties', rows.length) +
-        ' · ' +
-        bkOwes(
-          rows.reduce(function (total, item) {
-            return total + Number(item.balance_minor || 0);
-          }, 0),
-          c
-        )
-      );
+    /* the group line: how many parties, and what they owe in all — the server's whole-set head (side_groups); a narrowed list says "n of m parties" and no money */
+    fig: function (rows, mode, key) {
+      var head = bkDuesServerHead(key);
+      if (head && rows.length !== head.count) return txf('{n} of {m} parties', { n: rows.length, m: head.count });
+      if (head) return txn('{count} party', '{count} parties', head.count) + ' · ' + bkOwes(head.total_minor, c);
+      return txn('{count} party', '{count} parties', rows.length) + ' · ' + bkOwes(rows.reduce(function (total, item) { return total + Number(item.balance_minor || 0); }, 0), c); /* an older api sends no side_groups: the page's own sum, as before */
     },
     headTid: function (k) {
       return 'dues-side-' + k;
@@ -5689,7 +5682,7 @@ async function bkDues(body, onlySide) {
       empty: { title: tx(bkDuesEmptyWord(onlySide)) }
     }); bkDuesPatternBox(onlySide, body, reply);
   } catch (failure) {
-    body.innerHTML = bkErr(failure);
+    body.innerHTML = scrErr(failure, tx('what parties owe')); /* the ONE failure card: the api's code and words, never a private sentence */
   }
 }
 /**
