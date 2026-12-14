@@ -72,6 +72,7 @@ ctxB.bkbCheck = () => pending;
 const blocked = ctxB.bankAddBlocker();
 check(blocked && blocked.confirm === 'future_dated_lines' && /dated after today/.test(blocked.words) && /Confirm/.test(blocked.words), 'a line dated after today: the blocker says why, in the check\'s own words, before the press');
 ctxB.bankConfirmCheck(blocked.confirm);
+check(/blocker\.confirm\) return '<p class="pe-note" data-testid="' \+ testid \+ '-why">' \+ bkbE\(blocker\.words\)/.test(opening), 'the button never stands alone: the words why come with it');
 check(ctxB.ticked === 'future_dated_lines' && ctxB.painted === true, 'Confirm is the controller\'s own confirmCheck, then the page paints');
 ctxB.bkbCheck = () => Object.assign({}, pending, { pending: [] });
 check(ctxB.bankAddBlocker() === null, 'once ticked: Add is free');

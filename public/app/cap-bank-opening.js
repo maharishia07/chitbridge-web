@@ -244,7 +244,7 @@ function bankRowBlocker() {
 /** ACC-518: the Record button the blocker names (the banner's own press: one confirm, then POST /opening), '' when there is nothing to record */
 function bankAddBlockerButton(testid) {
   const blocker = bankAddBlocker();
-  if (blocker && blocker.confirm) return '<button data-cbsid="BKS014-B80" type="button" class="pri bk-primary" data-testid="' + testid + '-confirm" onclick="bankConfirmCheck(\'' + bkbE(blocker.confirm) + '\')">' + bkbE(tx('Confirm and go on')) + '</button>';
+  if (blocker && blocker.confirm) return '<p class="pe-note" data-testid="' + testid + '-why">' + bkbE(blocker.words) + '</p><button data-cbsid="BKS014-B80" type="button" class="pri bk-primary" data-testid="' + testid + '-confirm" onclick="bankConfirmCheck(\'' + bkbE(blocker.confirm) + '\')">' + bkbE(tx('Confirm and go on')) + '</button>';
   return blocker && blocker.offer ? '<button data-cbsid="BKS014-B71" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankOpeningRecord()">' + bkbE(blocker.words) + '</button>' : '';
 }
 /** ACC-518: the summary's Record button, or '' (a reader who may not act gets none: then the banner stays, so the question is never hidden without its button) */
