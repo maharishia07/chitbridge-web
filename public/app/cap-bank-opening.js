@@ -154,7 +154,7 @@ function bankBeforeStartWords() {
 /** ACC-510b: the ONE door beside the "before your books start" sentence: the Opening balances page (the existing one, with the bank row filled when the statement offers a figure); '' when there is nothing before the start or the seat may only read */
 function bankBeforeDoorHtml(testid) {
   if (!bankBeforeStartWords() || bkbReadOnly()) return '';
-  return '<button data-cbsid="BKS014-B85" type="button" class="act bb-door" data-testid="' + testid + '" onclick="bankBeforeDoor()">' + bkbE(tx('Enter the opening balance')) + '</button>';
+  return '<button data-cbsid="BKS014-B67" type="button" class="act bb-door" data-testid="' + testid + '" onclick="bankBeforeDoor()">' + bkbE(tx('Enter the opening balance')) + '</button>';
 }
 /** ACC-510b: the door pressed: Review first when the statement offers an opening figure (the bank row filled), else the Opening balances page as it is */
 function bankBeforeDoor() {

@@ -1,4 +1,4 @@
-/* tests/bank-p1-web-1214.test.cjs — ACC-510b · ACC-509b · FIN-26 (14 Dec 2026): the Bank statement screens' last P1 faults, each on the finding's own data.
+/* tests/bank-p1-web-1214.cases.cjs — ACC-510b · ACC-509b · FIN-26 (14 Dec 2026): the Bank statement screens' last P1 faults, each on the finding's own data.
  * HAND-COMPUTED  the finding's shop: AU, books start 14 Dec, a 5-line statement dated 3-7 Dec (in 1,550.00 · out 177.50, closing 1,372.50), so the five lines are before the books start.
  *   ACC-510b  the sentence "Nothing to answer. These 5 lines are before your books start (14 Dec 2026), so they belong in your opening balance." is drawn whole (a wrapping box, never the one-line nowrap box that cut it at 1366),
  *             the ONE door ("Enter the opening balance") stands beside it, and the Difference chip is not the loud (amber) one: the lines are no gap to chase.
