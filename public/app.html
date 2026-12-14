@@ -1575,7 +1575,7 @@ body.lab-only #cbtestpanel{
      across a border: language, direction, numerals, numbers, money, dates, times and SORT ORDER. -->
 <!-- ⭐ MONEY — an amount is never a bare number. The ONE reader (lib/money.js, vendored). Loaded BEFORE
      everything that reads a price, because cbAmount() and the cart both forward to it. -->
-<script src="/engine/money.js"></script>
+<script src="/engine/money.js"></script><script src="/engine/money-line-total.js"></script>
 <script src="/engine/locale.js"></script><script src="/app/role-names.js"></script><script src="/app/shop-time.js"></script>
 <script src="/app/showcase-templates.js"></script>   <!-- CBShowcase: the template names the Settings › Policy chooser lists (S2) -->
 <script src="/app/preview-key.js"></script>   <!-- CBPreviewKey: the one-way hand-off the customer shop page reads for the owner preview (CUSTOMER-DELINK) -->
@@ -2303,6 +2303,7 @@ const WORK_PATTERNS = {
     reportsUp: ['raised', 'resolved', 'open count']
   }
 };
+/** the table rows of a blueprint card: one row per flag or knob in items */
 function _bpRows(items, kind) {
   return items
     .map(function (item) {
@@ -9131,8 +9132,9 @@ function ccSyncOffers() {
   }
 }
 
+/** one line's total: the engine's money.lineTotal, the same function the api stamps on the chit (CT-1211), so the screen and the stored line agree to the minor unit */
 function ccLineTotal(it) {
-  return (+it.qty || 0) * (+it.price || 0);
+  return CBMoneyLineTotal.lineTotal(it.qty, it.price, 0, moneyCode());
 }
 function ccRenderItems() {
   const node = document.getElementById('cc_items');
@@ -9260,7 +9262,7 @@ function ccMintedLine(item) {
     unit: item.unit || 'unit',
     quantity: +item.qty || 0,
     price: +item.price || 0,
-    total: CBMoney.round(gross - offerOff),
+    total: CBMoneyLineTotal.lineTotal(item.qty, item.price, offerOff, moneyCode()),
     comment: item.comment || '',
     ref: item.ref || null,
     ...ccTaxFieldsOf(item)
@@ -14940,7 +14942,7 @@ function supOrderLine(item) {
     item_id: item.item_id || undefined,
     sku: item.code || undefined,
     price: list,
-    total: CBMoney.round((+item.qty || 0) * list),
+    total: CBMoneyLineTotal.lineTotal(item.qty, list, 0, moneyCode()),
     comment: item.comment || ''
   };
 }

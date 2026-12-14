@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', labPaint);
 <script src="app/catalogue-lines.js"></script>
 <script src="/app/sample-set.js"></script>   <!-- CBSample: the ONE list of made-up shop data per country -->
 <script src="engine/locale.js"></script><script src="app/shop-time.js"></script>   <!-- cart-ui reads CBLocale (money/symbol) — as shop.html and the app load it (2026-09-28) -->
-<script src="engine/money.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
+<script src="engine/money.js"></script><script src="engine/money-line-total.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
 <script src="/app/sheet-keys.js"></script><script src="app/cart.js"></script><script src="/app/network-lab-check.js"></script>
 <!-- THE ONE FRAME (SHELL-ONE): the header every page wears — mark · name · the screen chip · ⌂ Home · the avatar (Sign in). Nothing of it is drawn here. -->
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies -->
@@ -248,7 +248,6 @@ var CATS = {
     ]
   }
 };
-
 var S = { st: null, q: '', step: 0, by: '', addr: '', note: '' };
 var STEPS = [{ n: 'Items' }, { n: 'Details' }, { n: 'Review' }]; /* three — the store IS the recipient */
 
@@ -355,6 +354,7 @@ function chipHTML() {
     '<span class="go">Details ›</span></div></div>'
   );
 }
+/** the step strip above the order screens (empty until a store is chosen) */
 function stepsHTML() {
   if (!S.st) return '';
   return (

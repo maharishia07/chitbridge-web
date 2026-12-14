@@ -93,7 +93,7 @@
 <script src="/app/customer-bar.js"></script>   <!-- CBCustomerBar: the customer header — no staff session, no staff menu (CUSTOMER-DELINK) -->
 <script src="/app/cb-words.js"></script>   <!-- the string door · toast · confirm: the neutral floor; never the back-office shell (CUSTOMER-DELINK) -->
 <script src="engine/locale.js"></script><script src="app/shop-time.js"></script>   <!-- cart-ui reads CBLocale (money/symbol) — the app loads it, the shop must too (found by the tour, 2026-09-05); one home since T2-ENGONCE -->
-<script src="engine/money.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
+<script src="engine/money.js"></script><script src="engine/money-line-total.js"></script>   <!-- ⭐ the one rounder, BEFORE cart.js — it has no copy of its own (2026-09-28) -->
 <script src="engine/tax.js"></script>     <!-- ⭐ WX-O2C: the one tax split (splitLineTax) — a tax-inclusive shelf's GST comes OUT of the price in the cart, never on top -->
 <script src="app/shop-privacy.js"></script>   <!-- T3-P3-CONSENT: the shopper's own privacy sheet (what the shop holds · offers on/off · ask for a copy or erasure), on the order's session -->
 <script src="app/cart.js"></script>
@@ -344,7 +344,7 @@ function _srcForMime(mime) {
   }
   return null;
 }
-
+/** read a PDF file with pdf.js: the text of each page, as the shop-document reader needs it */
 async function _readDocument(file, src) {
   var pdfjs = await _loadPdfjs();
   var buf = await file.arrayBuffer();
