@@ -2,7 +2,7 @@
  *
  * OWNS      the lines list of the Bank view (bkbLineRows · bkbLinePanel · bkbAnswered · bankList), a line's rail actions (bankAccept · bankUndo · bankForget · bankRecord · bankNote ·
  *           bankNoteSave · bankAsk · bankNext)
- * CALLED BY cap-bank.js (bankPaint → bankList; the view's buttons) · cap-bank-sheet.js · loaded AFTER app/cap-bank.js (it shares that file's page globals BKB, bkbLoad, bkbEl …) by public/accounts.html
+ * CALLED BY cap-bank.js (bankPaint → bankList; the view's buttons) · cap-bank-sheet.js · loaded AFTER app/cap-bank.js (it shares that file's page globals BANK_PAGE, bkbLoad, bkbEl …) by public/accounts.html
  * FLOW      a statement read by cap-bank.js → bankList paints one row per line by its state → a press runs accept / record / ask here → the ledger is read again by cap-bank.js
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * Split out of cap-bank.js (shrink W2, 2026-11-17): behaviour unchanged, the same global names; no money is computed here either — the engine and the API are the numbers.
@@ -18,7 +18,7 @@ function bkbRowStanding(status, group) {
 /** the page's rows for the shared list (bank-lines.js). A statement line takes the ONE standing the Add sheet's controller gives it (bkshItemOf: Ready to add or Needs you, the same split on every page); the rail's own state stays on `raw`.
  *  A line already in the books is "In your books", one only in the books is "Not on the statement". */
 function bkbLineRows() {
-  const rows = BKB.rows.map((found) => {
+  const rows = BANK_PAGE.rows.map((found) => {
     const item = typeof bkshItemOf === 'function' ? bkshItemOf(found) : null,
       group = bkbGroupOf(found.status);
     let row;
@@ -34,7 +34,7 @@ function bkbLineRows() {
 }
 /** what opens under a line: the answers it asks (the sheet's controller, bank-preview-ui.js: what it looks like, Dr and Cr, the questions) and, under them, what the rail and the books say about it */
 function bkbLinePanel(row) {
-  const answers = !bkbReadOnly() && row.item && BKB.ui && (row.status === 'need' || row.status === 'ready' || row.status === 'lock') ? BKB.ui.panel(row.item, row.result) : '';
+  const answers = !bkbReadOnly() && row.item && BANK_PAGE.ui && (row.status === 'need' || row.status === 'ready' || row.status === 'lock') ? BANK_PAGE.ui.panel(row.item, row.result) : '';
   const booked = row.item && row.status === 'in' && row.item.alreadyWhy ? '<div class="pe-note" data-testid="bank-in-why">' + bkbE(tx('In your books') + ' · ' + row.item.alreadyWhy) + '</div>' : ''; /* W15-85: a line posted in a later month says so on its own row */
   return booked + answers + bankNext(row.raw, answers.indexOf('data-testid="bd-flow"') >= 0); /* W-116: while the flow asks, the generic Why / Next rows of a line nobody told us about are not drawn (the flow says it once); a chit's or the books' own rows stay */
 }
@@ -44,9 +44,9 @@ function bkbAnswered(key, what) {
   const slot = bkbEl('bk_bandslot');
   if (slot) slot.innerHTML = bankFinish();
   if (typeof bkshTodo === 'function') bkshTodo();
-  if (BKB.lines) {
-    BKB.lines.refresh();
-    if (what === 'answered') BKB.lines.openNext(key);
+  if (BANK_PAGE.lines) {
+    BANK_PAGE.lines.refresh();
+    if (what === 'answered') BANK_PAGE.lines.openNext(key);
   }
 }
 /** a rail action of a row, on the page's own row: the row carries the rail's state on `raw` */
@@ -107,7 +107,7 @@ function bkbRailActionsFor(askRight) {
       tid: 'bank-ask',
       when: (r) => r.status === 'bank-only' || r.status === 'suggested' || r.status === 'check',
       why: () =>
-        !askRight.ok ? askRight.say : !((BKB.rail && BKB.rail.parties) || []).length ? tx('Nobody on the network to ask. Add it in your books instead.') : '',
+        !askRight.ok ? askRight.say : !((BANK_PAGE.rail && BANK_PAGE.rail.parties) || []).length ? tx('Nobody on the network to ask. Add it in your books instead.') : '',
       run: (r) => bankAsk(r)
     }
   ];
@@ -154,10 +154,10 @@ function bankList() {
   const mayAct = bkbMayAct() && !bkbSeatNoPost(); /* FIN-129: the row's Add missing is left to the page button, greyed there with the server's sentence (bankPrimaryHtml) */
   const askRight = bkbAskRight();
   const notices = [];
-  if (BKB.rail && BKB.rail.failed)
-    notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: BKB.rail.said || tx('Could not read what parties told you. Lines are matched to your books only.') });
-  BKB.ui = typeof bkshPageUi === 'function' ? bkshPageUi(host, bkbAnswered) : null; /* the answers painter, on this list's host (null until the controller has read the file) */
-  BKB.lines = CBBankLines.mount(host, {
+  if (BANK_PAGE.rail && BANK_PAGE.rail.failed)
+    notices.push({ cls: 'warn', tid: 'bank-rail-failed', text: BANK_PAGE.rail.said || tx('Could not read what parties told you. Lines are matched to your books only.') });
+  BANK_PAGE.ui = typeof bkshPageUi === 'function' ? bkshPageUi(host, bkbAnswered) : null; /* the answers painter, on this list's host (null until the controller has read the file) */
+  BANK_PAGE.lines = CBBankLines.mount(host, {
     key: 'bank',
     rows: bkbLineRows,
     readOnly: bkbReadOnly(),
@@ -202,8 +202,8 @@ function bankUndo(line) {
 }
 function bankForget(line) {
   const id = line.sugg && line.sugg.learned_id;
-  BKB.rules = bkbRules().filter((y) => y.id !== id);
-  bkbSave('rules', BKB.rules);
+  BANK_PAGE.rules = bkbRules().filter((y) => y.id !== id);
+  bkbSave('rules', BANK_PAGE.rules);
   bankExplain();
   bankPaint();
   toast(tx('Rule forgotten.'));
@@ -212,7 +212,7 @@ function bankForget(line) {
 function bkbPaySheetStart(line, chit) {
   return {
     amount_minor: line.amount_minor,
-    mode: bkbModeOf(BKB.accts, BKB.acct) || 'bank',
+    mode: bkbModeOf(BANK_PAGE.accts, BANK_PAGE.acct) || 'bank',
     reference: chit.ref || line.ref || '',
     name: chit.party.name || '',
     bills: [].concat.apply(
@@ -253,7 +253,7 @@ function bankNote(line) {
   });
 }
 function bankNoteSave(id) {
-  const line = BKB.rows.filter((x) => x.id === id)[0],
+  const line = BANK_PAGE.rows.filter((x) => x.id === id)[0],
     text = peVal('bk_note');
   if (!line) return closeModal();
   if (!bkbStep({ act: 'note', key: line.key, text: text })) return;
@@ -263,9 +263,9 @@ function bankNoteSave(id) {
 }
 /** ✉ Ask: the engine composes the question (date · amount · reference only); CBAdvice.sendBody sends it (POST /api/chits/send); their advice answers it */
 function bankAsk(line) {
-  const parties = (BKB.rail && BKB.rail.parties) || [],
+  const parties = (BANK_PAGE.rail && BANK_PAGE.rail.parties) || [],
     preset = (line.sugg && line.sugg.event && line.sugg.event.party) || '';
-  BKB.asking = line.id;
+  BANK_PAGE.asking = line.id;
   ui.dialog({
     mount: 'BKS014-U02', pop: 'POP091', titleTestid: 'bank-ask-title',
     titleText: tx('Ask the party about this line'),
@@ -294,15 +294,15 @@ function bankAsk(line) {
 }
 /** the question the engine composes for the line being asked about and the party chosen: { ok, body, words, key } or the reason it cannot be made */
 function bankAskBody() {
-  const line = BKB.rows.filter((x) => x.id === BKB.asking)[0],
+  const line = BANK_PAGE.rows.filter((x) => x.id === BANK_PAGE.asking)[0],
     to = peVal('bk_askto'),
-    party = ((BKB.rail && BKB.rail.parties) || []).filter((x) => x.party_id === to)[0];
+    party = ((BANK_PAGE.rail && BANK_PAGE.rail.parties) || []).filter((x) => x.party_id === to)[0];
   if (!line) return { ok: false, why: tx('That line is gone') };
   if (bkbNoCountryWords()) return { ok: false, why: bkbNoCountryWords() };
   return CBBankRecon.ask(line.stmt, {
     party: party ? { id: party.party_id, name: party.name } : null,
-    currency: (BKB.rail && BKB.rail.currency) || bkCur(),
-    me: BKB.rail && BKB.rail.me,
+    currency: (BANK_PAGE.rail && BANK_PAGE.rail.currency) || bkCur(),
+    me: BANK_PAGE.rail && BANK_PAGE.rail.me,
     country: bkbCountry(),
     key: line.key
   });
@@ -315,7 +315,7 @@ function bankAskWords() {
 /** Send: the composed question goes through the rail's one send; the answer adds the asked chit to the page and a note to the line */
 function bankAskSend(btn) {
   const question = bankAskBody(),
-    line = BKB.rows.filter((x) => x.id === BKB.asking)[0];
+    line = BANK_PAGE.rows.filter((x) => x.id === BANK_PAGE.asking)[0];
   if (!question.ok) return peBad('bk_askout', bkbNoCountryWords() || tx('Choose who to ask.'));
   /* the rail's one send of question composed body (rail-advice.js CBAdvice.sendBody) — never question second mint */
   return CBAction.run(btn, () => CBAdvice.sendBody(question.body), {
@@ -324,8 +324,8 @@ function bankAskSend(btn) {
     failed: tx('Not sent. Try again.'),
     /* the send went through: the asked chit joins the page's rail copy, the line is noted, the dialog closes and the lines are explained again */
     outcome: (chit_id) => {
-      const partyAsked = ((BKB.rail && BKB.rail.parties) || []).filter((x) => x.party_id === peVal('bk_askto'))[0] || {};
-      BKB.rail.chits = (BKB.rail.chits || []).concat([
+      const partyAsked = ((BANK_PAGE.rail && BANK_PAGE.rail.parties) || []).filter((x) => x.party_id === peVal('bk_askto'))[0] || {};
+      BANK_PAGE.rail.chits = (BANK_PAGE.rail.chits || []).concat([
         {
           chit_id: chit_id || 'local:' + question.key,
           direction: 'sent',

@@ -29,7 +29,7 @@ function bankBrsPrint() {
   window.print();
 }
 function bankBrsDownload() {
-  if (BKB.brs && BKB.brs.ok) bkSaveCsv('bank-reconciliation-' + BKB.acct + '-' + BKB.brs.asOf + '.csv', bankBrsCsv(BKB.brs));
+  if (BANK_PAGE.brs && BANK_PAGE.brs.ok) bkSaveCsv('bank-reconciliation-' + BANK_PAGE.acct + '-' + BANK_PAGE.brs.asOf + '.csv', bankBrsCsv(BANK_PAGE.brs));
 }
 /** one list of the reconciliation (cheques not presented, credits not in the books …): its title and a row per line; '' when the list is empty */
 function bkbBrsList(title, list, testId) {

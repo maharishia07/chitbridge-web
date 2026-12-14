@@ -31,12 +31,12 @@ vm.createContext(cbox);
 vm.runInContext('var root = this;' + riskSrc.replace(/typeof root\.txn/g, 'typeof txn').replace(/root\.txn/g, 'txn').replace(/root\.toast/g, 'toast'), cbox);
 check('pressing 3 rules says "3 risks: After period end, Over 7 days late, No narration"', () => { cbox.riskWhy({ getAttribute: () => 'After period end, Over 7 days late, No narration' }); assert.strictEqual(toasts[0], '3 risks: After period end, Over 7 days late, No narration'); });
 /* P2-10 */
-const hbox = { BKB: { month: '', to: '2026-10-25' } };
+const hbox = { BANK_PAGE: { month: '', to: '2026-10-25' } };
 vm.createContext(hbox);
-vm.runInContext('const bkhMonthOf = () => BKB.month || String(BKB.to || "").slice(0, 7);', hbox);
-check('the file ends 25 Oct but the November cell was pressed: the page is November', () => { hbox.BKB.month = '2026-11'; assert.strictEqual(vm.runInContext('bkhMonthOf()', hbox), '2026-11'); });
-check('a reload with no pressed month falls back to the file\'s last day', () => { hbox.BKB.month = ''; assert.strictEqual(vm.runInContext('bkhMonthOf()', hbox), '2026-10'); });
-check('the press sets the month and the home clears it', () => { assert.ok(/BKB\.month = month;/.test(fn(home, 'bankHomeOpen'))); assert.ok(/BKB\.month = '';/.test(fn(home, 'bankHomeShow'))); });
+vm.runInContext('const bkhMonthOf = () => BANK_PAGE.month || String(BANK_PAGE.to || "").slice(0, 7);', hbox);
+check('the file ends 25 Oct but the November cell was pressed: the page is November', () => { hbox.BANK_PAGE.month = '2026-11'; assert.strictEqual(vm.runInContext('bkhMonthOf()', hbox), '2026-11'); });
+check('a reload with no pressed month falls back to the file\'s last day', () => { hbox.BANK_PAGE.month = ''; assert.strictEqual(vm.runInContext('bkhMonthOf()', hbox), '2026-10'); });
+check('the press sets the month and the home clears it', () => { assert.ok(/BANK_PAGE\.month = month;/.test(fn(home, 'bankHomeOpen'))); assert.ok(/BANK_PAGE\.month = '';/.test(fn(home, 'bankHomeShow'))); });
 check('a read-only seat reads "Not yet explained", never "Needs you"', () => assert.ok(/cfg\.readOnly \? 'Not yet explained' : 'Needs you'/.test(lines)));
 /* P2-11 */
 const fbox = { bkhE: (x) => String(x), txf: pbox.txf, bkMoney: (m, c) => 'A$' + (m / 100).toFixed(2), bkDate: () => '1 Sep 2026' };

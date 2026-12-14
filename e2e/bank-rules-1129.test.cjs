@@ -4,7 +4,7 @@
  * bank-rules-1129.test.cjs - bank rules slice 1, the web half (walks/CRITIC-REQ-BANK-RULES-2026-11-21.md items 1 and 5).
  *
  * OWNS      the proof that (1) the sheet's controller HOLDS the rule an answer taught (view().taught, by line) and drops it when the answer is changed, so the host keeps it ONLY when Add posts the line;
- *           (2) the host keeps it through the one writer bkbKeepRule, and no dead BKB.teach hook is left; (3) the accept mark's `how` is rule:<id> when a taught rule decided the line;
+ *           (2) the host keeps it through the one writer bkbKeepRule, and no dead BANK_PAGE.teach hook is left; (3) the accept mark's `how` is rule:<id> when a taught rule decided the line;
  *           (4) a held-back rule shows its own words (rule_check). The engines are stand-ins; the rule's key, amount and flags are proven in engines tests/bank-rules-1129.test.js.
  * CALLED BY ci.yml (the unit checks): node e2e/bank-rules-1129.test.cjs
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -59,7 +59,7 @@ console.log('ok  a refused answer holds no rule');
 const sheet = src('app/cap-bank-sheet.js'), bank = src('app/cap-bank.js');
 assert.ok(/taught\[item\.key\]\) bkbKeepRule\(taught\[item\.key\]\)/.test(sheet) && /results\[item\.key\]\.ok/.test(sheet), 'the host keeps a rule only for a line that posted');
 assert.ok(/function bkbKeepRule\(/.test(bank), 'one writer of a rule on the device');
-assert.ok(!/BKB\.teach/.test(bank), 'the dead BKB.teach hook is gone');
+assert.ok(!/BANK_PAGE\.teach/.test(bank), 'the dead BANK_PAGE.teach hook is gone');
 assert.ok(/how: \('rule:' \+ id\)\.slice\(0, 40\)/.test(sheet), "the accept mark's how names the rule");
 assert.ok(/rule_check:/.test(src('app/bank-preview-line.js')), 'a held-back rule says why on the line');
 console.log('ok  the host keeps the rule only when the line posted; the accept mark says rule:<id>; rule_check has words');

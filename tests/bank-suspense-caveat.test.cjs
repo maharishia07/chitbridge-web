@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + e.message); } };
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m));
 const money = (n) => 'A$' + (n / 100).toFixed(2);
-const ctx = { esc: (s) => String(s).replace(/</g, '&lt;'), tx: (s) => s, txf: fill, bkbE: (s) => String(s).replace(/</g, '&lt;'), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: money, bkbFig: (n) => String(n), BKB: { counts: { needs_you: 0 } } };
+const ctx = { esc: (s) => String(s).replace(/</g, '&lt;'), tx: (s) => s, txf: fill, bkbE: (s) => String(s).replace(/</g, '&lt;'), bkDate: (d) => d, bkCur: () => 'AUD', bkMoney: money, bkbFig: (n) => String(n), BANK_PAGE: { counts: { needs_you: 0 } } };
 ctx.window = { CBShopTime: { month: (i) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][i] } }; ctx.document = { addEventListener() {} };
 vm.createContext(ctx);
 vm.runInContext(app('bank-tb-line.js'), ctx, { filename: 'bank-tb-line.js' });
