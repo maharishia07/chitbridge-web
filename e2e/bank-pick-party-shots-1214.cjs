@@ -130,6 +130,7 @@ const posted = [];
     await p.click('[data-testid="crm-add-pick"]');
     await p.waitForTimeout(1200);
     const supplierSaid = (await p.locator('[data-testid="bank-list"]').innerText()).replace(/\s+/g, ' ');
+    say('page says: ' + (await p.locator('body').innerText()).replace(/\s+/g, ' ').match(/[^.]*is a supplier[^.]*\.[^.]*\./) + ' | toast: ' + (await p.locator('[data-testid*=toast], .toast, [role=status]').allInnerTexts()).join(' / ').slice(0, 300));
     say('supplier for money in: ' + supplierSaid.slice(supplierSaid.indexOf('WALK DEPOSIT 03'), supplierSaid.indexOf('WALK DEPOSIT 03') + 600));
     await p.screenshot({ path: path.join(SHOTS, 'bpp-' + vp.tag + '-4b-supplier-for-money-in.png') });
     /* Receive: the popup now asks the day the money moved (today at first) and refuses a cleared day in words */

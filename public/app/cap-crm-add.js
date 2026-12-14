@@ -109,13 +109,13 @@
     toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
   }
-  /** BANK-PICK-PARTY-1: the host takes a party that already exists: the sheet closes, nothing is added, the host gets { id, name, role } (the role the sheet was opened for) */
+  /** BANK-PICK-PARTY-1: the host takes a party that already exists: the sheet closes, nothing is added, the host gets { id, name, role } (the party's own role, else the one the sheet was opened for) */
   async function pickIt(item) {
     var id = item && String(item.party_id || '');
     if (!id || STATE.busy) return;
     STATE.busy = true;
     closeModal();
-    await STATE.opts.onPick({ id: id, name: partyNameOf(item), role: STATE.role });
+    await STATE.opts.onPick({ id: id, name: partyNameOf(item), role: item.role || item.kind || STATE.role });
   }
   function badEmail() {
     toast(catalogueText('That e-mail does not look right.'));
