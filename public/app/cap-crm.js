@@ -1164,7 +1164,7 @@ function crmWhyNot(party, actionName) {
 }
 /** Call from the mini card: dial their phone */
 function crmMiniCall(p) {
-  location.href = 'tel:' + String(p.phone || '').replace(/s+/g, '');
+  location.href = 'tel:' + String(p.phone || '').replace(/\s+/g, '');
 }
 /** Message from the mini card: open the last chit with them, else say there are none */
 function crmMiniMessage(p) {

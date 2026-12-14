@@ -281,7 +281,7 @@ function crmFillLedger(entryRow, e) {
   entryRow.src = 'ledger';
   entryRow.amount_minor = e.amount_minor;
   entryRow.currency = e.currency;
-  if (/^d{4}-d{2}-d{2}$/.test(String(e.doc_date || ''))) entryRow.doc_date = e.doc_date; /* a day the wire cut short ("Thu Oct 08") is not kept: the When cell then shows the entry's own moment */
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(e.doc_date || ''))) entryRow.doc_date = e.doc_date; /* a day the wire cut short ("Thu Oct 08") is not kept: the When cell then shows the entry's own moment */
   entryRow.line = crmLedgerLine(e, entryRow.kind);
 }
 /** a call, visit, WhatsApp or note: its body and direction */

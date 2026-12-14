@@ -785,7 +785,7 @@ function crmCallLink(phone, isPrimary) {
     '<a class="act' +
     (isPrimary ? '' : ' ghost wide-only') +
     '" href="tel:' +
-    esc(String(phone || '').replace(/s+/g, '')) +
+    esc(String(phone || '').replace(/\s+/g, '')) +
     '" data-crm="call" data-testid="crm-act-call">' +
     crmIcon('phone') +
     esc(tx('Call')) +

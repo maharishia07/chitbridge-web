@@ -16,5 +16,5 @@ assert.ok(html.includes('data-testid="pr-need-kind"') && html.includes('data-cbs
 assert.ok(band({ needs_answer: { count: 1, total_minor: 100, ask: '' }, currency: 'AUD' }).includes('1 sale at 0% names no tax kind'));
 assert.strictEqual(band({ currency: 'AUD' }), '', 'nothing waiting: no row');
 assert.strictEqual(band({ needs_answer: { count: 0, total_minor: 0 } }), '');
-assert.ok(/peReturnNeedBand\(r\)/.test(text), 'the return page calls it');
+assert.ok(/peReturnNeedBand\(returnAnswer\)/.test(fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-period.js'), 'utf8')), 'the return page calls it'); /* the call is in cap-period.js; the pin read the definition's own parameter before the readability renames */
 console.log('acc290-need-kind-band: ok');
