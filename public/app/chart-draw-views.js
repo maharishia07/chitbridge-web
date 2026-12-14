@@ -36,8 +36,7 @@
     GRID = 'var(--line-3,#d8ccb0)',
     MUTED = 'var(--muted,#6f6450)';
   var CHART_WIDTH = 640,
-    TOP = 84,
-    LEVEL_TOP = 30,
+    TOP = 84, LEVEL_TOP = 30,
     BOTTOM = 22,
     PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type; level figures (opts.valueLabels 'ends') need one line, LEVEL_TOP */
 
@@ -71,10 +70,7 @@
   }
 
   /* ── geometry shared by the three pictures ── */
-  /** the room over the plot: the upright figures need TOP, level figures one line (LEVEL_TOP), so the months and their words are not pushed out of a box that scrolls */
-  function topOf(opts) {
-    return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP;
-  }
+  var topOf = function (opts) { return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP; }; /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
   function rangeOf(points, opts) {
     var high = 0,
       lowest = 0;
@@ -123,9 +119,7 @@
   }
   /** where a level figure stands: centred on its point, or held at the frame's edge when its width would cross it (a max-data shop's A$1,234,567.89 on the first month is never cut off; 11px mono is about 6.8px a character) */
   function levelAnchor(text, x) {
-    var half = text.length * 3.4;
-    if (x - half < 0) return { x: 0, anchor: 'start' };
-    return x + half > CHART_WIDTH ? { x: CHART_WIDTH, anchor: 'end' } : { x: x, anchor: 'middle' };
+    var half = text.length * 3.4; return x - half < 0 ? { x: 0, anchor: 'start' } : x + half > CHART_WIDTH ? { x: CHART_WIDTH, anchor: 'end' } : { x: x, anchor: 'middle' };
   }
   /** the value, upright-rotated, standing on (x, y) and reading upwards */
   function upright(text, x, y, opts, anchor, aside) {

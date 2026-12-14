@@ -33,7 +33,7 @@ ok('W-50 the small print is behind More: detailsHtml carries the currency, lines
   const d = Band.detailsHtml({ currency: 'AUD', total: 2, inBooks: 0, differenceWords: 'The bank shows A$20,535.00 more', tid: 'bank-finish' });
   assert.strictEqual(count(d, /All amounts in/g), 1); assert.strictEqual(count(d, /0 of 2 in your books/g), 1); assert.strictEqual(count(d, /The bank shows/g), 1);
   const page = read('app/cap-bank.js');
-  assert.ok(/bankMoreHtml\(BKB\.brs, BKB\.tab !== 'brs', bankBandDetails\(figures\)\)/.test(page) && /skipOpening: !!bankOpeningFacts\(\)/.test(page) && /compact: true/.test(page));
+  assert.ok(/bankMoreHtml\(BKB\.brs, BKB\.tab !== 'brs', [^\n]*bankBandDetails\(figures\)\)/.test(page) && /skipOpening: !!bankOpeningFacts\(\)/.test(page) && /compact: true/.test(page));
 });
 ok('W-50 the sign-off reason does not repeat the mismatch while the question card is up', () => {
   assert.ok(/!\(typeof bankOpeningFacts === 'function' && bankOpeningFacts\(\)\)/.test(read('app/cap-bank-store.js')));
