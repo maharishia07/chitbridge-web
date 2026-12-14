@@ -36,6 +36,9 @@ const READS_EVERY_PAGE = /CBList\.every\s*\(|\bapiEveryPage\s*\(|\btestEvery\s*\
 /* the ONE web helper that follows the answer's `next` page after page (public/app/page-more.js, REQ-1133 s13.8) */
 const FOLLOWS_NEXT = /CBPageMore\.readAllPages\s*\(/;
 
+/** THIS call is read to the last page: the helper that follows next / every page sits around it (a per-call fact: a second, unpaged call in the same file does not inherit it) */
+const CALL_FOLLOWS = /CBPageMore\.readAll(?:Pages|Checked)\s*\(|\bapiEveryPage\b|CBList\.every\s*\(/;
+
 /** an api path from a literal: ${...} and a trailing slash become :p, the query goes */
 const pathOf = (literal) => literal.split('?')[0].replace(/\$\{[^}]*\}/g, ':p').replace(/\/+$/, '/:p');
 
@@ -75,7 +78,7 @@ function keyUseOf(keys) {
 /** one call site: its line, the route it reads, what the server answers when nothing is asked, and whether the next 420 characters ask for a page */
 function callAt(text, index, route) {
   const window = text.slice(Math.max(0, index - 14), index + 420); /* 14 back: the helper that wraps the key (apiEveryPage) */
-  return { line: text.slice(0, index).split('\n').length, route: route.key, unasked: route.unasked, asks_page: PAGE_ASKED.test(window) };
+  return { line: text.slice(0, index).split('\n').length, route: route.key, unasked: route.unasked, asks_page: PAGE_ASKED.test(window), follows: CALL_FOLLOWS.test(text.slice(Math.max(0, index - 300), index + 420)) };
 }
 
 /** a registry or table row's own path is not a call, and a write is not a read */
@@ -144,10 +147,10 @@ const CIRCLE_FILE = /public\/app\/(?:cap-books|cap-bank|cap-finance|cap-crm|cap-
 function circleOnePage(found, base) {
   const out = [];
   for (const screen of found.screens) {
-    if (!CIRCLE_FILE.test(screen.file) || screen.reads_every_page || screen.follows_next) continue;
+    if (!CIRCLE_FILE.test(screen.file)) continue;
     const raw = fs.readFileSync(path.join(base || WEB_ROOT, screen.file), 'utf8');
     for (const call of screen.calls) {
-      if (call.unasked === 'everything') continue; /* counted as a whole-range read already */
+      if (call.unasked === 'everything' || call.follows) continue; /* a whole-range read is counted elsewhere; a call read to the last page is fine */
       if (raw.split('\n').slice(Math.max(0, call.line - 2), call.line + 2).some((row) => /paged-ok:/.test(row))) continue;
       out.push(screen.file + '|' + call.route);
     }
@@ -163,7 +166,7 @@ function checkRatchet(counts, circleNow) {
   counts.whole_range_files.filter((file) => !ratchet.whole_range_files.includes(file)).forEach((file) => problems.push(file + ' reads a list route with no limit/page/after: ask for a page and give the screen a "show more" (CBList onQuery), or the server answers every row'));
   if (circleNow) {
     const allowed = ratchet.circle_one_page || [];
-    circleNow.filter((key) => !allowed.includes(key)).forEach((key) => problems.push(key + ' asks one page of a list in an auditor-circle file and the file never follows next: read every page (CBPageMore.readAllPages / readAllChecked), page it, or mark the call paged-ok: <reason>'));
+    circleNow.filter((key) => !allowed.includes(key)).forEach((key) => problems.push(key + ' asks one page of a list in an auditor-circle file and this call is not read to the last page: read every page (CBPageMore.readAllPages / readAllChecked), page it, or mark the call paged-ok: <reason>'));
   }
   return problems;
 }

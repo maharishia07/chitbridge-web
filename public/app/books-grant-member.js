@@ -100,7 +100,7 @@
     return read.then(
       function (answer) {
         panel.why = null;
-        if (panel.view === 'looks') { panel.looks = root.CBBooksGrantVisits.rows(answer); panel.looksCut = ((answer && answer.looks) || []).length >= LOOKS_ASKED; /* the api answers no total or cursor: a full page of looks may be cut, and is said so */ }
+        if (panel.view === 'looks') { panel.looks = root.CBBooksGrantVisits.rows(answer); panel.looksCut = root.CBBooksGrantVisits.cutOf(answer, LOOKS_ASKED); /* the api answers no total or cursor: a full page of looks may be cut, and is said so */ }
         else { panel.given = (answer && answer.given) || []; panel.parents = (answer && answer.parents) || []; }
         return root.CBBooksGrantFirms.asking(firmsCtx()).then(weekly);
       },

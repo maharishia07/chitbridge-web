@@ -26,6 +26,10 @@
       return Object.assign({ row_id: [visit.grant_id, visit.from, visit.to, visit.actor_identity_id || '', index].join('|') }, visit); /* two person-less visits that start together never share a row */
     });
   }
+  /** a log answered a FULL page of looks: the api sends no total or cursor, so older looks may exist and the screen says so (a log of exactly the page size says it too: harmless) */
+  function cutOf(answer, asked) {
+    return ((answer && answer.looks) || []).length >= asked;
+  }
   /** the firm, and the person after it where the log holds one */
   function whoOf(visit, nameOf) {
     var firm = visit.actor_entity_name || nameOf(visit.grantee_entity);
@@ -61,5 +65,5 @@
       empty: screen.why ? { title: words('Only the owner sees this'), body: screen.why } : { title: words('Nobody has looked yet'), body: words('Visits show here.') }
     };
   }
-  root.CBBooksGrantVisits = { rows: rows, config: config };
+  root.CBBooksGrantVisits = { cutOf: cutOf, rows: rows, config: config };
 })(typeof window !== 'undefined' ? window : globalThis);

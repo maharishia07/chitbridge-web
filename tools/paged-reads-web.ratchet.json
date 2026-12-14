@@ -60,6 +60,7 @@
   "public/app/cap-crm-privacy-register.js|GET /api/crm/privacy-requests",
   "public/app/cap-crm-record.js|GET /api/crm/parties/:id/timeline",
   "public/app/cap-crm-timeline.js|GET /api/crm/parties/:id/timeline",
+  "public/app/cap-crm.js|GET /api/crm/parties/:id/timeline",
   "public/app/cap-mis-pictures.js|GET /api/till/summary",
   "public/app/cap-mis-trend.js|GET /api/till/summary",
   "public/app/rail-bell-rows.js|GET /api/flags",
