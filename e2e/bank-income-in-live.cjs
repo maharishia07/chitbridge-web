@@ -35,7 +35,7 @@ const LINES = {
   au: [['10/10/2026', 'SERVICE FEE ALPHA', '1100.00', '1100.00', '']],
   exp: [['10/10/2026', 'OFFICE STATIONERY PURCHASE', '1180.00', '', '']]
 }[STEP];
-const csv = ['Date,Description,Debit,Credit,Balance'].concat(LINES.map((row) => (STEP === 'exp' ? row[0] + ',' + row[1] + ',' + row[2] + ',,8820.00' : row[0] + ',' + row[1] + ',,' + row[2] + ',' + row[3]))).join('\n');
+const csv = ['Date,Description,Debit,Credit,Balance'].concat(LINES.map((row) => (STEP === 'exp' ? row[0] + ',' + row[1] + ',' + row[2] + ',,-1180.00' : row[0] + ',' + row[1] + ',,' + row[2] + ',' + row[3]))).join('\n');
 /** a GSTIN of the given state with its check character (the standard mod-36 sum) */
 function gstin(state, pan) {
   const set = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
