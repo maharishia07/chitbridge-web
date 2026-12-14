@@ -67,7 +67,7 @@ function setup(askFor) {
 }
 (async () => {
   /* 1 - a tick alone answers nothing; a twin still does */
-  const body = (item) => POST.bodyOf(Object.assign({ ref: 'bank:t', event: { type: 'payment_received', mode: 'bank', date: '2026-11-05' }, line: LINES[0], party: { status: 'existing', id: CID, name: 'Harbour Cafe', kind: 'customer' } }, item), CID);
+  const body = (item) => POST.paymentBodyOf(Object.assign({ ref: 'bank:t', event: { type: 'payment_received', mode: 'bank', date: '2026-11-05' }, line: LINES[0], party: { status: 'existing', id: CID, name: 'Harbour Cafe', kind: 'customer' } }, item), CID, (b) => Object.assign({}, b, { paid_from: 'bank' }));
   assert.ok(!('acknowledge' in body({ ticked: true })), 'a tick sends no acknowledge');
   assert.deepStrictEqual(body({ twin: true }).acknowledge, ['same_again'], 'two identical lines on one statement: the twin still answers');
   assert.deepStrictEqual(body({ ack: [{ code: 'same_again' }, { code: 'excess', over_minor: 5000 }] }).acknowledge, ['same_again', { code: 'excess', over_minor: 5000 }], 'the codes the person saw, with the figure when there is one');
