@@ -455,14 +455,7 @@ async function crmFuJoin(rows, r) {
       item.next_followup_late = !!late[String(item.party_id)];
     }
   });
-  CRM.alerts = Object.assign({}, CRM.alerts, {
-    followups_overdue:
-      f && f.late != null
-        ? Number(f.late)
-        : list.filter(function (x) {
-            return x.late;
-          }).length
-  });
+  if (f && f.late != null) CRM.alerts = Object.assign({}, CRM.alerts, { followups_overdue: Number(f.late) }); /* MSC-013: the server's late count of the WHOLE set; when it sends none the alert is left as it was, never counted from the rows */
 }
 /** the page's own guard on the list (the server already does both): a merged party is never a row; the same party twice is one row with both roles */
 function crmNormalize(parties) {
