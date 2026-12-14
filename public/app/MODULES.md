@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (143)
+## Capabilities (144)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -54,6 +54,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-tree.js` | — | CB ACCOUNTS: the Ledgers tab tree: bands, groups, ledgers and the parties under a control account. Split out of cap-books.js, code moved verbatim; not |
 | `cap-books-waiting-cells.js` | — | CB ACCOUNTS: the cells of the Waiting grid (what is stuck, why, and the one fix per row). Split out of cap-books.js, code moved verbatim; nothing is a |
 | `cap-books-waiting-view.js` | — | CB ACCOUNTS: the Waiting tab and the Accounts tab. Split out of cap-books.js, code moved verbatim; nothing is added up here — every figure is the serv |
+| `cap-books-where.js` | — | cap-books-where.js — "WHERE WAS I" for the books reports (ACC-497b): the one helper that remembers which lines were opened and how far the page was sc |
 | `cap-books.js` | lazy · ledger | cap-books.js — THE LEDGER: parties, statements, payments, day book, trial balance, P&L, balance sheet, dues, month |
 | `cap-catalogue-import.js` | eager | the catalogue FILE IMPORT: pick a file, check it (the dry run), import the good rows, download the rejects. Split out of cap-catalogue.js (file-size r |
 | `cap-catalogue.js` | eager | THE CATALOGUE'S PRIMITIVES, ONE COPY, and the catalogue as a small app (T3-CATALOGUE, 2026-10-14) |
@@ -404,4 +405,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*315 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*316 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

@@ -271,9 +271,14 @@ function bankHomeChosen(button) {
 /* ── the lines view: the trail and the Back ── */
 /** P2-10: the month the person PRESSED names the page (a statement kept across two months opens under each cell's own month); the file's last day is only the fallback for a reload */
 const bkhMonthOf = () => BKB.month || String(BKB.to || '').slice(0, 7);
+/** FIN-26: the heading of the statement screens, "Bank reconciliation as at <the statement's last day>", on the trail's own line (no row added); '' when no statement is read */
+function bankAsAtHtml() {
+  const day = BKB.parsed && BKB.parsed.to;
+  return day ? '<h2 class="bkh-asat" data-testid="bank-home-asat">' + bkhE(txf('Bank reconciliation as at {d}', { d: bkDate(day) })) + '</h2>' : '';
+}
 /** the one line over a statement's lines: ← Bank, nothing else. ACC-509 (Athi 10 Dec, P-02): the band under it already names the account large and says the period, so the trail no longer says them a second time */
 function bankHomeTrailHtml() {
-  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button></nav>';
+  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' + bankAsAtHtml() + '</nav>';
 }
 /** the lines are on screen (cap-bank.js bankPaint): the view is 'lines' and the browser has an entry to go Back to */
 function bankHomeEnter() {

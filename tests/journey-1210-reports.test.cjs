@@ -118,3 +118,4 @@ assert.strictEqual(ov.ovMessageTitle('Profit by month', { change_bp: -300 }, 'Pr
 assert.strictEqual(ov.ovMessageTitle('Sales by month', { change_bp: null }, 'Sales'), 'Sales by month', 'no change carried: the plain title, never an invented message');
 assert(/ovMessageTitle\(title/.test(ovSrc) && /ovMessageTitle\('Profit by month'/.test(ovSrc), 'the sales and profit pictures use it');
 console.log('journey-1210-reports: ok');
+require('./acc-499-chart-dropdown-1214.cases.cjs'); /* ACC-499 (14 Dec 2026): the Chart dropdown on weekday and cash, the flat-cash sentence */
