@@ -54,7 +54,7 @@
   root.CB_WORK_EP = CB_WORK_EP;
 
   var VIEWS = ['orders_in', 'orders_out', 'tasks', 'done']; /* the views GET /api/work/list answers (drafts wait for the compose route) */
-  var LIMIT = 100; /* one read takes the first hundred rows of a folder (PAGE_MAX) */
+  var LIMIT = 100; /* the page one read takes (PAGE_MAX); the folder is read page after page */
   var board = { el: null, o: {}, view: 'orders_in', rows: [], counts: null, total: 0, truncated: false, list: null, people: null, open: null, thread: null };
 
   function T(words) {
@@ -136,8 +136,23 @@
   }
 
   /* ── the read ── */
+  /** every page of the folder, one after another through the shared pager (the api names no next: a bridge, page + 1 while the rows seen are fewer than the folder's total; a truncated shop has no total and stays one page); 50 pages at most, past that the bar still says first N shown */
+  function readEveryPage() {
+    return root.CBPageMore.readAllPages(
+      function (next) {
+        var page = next || 1;
+        return call('workList', { query: { view: board.view, limit: LIMIT, page: page } }).then(function (reply) {
+          var held = reply && Array.isArray(reply.rows) ? reply.rows.length : 0;
+          var more = reply && !reply.truncated && reply.total != null && held > 0 && (page - 1) * LIMIT + held < Number(reply.total);
+          return Object.assign({}, reply, { next: more ? page + 1 : null });
+        });
+      },
+      'rows',
+      50
+    );
+  }
   function load() {
-    return call('workList', { query: { view: board.view, limit: LIMIT } }).then(function (reply) {
+    return readEveryPage().then(function (reply) {
       reply = reply || {};
       board.rows = Array.isArray(reply.rows) ? reply.rows : [];
       board.counts = reply.counts || null;

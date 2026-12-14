@@ -47,6 +47,7 @@
     });
   }
   /** a colleague's reply on my firm's note: the feed names the entry, not the client, so the firm's own list of notes (the work list's read) says whose it is; the client's Day book opens with that entry's note sheet (books-grant-view.js reads &note=) */
+  var NOTE_PAGES_MAX = 50; /* pages of 200 notes followed before saying so */
   function openNote(bell, opts, entryId) {
     /* the note is found by the entry it is on, in whichever page of the firm's notes holds it (the api has no filter by entry): the pages are followed by page + total until it is found, never only the newest 200 */
     var seek = function (page) {
@@ -54,12 +55,15 @@
         var found = ((reply && reply.flags) || []).filter(function (flag) {
           return flag.kind === 'note' && String(flag.subject_id) === entryId && flag.subject_entity;
         })[0];
-        if (found || !reply || !reply.total || page * 200 >= Number(reply.total) || page >= 50) return found || null;
+        if (found) return found;
+        if (!reply || !reply.total || page * 200 >= Number(reply.total)) return null;
+        if (page >= NOTE_PAGES_MAX) return { tooFar: true }; /* the limit is reached, not the end: say so */
         return seek(page + 1);
       });
     };
     return seek(1)
       .then(function (hit) {
+        if (hit && hit.tooFar) return root.toast && root.toast(bellKit.bellText(bellKit.BELL_WORDS.noteFar));
         if (!hit) throw new Error('note not found');
         /* a note on the CLIENT carries the client's own id as its subject: the same address, the Day book then opens the client's sheet (books-grant-view.js) */
         root.location.assign('/network.html?open=' + encodeURIComponent(hit.subject_entity) + '&view=daybook&note=' + encodeURIComponent(entryId) + '&nl=' + encodeURIComponent(String(hit.label || '').slice(0, 80)));
