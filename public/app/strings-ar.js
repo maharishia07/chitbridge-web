@@ -1329,7 +1329,7 @@
     '{a} unexplained': '{a} غير مفسَّر',
     '{n} older statements kept': '{n} كشوف أقدم محفوظة',
     'Status icon': 'أيقونة الحالة',
-    'Bank statement band': 'شريط كشف الحساب البنكي', 'List row': 'صف في قائمة',
+    'Bank statement band': 'شريط كشف الحساب البنكي',
     /* BG-F-09 (walk BG, 21 Nov): the words the bill sheet, the bill header strip, the menu and the VAT return page said in English at 390 in Arabic. Labels only, like the rest of this pack. */
     'VAT summary': 'ملخص ضريبة القيمة المضافة',
     'Rate': 'النسبة',

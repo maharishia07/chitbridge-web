@@ -1222,7 +1222,7 @@
     '{a} unexplained': '{a} अस्पष्ट',
     '{n} older statements kept': '{n} पुराने विवरण रखे गए',
     'Status icon': 'स्थिति आइकन',
-    'Bank statement band': 'बैंक विवरण पट्टी', 'List row': 'सूची की पंक्ति'
+    'Bank statement band': 'बैंक विवरण पट्टी'
   };
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) m[k] = pack[k];
   try {
