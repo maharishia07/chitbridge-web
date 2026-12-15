@@ -72,10 +72,10 @@ of file each thing is; this says what already does the job.
 | 69 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 69 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
 | 68 | `note` | `dbwatch.js` |  |
+| 65 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 65 | `sheet` | `cap-daybook-view.js` | the Day book's own stylesheet (cap-daybook.css, tokens only), linked once, the way the page loads its other fi |
 | 65 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
 | 65 | `live` | `receivables.js` | the allocations that still count: |
-| 64 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 64 | `name` | `role-names.js` | the one word for the role |
 | 64 | `statement` | `books-practice.js` | SPECBAL G2: |
 | 60 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
@@ -102,15 +102,15 @@ of file each thing is; this says what already does the job.
 | 52 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 52 | `contractOf` | `contract-kit.js` | contractOf({ mount, routes, gateStatus, refusals?, refusalsWhen?, extension? }) → { OPERATIONS, operationFor(r |
 | 52 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
+| 50 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 50 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 49 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
-| 49 | `order` | `cap-iddocs.js` | var LIST = null; |
 | 48 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
+| 48 | `money` | `cart.js` |  |
 | 48 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 48 | `flags` | `cmdb.js` | the flags a record raises about itself — |
 | 47 | `mount` | `attach-ui.js` | var CBAttach = (function () { |
 | 47 | `opts` | `books-grant-filters.js` |  |
-| 47 | `money` | `cart.js` |  |
 | 47 | `engine` | `money-words.js` | the adopted locale engine, run once in its own context (as the web's page runs it); CBMoney absent -> it coerc |
 | 46 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 46 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
