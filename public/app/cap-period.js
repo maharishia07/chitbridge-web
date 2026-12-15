@@ -640,29 +640,12 @@ async function peGstCloseReturn(btn) {
   await bkOnce('pe-gst-close', btn, async () => {
     try {
       const answer = (await api('perGstClose', { body: Object.assign({ period: period.period, client_ref: 'gstclose-' + period.period }, picks) })) || {};
-      if (answer.needs_confirm) { peGstPaintSweep(answer, period, picks); return; } /* BAS-CLOSE-SWEEP-1: earlier open periods close first, each with its own figure; the person confirms */
-      PE.gst = Object.assign({ period: period.period, picks }, answer);
+      if (answer.needs_confirm) return peGstPaintSweep(answer, period, picks); PE.gst = /* BAS-CLOSE-SWEEP-1: earlier open periods close first (cap-period-close.js) */ Object.assign({ period: period.period, picks }, answer);
       peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
     } catch (e) {
       peBad('pr_close_out', e);
       peEl('pr_close_res').innerHTML = '';
     }
-  });
-}
-/** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
-function peGstPaintSweep(answer, period, picks) {
-  const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
-  peEl('pr_close_out').innerHTML = '<div class="pe-note" data-testid="pr-sweep">' + esc(tx('Earlier periods are still open. They close first, oldest first.')) + '</div><ul>' + rows + '</ul>' + peBtn('pr-sweep-confirm', 'Close them all', 'peGstSweepConfirm(this)');
-  PE.sweep = { period: period.period, picks };
-}
-async function peGstSweepConfirm(btn) {
-  const s = PE.sweep || {};
-  await bkOnce('pe-gst-sweep', btn, async () => {
-    try {
-      const answer = (await api('perGstClose', { body: Object.assign({ period: s.period, sweep: true, through: s.period, client_ref: 'gstclose-' + s.period }, s.picks) })) || {};
-      PE.gst = Object.assign({ period: s.period, picks: s.picks }, answer);
-      peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
-    } catch (e) { peBad('pr_close_out', e); }
   });
 }
 /** the payment form: paid from · the pack's reference (its label and hint come from the server — never "challan" typed for another country) · an amount per head the close left payable */
@@ -998,15 +981,7 @@ const peRetReadOnly = (r) => {
 /** ACC-229: the foot of the return — the owner gets the Close card; a reader who is not the owner (the shop's auditor) gets the sentence and no button */
 function peReturnCloseSection(r) {
   if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
-  if (r.closed_state && r.closed_state.closed) return peReturnClosedCard(r); /* BAS-CLOSED-STATE-1: closed by its own close: what was paid and when, no Close button */
-  return CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
-}
-/** BAS-CLOSED-STATE-1: a period closed (and paid) reads "Paid A$… on …" with no Close button; the figures above are the ones it was closed with. The numbers come from the server's closed_state, never worked out here */
-function peReturnClosedCard(r) {
-  const c = r.closed_state, label = r.period && r.period.label ? r.period.label : '';
-  const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx('Closed. Nothing is paid yet'); /* sum-ok: a presence test for the sentence, the server sends the figures */
-  const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
-  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+  return r.closed_state && r.closed_state.closed ? peReturnClosedCard(r) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
