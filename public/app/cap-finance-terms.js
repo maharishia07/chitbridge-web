@@ -6,18 +6,18 @@
  * ⭐ ONE CALCULATION (rule 2): nothing here works out money or which term applies — GET /api/books/terms answers `effective` (the party's own value,
  * else the shop's) and `may_set` for THIS login; a field paints what it was told. Before the SQL (b298) has run the server says so and this tab says it
  * in words — the form is greyed, never a 500. A change is an event on the server; the party sheet lists them.
- * ⭐ NEW PATHS (rule 4): FT (this tab's state) · FT_EP (the two /api/books/terms rows + crmParties, which finance.html did not load) · the tab switch
+ * ⭐ NEW PATHS (rule 4): TERMS_TAB (this tab's state) · FT_EP (the two /api/books/terms rows + crmParties, which finance.html did not load) · the tab switch
  * (#/terms) — Collections is one list, the nav had no second place to go.
  * ⚠️ Never error.message on a screen: a failure says what happened (CBAction.words) and the button stays.
  * OWNS      the Terms tab of CB Finance (ftLoad · ftSaveShop · ftSaveParty · ftOpen) and the Finance tab switch every other Finance tab uses (ftNav · finTab · FIN_TABS)
  * CALLED BY public/finance.html (script tag) · public/app/cap-finance.js (finTab · ftNav · ftMount · ftLoad) · public/app/cap-finance-cash.js · cap-finance-cheques.js · cap-finance-pay.js · cap-finance-returns.js ·
  *           cap-mis.js · cap-mis-trend.js (ftNav, the tab switch) · public/app/cap-repeat.js (finTab · ftNav)
- * FLOW GET /api/books/terms (+ crmParties) -> FT.t / FT.parties -> the shop form + CBList party rows -> ftOpen (a party's sheet) -> ftSaveShop / ftSaveParty -> POST /api/books/terms -> ftLoad again
+ * FLOW GET /api/books/terms (+ crmParties) -> TERMS_TAB.t / TERMS_TAB.parties -> the shop form + CBList party rows -> ftOpen (a party's sheet) -> ftSaveShop / ftSaveParty -> POST /api/books/terms -> ftLoad again
  * CARD 16-finance/terms-and-credit
  */
 'use strict';
 
-var FT = {
+var TERMS_TAB = {
   gen: 0,
   state: 'loading',
   t: null,
@@ -116,7 +116,7 @@ function ftGroup(title, rows) {
 function ftForm(prefix, ownTerms, inherited, greyed, side) {
   ownTerms = ownTerms || {};
   inherited = inherited || {};
-  FT.inherited[prefix] = inherited;
+  TERMS_TAB.inherited[prefix] = inherited;
   var heading = FT_QUESTIONS[side || 'customer'];
   return (
     ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), tx('applies to new bills'))) +
@@ -142,8 +142,8 @@ function ftLimitRow(prefix, ownTerms, inherited, greyed) {
     bkMoneyInput({
       id: prefix + '_limit',
       minor: ownTerms.credit_limit_minor,
-      cur: bkCur(FT.cur),
-      ph: inherited.credit_limit_minor != null ? bkMoney(inherited.credit_limit_minor, bkCur(FT.cur)) : tx('No limit'),
+      cur: bkCur(TERMS_TAB.cur),
+      ph: inherited.credit_limit_minor != null ? bkMoney(inherited.credit_limit_minor, bkCur(TERMS_TAB.cur)) : tx('No limit'),
       extra: greyed ? 'disabled' : ''
     })
   );
@@ -182,7 +182,7 @@ function ftEffective(prefix) {
   var read = ftRead(prefix);
   if (read.bad) return { bad: read.bad };
   var body = read.body,
-    inherited = FT.inherited[prefix] || {},
+    inherited = TERMS_TAB.inherited[prefix] || {},
     inheritedInterest = inherited.interest || {},
     inheritedEarly = inherited.early || {},
     ownInterest = body.interest || {},
@@ -284,7 +284,7 @@ function ftRulesHtml(rules, prefix) {
 function ftWhyNot(prefix, rules, greyed) {
   if (greyed) return null;
   if (rules.length) return txn('Fix {count} thing first.', 'Fix {count} things first.', rules.length);
-  return FT.base[prefix] === JSON.stringify(ftRead(prefix).body) ? tx('Nothing changed yet.') : '';
+  return TERMS_TAB.base[prefix] === JSON.stringify(ftRead(prefix).body) ? tx('Nothing changed yet.') : '';
 }
 /** repaint the preview, the rules and the save bar from the form as it stands (every keystroke) */
 function ftRefresh(prefix) {
@@ -295,7 +295,7 @@ function ftRefresh(prefix) {
   if (preview)
     preview.innerHTML = effective.bad
       ? ''
-      : ftSentences(effective, bkCur(FT.cur))
+      : ftSentences(effective, bkCur(TERMS_TAB.cur))
           .map(function (line) {
             return '<div class="kv"><span>' + esc(line) + '</span></div>';
           })
@@ -314,7 +314,7 @@ function ftSaveBarState(prefix, rules) {
 }
 /** the form is on the page: remember what it held (so "changed" is known), listen once, paint the first preview */
 function ftWire(prefix, root) {
-  FT.base[prefix] = JSON.stringify(ftRead(prefix).body);
+  TERMS_TAB.base[prefix] = JSON.stringify(ftRead(prefix).body);
   if (!root.dataset.wired) {
     root.dataset.wired = '1';
     ['input', 'change'].forEach(function (name) {
@@ -358,14 +358,15 @@ function ftRead(prefix) {
     limitValue = limitText === '' ? null : bkMoneyRead(prefix + '_limit');
   if (limitValue !== null && isNaN(limitValue)) return { bad: tx('That limit is not an amount') };
   var on = !!(document.getElementById(prefix + '_ion') || {}).checked;
-  return {
-    body: {
-      credit_days: days,
-      credit_limit_minor: limitValue,
-      interest: on || rate !== null || grace !== null ? { on: on, rate_pct: rate, grace_days: grace } : null,
-      early: earlyPct !== null || earlyDays !== null ? { pct: earlyPct, within_days: earlyDays } : null
-    }
-  };
+  return { body: { credit_days: days, credit_limit_minor: limitValue, interest: ftInterestOf(on, rate, grace), early: ftEarlyOf(earlyPct, earlyDays) } };
+}
+/** the interest part of the terms body: named only when the switch is on or a rate or grace was typed */
+function ftInterestOf(on, rate, grace) {
+  return on || rate !== null || grace !== null ? { on: on, rate_pct: rate, grace_days: grace } : null;
+}
+/** the early-payment part of the terms body: named only when a percentage or a number of days was typed */
+function ftEarlyOf(earlyPct, earlyDays) {
+  return earlyPct !== null || earlyDays !== null ? { pct: earlyPct, within_days: earlyDays } : null;
 }
 
 /* ── the screen ── */
@@ -377,11 +378,11 @@ function ftMount(frame) {
   node.innerHTML =
     '<div class="card" id="ft_shop" data-testid="ft-shop"></div><div id="ft_parties" data-testid="ft-parties" style="flex:1 1 auto;min-height:260px"></div>';
   ftShopPaint();
-  FT.api = CBList.mount(document.getElementById('ft_parties'), {
+  TERMS_TAB.api = CBList.mount(document.getElementById('ft_parties'), {
     key: 'fin-terms',
     t: tx,
     rows: function () {
-      return FT.parties;
+      return TERMS_TAB.parties;
     },
     id: function (p) {
       return p.party_id;
@@ -397,7 +398,7 @@ function ftMount(frame) {
       return { title: tx('Party terms') };
     },
     state: function () {
-      return FT.pstate;
+      return TERMS_TAB.pstate;
     },
     error: function () {
       return tx('Could not read your parties. Try again.');
@@ -422,7 +423,7 @@ function ftMount(frame) {
       ftOpen(p.party_id);
     }
   });
-  if (!frame) ftLoad(FT.parties.length > 0);
+  if (!frame) ftLoad(TERMS_TAB.parties.length > 0);
 }
 /** The party terms table columns. */
 function ftCols() {
@@ -462,7 +463,7 @@ function ftCols() {
       html: true,
       cell: function (p) {
         var l = mine(p).credit_limit_minor;
-        return l == null ? dash : '<span data-b="limit">' + esc(bkMoney(Number(l), bkCur(FT.cur))) + '</span>';
+        return l == null ? dash : '<span data-b="limit">' + esc(bkMoney(Number(l), bkCur(TERMS_TAB.cur))) + '</span>';
       }
     }
   ];
@@ -471,11 +472,11 @@ function ftCols() {
 function ftShopPaint() {
   var el = document.getElementById('ft_shop');
   if (!el) return;
-  if (FT.state === 'loading') {
+  if (TERMS_TAB.state === 'loading') {
     el.innerHTML = '<h2>' + esc(tx('Shop terms')) + '</h2><p class="hint">' + esc(tx('Loading…')) + '</p>';
     return;
   }
-  if (FT.state === 'error' || !FT.t) {
+  if (TERMS_TAB.state === 'error' || !TERMS_TAB.t) {
     el.innerHTML =
       '<h2>' +
       esc(tx('Shop terms')) +
@@ -486,7 +487,7 @@ function ftShopPaint() {
       '</button>';
     return;
   }
-  var terms = FT.t,
+  var terms = TERMS_TAB.t,
     locked = !terms.terms_migrated || !terms.may_set,
     reason = !terms.terms_migrated ? FT_NOT_YET : terms.may_set ? '' : terms.why_not || 'Only the owner may set terms.';
   el.innerHTML =
@@ -503,7 +504,7 @@ function ftShopPaint() {
     '<h3 style="margin:14px 0 4px;font-size:14px">' +
     esc(tx('Changes')) +
     '</h3>' +
-    bkTermEvents(terms.events, bkCur(FT.cur), 'ft-event', ftUndoFor(terms.events, locked, null));
+    bkTermEvents(terms.events, bkCur(TERMS_TAB.cur), 'ft-event', ftUndoFor(terms.events, locked, null));
   /* FIN-46: Save is a visible bar that says why it is greyed (the autosave on change is gone: settings are Save, not autosave) */
   ftWire('fts', el);
 }
@@ -536,7 +537,7 @@ function ftTellPanel(what) {
 var FT_PANEL_DONE = false;
 /** in panel mode, once the parties are read: hide the Finance chrome, wire Esc, open the named party's sheet */
 function ftPanelOpenOnce() {
-  if (FT_PANEL_DONE || !ftPanelMode() || FT.state === 'loading') return;
+  if (FT_PANEL_DONE || !ftPanelMode() || TERMS_TAB.state === 'loading') return;
   FT_PANEL_DONE = true;
   var chrome = document.createElement('style');
   chrome.textContent = '#nav,.nav,#ft_shop,#ft_parties,header,.topbar{display:none!important}';
@@ -548,12 +549,12 @@ function ftPanelOpenOnce() {
 }
 /** Loads the terms and the party list, keeping only the latest answer. */
 async function ftLoad(quiet) {
-  var generation = ++FT.gen;
+  var generation = ++TERMS_TAB.gen;
   if (!quiet) {
-    FT.state = 'loading';
-    FT.pstate = 'loading';
+    TERMS_TAB.state = 'loading';
+    TERMS_TAB.pstate = 'loading';
     ftShopPaint();
-    if (FT.api) FT.api.refresh();
+    if (TERMS_TAB.api) TERMS_TAB.api.refresh();
   }
   var terms = api('booksTerms').then(
     function (reply) {
@@ -573,27 +574,27 @@ async function ftLoad(quiet) {
   );
   var termsReply = await terms,
     listReply = await list;
-  if (generation !== FT.gen) return;
+  if (generation !== TERMS_TAB.gen) return;
   if ((termsReply.e && termsReply.e.status === 404) || (listReply.e && listReply.e.status === 404 && !termsReply.r)) {
     finOff();
     return;
   } /* the Ledger is off (M212) */
   if (termsReply.r) {
-    FT.t = termsReply.r;
-    FT.state = 'ready';
+    TERMS_TAB.t = termsReply.r;
+    TERMS_TAB.state = 'ready';
   } else {
-    FT.state = 'error';
+    TERMS_TAB.state = 'error';
   }
   if (listReply.r) {
-    FT.parties = (listReply.r.parties || []).filter(function (item) {
+    TERMS_TAB.parties = (listReply.r.parties || []).filter(function (item) {
       return item.roles && item.roles.customer && item.kind !== 'walk-in';
     });
-    FT.pstate = 'ready';
+    TERMS_TAB.pstate = 'ready';
   } else {
-    FT.pstate = 'error';
+    TERMS_TAB.pstate = 'error';
   }
   ftShopPaint();
-  if (FT.api) FT.api.refresh();
+  if (TERMS_TAB.api) TERMS_TAB.api.refresh();
   ftPanelOpenOnce();
 }
 /** Saves the shop-wide terms and shows why if refused. */
@@ -626,7 +627,7 @@ function ftSaveShop(btn) {
 
 /* ── one party's own terms: the sheet ── */
 async function ftOpen(pid) {
-  var partyRow = FT.parties.filter(function (x) {
+  var partyRow = TERMS_TAB.parties.filter(function (x) {
     return x.party_id === pid;
   })[0] || { party_id: pid };
   modal(
@@ -659,7 +660,7 @@ async function ftOpen(pid) {
     '<h3 style="margin:12px 0 4px;font-size:14px">' +
     esc(tx('Changes')) +
     '</h3>' +
-    bkTermEvents(reply.events, bkCur(FT.cur), 'ft-event', ftUndoFor(reply.events, locked, pid));
+    bkTermEvents(reply.events, bkCur(TERMS_TAB.cur), 'ft-event', ftUndoFor(reply.events, locked, pid));
   var foot = document.querySelector('#fin_sheet .mfoot');
   if (foot) foot.remove();
   body.insertAdjacentHTML(

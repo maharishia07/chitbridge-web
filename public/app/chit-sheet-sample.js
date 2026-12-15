@@ -9,8 +9,25 @@
  */
 (function (root) {
   'use strict';
-  function sampleRead() {
+  /** the sample order's money block: totals, tax split, and the two lines (one discounted) */
+  function sampleMoney() {
     var fivePercent = { taxable: 1076, cgst: 26.9, sgst: 26.9, tax: 53.8 };
+    return {
+      total: 1129.8,
+      taxable: 1076,
+      tax: 53.8,
+      cgst: 26.9,
+      sgst: 26.9,
+      supply: 'intra',
+      by_rate: { 5: fivePercent },
+      lines: [
+        { total: 525, tax: 25, discount: 0 },
+        { total: 604.8, tax: 28.8, discount: 64 }
+      ]
+    };
+  }
+  /** the sample order the sheet shows before any real chit: header, two priced lines and a two-step history */
+  function sampleRead() {
     return {
       header: {
         chit_id: 'sample',
@@ -28,19 +45,7 @@
             requested_delivery: { date: '12 Oct' },
             remark: 'Ring first'
           },
-          money: {
-            total: 1129.8,
-            taxable: 1076,
-            tax: 53.8,
-            cgst: 26.9,
-            sgst: 26.9,
-            supply: 'intra',
-            by_rate: { 5: fivePercent },
-            lines: [
-              { total: 525, tax: 25, discount: 0 },
-              { total: 604.8, tax: 28.8, discount: 64 }
-            ]
-          }
+          money: sampleMoney()
         }
       },
       detail: {

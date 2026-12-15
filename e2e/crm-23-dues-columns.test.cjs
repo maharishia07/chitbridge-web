@@ -22,7 +22,7 @@ const cx = vm.createContext({
   bkDuesActs: () => '<button>Pay</button>',
   bkNeedChips: (p) => (p.needs && p.needs.bills ? '<chips>' : '')
 });
-vm.runInContext(liftFns('public/app/cap-books.js', ['bkDuesCols']) + '\nthis.bkDuesCols = bkDuesCols;', cx);
+vm.runInContext(liftFns('public/app/cap-books.js', ['bkDuesCols', 'bkDuesPartyCell', 'bkDuesDueCell', 'bkDuesOldestCell', 'bkLgDash']) + '\nthis.bkDuesCols = bkDuesCols;', cx);
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad++; };

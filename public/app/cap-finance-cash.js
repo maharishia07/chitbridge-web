@@ -75,6 +75,24 @@ function fcHeadlineNote(answer) {
   return '<div class="sub" data-testid="fc-headline-note">' + esc(tx('Includes settlements not yet banked. The running balance starts from cash.')) + '</div>';
 }
 
+/** a good cash-flow read kept in FC: only the days that have money (an item) and today are listed; the rest become one line in the head (fcQuietDays) */
+function fcKeepReply(reply) {
+  FC.r = reply;
+  FC.rows = ((reply && reply.series) || []).filter(function (d) {
+    return (d.items && d.items.length) || d.date === (reply.asOf || bkToday());
+  });
+  FC.state = 'ready';
+}
+/** a failed read: true when a door answered instead of the list (404: the Ledger is off for this shop, M212; 403: the server said who may see it), else the error line is kept */
+function fcKeepFailure(failure) {
+  var off = !!failure && failure.status === 404, denied = !!failure && failure.status === 403;
+  if (off) finOff();
+  if (denied) finDenied(FC_OWNER_ONLY);
+  if (off || denied) return true;
+  FC.state = 'error';
+  cbRefusalSaid(failure, tx('Could not read your cash position.')); /* the api's code rides on the line painted below */
+  return false;
+}
 /** read the cash-flow answer for the chosen number of days and repaint; an older read that returns late is ignored */
 async function fcLoad(quiet) {
   var generation = ++FC.gen;
@@ -85,23 +103,10 @@ async function fcLoad(quiet) {
   try {
     var reply = await api('booksCashflow', { query: { days: String(FC.days) } });
     if (generation !== FC.gen) return;
-    FC.r = reply;
-    /* only the days that have money (an item) and today are listed; the rest become one line in the head (fcQuietDays) */
-    FC.rows = ((reply && reply.series) || []).filter(function (d) {
-      return (d.items && d.items.length) || d.date === (reply.asOf || bkToday());
-    });
-    FC.state = 'ready';
+    fcKeepReply(reply);
   } catch (e) {
     if (generation !== FC.gen) return;
-    if (e && e.status === 404) {
-      finOff();
-      return;
-    } /* the Ledger is off for this shop (M212) */
-    if (e && e.status === 403) {
-      finDenied(FC_OWNER_ONLY);
-      return;
-    } /* the server said who may see it */
-    FC.state = 'error'; cbRefusalSaid(e, tx('Could not read your cash position.')); /* the api's code rides on the line painted below */
+    if (fcKeepFailure(e)) return;
   }
   fcPaintTop();
   if (FC.api) FC.api.refresh();

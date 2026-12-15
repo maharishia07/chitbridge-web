@@ -42,18 +42,18 @@ function acReissueGate(id, mode) {
     false
   );
 }
+/** the screen line after the code went out: where it was sent, and the dev code when a dev server shows one */
+function acReissueSentHtml(reply) {
+  var devCode = reply && reply.dev_otp ? ' <span style="color:var(--warn-2)">Dev code <b>' + esc(reply.dev_otp) + '</b></span>' : '';
+  return 'Code sent to <b>' + esc((reply && reply.email) || 'the account email') + '</b>.' + devCode;
+}
 /** asks the server to e-mail the account its re-issue code and says on the screen how that went */
 async function acReissueSendCode() {
   var node = document.getElementById('rg_msg');
   if (node) node.textContent = 'Sending…';
   try {
     var reply = await api('connectorReissueCode', { body: {} });
-    if (node)
-      node.innerHTML =
-        'Code sent to <b>' +
-        esc((reply && reply.email) || 'the account email') +
-        '</b>.' +
-        (reply && reply.dev_otp ? ' <span style="color:var(--warn-2)">Dev code <b>' + esc(reply.dev_otp) + '</b></span>' : '');
+    if (node) node.innerHTML = acReissueSentHtml(reply);
   } catch (e) {
     if (node) node.textContent = (e && e.message) || 'Could not send the code.';
   }
