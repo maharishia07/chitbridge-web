@@ -212,7 +212,7 @@ async function route(S, r) {
       await flow(p, ev, { shot: ev.kind === 'expense', tag: 'laptop' });
       const rows = await p.$$eval('[data-testid^="en-pline-"]', (e) => e.map((x) => x.innerText));
       ok(rows.length === 2 && rows.every((r) => /\d{4}/.test(r)), ev.kind + ': the preview shows two lines, each with its code and ledger (' + rows.length + ')');
-      ok(rows.every((r) => r.includes('1,500.00')) && rows.filter((r) => r.includes('1,500.00')).length === 2, ev.kind + ': every figure is the one the server sent (₹1,500.00 on each line)');
+      ok(rows.every((r) => r.includes('1,500.00')) && rows.filter((r) => r.includes('1,500.00')).length === 2, ev.kind + ': every figure is the one the server sent (₹1,500.00 on each line)'); if (rows.filter((r) => r.includes('1,500.00')).length === 2) require('./lib/press-rec.cjs').checked(b, 'figure-equals', 'SCR022-B02');   /* level 2: the tile's preview carries the one figure the server sent on each line */
       ok(await p.$$eval('[data-testid^="en-ptype-"]', (e) => e.length === 2 && e.every((x) => /personal|real|nominal/.test(x.textContent))), ev.kind + ': every line names its type (personal / real / nominal)');
       ok(await p.$$eval('[data-testid^="en-prule-"]', (e) => e.length === 2 && e.every((x) => /(Dr|Cr) (the|what|expenses|incomes)/.test(x.textContent))), ev.kind + ': every line names the golden rule that placed it');
       const vt = await t(p, 'en-voucher').innerText();
@@ -222,7 +222,7 @@ async function route(S, r) {
       const n0 = S.saves.length; await t(p, 'en-save').click(); await t(p, 'en-saved').waitFor();
       ok(S.saves.length === n0 + 1 && S.saves[S.saves.length - 1].path === '/api/books/events', ev.kind + ': Save posted once to POST /api/books/events');
       const sv = S.saves[S.saves.length - 1].body;
-      ok(sv.event === ev.kind && sv.amount_minor === 150000 && /^web-/.test(sv.client_ref || ''), ev.kind + ': the body carries the event, the amount in minor units (150000) and one client_ref');
+      ok(sv.event === ev.kind && sv.amount_minor === 150000 && /^web-/.test(sv.client_ref || ''), ev.kind + ': the body carries the event, the amount in minor units (150000) and one client_ref'); if (sv.event === ev.kind && sv.amount_minor === 150000) require('./lib/press-rec.cjs').checked(b, 'saved-read-back', 'CMP001');   /* level 2: Save's body read (a stand-in: the body sent, not a stored value) */
       if (ev.kind === 'expense') await shot(p, 'saved', 'laptop');
       ok(/MJ\/2026-27\//.test(await t(p, 'en-saved-no').innerText()), ev.kind + ': the saved entry shows its MJ number');
       await t(p, 'en-done').click();
