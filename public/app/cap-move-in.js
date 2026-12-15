@@ -34,7 +34,7 @@ if (typeof EP !== 'undefined') {
   });
 }
 
-var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
+var MOVE_IN_VIEW = { st: null, f: null, pre: null, dec: {}, picks: {}, plan: null, out: null, err: '', busy: false, gen: 0 };
 var MI_SOURCES = [
   ['xero', 'Xero'],
   ['qbo', 'QuickBooks Online'],
@@ -62,6 +62,7 @@ function miFresh() {
   MOVE_IN_VIEW.f = { source: 'xero', kind: 'accounts', side: '', as_at: '', name: '', csv: null, xlsx: null, country: miShopCountry() };
   MOVE_IN_VIEW.pre = MOVE_IN_VIEW.plan = MOVE_IN_VIEW.out = MOVE_IN_VIEW.refused = null;
   MOVE_IN_VIEW.dec = {};
+  MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
 }
 /** the shop's own country (two letters): the session's, else the books' own (GET /health country, miKnowShop), or '' while unknown */
@@ -149,7 +150,8 @@ function miDecisions() {
     })
     .map(function (item) {
       return { incoming: item, field: MOVE_IN_VIEW.dec[item] };
-    });
+    })
+    .concat(miClassAnswers()); /* + the class picks, the api's per-row answers */
 }
 /* ── the view (BK.views.movein) ── */
 function miView(body) {
@@ -399,6 +401,7 @@ function miFile(input) {
   MOVE_IN_VIEW.dec = {};
   MOVE_IN_VIEW.plan = null;
   miDropRead();
+  MOVE_IN_VIEW.picks = {};
   MOVE_IN_VIEW.err = '';
   var reader = new FileReader();
   if (/\.xlsx$/i.test(file.name)) {
@@ -445,6 +448,7 @@ function miSet(field, value) {
 }
 function miPick(header, value) {
   MOVE_IN_VIEW.dec[header] = value || '';
+  MOVE_IN_VIEW.picks = {}; /* another column reading, other rows: the class picks start again */
   MOVE_IN_VIEW.plan = null;
   if (MOVE_IN_VIEW.st) MOVE_IN_VIEW.st.paintFoot();
 }
@@ -539,29 +543,7 @@ function miRowColumns() {
         return row.what || '';
       }
     },
-    {
-      key: 'action',
-      label: tx('Action'),
-      prio: 2,
-      sort: 'action',
-      w: 130,
-      html: true,
-      hfilter: 'action',
-      /** One step cell of the move-in table. */
-      cell: function (row) {
-        return (
-          '<span class="step ' +
-          (MI_TONE[row.action] || '') +
-          '" data-testid="mi-act-' +
-          esc(row.line) +
-          '" data-action="' +
-          esc(row.action) +
-          '">' +
-          esc(tx(MI_ACTION[row.action] || row.action)) +
-          '</span>'
-        );
-      }
-    },
+    miActionColumn(),
     {
       key: 'why',
       label: tx('Why'),
