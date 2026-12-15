@@ -149,22 +149,22 @@ function frPaintNoCountry(node) {
     'fr-nocountry'
   );
 }
-/** a country whose return is prepared in Accounts: the card names it and links there */
-function frPaintElsewhere(node, pack) {
-  node.innerHTML = frCard(
-    '<h2 data-testid="fr-which">' +
-      esc(pack.returns.short || pack.returns.id) +
-      '</h2><p>' +
-      esc(txf('{name}: prepared in Accounts, not here.', { name: pack.returns.name || pack.returns.id })) +
-      '</p>' +
-      '<a class="act" href="/accounts.html#gstclose" data-testid="fr-accounts">' +
-      esc(tx('Open Accounts')) +
-      '</a>',
-    'fr-elsewhere'
-  );
-}
-/** a country with no return built yet: the card says so */
-function frPaintNoneBuilt(node, pack) {
+/** a country whose return is prepared in Accounts (the pack names it), or whose pack has no return yet */
+function frPaintOther(node, pack) {
+  if (pack && pack.returns && pack.returns.id) {
+    node.innerHTML = frCard(
+      '<h2 data-testid="fr-which">' +
+        esc(pack.returns.short || pack.returns.id) +
+        '</h2><p>' +
+        esc(txf('{name}: prepared in Accounts, not here.', { name: pack.returns.name || pack.returns.id })) +
+        '</p>' +
+        '<a class="act" href="/accounts.html#gstclose" data-testid="fr-accounts">' +
+        esc(tx('Open Accounts')) +
+        '</a>',
+      'fr-elsewhere'
+    );
+    return;
+  }
   node.innerHTML = frCard(
     '<h2>' +
       esc(tx('No return built yet')) +
@@ -183,17 +183,22 @@ function frPaint() {
     node.innerHTML = frCard('<div class="loadwrap"><span class="spin"></span>' + esc(tx('Loading…')) + '</div>', 'fr-loading');
     return;
   }
-  if (RETURNS_TAB.state === 'error') return frPaintError(node, RETURNS_TAB.err);
-  if (!RETURNS_TAB.code) return frPaintNoCountry(node);
+  if (RETURNS_TAB.state === 'error') {
+    frPaintError(node, RETURNS_TAB.err);
+    return;
+  }
+  if (!RETURNS_TAB.code) {
+    frPaintNoCountry(node);
+    return;
+  }
+  var pack = RETURNS_TAB.pack;
   if (frPaintUnregistered(node)) return;
-  frPaintOfPack(node, RETURNS_TAB.pack);
-}
-/** the card of the country pack's own return: the GST rail, "prepared in Accounts", or "not built yet" */
-function frPaintOfPack(node, pack) {
   /* India's GSTR-1 / 3B are the RAIL's read (books-period.taxReturn refuses the ledgers for the IN pack the same way): the pack id decides, not a word */
-  if (pack && packRegForm(pack.id).railReturn) return frPaintRail(node);
-  if (pack && pack.returns && pack.returns.id) return frPaintElsewhere(node, pack);
-  frPaintNoneBuilt(node, pack);
+  if (pack && packRegForm(pack.id).railReturn) {
+    frPaintRail(node);
+    return;
+  }
+  frPaintOther(node, pack);
 }
 /** one table row per tax head (CGST · SGST · IGST): on your sales · credit from purchases · to pay now · credit kept */
 function frHeadRows(heads) {

@@ -440,7 +440,7 @@ async function crmFuJoin(rows, record) {
     return;
   } /* the list stands without its Next column; the Follow-ups screen says why on its own */
   var list = ((foundRow && foundRow.followups) || []).map(crmFuFrom),
-    by = {},
+    soonest = {},
     late = {};
   list.forEach(function (followup) {
     var key = String(followup.party_id),
