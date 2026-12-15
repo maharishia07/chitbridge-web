@@ -106,5 +106,7 @@
     node.after(host);
     paint(host, row.items || [], deps);
   }
+  /* P1 (14 Dec): this module asks the PAGE's core api() for the grant api's accept and return doors; it registers those SAME rows (books-grant-api.js owns them) where it is loaded, never a copy */
+  if (typeof EP !== 'undefined' && root.CBBooksGrantApi) root.CBBooksGrantApi.registerIn(EP, ['actionsAccept', 'actionsReturn']);
   root.CBBooksHeldOk = { paint: paint, paintUnder: paintUnder };
 })(window);

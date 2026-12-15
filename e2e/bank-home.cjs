@@ -1,6 +1,6 @@
 /* bank-home.cjs — THE BANK HOME (l16, W15-84; app/cap-bank-home.js). Pattern: bank-statements-box.cjs (Playwright, a stand-in API answering inside the page, a free port; nothing leaves the machine).
  *  1  the menu's Bank lands on the home: the account × month grid (Aug ✓ signed off, Sep ● not signed off, the rest Missing) and a card "September 2026 · Not signed off yet · Continue"
- *  2  a month pressed opens its lines; the trail reads "← Bank › account › September 2026"; Back (button) returns to the home; the browser's Back does the same, Forward opens the lines again
+ *  2  a month pressed opens its lines; the trail is "← Bank" only (the band under it names the account and the period); Back (button) returns to the home; the browser's Back does the same, Forward opens the lines again
  *  3  the menu's Bank from the lines lands on the home (never the last statement); no Add statement toggle over the lines
  *  4  keyboard only (focus the month, Enter, Back, Enter); 1366×768 and 390×844 need no page scroll
  *  5  W15-100 the scale seed (10 accounts × 120 months): one FY at a time with a year stepper from the pack, newest-first cards (three + "and n more"), the kept files a server-paged CBList (25 a page, search), All years, each row's year count, the overlap inside its cell; 1366 and 390, keyboard
@@ -95,6 +95,7 @@ function stand() {
       if (p === '/api/books/dues') return json(r, 200, books.dues([]));
       if (p === '/api/books/bank/log') return json(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signedBy ? S.signedBy[u.searchParams.get('account')] || [] : S.signed, posted: [], exceptions: [] });
       if (p === '/api/books/bank/rail') return json(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
+      if (/^\/api\/books\/ledger\/150[1-9]$/.test(p)) return json(r, 503, { code: 'BOOKS_NOT_MIGRATED', error: 'The books arrive after the next update.', message: 'The books arrive after the next update.', type: 'about:blank', status: 503 }); /* an api refusal on the other accounts' figures: the hero must carry its code (cbRefusalSaid, one renderer) */
       if (p === '/api/books/ledger/1500') { S.ledgerCalls.push(u.search); return json(r, 200, books.ledger('1500', 'Bank', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 10000000, closing_minor: 10000000 })); }
       if (p === '/api/books/periods' && m === 'GET') return json(r, 200, books.periods([]));
       if (p === '/api/books/events' && m === 'GET') return json(r, 200, books.eventsAnswer({ events: [], picks: {} }));
@@ -130,6 +131,13 @@ function stand() {
   const fits = () => p.evaluate(() => document.querySelector('.main').scrollHeight <= document.querySelector('.main').clientHeight + 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   const text = (sel) => p.textContent(sel);
   const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-home-chart"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a';
+  /* a month opens the SUMMARY first (ACC-509 option A); "See all lines" gives the list these checks read */
+  const summaryShot = async () => { await p.waitForSelector('[data-testid="bank-summary"], ' + lines, { timeout: 15000 }); if (await p.locator('[data-testid="bank-summary"]').count()) await shot('02a-summary-' + (await p.evaluate(() => innerWidth)) + '.png'); }; /* the page remembers "all lines" for a statement already opened that way */
+  const toLines = async () => {
+    await p.waitForSelector('[data-testid="bank-summary-all"], ' + lines, { timeout: 15000 });
+    if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]');
+    await p.waitForSelector(lines, { timeout: 10000 });
+  };
   /* 1 */
   await p.waitForSelector(grid, { timeout: 10000 });
   await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]');
@@ -139,26 +147,37 @@ function stand() {
   ok((await p.locator(trail).count()) === 0 && !(await p.locator('[data-testid="bank-form"]').isVisible()), 'the home has no trail and the plain picker form is folded away');
   ok(await fits(), '1366: the home needs no page scroll and nothing scrolls sideways');
   await shot('01-home-1366.png');
+  /* ACC-509 (P-01 · P-02): a month box says what to do; the figures stand level; the Focus button leaves Add statement alone */
+  const noteWords = await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents();
+  ok(noteWords.some((w) => w === 'Sign off') && noteWords.some((w) => w === 'Done' || w === 'Check') && noteWords.some((w) => w === 'Add' || w === 'Missing'), 'ACC-509: the month boxes say Done / Check · Sign off · Add: ' + noteWords.join(' | '));
+  ok((await p.locator('[data-testid="bank-chart-acc-1500-value"][transform]').count()) === 0, 'ACC-509: no chart figure is turned on its side');
+  const focusClash = await p.evaluate(() => { const f = document.querySelector('.fp-btn'), t = document.querySelector('[data-testid^="bank-stmts-toggle"]'); if (!f || !t || getComputedStyle(f).display === 'none') return 'no focus button shown'; const a = f.getBoundingClientRect(), b = t.getBoundingClientRect(); return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top ? 'clear' : 'overlap'; });
+  ok(focusClash !== 'overlap', 'ACC-509: the Focus button and Add statement do not overprint (' + focusClash + ')');
   /* 2 */
   await p.click(sepCell);
-  await p.waitForSelector(lines, { timeout: 10000 });
-  ok(/Bank/.test(await text(trail)) && /September 2026/.test(await text(trail)), 'lines: the trail reads ' + (await text(trail)).replace(/\s+/g, ' ').trim());
+  await summaryShot(); await toLines();
+  ok(/Bank/.test(await text(trail)) && !/September 2026/.test(await text(trail)), 'ACC-509: the trail is "← Bank" only, the band names the account and period: ' + (await text(trail)).replace(/\s+/g, ' ').trim());
   ok(/#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'the address names the statement (#bank/1500/2026-09)');
   ok((await p.locator('[data-testid="bank-stmts-toggle"]').count()) === 0, 'no "Add statement" toggle over the lines');
   ok(await fits(), '1366: the lines with the trail need no page scroll');
   console.log('  GEOM ' + JSON.stringify(await p.evaluate(() => ['.content', '#bk_body', '.pe-bank', '#bk_stmts', '.bkh-trail', '#bk_res', '[data-testid="bank-list"]'].map((q) => { const n = document.querySelector(q); if (!n) return q; const r = n.getBoundingClientRect(); return q + ' top ' + Math.round(r.top) + ' h ' + Math.round(r.height) + ' mb ' + getComputedStyle(n).marginBottom + ' pt ' + getComputedStyle(n).paddingTop; }))));
+  ok((await p.locator('.bb-head [data-testid="bank-finish-toggle"]:not([role="menuitem"])').count()) === 0, 'ACC-509: no Right account? chip in the statement header');
+  await p.click('[data-testid="bank-more"]');
+  ok((await p.locator('[data-testid="bank-more-menu"] [data-testid="bank-finish-toggle"]').count()) === 1, 'ACC-509: Right account? is in More');
+  await p.keyboard.press('Escape');
+  console.log('  SHARE ' + JSON.stringify(await p.evaluate(() => { const l = document.querySelector('[data-testid="bank-list"]'), h = innerHeight; return { listTop: l && Math.round(l.getBoundingClientRect().top), listHeight: l && Math.round(l.getBoundingClientRect().height), viewport: h }; })));
   await shot('02-lines-1366.png');
   await p.click('[data-testid="bank-home-back"]');
   await p.waitForSelector(grid);
   ok(!(await p.evaluate(() => location.hash)).includes('/') && (await p.locator('[data-testid="bank-list"]').count()) === 0, 'Back returns to the home (#bank, no lines)');
   await shot('03-back-home-1366.png');
   await p.click(sepCell);
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await toLines();
   await p.goBack();
   await p.waitForSelector(grid);
   ok((await p.locator('[data-testid="bank-list"]').count()) === 0, "the browser's Back does the same (Continue opened the same lines first)");
   await p.goForward();
-  await p.waitForSelector(lines, { timeout: 10000 });
+  await toLines();
   ok((await p.locator(trail).count()) === 1, "the browser's Forward opens the lines again");
   /* 3 */
   await p.click('[data-testid="acc-nav-bank"]');
@@ -177,8 +196,8 @@ function stand() {
   ok(await p.evaluate(() => /cb-cv-kind|bks-tog/.test(document.activeElement.className)), "keyboard: after Back focus lands on the home's first press");
   /* 4b · a reload or a bookmark on #bank/<account>/<month> reopens that statement (the router read the whole hash as a page name and fell to To do) */
   await p.goto(base + '/accounts.html#bank/1500/2026-09');
-  await p.waitForSelector(lines, { timeout: 15000 });
-  ok(/September 2026/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
+  await toLines();
+  ok(/Bank/.test(await text(trail)) && /#bank\/1500\/2026-09/.test(await p.evaluate(() => location.hash)), 'a reload on #bank/1500/2026-09 reopens that account and month, not To do');
   await p.goto(base + '/accounts.html#bank/1500/2026-01');
   await p.waitForSelector(grid, { timeout: 15000 });
   ok((await p.locator(lines).count()) === 0 && /^#bank/.test(await p.evaluate(() => location.hash)), 'a month with no statement kept lands on the Bank home');
@@ -191,13 +210,22 @@ function stand() {
   await p.keyboard.press('Enter');
   await p.waitForTimeout(200);
   ok((await focusedTog()) === 'bank-stmts-toggle', 'Enter again, to close the open box: focus stays on the button (' + (await focusedTog()) + ')');
+  /* the laptop Table shows every month's figure and word too (ACC-509: the end-label thinning is for the drawn chart only) */
+  await p.selectOption('select.cb-cv-select:has(option[value="table"])', 'table'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [role="row"]')].filter((r) => /₹1,00,000\.00/.test(r.textContent)).length >= 3), 'ACC-509: the laptop Table shows a figure on every month that has one');
+  await shot('11-table-1366.png'); await p.evaluate(() => localStorage.removeItem('cb.bank.chartView'));
   /* 5 · phone */
-  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+  await p.setViewportSize({ width: 390, height: 844 }); await p.reload(); await p.waitForSelector(grid, { timeout: 15000 }); await p.waitForTimeout(1500); /* a phone mounts the chart afresh: its first view is the month list */
   ok(await fits(), '390: the home needs no page scroll and nothing scrolls sideways');
+  ok((await p.locator('[data-testid="bank-chart-acc-1500-chart"]').count()) === 0 && (await p.locator('[data-testid="bank-chart-acc-1500-body"] a[href="#bank/1500/2026-09"]').count()) === 1, 'ACC-509: at 390 the chart is the month list (readable), not a picture scaled to a third');
+  ok(await p.evaluate(() => { const r = document.querySelector('.cb-cv-period').getBoundingClientRect(), n = [...document.querySelectorAll('.cb-cv-period > *')].map((x) => Math.round(x.getBoundingClientRect().top)); return n.every((t) => Math.abs(t - n[0]) < 6) && r.height < 60; }), 'ACC-509: the year picker is ONE row at 390');
+  ok(await p.evaluate(() => { const rows = [...document.querySelectorAll('[data-testid="bank-chart-acc-1500-body"] [data-testid$="-row"], [data-testid="bank-chart-acc-1500-body"] [role="row"]')].map((r) => r.textContent); return rows.filter((t) => /₹1,00,000\.00/.test(t)).length >= 3; }), 'ACC-509: the phone month list shows a figure on every month that has one (the end-label thinning is for the drawn chart only)');
   await shot('05-home-390.png');
-  await p.click(sepCell);
+  await p.click('a[href="#bank/1500/2026-09"]');
   await p.waitForSelector(trail, { timeout: 10000 }); await p.waitForTimeout(500);
+  await summaryShot(); await toLines(); await p.waitForTimeout(500);
   ok(await fits(), '390: the lines with the trail: no page scroll, nothing sideways');
+  ok(await p.evaluate(() => { const v = [...document.querySelectorAll('.bb-tiles .lk-fig-v')]; if (v.length !== 3) return false; v[0].textContent = '-₹1,23,45,678.90'; v[1].textContent = '₹1,23,45,678.90'; return v.every((n) => n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().right <= innerWidth); }), 'ACC-509: at 390 a long or negative amount in the three figures is never clipped');
   await shot('06-lines-390.png');
   await p.click('[data-testid="bank-home-back"]');
   await p.waitForSelector(grid);
@@ -233,6 +261,7 @@ function stand() {
     ok(first && /months=12/.test(first.u) && /to=2027-06/.test(first.u) && /limit=25/.test(first.u), 'the box is read for ONE year and ONE page: ' + (first && first.u.replace(/^.*\/api/, '')));
     await shot2('10-fy-1366.png');
     ok(await fitsNow(), '1366: ten accounts × ten years: no page scroll, nothing sideways');
+    ok(await p.evaluate(() => { const said = [...document.querySelectorAll('.bkc-big.bkc-said')]; return said.length >= 1 && said.some((el) => (el.closest('[data-cb-error-code]') || el).getAttribute('data-cb-error-code') === 'BOOKS_NOT_MIGRATED'); }), 'an api refusal on an account\'s figure is said by the one renderer: its words and its code (BOOKS_NOT_MIGRATED) ride on the line');
     /* 5 · the kept files: newest on top, 25 a page, searched, the server does it */
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
     await p.waitForSelector('[data-testid^="bank-stmts-file-"]', { timeout: 10000 });
@@ -266,7 +295,7 @@ function stand() {
     await view(390, 844);
     ok(await fitsNow(), '390: the home with ten accounts needs no page scroll and nothing sideways');
     await shot2('20-home-390.png');
-    await p.click('[data-testid="bank-stmts-filesbox"] summary');
+    if (!(await p.evaluate(() => !!document.querySelector('[data-testid="bank-stmts-filesbox"][open], [data-testid="bank-stmts-filesbox"] [open]')))) await p.click('[data-testid="bank-stmts-filesbox"] summary'); /* open it once; a remembered open box is not closed by a second press */
     await p.waitForSelector('[data-testid^="bank-stmts-file-"]', { timeout: 10000 });
     ok(await fitsNow(), '390: the files list open: no page scroll');
     const card = await p.evaluate(() => {
@@ -284,6 +313,15 @@ function stand() {
     await p.click('[data-testid="bank-stmts-filesbox"] summary');
     await ctx.close();
     async function shot2(name) { await p.screenshot({ path: path.join(SHOTS, name) }); }
+  }
+  /* ACC-509 · a fresh shop (no statement kept yet): the shots of the before/after pair at both widths */
+  {
+    const { ctx: freshCtx, p: freshPage } = await open(stand());
+    await freshPage.waitForTimeout(2000);
+    await freshPage.screenshot({ path: path.join(SHOTS, '30-fresh-1366.png') });
+    await freshPage.setViewportSize({ width: 390, height: 844 }); await freshPage.waitForTimeout(700);
+    await freshPage.screenshot({ path: path.join(SHOTS, '31-fresh-390.png') });
+    await freshCtx.close();
   }
   await scale();
 

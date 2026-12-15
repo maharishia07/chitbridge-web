@@ -13,6 +13,7 @@ function render(signed) {
   ctx.window = { addEventListener() {} }; ctx.document = { addEventListener() {} };
   ctx.__data = data;
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-tb-line.js'), 'utf8'), ctx); ctx.CBBankTbLine = ctx.window.CBBankTbLine; /* V2-02: the ONE reader of what a sign-off left out */
   vm.runInContext(src + '\nBKST.data = this.__data; this.__html = bkstBalanceHtml();', ctx, { filename: 'cap-bank-statements.js' });
   return ctx.__html;
 }

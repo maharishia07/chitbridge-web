@@ -50,6 +50,7 @@ function finTab() {
   if (!word || word === 'collections') return 'collect';
   return FIN_TABS[word] || 'unknown'; /* BF-F-07: an address that names no tab is said so (finUnknownMount), never opened as Collections */
 }
+/** The finance tab strip with the active tab marked. */
 function ftNav() {
   var activeTab = finTab();
   [
@@ -68,11 +69,11 @@ function ftNav() {
     if (x[0] === activeTab) node.setAttribute('aria-current', 'page');
     else node.removeAttribute('aria-current');
     /* the tab's word through the catalogue (INT4: the walk-locale ratchet counts a hard-wired label); the page's English is kept as the key */
-    var l = node.querySelector('.label');
-    if (l && typeof tx === 'function') {
-      l.dataset.en = l.dataset.en || l.textContent;
-      l.textContent = tx(l.dataset.en);
-      node.setAttribute('aria-label', l.textContent);
+    var labelNode = node.querySelector('.label');
+    if (labelNode && typeof tx === 'function') {
+      labelNode.dataset.en = labelNode.dataset.en || labelNode.textContent;
+      labelNode.textContent = tx(labelNode.dataset.en);
+      node.setAttribute('aria-label', labelNode.textContent);
     }
   });
 }
@@ -90,19 +91,11 @@ function ftNum(v) {
 function ftField(id, label, input, note) {
   return '<div class="kv"><label for="' + id + '" style="flex:1 1 150px;font-weight:700">' + esc(label) + (note ? ' <span class="hint" data-testid="terms-new-bills-note" style="font-weight:400">' + esc(note) + '</span>' : '') + '</label><span style="flex:1 1 150px">' + input + '</span></div>';
 }
-function ftInput(id, typed, ph, off) {
+/** One terms input box, showing the typed value or the inherited one. */
+function ftInput(id, typed, placeholder, disabled) {
   return (
-    '<input data-cbsid="FIN004-I01" class="inp" id="' +
-    id +
-    '" data-testid="' +
-    id +
-    '" inputmode="numeric" autocomplete="off" value="' +
-    esc(ftNum(typed)) +
-    '" placeholder="' +
-    esc(ph == null ? '' : String(ph)) +
-    '"' +
-    (off ? ' disabled' : '') +
-    '>'
+    '<input data-cbsid="FIN004-I01" class="inp" id="' + id + '" data-testid="' + id + '" inputmode="numeric" autocomplete="off" value="' + esc(ftNum(typed)) +
+    '" placeholder="' + esc(placeholder == null ? '' : String(placeholder)) + '"' + (disabled ? ' disabled' : '') + '>'
   );
 }
 /* ── FIN-46 · the four questions, a live "What this means", the rules each with a fix button, a save bar with its reason ──
@@ -129,10 +122,8 @@ function ftForm(prefix, ownTerms, inherited, greyed, side) {
     ftGroup(heading[0], ftField(prefix + '_days', tx('Credit days'), ftInput(prefix + '_days', ownTerms.credit_days, inherited.credit_days, greyed), tx('applies to new bills'))) +
     ftGroup(heading[1], ftLimitRow(prefix, ownTerms, inherited, greyed)) +
     ftGroup(heading[2], ftLateRows(prefix, ownTerms.interest || {}, inherited.interest || {}, greyed)) +
-    ftGroup(heading[3], ftEarlyRows(prefix, ownTerms.early || {}, inherited.early || {}, greyed)) +
-    '<h3 style="margin:14px 0 2px;font-size:14px">' +
-    esc(tx('What this means')) +
-    '</h3><div id="' +
+    ftGroup(heading[3], ftEarlyRows(prefix, ownTerms.early || {}, inherited.early || {}, greyed)) + '<h3 style="margin:14px 0 2px;font-size:14px">' +
+    esc(tx('What this means')) + '</h3><div id="' +
     prefix +
     '_prev" data-testid="' +
     prefix +
@@ -351,28 +342,28 @@ function ftOne(id) {
   return isFinite(n) ? n : NaN;
 }
 /** the form → the body the server takes, or { bad: sentence }. Empty = not set (null). Money is read by the money unit, never multiplied here. */
-function ftRead(p) {
-  var days = ftOne(p + '_days'),
-    rate = ftOne(p + '_rate'),
-    grace = ftOne(p + '_grace'),
-    ep = ftOne(p + '_epct'),
-    ed = ftOne(p + '_edays');
+function ftRead(prefix) {
+  var days = ftOne(prefix + '_days'),
+    rate = ftOne(prefix + '_rate'),
+    grace = ftOne(prefix + '_grace'),
+    earlyPct = ftOne(prefix + '_epct'),
+    earlyDays = ftOne(prefix + '_edays');
   if (
-    [days, rate, grace, ep, ed].some(function (item) {
+    [days, rate, grace, earlyPct, earlyDays].some(function (item) {
       return item !== null && isNaN(item);
     })
   )
     return { bad: tx('Numbers only, please') };
-  var lt = ftText(p + '_limit'),
-    lim = lt === '' ? null : bkMoneyRead(p + '_limit');
-  if (lim !== null && isNaN(lim)) return { bad: tx('That limit is not an amount') };
-  var on = !!(document.getElementById(p + '_ion') || {}).checked;
+  var limitText = ftText(prefix + '_limit'),
+    limitValue = limitText === '' ? null : bkMoneyRead(prefix + '_limit');
+  if (limitValue !== null && isNaN(limitValue)) return { bad: tx('That limit is not an amount') };
+  var on = !!(document.getElementById(prefix + '_ion') || {}).checked;
   return {
     body: {
       credit_days: days,
-      credit_limit_minor: lim,
+      credit_limit_minor: limitValue,
       interest: on || rate !== null || grace !== null ? { on: on, rate_pct: rate, grace_days: grace } : null,
-      early: ep !== null || ed !== null ? { pct: ep, within_days: ed } : null
+      early: earlyPct !== null || earlyDays !== null ? { pct: earlyPct, within_days: earlyDays } : null
     }
   };
 }
@@ -433,6 +424,7 @@ function ftMount(frame) {
   });
   if (!frame) ftLoad(FT.parties.length > 0);
 }
+/** The party terms table columns. */
 function ftCols() {
   var dash = '<span style="color:var(--grey)">—</span>',
     mine = function (p) {
@@ -475,6 +467,7 @@ function ftCols() {
     }
   ];
 }
+/** Paints the shop-wide terms form into its box. */
 function ftShopPaint() {
   var el = document.getElementById('ft_shop');
   if (!el) return;
@@ -493,9 +486,9 @@ function ftShopPaint() {
       '</button>';
     return;
   }
-  var t = FT.t,
-    off = !t.terms_migrated || !t.may_set,
-    why = !t.terms_migrated ? FT_NOT_YET : t.may_set ? '' : t.why_not || 'Only the owner may set terms.';
+  var terms = FT.t,
+    locked = !terms.terms_migrated || !terms.may_set,
+    reason = !terms.terms_migrated ? FT_NOT_YET : terms.may_set ? '' : terms.why_not || 'Only the owner may set terms.';
   el.innerHTML =
     '<h2>' +
     esc(tx('Shop terms')) +
@@ -504,13 +497,13 @@ function ftShopPaint() {
     ')</span> <span title="' +
     esc(tx('Used when a party has none of its own.')) +
     '" style="cursor:help;opacity:.7;font-size:.7em">ⓘ</span></h2>' +
-    (why ? '<div class="hint" data-testid="ft-why" style="opacity:.85">' + esc(tx(why)) + '</div>' : '') +
-    ftForm('fts', t.default, null, off) +
-    ftSaveBar('ft-save', 'ft_why', 'ft-out', 'ftSaveShop(this)', off) +
+    (reason ? '<div class="hint" data-testid="ft-why" style="opacity:.85">' + esc(tx(reason)) + '</div>' : '') +
+    ftForm('fts', terms.default, null, locked) +
+    ftSaveBar('ft-save', 'ft_why', 'ft-out', 'ftSaveShop(this)', locked) +
     '<h3 style="margin:14px 0 4px;font-size:14px">' +
     esc(tx('Changes')) +
     '</h3>' +
-    bkTermEvents(t.events, bkCur(FT.cur), 'ft-event', ftUndoFor(t.events, off, null));
+    bkTermEvents(terms.events, bkCur(FT.cur), 'ft-event', ftUndoFor(terms.events, locked, null));
   /* FIN-46: Save is a visible bar that says why it is greyed (the autosave on change is gone: settings are Save, not autosave) */
   ftWire('fts', el);
 }
@@ -553,8 +546,9 @@ function ftPanelOpenOnce() {
   });
   ftOpen(decodeURIComponent(/^#terms\/party\/([^/?]+)/.exec(location.hash)[1]));
 }
+/** Loads the terms and the party list, keeping only the latest answer. */
 async function ftLoad(quiet) {
-  var g = ++FT.gen;
+  var generation = ++FT.gen;
   if (!quiet) {
     FT.state = 'loading';
     FT.pstate = 'loading';
@@ -577,21 +571,21 @@ async function ftLoad(quiet) {
       return { e: e };
     }
   );
-  var a = await terms,
-    b = await list;
-  if (g !== FT.gen) return;
-  if ((a.e && a.e.status === 404) || (b.e && b.e.status === 404 && !a.r)) {
+  var termsReply = await terms,
+    listReply = await list;
+  if (generation !== FT.gen) return;
+  if ((termsReply.e && termsReply.e.status === 404) || (listReply.e && listReply.e.status === 404 && !termsReply.r)) {
     finOff();
     return;
   } /* the Ledger is off (M212) */
-  if (a.r) {
-    FT.t = a.r;
+  if (termsReply.r) {
+    FT.t = termsReply.r;
     FT.state = 'ready';
   } else {
     FT.state = 'error';
   }
-  if (b.r) {
-    FT.parties = (b.r.parties || []).filter(function (item) {
+  if (listReply.r) {
+    FT.parties = (listReply.r.parties || []).filter(function (item) {
       return item.roles && item.roles.customer && item.kind !== 'walk-in';
     });
     FT.pstate = 'ready';
@@ -602,17 +596,18 @@ async function ftLoad(quiet) {
   if (FT.api) FT.api.refresh();
   ftPanelOpenOnce();
 }
+/** Saves the shop-wide terms and shows why if refused. */
 function ftSaveShop(btn) {
-  var r = ftRead('fts'),
+  var terms = ftRead('fts'),
     out = document.getElementById('ft_why');
-  if (r.bad) {
-    if (out) out.textContent = r.bad;
+  if (terms.bad) {
+    if (out) out.textContent = terms.bad;
     return;
   }
   return CBAction.run(
     btn,
     function () {
-      return api('booksTermsSet', { body: r.body });
+      return api('booksTermsSet', { body: terms.body });
     },
     {
       key: 'ft-save',
@@ -631,19 +626,19 @@ function ftSaveShop(btn) {
 
 /* ── one party's own terms: the sheet ── */
 async function ftOpen(pid) {
-  var p = FT.parties.filter(function (x) {
+  var partyRow = FT.parties.filter(function (x) {
     return x.party_id === pid;
   })[0] || { party_id: pid };
   modal(
     '<div class="mhd"><div class="t" data-testid="ft-sheet-title">' +
-      esc(bkPartyLabel(pid, p.name)) +
+      esc(bkPartyLabel(pid, partyRow.name)) +
       '</div></div><div class="mbody" id="ft_sheet_body"><p class="hint">' +
       esc(tx('Loading…')) +
       '</p></div>'
   );
-  var r;
+  var reply;
   try {
-    r = await api('booksTerms', { query: { party_id: pid, side: 'customer' } });
+    reply = await api('booksTerms', { query: { party_id: pid, side: 'customer' } });
   } catch (e) {
     var node = document.getElementById('ft_sheet_body');
     if (node) node.innerHTML = '<p data-testid="ft-sheet-error">' + esc(cbRefusalSaid(e, tx('Could not read terms. Try again.'))) + '</p>';
@@ -651,29 +646,28 @@ async function ftOpen(pid) {
   }
   var body = document.getElementById('ft_sheet_body');
   if (!body) return;
-  var off = !r.terms_migrated || !r.may_set,
-    why = !r.terms_migrated ? FT_NOT_YET : r.may_set ? '' : r.why_not || '';
-  var own = r.party ? r.party.own : {},
-    d = r.default || {};
+  var locked = !reply.terms_migrated || !reply.may_set,
+    reason = !reply.terms_migrated ? FT_NOT_YET : reply.may_set ? '' : reply.why_not || '';
+  var ownTerms = reply.party ? reply.party.own : {},
+    defaults = reply.default || {};
   body.innerHTML =
-    (why ? '<div class="hint" data-testid="ft-sheet-why">' + esc(tx(why)) + '</div>' : '') +
+    (reason ? '<div class="hint" data-testid="ft-sheet-why">' + esc(tx(reason)) + '</div>' : '') +
     '<p class="hint">' +
     esc(tx('Empty means the shop default.')) +
     '</p>' +
-    ftForm('ftp', own, d, off) +
+    ftForm('ftp', ownTerms, defaults, locked) +
     '<h3 style="margin:12px 0 4px;font-size:14px">' +
     esc(tx('Changes')) +
     '</h3>' +
-    bkTermEvents(r.events, bkCur(FT.cur), 'ft-event', ftUndoFor(r.events, off, pid));
+    bkTermEvents(reply.events, bkCur(FT.cur), 'ft-event', ftUndoFor(reply.events, locked, pid));
   var foot = document.querySelector('#fin_sheet .mfoot');
   if (foot) foot.remove();
   body.insertAdjacentHTML(
     'afterend',
     '<div class="mfoot"><span id="ftp_why" data-testid="ftp-out" class="hint"></span><button data-cbsid="CMP005" type="button" onclick="closeModal()">' +
       esc(tx('Close')) +
-      '</button>' +
-      '<button data-cbsid="CMP001" type="button" class="act" data-testid="ftp-save" data-off="' +
-      (off ? '1' : '0') +
+      '</button>' + '<button data-cbsid="CMP001" type="button" class="act" data-testid="ftp-save" data-off="' +
+      (locked ? '1' : '0') +
       '" disabled onclick="ftSaveParty(\'' +
       escJs(pid) +
       '\',this)">' +
@@ -682,14 +676,15 @@ async function ftOpen(pid) {
   );
   ftWire('ftp', body);
 }
+/** Saves one party's terms and shows why if refused. */
 function ftSaveParty(pid, btn) {
-  var r = ftRead('ftp'),
+  var terms = ftRead('ftp'),
     out = document.getElementById('ftp_why');
-  if (r.bad) {
-    if (out) out.textContent = r.bad;
+  if (terms.bad) {
+    if (out) out.textContent = terms.bad;
     return;
   }
-  var body = Object.assign({ party_id: pid, side: 'customer' }, r.body);
+  var body = Object.assign({ party_id: pid, side: 'customer' }, terms.body);
   return CBAction.run(
     btn,
     function () {

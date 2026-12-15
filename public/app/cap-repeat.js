@@ -157,13 +157,11 @@ function rpHead() {
   node.innerHTML =
     '<div class="kv"><b data-testid="rp-due">' +
     esc(dueCount ? (typeof txn === 'function' ? txn('{count} run due', '{count} runs due', dueCount) : dueCount + ' due') : rpT('Nothing due today')) +
-    '</b>' +
-    '<span><button data-cbsid="FIN005-B02" type="button" class="act sm" data-testid="rp-run-due"' +
+    '</b>' + '<span><button data-cbsid="FIN005-B02" type="button" class="act sm" data-testid="rp-run-due"' +
     (dueCount ? '' : ' disabled aria-disabled="true" title="' + esc(rpT('Nothing is due.')) + '"') +
     ' onclick="rpSweep(this)">' +
     esc(rpT('Run what is due')) +
-    '</button>' +
-    ' <span id="rp_why" data-testid="rp-why" class="hint"' +
+    '</button>' + ' <span id="rp_why" data-testid="rp-why" class="hint"' +
     (RP.said ? ' data-tone="' + esc(RP.said.tone) + '"' : '') +
     '>' +
     esc(RP.said ? RP.said.text : '') +
@@ -414,8 +412,7 @@ function rpStepSchedule() {
       rpT('Every'),
       '<input data-cbsid="FIN005-I01" class="inp" id="rp_every" data-testid="rp-every" inputmode="numeric" value="' +
         esc(String(list.every)) +
-        '" style="width:70px" oninput="CBRepeat.read()"> ' +
-        '<select data-cbsid="FIN005-S01" class="inp" id="rp_unit" data-testid="rp-unit" onchange="CBRepeat.read()"><option value="daily"' +
+        '" style="width:70px" oninput="CBRepeat.read()"> ' + '<select data-cbsid="FIN005-S01" class="inp" id="rp_unit" data-testid="rp-unit" onchange="CBRepeat.read()"><option value="daily"' +
         selectedIf('daily') +
         '>' +
         esc(rpT('day(s)')) +
@@ -529,13 +526,16 @@ function rpRead() {
   }
   if (RP.flow) RP.flow.paintFoot();
 }
+/** a whole number of days, weeks or months between runs, 1 to 365 */
+function rpEveryOk(raw) {
+  var every = Number(raw);
+  return every >= 1 && every <= 365 && every === Math.floor(every);
+}
 /** what stops the schedule step going on, as a sentence (null = nothing); only the schedule step is checked here */
 function rpGuard(stepKey) {
   var list = RP.draft;
-  if (!list) return null;
-  if (stepKey !== 'schedule') return null;
-  var every = Number(list.every);
-  if (!(every >= 1 && every <= 365) || every !== Math.floor(every)) return rpT('Every how many? 1 to 365.');
+  if (!list || stepKey !== 'schedule') return null;
+  if (!rpEveryOk(list.every)) return rpT('Every how many? 1 to 365.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(list.start_on)) return rpT('From when?');
   if (list.until === 'runs' && !(Number(list.runs) >= 1)) return rpT('How many runs?');
   if (list.until === 'on' && !/^\d{4}-\d{2}-\d{2}$/.test(list.on)) return rpT('Until when?');

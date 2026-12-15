@@ -44,26 +44,28 @@
         '</h1><button data-cbsid="SCR062-B01" type="button" class="sc-ic" data-sc="share" aria-label="Share" title="Share">⤴ Share</button></header>'
       );
     },
-    facts: function (c) {
-      var s = c.shop;
+    /** The shop facts block. */
+    facts: function (content) {
+      var shopInfo = content.shop;
       return (
         '<div class="sc-facts"><span class="sc-line">' +
-        esc([s.line, s.place].filter(Boolean).join(' · ')) +
+        esc([shopInfo.line, shopInfo.place].filter(Boolean).join(' · ')) +
         '</span>' +
-        (s.hours ? '<span class="sc-hrs"><span class="sc-open' + (s.open ? ' on' : '') + '" aria-hidden="true">●</span> ' + esc(s.hours) + '</span>' : '') +
-        (s.phone ? '<a class="sc-ic" href="tel:' + esc(s.phone) + '" aria-label="Call" title="Call">📞 Call</a>' : '') +
-        (s.whatsapp
-          ? '<a class="sc-ic" href="https://wa.me/' + esc(String(s.whatsapp).replace(/\D/g, '')) + '" aria-label="WhatsApp" title="WhatsApp">💬 WhatsApp</a>'
+        (shopInfo.hours ? '<span class="sc-hrs"><span class="sc-open' + (shopInfo.open ? ' on' : '') + '" aria-hidden="true">●</span> ' + esc(shopInfo.hours) + '</span>' : '') +
+        (shopInfo.phone ? '<a class="sc-ic" href="tel:' + esc(shopInfo.phone) + '" aria-label="Call" title="Call">📞 Call</a>' : '') +
+        (shopInfo.whatsapp
+          ? '<a class="sc-ic" href="https://wa.me/' + esc(String(shopInfo.whatsapp).replace(/\D/g, '')) + '" aria-label="WhatsApp" title="WhatsApp">💬 WhatsApp</a>'
           : '') +
         '</div>'
       );
     },
-    find: function (c) {
+    /** The search box block. */
+    find: function (content) {
       return (
         '<div class="sc-find"><input data-cbsid="SCR062-I01" type="search" class="sc-q" data-sc="search" aria-label="Search" placeholder="🔍">' +
-        (c.categories.length
+        (content.categories.length
           ? '<div class="sc-chips">' +
-            c.categories
+            content.categories
               .map(function (item) {
                 return '<button data-cbsid="SCR062-B02" type="button" class="sc-chip" data-sc-cat="' + esc(item.id) + '">' + esc(item.name) + '</button>';
               })
@@ -73,22 +75,24 @@
         '</div>'
       );
     },
-    gallery: function (c, t) {
+    /** The gallery layout. */
+    gallery: function (content, theme) {
       return (
         '<main class="sc-grid">' +
-        c.items
+        content.items
           .map(function (item) {
-            return card(item, c, t);
+            return card(item, content, theme);
           })
           .join('') +
         '</main>' +
-        emptyLine(c)
+        emptyLine(content)
       );
     },
-    menu: function (c, t) {
+    /** The menu layout. */
+    menu: function (content, theme) {
       return (
         '<main class="sc-menu">' +
-        byCategory(c)
+        byCategory(content)
           .map(function (item) {
             return (
               '<h2 class="sc-h2">' +
@@ -96,20 +100,21 @@
               '</h2>' +
               item.items
                 .map(function (entry) {
-                  return menuRow(entry, c, t);
+                  return menuRow(entry, content, theme);
                 })
                 .join('')
             );
           })
           .join('') +
         '</main>' +
-        emptyLine(c)
+        emptyLine(content)
       );
     },
-    specs: function (c, t) {
+    /** The specs layout. */
+    specs: function (content, theme) {
       return (
         '<main class="sc-specs">' +
-        byCategory(c)
+        byCategory(content)
           .map(function (item) {
             return (
               '<h2 class="sc-h2">' +
@@ -117,26 +122,27 @@
               '</h2>' +
               item.items
                 .map(function (entry) {
-                  return specRow(entry, c, t);
+                  return specRow(entry, content, theme);
                 })
                 .join('')
             );
           })
           .join('') +
         '</main>' +
-        emptyLine(c)
+        emptyLine(content)
       );
     },
-    services: function (c, t) {
+    /** The services layout. */
+    services: function (content, theme) {
       return (
         '<main class="sc-services">' +
-        c.items
+        content.items
           .map(function (item) {
-            return serviceCard(item, c, t);
+            return serviceCard(item, content, theme);
           })
           .join('') +
         '</main>' +
-        emptyLine(c)
+        emptyLine(content)
       );
     },
     found: function (c) {
@@ -178,14 +184,14 @@
   function emptyLine(c) {
     return c.items.length ? '' : '<div class="sc-empty">Nothing on display</div>';
   }
-  function byCategory(c) {
+  function byCategory(content) {
     var names = {},
       order = [],
       groups = {};
-    c.categories.forEach(function (item) {
+    content.categories.forEach(function (item) {
       names[item.id] = item.name;
     });
-    c.items.forEach(function (item) {
+    content.items.forEach(function (item) {
       var k = item.category && names[item.category] ? item.category : '';
       if (!groups[k]) {
         groups[k] = [];
@@ -205,22 +211,22 @@
     var f = FACE[t.face];
     return '<button data-cbsid="SCR062-B04" type="button" class="sc-add" data-sc-add="' + esc(i.id) + '" aria-label="' + esc(f.title) + '">' + f.item + '</button>';
   }
-  function photo(i, cls) {
+  function photo(i, cssClass) {
     return i.photo
       ? '<img class="' +
-          cls +
+          cssClass +
           '" src="' +
           esc(i.photo) +
           '" alt="' +
           esc(i.name) +
           '" width="' +
-          (cls === 'sc-ph' ? 320 : 56) +
+          (cssClass === 'sc-ph' ? 320 : 56) +
           '" height="' +
-          (cls === 'sc-ph' ? 400 : 56) +
+          (cssClass === 'sc-ph' ? 400 : 56) +
           '" loading="lazy">'
-      : '<span class="' + cls + ' sc-none" aria-hidden="true">' + esc(String(i.name).charAt(0).toUpperCase()) + '</span>';
+      : '<span class="' + cssClass + ' sc-none" aria-hidden="true">' + esc(String(i.name).charAt(0).toUpperCase()) + '</span>';
   }
-  function card(i, c, t) {
+  function card(i, content, theme) {
     return (
       '<article class="sc-card" data-item="' +
       esc(i.id) +
@@ -231,15 +237,15 @@
       '<div class="sc-cap"><b>' +
       esc(i.name) +
       '</b>' +
-      priceOf(i, c, t) +
-      act(i, t) +
+      priceOf(i, content, theme) +
+      act(i, theme) +
       '</div></article>'
     );
   }
   /* menuRow and serviceCard are one markup with a different tag, class, text-block style and note separator: the shape names those four */
   var MENU_SHAPE = { tag: 'div', cls: 'sc-row', tStyle: '', noteBr: '' };
   var SVC_SHAPE = { tag: 'article', cls: 'sc-svc', tStyle: ' style="flex:1;min-width:0"', noteBr: '<br>' };
-  function itemBlock(shape, i, c, t) {
+  function itemBlock(shape, i, content, theme) {
     return (
       '<' +
       shape.tag +
@@ -258,8 +264,8 @@
       '</b>' +
       (i.note ? shape.noteBr + '<small>' + esc(i.note) + '</small>' : '') +
       '</div>' +
-      priceOf(i, c, t) +
-      act(i, t) +
+      priceOf(i, content, theme) +
+      act(i, theme) +
       '</' +
       shape.tag +
       '>'
@@ -268,7 +274,7 @@
   function menuRow(i, c, t) {
     return itemBlock(MENU_SHAPE, i, c, t);
   }
-  function specRow(i, c, t) {
+  function specRow(i, content, theme) {
     return (
       '<div class="sc-row" data-item="' +
       esc(i.id) +
@@ -286,8 +292,8 @@
         })
         .join('') +
       '</div></div>' +
-      priceOf(i, c, t) +
-      act(i, t) +
+      priceOf(i, content, theme) +
+      act(i, theme) +
       '</div>'
     );
   }
@@ -299,29 +305,29 @@
   function contractOf(data, opts) {
     data = data || {};
     opts = opts || {};
-    var s = data.shop || {},
-      sh = s.showcase || {};
+    var shopData = data.shop || {},
+      showcaseData = shopData.showcase || {};
     var items = (data.items || [])
       .map(function (item) {
-        var d = (item && item.item_data) || {};
+        var itemData = (item && item.item_data) || {};
         var imgs =
           item.photo ||
           item._photo ||
-          d.image_url ||
-          (Array.isArray(d.images) && d.images[0]) ||
-          (Array.isArray(d.media) && d.media[0] && (d.media[0].url || d.media[0])) ||
+          itemData.image_url ||
+          (Array.isArray(itemData.images) && itemData.images[0]) ||
+          (Array.isArray(itemData.media) && itemData.media[0] && (itemData.media[0].url || itemData.media[0])) ||
           '';
-        var price = item.price != null ? item.price : d.price;
+        var price = item.price != null ? item.price : itemData.price;
         return {
-          id: String(item.item_id || d.item_id || item.id || ''),
-          name: String(item.name || d.name || d.product || ''),
+          id: String(item.item_id || itemData.item_id || item.id || ''),
+          name: String(item.name || itemData.name || itemData.product || ''),
           photo: typeof imgs === 'string' ? imgs : '',
-          category: item.category || d.category || '',
+          category: item.category || itemData.category || '',
           price: price == null || price === '' ? null : price,
-          unit: item.unit || d.unit || '',
-          note: String(d.description || d.desc || ''),
-          sizes: Array.isArray(d.sizes) ? d.sizes.map(String) : [],
-          showcaseOnly: !!(d.showcase_only || item.showcase_only)
+          unit: item.unit || itemData.unit || '',
+          note: String(itemData.description || itemData.desc || ''),
+          sizes: Array.isArray(itemData.sizes) ? itemData.sizes.map(String) : [],
+          showcaseOnly: !!(itemData.showcase_only || item.showcase_only)
         };
       })
       .filter(function (item) {
@@ -330,16 +336,16 @@
     return {
       owner: !!opts.owner,
       shop: {
-        name: String(s.display_name || 'Shop'),
-        line: String(s.tagline || s.about || ''),
-        place: String(s.address || ''),
-        hours: String(s.hours || ''),
-        open: (s.business_status || 'open') === 'open',
-        phone: String(s.phone || ''),
-        whatsapp: String(s.whatsapp || ''),
-        logo: s.logo_url || '',
+        name: String(shopData.display_name || 'Shop'),
+        line: String(shopData.tagline || shopData.about || ''),
+        place: String(shopData.address || ''),
+        hours: String(shopData.hours || ''),
+        open: (shopData.business_status || 'open') === 'open',
+        phone: String(shopData.phone || ''),
+        whatsapp: String(shopData.whatsapp || ''),
+        logo: shopData.logo_url || '',
         url: String(opts.url || ''),
-        currency: s.currency_code || null
+        currency: shopData.currency_code || null
       } /* CART-REG1: none stated → none (the page's money fn prints the bare amount) */,
       categories: (data.categories || [])
         .map(function (item) {
@@ -349,7 +355,7 @@
           return item.name;
         }),
       items: items,
-      choice: { template: sh.template || '', sections: Array.isArray(sh.sections) ? sh.sections : [] }
+      choice: { template: showcaseData.template || '', sections: Array.isArray(showcaseData.sections) ? showcaseData.sections : [] }
     };
   }
 
@@ -373,17 +379,17 @@
   }
 
   /** the page body for a contract; opts: { template, sections, money } (template/sections default to the shop's own choice) */
-  function render(c, opts) {
+  function render(content, opts) {
     opts = opts || {};
-    var name = pick(opts.template || (c.choice && c.choice.template), opts.vertical),
-      t = TEMPLATES[name];
-    var ctx = { face: t.face, money: opts.money };
-    var body = assemble(name, opts.sections || (c.choice && c.choice.sections))
+    var name = pick(opts.template || (content.choice && content.choice.template), opts.vertical),
+      chosen = TEMPLATES[name];
+    var ctx = { face: chosen.face, money: opts.money };
+    var body = assemble(name, opts.sections || (content.choice && content.choice.sections))
       .map(function (item) {
-        return SECTIONS[item](c, ctx);
+        return SECTIONS[item](content, ctx);
       })
       .join('');
-    return '<style>' + CSS + '</style><div class="sc" data-template="' + esc(name) + '" data-face="' + esc(t.face) + '">' + body + '</div>';
+    return '<style>' + CSS + '</style><div class="sc" data-template="' + esc(name) + '" data-face="' + esc(chosen.face) + '">' + body + '</div>';
   }
 
   var api = {

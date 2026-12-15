@@ -54,7 +54,7 @@
   root.CB_WORK_EP = CB_WORK_EP;
 
   var VIEWS = ['orders_in', 'orders_out', 'tasks', 'done']; /* the views GET /api/work/list answers (drafts wait for the compose route) */
-  var LIMIT = 100; /* one read takes the first hundred rows of a folder (PAGE_MAX) */
+  var LIMIT = 100; /* the page one read takes (PAGE_MAX); the folder is read page after page */
   var board = { el: null, o: {}, view: 'orders_in', rows: [], counts: null, total: 0, truncated: false, list: null, people: null, open: null, thread: null };
 
   function T(words) {
@@ -137,7 +137,7 @@
 
   /* ── the read ── */
   function load() {
-    return call('workList', { query: { view: board.view, limit: LIMIT } }).then(function (reply) {
+    return root.CBTasksRead.everyPage(call, board.view, LIMIT).then(function (reply) {
       reply = reply || {};
       board.rows = Array.isArray(reply.rows) ? reply.rows : [];
       board.counts = reply.counts || null;
@@ -861,6 +861,7 @@
         esc(stepLabel(action, chit)) +
         '</button></div>';
       $('tk_reason').focus();
+      /* the Go press of the reason sheet: asks for the reason first, then sends it */
       $('tk_reason_go').onclick = function () {
         var node = $('tk_reason').value.trim();
         if (!node) {
@@ -904,7 +905,6 @@
       opts
     );
   }
-
   /**
    * ASSIGN-W3 · L7: who holds the whole task (line null) or one line is the ONE CBAssign chip (HOM001-B20): press it, pick a person; the server's verdict (assign_task / assign_line) decides whether it is a control.
    * The sheet is a modal dialog, so it closes first (opts.beforePick) and the list repaints with what the server now holds; a refused action is drawn greyed with the server's sentence, never hidden.
@@ -965,6 +965,7 @@
       esc(T(buyer ? 'Received' : 'Record')) +
       '</button></div>';
     $(qtyFieldId).focus();
+    /* the Go press of the quantity sheet: asks for a number first, then sends it */
     $(qtyFieldId + '_go').onclick = function () {
       var typed = parseFloat(String($(qtyFieldId).value).replace(/[^0-9.-]/g, ''));
       if (!isFinite(typed) || typed === 0) {
@@ -1000,7 +1001,6 @@
       }
     );
   }
-
   /**
    * ＋ New task (TOUR-FIX1): one line — what needs doing — sent as a chit to the shop itself (POST /api/chits/send, the body cap-readiness already
    * sends for a note to self). It lands in Tasks (a chit that came to me and is not an order); the server decides who may send. No flow step: a
@@ -1028,6 +1028,7 @@
         $('tk_new_go').click();
       }
     };
+    /* the Go press of ＋ New: asks for the words first, then sends the new task */
     $('tk_new_go').onclick = function () {
       var what = String($('tk_new_what').value || '').trim();
       if (!what) {
@@ -1054,7 +1055,6 @@
       );
     };
   }
-
   /* ── the screen ── */
   function show(view) {
     if (VIEWS.indexOf(view) < 0) view = 'orders_in';

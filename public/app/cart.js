@@ -228,9 +228,9 @@
   }
   /** the margin, applied only where the entity said it may be */
   function snapWhole(n, unit, shop) {
-    var r = unitRule(unit, shop);
-    if (!r.decimals || !r.band) return n;
-    if (n < r.floor) return n; /* below the minimum, the number is kept exactly as typed */
+    var rule = unitRule(unit, shop);
+    if (!rule.decimals || !rule.band) return n;
+    if (n < rule.floor) return n; /* below the minimum, the number is kept exactly as typed */
     /**
      * ⭐⭐ IT ROUNDS DOWN, NOT TO THE NEAREST (Athi, 2026-09-12: *"round is good, basically floor, ground"*).
      *
@@ -240,15 +240,15 @@
      * this file's own rule stays intact: *"A MODEL NEVER SILENTLY CORRECTS UPWARD."*
      * ⚠️ So 1.010 is one kilo and 0.995 stays 0.995. Both are deliberate.
      */
-    var w = Math.floor(n);
-    if (w <= 0) return n; /* never toward nothing */
+    var whole = Math.floor(n);
+    if (whole <= 0) return n; /* never toward nothing */
     /**
      * ⚠️⚠️ THE COMPARISON IS ROUNDED, AND THE EXAMPLE ATHI GAVE IS EXACTLY WHY. |1.01 - 1| is
      * 0.010000000000000009 in binary floating point, so a bare <= 0.01 refused the one case he asked for by
      * nine quintillionths of a kilo. ⭐ The band is compared at the same three places the quantity itself is
      * held to — anything finer is not a weight, it is an artefact of how the number is stored.
      */
-    return Math.round(Math.abs(n - w) * 1000) / 1000 <= r.band ? w : n;
+    return Math.round(Math.abs(n - whole) * 1000) / 1000 <= rule.band ? whole : n;
   }
   /**
    * ════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -837,7 +837,7 @@
           unit_price: u.amount,
           asking_price: u.asking,
           offered: u.offered,
-          line_total: isFinite(u.amount) ? u.amount * q : null,
+          line_total: isFinite(u.amount) ? CBMoneyLineTotal.lineTotal(q, u.amount, 0, currencyOf(ns)) : null,
           // The MODEL travels with the line, so what was agreed can be read back later — a '4' means
           // something different on a pack of 12 than on a metre of cable.
           model: o.model || 'count',
@@ -2558,17 +2558,17 @@
    * server then priced at ₹209. A host that has not loaded the engine answers null for an inclusive price — the line joins the untaxed
    * figure ("no tax slab resolves") rather than carrying a made-up split; the total stays the price, which is right either way.
    */
-  function taxOfNet_(net, rate, incl) {
-    var T = root.CBTax;
-    /* I-F-02: the engine's own split both ways (added on top, or taken out); the bare formula only where the engine is not loaded */
-    if (!T || typeof T.splitLineTax !== 'function') return incl ? null : roundMoney_((net * rate) / 100);
-    var sp = T.splitLineTax({ net: net, rate: rate, priceIncludesTax: !!incl });
-    return roundMoney_(Number(sp && sp.tax) || 0);
+  function taxOfNet_(net, rate, priceIncludesTax) {
+    var engine = root.CBTax;
+    /* I-F-02: the engine's own split both ways (added on top, or taken out); engine not loaded = null (not known), as the inclusive case already was */
+    if (!engine || typeof engine.splitLineTax !== 'function') return null; /* MSC-015: no engine, no tax figure — never a second rounding rule here */
+    var split = engine.splitLineTax({ net: net, rate: rate, priceIncludesTax: priceIncludesTax });
+    return roundMoney_(Number(split && split.tax) || 0);
   }
-  function money(nestedLines, o) {
-    o = o || {};
-    var offers = o.offers || [],
-      ctx = o.ctx || {
+  function money(nestedLines, opts) {
+    opts = opts || {};
+    var offers = opts.offers || [],
+      ctx = opts.ctx || {
         now: new Date(),
         currency: null,
         money: function (n) {
@@ -2576,12 +2576,12 @@
         }
       };
     var taxOf =
-      typeof o.taxOf === 'function'
-        ? o.taxOf
+      typeof opts.taxOf === 'function'
+        ? opts.taxOf
         : function () {
             return null;
           };
-    var incl = !!(o.priceIncludesTax != null ? o.priceIncludesTax : ctx.priceIncludesTax); /* WX-O2C: the shop's shelf prices include tax */
+    var incl = !!(opts.priceIncludesTax != null ? opts.priceIncludesTax : ctx.priceIncludesTax); /* WX-O2C: the shop's shelf prices include tax */
     var gross = nestedLines.reduce(function (sum, item) {
       return sum + (Number(item.unitPrice) || 0) * (Number(item.qty) || 0);
     }, 0);

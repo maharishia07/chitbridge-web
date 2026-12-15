@@ -1,7 +1,7 @@
 {
   "$comment": "The engines this platform ADOPTS from chitbridge-engines â€” ONE PIN PER ENGINE, so a rollout moves one engine at a time. Change a pin, then run: node ../chitbridge-engines/tools/adopt.cjs . â€” never edit an adopted file.",
   "pins": {
-    "money": "1.110.0",
+    "money": "1.149.0",
     "tax-packs": "1.111.4",
     "tax-slab": "1.112.0",
     "tax": "1.111.4",
@@ -29,14 +29,14 @@
     "orderhub": "1.110.1",
     "rollup": "1.110.0",
     "convert": "1.96.0",
-    "bank-json": "1.98.0",
-    "bank-brs": "1.111.1",
-    "bank-recon": "1.141.0",
+    "bank-json": "1.149.0",
+    "bank-brs": "1.149.0",
+    "bank-recon": "1.149.0",
     "bank-recon-match": "1.111.1",
     "rail": "1.106.0",
     "workflow": "1.33.0",
     "pack-kit": "1.136.0",
-    "reg-in": "1.112.1",
+    "reg-in": "1.144.0",
     "reg-au-movein": "1.98.0",
     "reg-au": "1.143.0",
     "reg-au-v104": "1.128.0",
@@ -74,7 +74,8 @@
     "posting-pay-run": "1.139.0",
     "reg-au-v108": "1.136.0",
     "reg-au-v109": "1.143.0",
-    "reg-nz-movein": "1.136.0"
+    "reg-nz-movein": "1.136.0",
+    "money-line-total": "1.145.0"
   },
   "adopt": {
     "money": [
@@ -196,6 +197,9 @@
     ],
     "posting-depreciation": [
       "public/engine/posting-depreciation.js"
+    ],
+    "money-line-total": [
+      "public/engine/money-line-total.js"
     ]
   },
   "bundles": {
@@ -241,7 +245,7 @@
     ]
   },
   "sha256": {
-    "money": "0137a6afb47b46ceca304c687a3d3fc20fd60652719d02887abd9f2128219d39",
+    "money": "193c3de190eed8f145fb6d1105033b394a2ca894cb3508d3b88d8f5265750a9b",
     "pricing": "b62ddd59cb029b216873d34e5f8ca88771fd8fc9bb2042818156c72c19f84e2b",
     "offers": "c2a1e25f0f008057d1ef5e23fa36a54a2ba001325cf51a9c2e5177a80af68a1d",
     "variant": "eaa0189fde550e0df27a89ff47b0342e4a3edce77cbc1c87bfe4e7f7af61ca77",
@@ -266,9 +270,9 @@
     "orderhub": "74115e1f10c377e8672f7e70c69a27e907282f621e1f2e5ce9e8fa8604b8cd91",
     "rollup": "ad1213d25683e82aa5e80b04da188e60a85e4f2ebd044eb14e6b9057abe7a8fb",
     "convert": "55ecf63631a76502f85b36bb33f14432176ff014a64654b8548d2fd1503947eb",
-    "bank-json": "c4bb2ef42cacb232af2eb1ec654c4b5d04db2af2932b0dafb5edd0287795bb98",
-    "bank-brs": "eeb0c287cfdd054264f4138455ad164a860b66982dd7f1d03a18cf02c600a1b3",
-    "bank-recon": "8d700bf237bf688ee8735e822312a4f219a4c5e5a320f326c1fd989a51a39b6d",
+    "bank-json": "cee97927825c9726eb85f3a3e618a45de4e1039409e2045790cbd7bf831c91f2",
+    "bank-brs": "5a7aebe320867efe64297e8b27ad9bc22471ea63a71880827c8f60f99403c0b0",
+    "bank-recon": "f9f06284ef59f628fcaa0ec6a6428d9628b18ea447a2876ef4892b0fdfb2bfe5",
     "bank-recon-match": "5ecb4c4caf7cc64988592d726078cd5e9fb6b50f133c3c31b5fe14486c4eae3c",
     "rail": "ca9c8686b54971f0709e28b3d62dc6d36b7e9aa0c429518e02f34140d3d63aa4",
     "workflow": "f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b",
@@ -281,10 +285,11 @@
     "posting-bad-debt": "5bc22a859d8c0d36485b391a83fad7b6df766af36833ade9473c0a393358462b",
     "posting-rcm-base": "f20c7a0c68699540491485e3f676e22760ba0b5ab9abbd79f989ab5b663df3d1",
     "posting-depreciation": "c168d25aed4cab8607717111e172af06fd838e466d35af7ed6b1075cf14d41d2",
+    "money-line-total": "0772b201af558909e89504149b2c25fe32333643df09c2cc2f0aad1138cd1ddf",
     "pack-kit": "d1fe18781e2f31894c1c7cb9d0a959c0c7f968a899870399ba9ccbd0e03756a8",
     "reg-in-bank": "c388d77f0d28f176c01d42168aca2678213e32d6770873e61b61b0bd91f7f8f8",
     "reg-in-movein": "9152fdb8e3248df22e0eb57392ed488b3d025df5cd26e9e5a59574603dbc65a6",
-    "reg-in": "f17a738ddc7ca1b0c5a2fffeff8399a1b91b1a36a30ec826c05b6ce073c26ac4",
+    "reg-in": "24793f5c025f8dee4d2a64dc9c8d838ae6510cdf3ba14c15dd43aadb8a1fcf02",
     "reg-au-movein": "d7e729a109ab07919f92f8391ed9d6bcf3b9450b51991d911917e5198e2832ae",
     "reg-au-adjust": "d412c3239b8b320b5028ef3dbaec659d51eb45713ec2d89c6d32a24cb4ddbb2a",
     "reg-au-v104": "199fde66d9e903998463c7f71d3c46bbaf4a2ad78f7e1d14ec7ba339f69e2614",

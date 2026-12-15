@@ -27,9 +27,9 @@ const fs = require('fs'),
   crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const MATRIX = path.join(ROOT, 'public', 'data', 'country-matrix.json');
-const MD = path.join(ROOT, 'docs', 'design', 'standards', 'COUNTRY-COVERAGE.md');
+const COVERAGE_MD = path.join(ROOT, 'docs', 'design', 'standards', 'COUNTRY-COVERAGE.md');
 const OUT = path.join(ROOT, 'public', 'data', 'country-ready.json');
-const SYM = { '✅': 'ok', '⚠️': 'partial', '⚠': 'partial', '❌': 'missing', '—': 'out' };
+const STATE_BY_SYMBOL = { '✅': 'ok', '⚠️': 'partial', '⚠': 'partial', '❌': 'missing', '—': 'out' };
 
 /** a doc label made short: no `code`, no (asides), no file:line, no ⚠️ notes, no trailing punctuation */
 function plain(s) {
@@ -44,15 +44,15 @@ function plain(s) {
 }
 function cellState(c) {
   const text = String(c || '').trim();
-  for (const k of Object.keys(SYM)) if (text.startsWith(k)) return SYM[k];
+  for (const k of Object.keys(STATE_BY_SYMBOL)) if (text.startsWith(k)) return STATE_BY_SYMBOL[k];
   return null;
 }
 /** COUNTRY-COVERAGE.md §1 → [{ area, rows: [{ label, cells: { IN, AU, AE } }] }] */
-function parseCoverage(md) {
-  const at = md.indexOf('## 1.'),
-    end = md.indexOf('\n## ', at + 5);
+function parseCoverage(text) {
+  const at = text.indexOf('## 1.'),
+    end = text.indexOf('\n## ', at + 5);
   if (at < 0) throw new Error('COUNTRY-COVERAGE.md has no "## 1." section');
-  const lines = md
+  const lines = text
     .slice(at, end < 0 ? undefined : end)
     .split('\n')
     .filter((item) => /^\|/.test(item));
@@ -61,37 +61,39 @@ function parseCoverage(md) {
   if (cols.IN < 0 || cols.AU < 0 || cols.AE < 0) throw new Error('COUNTRY-COVERAGE.md §1 header lacks IN · AU · AE');
   const areas = [];
   lines.slice(2).forEach((item) => {
-    const c = item.split('|').map((x) => x.trim());
-    const first = c[1] || '',
+    const columns = item.split('|').map((x) => x.trim());
+    const first = columns[1] || '',
       bold = /^\*\*([^*]+)\*\*(.*)$/.exec(first);
     if (bold) areas.push({ area: plain(bold[1]), rows: [] });
     if (!areas.length) return;
     const label = bold ? bold[2] : first.replace(/^[^·]*·/, '');
     const cells = {};
     Object.keys(cols).forEach((entry) => {
-      cells[entry] = c[cols[entry]] || '';
+      cells[entry] = columns[cols[entry]] || '';
     });
     areas[areas.length - 1].rows.push({ label: plain(label), cells });
   });
   return areas;
 }
-function rollUp(area, cc) {
-  const on = area.rows.map((item) => ({ label: item.label, s: cellState(item.cells[cc]) })).filter((item) => item.s && item.s !== 'out');
+/** Rolls one area's rows up to one state for one country. */
+function rollUp(area, countryCode) {
+  const on = area.rows.map((item) => ({ label: item.label, s: cellState(item.cells[countryCode]) })).filter((item) => item.s && item.s !== 'out');
   if (!on.length) return { area: area.area, state: 'out', line: '' };
-  const n = (s) => on.filter((item) => item.s === s).length;
-  const state = n('ok') === on.length ? 'ok' : n('missing') === on.length ? 'missing' : 'partial';
-  const why = on.find((item) => item.s === 'missing') || on.find((item) => item.s === 'partial');
+  const count = (s) => on.filter((item) => item.s === s).length;
+  const state = count('ok') === on.length ? 'ok' : count('missing') === on.length ? 'missing' : 'partial';
+  const worst = on.find((item) => item.s === 'missing') || on.find((item) => item.s === 'partial');
   /* a row with no sub-label (the area's own row, e.g. Connector) speaks through its cell: "❌ offered as if it works (…)" → "offered as if it works" */
-  const words = why
-    ? why.label ||
+  const words = worst
+    ? worst.label ||
       plain(
-        String(area.rows.find((item) => item.label === why.label).cells[cc])
+        String(area.rows.find((item) => item.label === worst.label).cells[countryCode])
           .replace(/^(✅|⚠️|⚠|❌|—)/, '')
           .split(/ — |;/)[0]
       )
     : '';
-  return { area: area.area, state, line: state === 'ok' ? '' : words, works: n('ok'), of: on.length };
+  return { area: area.area, state, line: state === 'ok' ? '' : words, works: count('ok'), of: on.length };
 }
+/** Builds the readiness report from the matrix and the coverage text. */
 function build(nestedMdText) {
   const parsed = JSON.parse(fs.readFileSync(MATRIX, 'utf8'));
   const areas = nestedMdText ? parseCoverage(nestedMdText) : null;
@@ -105,10 +107,10 @@ function build(nestedMdText) {
     countries: {}
   };
   parsed.packs.forEach((item) => {
-    const cnt = parsed.counts[item.id] || {},
-      total = (cnt.ok || 0) + (cnt.partial || 0) + (cnt.missing || 0) + (cnt.out || 0);
+    const tally = parsed.counts[item.id] || {},
+      total = (tally.ok || 0) + (tally.partial || 0) + (tally.missing || 0) + (tally.out || 0);
     out.countries[item.id] = {
-      pack: { name: item.name, version: item.version, verified: !!item.verified, ok: cnt.ok || 0, of: total - (cnt.out || 0) },
+      pack: { name: item.name, version: item.version, verified: !!item.verified, ok: tally.ok || 0, of: total - (tally.out || 0) },
       areas: areas ? areas.map((a) => rollUp(a, item.id)).filter((entry) => entry.state !== 'out' || entry.line) : [],
       /* "— not offered here": the matrix's A9 rows (payroll) — out in the pack's own words, named so nobody is surprised */
       out: parsed.rows
@@ -120,7 +122,7 @@ function build(nestedMdText) {
 }
 const args = process.argv.slice(2),
   fromAt = args.indexOf('--from');
-const mdPath = fromAt >= 0 ? args[fromAt + 1] : MD;
+const mdPath = fromAt >= 0 ? args[fromAt + 1] : COVERAGE_MD;
 const mdText = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf8') : null;
 if (args.includes('--check')) {
   if (!fs.existsSync(OUT)) {
@@ -139,15 +141,15 @@ if (args.includes('--check')) {
   }
   /* the md is not on this branch: the matrix half must still agree; the areas are what coverage.sha was read from */
   const want = build(null);
-  const bad = Object.keys(want.countries).filter(
+  const stale = Object.keys(want.countries).filter(
     (item) =>
       JSON.stringify(want.countries[item].pack) !== JSON.stringify((have.countries[item] || {}).pack) ||
       JSON.stringify(want.countries[item].out) !== JSON.stringify((have.countries[item] || {}).out)
   );
-  if (want.engines !== have.engines || bad.length) {
+  if (want.engines !== have.engines || stale.length) {
     console.log(
       'country-ready: STALE against the matrix (' +
-        (bad.join(' · ') || 'engines ' + have.engines + ' → ' + want.engines) +
+        (stale.join(' · ') || 'engines ' + have.engines + ' → ' + want.engines) +
         ') — run with --from <COUNTRY-COVERAGE.md>'
     );
     process.exit(1);

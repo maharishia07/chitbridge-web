@@ -100,6 +100,13 @@ function crmTlBegin(timeline, more) {
   timeline.entries = [];
   if (CRMR.tlApi) CRMR.tlApi.refresh();
 }
+/** keeps one read page on the timeline: its entries (after the earlier ones when more), the next cursor, the per-kind counts */
+function crmTlApply(timeline, more, pageRead) {
+  timeline.entries = (more ? timeline.entries : []).concat(pageRead.list);
+  timeline.next = pageRead.next;
+  timeline.counts = (pageRead.reply && pageRead.reply.counts) || timeline.counts || {};
+  timeline.state = 'ready';
+}
 /** Loads the timeline's first page (more = false) or the next one (more = true) and repaints the list; a failed read leaves the 'error' state with Try again. */
 async function crmTlLoad(more) {
   var timeline = CRMR.tl;
@@ -111,10 +118,7 @@ async function crmTlLoad(more) {
        the tab and the search, and asks for the next page until it has a screenful or the history ends. */
     var pageRead = await crmTlReadPages(timeline, generation, more ? timeline.next : '');
     if (!pageRead) return;
-    timeline.entries = (more ? timeline.entries : []).concat(pageRead.list);
-    timeline.next = pageRead.next;
-    timeline.counts = (pageRead.reply && pageRead.reply.counts) || timeline.counts || {};
-    timeline.state = 'ready';
+    crmTlApply(timeline, more, pageRead);
   } catch (failure) {
     if (generation !== timeline.gen) return;
     timeline.state = 'error';

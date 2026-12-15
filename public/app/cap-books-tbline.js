@@ -36,7 +36,7 @@ function bkTbStep(dir) {
 /** the days the dropdown offers, newest first: today, then the last day of each month back to the month the books start (24 at most); a day typed in the address (the firm's door, the Bank way back) that is none of these joins in its place */
 function bkTbDays(asOf) {
   var today = bkToday(),
-    first = String(Object(BK.lk).booksStart || '').slice(0, 7),
+    first = bkBooksStartMonth() || '',
     days = [today],
     year = Number(today.slice(0, 4)),
     month = Number(today.slice(5, 7)) - 1;
@@ -143,7 +143,7 @@ function bkTbExportHTML() {
 }
 /** one cell of a money column: the server's minor units as plain decimals (never a currency symbol, so a spreadsheet reads a number) */
 function bkTbCsvMoney(minor, currency) {
-  return minor == null ? '' : (Number(minor) / Math.pow(10, bkDec(currency))).toFixed(bkDec(currency)); /* csv-ok */
+  return minor == null ? '' : CBUiMoney.minorText(minor, currency, { mark: '.' }); /* csv-ok: the one minor-unit text helper (string arithmetic), a spreadsheet mark */
 }
 /** the trial balance on screen as CSV text: code, ledger, debit, credit, then what the compare drew (the server's own figures) */
 function bkTbCsv(reply) {

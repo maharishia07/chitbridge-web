@@ -45,68 +45,27 @@ function bkWaitDay(w) {
 function bkWaitCols() {
   var dash = '<span style="color:var(--grey)">—</span>';
   return [
-    {
-      key: 'who',
-      label: tx('Party'),
-      prio: 1,
-      sort: 'who',
-      w: 240,
-      html: true,
-      cell: function (waitingRow) {
-        var billModel = bkWaitModel(waitingRow),
-          waitDay = bkWaitDay(waitingRow);
-        return billModel && billModel.who ? esc(billModel.who) : waitDay ? esc(tx('Walk-in day') + ' · ' + counterWord(waitDay.counter)) : dash;
-      }
-    },
+    { key: 'who', label: tx('Party'), prio: 1, sort: 'who', w: 240, html: true, cell: function (waitingRow) {
+      var billModel = bkWaitModel(waitingRow),
+        waitDay = bkWaitDay(waitingRow);
+      return billModel && billModel.who ? esc(billModel.who) : waitDay ? esc(tx('Walk-in day') + ' · ' + counterWord(waitDay.counter)) : dash;
+    } },
     /* FX-F10W2: Party · Bill no · Amount · Step keep their place at ≥ 1024 px — the bill number was the first to go at 1366 */
-    {
-      key: 'no',
-      label: tx('Bill no'),
-      prio: 2,
-      sort: 'no',
-      w: 170,
-      html: true,
-      cell: function (waitingRow) {
-        var billNo = bkWaitNo(waitingRow);
-        return billNo ? '<span class="mono">' + esc(billNo) + '</span>' : dash;
-      }
-    },
-    {
-      key: 'amount',
-      label: tx('Amount'),
-      prio: 3,
-      sort: 'amount',
-      num: true,
-      w: 140,
-      html: true,
-      cell: function (waitingRow) {
-        var billModel = bkWaitModel(waitingRow),
-          billTotal = billModel && billModel.money && billModel.money.total;
-        return billTotal != null ? esc(bkMajor(billTotal, billModel.cur)) : dash;
-      }
-    },
-    {
-      key: 'date',
-      label: tx('Date'),
-      prio: 5,
-      sort: 'date',
-      w: 120,
-      html: true,
-      cell: function (waitingRow) {
-        var billModel = bkWaitModel(waitingRow),
-          waitDay = bkWaitDay(waitingRow);
-        return esc(bkDate((billModel && billModel.at) || (waitDay && waitDay.day) || waitingRow.since));
-      }
-    },
-    {
-      key: 'step',
-      label: tx('Step'),
-      prio: 4,
-      sort: 'step',
-      w: 300,
-      html: true,
-      cell: bkWaitStepCell
-    }
+    { key: 'no', label: tx('Bill no'), prio: 2, sort: 'no', w: 170, html: true, cell: function (waitingRow) {
+      var billNo = bkWaitNo(waitingRow);
+      return billNo ? '<span class="mono">' + esc(billNo) + '</span>' : dash;
+    } },
+    { key: 'amount', label: tx('Amount'), prio: 3, sort: 'amount', num: true, w: 140, html: true, cell: function (waitingRow) {
+      var billModel = bkWaitModel(waitingRow),
+        billTotal = billModel && billModel.money && billModel.money.total;
+      return billTotal != null ? esc(bkMajor(billTotal, billModel.cur)) : dash;
+    } },
+    { key: 'date', label: tx('Date'), prio: 5, sort: 'date', w: 120, html: true, cell: function (waitingRow) {
+      var billModel = bkWaitModel(waitingRow),
+        waitDay = bkWaitDay(waitingRow);
+      return esc(bkDate((billModel && billModel.at) || (waitDay && waitDay.day) || waitingRow.since));
+    } },
+    { key: 'step', label: tx('Step'), prio: 4, sort: 'step', w: 300, html: true, cell: bkWaitStepCell }
   ];
 }
 /**
@@ -229,9 +188,9 @@ function bkWaitCands(w) {
  * (PUT /chits/:id/use { party }: the SERVER resolves the number in my list and writes party.party_id), then the books try again: the bill
  * now names a supplier they know and waits for acceptance. → the sentence to show, or null. One party, never a second one beside it.
  */
-async function bkLinkSupplier(chitId, c) {
+async function bkLinkSupplier(chitId, candidate) {
   try {
-    await api('billUse', { params: { id: chitId }, body: { party: c.party_no ? { party_no: c.party_no } : { name: c.name } } });
+    await api('billUse', { params: { id: chitId }, body: { party: candidate.party_no ? { party_no: candidate.party_no } : { name: candidate.name } } });
   } catch (e) {
     return bkWhy(e, tx('Could not link the supplier'));
   }
@@ -285,8 +244,8 @@ function bkWaitGone(chitId) {
     BK.waitN.total = Math.max(0, BK.waitN.total - left);
   }
   bkWaitingCount();
-  var wl = CBList.get('waiting');
-  if (wl && BK.tab === 'waiting') wl.refresh();
+  var waitingList = CBList.get('waiting');
+  if (waitingList && BK.tab === 'waiting') waitingList.refresh();
 }
 function bkWaitDate(waitingRow) {
   var billModel = bkWaitModel(waitingRow),

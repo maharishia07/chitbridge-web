@@ -9,7 +9,7 @@
  *
  * No write control: every read goes through CBBooksGrantApi.run with the headers of CBBooksActing (X-Books-For). It paints what the server answered; running balance, opening, closing and the period's totals are the server's own (a paged ledger carries them).
  * An entry's amount is the Dr side of its carried lines, set beside the Cr side: when the two differ the sheet says so, it never recomputes a third figure.
- *   CBBooksGrantDrill.openLedger · .openEntry · .amountOf
+ *   CBBooksGrantDrill.openLedger · .openEntry
  */
 (function (root) {
   'use strict';
@@ -22,8 +22,8 @@
   function $(id) {
     return root.document.getElementById(id);
   }
-  /** the Dr side of an entry's carried lines: what the Day book shows as the entry's amount */
-  function amountOf(entry) {
+  /** the Dr side of an entry's carried lines: only the Debit-and-credit-differ check reads it (the entry's Amount is the api's total, dayBookTotal) */
+  function drOf(entry) {
     return (entry.lines || []).reduce(function (sum, line) { return sum + Number(line.dr_minor || 0); }, 0);
   }
   function crOf(entry) {
@@ -246,13 +246,13 @@
   /* ── a journal entry ── */
   /** entry = one Day book entry (lines carry code, name, party_name, dr_minor, cr_minor) · back = how to return to the ledger it was opened from (or null) */
   function openEntry(ctx, entry, currency, back) {
-    var shown = currency || ctx.currency, debit = amountOf(entry), credit = crOf(entry), madeBy = entryMadeBy(entry);
+    var shown = currency || ctx.currency, debit = drOf(entry), total = root.dayBookTotal(entry), credit = crOf(entry), madeBy = entryMadeBy(entry);
     var reversal = entry.reversed_by ? '<div class="nw-why" role="status" data-testid="bd-reversed">' + esc(words('Reversed by') + ' ' + entry.reversed_by) + '</div>' : '';
     show(ctx,
       (back ? backButton('bd_back', 'bd-back', words('Back to the ledger')) : '') +
       '<h2 data-testid="bd-title">' + esc(entry.entry_no) + '</h2><p class="sub">' + esc(root.shopDay(entry.posting_date) + ' · ' + entry.narration) + '</p>' +
       (madeBy ? '<p class="sub" data-testid="bd-who">' + esc(madeBy) + '</p>' : '') + bankLineLine(entry) + reversal + sourceLink(entry) + evidenceLine(ctx, entry) + markLine(ctx, entry) +
-      '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', root.CBBooksActing.figure(debit, shown), 'amount') + fact('Total debit', root.CBBooksActing.figure(debit, shown), 'dr') + fact('Total credit', root.CBBooksActing.figure(credit, shown), 'cr') +
+      '<div class="nw-acts" data-testid="bd-facts">' + fact('Amount', total == null ? '' : root.CBBooksActing.figure(total, shown), 'amount') + fact('Total debit', root.CBBooksActing.figure(debit, shown), 'dr') + fact('Total credit', root.CBBooksActing.figure(credit, shown), 'cr') +
       (debit === credit ? '' : '<span class="tag" data-testid="bd-unbalanced">' + esc(words('Debit and credit differ')) + '</span>') + '</div>' +
       '<div class="nw-list bd-list" id="bd_list" data-testid="bd-list"></div>');
     if ($('bd_back')) $('bd_back').onclick = back;
@@ -278,5 +278,5 @@
       empty: { title: words('Nothing to show here'), body: words('This entry has no lines.') }
     });
   }
-  root.CBBooksGrantDrill = { openLedger: openLedger, openEntry: openEntry, amountOf: amountOf };
+  root.CBBooksGrantDrill = { openLedger: openLedger, openEntry: openEntry };
 })(typeof window !== 'undefined' ? window : globalThis);

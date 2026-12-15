@@ -20,7 +20,8 @@ for (const f of ['cap-employees-copy.js', 'cap-employees.js', 'cap-employees-giv
 (async () => {
   const host = node('host');
   await ctx.CBEmployees.mountAccess(host, { token: 't', base: '' });
-  assert.ok(host.innerHTML.includes('emp_give_who') && host.innerHTML.includes('Asha') && !host.innerHTML.includes('Off Person'), 'the picker lists the people who are on');
+  const body = node('emp_give_body'); /* cap-employees-give.js paints the picker into #emp_give_body (inside the host), not into the host itself (ACC-383/384) */
+  assert.ok(body.innerHTML.includes('emp_give_who') && body.innerHTML.includes('Asha') && !body.innerHTML.includes('Off Person'), 'the picker lists the people who are on');
   const pick = node('emp_give_who'); pick.value = 'p1'; pick.onchange.call(pick);
   assert.ok(node('emp_more').innerHTML.includes('emp-level-work') && node('emp_more').innerHTML.includes('emp_access_go'), 'the panel opens in place with the server\'s choices');
   await node('emp_access_go').onclick();

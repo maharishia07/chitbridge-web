@@ -23,6 +23,10 @@
   var KIND = { journal: 'Journal', reverse: 'Reversal', lock: 'Lock a month', unlock: 'Open a month', year_close: 'Close the year' };
   var STATE = { waiting_review: 'Waiting for review', waiting_accept: 'Waiting for the owner', open: 'Open', returned: 'Sent back', accepted: 'Posted', withdrawn: 'Withdrawn: access ended' };
   var OPEN = { waiting_review: 1, waiting_accept: 1, open: 1 };
+  /** the owner accepts work that is reviewed or not (DECISIONS.md 1736; api acceptableFirst), so a row still waiting for review is offered Accept as well, with its review state in words beside it */
+  var OWNER_ACCEPTS = { waiting_review: 1, waiting_accept: 1 };
+  /** the ONE "may accept" test: the owner, on a row still open (reviewed or not); the row button and the bulk accept both read it, a firm person never */
+  function mayAccept(owner, r) { return !!owner && OWNER_ACCEPTS[r.state] === 1; }
   var view = { host: null, o: {}, queue: 'team', rows: [], total: 0, why: null, unclear: null };
 
   function words(s) {
@@ -58,7 +62,12 @@
   }
   /** where the action stands and who prepared it, in one cell (the row says both without a fourth column) */
   function standsWords(row) {
-    return stateWords(row) + ' · ' + (row.prepared ? row.prepared.name : '—');
+    return stateWords(row) + ' · ' + (row.prepared ? personWords(row.prepared.name) : '—');
+  }
+  /** ACC-527: the person on a step, a stamp or a review: the name (and the firm), or the words "Name not recorded" when the answer carries none (never a dash that reads as nobody, never "null") */
+  function personWords(name, firm) {
+    var who = name || words('Name not recorded');
+    return firm ? who + ', ' + firm : who;
   }
   /**
    * the review state in words, wherever the work is shown (Athi 19 Nov: second-person review is optional, always recorded): "Not reviewed" · "Reviewed by <name> · <date>" · "Self-reviewed by <name> · <date>".
@@ -66,7 +75,7 @@
    */
   function reviewWords(row) {
     if (row.review_state !== 'reviewed' && row.review_state !== 'self_reviewed') return words('Not reviewed');
-    return words(row.review_state === 'self_reviewed' ? 'Self-reviewed by' : 'Reviewed by') + ' ' + row.reviewed_by + (row.reviewed_at ? ' · ' + dayWords(row.reviewed_at) : '');
+    return words(row.review_state === 'self_reviewed' ? 'Self-reviewed by' : 'Reviewed by') + ' ' + personWords(row.reviewed_by) + (row.reviewed_at ? ' · ' + dayWords(row.reviewed_at) : '');
   }
   /** the one library status chip (.bp-chip) carrying the review words; a code per place it stands; the tokens are the chip's own, so a page that does not load books-practice.js draws it the same */
   function reviewChip(row, code) {
@@ -74,7 +83,7 @@
     return '<span class="bp-chip" data-cbsid="' + code + '" data-testid="ba-review-' + esc(row.action_id) + '" style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid ' + (done ? 'var(--line,#DDD6C6);background:var(--card,#fff);color:var(--ink,#2a2418)' : 'var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205)') + '">' + esc(reviewWords(row)) + '</span>';
   }
   function byWords(stamp) {
-    return stamp ? stamp.name + (stamp.firm ? ', ' + stamp.firm : '') : '—';
+    return stamp ? personWords(stamp.name, stamp.firm) : '—'; /* no stamp = nobody has done this step yet */
   }
   function dayWords(value) {
     return root.shopStamp(value);
@@ -137,7 +146,7 @@
   /** one sentence under the tabs: whose move it is in this queue (the server still decides) */
   function noteWords() {
     if (view.queue === 'accept' && view.o.mode !== 'owner') return words('The owner accepts these. You can see them here.');
-    if (view.queue === 'review' && view.o.mode === 'owner') return words('The accountant\'s firm reviews these. You can send one back.');
+    if (view.queue === 'review' && view.o.mode === 'owner') return words('The accountant\'s firm reviews these. You can accept one without a review, or send it back.');
     if (view.total > view.rows.length) return words('Showing the first') + ' ' + view.rows.length + ' ' + words('of') + ' ' + view.total + '.';
     return '';
   }
@@ -174,7 +183,7 @@
     return [
       { id: 'details', tid: 'ba-details', label: words('Details'), run: openDetails },
       { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review'; }, run: askReview },
-      { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return owner && r.state === 'waiting_accept'; }, run: function (r) { askAccept([r]); } },
+      { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return mayAccept(owner, r); }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
     ];
   }
@@ -192,7 +201,7 @@
       },
       columns: columns(),
       actions: actionsFor(),
-      bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return r.state === 'waiting_accept'; })); } }] : undefined,
+      bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return mayAccept(view.o.mode === 'owner', r); })); } }] : undefined,
       search: function (row) {
         return [kindWords(row), byWords(row.prepared), stateWords(row)].join(' ');
       },
@@ -202,7 +211,7 @@
 
   /* ── Details: the steps, who and when, and why it was sent back ── */
   function stepWords(step) {
-    var who = step.actor_name ? step.actor_name + (step.firm_name ? ', ' + step.firm_name : '') : '—';
+    var who = personWords(step.name, step.firm); /* the api's step carries `name` and `firm` (GET /api/books-actions/:id), never actor_name / firm_name */
     return '<li data-testid="ba-step-' + esc(step.step) + '"><b>' + esc(words(STATE[step.step] || step.step)) + '</b> · ' + esc(who) + ' · ' + esc(dayWords(step.at)) + (step.reason ? ' — ' + esc(step.reason) : '') + '</li>';
   }
   function openDetails(row) {
@@ -307,26 +316,47 @@
     var text = done.ok + ' ' + words(done.ok === 1 ? 'action accepted and posted.' : 'actions accepted and posted.');
     return done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text;
   }
-  /** Accept (one row, or the rows picked): the confirm names the store, the count and the total with its currency, then each action is accepted with its own total_minor and currency */
+  /** the entry the owner is about to post, from the server's own preview of the action's body (nothing written): date, narration, each line, the total; the body's own words when the preview cannot be read */
+  function entryHtml(row, seen) {
+    var body = row.body || {};
+    var lines = ((seen && seen.lines) || []).map(function (line) {
+      var debit = root.CBMoney.amountOfLoose(line.dr_minor) > 0; /* the side of a line through the one money reader (engine/money.js), never Number() > 0 */
+      return '<li>' + esc((debit ? words('Dr') : words('Cr')) + ' ' + (line.ledger || line.name || '') + ' ' + root.CBBooksActing.figure(debit ? line.dr_minor : line.cr_minor, row.currency)) + '</li>';
+    }).join('');
+    return '<div data-testid="ba-entry"><div>' + esc([body.date, nameOf(row)].filter(Boolean).join(' · ')) + '</div>' + (lines ? '<ul class="ba-steps" data-testid="ba-entry-lines">' + lines + '</ul>' : '') + '<div><b>' + esc(words('Total')) + '</b> ' + esc(figure(row)) + '</div></div>';
+  }
+  /** the review state of what is about to be posted, in the ONE words reviewWords says (one row: its state; several: how many were not reviewed) */
+  function reviewLine(rows) {
+    var none = rows.filter(function (r) { return r.review_state !== 'reviewed' && r.review_state !== 'self_reviewed'; }).length; /* sum-ok: the count of the person's own picked rows that are not reviewed; the server cannot know a selection */
+    return '<div data-testid="ba-accept-review">' + esc(rows.length === 1 ? reviewWords(rows[0]) : none + ' ' + words('of these') + ' ' + rows.length + ' ' + words('are not reviewed')) + '</div>';
+  }
+  /** read the entry of ONE action before the confirm; any failure leaves the body's own words (the accept still carries the total it shows) */
+  function readEntry(rows) {
+    if (rows.length !== 1) return Promise.resolve(null);
+    return api('readPreview', { body: rows[0].body }).then(null, function () { return null; });
+  }
+  /** Accept (one row, or the rows picked): the confirm names the store, the count and the total with its currency, shows the entry and its review state, then each action is accepted with its own total_minor and currency */
   function askAccept(rows) {
     if (!rows.length) return;
-    root.CBAction.run(
-      null,
-      function () {
-        return acceptEach(rows);
-      },
-      {
-        key: 'ba-accept-' + rows.map(function (r) { return r.action_id; }).join(','),
-        confirm: { title: words('Accept and post?'), body: reachWords(rows) + '. ' + esc(words('They are posted to your books now.')), yes: words('Accept and post'), danger: true },
-        failed: words("Couldn't accept"),
-        out: 'ba_out',
-        outcome: function (done) {
-          reload().then(function () {
-            showOutcome(outcomeWords(done), done.failed.length ? 'error' : 'ok');
-          });
+    readEntry(rows).then(function (seen) {
+      root.CBAction.run(
+        null,
+        function () {
+          return acceptEach(rows);
+        },
+        {
+          key: 'ba-accept-' + rows.map(function (r) { return r.action_id; }).join(','),
+          confirm: { title: words('Accept and post?'), body: reachWords(rows) + '. ' + (rows.length === 1 ? entryHtml(rows[0], seen) : '') + reviewLine(rows) + esc(words('They are posted to your books now.')), yes: words('Accept and post'), danger: true },
+          failed: words("Couldn't accept"),
+          out: 'ba_out',
+          outcome: function (done) {
+            reload().then(function () {
+              showOutcome(outcomeWords(done), done.failed.length ? 'error' : 'ok');
+            });
+          }
         }
-      }
-    );
+      );
+    });
   }
 
   function mount(host, options) {

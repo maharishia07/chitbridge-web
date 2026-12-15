@@ -24,7 +24,7 @@ const books = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-b
 const lift = (from, to) => { const a = books.indexOf(from), b = books.indexOf(to, a); assert(a >= 0 && b > a, from); return books.slice(a, b); };
 const sandbox = { tx: (text) => text, esc: (text) => String(text), bkMoney: (minor) => 'A$' + (minor / 100).toFixed(2), packWord: () => 'GST' };
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8') + lift('function bkDvGist(e)', 'function bkDvTotal') + lift('/** R7-12', '/* the Details cell') + '\nthis.say = bkDvGistText;', sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'day-book-kind.js'), 'utf8') + lift('function bkDvGist(e)', 'function bkDvParty') + lift('/** R7-12', '/* the Details cell') + '\nthis.say = bkDvGistText;', sandbox);
 const sale = { lines: [{ code: '4000', name: 'Sales', cr_minor: 500 }, { code: '2201', name: 'GST', cr_minor: 50 }, { code: '1100', name: 'Cash on hand', dr_minor: 550 }] };
 assert.strictEqual(sandbox.say(sale, 'AUD'), 'Sales A$5.00 Cr · GST A$0.50 Cr · Cash on hand A$5.50 Dr');
 ok('the gist says Cr for the credits first and Dr after (the walk: Sales, GST, Cash on hand)');

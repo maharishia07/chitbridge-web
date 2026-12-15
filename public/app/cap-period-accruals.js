@@ -76,25 +76,25 @@ async function peEntryKinds() {
 }
 /** the form fields the server lists for one repeating-entry kind */
 function peKindFields(kind) {
-  const ev = (PE.kinds || []).filter((e) => e.kind === kind)[0];
-  if (!ev) return '';
-  return (ev.fields || [])
+  const kindRow = (PE.kinds || []).filter((e) => e.kind === kind)[0];
+  if (!kindRow) return '';
+  return (kindRow.fields || [])
     .map((item) => (typeof item === 'string' ? { key: item, kind: item } : item))
     .filter((item) => item.key !== 'date')
     .map((item) => {
       const id = 'prf_' + item.key,
-        lab =
+        labelText =
           item.label ||
           { class: 'What for', paid_from: 'Paid from', into: 'Came into', from: 'Taken from', to: 'Put into', amount: 'How much', narration: 'Note' }[
             item.key
           ] ||
           item.key;
-      if (item.kind === 'amount') return peField(id, lab, peAmt(id));
+      if (item.kind === 'amount') return peField(id, labelText, peAmt(id));
       if (item.kind === 'pick') {
         const opts = item.pick === 'mode' ? peModeList() : ((PE.picks || {})[item.pick] || []).map((entry) => [entry.role || entry.code, entry.name]);
-        return peField(id, lab, peSel(id, [['', 'Choose…']].concat(opts), ''));
+        return peField(id, labelText, peSel(id, [['', 'Choose…']].concat(opts), ''));
       }
-      return peField(id, lab, peInput(id, '', ''));
+      return peField(id, labelText, peInput(id, '', ''));
     })
     .join('');
 }
@@ -117,8 +117,8 @@ async function peRecList() {
   try {
     PE.rec = peList(await CBPageMore.readAllPages(function (next, limit) { return api('perRecList', { query: { page: next || 1, limit: limit } }); }, 'recurring'), 'recurring'); /* PG-3: a page at a time, following `next` while `more` */
   } catch (e) {
-    const w = peWhy(e, tx('Could not be read'));
-    host.innerHTML = '<div class="' + (w.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (w.calm ? '⏳ ' : '') + esc(w.text) + '</div>';
+    const words = peWhy(e, tx('Could not be read'));
+    host.innerHTML = '<div class="' + (words.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (words.calm ? '⏳ ' : '') + esc(words.text) + '</div>';
     return;
   }
   const today = peYmd(new Date()),
@@ -189,38 +189,41 @@ async function peRecList() {
     empty: { title: tx('No repeating entries yet') }
   });
 }
-async function peRecDo(key, t, word) {
-  await bkOnce('pe-rec-' + key + t.recurring_id, null, async () => {
+/** Runs one repeating entry now, once. */
+async function peRecDo(key, recurring, word) {
+  await bkOnce('pe-rec-' + key + recurring.recurring_id, null, async () => {
     try {
-      const r = (await api(key, { params: { id: t.recurring_id }, body: {} })) || {};
+      const r = (await api(key, { params: { id: recurring.recurring_id }, body: {} })) || {};
       const no = r.posted && (r.posted.entry_no || r.posted.no);
-      peOk('pr_out', esc(tx(word)) + (no ? ' · ' + esc(no) : '') + ' — ' + esc(t.name));
+      peOk('pr_out', esc(tx(word)) + (no ? ' · ' + esc(no) : '') + ' — ' + esc(recurring.name));
       peRecList();
     } catch (e) {
       peBad('pr_out', e);
     }
   });
 }
-async function peRecAuto(t) {
-  await bkOnce('pe-rec-auto' + t.recurring_id, null, async () => {
+/** Switches a repeating entry to automatic, once. */
+async function peRecAuto(recurring) {
+  await bkOnce('pe-rec-auto' + recurring.recurring_id, null, async () => {
     try {
-      await api('perRecPatch', { params: { id: t.recurring_id }, body: { auto: !t.auto } });
-      peOk('pr_out', esc(tx(!t.auto ? 'It will post by itself' : 'It will ask you each time')));
+      await api('perRecPatch', { params: { id: recurring.recurring_id }, body: { auto: !recurring.auto } });
+      peOk('pr_out', esc(tx(!recurring.auto ? 'It will post by itself' : 'It will ask you each time')));
       peRecList();
     } catch (e) {
       peBad('pr_out', e);
     }
   });
 }
-function peRecStop(t) {
+/** Asks, then stops a repeating entry. */
+function peRecStop(recurring) {
   confirmAsk(
     tx('Stop this repeating entry?'),
-    esc(txf('{n} stops. What it already posted stays.', { n: t.name })),
+    esc(txf('{n} stops. What it already posted stays.', { n: recurring.name })),
     tx('Stop it'),
     async () => {
       try {
-        await api('perRecStop', { params: { id: t.recurring_id } });
-        peOk('pr_out', esc(txf('{n} stopped', { n: t.name })));
+        await api('perRecStop', { params: { id: recurring.recurring_id } });
+        peOk('pr_out', esc(txf('{n} stopped', { n: recurring.name })));
         peRecList();
       } catch (e) {
         peBad('pr_out', e);
@@ -229,6 +232,7 @@ function peRecStop(t) {
     true
   );
 }
+/** Opens the form for a new repeating entry. */
 async function peRecForm() {
   try {
     await peEntryKinds();
@@ -265,23 +269,24 @@ async function peRecForm() {
     peBtn('pr-cancel', 'Cancel', "peEl('pr_form').innerHTML=''", '', '-') +
     '</div><div id="pr_fout" class="pe-slot"></div></div>';
 }
+/** Checks and saves a new repeating entry. */
 async function peRecSave(btn) {
   const kind = peVal('pr_kind');
   if (!peVal('pr_name') || !kind) return peBad('pr_fout', tx('Name it and say what happens each time.'));
-  const ev = { kind };
+  const entryBody = { kind };
   const fields = ((PE.kinds || []).filter((e) => e.kind === kind)[0] || {}).fields || [];
   for (const f0 of fields) {
-    const f = typeof f0 === 'string' ? { key: f0, kind: f0 } : f0;
-    if (f.key === 'date') continue;
-    const v = peVal('prf_' + f.key);
-    if (!v) continue;
-    if (f.kind === 'amount') {
-      const m = bkMoneyMinor(v);
-      if (isNaN(m)) return peBad('pr_fout', tx('The amount must be a number.'));
-      ev.amount_minor = m;
-    } else ev[f.key] = v;
+    const field = typeof f0 === 'string' ? { key: f0, kind: f0 } : f0;
+    if (field.key === 'date') continue;
+    const value = peVal('prf_' + field.key);
+    if (!value) continue;
+    if (field.kind === 'amount') {
+      const minor = bkMoneyMinor(value);
+      if (isNaN(minor)) return peBad('pr_fout', tx('The amount must be a number.'));
+      entryBody.amount_minor = minor;
+    } else entryBody[field.key] = value;
   }
-  const body = { name: peVal('pr_name'), event: ev, frequency: peVal('pr_freq'), next_on: peVal('pr_next'), auto: peVal('pr_auto') === '1' };
+  const body = { name: peVal('pr_name'), event: entryBody, frequency: peVal('pr_freq'), next_on: peVal('pr_next'), auto: peVal('pr_auto') === '1' };
   if (peVal('pr_end')) body.end_on = peVal('pr_end');
   await bkOnce('pe-rec-add', btn, async () => {
     try {
@@ -305,8 +310,8 @@ async function peAccrBody(node) {
   let list = [],
     readFailed = null;
   try {
-    const t = peList(await api('booksTodo'), 'items').filter((item) => item.kind === 'accrual_reversals_due')[0];
-    list = (t && t.items) || [];
+    const todo = peList(await api('booksTodo'), 'items').filter((item) => item.kind === 'accrual_reversals_due')[0];
+    list = (todo && todo.items) || [];
   } catch (failure) {
     readFailed = failure; /* a failed read never says "nothing due" (EL-12 M8): the page says it could not read */
     cbRefusalSaid(failure, tx('Could not read what is due to turn back. Try again.')); /* the line peBad paints below carries the api's code */
@@ -327,11 +332,12 @@ async function peAccrBody(node) {
   if (readFailed) peBad('pc_out', readFailed, tx('Could not read what is due to turn back. Try again.'));
 }
 const peAccrRows = () => PE.accr.concat((PE.accrDue || []).filter((item) => !PE.accr.some((a) => a.ref === item.ref)));
+/** Paints the accruals list with the due reversals marked. */
 function peAccrList() {
   const host = peEl('bkl_accr');
   if (!host) return;
   const today = peYmd(new Date()),
-    due = (a) => a.reverses_on && a.reverses_on <= today && !a.reversed;
+    isDue = (a) => a.reverses_on && a.reverses_on <= today && !a.reversed;
   CBList.reset && CBList.reset('accruals');
   CBList.mount(host, {
     key: 'accruals',
@@ -340,8 +346,8 @@ function peAccrList() {
     id: (a) => a.ref,
     rowTid: (a) => 'accr-' + a.ref,
     head: () => ({
-      notices: peAccrRows().filter(due).length
-        ? [{ cls: 'warn', tid: 'pc-due', text: txf('{n} due to turn back', { n: peAccrRows().filter(due).length }) }]
+      notices: peAccrRows().filter(isDue).length
+        ? [{ cls: 'warn', tid: 'pc-due', text: txf('{n} due to turn back', { n: peAccrRows().filter(isDue).length }) }]
         : []
     }),
     columns: [
@@ -366,7 +372,7 @@ function peAccrList() {
           esc(bkDate(a.reverses_on)) +
           (a.reversed
             ? ' <span class="optchip">' + esc(tx('Turned back')) + '</span>'
-            : due(a)
+            : isDue(a)
               ? ' <span class="optchip" data-testid="accr-due-' + esc(a.ref) + '">' + esc(tx('Due')) + '</span>'
               : '')
       },
@@ -385,10 +391,11 @@ function peAccrList() {
       { key: 'back', label: tx('Turns back on'), cmp: (a, b) => String(a.reverses_on).localeCompare(String(b.reverses_on)) },
       { key: 'ref', label: tx('Reference'), cmp: (a, b) => String(a.ref).localeCompare(String(b.ref)) }
     ],
-    actions: [{ id: 'rev', icon: '↩', label: 'Turn it back now', tid: 'accr-reverse', when: (a) => due(a) && CBMay.of('POST /accruals/:ref/reverse').ok, run: (a) => peAccrRev(a) }],
+    actions: [{ id: 'rev', icon: '↩', label: 'Turn it back now', tid: 'accr-reverse', when: (a) => isDue(a) && CBMay.of('POST /accruals/:ref/reverse').ok, run: (a) => peAccrRev(a) }],
     empty: { title: tx('Nothing due to turn back') }
   });
 }
+/** Opens the form for a new accrual. */
 async function peAccrForm() {
   try {
     await peEntryKinds();
@@ -396,14 +403,14 @@ async function peAccrForm() {
     return peBad('pc_out', e);
   }
   PE.ref.accr = PE.ref.accr || bkRef();
-  const cls = ((PE.picks || {}).expense_class || [])
+  const classes = ((PE.picks || {}).expense_class || [])
     .map((item) => [item.code || item.role, item.name])
     .concat(((PE.picks || {}).income_class || []).map((item) => [item.code || item.role, item.name]));
   peEl('pc_form').innerHTML =
     '<div class="pe-card" data-testid="pc-form"><div class="pe-form">' +
     peField('pc_ref', 'Reference', peInput('pc_ref', '', tx('e.g. ELEC-2026-09'))) +
     peField('pc_kind', 'Kind', peSel('pc_kind', PE_ACCR, 'outstanding')) +
-    peField('pc_class', 'Which expense or income', peSel('pc_class', [['', 'Choose…']].concat(cls), '')) +
+    peField('pc_class', 'Which expense or income', peSel('pc_class', [['', 'Choose…']].concat(classes), '')) +
     peField('pc_amt', 'How much', peAmt('pc_amt')) +
     peField('pc_date', 'At month end', peInput('pc_date', peMonthEnd(1), '', 'date')) +
     '</div><div class="supacts">' +
@@ -411,32 +418,34 @@ async function peAccrForm() {
     peBtn('pc-cancel', 'Cancel', "peEl('pc_form').innerHTML=''", '', '-') +
     '</div><div id="pc_fout" class="pe-slot"></div></div>';
 }
+/** Checks and saves a new accrual. */
 async function peAccrSave(btn) {
-  const m = bkMoneyMinor(peVal('pc_amt'));
-  if (!peVal('pc_ref') || !peVal('pc_class') || isNaN(m)) return peBad('pc_fout', tx('Give it a reference, pick the expense or income, and say how much.'));
-  const body = { ref: peVal('pc_ref'), kind: peVal('pc_kind'), class: peVal('pc_class'), amount_minor: m, date: peVal('pc_date'), client_ref: PE.ref.accr };
+  const minor = bkMoneyMinor(peVal('pc_amt'));
+  if (!peVal('pc_ref') || !peVal('pc_class') || isNaN(minor)) return peBad('pc_fout', tx('Give it a reference, pick the expense or income, and say how much.'));
+  const body = { ref: peVal('pc_ref'), kind: peVal('pc_kind'), class: peVal('pc_class'), amount_minor: minor, date: peVal('pc_date'), client_ref: PE.ref.accr };
   await bkOnce('pe-accr', btn, async () => {
     try {
-      const r = (await api('perAccrue', { body })) || {};
+      const reply = (await api('perAccrue', { body })) || {};
       PE.ref.accr = null;
       peEl('pc_form').innerHTML = '';
-      PE.accr = PE.accr.filter((item) => item.ref !== body.ref).concat([{ ref: body.ref, kind: body.kind, reverses_on: r.reverses_on, entry_no: r.entry_no }]);
-      peOk('pc_out', esc(txf('Saved · {no} · turns back on {d}', { no: r.entry_no || '', d: bkDate(r.reverses_on) })));
+      PE.accr = PE.accr.filter((item) => item.ref !== body.ref).concat([{ ref: body.ref, kind: body.kind, reverses_on: reply.reverses_on, entry_no: reply.entry_no }]);
+      peOk('pc_out', esc(txf('Saved · {no} · turns back on {d}', { no: reply.entry_no || '', d: bkDate(reply.reverses_on) })));
       peAccrList();
     } catch (e) {
       peBad('pc_fout', e);
     }
   });
 }
-async function peAccrRev(a) {
-  await bkOnce('pe-accr-rev' + a.ref, null, async () => {
+/** Reverses one accrual, once. */
+async function peAccrRev(accrual) {
+  await bkOnce('pe-accr-rev' + accrual.ref, null, async () => {
     try {
-      const r = (await api('perAccrueRev', { params: { ref: a.ref }, body: { client_ref: 'accr-rev-' + a.ref } })) || {};
+      const reply = (await api('perAccrueRev', { params: { ref: accrual.ref }, body: { client_ref: 'accr-rev-' + accrual.ref } })) || {};
       PE.accr.forEach((x) => {
-        if (x.ref === a.ref) x.reversed = true;
+        if (x.ref === accrual.ref) x.reversed = true;
       });
-      PE.accrDue = (PE.accrDue || []).filter((x) => x.ref !== a.ref);
-      peOk('pc_out', esc(txf('Turned back · {no}', { no: r.entry_no || '' })));
+      PE.accrDue = (PE.accrDue || []).filter((x) => x.ref !== accrual.ref);
+      peOk('pc_out', esc(txf('Turned back · {no}', { no: reply.entry_no || '' })));
       peAccrList();
     } catch (e) {
       peBad('pc_out', e);

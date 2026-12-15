@@ -113,13 +113,28 @@
         '<button data-cbsid="BKS017-B38" type="button" class="bd-btn" data-act="receipt"' + dataKey(item) + '>Use this receipt</button>';
     }
     ctx.receiptBox = receiptBox;
+    /** BANK-PICK-PARTY-1: the way out that settles nothing: keep the receipt on the customer's account, said and pressed, or (once pressed) the sentence that says so */
+    function keepAnswer(item) {
+      var money = ctx.amountText({ amount_minor: item.line && item.line.credit_minor, currency: (item.line && item.line.currency) || cfg.currency });
+      var partyName = item.partyName || (item.party && item.party.name) || 'this customer';
+      if (item.kept) return '<span class="bd-ask" data-testid="bd-kept-on-account">' + escapeHtml(money + ' stays on ' + partyName + "'s account. Nothing is settled.") + '</span> ';
+      return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button> <span class="bd-why" data-testid="bd-keep-window">' + escapeHtml(typeof bkPayWindowWords === 'function' ? bkPayWindowWords() : '') + '</span>';
+    }
     /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
-    function invoiceBox(item) {
-      var bills = item.openBills || [], picked = item.against && item.against[0] && item.against[0].against_ref;
+    /** the open bills in the line's own currency, and the word why for any in another (a bill is never offered against a line of a different currency) */
+    function billsByCurrency(item) {
+      var lineCur = (item.line && item.line.currency) || cfg.currency, all = item.openBills || [];
+      var other = all.filter(function (one) { return one.currency && one.currency !== lineCur; });
+      var words = other.map(function (one) { return (one.bill_no || one.ref) + ' is in ' + one.currency; }).join(', ') + ', the line is in ' + lineCur + ', so it is not offered.';
+      return { bills: all.filter(function (one) { return !one.currency || one.currency === lineCur; }), note: other.length ? '<span class="bd-why" data-testid="bd-bill-other-currency">' + escapeHtml(words) + '</span> ' : '' };
+    }
+    function invoiceBox(item, asked) {
+      if (item.needs === 'which_invoice' && !asked) return ''; /* the line asks it itself (askedElsewhereBox): drawn once, never twice */
+      var picked = item.against && item.against[0] && item.against[0].against_ref, split = billsByCurrency(item), bills = split.bills, note = split.note;
       if (!bills.length || !item.event || item.event.type !== 'payment_received' || item.against) return '';
-      return '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
-        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
-        '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button>';
+      return note + '<span class="bd-ask">' + CBBankWords.say('whichInvoice') + '</span> <select data-cbsid="BKS017-S13" class="bd-inp" data-testid="bd-invoice-pick" aria-label="' + CBBankWords.say('whichInvoice') + '" data-act="invoicefield" data-key="' + escapeHtml(item.key) + '"><option value="">Choose an invoice</option>' +
+        bills.map(function (one) { return '<option value="' + escapeHtml(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + escapeHtml((one.bill_no || one.ref) + ' · ' + (one.due_date || one.date || '') + ' · ' + ctx.amountText({ amount_minor: one.open_minor, currency: one.currency || (item.line && item.line.currency) || cfg.currency }) + ' left') + '</option>'; }).join('') + '</select> ' +
+        '<button data-cbsid="BKS017-B42" type="button" class="bd-btn" data-act="invoicepick"' + dataKey(item) + '>Use this invoice</button> ' + keepAnswer(item);
     }
     ctx.invoiceBox = invoiceBox;
   }
@@ -152,7 +167,7 @@
   }
   /** W-11: a line held for the GST basis: answering one line alone has no box above, so the line asks the question itself; in the list the box IS above */
   function basisWait(ctx) {
-    if (ctx.cfg.only && ctx.cfg.only()) return ctx.basisQuestion();
+    if ((ctx.cfg.only && ctx.cfg.only()) || !ctx.basisAbove) return ctx.basisQuestion(); /* a view that drew no box above (the Bank page's rows) asks it on the line: never "asked above" with nothing above */
     return '<span class="bd-why">Waiting for your ' + ctx.taxWordOf() + ' basis, asked above.</span>';
   }
   /**
@@ -200,9 +215,15 @@
       if (item.needs === 'which_account') return ctx.whichAccountBox(item);
       if (needsAny(item, ['interest', 'interest_too_big', 'which_loan'])) return ctx.interestBox(item);
       if (item.needs === 'which_receipt') return ctx.receiptBox(item);
+      if (item.needs === 'which_invoice') return ctx.invoiceBox(item, true); /* BANK-PICK-PARTY-1: the party is known and has open bills: pick one, or keep the money on account */
       return '';
     }
+    /** ONE test for "this line is held": the engine still asks it something, or proposes it as not ready; the row chip and step 3 both read it, so a row never says Needs you while step 3 says Ready */
+    function lineHeld(item) {
+      return !!item.needs || (item.state === 'proposed' && !item.ready);
+    }
     ctx.askedBox = askedBox;
+    ctx.lineHeld = lineHeld;
   }
   /** the two questions a payment to a party asks (which account, which open bill); each function lands on the one shared `ctx` */
   function addPartyAsks(ctx) {
@@ -348,13 +369,15 @@
   /** ACC-518: under a ready line, the one sentence: the host's blocker (cfg.addBlocker → { words, html }, the SAME words the Add button and the summary say) with its button, else the pointer to the Add button; a held Add is never called ready */
   function blockedOrBelow(ctx) {
     var held = ctx.cfg.addBlocker ? ctx.cfg.addBlocker() : null;
-    if (!held) return '<p class="bd-flow-sub">' + ctx.escapeHtml(inWords(ADD_BELOW)) + '</p>';
+    if (!held) return '<p class="bd-flow-sub">' + ctx.escapeHtml((ctx.cfg.addBelow && ctx.cfg.addBelow()) || inWords(ADD_BELOW)) + '</p>'; /* ACC-447: the host says what its own Add does (a proposing adviser: it goes to the owner), else the one sentence */
     return '<p class="bd-flow-sub" data-testid="bd-flow-blocked">' + ctx.escapeHtml(held.words) + '</p>' + (held.html || '');
   }
   /** step 3: what the answer does to the books, in the entry's own sentence; the Add button is the sheet's (one write for the whole statement) */
   function flowStepThree(ctx, item) {
-    return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">Ready to add</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
-      blockedOrBelow(ctx) + ctx.sayBox(item) +
+    var held = ctx.lineHeld(item), asked = item.needs ? ctx.askedBox(item) : ''; /* ONE state: a held line (a rated line's supplier number) shows its ask here and is never called ready */
+    var below = asked ? '<div class="bd-flow-ask" data-testid="bd-flow-ask">' + asked + '</div>' : item.needs ? '<p class="bd-flow-sub" data-testid="bd-flow-needs">' + ctx.escapeHtml(((preview && preview.NEEDS_WORDS) || {})[item.needs] || 'One more answer is needed.') + '</p>' : blockedOrBelow(ctx);
+    return '<div class="bd-flow" data-testid="bd-flow" data-step="3">' + flowSteps(ctx, 3) + '<p class="bd-flow-q">' + (held ? 'One more answer' : 'Ready to add') + '</p><p class="bd-flow-effect" data-testid="bd-flow-effect">' + ctx.entryNote(item) + '</p>' +
+      below + ctx.sayBox(item) +
       '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
   }
   /** the step before an answer is picked: step 1, "Something else…", or the last resort behind it */
@@ -461,6 +484,6 @@
     addSure(ctx);
   }
 
-  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS, sureOf: sureOf, sureWords: sureWords, addSure: addSure };
+  root.CBBankPreviewUIAsks = { build: build, MEANS: MEANS, sureOf: sureOf, sureWords: sureWords, addSure: addSure, addReceiptAsks: addReceiptAsks };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewUIAsks;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

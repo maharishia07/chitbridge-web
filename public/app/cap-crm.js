@@ -219,10 +219,7 @@ function crmRailChip(party) {
   return (
     '<span class="tag local" title="' +
     esc(shop ? tx('A shopper account on the network — they order from your shop. Bills are yours only') : tx('Not on the network — bills are yours only')) +
-    '">' +
-    crmIcon('house') +
-    esc(w) +
-    '</span>'
+    '">' + crmIcon('house') + esc(w) + '</span>'
   );
 }
 var CRM_ROLE = { customer: 'Customer', supplier: 'Supplier' };
@@ -261,14 +258,10 @@ function crmCustomerSec(party, rec, cust, single) {
     'customer',
     'Customer',
     esc(facts.bills ? crmPlural(facts.bills, 'bill', 'bills') : unbilled || tx('No bills yet')),
-    crmKV('Bills', esc(String(facts.bills))) +
-      crmKV('Last bill', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
-      crmKV('Not billed yet', unbilled ? esc(unbilled) : '') +
-      crmKV('Customer since', cust.since ? esc(bkDate(cust.since)) : '') +
-      crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') +
-      crmKV('Segment', crmSegmentWord(cust)) +
-      crmKV('Groups', crmGroupTags(cust)) +
-      crmKV('Points', crmPointsBalance(rec)),
+    crmKV('Bills', esc(String(facts.bills))) + crmKV('Last bill', facts.lastBill ? esc(bkDate(facts.lastBill)) : '') +
+      crmKV('Not billed yet', unbilled ? esc(unbilled) : '') + crmKV('Customer since', cust.since ? esc(bkDate(cust.since)) : '') +
+      crmKV('Added from', cust.added_via ? esc(tx(CRM_ADDED[cust.added_via] || cust.added_via)) : '') + crmKV('Segment', crmSegmentWord(cust)) +
+      crmKV('Groups', crmGroupTags(cust)) + crmKV('Points', crmPointsBalance(rec)),
     single
   );
 }
@@ -291,11 +284,8 @@ function crmFuCell(p) {
   if (!p.next_followup_at) return '<span class="sub">—</span>';
   if (p.next_followup_late)
     return (
-      '<span class="late red" style="white-space:nowrap" data-testid="crm-fu-late"><span aria-hidden="true">⚠</span> ' +
-      esc(tx('Late')) +
-      ' · ' +
-      esc(bkDate(p.next_followup_at)) +
-      '</span>'
+      '<span class="late red" style="white-space:nowrap" data-testid="crm-fu-late"><span aria-hidden="true">⚠</span> ' + esc(tx('Late')) + ' · ' +
+      esc(bkDate(p.next_followup_at)) + '</span>'
     ); /* one line, as the due form is (the one face wraps it otherwise) */
   return '<span style="white-space:nowrap">' + esc(crmWhen(p.next_followup_at)) + '</span>';
 }
@@ -304,13 +294,8 @@ function crmPartyCell(p) {
   return (
     '<span class="pcell"><span class="l1">' +
     (p.unread ? '<span class="udot" title="' + esc(crmPlural(p.unread, 'unread message', 'unread messages')) + '"></span>' : '') +
-    '<span class="nm" data-testid="crm-name" title="' +
-    esc(partyNameOf(p)) +
-    '">' +
-    esc(partyNameOf(p)) +
-    '</span>' +
-    (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') +
-    '</span></span>'
+    '<span class="nm" data-testid="crm-name" title="' + esc(partyNameOf(p)) + '">' + esc(partyNameOf(p)) + '</span>' +
+    (p.party_no ? '<span class="pno" data-testid="crm-no">' + esc(p.party_no) + '</span>' : '') + '</span></span>'
   );
 }
 /** Role, in the shop's own words: Customer / Supplier / Both / Staff — one word per party (the Group control and the heading filter say the same words) */
@@ -331,11 +316,8 @@ var CRM_CONN_TIP = 'On the network: bills, orders and messages reach them in the
 /** the Parties list's 'on ChitBridge' cell: whether the party is on the rail */
 function crmRailCell(p) {
   return crmConnected(p)
-    ? '<span class="conn on" data-testid="crm-conn-on" title="' +
-        esc(tx(CRM_CONN_TIP)) +
-        '"><span aria-hidden="true">✓</span><span class="sr-only">' +
-        esc(tx('On the network')) +
-        '</span></span>'
+    ? '<span class="conn on" data-testid="crm-conn-on" title="' + esc(tx(CRM_CONN_TIP)) + '"><span aria-hidden="true">✓</span><span class="sr-only">' +
+        esc(tx('On the network')) + '</span></span>'
     : '<span class="conn off" data-testid="crm-conn-off" title="' +
         esc(tx('Not connected: you keep their record, they do not see it in an app')) +
         '"><span aria-hidden="true">–</span><span class="sr-only">' +
@@ -449,38 +431,31 @@ async function crmFuRead(query) {
 /** the soonest open follow-up of each party, and the server's own late count, from GET /followups (the list row carries neither) */
 async function crmFuJoin(rows, r) {
   if (r && r.alerts && r.alerts.followups_overdue != null) return; // the older shape sent them with the list (the API's list carries only the dues count: the follow-ups are read below)
-  var f;
+  var followRead;
   try {
-    f = await crmFuRead({ scope: crmOwner() ? 'all' : 'mine', done: '0' });
+    followRead = await crmFuRead({ scope: crmOwner() ? 'all' : 'mine', done: '0' });
   } catch (e) {
     console.warn('CRM: the follow-ups could not be read for the Next column —', (e && e.message) || e);
     toast(cbRefusalSaid(e, tx('Could not be read'))); /* said, with the api's code; the list still stands without its Next column */
     return;
   } /* the list stands without its Next column; the Follow-ups screen says why on its own */
-  var list = ((f && f.followups) || []).map(crmFuFrom),
-    by = {},
+  var list = ((followRead && followRead.followups) || []).map(crmFuFrom),
+    soonest = {},
     late = {};
-  list.forEach(function (x) {
-    var k = String(x.party_id),
-      cur = by[k];
-    if (!cur || String(x.due_at) < String(cur.due_at)) by[k] = x;
-    if (x.late) late[k] = true;
+  list.forEach(function (followup) {
+    var key = String(followup.party_id),
+      held = soonest[key];
+    if (!held || String(followup.due_at) < String(held.due_at)) soonest[key] = followup;
+    if (followup.late) late[key] = true;
   });
   rows.forEach(function (item) {
-    var x = by[String(item.party_id)];
-    if (x) {
-      item.next_followup_at = x.due_at;
+    var followup = soonest[String(item.party_id)];
+    if (followup) {
+      item.next_followup_at = followup.due_at;
       item.next_followup_late = !!late[String(item.party_id)];
     }
   });
-  CRM.alerts = Object.assign({}, CRM.alerts, {
-    followups_overdue:
-      f && f.late != null
-        ? Number(f.late)
-        : list.filter(function (x) {
-            return x.late;
-          }).length
-  });
+  if (followRead && followRead.late != null) CRM.alerts = Object.assign({}, CRM.alerts, { followups_overdue: Number(followRead.late) }); /* MSC-013: the server's late count of the WHOLE set; when it sends none the alert is left as it was, never counted from the rows */
 }
 /** the page's own guard on the list (the server already does both): a merged party is never a row; the same party twice is one row with both roles */
 function crmNormalize(parties) {
@@ -532,6 +507,7 @@ function crmIndex() {
         };
       })
   });
+  /** the row a party becomes in a group: the customer or the supplier side of it */
   var mk = function (p, kind) {
     return {
       customer_identity_id: kind === 'customer' ? p.party_id : undefined,
@@ -764,7 +740,7 @@ function crmGo(hash, replace) {
   if (replace) {
     try {
       history.replaceState(null, '', hash);
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (_) { cbQuiet('crmNav.replaceState', _); }
     crmRoute();
   } else location.hash = hash;
 }
@@ -1037,6 +1013,7 @@ function crmGroupNames() {
   });
   return Object.keys(s).sort();
 }
+/** the filter chips of the party list */
 function crmFilters() {
   var list = [
     {
@@ -1124,6 +1101,7 @@ function crmFilters() {
   });
   return list;
 }
+/** the sort choices of the party list */
 function crmPartySorts() {
   var by = function (f, rev) {
     return function (a, b) {
@@ -1274,6 +1252,7 @@ function crmMiniChits(p) {
   });
   return CRM_MINI.chits[k];
 }
+/** the chit rows shown in the mini card */
 function crmMiniChitRows(list, key) {
   var rows = [];
   if (list === null) rows.push('<div class="mc-r sub">' + esc(tx("Couldn't read the chits. Open the record.")) + '</div>');
@@ -1298,6 +1277,7 @@ function crmMiniChitRows(list, key) {
   if (list && !list.length) rows.push('<div class="mc-r sub" data-testid="crm-mini-nochits-' + esc(key) + '">' + esc(tx('No chits yet')) + '</div>');
   return rows;
 }
+/** the mini card for one party in the list */
 function crmMini(p, list) {
   var key = crmKey(p),
     ph = p.phone,
@@ -1381,6 +1361,7 @@ function crmWhyNot(p, act) {
   if (act === 'followup') return viewer ? crmViewWhy() : walk ? tx('Add them to your parties first') : '';
   return '';
 }
+/** the action buttons of the mini card */
 function crmMiniActions() {
   return [
     {
@@ -1473,6 +1454,7 @@ function crmHomePreset() {
   if (q.group) f.group = q.group;
   return Object.keys(f).length ? { filt: f } : null;
 }
+/** show the CRM home: the party list with its bar and filters */
 function crmHome(frame) {
   crmBar('<strong>' + esc(crmAppName()) + '</strong>', crmAddBtn(), true);
   var node = document.getElementById('screen');
@@ -1481,7 +1463,7 @@ function crmHome(frame) {
   if (CRM.api && CRM.api.destroy) {
     try {
       CRM.api.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (_) { cbQuiet('crmHome.destroy', _); }
   }
   CRM.api = CBList.mount(document.getElementById('crm_list'), {
     key: 'crm-parties',
@@ -1584,6 +1566,7 @@ function crmFuDue(f) {
 function crmFuSrc(f) {
   return { manual: tx('Manual'), dues: tx('Dues'), interaction: tx('From a call') }[f.source] || '';
 }
+/** the "what" cell of one follow-up row */
 function crmFuWhat(f) {
   var acts = f.party_removed
     ? '<span class="sub">' +
@@ -1662,6 +1645,7 @@ function crmFuMini(f) {
 function crmFuWhyNot(f) {
   return !crmEdit() ? crmViewWhy() : f.party_removed ? tx('No longer your party') : '';
 }
+/** the action buttons of a follow-up row */
 function crmFuActions() {
   return [
     {
@@ -1794,6 +1778,7 @@ function crmFuSorts() {
     { key: 'created', label: tx('Created'), cmp: by(function (f) { return f.created_at || ''; }) }
   ];
 }
+/** show the follow-ups screen */
 function crmFollowups(frame) {
   crmBar('<a href="#/parties" data-testid="crm-back">‹ ' + esc(tx('Parties')) + '</a>', crmAddFuBtn(), true);
   var node = document.getElementById('screen');
@@ -1803,7 +1788,7 @@ function crmFollowups(frame) {
   if (CRM.fuApi && CRM.fuApi.destroy) {
     try {
       CRM.fuApi.destroy();
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    } catch (_) { cbQuiet('crmFollowups.destroy', _); }
   }
   var el = document.getElementById('crm_fu');
   CRM.fuApi = CBList.mount(el, {
@@ -1993,6 +1978,7 @@ function crmFollowups(frame) {
   });
   if (!frame) crmFuLoad();
 }
+/** send one follow-up change then run the done callback */
 async function crmFuAct(id, body, done) {
   try {
     await api('crmFollowSet', { params: { id: id }, body: body });
@@ -2033,11 +2019,13 @@ function crmAddOpen(q) {
 }
 
 /* ═══ 4 · ADD FOLLOW-UP — party picker · what · when (presets write into the date) · who ═════════════════════════ */
-var FUADD = { party: null, asked: false };
+var FUADD = { party: null, asked: false, leadsAsked: false };
+/** open the add-follow-up form, optionally for a party and with prefilled values */
 function crmFuAddOpen(partyKey, then, prefill) {
   var p = partyKey && CRM.byKey[partyKey];
   FUADD.party = p || null;
   FUADD.asked = false;
+  FUADD.leadsAsked = false;
   FUADD.then = then || null;
   FUADD.source = (prefill && prefill.source) || 'manual';
   ui.dialog({
@@ -2111,6 +2099,12 @@ function crmFuAddOpen(partyKey, then, prefill) {
     else document.getElementById('crm_fu_what').focus();
   }
 }
+/** CRM-new-1: who a follow-up may be for = the Parties list AND the leads (a lead is a party at its stage; the Leads read keeps them beside CRM.rows, cap-crm-leads.js) — both reads, no second list */
+function crmFuCandidates() {
+  var leads = typeof LEADS !== 'undefined' && LEADS.rows ? LEADS.rows : [], seen = {};
+  return CRM.rows.concat(leads).filter(function (item) { return !seen[item.party_id] && (seen[item.party_id] = true); });
+}
+/** fill the party picker of the add-follow-up form from the typed text */
 function crmFuPicker(q) {
   var box = document.getElementById('crm_fu_pres');
   if (!box) return;
@@ -2121,31 +2115,30 @@ function crmFuPicker(q) {
     box.innerHTML = '';
     return;
   }
-  if (!CRM.loaded) {
+  if (!CRM.loaded || (typeof LEADS !== 'undefined' && !LEADS.loaded && !FUADD.leadsAsked)) {
     crmFuPickerLoad(box);
     return;
   }
-  var list = CRM.rows
+  var list = crmFuCandidates()
     .filter(function (item) {
       return [item.display_name, item.nickname, item.party_no].join(' ').toLowerCase().indexOf(q) >= 0 && item.kind !== 'walk-in';
     })
     .slice(0, 5);
-  box.innerHTML =
-    list
-      .map(function (item) {
-        return (
-          '<button data-cbsid="CRM001-B13" type="button" class="result" style="text-align:left;background:var(--surface)" data-crm="fupick" data-k="' +
-          esc(item.party_id) +
-          '" data-testid="crm-fu-pick-' +
-          esc(crmKey(item)) +
-          '"><span><b>' +
-          esc(partyNameOf(item)) +
-          '</b> <span class="pno mono">' +
-          esc(item.party_no || '') +
-          '</span></span></button>'
-        );
-      })
-      .join('') || '<span class="hint">' + esc(tx('Nobody matches.')) + '</span>';
+  box.innerHTML = list.map(crmFuPickRow).join('') || '<span class="hint">' + esc(tx('Nobody matches.')) + '</span>';
+}
+/** one person in the follow-up picker: a press that picks them */
+function crmFuPickRow(item) {
+  return (
+    '<button data-cbsid="CRM001-B13" type="button" class="result" style="text-align:left;background:var(--surface)" data-crm="fupick" data-k="' +
+    esc(item.party_id) +
+    '" data-testid="crm-fu-pick-' +
+    esc(crmKey(item)) +
+    '"><span><b>' +
+    esc(partyNameOf(item)) +
+    '</b> <span class="pno mono">' +
+    esc(item.party_no || '') +
+    '</span></span></button>'
+  );
 }
 /**
  * R81: the picker searches the Parties list, which only the Parties page used to load - opened straight at #/followups (a bookmark, a reload)
@@ -2157,11 +2150,13 @@ function crmFuPickerLoad(box) {
   box.innerHTML = '<span class="hint" role="status">' + esc(words) + '</span>';
   if (FUADD.asked) return;
   FUADD.asked = true;
-  crmLoad(true).then(function () {
+  Promise.all([CRM.loaded ? null : crmLoad(true), typeof crmLeadsEnsure === 'function' ? crmLeadsEnsure() : null]).then(function () {
+    FUADD.leadsAsked = true;
     var again = document.getElementById('crm_fu_pq');
     if (again) crmFuPicker(again.value);
   });
 }
+/** save the new follow-up from the form fields */
 async function crmFuSave() {
   var node = function (id) {
       return String((document.getElementById(id) || {}).value || '').trim();

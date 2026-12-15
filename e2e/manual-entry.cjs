@@ -118,7 +118,7 @@ async function route(S, r) {
   if (p === '/api/books/dues') return J(r, 200, books.dues([
     { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', buckets: { not_due: 0, lt_6m: 300000, m6_1y: 0, y1_2: 0, y2_3: 0, gt_3y: 0 } },
     { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', buckets: { not_due: -150000, lt_1y: 0, y1_2: 0, y2_3: 0, gt_3y: 0 } }], { asOf: TODAY }));
-  if (p === '/api/books/cheques') return J(r, 200, { currency: 'INR', asOf: TODAY, cheques: [], pdc_reminders: [], remind: { on: true, lead_days: 7, from: null, may_set: true, why_not: null } });
+  if (p === '/api/books/cheques') return J(r, 200, books.cheques({ asOf: TODAY })); /* the one cheques builder (the api's paging keys included) */
   if (p === '/api/books/periods') return J(r, 200, books.periods([]));
   return J(r, 404, { error: 'no stand-in for ' + p });
 }
@@ -332,7 +332,9 @@ async function route(S, r) {
     await t(p, 'confirm').waitFor();
     ok(/Reverse this entry\?/.test(await t(p, 'confirm').innerText()) && S.reverses.length === 0, 'a plain confirm asks first; nothing is posted yet');
     await t(p, 'confirm-ok').click(); await p.waitForTimeout(600);
-    ok(S.reverses.length === 1 && S.reverses[0].id === 'mj9' && /^web-/.test(S.reverses[0].body.client_ref || '') && String(S.reverses[0].body.reason || '').length > 3, 'Reverse posts the mirror once, to /entries/mj9/reverse, with a client_ref AND a reason (the API refuses a reversal without one: 422)');
+    ok(S.reverses.length === 0 && /needs a reason/i.test(await p.evaluate(() => document.body.innerText)) && await t(p, 'confirm').count() === 1, 'BANK-UNDO-1: Reverse with the Reason box empty sends nothing, says a reversal needs a reason, and the question opens again (the page never makes a reason up)');
+    await t(p, 'en-reason').fill('Entered twice'); await t(p, 'confirm-ok').click(); await p.waitForTimeout(600);
+    ok(S.reverses.length === 1 && S.reverses[0].id === 'mj9' && /^web-/.test(S.reverses[0].body.client_ref || '') && S.reverses[0].body.reason === 'Entered twice', 'Reverse posts the mirror once, to /entries/mj9/reverse, with a client_ref AND exactly the reason that was typed (the API refuses a reversal without one: 422)');
     ok(await p.evaluate(() => /MJ\/2026-27\/000010/.test(document.body.innerText)), 'the new entry number is told');
     await ctx.close();
   }

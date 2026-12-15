@@ -55,8 +55,8 @@ const mountGive = (people, o, may) => {
     assert(/Who gets the work\?/.test(withBoth.body) && /Priya/.test(withBoth.body) && !/>Off ·/.test(withBoth.body), withBoth.body);
     assert(/data-cbsid="BKS027-S01"/.test(withBoth.body));
     pass('the picker lists the people who are on, with their register code');
-    assert((withBoth.body.match(/value="firm:/g) || []).length === 2 && /Bayside · Accountant: acts for you/.test(withBoth.body) && /Coastal · Auditor: reads only/.test(withBoth.body) && !/Gone/.test(withBoth.body), withBoth.body);
-    pass('the firms with a LIVE books grant are choices, once each, ended ones are not');
+    assert((withBoth.body.match(/value="firm:/g) || []).length === 1 && /Bayside · Accountant: acts for you/.test(withBoth.body) && !/Coastal/.test(withBoth.body) && !/Gone/.test(withBoth.body), withBoth.body); /* UX-224 O8 (14e170a6a): an auditor only reads, so it is not offered work */
+    pass('the firms with a LIVE books grant that can act are choices, once each; an auditor firm and ended ones are not');
     assert(/emp-give-none/.test(noStaff.body) && /No one is on your team yet\./.test(noStaff.body) && /data-testid="emp-give-add"/.test(noStaff.body) && /data-cbsid="EMP001-B02"/.test(noStaff.body), noStaff.body);
     noStaff.node('emp_give_add').onclick();
     assert.deepStrictEqual(noStaff.added, ['add']);
@@ -73,9 +73,9 @@ const mountGive = (people, o, may) => {
 // 4. the §7 source walk of books-practice-mine.js: tokens only, no fixed width, no swallowed failure, words through tx
 {
   const code = read('books-practice-mine.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(code), 'no colour typed in the line (both themes and AA contrast are the page tokens)');
+  assert.ok(!/(?<!\w)#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(code), 'no colour typed in the line (both themes and AA contrast are the page tokens)');
   assert.ok(!/(?:^|[^-\w])(?:width|min-width)\s*:\s*\d{3,}px/.test(code), 'no fixed width (1366 and 390 wide both fit)');
-  assert.ok(!/catch\s*\(/.test(code), 'no catch: nothing is swallowed');
+  assert.ok([...code.matchAll(/catch\s*\(/g)].every((hit) => code.slice(hit.index, hit.index + 120).includes('cbQuiet(')), 'no swallowed failure: every catch reports through cbQuiet (the page-wide rule), none is empty');
   assert.ok(/words\('Your books today'\)/.test(code) && /root\.tx/.test(code), 'its words go through tx');
   pass('books-practice-mine.js: tokens only, no fixed width, no swallowed failure, words through tx');
 }

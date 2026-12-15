@@ -232,6 +232,22 @@ function crmPrivEmpty() {
   if (PRV.state === 'notyet') return { title: tx('Privacy requests start after an update.'), sub: tx('Nothing is lost.') };
   return { title: tx('No privacy requests.'), sub: tx('Log one when a person asks to see, correct or erase their data.') };
 }
+/** keeps the register's answer in PRV: the rows, total, open and late counts, whether this seat may answer, and why not */
+function crmPrivApply(reply) {
+  PRV.rows = Array.isArray(reply) ? reply : reply.requests || [];
+  PRV.total = Number(reply.total) || PRV.rows.length;
+  PRV.open = Number(reply.open) || 0;
+  PRV.late = Number(reply.late) || 0;
+  PRV.mayAnswer = !!reply.may_answer;
+  PRV.why = reply.why || null;
+  PRV.limit = Number(reply.limit) || PRV.limit;
+  PRV.state = 'ready';
+  PRV.err = null;
+}
+/** the state a failed register read shows: 'notyet' (503), 'refused' (403), else 'error' */
+function crmPrivFailState(failure) {
+  return failure && failure.status === 503 ? 'notyet' : failure && failure.status === 403 ? 'refused' : 'error'; /* DRIFT 6: a refusal is drawn as a refusal (CRM-40, need-to-know), never a connection fault with a retry that cannot succeed */
+}
 /** reads the register's page (and the open-only filter) from the server into PRV and repaints; a 503 is 'not yet', a 403 is a refusal (need-to-know) */
 async function crmPrivLoad() {
   PRV.state = 'loading';
@@ -241,17 +257,9 @@ async function crmPrivLoad() {
     if (PRV.openOnly) query.open = '1';
     var reply = await api('crmPrivReqs', { query: query });
     /* core.js api() collapses { requests[], … } to the array and carries total · page · limit · open · late · may_answer · why on it (SIBS) */
-    PRV.rows = Array.isArray(reply) ? reply : reply.requests || [];
-    PRV.total = Number(reply.total) || PRV.rows.length;
-    PRV.open = Number(reply.open) || 0;
-    PRV.late = Number(reply.late) || 0;
-    PRV.mayAnswer = !!reply.may_answer;
-    PRV.why = reply.why || null;
-    PRV.limit = Number(reply.limit) || PRV.limit;
-    PRV.state = 'ready';
-    PRV.err = null;
+    crmPrivApply(reply);
   } catch (failure) {
-    PRV.state = failure && failure.status === 503 ? 'notyet' : failure && failure.status === 403 ? 'refused' : 'error'; /* DRIFT 6: a refusal is drawn as a refusal (CRM-40, need-to-know), never a connection fault with a retry that cannot succeed */
+    PRV.state = crmPrivFailState(failure);
     PRV.err = failure;
   }
   crmPrivRefresh();

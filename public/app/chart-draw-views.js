@@ -36,9 +36,9 @@
     GRID = 'var(--line-3,#d8ccb0)',
     MUTED = 'var(--muted,#6f6450)';
   var CHART_WIDTH = 640,
-    TOP = 84,
+    TOP = 84, LEVEL_TOP = 30,
     BOTTOM = 22,
-    PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type */
+    PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type; level figures (opts.valueLabels 'ends') need one line, LEVEL_TOP */
 
   /** logs a quiet failure through the page's cbQuiet when it has one (the person sees the default instead) */
   function quiet(words, failure) {
@@ -70,7 +70,8 @@
   }
 
   /* ── geometry shared by the three pictures ── */
-  function rangeOf(points) {
+  var topOf = function (opts) { return opts && opts.valueLabels === 'ends' ? LEVEL_TOP : TOP; }; /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
+  function rangeOf(points, opts) {
     var high = 0,
       lowest = 0;
     points.forEach(function (point) {
@@ -80,11 +81,11 @@
         lowest = Math.min(lowest, value);
       }
     });
-    return { high: high, lowest: lowest, span: high - lowest || 1 };
+    return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts) };
   }
-  function textOf(point, opts) {
+  function textOf(point, opts, thin) {
     var value = figure(point.value);
-    if (opts.shownKeys && !opts.shownKeys[point.key]) return '';
+    if (thin && opts.shownKeys && !opts.shownKeys[point.key]) return '';
     return value === null ? '' : opts.fmt(value);
   }
   /** the register code the caller gave a control of this chart (opts.codes { view · period · step }); '' when none: CBDraw knows no code of its own */
@@ -116,12 +117,16 @@
       '" tabindex="0" role="button" style="cursor:pointer"><title>' + escape(point.title || point.label || '') + '</title>' + linked(point, inner, opts) + '</g>'
     );
   }
+  /** where a level figure stands: centred on its point, or held at the frame's edge when its width would cross it (a max-data shop's A$1,234,567.89 on the first month is never cut off; 11px mono is about 6.8px a character) */
+  function levelAnchor(text, x) {
+    var half = text.length * 3.4; return x - half < 0 ? { x: 0, anchor: 'start' } : x + half > CHART_WIDTH ? { x: CHART_WIDTH, anchor: 'end' } : { x: x, anchor: 'middle' };
+  }
   /** the value, upright-rotated, standing on (x, y) and reading upwards */
   function upright(text, x, y, opts, anchor, aside) {
     if (text && opts.valueLabels === 'ends') {
       /* level figures (opts.valueLabels 'ends'): above the point; a figure BELOW the zero line stands beside its point (aside { y, dx }), to the left, so it never sits on the dot or the month words */
-      var beside = !!aside;
-      return '<text x="' + (beside ? x - aside.dx : x).toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + (beside ? 'end' : 'middle') + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
+      var beside = !!aside, edge = beside ? { x: x - aside.dx, anchor: 'end' } : levelAnchor(text, x);
+      return '<text x="' + edge.x.toFixed(1) + '" y="' + ((beside ? aside.y : y) + 4).toFixed(1) + '" text-anchor="' + edge.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
     }
     return text
       ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
@@ -132,12 +137,12 @@
   function monthLabel(point, x, opts) {
     var note = hookOf(opts, 'noteOf', point);
     return (
-      '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>' +
-      (note ? '<text x="' + x.toFixed(1) + '" y="' + (TOP + PLOT + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(note) + '</text>' : '')
+      '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + PLOT + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + '">' + escape(point.label || '') + '</text>' +
+      (note ? '<text x="' + x.toFixed(1) + '" y="' + (topOf(opts) + PLOT + 29) + '" text-anchor="middle" data-testid="' + escape(opts.tid + '-note') + '" style="font:600 10px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(note) + '</text>' : '')
     );
   }
   function chartHeight(points, opts) {
-    return TOP + PLOT + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
+    return topOf(opts) + PLOT + BOTTOM + (hasNotes(points, opts) ? 14 : 0);
   }
   function frame(inner, height, opts) {
     return (
@@ -146,7 +151,7 @@
     );
   }
   function heightOf(value, range) {
-    return TOP + ((range.high - value) / range.span) * PLOT;
+    return range.top + ((range.high - value) / range.span) * PLOT;
   }
   function zeroLine(range) {
     var y = heightOf(0, range).toFixed(1);
@@ -155,7 +160,7 @@
 
   /* ── the four views ── */
   function lineView(points, opts) {
-    var range = rangeOf(points),
+    var range = rangeOf(points, opts),
       step = CHART_WIDTH / points.length,
       path = '',
       penDown = false,
@@ -165,13 +170,13 @@
         x = index * step + step / 2;
       if (value === null) {
         penDown = false;
-        dots += pointGroup(point, '<rect x="' + (x - step / 2).toFixed(1) + '" y="' + TOP + '" width="' + step.toFixed(1) + '" height="' + PLOT + '" style="fill:transparent"/>', opts);
+        dots += pointGroup(point, '<rect x="' + (x - step / 2).toFixed(1) + '" y="' + range.top + '" width="' + step.toFixed(1) + '" height="' + PLOT + '" style="fill:transparent"/>', opts);
         return;
       }
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
       penDown = true;
-      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
+      dots += pointGroup(point, '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="fill:' + colourFor(point, opts) + '"/>' + upright(textOf(point, opts, true), x, y - 10, opts, null, figure(point.value) < 0 ? { y: y, dx: 10 } : null), opts);
     });
     var labels = points
       .map(function (point, index) {
@@ -181,7 +186,7 @@
     return frame(zeroLine(range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + LINE + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts), opts);
   }
   function columnsView(points, opts) {
-    var range = rangeOf(points),
+    var range = rangeOf(points, opts),
       step = CHART_WIDTH / points.length,
       width = Math.max(4, Math.floor(step * 0.6)),
       zero = heightOf(0, range);
@@ -193,7 +198,7 @@
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
         var rect = '<rect x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '" rx="2" style="fill:' + colourFor(point, opts) + '"/>';
-        return pointGroup(point, rect + upright(textOf(point, opts), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
+        return pointGroup(point, rect + upright(textOf(point, opts, true), x, (value >= 0 ? top : zero) - 8, opts, null, value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null), opts);
       })
       .join('');
     var labels = points
@@ -204,7 +209,7 @@
     return frame(zeroLine(range) + body + labels, chartHeight(points, opts), opts);
   }
   function barsView(points, opts) {
-    var range = rangeOf(points),
+    var range = rangeOf(points, opts),
       row = 24,
       labelW = 64,
       endW = 96,
@@ -389,8 +394,8 @@
   function monthsFrom(year, month, count) {
     var keys = [];
     for (var at = 0; at < count; at++) {
-      var total = year * 12 + (month - 1) + at;
-      keys.push(keyOf(Math.floor(total / 12), (total % 12) + 1));
+      var monthNo = year * 12 + (month - 1) + at;
+      keys.push(keyOf(Math.floor(monthNo / 12), (monthNo % 12) + 1));
     }
     return keys;
   }

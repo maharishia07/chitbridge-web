@@ -54,9 +54,9 @@ const CFG = {
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
 const EP = {}; /* the Ledger's boot rows come from accounts-shell.js, the CRM's from cap-crm.js */
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* custs/sups: the rows cap-books.js's party editor reads (cap-crm.js fills them from the CRM list) */
-function go() {
+function signedOutHere() {
   signedOut('Your session ended. Please sign in again.');
-} /* api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
+} window.go = signedOutHere; /* core.js api() calls the page's go('#/login') hook by that name on a 401; api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */
 </script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): the showing this person chose — the switcher, the bell and the avatar's Edition choice follow it -->
@@ -146,13 +146,13 @@ function openChit(id) {
 const confirmAsk = CBConfirm; /* the page's own confirm, as CB Accounts uses it */
 
 /* ── a sheet: the app's modal(html) / closeModal() signature on a native <dialog>, so cap-books.js's partyEditOpen opens here unchanged ── */
-function modal(html) {
-  const node = $('crm_sheet');
+function modal(html, wide, options) {
+  const node = $('crm_sheet'); CBSheetPop.set(node, options); /* the {pop} option names the popup (POP217 and the rest), the sheet's own code otherwise */
   node.innerHTML = '<button data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" onclick="closeModal()" aria-label="Close" title="Close">✕</button>' + html;
   if (!node.open) {
     try {
       node.showModal();
-    } catch (_) {
+    } catch (notModal) {
       node.setAttribute('open', '');
     }
   }
@@ -244,10 +244,11 @@ function signedOut(reason) {
     }
   });
 }
-function closeFirst(r) {
+/** Closes the first-run card and shows the nav. */
+function closeFirst(traces) {
   $('nav').innerHTML = '';
   crmCard(
-    r.others
+    traces.others
       .map(
         (item, index) => `<h2 data-testid="close-first">${esc(CBOnePerson.sentence(item))}</h2>
       <button data-cbsid="CRM001-B02" type="button" class="act" data-testid="close-first-go" data-i="${index}">${esc(CBOnePerson.buttonLabel(item))}</button>`
@@ -265,7 +266,7 @@ function closeFirst(r) {
             x.disabled = true;
           });
         item.textContent = 'Signing it out…';
-        CBOnePerson.clearOut(r.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
+        CBOnePerson.clearOut(traces.others[+item.getAttribute('data-i')], MINE.name).then(start, start);
       };
     });
 }
@@ -291,6 +292,7 @@ async function readLedgerSwitch() {
     CRM.ledger = await api('booksHealth').then(() => true, () => false);
   }
 }
+/** Starts the page: session, one-person check, then the first read. */
 async function start() {
   SESS = session();
   if (!SESS) return signedOut('');
@@ -309,31 +311,35 @@ async function start() {
       shop: SESS.shop
     }
   );
-  const g = ++CRM.gen;
+  const generation = ++CRM.gen;
   whoPaint();
   /* ⭐ UI9: the WHOLE frame at once — menu, title, toolbar, header and skeleton rows, the kural's room — and nothing is read yet; only the rows change when the data arrives.
      The Ledger's Dues column is drawn if this shop had it last time (the answer below confirms it), so the header does not change under the person. */
   try {
     CRM.ledger = localStorage.getItem('cb_crm_ledger') !== '0';
-  } catch (_) {
+  } catch (failure) {
+    cbQuiet('crm: the saved ledger switch could not be read, it stays on', failure);
     CRM.ledger = true;
   }
   const guess = CRM.ledger;
   crmRoute(true);
   /* ⭐ ONE BROWSER, ONE SHOP: nothing is read until this browser holds no other shop's fingerprint */
-  let t;
+  let found;
   try {
-    t = await CBOnePerson.traces(MINE);
-  } catch (_) {
-    t = { others: [] };
+    found = await CBOnePerson.traces(MINE);
+  } catch (failure) {
+    cbQuiet('crm: the other shops on this browser could not be read, none are shown', failure);
+    found = { others: [] };
   }
-  if (g !== CRM.gen || !MINE) return;
-  if (t.others.length) return closeFirst(t);
+  if (generation !== CRM.gen || !MINE) return;
+  if (found.others.length) return closeFirst(found);
   await readLedgerSwitch();
   try {
     localStorage.setItem('cb_crm_ledger', CRM.ledger ? '1' : '0');
-  } catch (_) {}
-  if (g !== CRM.gen) return;
+  } catch (failure) {
+    cbQuiet('crm: the ledger switch could not be saved on this browser', failure);
+  }
+  if (generation !== CRM.gen) return;
   whoPaint();
   crmRoute(false, true); /* the boot repaint keeps a sheet opened from the frame while the ledger switch was read */
 }

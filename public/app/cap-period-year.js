@@ -32,6 +32,7 @@ function peYearWhy(text) {
 function peYearWarnLines(list) {
   return (list || []).map((w, index) => '<div class="pe-check warn" data-testid="py-warn-' + index + '"><span>⚠</span><span>' + esc(peYearWhy(w.why)) + '</span></div>').join('');
 }
+/** The year-end checklist HTML from the months and their refs. */
 function peYearChecksHtml(year, months, refs) {
   const open = months.filter((item) => item.status === 'open').length;
   let html = '';

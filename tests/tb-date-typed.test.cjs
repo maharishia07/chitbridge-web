@@ -10,7 +10,7 @@ const asked = [];
 let box = { value: '2026-11-21' }; /* the day box on screen; the repaint replaces it, as bkTab does */
 const body = { set innerHTML(v) { box = /id="tb_asof"/.test(v) ? { value: (/<option value="([^"]*)" selected/.exec(v) || [])[1] } : null; }, get innerHTML() { return ''; } };
 const ctx = {
-  BK: { lk: { booksStart: '2026-07-01' } }, URLSearchParams, Date, isNaN, location: { search: '' }, bkToday: () => '2026-11-21', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d), bkMountAttribute: () => '', bkQuiet() {},
+  BK: { lk: { booksStart: '2026-07-01' } }, URLSearchParams, Date, isNaN, location: { search: '' }, bkToday: () => '2026-11-21', esc: (v) => String(v), tx: (v) => v, txf: (v, o) => v.replace('{d}', o.d), bkMountAttribute: () => '', bkQuiet() {}, bkBooksStartMonth: () => '2026-07',
   document: { getElementById: (id) => (id === 'tb_asof' ? box : id === 'bk_body' ? body : null) },
   bkTab(t) { box = null; ctx.bkTB(body); }, /* the repaint: the old box is gone before bkTB runs */
   api: async (name, o) => { asked.push(o.query.asOf); throw new Error('stop'); },
@@ -18,7 +18,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(line + slice('async function bkTB', 'var currency = reply') + '} catch (e) {} }', ctx);
-vm.runInContext(slice('function bkTbSeedDay', '/* the Trial balance tab'), ctx);
+vm.runInContext(slice('function bkTbSeedDay', '/** the Trial balance tab'), ctx);
 (async () => {
   const days = ctx.bkTbDays('2026-11-21');
   assert.deepStrictEqual(Array.from(days), ['2026-11-21', '2026-10-31', '2026-09-30', '2026-08-31', '2026-07-31'], 'today, then each month end back to the month the books start (July)');

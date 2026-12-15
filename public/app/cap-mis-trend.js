@@ -158,6 +158,7 @@ function trTab(pair) {
     '</button>'
   );
 }
+/** Paints the top strip of the Trend view. */
 function trPaintTop() {
   var box = document.getElementById('tr_top');
   if (!box) return;
@@ -193,6 +194,7 @@ function trPoints() {
 function trLegendKey(drawing, words) {
   return '<span style="display:inline-flex;align-items:center;gap:5px;margin-inline-end:14px">' + drawing + esc(words) + '</span>';
 }
+/** The legend under the trend chart. */
 function trLegend() {
   return (
     '<div class="sub" data-testid="tr-legend" style="margin-top:6px">' +
@@ -211,6 +213,7 @@ function trLegend() {
     '</div>'
   );
 }
+/** Paints the trend chart into its box. */
 function trPaintChart() {
   var box = document.getElementById('tr_chart');
   if (!box) return;
@@ -351,6 +354,7 @@ function trCols() {
     trNoteCol()
   ];
 }
+/** The Trend view head with its notices. */
 function trHead() {
   var notices = [];
   if (

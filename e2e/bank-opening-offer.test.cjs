@@ -17,7 +17,7 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 
 /* W-16 the walk case: books switched on 2 Dec, December statement from 3 Dec opens at 20,000.00 over books 0.00 */
 const walk = { statementOpeningMinor: 2000000, booksOpeningMinor: 0, statementFrom: '2026-12-03', booksStart: '2026-12-02', today: '2026-12-02' };
-assert.deepStrictEqual(O.offerOf(walk), { minor: 2000000, date: '2026-12-02' }); /* from 3 Dec: the day before it */
+assert.deepStrictEqual(O.offerOf(walk), { minor: 2000000, date: '2026-12-02', before: 0 }); /* before: 0 = no lines dated before the books start (W-53, offerOf now says how many) */ /* from 3 Dec: the day before it */
 assert.strictEqual(O.offerOf(Object.assign({}, walk, { statementFrom: '2026-12-10', today: '2026-12-12' })).date, '2026-12-09');
 ok("W-16: the walk case is offered, the figure and the books' start day");
 assert.strictEqual(O.offerOf(Object.assign({}, walk, { statementFrom: '2026-12-02' })).date, '2026-12-02');
@@ -56,10 +56,13 @@ const bank = fs.readFileSync(pub('app/cap-bank.js'), 'utf8'),
   words = fs.readFileSync(pub('app/cap-bank-opening.js'), 'utf8'),
   opening = fs.readFileSync(pub('app/cap-opening.js'), 'utf8'),
   html = fs.readFileSync(pub('accounts.html'), 'utf8');
-assert.ok(/bankOpeningOffer\(stated, books\)/.test(bank) && /data-testid="bank-opening-use"/.test(bank + words) && /Record \{figure\} as the opening balance on \{start\} \(books start\)/.test(bank + words) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
+assert.ok(/bankOpeningOffer\(stated\.minor, books\)/.test(bank) && /function bankOpeningOffer\(stated, books\)/.test(words) && /bankReviewButton\('bank-opening-use'/.test(bank + words) && /Record \{figure\} as the opening balance on \{start\} \(books start\)/.test(bank + words) && /CBBankOpening\.offerOf\(/.test(words), 'cap-bank.js paints the offer from the rule');
 assert.ok(/function bankOpeningUse\(\)[\s\S]*?OPENING\.seed = [\s\S]*?bkTab\('opening'\)/.test(words), 'the press opens the existing opening page with a seed');
-assert.ok(!/api\('booksOpening/.test(bank + words), 'cap-bank.js never posts the opening itself: the owner saves on the opening page');
-assert.ok(/bankLaterNote\(parsed\)/.test(bank) && /CBBankOpening\.afterToday\(/.test(words) && /dated after today/.test(words), 'cap-bank.js says a line dated after today');
+/* W-53 (6f5a2d381 / 6b72431c4): "Record" posts, but only after ONE confirm and only through the existing POST /opening (booksOpening, balanced, one ref); "Review first" (bankOpeningUse) and cap-bank.js never post: the owner saves on the opening page */
+const useBody = (words.match(/function bankOpeningUse\(\) \{[\s\S]*?\n\}/) || [''])[0];
+assert.ok(useBody && !/api\(/.test(useBody) && !/api\(['"]booksOpening['"]/.test(bank), 'Review first and cap-bank.js never post the opening');
+assert.ok(/function bankOpeningRecord\(\)[\s\S]*?confirmAsk\([\s\S]*?bankOpeningRecordGo\)/.test(words) && (words.match(/api\('booksOpening'/g) || []).length === 1 && /require_balanced: true/.test(words), 'Record posts once, after one confirm, through the existing balanced opening route');
+assert.ok(/bankLaterNote\(parsed\)/.test(words) && /bankWarnings\(parsed\)/.test(words) && /CBBankOpening\.afterToday\(/.test(words) && /dated after today/.test(words), 'cap-bank.js says a line dated after today');
 assert.ok(/function obSeedApply\(\)/.test(opening) && /obSeedApply\(\);\s*obRender\(\)/.test(opening) && /row\.dr = seed\.dr_minor/.test(opening), 'the opening grid takes the seed');
 assert.ok(/bank-opening-offer\.js"><\/script><script type="cb-late" data-late-group="bank" src="\/app\/cap-bank-opening\.js"><\/script><script type="cb-late" data-late-group="bank" src="\/app\/cap-bank\.js"/.test(html), 'accounts.html loads the helper before cap-bank.js');
 assert.ok(words.includes('function bankOpeningSaved()') && words.includes('saved === undefined || saved) return { offer: null'), 'an opening already saved for this account: no offer');

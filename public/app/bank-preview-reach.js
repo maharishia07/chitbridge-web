@@ -17,7 +17,7 @@
   /** the lines a press would post: ready, and not already added in this session. `wholeStatement` (the page's count, the header and the Add button) ignores the one line a dialog is answering alone: ONE readiness for every reader (W-12) */
   function readyItems(preview, wholeStatement) {
     return preview.items.filter(function (item) {
-      return (wholeStatement || !preview.only || item.key === preview.only) && item.ready && !(preview.results[item.key] && preview.results[item.key].ok);
+      return (wholeStatement || !preview.only || item.key === preview.only) && item.ready && !(preview.results[item.key] && (preview.results[item.key].ok || preview.results[item.key].same));
     });
   }
   /** how many NEW parties the press would make: one per distinct name and kind among the ready lines (two lines naming one payee make it once) */
@@ -71,7 +71,7 @@
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key];
   }
   /** ACC-518: the per-line answer maps (the person's own words about a line, keyed by the line's ref: fingerprint + occurrence, so a ref survives other lines being left out); the statement-wide answers are read again, never carried */
-  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
+  var LINE_ANSWERS = ['partyEdits', 'resolved', 'taught', 'ticks', 'invoice', 'feeTax', 'interest', 'loan', 'receipt', 'pairs', 'notMatch', 'billPick', 'keep', 'paidSales', 'notBill', 'moved', 'supplier', 'heads'];
   function carryAnswers(preview) {
     var kept = {};
     LINE_ANSWERS.forEach(function (name) { kept[name] = Object.assign({}, preview[name]); });

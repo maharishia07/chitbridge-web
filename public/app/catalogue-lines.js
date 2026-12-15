@@ -118,6 +118,7 @@
     if (m.provider === 'vimeo' && m.vid) return 'https://player.vimeo.com/video/' + m.vid;
     return '';
   };
+  /* the media gallery of one item: its pictures, PDFs and videos as tiles, with a remove button on each when the caller passes a remove action */
   root.cbMediaGallery = function (d, o) {
     o = o || {};
     var list = Array.isArray(d && d.media) ? d.media : [];
@@ -156,7 +157,7 @@
       var del = o.onRemove
         ? '<button data-cbsid="SCR055-B01" type="button" data-testid="prod-media-del-' +
           esc(x.id) +
-          '" style="position:absolute;top:4px;inset-inline-end:4px;padding:2px 6px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer" onclick="' +
+          '" style="position:absolute;top:4px;inset-inline-end:4px;padding:2px 6px;border:1px solid #ccc;border-radius:6px;background:var(--card);cursor:pointer" onclick="' +
           esc(o.onRemove.replace('{id}', String(x.id))) +
           '">✕</button>'
         : '';
@@ -165,7 +166,7 @@
         esc(x.id) +
         '" style="position:relative;width:' +
         w +
-        ';border:1px solid #e3e3e3;border-radius:9px;overflow:hidden;background:#fff">' +
+        ';border:1px solid #e3e3e3;border-radius:9px;overflow:hidden;background:var(--card)">' +
         inner +
         cap +
         del +
@@ -176,7 +177,7 @@
       tiles.push(
         '<div data-testid="prod-media-cover" style="width:' +
           w +
-          ';border:1px solid #e3e3e3;border-radius:9px;overflow:hidden;background:#fff"><img src="' +
+          ';border:1px solid #e3e3e3;border-radius:9px;overflow:hidden;background:var(--card)"><img src="' +
           esc(d.image) +
           '" alt="" loading="lazy" style="width:100%;height:' +
           h +

@@ -37,13 +37,13 @@ function load(extra) {
     document: { getElementById: () => null, addEventListener() {}, removeEventListener() {} },
     location: { search: '', pathname: '/network.html', hash: '' }, history: {},
     CBBooksActing: { figure: (minor, cur) => (cur || '') + ' ' + minor, current: () => ({ currency: 'AUD' }), postedByWords: () => '', headers: () => ({}) },
-    CBBooksGrantDrill: { amountOf: (e) => e.amount_minor },
     dayBookKind: () => 'Sale', dayBookPartyRef: () => 'Acme · INV-1',
     Promise, Date, JSON, Math, Object, Array, String, Number, RegExp, Error, URLSearchParams, setTimeout
   }, extra || {});
   root.window = root; root.globalThis = root;
   const context = vm.createContext(root);
-  PARTS.forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), context, { filename: f }));
+  ['public/app/day-book-kind.js', 'public/app/lock-words.js'].concat(PARTS).forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), context, { filename: f })); /* the SHARED readers are the real ones (dayBookTotal, CBLockWords.profitMinor) */
+  root.dayBookKind = () => 'Sale'; root.dayBookPartyRef = () => 'Acme · INV-1';
   return root;
 }
 const world = load();
@@ -122,6 +122,12 @@ t('queryOf fails closed to the server default: no period and no day asks nothing
 t('queryOf: the since view reads the person\'s own check point, no date range, capped', () => {
   state({ since: true, period: { from: '2026-07-01', to: '2026-09-30' } });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(kit.queryOf(report('daybook')))), { since: 'mine', limit: 500 });
+});
+t('figure: Who owes whom, a customer who paid ahead (-900) says the amount and "paid ahead", never a bare minus; a customer who owes (900) and a supplier owed (-900) keep their figures (DUES-CREDIT-SIDE-1)', () => {
+  state({});
+  const col = ['balance_minor', 'Total', kit.MONEY], say = (row) => kit.figure(row, col).replace('«', '').replace('»', '');
+  assert.ok(/900/.test(say({ side: 'customer', balance_minor: '-900' })) && /paid ahead/.test(say({ side: 'customer', balance_minor: '-900' })) && !/-/.test(say({ side: 'customer', balance_minor: '-900' })), say({ side: 'customer', balance_minor: '-900' }));
+  assert.ok(!/paid ahead/.test(say({ side: 'customer', balance_minor: '900' })) && !/paid ahead/.test(say({ side: 'supplier', balance_minor: '-900' })));
 });
 t('figure: money is the server\'s minor units in the answer\'s currency; a nil debit is blank', () => {
   state({});
@@ -243,6 +249,30 @@ t('FC-M10: Who owes whom ties out to the trial balance from the server tb_contro
   assert.strictEqual(paint({ customer: { list_minor: 100, tb_minor: 100, differs_minor: 0 }, supplier: { list_minor: null, tb_minor: null, differs_minor: null } }).indexOf('Creditors'), -1, 'a side the reader may not see is not said');
   assert.strictEqual(paint(undefined), '', 'no control from the server, no line');
   assert.strictEqual(kit.queryOf(report('dues')).control, '1', 'the dues read asks for the control');
+});
+/* DUP AUDIT 11 Dec, findings 1 + 2 + the tax word. HAND: an invoice entry carries Dr Debtors 33000, Cr Sales 30000, Cr GST 3000 and the api's total_minor is 33002 (a 2-minor rounding line); the owner reads 33002, so the firm Amount must be 33002, not the 33000 of the debit lines it carries. */
+t('Day book Amount is the api total_minor, never the debit lines (owner and firm read one)', () => {
+  state({});
+  const entry = { entry_id: 'e1', entry_no: 'JV-1', posting_date: '2026-08-02', total_minor: 33002, lines: [{ code: '1100', dr_minor: 33000 }, { code: '4000', cr_minor: 30000 }, { code: '2200', cr_minor: 3000 }] };
+  const rows = JSON.parse(JSON.stringify(report('daybook').rows({ entries: [entry] })));
+  assert.strictEqual(rows[0].amount_minor, 33002);
+  assert.strictEqual(world.dayBookTotal(entry), rows[0].amount_minor, 'the firm row is the shared reader');
+  const bare = JSON.parse(JSON.stringify(report('daybook').rows({ entries: [{ entry_no: 'JV-2', posting_date: '2026-08-02', lines: [{ dr_minor: 500 }] }] })));
+  assert.strictEqual(bare[0].amount_minor, null, 'no total from the api: nothing, never the line sum');
+});
+t('Months Profit: none sent is a dash, never the sales under the word Profit', () => {
+  state({});
+  const day = new Date(); const start = day.getUTCFullYear() - 1 + '-01-01';
+  const rows = JSON.parse(JSON.stringify(report('periods').rows({ periods: [{ period: 1, fiscal_year: 'x', start_date: start, end_date: start.slice(0, 4) + '-01-31', status: 'open', sales_minor: 250000 }, { period: 2, fiscal_year: 'x', start_date: start.slice(0, 4) + '-02-01', end_date: start.slice(0, 4) + '-02-28', status: 'open', sales_minor: 1, profit_minor: -400 }] })));
+  assert.strictEqual(rows[0].profit_minor, null);
+  assert.strictEqual(kit.figure(rows[0], ['profit_minor', 'Profit', kit.MONEY]), '—');
+  assert.strictEqual(rows[1].profit_minor, -400);
+});
+t('the tax word is read with the client country (the answer one), not the firm page one', () => {
+  const seen = [];
+  const w = load({ packWord: (kind, cc) => { seen.push(kind + ':' + cc); return cc === 'IN' ? 'GST' : 'VAT'; } });
+  assert.strictEqual(w.CBBooksGrantKit.taxWord({ country: 'IN' }), 'GST');
+  assert.deepStrictEqual(seen, ['taxName:IN']);
 });
 /* AT-04 (box 9 = the To pay or refund chip) moved with the return to the owner's screen: ONEP-1, tests/onep1-return-one-path.test.cjs */
 const doorSource = fs.readFileSync(path.join(__dirname, '..', DOOR), 'utf8');

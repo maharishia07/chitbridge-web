@@ -258,7 +258,7 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 /* ⭐ THE STATEMENTS BOX (app/cap-bank-statements.js): compact, 32 px rows, toolbar on the table, tokens only; folded while a statement is on screen */
 .pe-card.pe-sticky-foot{position:sticky;bottom:0;z-index:3;box-shadow:0 -8px 14px -10px rgba(0,0,0,.28)} /* RW1-10: the one action of the BAS (Close the period) stays in view at 1366x768 whatever the list above takes */
 .pe-card.bks{max-width:none;gap:6px;padding:6px 14px}
-.bks-bar{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px}
+.bks-bar{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px}#bk_stmts>.bks-bar{padding-inline-end:48px}/* ACC-509: the Focus button (focus-pop.js) floats over the box's top-right corner; the bar leaves that corner free so it never overprints Add statement / Hide */
 .bks-sum{color:var(--muted-2);font-size:13px;flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}/* wraps, never cut: the Statements line reads in full at 390 (Fable r2) */
 #bk_body .bks-tog,#bk_body .bks-btn,#bk_body .bks-miss,#bk_body .bks-add button{min-height:32px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink,inherit);font-size:13px;font-weight:600;cursor:pointer}
 #bk_body .bks-add .supact-pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -269,7 +269,7 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bks-just{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px}.bks-just .bks-sum{white-space:normal;flex:1 1 220px}#bk_body .bks-link{background:none;border:0;padding:0;min-height:32px;color:var(--accent);font-size:13px;text-decoration:underline;cursor:pointer}
 .bks-mini{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:13px}.bks-mini b{font-weight:600}.bks-mini .bks-sum{white-space:normal;overflow:visible;text-overflow:clip;flex:0 1 auto}#bk_body .bks-mini .bks-tog{min-height:28px;height:28px}
 .bks-wrap{overflow-x:auto}
-.bkc-hero{display:flex;flex-direction:column;margin:4px 0}.bkc-hero small{color:var(--muted-2);font-size:13px}.bkc-big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.bkc-hero{display:flex;flex-direction:column;margin:4px 0}.bkc-hero small{color:var(--muted-2);font-size:13px}.bkc-big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.bkc-hero.bkc-many{flex-direction:row;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.bkc-hero.bkc-many .bkc-big{font-size:20px}.bkc-big.bkc-said{font-size:14px;font-weight:600;color:var(--muted-2)}#bk_stmts .cb-cv-period{flex-wrap:nowrap}#bk_stmts .cb-cv-period .cb-cv-select{flex:1 1 0;min-width:0}/* the Bank year picker is one row; every other chart keeps the shared wrap */@media (max-width:560px){#bk_stmts:has(.bkc-many){overflow-y:auto}}/* ten accounts: the box scrolls inside itself, the page does not (ACC-509) */
 .bkc-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.bkc-per{flex:1 1 auto;min-width:0}.bkc-view{display:contents}.bkc-ctl .cb-cv-head{order:1;margin:0 0 8px auto}.bkc-ctl .cb-cv-body,.bkc-ctl .cb-cv-caption{order:2}
 /* ⭐ THE BANK HOME (app/cap-bank-home.js): cards for unfinished months, the grid's month buttons, the trail over the lines — 32 px rows, tokens only */
 #bk_body .bkh-go,#bk_body .bkh-back{min-height:32px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink,inherit);font:inherit;font-size:13px;cursor:pointer}
@@ -280,7 +280,7 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bkh-fy{display:flex;align-items:center;gap:8px;margin:4px 0;flex-wrap:wrap}.bkh-fynow{font-size:14px;min-width:96px;text-align:center}
 #bk_body .bkh-step{min-height:32px;height:32px;padding:0 10px;font-size:13px}#bk_body .bkh-step[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#bk_body .bkh-step:disabled{opacity:.45;cursor:default}
 #bk_stmts:has(.bkh-body){display:flex;flex-direction:column;max-height:calc(100dvh - 200px);min-height:0}#bk_stmts:has(.bkh-body) .bks-bar,#bk_stmts:has(.bkh-body) .bkh-fy{flex:none}
-.bkh-body{flex:1 1 auto;min-height:0;overflow:auto}
+.bkh-body{flex:1 1 auto;min-height:120px;overflow:auto}/* ACC-509: ten accounts' figures took the whole box and left the body (Add form, Kept files) no height at all: it always keeps 120px */
 #bk_body .bkh-more{min-height:32px;align-self:flex-start}
 .bkh-all{display:flex;flex-direction:column;gap:6px;margin:6px 0;max-height:clamp(150px,40vh,330px);overflow:auto}#bk_body .bkh-allrow{justify-content:flex-start;text-align:left;width:100%;height:32px;white-space:nowrap}
 /* the whole list of cards, or the kept files, take the place of the grid while they are open: the page never grows */
@@ -298,7 +298,6 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none}
 #bk_body .bkh-trail .bkh-back{min-height:24px;height:24px;padding:0 10px;font-size:13px}
 .pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){margin-bottom:-8px}
-.bkh-crumbs{color:var(--muted-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pe-bank.bk-home [data-testid="bank-form"] .pe-form,.pe-bank.bk-home [data-testid="bank-private"]{display:none}
 .pe-bank.bk-home [data-testid="bank-form"]:not(:has(#bk_out:not(:empty))){display:none}
 .bks-grid,.bks-files{border-collapse:collapse;width:100%;font-size:13px}
@@ -333,7 +332,7 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bk-fig b{font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;line-height:1.2}
 .bk-fig .bk-sub{font-size:12.5px;color:var(--muted)}
 .bk-acts{display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
-.bk-acts button{min-height:40px}
+.bk-acts button{min-height:40px}/* ACC-509 (Athi 10 Dec, "75% of the screen is the header"): from 761px the action row is ONE row, Add · why · Sign off · More, and the sentence that says what blocks the sign-off sits under it; More no longer drops to a row of its own, so the lines get the room */@media (min-width:761px){#bk_body .bk-acts #bk_primary{display:contents}#bk_body .bk-acts .bk-menu{order:2}#bk_body .bk-acts [data-testid="bank-signoff-why"]{order:3;flex:1 1 100%}}
 #bk_body .bk-acts .bk-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,var(--on-accent,#fff))}
 #bk_body .bk-acts .bk-primary:hover{background:var(--accent);filter:brightness(1.08)}
 #bk_body .bk-acts .bk-primary[disabled]{opacity:.6}

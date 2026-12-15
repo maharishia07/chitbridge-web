@@ -52,157 +52,55 @@ function bkChequeList() {
 function bkChequeCols() {
   var dash = '<span style="color:var(--grey)">—</span>';
   return [
-    {
-      key: 'party',
-      label: tx('Party'),
-      prio: 1,
-      sort: 'party',
-      w: 220,
-      html: true,
-      cell: function (c) {
-        return esc(c.name || '') || dash;
-      }
-    },
-    {
-      key: 'cheque',
-      label: tx('Cheque'),
-      prio: 4,
-      sort: 'cheque',
-      w: 200,
-      html: true,
-      cell: function (c) {
-        return '<span class="mono">' + esc(c.cheque_no || '') + '</span>' + (c.cheque_bank ? ' · ' + esc(c.cheque_bank) : '');
-      }
-    },
-    {
-      key: 'dated',
-      label: tx('Dated'),
-      prio: 5,
-      sort: 'dated',
-      w: 120,
-      html: true,
-      cell: function (c) {
-        return c.cheque_date ? esc(bkDate(c.cheque_date)) : dash;
-      }
-    },
-    {
-      key: 'amount',
-      label: tx('Amount'),
-      prio: 3,
-      sort: 'amount',
-      num: true,
-      w: 130,
-      html: true,
-      cell: function (c) {
-        return esc(bkMoney(c.amount_minor, c.currency));
-      }
-    },
-    {
-      key: 'status',
-      label: tx('Status'),
-      prio: 2,
-      sort: 'status',
-      w: 320,
-      html: true,
-      tid: function (c) {
-        return 'chq-steps-' + c.payment_id;
-      },
-      cell: function (c) {
-        return bkChequeStepsHTML(c);
-      }
-    }
+    { key: 'party', label: tx('Party'), prio: 1, sort: 'party', w: 220, html: true, cell: function (c) { return esc(c.name || '') || dash; } },
+    { key: 'cheque', label: tx('Cheque'), prio: 4, sort: 'cheque', w: 200, html: true, cell: function (c) { return '<span class="mono">' + esc(c.cheque_no || '') + '</span>' + (c.cheque_bank ? ' · ' + esc(c.cheque_bank) : ''); } },
+    { key: 'dated', label: tx('Dated'), prio: 5, sort: 'dated', w: 120, html: true, cell: function (c) { return c.cheque_date ? esc(bkDate(c.cheque_date)) : dash; } },
+    { key: 'amount', label: tx('Amount'), prio: 3, sort: 'amount', num: true, w: 130, html: true, cell: function (c) { return esc(bkMoney(c.amount_minor, c.currency)); } },
+    { key: 'status', label: tx('Status'), prio: 2, sort: 'status', w: 320, html: true, tid: function (c) { return 'chq-steps-' + c.payment_id; }, cell: function (c) { return bkChequeStepsHTML(c); } }
   ];
+}
+/* the sort choices of the cheques grid (dated, party, cheque no, amount, status) */
+function bkChequeSorts() {
+  var by = function (g) { return function (a, b) { return String(g(a)).localeCompare(String(g(b)), undefined, { numeric: true }); }; };
+  return [
+    { key: 'dated', label: tx('Dated'), cmp: by(function (c) { return c.cheque_date || ''; }) },
+    { key: 'party', label: tx('Party'), cmp: by(function (c) { return c.name; }) },
+    { key: 'cheque', label: tx('Cheque'), cmp: by(function (c) { return c.cheque_no; }) },
+    { key: 'amount', label: tx('Amount'), cmp: function (a, b) { return Number(a.amount_minor || 0) - Number(b.amount_minor || 0); } },
+    { key: 'status', label: tx('Status'), cmp: by(function (c) { return c.status; }) }
+  ];
+}
+/* the status filter of the cheques grid: every status the cheque words name */
+function bkChequeFilters() {
+  return [{
+    key: 'status', label: tx('Status'), all: tx('Every status'),
+    options: Object.keys(BK_CHQ_WORD).map(function (item) { return { v: item, label: tx(BK_CHQ_WORD[item]) }; }),
+    match: function (c, v) { return c.status === v; }
+  }];
+}
+/* a cheque's next level: the party's bills (the statement route, read once on the first open) */
+function bkChequeBillsNext(cheque) {
+  return (
+    '<div data-testid="chq-next-' + esc(cheque.payment_id) + '"><div style="color:var(--grey);font-size:var(--fs-1);text-transform:uppercase;padding:2px 0">' + esc(tx('Bills')) + '</div>' +
+    (cheque.party_id ? bkPartyBillsHTML(cheque.party_id, 'cheques', cheque.currency || BK.duesCur) : '') + '</div>'
+  );
 }
 /* the Cheques tab: held cheques grouped by what happens next */
 async function bkChequesView(body) {
   try {
     await bkChequesLoad();
-    var list = bkChequeList(),
-      by = function (g) {
-        return function (a, b) {
-          return String(g(a)).localeCompare(String(g(b)), undefined, { numeric: true });
-        };
-      };
-    body.innerHTML =
-      '<div id="chq_out" data-testid="chq_out" style="color:var(--warn-2);font-size:var(--fs-1);margin-bottom:6px"></div><div id="bkl_cheques" data-testid="cheques-list"></div>';
+    body.innerHTML = '<div id="chq_out" data-testid="chq_out" style="color:var(--warn-2);font-size:var(--fs-1);margin-bottom:6px"></div><div id="bkl_cheques" data-testid="cheques-list"></div>';
     CBList.mount(document.getElementById('bkl_cheques'), {
       key: 'cheques',
       t: tx,
       rows: bkChequeList,
-      id: function (c) {
-        return c.payment_id;
-      },
+      id: function (c) { return c.payment_id; },
       columns: bkChequeCols(),
-      rowTid: function (c) {
-        return 'chq-' + c.payment_id;
-      },
-      search: function (c) {
-        return [c.name, c.cheque_no, c.cheque_bank, c.status, (Number(c.amount_minor || 0) / Math.pow(10, bkDec(c.currency))).toFixed(bkDec(c.currency))].join(
-          ' '
-        );
-      },
-      sorts: [
-        {
-          key: 'dated',
-          label: tx('Dated'),
-          cmp: by(function (c) {
-            return c.cheque_date || '';
-          })
-        },
-        {
-          key: 'party',
-          label: tx('Party'),
-          cmp: by(function (c) {
-            return c.name;
-          })
-        },
-        {
-          key: 'cheque',
-          label: tx('Cheque'),
-          cmp: by(function (c) {
-            return c.cheque_no;
-          })
-        },
-        {
-          key: 'amount',
-          label: tx('Amount'),
-          cmp: function (a, b) {
-            return Number(a.amount_minor || 0) - Number(b.amount_minor || 0);
-          }
-        },
-        {
-          key: 'status',
-          label: tx('Status'),
-          cmp: by(function (c) {
-            return c.status;
-          })
-        }
-      ],
-      filters: [
-        {
-          key: 'status',
-          label: tx('Status'),
-          all: tx('Every status'),
-          options: Object.keys(BK_CHQ_WORD).map(function (item) {
-            return { v: item, label: tx(BK_CHQ_WORD[item]) };
-          }),
-          match: function (c, v) {
-            return c.status === v;
-          }
-        }
-      ],
-      /* its next level is the party's bills (the statement route, read once on the first open) */
-      next: function (cheque) {
-        return (
-          '<div data-testid="chq-next-' +
-          esc(cheque.payment_id) +
-          '"><div style="color:var(--grey);font-size:var(--fs-1);text-transform:uppercase;padding:2px 0">' +
-          esc(tx('Bills')) +
-          '</div>' +
-          (cheque.party_id ? bkPartyBillsHTML(cheque.party_id, 'cheques', cheque.currency || BK.duesCur) : '') +
-          '</div>'
-        );
-      },
+      rowTid: function (c) { return 'chq-' + c.payment_id; },
+      search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, (Number(c.amount_minor || 0) / Math.pow(10, bkDec(c.currency))).toFixed(bkDec(c.currency))].join(' '); },
+      sorts: bkChequeSorts(),
+      filters: bkChequeFilters(),
+      next: bkChequeBillsNext,
       empty: { title: tx('No cheques held') }
     });
   } catch (e) {

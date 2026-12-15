@@ -16,7 +16,7 @@ const cx = vm.createContext({
   bkDec: (c) => (c === 'jpy' ? 0 : 2),
   bkMoney: (minor, c) => (c === 'jpy' ? '¥' + Number(minor).toLocaleString('en-US') : '$' + (Number(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })),
   esc: (s) => String(s), tx: (s) => s,
-  dayBookKind: () => 'Sale', bkDvTenders: () => ['Cash'], bkDvTotal: () => 123456, bkDvGist: () => [],
+  dayBookKind: () => 'Sale', bkDvTenders: () => ['Cash'], dayBookTotal: () => 123456, bkDvGist: () => [],
   bkDvParty: (e) => e.party,
   bkPostedByText: () => '' /* V2-03: the made-by column is the one formatter's (CBBooksActing.madeByWords), its own tests cover it */
 });

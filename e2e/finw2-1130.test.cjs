@@ -32,10 +32,10 @@ ok(sb2.bkWaitNo({ ref: 'S068-22', model: { no: 'INV-7' } }) === 'INV-7', 'FW-38:
 ok(sb2.bkWaitNo({ ref: 'walkin:C1:2026-11-01', job: 'day' }) === '' && sb2.bkWaitNo({ ref: 'ev:expense:abc' }) === '' && sb2.bkWaitNo({ ref: '3f2b8c1e-1111-4222-8333-444455556666' }) === '', 'FW-38: day refs, typed refs and ids are never a bill number');
 /* FW-35: Dues (both sides) shows the two overdue figures apart: owed to us 350.00 + owed by us 34,030.50, never 34,380.50 */
 const grabFrom = (file, name) => { const t = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', file), 'utf8'); const a = t.indexOf('function ' + name + '('); let n = 0, k = t.indexOf('{', a); for (; k < t.length; k++) { if (t[k] === '{') n++; else if (t[k] === '}' && --n === 0) break; } return t.slice(a, k + 1); };
-const sb3 = { BK: { duesRaw: { needs: { customer: { overdue: 1, overdue_minor: 35000, parties: 1 }, supplier: { overdue: 1, overdue_minor: 3403050, parties: 1 } } } }, BK_NEED_ORDER: ['disputed', 'query', 'held', 'no_tax_invoice', 'no_terms', 'overdue'],
+const sb3 = { BK: { duesRaw: { needs: { customer: { overdue: 1, overdue_minor: 35000, parties: 1 }, supplier: { overdue: 1, overdue_minor: 3403050, parties: 1 } } } }, BK_NEED: {}, /* the hover rules are the page's own words: none here */ BK_NEED_ORDER: ['disputed', 'query', 'held', 'no_tax_invoice', 'no_terms', 'overdue'],
   tx: (x) => x, txn: (a) => a, esc: (x) => String(x), bkMoney: (m) => 'A$' + (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), bkMountAttribute: () => '' };
 vm.createContext(sb3);
-vm.runInContext(['bkNeedsSum'].map((n) => grabFrom('cap-books.js', n)).concat(['bkNeedsChip', 'bkNeedsOverdueParts', 'bkNeedsChips'].map((n) => grabFrom('cap-books-needs.js', n))).join(';') + ';this.bkNeedsSum=bkNeedsSum;this.bkNeedsChips=bkNeedsChips;', sb3);
+vm.runInContext(['bkNeedsSum'].map((n) => grabFrom('cap-books.js', n)).concat(['bkNeedRule', 'bkNeedsChip', 'bkNeedsOverdueParts', 'bkNeedsChips'].map((n) => grabFrom('cap-books-needs.js', n))).join(';') + ';this.bkNeedsSum=bkNeedsSum;this.bkNeedsChips=bkNeedsChips;', sb3);
 const heads = sb3.bkNeedsChips(sb3.bkNeedsSum('all'), 'all', 'AUD', '').join(' ');
 ok(/A\$350\.00<\/b> overdue from customers/.test(heads) && /A\$34,030\.50<\/b> overdue to suppliers/.test(heads) && !/34,380\.50/.test(heads), 'FW-35: two overdue chips, no 34,380.50: ' + heads.replace(/<[^>]+>/g, ''));
 const one = sb3.bkNeedsChips(sb3.bkNeedsSum('pay'), 'pay', 'AUD', '').join(' ');
@@ -43,6 +43,6 @@ ok(/A\$34,030\.50<\/b> overdue</.test(one), 'FW-35: one side keeps its single ov
 /* FW-36 / FW-37: source-level pins (the bank page is too tied to the DOM to lift whole): one writer of the Home count; a kept statement is never asked its currency; the ask is not repeated as a red refusal */
 const bankSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8'), stmtSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-statements.js'), 'utf8');
 ok(/typeof bkshTodo !== 'function'\) bkbSave\('todo'/.test(bankSrc) && (fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-sheet.js'), 'utf8').match(/bkbSave\('todo'/g) || []).length === 1, 'FW-36: the statement screen (bkshTodo) is the one writer of the Home count when it is loaded');
-ok(/BKB\.kept \? bkbAcctCur\(\)/.test(bankSrc) && /BKB\.kept = true;/.test(stmtSrc) && /BKB\.kept = false;/.test(stmtSrc), 'FW-37: a kept statement takes the bank account currency, flag cleared after');
+ok(/BANK_PAGE\.kept \? bkbAcctCur\(\)/.test(bankSrc) && /BANK_PAGE\.kept = true;/.test(stmtSrc) && /BANK_PAGE\.kept = false;/.test(stmtSrc), 'FW-37: a kept statement takes the bank account currency, flag cleared after');
 ok(/!out\.querySelector\('\[data-testid="bank-currency-ask"\]'\)\) peBad/.test(stmtSrc), 'FW-37: the currency question is never repeated as a red refusal');
 process.exit(fails ? 1 : 0);

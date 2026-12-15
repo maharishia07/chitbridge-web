@@ -1,6 +1,6 @@
 /**
  * dues-ageing-one-answer.test.cjs — W15-94 / W15-95 / W15-96 (l16-ageing, 16 Nov 2026): one ageing on Receivables, Payables and the Day book chip; what is still owed on each bill; the hold and the tax-invoice flag beside Pay.
- * OWNS      the proof, on the real cap-books.js functions (lifted into a vm sandbox): bkFollowWord · bkDuesAge · bkDuesNext · bkBillStanding · bkBillFlags · bkOwedFlags · bkPartyBillsHTML · bkTodoCounts · payHeldBills
+ * OWNS      the proof, on the real cap-books.js functions (lifted into a vm sandbox): bkFollowWord · bkDuesAge · bkDuesNext · bkBillFlags · bkOwedFlags · bkPartyBillsHTML · bkTodoCounts · payHeldBills
  * CALLED BY .github/workflows/ci.yml (Offline guards). No browser, no network, no sibling repo.
  *   node e2e/dues-ageing-one-answer.test.cjs
  */
@@ -20,15 +20,15 @@ const cx = vm.createContext({
   txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]),
   bkBillPart: (s) => '<i>' + (s && s.ref) + '</i>', bkBillNo: (no, ref) => no || ref,
   bkQuiet: (n, f, d) => d, bkCur: () => 'AUD', bkPartyKind: (pid) => (BK.dues[pid].side === 'supplier' ? 'supplier' : 'customer'),
-  bkMountAttribute: () => '', txn: (one, other, n) => (Number(n) === 1 ? one : other).replace('{count}', n), bkWaitN: () => ({}), bkWaitTodo: () => '', bkChequeNext: () => [], bkChequeStatus: (s) => s, bkOwedRead: () => {}, bkStmtRead: () => {}, bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'),
+  bkMountAttribute: () => '', txn: (one, other, n) => (Number(n) === 1 ? one : other).replace('{count}', n), bkWaitN: () => ({}), bkWaitTodo: () => '', bkChequeNext: () => [], bkChequeStatus: (s) => s, bkDuesSide: (p) => (p.side === 'supplier' ? 'pay' : 'rcv'),
   CBList: { nextRow: (cells) => '[' + cells.join(' | ') + ']', get: () => null, nextTable: (o) => '[' + o.cols.map((c) => c.label).join('|') + ']' + o.rows.map((r) => '[' + r.join(' | ') + ']').join(' '), pager: () => '' }, bkMarkControl: () => null, api: async () => ({}), document: { getElementById: () => null },
   payAllocs: () => ALLOCS, PAY: null
 });
 let ALLOCS = [];
 cx.BK = { dues: {}, stmt: {}, owed: {}, mk: null };
 const BK = cx.BK;
-vm.runInContext(varText('BK_FOLLOW') + '\n' + src.match(/^var BK_STANDING = .*;$/m)[0] + '\n' + varText('BK_PB_TABS') + '\n' + needSrc.match(/^var BK_NEED = \{[\s\S]*?\n\};$/m)[0] + '\n' + needSrc.match(/^var BK_NEED_ORDER = .*;$/m)[0] + '\nvar BK_PB_LIMIT = 25;\n' + liftFns(FILE, ['bkFollowWord', 'bkDuesAge', 'bkDuesNext', 'bkBillStanding', 'bkBillFlags', 'bkOwedFlags', 'bkPartyBillsHTML', 'bkPbStripHTML', 'bkPbTableHTML', 'bkPbPagerHTML', 'bkPbOf', 'bkPbRead', 'bkPbRequest', 'bkPbIngestMarks', 'bkSetTermsLink', 'bkBillStatus', 'bkNeedAction', 'bkTodoCounts', 'payHeldBills']) +
-  '\nthis.f = { bkFollowWord, bkDuesAge, bkDuesNext, bkBillStanding, bkBillFlags, bkOwedFlags, bkPartyBillsHTML, bkTodoCounts, payHeldBills, BK_FOLLOW, bkBillStatus };', cx);
+vm.runInContext(varText('BK_FOLLOW') + '\n' + src.match(/^var BK_STANDING = .*;$/m)[0] + '\n' + varText('BK_PB_TABS') + '\n' + needSrc.match(/^var BK_NEED = \{[\s\S]*?\n\};$/m)[0] + '\n' + needSrc.match(/^var BK_NEED_ORDER = .*;$/m)[0] + '\nvar BK_PB_LIMIT = 25;\n' + liftFns(FILE, ['bkFollowWord', 'bkDuesAge', 'bkDuesNext', 'bkDuesNotes', 'bkBillFlags', 'bkOwedFlags', 'bkPartyBillsHTML', 'bkPbStripHTML', 'bkPbTableHTML', 'bkPbPagerHTML', 'bkPbOf', 'bkPbRead', 'bkPbRequest', 'bkPbIngestMarks', 'bkSetTermsLink', 'bkBillStatus', 'bkNeedAction', 'bkTodoCounts', 'payHeldBills']) +
+  '\nthis.f = { bkFollowWord, bkDuesAge, bkDuesNext, bkBillFlags, bkOwedFlags, bkPartyBillsHTML, bkTodoCounts, payHeldBills, BK_FOLLOW, bkBillStatus };', cx);
 const f = cx.f;
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad++; };
@@ -50,6 +50,13 @@ ok(f.bkDuesAge({ follow_up: FU({ not_due: 5 }) }) === 'Current' && f.bkDuesAge({
 /* no due date: the screen says so */
 const nodue = Object.assign({}, north, { follow_up: FU({ d61_90: 100000, worst: 'd61_90', no_terms_minor: 100000, terms: 'not_set' }) });
 ok(/M100000 has no due date — aged from the bill date/.test(f.bkDuesNext(nodue, 'AUD', 'dues')), 'a bill with no due date: "no due date — aged from the bill date"');
+
+/* FIN-15b: a disputed 1,000.00 bill with 400.00 paid on account (not used against a disputed bill): the ages total 1,000.00, the balance is 600.00, and the strip says why (both figures are the server row's) */
+const advHeld = { party_id: 'h', side: 'customer', balance_minor: 60000, advance_minor: 40000, disputed_minor: 100000, oldest_due: '2026-10-31', follow_up: FU({ d31_60: 100000, worst: 'd31_60' }) };
+BK.dues.h = advHeld;
+const heldNext = f.bkDuesNext(advHeld, 'AUD', 'dues');
+ok(/data-b="advance">M40000 paid in advance is not yet used against a bill/.test(heldNext) && /data-b="disputed">Disputed <b>M100000</.test(heldNext), 'FIN-15b: advance 400.00 + disputed 1,000.00: the strip says both, from the row');
+ok(!/data-b="advance"/.test(f.bkDuesNext(Object.assign({}, advHeld, { advance_minor: 0 }), 'AUD', 'dues')) && !/data-b="advance"/.test(f.bkDuesNext(Object.assign({}, advHeld, { advance_minor: null }), 'AUD', 'dues')), 'FIN-15b: no advance (0 or null, a cost-blind seat) says nothing');
 
 /* Payables: the same five, from the supplier row */
 const metro = { party_id: 'm', side: 'supplier', balance_minor: -2125730, oldest_due: '2026-10-01', disputed_minor: 0, follow_up: FU({ d31_60: 2125730, worst: 'd31_60' }) };

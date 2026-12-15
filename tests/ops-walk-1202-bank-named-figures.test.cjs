@@ -9,14 +9,15 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8');
 const fn = (s, head) => { const i = s.indexOf(head); assert.ok(i >= 0, head + ' not found'); let d = 0; const j = s.indexOf('{', i); for (let k = j; k < s.length; k++) { if (s[k] === '{') d++; if (s[k] === '}' && --d === 0) return s.slice(i, k + 1); } };
 function world(code) {
-  const ctx = vm.createContext({ bkCur: () => 'AUD', bkMoney: (m, c) => 'A$' + (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), tx: (s) => s, txn: (a) => a, CBBankBand: { differenceWords: () => '' }, bkbCount: () => 0, BKB: { brs: { ok: true, bank_balance_minor: 2053500, book_balance_minor: 2053500, gap_minor: 0, difference_minor: 0 } } });
+  const ctx = vm.createContext({ bkCur: () => 'AUD', bkMoney: (m, c) => 'A$' + (m / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }), tx: (s) => s, txn: (a) => a, CBBankBand: { differenceWords: () => '' }, bkbCount: () => 0, BANK_PAGE: { brs: { ok: true, bank_balance_minor: 2053500, book_balance_minor: 2053500, gap_minor: 0, difference_minor: 0 } } });
   vm.runInContext(fn(code, 'function bkbFig(') + '\n' + fn(code, 'function bankFigures('), ctx);
   return ctx;
 }
 let bad = 0; const ok = (n, f) => { try { f(); console.log('  ok  ', n); } catch (e) { bad++; console.log('  FAIL', n, e.message); } };
 ok('bankFigures: the summary cards name the currency (A$20,535.00)', () => { const f = vm.runInContext('bankFigures()', world(src)); assert.strictEqual(f.statement, 'A$20,535.00'); assert.strictEqual(f.books, 'A$20,535.00'); });
-ok('bkbFig plain: a table row under a headed currency keeps the figure alone', () => assert.strictEqual(vm.runInContext('bkbFig(2053500)', world(src)), '20,535.00'));
-ok('bkbFig named: keeps A$', () => assert.strictEqual(vm.runInContext('bkbFig(2053500, undefined, true)', world(src)), 'A$20,535.00'));
-ok('MUTATION: bankFigures back on the plain figure → red', () => { const f = vm.runInContext('bankFigures()', world(src.replace('bkbFig(minor, undefined, true); /* W-20', 'bkbFig(minor); /* W-20'))); assert.strictEqual(f.statement, '20,535.00'); });
-ok('the statement rows of the reconciliation call the named figure', () => assert.ok(/bkbFig\(Math\.abs\(line\.minor\), undefined, true\)/.test(src)));
+/* W-20 (3 Dec 2026, 85d8430b2): bkbFig has NO bare mode any more; every bank figure names its currency, table rows included */
+ok('bkbFig: no bare mode, a table row names the currency too', () => assert.strictEqual(vm.runInContext('bkbFig(2053500)', world(src)), 'A$20,535.00'));
+ok('bkbFig with a code of its own: keeps A$', () => assert.strictEqual(vm.runInContext('bkbFig(2053500, "AUD")', world(src)), 'A$20,535.00'));
+ok('MUTATION: bkbFig back to a bare figure → red', () => { const bare = src.replace('return bkMoney(minor, code || undefined);', "return bkMoney(minor, code || undefined).replace(/^[^0-9]+/, '');"); assert.notStrictEqual(bare, src); const f = vm.runInContext('bankFigures()', world(bare)); assert.strictEqual(f.statement, '20,535.00'); });
+ok('the statement rows of the reconciliation call the named figure', () => assert.ok(/bkbFig\(Math\.abs\(line\.minor\), undefined\)/.test(src)));
 console.log('5 checks, ' + bad + ' failed'); process.exit(bad ? 1 : 0);

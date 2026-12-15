@@ -1,10 +1,10 @@
-/* cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone and e-mail, the role, the add.
- * OWNS      CBPartyAdd.open(opts) · the sheet's search ("Already your party" is the server's search) · the add through the one party door (custAdd / supAdd) · the contact the door did not take
+/* cap-crm-add.js — the ONE add-a-party sheet (CBPartyAdd): one field, the network and your parties looked at first, a phone, e-mail and one optional tax number (CRM-265: the pack's word, saved as tax_ids through the edit route), the role, the add.
+* OWNS      CBPartyAdd.open(opts) · the sheet's search ("Already your party" is the server's search) · the add through the one party door (custAdd / supAdd) · the contact the door did not take
  *           (the e-mail; a supplier's phone) written through the party's own edit route · matches (a typed phone finds the party that holds it however it was spaced).
  * CALLED BY cap-crm.js (crmAddOpen: crm.html's Add party) · cap-bank-sheet.js (a Bank line's "Add as supplier / customer": the same sheet, prefilled with the line's name and kind).
  *           crm.html loads it after cap-crm.js; accounts.html loads it with the Bank group. It reads only the page's api, ui.dialog, tx, esc and toast.
  * FLOW      open({ q, role, ... }) → search (server) → Add → api(custAdd | supAdd) → contact rest → closeModal → toast → opts.onAdded({ made, id, role, name }).
- *           opts: q (the name) · role customer|supplier|both · roles (the choices offered; default all three) · rows() the page's loaded parties to match meanwhile · normalize(list) · chips(item) ·
+ *           opts: onPick({ id, name, role }) (a host that takes a party that already exists: each "Already your party" row then has Use this party) · q (the name) · role customer|supplier|both · roles (the choices offered; default all three) · rows() the page's loaded parties to match meanwhile · normalize(list) · chips(item) ·
  *           icon(name) · onOpen(item) (a result's Open; none = the row is only shown) · onAdded(result) · onCancel() · found:false skips the network look (a Bank line is a name, not a handle).
  * CARD      11-crm-and-marketing/crm-parties
  * ID        CRM001
@@ -16,6 +16,7 @@
   'use strict';
   var STATE = { role: 'customer', q: '', busy: false, found: null, mine: null, opts: {} };
   var timer = null;
+  var TAX_KIND_SHAPE = /^[A-Z]{3,5}$/; /* a pack's tax-id kind is a short upper-case word the party route stores as a scheme; the neutral "Tax number" is not */
   function catalogueText(text) {
     return typeof tx === 'function' ? tx(text) : text;
   }
@@ -43,16 +44,47 @@
     return String(phone || '').replace(/[^0-9]/g, '').indexOf(digits) >= 0;
   }
   /** CRM-260: the contact the add door did not take (the e-mail; a supplier's phone), written once through the party's own edit route */
-  async function contactRest(first, made, phone, email) {
-    var rest = {};
-    if (email) rest.email = email;
-    if (phone && first === 'supplier') rest.phone = phone;
+  async function contactRest(first, made, contact) {
+    var rest = restOf(first, contact);
     if (!Object.keys(rest).length) return;
-    await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: made.customer_list_id || made.supplier_list_id }, body: rest });
+    await api(first === 'supplier' ? 'supPatch' : 'custGroup', { params: { id: await listIdOf(first, made) }, body: rest });
+    await taxOnOtherList(contact);
   }
-  /** the phone and e-mail typed in the sheet: none for a party found on the network (it keeps its own) */
+  /** the list row a party's edit route is addressed by: the door's answer when it carries one, else the party's own record (a supplier add answers the party id only) */
+  async function listIdOf(side, made) {
+    var held = made.customer_list_id || made.supplier_list_id;
+    if (held) return held;
+    var record = await api('crmParty', { params: { id: idOf(made) } });
+    return ((record && record[side]) || {}).list_id;
+  }
+  /** the fields the add door did not take: the e-mail, a supplier's phone, the tax number */
+  function restOf(first, contact) {
+    var rest = {};
+    if (contact.email) rest.email = contact.email;
+    if (contact.phone && first === 'supplier') rest.phone = contact.phone;
+    if (contact.tax) rest.tax_ids = [contact.tax];
+    return rest;
+  }
+  /** a party added as both carries its tax number on the supplier list too (the second add's answer) */
+  async function taxOnOtherList(contact) {
+    var other = STATE.second && STATE.second.supplier;
+    if (contact.tax && other) await api('supPatch', { params: { id: await listIdOf('supplier', other) }, body: { tax_ids: [contact.tax] } });
+  }
+  /** CRM-265: the pack's tax-id word when the server stores it (a kind such as ABN or TRN), else '' (no pack, or a country whose number has no stored kind yet: the box is not drawn) */
+  function taxWord() {
+    var word = typeof taxIdWord === 'function' ? taxIdWord() : '';
+    return TAX_KIND_SHAPE.test(word) ? word : '';
+  }
+  /** the phone, e-mail and tax number typed in the sheet: none for a party found on the network (it keeps its own) */
   function contactOf(kind) {
-    return kind === 'found' ? { phone: '', email: '' } : { phone: field('crm_addphone'), email: field('crm_addemail') };
+    if (kind === 'found') return { phone: '', email: '', tax: null };
+    var typed = field('crm_addtax');
+    return { phone: field('crm_addphone'), email: field('crm_addemail'), tax: typed && taxWord() ? { scheme: taxWord(), value: typed } : null };
+  }
+  /** the refusal of the tax number, in the sheet under its box (the server's sentence); '' clears it */
+  function taxWhy(text) {
+    var box = document.getElementById('crm_addtaxwhy');
+    if (box) box.textContent = text || '';
   }
   /** the toast's first words for the role that was added */
   function doneWords(role) {
@@ -71,10 +103,19 @@
   async function done(made, role, first, contact) {
     var id = idOf(made),
       name = partyNameOf(made) || STATE.q.trim();
-    await contactRest(first, made, contact.phone, contact.email);
+    await contactRest(first, made, contact);
+    STATE.pending = STATE.second = null;
     closeModal();
     toast(catalogueText(doneWords(role)) + ': ' + name);
     if (STATE.opts.onAdded) await STATE.opts.onAdded({ made: made, id: id, role: role, first: first, name: name });
+  }
+  /** BANK-PICK-PARTY-1: the host takes a party that already exists: the sheet closes, nothing is added, the host gets { id, name, role } (the party's own role, else the one the sheet was opened for) */
+  async function pickIt(item) {
+    var id = item && String(item.party_id || '');
+    if (!id || STATE.busy) return;
+    STATE.busy = true;
+    closeModal();
+    await STATE.opts.onPick({ id: id, name: partyNameOf(item), role: item.role || item.kind || STATE.role });
   }
   function badEmail() {
     toast(catalogueText('That e-mail does not look right.'));
@@ -121,21 +162,28 @@
     var rows = STATE.mine || (STATE.opts.rows ? STATE.opts.rows() : []).filter(function (item) { return matches(item, lowered); });
     return rows.slice(0, 4);
   }
+  /** BANK-PICK-PARTY-1: a host that takes an existing party (the Bank line) gets a button that picks them; none for a host that does not */
+  function pickHtml(item) {
+    return STATE.opts.onPick
+      ? '<button data-cbsid="CRM001-B14" type="button" class="act sm" data-pa="pick" data-k="' + esc(item.party_id || '') + '" data-testid="crm-add-pick">' + esc(catalogueText('Use this party')) + '</button>'
+      : '';
+  }
   function mineHtml(item) {
     var chips = STATE.opts.chips ? STATE.opts.chips(item) : '';
     var open = STATE.opts.onOpen
       ? '<button data-cbsid="CMP010" type="button" class="act sm ghost" data-pa="open" data-k="' + esc(item.party_id || '') + '">' + esc(catalogueText('Open')) + '</button>'
       : '';
-    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span><b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
-      esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + '</div>';
+    var pick = pickHtml(item);
+    return '<div class="result" data-testid="crm-add-mine"><span><span class="k">' + esc(catalogueText('Already your party')) + '</span> <b>' + esc(partyNameOf(item)) + '</b> <span class="pno mono">' +
+      esc(item.party_no || '') + '</span><br>' + chips + '</span>' + open + pick + '</div>';
   }
   function foundHtml(entry, index) {
-    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span><b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
+    return '<div class="result" data-testid="crm-add-found"><span><span class="k">' + esc(catalogueText('On the network — is this them?')) + '</span> <b>' + esc(entry.display_name) + '</b><br><span class="mono hint">' +
       esc(entry.user_id || '') + '</span><span class="hint">' + (entry.city ? ' · ' + esc(entry.city) : '') + '</span></span>' +
       '<button data-cbsid="CMP007" type="button" class="act sm" data-pa="found" data-i="' + index + '" data-testid="crm-add-this">' + esc(catalogueText('Add')) + '</button></div>';
   }
   function localHtml(text, alone) {
-    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span><b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
+    return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span> <b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
       '</b><br><span class="hint">' + esc(catalogueText('Bills are yours only until they join.')) + '</span></span>' +
       '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(catalogueText('Add as local')) + '</button></div>';
   }
@@ -166,9 +214,17 @@
     var bodyFor = function (one) {
       return bodyOf(kind, one, byHandle, name, contact.phone);
     };
-    var reply = await api(first === 'supplier' ? 'supAdd' : 'custAdd', { body: bodyFor(first) });
-    if (role === 'both') await api('supAdd', { body: bodyFor('supplier') });
+    /* a refused tax number leaves the party ADDED: the next press only writes the contact again (a second supplier add says "already in your list") */
+    var reply = STATE.pending || (await api(first === 'supplier' ? 'supAdd' : 'custAdd', { body: bodyFor(first) }));
+    STATE.pending = reply;
+    if (!STATE.second) STATE.second = role === 'both' ? await api('supAdd', { body: bodyFor('supplier') }) : null;
     await done((reply && (reply.customer || reply.supplier)) || {}, role, first, contact);
+  }
+  /** a refused add: said in a toast, or (a tax number was typed, and the e-mail was shape-checked already) under the tax box where the person fixes it */
+  function refused(failure, contact) {
+    var sentence = (failure && failure.message) || catalogueText("Couldn't add that. Try again.");
+    if (contact.tax) taxWhy(sentence);
+    else toast(sentence);
   }
   async function addIt(kind, byHandle) {
     if (STATE.busy) return;
@@ -176,17 +232,18 @@
     /* CRM-260: a local party may be added with a phone and an e-mail, typed here; the server judges both (the same checks as the party's own edit) */
     var contact = contactOf(kind);
     if (!emailOk(contact.email)) return badEmail();
+    taxWhy('');
     try {
       await addDoors(kind, byHandle, contact);
     } catch (failure) {
-      toast((failure && failure.message) || catalogueText("Couldn't add that. Try again."));
+      refused(failure, contact);
     }
     STATE.busy = false;
   }
   function chooseRole(value) {
     STATE.role = value;
     document.querySelectorAll('[data-pa="role"]').forEach(function (item) {
-      item.setAttribute('aria-pressed', String(item.getAttribute('data-v') === value));
+      item.checked = item.getAttribute('data-v') === value;
     });
   }
   /** one delegated press on the sheet: a role, a found party, the local add, or Open */
@@ -204,7 +261,12 @@
     if (action === 'role') chooseRole(control.getAttribute('data-v'));
     else if (action === 'found') addIt('found', (STATE.found || [])[+control.getAttribute('data-i')]);
     else if (action === 'local') addIt('local');
-    else if (action === 'open' && STATE.opts.onOpen) STATE.opts.onOpen(openedParty(control.getAttribute('data-k')));
+    else handOver(action, openedParty(control.getAttribute('data-k')));
+  }
+  /** Open and Use this party hand the row's party to the host that asked for them (a host with neither does nothing) */
+  function handOver(action, party) {
+    var take = { open: STATE.opts.onOpen, pick: STATE.opts.onPick ? pickIt : null }[action];
+    if (take) take(party);
   }
   /** Enter in the one field (rule 4): read what was typed now, not after the pause, then press the one way forward when there is exactly one (Add as local); with matches to choose from nothing is added for them */
   function onEnter(event) {
@@ -218,19 +280,21 @@
   }
   function onType(event) {
     STATE.q = event.target.value;
+    STATE.pending = STATE.second = null; /* another name is another party */
     clearTimeout(timer);
     timer = setTimeout(search, 250);
     paintResults();
   }
-  /** the role choices, one literal button each (an element has ONE code, written where it is drawn) */
+  /** the role choices, one literal radio each with its word AFTER it (walk 14 Dec, Athi: the radio stands before its word); an element has ONE code, written where it is drawn */
   function roleButtons(roles) {
-    var pressed = function (one) {
-      return ' aria-pressed="' + (one === STATE.role) + '"';
+    var rowStyle = 'display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0 14px 0 0;white-space:nowrap';
+    var checked = function (one) {
+      return one === STATE.role ? ' checked' : '';
     };
     var all = {
-      customer: '<button data-cbsid="CRM001-B08" type="button" data-pa="role" data-v="customer"' + pressed('customer') + ' data-testid="crm-add-role-customer">' + esc(catalogueText('Customer')) + '</button>',
-      supplier: '<button data-cbsid="CRM001-B09" type="button" data-pa="role" data-v="supplier"' + pressed('supplier') + ' data-testid="crm-add-role-supplier">' + esc(catalogueText('Supplier')) + '</button>',
-      both: '<button data-cbsid="CRM001-B10" type="button" data-pa="role" data-v="both"' + pressed('both') + ' data-testid="crm-add-role-both">' + esc(catalogueText('Both')) + '</button>'
+      customer: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B08" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="customer"' + checked('customer') + ' data-testid="crm-add-role-customer"> ' + esc(catalogueText('Customer')) + '</label>',
+      supplier: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B09" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="supplier"' + checked('supplier') + ' data-testid="crm-add-role-supplier"> ' + esc(catalogueText('Supplier')) + '</label>',
+      both: '<label class="rolechoice" style="' + rowStyle + '"><input data-cbsid="CRM001-B10" type="radio" name="crm_role" style="width:auto;margin:0" data-pa="role" data-v="both"' + checked('both') + ' data-testid="crm-add-role-both"> ' + esc(catalogueText('Both')) + '</label>'
     };
     return roles
       .map(function (one) {
@@ -238,12 +302,20 @@
       })
       .join('');
   }
+  /** CRM-265: the one optional tax-number box, labelled by the pack's word; nothing where the pack has no stored kind */
+  function taxBox() {
+    var word = taxWord();
+    if (!word) return '';
+    return '<label>' + esc(word) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I07" class="inp" id="crm_addtax" data-testid="crm-addtax" autocomplete="off" style="width:100%" aria-describedby="crm_addtaxwhy">' +
+      '<span class="hint">' + esc(catalogueText('Bills for them then use it. Spaces are fine.')) + '</span><span id="crm_addtaxwhy" data-testid="crm-addtax-why" role="alert" class="hint" style="display:block;color:var(--bad,#b3261e)"></span></label>';
+  }
   function bodyHtml(roles) {
     return (
       '<p class="hint" style="margin:0">' + esc(catalogueText('One field — we look on the network and in your parties first.')) + '</p>' +
       '<label>' + esc(catalogueText('Who?')) + '<input data-cbsid="CRM001-I01" class="inp" id="crm_addq" data-testid="crm-addq" value="' + esc(STATE.q) + '" placeholder="' + esc(catalogueText('Name, User ID, phone or e-mail')) + '" autocomplete="off"></label>' +
       '<div style="display:flex;gap:8px"><label style="flex:1">' + esc(catalogueText('Phone')) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + esc(catalogueText('E-mail')) +
       ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
+      taxBox() +
       '<div class="supacts"><span class="hint">' + esc(catalogueText('As')) + '</span><div class="seg2" role="group" aria-label="' + esc(catalogueText('Role')) + '">' + roleButtons(roles) + '</div></div>' +
       '<div id="crm_addres" aria-live="polite" style="display:flex;flex-direction:column;gap:8px"></div>'
     );

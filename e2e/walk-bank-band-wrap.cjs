@@ -27,6 +27,7 @@ const FACT = { account: 'Everyday account', from: '2026-10-02', to: '2026-10-31'
   });
   await new Promise((done) => server.listen(0, done));
   const browser = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(browser, 'walk-bank-band-wrap');   /* MAP-new-1: the press recorder, one line */
   for (const width of [1020, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     await page.goto('http://127.0.0.1:' + server.address().port + '/');

@@ -41,10 +41,11 @@ const DOORS = [
   { door: 'bank post (add the lines to the books)', file: 'cap-bank-post.js', fn: 'post', ok: /posted|entry_no/, bad: /why/, exits: {
     'return null;': 'FINE: post.many falls back to one line at a time (logged by cbQuiet); the lines are still posted and each says its own result',
     'if (!Array.isArray(results) || results.length !== items.length) return null;': 'FINE: the same fallback, one line at a time' } },
-  { door: 'month lock: open / close a month', file: 'cap-books-lock.js', fn: 'bkLockDo', ok: /outcome:/, bad: /failed: tx\(/, exits: { "if ((what === 'unlock' || what === 'reopen') && !node.trim()) return; /* the reason is asked in bkLockReopen, beside the button that sends it */": 'FINE: bkReasonGo says "Say why" in the dialog before it ever calls this' } },
+  { door: 'month lock: open / close a month', file: 'cap-books-lock.js', fn: 'bkLockDo', ok: /outcome:/, bad: /failed: tx\(/, exits: { "if (bkLockIsOpening(what) && !node.trim()) return; /* the reason is asked in bkLockReopen, beside the button that sends it */": 'FINE: bkReasonGo says "Say why" in the dialog before it ever calls this' } },
   { door: 'entry save', file: 'cap-entry.js', fn: 'enSaveWrite', ok: /EN\.saved = reply/, bad: /refusals:/, exits: {} },
   { door: 'entry save (the press)', file: 'cap-entry.js', fn: 'enSave', ok: /enSaveWrite/, bad: /./, exits: { 'if (!enCanSave() || !EN.ev) return;': 'FINE: Save is drawn disabled with the reason (enCanSave); the press cannot happen', 'if (question && typeof CBAction !== \'undefined\' && (await CBAction.ask(question)) !== true) return;': 'FINE: the person answered No to the question; nothing was meant to happen' } },
-  { door: 'entry reversal (the contra entry)', file: 'cap-entry.js', fn: 'enReverse', ok: /toast\(\(reply && reply\.words\)/, bad: /toast\(bkWhy\(e/, exits: { 'if (!id) return;': 'FINE: a row without an entry id draws no Reverse button', 'if (enReverseHeld(reply, fromSheet)) return;': 'FINE: enReverseHeld says the held-for-OK words itself' } }
+  { door: 'entry reversal (the contra entry)', file: 'cap-entry.js', fn: 'enReverseSend', ok: /enReversed\(id, reply/, bad: /toast\(bkWhy\(failure/, exits: { 'if (enReverseHeld(reply, fromSheet)) return;': 'FINE: enReverseHeld says the held-for-OK words itself' } },
+  { door: 'entry reversal (the press)', file: 'cap-entry.js', fn: 'enReverse', ok: /enReverseSend/, bad: /./, exits: { 'if (!id) return;': 'FINE: a row without an entry id draws no Reverse button' } }
 ];
 const norm = (x) => x.trim().replace(/\s+/g, ' ').slice(0, 100);
 DOORS.forEach((d) => {

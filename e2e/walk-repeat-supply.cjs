@@ -193,8 +193,19 @@ W.run('repeat-supply', async (w) => {
     const review = await txt('[data-testid="rp-review"]');
     await page.click('[data-testid="rp-send"]'); await page.waitForTimeout(S.hold + 700);
     const sent = (S.bodies['/api/repeat'] || [])[0] || {}, toast = await txt('#toast');
-    const ok = has && /every 2 weeks/.test(review) && /3 runs/.test(review) && sent.chit_id === 'inv-1' && sent.every === 2 && sent.unit === 'weekly' && sent.until && sent.until.runs === 3 && sent.mode === 'draft' && /Agreement sent/.test(toast);
+    const closed = (await page.locator('[data-testid="rp-title"]').count()) === 0;   /* level 2: the composer popup (rpStart) closed after the send */
+    if (closed && sent.chit_id === 'inv-1' && sent.every === 2) { w.checked('closed', 'POP112'); w.checked('saved-read-back', 'POP112'); }
+    const ok = closed && has && /every 2 weeks/.test(review) && /3 runs/.test(review) && sent.chit_id === 'inv-1' && sent.every === 2 && sent.unit === 'weekly' && sent.until && sent.until.runs === 3 && sent.mode === 'draft' && /Agreement sent/.test(toast);
     return { ok, saw: 'verb shown ' + has + '; review "' + review.slice(0, 90) + '"; sent ' + JSON.stringify(sent).slice(0, 120) + '; toast "' + toast + '"' };
+  });
+  await w.step('R8b', 'the same composer -> Cancel closes it and sends nothing more (the sent count stays)', async () => {
+    const before = (S.bodies['/api/repeat'] || []).length;
+    await sheet('inv-1'); await page.click('[data-testid="cs-act-repeat"]');
+    await page.waitForSelector('[data-testid="rp-every"]', { timeout: 10000 });
+    await page.click('[data-testid^="step-back-"]'); await page.waitForTimeout(400);
+    const closed = (await page.locator('[data-testid="rp-title"]').count()) === 0, after = (S.bodies['/api/repeat'] || []).length;
+    if (closed && after === before) w.checked('closed', 'POP112');
+    return { ok: closed && after === before, saw: 'composer ' + (closed ? 'closed' : 'STILL OPEN') + '; sent ' + before + ' -> ' + after };
   });
   await w.step('R9', 'Before the SQL has run (migrated:false) -> the tab says "Repeat supply arrives after the next update", nothing else', async () => {
     S.migrated = false; await open('#/repeat', '[data-testid="rp-not-yet"]');

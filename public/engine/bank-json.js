@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.98.0 · bank-json · sha256 c4bb2ef42cacb232af2eb1ec654c4b5d04db2af2932b0dafb5edd0287795bb98 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.149.0 · bank-json · sha256 cee97927825c9726eb85f3a3e618a45de4e1039409e2045790cbd7bf831c91f2 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-json. Edited ONLY in chitbridge-engines/src/bank-json.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a JSON bank statement (an array of lines, { lines | transactions }, or the Account Aggregator ReBIT deposit-account schema) into statement lines: the transaction list found wherever it sits, each item's date, amounts, references and balance, the account and the closing balance. PURE: no I/O, no clock.
@@ -91,11 +91,17 @@
   function hasNoSplitAmounts_(x) {
     return x.debit == null && x.credit == null && x.debit_minor == null && x.credit_minor == null;
   }
+  /** does the item give no amount at all (every amount field absent, null or empty)? A 0 that is given is an amount */
+  function givesNoAmount_(x) {
+    return ['debit', 'credit', 'debit_minor', 'credit_minor'].every(function (key) {
+      return x[key] == null || x[key] === '';
+    });
+  }
   /** an item's money out and in → { debit, credit } (a side may be null when unreadable), or null once warned: AA type + amount, one signed amount, or debit / credit fields */
   function jsonAmounts_(x, position, ctx, warnings) {
     if (x.type != null && x.amount != null && hasNoSplitAmounts_(x)) return jsonTypedAmount_(x, position, ctx, warnings);
     if (x.amount != null && hasNoSplitAmounts_(x)) return jsonSignedAmount_(x, position, ctx, warnings);
-    return { debit: minorOf_(x, 'debit_minor', 'debit', ctx), credit: minorOf_(x, 'credit_minor', 'credit', ctx) };
+    return { debit: minorOf_(x, 'debit_minor', 'debit', ctx), credit: minorOf_(x, 'credit_minor', 'credit', ctx), blank: givesNoAmount_(x) };
   }
   /** AA: type CREDIT or DEBIT + amount */
   function jsonTypedAmount_(x, position, ctx, warnings) {
@@ -131,6 +137,7 @@
     jsonReferences_(x, line);
     var balance = jsonBalance_(x, ctx);
     if (balance != null && isFinite(balance)) line.balance_minor = balance;
+    if (amounts.blank) line[line.balance_minor == null ? 'amount_missing' : 'amount_blank'] = true; /* beside a printed balance the running balance decides (bank-recon settleBlank_) */
     line.row = position + 1;
     return line;
   }

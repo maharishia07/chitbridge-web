@@ -170,6 +170,10 @@ function crmConsentHTML(party, record) {
 function crmConsentHow(row, partyId) {
   if (row.source === 'reply') return tx('Withdrawn · replied STOP'); /* CON-2: the person's own STOP on WhatsApp, not staff or the web */
   if (row.withdrawn_at) return tx('Withdrawn');
+  return crmConsentNotedBy(row, partyId);
+}
+/** who noted a consent row that was not withdrawn: the party online, the viewer, the shop, or nobody known */
+function crmConsentNotedBy(row, partyId) {
   var viewer = (window.SESSION && (SESSION.actorId || SESSION.entityId)) || null;
   if (row.noted_by && row.noted_by === partyId) return tx('By them, online');
   if (row.noted_by && viewer && row.noted_by === viewer) return tx('Noted by you');
@@ -286,23 +290,21 @@ async function crmConsentOpen(party) {
   var howGiven = function (entry) {
     return crmConsentHow(entry, party.party_id);
   };
-  var what = function (entry) {
-    return (
-      tx(CRM_CHAN[entry.channel] || entry.channel) +
-      ' · ' +
-      (entry.purpose === 'marketing' ? tx('offers') : tx('their orders')) +
-      ' · ' +
-      (entry.allowed ? tx('yes') : tx('no'))
-    );
-  };
-  if (CRMR.consentApi) {
-    try {
-      CRMR.consentApi.destroy();
-    } catch (failure) {
-      cbQuiet('consent: the old history list was not torn down, the new one mounts anyway', failure);
-    }
+  crmConsentTeardown();
+  CRMR.consentApi = CBList.mount(hist, crmConsentListOptions(rows, crmConsentWhat, howGiven));
+}
+/** one history row's what: channel · offers or their orders · yes or no */
+function crmConsentWhat(entry) {
+  return tx(CRM_CHAN[entry.channel] || entry.channel) + ' · ' + (entry.purpose === 'marketing' ? tx('offers') : tx('their orders')) + ' · ' + (entry.allowed ? tx('yes') : tx('no'));
+}
+/** drops the old consent history list, if any (a failed teardown is logged; the new list mounts anyway) */
+function crmConsentTeardown() {
+  if (!CRMR.consentApi) return;
+  try {
+    CRMR.consentApi.destroy();
+  } catch (failure) {
+    cbQuiet('consent: the old history list was not torn down, the new one mounts anyway', failure);
   }
-  CRMR.consentApi = CBList.mount(hist, crmConsentListOptions(rows, what, howGiven));
 }
 /** the customer's own no still stands: their newest own row (self / reply) on this channel's offers says no and the server's verdict is no — a staff yes after it does not lift it (api lib/consent-standing) */
 function crmConsentStandingNo(reply, channel) {
@@ -373,19 +375,23 @@ async function crmConsentSet(party, channel, purpose, allowed, note) {
     CRMR.keep.consentOpen = true;
     crmRecordOpen(CRM.route);
   } catch (failure) {
-    var words = failure && (failure.status === 400 || failure.status === 422) ? answerWords(failure.data) : '';
-    if (words && field) field.textContent = words; /* the api's own 400 or 422 words, on the field */
-    else
-      toast(
-        failure && failure.status === 503
-          ? tx('Consent records start after an update. Nothing is lost.')
-          : failure && failure.status === 403
-            ? crmViewWhy()
-            : tx("Couldn't save that. Try again.")
-      );
+    crmConsentSetFailed(failure, field);
   } finally {
     PRV.busy = false;
   }
+}
+/** a refused consent write: the api's own 400 / 422 words on the field, else a toast (update pending, level gate, or try again) */
+function crmConsentSetFailed(failure, field) {
+  var words = failure && (failure.status === 400 || failure.status === 422) ? answerWords(failure.data) : '';
+  if (words && field) field.textContent = words; /* the api's own 400 or 422 words, on the field */
+  else
+    toast(
+      failure && failure.status === 503
+        ? tx('Consent records start after an update. Nothing is lost.')
+        : failure && failure.status === 403
+          ? crmViewWhy()
+          : tx("Couldn't save that. Try again.")
+    );
 }
 /** the click door the record hands here (crmRecordClick → crmPrivacyClick): true when handled */
 var CRM_PRIV_CLICKS = {

@@ -25,9 +25,15 @@
   function minorWords(minor) {
     return root.CBBooksActing.figure(minor, (grantKit.viewState.answer && grantKit.viewState.answer.currency) || (root.CBBooksActing.current() || {}).currency);
   }
+  /** the tax word (GST, VAT) of the CLIENT's country (the answer's), never the firm page's own: the ONE reader for every figure the firm shows */
+  function taxWord(answer) {
+    var read = answer || grantKit.viewState.answer || {};
+    return typeof root.packWord === 'function' ? root.packWord('taxName', read.country) || '' : '';
+  }
+  grantKit.taxWord = taxWord;
   /** a group key (trade_debtors, gst_and_statutory) as words */
   function groupWords(key) {
-    var tax = (typeof root.packWord === 'function' && root.packWord('taxName')) || '';
+    var tax = taxWord();
     var ACRONYMS = ['gst', 'vat', 'tds', 'tcs', 'payg', 'abn', 'bas']; /* YE-F-13: a tax name is capitals whichever country's page this is (the client's, not the firm's) */
     var text = String(key).split('_').map(function (part) { return tax && part === tax.toLowerCase() ? tax : ACRONYMS.indexOf(part) >= 0 ? part.toUpperCase() : part; }).join(' ');
     return grantKit.words(text.charAt(0).toUpperCase() + text.slice(1));
@@ -119,14 +125,23 @@
   /** a money cell: a nil debit or credit is blank; a supplier's balance is what is owed (no minus) */
   function moneyCell(row, key, value) {
     var nothing = isBlank(value);
-    if ((key === 'sales_minor' || key === 'profit_minor') && nothing) return grantKit.words('No income');
+    if (key === 'profit_minor' && nothing) return '—'; /* none sent: a dash, as the owner's Month lock */
+    if (key === 'sales_minor' && nothing) return grantKit.words('No income');
     if ((key === 'dr_minor' || key === 'cr_minor') && (nothing || String(value) === '0')) return '';
     if (/^age_/.test(key)) return agedMoney(key, value);
-    return minorWords(owedValue(row, key, value));
+    return minorWords(owedValue(row, key, value)) + paidAheadWords(row, key, value);
   }
   /** a supplier's balance is what is owed, so no minus; every other value as it came */
   function owedValue(row, key, value) {
-    return row.side === 'supplier' && key === 'balance_minor' ? String(Math.abs(Number(value))) : value;
+    return (row.side === 'supplier' || isPaidAhead(row, key, value)) && key === 'balance_minor' ? String(Math.abs(Number(value))) : value;
+  }
+  /** DUES-CREDIT-SIDE-1: a customer whose balance is a minus paid more than the bill: the shop owes THEM */
+  function isPaidAhead(row, key, value) {
+    return key === 'balance_minor' && row.side === 'customer' && Number(value) < 0;
+  }
+  /** the words after such an amount (never a bare minus) */
+  function paidAheadWords(row, key, value) {
+    return isPaidAhead(row, key, value) ? ' ' + grantKit.words('paid ahead') : '';
   }
   /** an aged bucket: an empty one is blank, as the leaders print it (W21); one never read is a dash */
   function agedMoney(key, value) {

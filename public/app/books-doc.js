@@ -8,7 +8,7 @@
  * RISK      money
  * ⭐ THE PAGE HOLDS NO RULE AND ADDS NO MONEY: the typed amount is read to minor units by the one money reader (bkMoneyRead) and sent as the line's price, tax-inclusive; the tax, the journal and every refusal are the api's
  *   (lib/books-manual-invoice.js through the one events door); a refusal is said in the server's own words under the button. A smart default sits inline: today's date, the party's own credit terms, the pack's one tax rate
- *   (a pack with several rates asks), the shop's usual expense account. A customer on the rail is refused by the server (send the invoice instead).
+ *   (a pack with several rates: the shop's own start, ACC-514), the shop's usual expense account. A customer on the rail is refused by the server (send the invoice instead).
  */
 'use strict';
 var CBBooksDoc = (function () {
@@ -30,10 +30,51 @@ var CBBooksDoc = (function () {
     var field = expense && (expense.fields || []).filter(function (item) { return item.key === 'tax_rate'; })[0];
     return ((field && field.options) || []).map(function (item) { return { value: String(item.v), label: item.l }; });
   }
-  /** the smart default of the tax value: the pack's one taxed rate when it has exactly one, else nothing (the person picks) */
-  function defaultRate(choices) {
+  /** ACC-514: the tax the SHOP starts a new form on, as the server lists it on the tax field (api default-tax-rate.shopDefaultOf, one reader): { value: percent as text, needsNumber } or null when the server names none. The page holds no rate. */
+  function taxDefaultOf(reply) {
+    var expense = ((reply && reply.events) || []).filter(function (item) { return item.kind === 'expense'; })[0];
+    var field = expense && (expense.fields || []).filter(function (item) { return item.key === 'tax_rate'; })[0];
+    return field && field.default !== undefined && field.default !== null ? { value: String(field.default), needsNumber: field.default_needs_supplier_number === true } : null;
+  }
+  /**
+   * the smart default of the tax value. The server's start wins when it is one of the choices (the owner's setting, else the pack's; "0" = No tax for a shop that is not registered); a BILL whose pack says the start needs the
+   * supplier's tax number starts on "0" (No tax credit) until that number is on file or typed. Without a server start (an older answer): the pack's one taxed rate when it has exactly one, else nothing (the person picks).
+   */
+  function defaultRate(choices, shopDefault, numberOnFile) {
+    if (shopDefault && choices.some(function (item) { return item.value === shopDefault.value; })) {
+      if (shopDefault.needsNumber && !numberOnFile) return choices.some(function (item) { return item.value === '0'; }) ? '0' : '';
+      return shopDefault.value;
+    }
     var taxed = choices.filter(function (item) { return Number(item.value) > 0; });
     return taxed.length === 1 ? taxed[0].value : '';
+  }
+  /** is the picked supplier's tax number on file (the party list row carries tax_ids) or typed in the form; an invoice never asks */
+  function numberOnFile(kind, partyId, typed) {
+    if (kind !== 'supplier_bill' || String(typed || '').trim()) return true;
+    var row = ((held && held.everyone) || []).filter(function (item) { return item.party_id === partyId; })[0];
+    return !!(row && ((row.tax_ids || []).length || row.gstn));
+  }
+  var NO_CREDIT_WORDS = "No tax credit is claimed until the supplier's tax number is on file.";
+  /** the starting tax again after the supplier or the number changed, unless the person already chose one: the value and the one hint line */
+  function restart(kind) {
+    var box = document.getElementById('bd_tax');
+    if (!box || box.getAttribute('data-picked') === '1' || !held.taxes.length) return;
+    var on = numberOnFile(kind, value('bd_party'), value('bd_taxno'));
+    var start = defaultRate(held.taxes, held.taxDefault, on);
+    if (typeof ui.select.set === 'function') ui.select.set('bd_tax', start); else box.value = start;
+    var hint = document.getElementById('bd_taxhint');
+    if (hint) hint.textContent = held.taxDefault && held.taxDefault.needsNumber && !on ? tx(NO_CREDIT_WORDS) : '';
+  }
+  /** after the dialog is drawn: a pick of the tax is the person's (kept), a new supplier or number moves the start */
+  function watchStart(kind) {
+    var box = document.getElementById('bd_tax');
+    if (!box || kind !== 'supplier_bill') return;
+    box.addEventListener('change', function () { box.setAttribute('data-picked', '1'); });
+    ['bd_party', 'bd_taxno'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) { node.addEventListener('change', function () { restart(kind); }); node.addEventListener('input', function () { restart(kind); }); }
+    });
+    restart(kind);
   }
   /** the shop's usual account for a bill: the sundry expense when the pack has it, else the first */
   function defaultAccount(accounts) {
@@ -103,11 +144,17 @@ var CBBooksDoc = (function () {
       select('ACC002-U05', 'bd_party', info.party, held.chosenId, [{ value: '', label: 'Pick one', words: true }].concat(people)) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
       '<label for="bd_amount">' + esc(tx('Amount')) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) +
-      (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes), held.taxes) : '') +
+      (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')), held.taxes) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>' : '') +
       (kind === 'supplier_bill' && accounts.length ? select('ACC002-U08', 'bd_account', 'Account', defaultAccount(held.accounts || []), accounts) : '') +
       moreHTML(kind) +
+      stateAskHTML() +
       '<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>'
     );
+  }
+  /** the state picker, hidden until the server asks (ACC-524); only where the table is there */
+  function stateAskHTML() {
+    if (!(held.states || []).length) return '';
+    return '<div id="bd_state_ask" data-testid="doc-state-ask" hidden>' + select('ACC002-U17', 'bd_state', "Customer's state", '', [{ value: '', label: 'Pick one', words: true }].concat(held.states)) + '</div>';
   }
   function value(id) {
     var node = document.getElementById(id);
@@ -136,6 +183,62 @@ var CBBooksDoc = (function () {
     if (dueOn) body.due_date = dueOn;
     if (kind === 'supplier_bill') billExtras(body);
     return body;
+  }
+  /** ACC-524: the states a customer can be in, from the ONE state table (CBProfileMap.STATE_NAMES, loaded here when the page has not): [{ value: '29', label: '29 Karnataka' }]; [] when the table is not there */
+  async function stateChoices() {
+    if (typeof CBProfileMap === 'undefined' && typeof document.createElement === 'function') await new Promise(function (done) { var tag = document.createElement('script'); tag.src = '/engine/profilemap.js'; tag.onload = done; tag.onerror = done; document.head.appendChild(tag); });
+    var names = (typeof CBProfileMap !== 'undefined' && CBProfileMap.STATE_NAMES) || {};
+    return Object.keys(names).sort().map(function (code) { return { value: code, label: code + ' ' + names[code] }; });
+  }
+  /** the state question the server asked (PARTY_STATE_MISSING: no tax number, no saved state): the picker shows, the server's sentence stays under the button */
+  function askStateOf(failure) {
+    var body = failure && failure.data;
+    return !!(body && body.code === 'PARTY_STATE_MISSING') && !!document.getElementById('bd_state_ask');
+  }
+  /** ACC-524 (Athi 11 Dec 2026: "default to the shop's state"): the picker opens on the shop's own state, read from the shop's profile (profileGet, invoice_party.state_code, the reader the invoices use); the owner still presses Save to confirm, and a shop whose state is unknown leaves the picker on "Pick one" */
+  async function preselectShopState() {
+    var code = '';
+    try {
+      code = await shopStateCode();
+    } catch (failure) {
+      return sayAfterRefusal(bkWhy(failure, tx("The shop's own state could not be read. Pick the customer's state."))); /* the picker stays on Pick one */
+    }
+    var box = document.getElementById('bd_state');
+    if (box && !box.value && stateListed(code)) box.value = code;
+  }
+  /** the shop's own state code from its profile (invoice_party.state_code), '' when the profile holds none */
+  async function shopStateCode() {
+    var profile = (await api('profileGet')) || {};
+    return (profile.invoice_party && profile.invoice_party.state_code) || '';
+  }
+  /** is this code one of the picker's states */
+  function stateListed(code) {
+    return (held.states || []).some(function (item) { return item.value === code; });
+  }
+  /** a reason added after the refusal sentence already under the button (the sentence stays) */
+  function sayAfterRefusal(words) {
+    var node = document.getElementById('bd_said');
+    sayInForm((node && node.textContent ? node.textContent + ' ' : '') + words);
+  }
+  /** the customer's row on the shop's party list (the list id the party door takes), from the list the form read */
+  function listIdOf(partyId) {
+    var row = (held.everyone || []).filter(function (item) { return item.party_id === partyId; })[0];
+    return (row && row.customer && row.customer.list_id) || '';
+  }
+  /** the chosen state is written to the customer's list row by the one party door (it checks the state against the number), once; false with the reason said when it could not be */
+  async function saveState() {
+    var code = value('bd_state');
+    if (!code) { sayInForm(tx("Choose the customer's state first.")); return false; }
+    var listId = listIdOf(value('bd_party'));
+    if (!listId) { sayInForm(tx("This customer's state could not be saved. Open the customer and add the state there.")); return false; }
+    try {
+      await api('custGroup', { params: { id: listId }, body: { state_code: code } });
+      held.askState = false;
+      return true;
+    } catch (failure) {
+      sayInForm(bkWhy(failure, tx("Could not save the customer's state.")));
+      return false;
+    }
   }
   function sayInForm(words) {
     var node = document.getElementById('bd_said');
@@ -168,6 +271,7 @@ var CBBooksDoc = (function () {
     if (held.saving) return;
     held.saving = true;
     sayInForm('');
+    if (held.askState && !(await saveState())) { held.saving = false; return; } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
     try {
       var reply = await api('booksEventPost', { body: bodyOf(kind, amountMinor) });
       held.saving = false;
@@ -176,14 +280,19 @@ var CBBooksDoc = (function () {
       listReread(held.tab);
     } catch (failure) {
       held.saving = false;
-      var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
-      if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
-      sayInForm(bkWhy(failure, tx('Could not save this.')));
+      sayRefusal(failure);
     }
+  }
+  /** a refusal under the button: the server's sentence; the field it names opens (ACC-517: More for the supplier's number), the state it asks for shows the picker (ACC-524) */
+  function sayRefusal(failure) {
+    var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
+    if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
+    if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; preselectShopState(); } /* nothing was posted; pick the state (the shop's own is chosen first), press again */
+    sayInForm(bkWhy(failure, tx('Could not save this.')));
   }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */
   function heldOf(read, kind, listTab) {
-    return { kind: kind, tab: listTab, ref: bkRef(), taxes: taxChoicesOf(read), accounts: (read.picks || {}).expense_class || [], saving: false };
+    return { kind: kind, tab: listTab, ref: bkRef(), taxes: taxChoicesOf(read), taxDefault: taxDefaultOf(read), accounts: (read.picks || {}).expense_class || [], saving: false };
   }
   /** the dialog: Cancel and the one main action */
   function showDialog(kind, info) {
@@ -203,11 +312,13 @@ var CBBooksDoc = (function () {
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
       held.everyone = read[2];
+      held.states = await stateChoices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
+      watchStart(kind);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));
     }
   }
-  return { open: open, peopleOf: peopleOf, taxChoicesOf: taxChoicesOf, defaultRate: defaultRate, defaultAccount: defaultAccount, dueDay: dueDay };
+  return { open: open, peopleOf: peopleOf, taxChoicesOf: taxChoicesOf, taxDefaultOf: taxDefaultOf, numberOnFile: numberOnFile, defaultRate: defaultRate, defaultAccount: defaultAccount, dueDay: dueDay };
 })();

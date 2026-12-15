@@ -91,7 +91,7 @@ async function fixture(ctx) {
     if (p === '/api/books/attention') return J(200, {}); /* the Needs-attention strip's counts: none (marking off) — the daybook strip reads it */
     if (p === '/api/books/packs') return J(200, { packs: [] });
     if (p === '/api/books/dues') return J(200, books.dues([], AUD));
-    if (p === '/api/books/cheques') return J(200, { cheques: [] });
+    if (p === '/api/books/cheques') return J(200, books.cheques());
     S.missed = (S.missed || []).concat(q.method() + ' ' + p);
     return J(404, { error: 'not in this walk' });
   });

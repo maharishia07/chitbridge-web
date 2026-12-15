@@ -91,7 +91,9 @@ function runHandlers(html, expected, label) {
 /* ── site 1: the supplier card's Passport button (app.html supInfoCardHTML) ───────────────────────────────────────────────────────────────────────── */
 {
   const appSrc = read('app.html'), supSrc = read('app/cap-suppliers.js');
-  const env = load([fnSource(supSrc, 'supName'), fnSource(appSrc, 'supInfoCardHTML')], { UI: {}, __export: { supName: 1, supInfoCardHTML: 1 } });
+  /* supName reads the ONE name reader partyNameOf (helpers.js, BW-04; a one-line function), so the builder is cut with it */
+  const partyNameSrc = helpers.split('\n').find((l) => l.indexOf('function partyNameOf(') === 0);
+  const env = load([partyNameSrc, fnSource(supSrc, 'supName'), fnSource(appSrc, 'supInfoCardHTML')], { UI: {}, __export: { supName: 1, supInfoCardHTML: 1 } });
   const bad = [];
   PAYLOADS.forEach((p) => {
     const html = env.supInfoCardHTML({ supplier_list_id: 'sl-1', bridge_id: 'br-9', display_name: p, nickname: '' });

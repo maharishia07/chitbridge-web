@@ -53,7 +53,7 @@ t('a fact link goes only to a path of this site', has('app/shell.js', "[a-z0-9_-
 t('the greyed tile redraw tolerates a missing tile', has('app/shell.js', 'if (tile) tile.outerHTML = card(entry);'), 'null');
 
 // GF-18 M6 / EL-18 M7 / M4: register form, pick
-t('register errors are escaped at the sink', (src('app/register-form.js').match(/\$\{esc\(R\.err\)\}/g) || []).length === 2, 'sink');
+t('register errors are escaped at the sink', (src('app/register-form.js').match(/\$\{esc\(regState\.err\)\}/g) || []).length === 2, 'sink');
 t('register failure words through failWords', has('app/register-form.js', 'failWords(e, tx('), 'words');
 t('a picked line says whether it had a price', has('app/pick.js', 'priced: raw != null'), 'priced');
 t('privacy sheet words through bodyWords', (src('app/shop-privacy.js').match(/bodyWords\(/g) || []).length >= 2, 'bodyWords');

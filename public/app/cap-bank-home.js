@@ -1,8 +1,8 @@
 /* cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; Athi 16 Nov: "you always need to land on one page when you press the bank").
- * OWNS      the page the menu's Bank always opens on (the Statements box: the sign-off lines, what is owed, the chart of cap-bank-chart.js) · the trail "← Bank › account › Month YYYY" over a statement's lines and its Back · the #bank/<account>/<YYYY-MM> entry the browser's Back and Forward walk.
+ * OWNS      the page the menu's Bank always opens on (the Statements box: the sign-off lines, what is owed, the chart of cap-bank-chart.js) · the trail "← Bank" (the band names the account and period) over a statement's lines and its Back · the #bank/<account>/<YYYY-MM> entry the browser's Back and Forward walk.
  * ACC-459 (Athi 6 Dec, FROZEN): the twelve month cards, the grid of ✓ ● cells, its six-symbol key, the ‹ FY › stepper and All years are gone; ONE figure + ONE month-end balance chart replace them (cap-bank-chart.js). A month opens its statement from the chart (#bank/<account>/<YYYY-MM>); Re-open stays on the account's sign-off line.
  * CALLED BY cap-bank.js (bankView lands here; bankPaint → bankHomeEnter when lines show) and cap-bank-statements.js (bankStmtPaint draws the home; Read → bankStmtReadFile). Loaded after cap-bank-statements.js by public/accounts.html.
- * FLOW      menu Bank → bankView → BKB.view = 'home' → bankStmtMount (GET /bank/statement-files) + bankHomeSigned (GET /bank/log per account: the sign-offs) → a month pressed on the chart → the kept file into the ONE reader → bankPaint → bankHomeEnter (view 'lines', pushState #bank/<code>/<month>) → Back = history.back() → popstate → bankHomeShow.
+ * FLOW      menu Bank → bankView → BANK_PAGE.view = 'home' → bankStmtMount (GET /bank/statement-files) + bankHomeSigned (GET /bank/log per account: the sign-offs) → a month pressed on the chart → the kept file into the ONE reader → bankPaint → bankHomeEnter (view 'lines', pushState #bank/<code>/<month>) → Back = history.back() → popstate → bankHomeShow.
  * ⭐ ONE LANDING: the device's last statement never decides the landing page (cap-bank.js no longer restores it on open); it may still be picked when the account is changed on the plain picker.
  * ⭐ NO NEW READ AND NO MONEY: a month is signed only when GET /bank/log (the page's own sign-off record) lists a statement signed for that account whose period ends in it; kept and not signed is "Sign off". When the log cannot be read the state says "kept", never signed.
  * IDS       BKS014-B46 (Back to the Bank home) · BKS014-B65 (the chooser: which kept statement of a month) · BKS014-B66 (Re-open a month's sign-off). RETIRED by ACC-459 (the register rows are retired in the docs PR): B44 (Add statement in a missing month) · B47 (a month cell) · B48 (Continue) · B49/B50 (year steps) · B51 (All years) · B52 (and n more) · B53 (a year row of All years).
@@ -134,9 +134,10 @@ function bankHomeReopen(btn) {
 const bkhLegacyWords = (un) => txf('Signed with a difference of {a} (before the rule)', { a: bkMoney(un.legacy_minor, un.currency) });
 /** the words of that remainder, the Bank page's own: "A$354.32 unexplained" */
 const bkhUnexplainedWords = (un) => (un.legacy ? bkhLegacyWords(un) : un.why === 'contradicted' ? CBBankTbLine.laterWords(txf, un.later) : un.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(un.minor, un.currency) }) : txf('{a} unexplained', { a: bkMoney(un.minor, un.currency) }));
-const bkhBeforeBooks = (month) => !!(BKST.data && BKST.data.books_start) && String(month) < String(BKST.data.books_start).slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
+const bkhBooksStartDay = () => (BKST.data && BKST.data.books_start ? String(BKST.data.books_start).slice(0, 10) : null); /* MSC-028: the ONE reader of the day the books start on the Bank side (the api's books_start), null = not known */
+const bkhBeforeBooks = (month) => !!bkhBooksStartDay() && String(month) < bkhBooksStartDay().slice(0, 7); /* PATTERN-A (W-15): a month that ended before the day the books start (the api's books_start) is "before your books": never a statement or a sign-off to do */
 /** FW2-08 (walk 27 Nov): a ledger the chart gives another payment role (card or UPI settlements: a clearing channel, api lib/cash-roles TRANSIT) is not a bank account; a user's own bank ledger has role 'bank' or none */
-const bkhClearingLedger = (account) => ((typeof BKB !== 'undefined' && BKB.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
+const bkhClearingLedger = (account) => ((typeof BANK_PAGE !== 'undefined' && BANK_PAGE.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
 /** a clearing ledger is ASKED for no statement until one is kept or signed for it; from then on its gaps count like a bank's */
 const bkhNotAsked = (account) => bkhClearingLedger(account) && !((BKST.data && BKST.data.cells) || []).some((cell) => cell.account_id === account.account_id && !cell.missing) && !(BANK_HOME.signed[account.account_id] || []).length;
 /** a month with no statement: before the books · a clearing ledger's month, never asked (FW2-08) · else by the calendar (the month in progress is not due yet: never Missing) */
@@ -182,8 +183,10 @@ function bkhUnexplainedMonths(data, account) {
 function bankHomeStateOf(data, account, month) {
   return bankHomeState(account, month, data.cells.filter((cell) => cell.account_id === account.account_id && cell.month === month)[0]);
 }
-/** W4-10: the months that are DUE to be signed (the ones before this month began), never the twelve of the year: a month not begun or in progress is not owed yet; a sign-off already made on a later month still counts, so the count never passes the total */
-const bkhMonthsDue = (data) => Math.max(data.months.filter((month) => month < bkhThisMonth() && !bkhBeforeBooks(month)).length, ...data.accounts.map((account) => { const t = bkhTally(data, [account]); return t.signed + t.unfiled; }));
+/** MSC-006 (older server, no months_due): the months that are DUE to be signed counted from the month list here */
+const bkhMonthsDueHere = (data) => Math.max(data.months.filter((month) => month < bkhThisMonth() && !bkhBeforeBooks(month)).length, ...data.accounts.map((account) => { const t = bkhTally(data, [account]); return t.signed + t.unfiled; }));
+/** W4-10 / MSC-006: the months that are DUE to be signed (the ones before this month began), never the twelve of the year: a month not begun or in progress is not owed yet; a sign-off already made on a later month still counts, so the count never passes the total */
+const bkhMonthsDue = (data) => (data.months_due === undefined ? bkhMonthsDueHere(data) : Number.isInteger(data.months_due) ? data.months_due : null);
 /** bankfix2: the signed months that still HOLD (not overtaken by a later entry, no difference carried) + the signed-no-file ones: the "n of m" counts these, never a month the books moved under */
 function bankHomeLapsed(data, account, month) {
   return bankHomeStateOf(data, account, month) === 'signed' && !!(bkhOvertakenIn(account, month) || bkhUnexplainedIn(account, month));
@@ -222,7 +225,8 @@ function bkhSignedLinesHtml(data) {
 function bkhSignedWords(data, account) {
   const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
   const noRun = t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : ''; /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */
-  return txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: bkhMonthsDue(data) }) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
+  const due = bkhMonthsDue(data); /* MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
+  return (due === null ? txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held }) : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due })) + (held.lapsed ? ' · ' + txf('{n} no longer hold (the books changed)', { n: held.lapsed }) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
 }
 /** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */
 function bkhCardFlagHtml(data) {
@@ -234,13 +238,17 @@ function bkhCardFlagHtml(data) {
 /** the home under the figure: the sign-off lines (with Re-open), the api's status, the card flags, then the slot the chart is drawn into (cap-bank-chart.js; the months are the chart's, no grid of cells) */
 function bankHomeGridHtml() {
   const data = BKST.data;
-  return data && data.accounts.length ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) + '<div data-testid="bank-home-chart">' + bkcSlotsHtml(data) + '</div>' : '';
+  return data && data.accounts.length ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + bkhSignedLinesHtml(data) + '</div>' + bkhStatusHtml(data) + bkhCardFlagHtml(data) + '<div data-testid="bank-home-chart">' + bkcSlotsHtml(data) + '</div>' + bkhDelegateHtml() : '';
+}
+/** NET-102: the way to Accounts > Delegate work from where the bank work is done, so the owner need not know the address */
+function bkhDelegateHtml() {
+  return '<div class="pe-note" data-testid="bank-delegate"><a href="#delegate">' + bkhE(tx('Delegate work: to your accountant, auditor or your own employees')) + '</a></div>';
 }
 /** open the lines of the newest file kept for this account and month (the cell names it); a month with none says so on the home */
 function bankHomeOpen(account, month) {
   const cell = account && BKST.data ? bkhCellOf(account, month) : null;
   if (!cell || cell.missing || !cell.newest_id) return peBad('bks_out', CBBankWords.say('statementGone'));
-  BKB.month = month; /* cleared by bankHomeShow */
+  BANK_PAGE.month = month; /* cleared by bankHomeShow */
   const kept = bkhFilesOf(cell);
   if (kept.length > 1 && typeof modal === 'function') return bkhChoose(account, month, kept); /* R7-08: several statements touch this month: the person chooses, nothing is picked silently */
   return bankStmtReadFile(cell.newest_id, { code: account.code, name: cell.newest_name, to: cell.newest_to });
@@ -266,26 +274,27 @@ function bankHomeChosen(button) {
 
 /* ── the lines view: the trail and the Back ── */
 /** P2-10: the month the person PRESSED names the page (a statement kept across two months opens under each cell's own month); the file's last day is only the fallback for a reload */
-const bkhMonthOf = () => BKB.month || String(BKB.to || '').slice(0, 7);
-/** the one line over a statement's lines: ← Bank › account › Month YYYY */
+const bkhMonthOf = () => BANK_PAGE.month || String(BANK_PAGE.to || '').slice(0, 7);
+/** FIN-26: the heading of the statement screens, "Bank reconciliation as at <the statement's last day>", on the trail's own line (no row added); '' when no statement is read */
+function bankAsAtHtml() {
+  const day = BANK_PAGE.parsed && BANK_PAGE.parsed.to;
+  return day ? '<h2 class="bkh-asat" data-testid="bank-home-asat">' + bkhE(txf('Bank reconciliation as at {d}', { d: bkDate(day) })) + '</h2>' : '';
+}
+/** the one line over a statement's lines: ← Bank, nothing else. ACC-509 (Athi 10 Dec, P-02): the band under it already names the account large and says the period, so the trail no longer says them a second time */
 function bankHomeTrailHtml() {
-  const account = bkhAccountByCode(BKB.acct),
-    ledger = (BKB.accts || []).filter((item) => String(item.code) === String(BKB.acct))[0] || {},
-    name = account ? bkstAccountName(account) : ledger.name || '',
-    month = bkhMonthOf();
-  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' + '<span class="bkh-crumbs" aria-current="page"><span aria-hidden="true">›</span> ' + bkhE(name) + (month ? ' <span aria-hidden="true">›</span> ' + bkhE(bkhMonthLong(month)) : '') + '</span></nav>';
+  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' + bankAsAtHtml() + '</nav>';
 }
 /** the lines are on screen (cap-bank.js bankPaint): the view is 'lines' and the browser has an entry to go Back to */
 function bankHomeEnter() {
-  if (BKB.view === 'lines') return;
-  BKB.view = 'lines';
+  if (BANK_PAGE.view === 'lines') return;
+  BANK_PAGE.view = 'lines';
   if (BANK_HOME.noPush) {
     BANK_HOME.noPush = false; /* the browser's Forward brought us here: the entry is in the history already */
     return;
   }
   const month = bkhMonthOf();
   try {
-    history.pushState({ bk: 1 }, '', '#bank/' + encodeURIComponent(BKB.acct) + (month ? '/' + month : ''));
+    history.pushState({ bk: 1 }, '', '#bank/' + encodeURIComponent(BANK_PAGE.acct) + (month ? '/' + month : ''));
   } catch (failure) {
     bkQuiet('bank-home-history', failure);
   }
@@ -297,8 +306,8 @@ function bankHomeBack() {
 }
 /** the home over everything: the lines are cleared from the screen, the box is read again (a sign-off just made shows) */
 function bankHomeShow() {
-  BKB.view = 'home';
-  BKB.month = '';
+  BANK_PAGE.view = 'home';
+  BANK_PAGE.month = '';
   try {
     if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
   } catch (failure) {
@@ -316,7 +325,7 @@ function bankHomeShow() {
 /** the pane wears bk-home while the box is the page (the plain picker folds; it stays when the box is not ready) */
 function bankHomeClass() {
   const pane = document.querySelector('.pe-bank');
-  if (pane) pane.classList.toggle('bk-home', BKB.view === 'home' && BKST.mode === 'server');
+  if (pane) pane.classList.toggle('bk-home', BANK_PAGE.view === 'home' && BKST.mode === 'server');
 }
 /** the keyboard lands on the first press of the home */
 function bankHomeFocus() {
@@ -325,20 +334,20 @@ function bankHomeFocus() {
 }
 /** is this account and month the statement whose lines are on screen */
 function bkhShowing(code, month) {
-  return BKB.view === 'lines' && String(BKB.acct) === code && bkhMonthOf() === month;
+  return BANK_PAGE.view === 'lines' && String(BANK_PAGE.acct) === code && bkhMonthOf() === month;
 }
 /** the browser's Back and Forward: #bank is the home, #bank/<code>/<YYYY-MM> is that statement's lines */
 function bankHomeRoute() {
   const hash = (location.hash || '').replace(/^#\/?/, '#'); /* R7-13: '#/bank/…' (the form the firm and auditor doors write, auditAddressOf) and '#bank/…' are ONE address, as the page's own router reads them */
   if (!/^#bank(\/|$)/.test(hash) || !bkbEl('bk_stmts')) return;
   const route = /^#bank\/([^/]+)\/(\d{4}-\d{2})$/.exec(hash);
-  if (!route) return BKB.view === 'lines' ? bankHomeShow() : undefined;
+  if (!route) return BANK_PAGE.view === 'lines' ? bankHomeShow() : undefined;
   const code = decodeURIComponent(route[1]);
   if (bkhShowing(code, route[2])) return;
   const account = bkhAccountByCode(code),
     cell = account ? bkhCellOf(account, route[2]) : null;
   if (cell && !cell.missing) {
-    BKB.view = 'home'; /* the entry is already in the history: bankHomeEnter pushes none */
+    BANK_PAGE.view = 'home'; /* the entry is already in the history: bankHomeEnter pushes none */
     BANK_HOME.noPush = true;
     return bankHomeOpen(account, route[2]);
   }
