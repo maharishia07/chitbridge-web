@@ -217,7 +217,7 @@
   async function postReady(opts, preview, onLine) {
     var owed = root.CBBankPreviewCheck ? root.CBBankPreviewCheck.pendingCodes(preview.check) : [];
     if (owed.length) return { tried: 0, added: 0, failed: 0, blocked: 'Answer the questions about this statement first.' };
-    var todo = markTwins_(readyItems(preview));
+    var todo = markTwins_(readyItems(preview), preview);
     var batch = !!(opts.post && typeof opts.post.many === 'function' && typeof opts.post.batchable === 'function'); /* the adapter can send plain-entry lines many to a call (POST /events/batch) */
     var position = 0;
     while (position < todo.length) {
@@ -236,7 +236,7 @@
       return !preview.results[item.key].ok;
     });
     var held = todo.filter(function (item) { return preview.results[item.key].ok && preview.results[item.key].held; }).length; /* BB-P1-2: sent to the owner to approve, not in the books yet */
-    var sum = { tried: todo.length, added: todo.length - failed.length - held, failed: failed.length };
+    var sum = Post.tally(preview, todo, failed, held);
     if (held) sum.held = held; /* the key appears only when something was held, so every earlier caller reads the same shape */
     return sum;
   }
@@ -255,7 +255,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -273,7 +273,7 @@
     var clean = picked ? { status: 'existing', id: edit.id, name: edit.name } : { status: 'new', name: String((edit && edit.name) || '').trim(), kind: edit && edit.kind };
     if (clean.status === 'new' && !clean.name) return { ok: false, why: 'Give the new party a name.' };
     preview.partyEdits[key] = clean;
-    delete preview.resolveRefusal[key], delete preview.keep[key]; /* the owner changed this line: the old refusal and "keep on account" for the old party no longer stand */
+    delete preview.resolveRefusal[key], delete preview.keep[key], delete preview.dupAck[key]; /* the owner changed this line: the old refusal and "keep on account" for the old party no longer stand */
     projectAgain(opts, preview);
     return { ok: true };
   }
@@ -303,6 +303,7 @@
     })[0];
     var read = item ? answersOf(item, key, given) : { why: 'This line is not on the statement.' };
     delete preview.resolveRefusal[key]; if (item && item.line.credit_minor > 0) delete preview.billPick[key], delete preview.keep[key]; /* a new answer for who it is: the invoice picked for the old answer goes */
+    delete preview.dupAck[key]; /* a new answer for the line: the second-payment choice was for the old one */
     if (preview.results[key] && preview.results[key].needs) delete preview.results[key]; /* the api asked a question of this line (nothing was posted): the new answer lets it be tried again */
     if (read.answers) {
       delete preview.supplier[key]; /* a new answer (another rate or account) voids the number and the books' split laid for the old one */
@@ -412,8 +413,8 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
-    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), {
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
       },
@@ -507,7 +508,7 @@
    * The demo's chips and bar, the owner's page rows and the sheet's counts all read THIS, from the controller's own items, so one file never shows two splits.
    */
   function standing(item, result) {
-    if (result) return result.ok ? 'posted' : 'failed';
+    if (result) return result.same ? 'in' : result.ok ? 'posted' : result.needs === 'same_again' ? 'need' : 'failed';
     if (item.state === 'closed') return 'closed';
     if (item.state === 'in_books') return 'in';
     if (item.state === 'proposed') return item.ready ? 'ready' : item.needs === 'gst_basis' ? 'wait' : 'need';
