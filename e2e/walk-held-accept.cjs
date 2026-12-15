@@ -93,7 +93,7 @@ W.run('held-accept', async (w) => {
   for (const seat of ['bookkeeper', 'auditor']) {
     S.posts.length = 0; S.heldOpen = true; await page.goto('about:blank'); await page.evaluate((r) => sessionStorage.setItem('walk_seat', r), seat).catch(() => {});
     await page.goto(base + '/accounts.html', { waitUntil: 'commit', timeout: 60000 }); await page.evaluate((r) => sessionStorage.setItem('walk_seat', r), seat);
-    await page.goto(base + '/accounts.html#/todo', { waitUntil: 'commit', timeout: 60000 }); await page.waitForSelector('[data-kind="entries_to_ok"]', { timeout: 60000 });
+    await page.goto(base + '/accounts.html?seat=' + seat + '#/todo', { waitUntil: 'commit', timeout: 60000 }); await page.waitForSelector('[data-kind="entries_to_ok"]', { timeout: 60000 });   /* a new query = a new document, so the init script runs again as this seat */
     await w.step('S-' + seat, seat + ' seat: To do shows the entry waiting for the OK but offers NO Accept and NO Return (the owner decides); nothing is sent', async () => {
       await page.waitForTimeout(600);
       const row = (await page.locator('[data-kind="entries_to_ok"]').first().innerText()).replace(/\s+/g, ' ').trim();

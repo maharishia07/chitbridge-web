@@ -169,11 +169,11 @@ W.run('finance', async (w) => {
   /* press-circle-1215 (level 2): the batch Remind. Select two parties -> Remind -> the queue sheet (finQueueSheet, POP107) -> Remind on one -> the reminder popup (bkRemindOpen, POP094) -> Close -> back on the sheet, the party marked Asked -> Close the sheet */
   await w.step('F20', 'Collections -> select Sri Hardware and Lakshmi -> Remind -> the queue sheet lists both; Remind on one opens its reminder; Close brings the sheet back with that party Asked; Close ends the sheet', async () => {
     S.bill = true; await open();
-    await page.click('[data-cbl-selmode]'); await page.locator('[data-selrow]').nth(0).check(); await page.locator('[data-selrow]').nth(1).check();
-    await page.click('[data-bulk="remind"]'); await page.waitForSelector('[data-testid="fin-queue-title"]', { timeout: 8000 });
+    await page.click('[data-cbl-selmode]').catch(() => { throw new Error('no Select button on Collections'); }); await page.waitForSelector('[data-selrow]', { timeout: 5000 }).catch(() => { throw new Error('Select mode shows no row tick boxes'); }); await page.locator('[data-selrow]').nth(0).check(); await page.locator('[data-selrow]').nth(1).check();
+    await page.click('[data-bulk="remind"]'); await page.waitForSelector('[data-testid="fin-queue-title"]', { timeout: 8000 }).catch(() => { throw new Error('the bulk Remind opened no queue sheet'); });
     const title = await txt('[data-testid="fin-queue-title"]'), goes = await page.locator('[data-testid^="fin-queue-go-"]').count();
     if (goes !== 2) throw new Error('the queue sheet offers ' + goes + ' Remind buttons, not 2 (title "' + title + '")');
-    await page.locator('[data-testid^="fin-queue-go-"]').first().click(); await page.waitForSelector('[data-testid="remind_title"]', { timeout: 8000 });
+    await page.locator('[data-testid^="fin-queue-go-"]').first().click(); await page.waitForSelector('[data-testid="remind_title"]', { timeout: 8000 }).catch(async () => { throw new Error('Remind on the first party opened no reminder popup; toast "' + (await txt('#toast')) + '"; queue sheet still ' + (await page.locator('[data-testid="fin-queue-title"]').count() ? 'open' : 'closed')); });
     const remindFor = await txt('[data-testid="remind_for"]'), noThread = await page.locator('[data-testid="remind_nothread"]').count();
     if (!/B-77/.test(remindFor) || !/1,20,000/.test(remindFor)) throw new Error('the reminder names the wrong bill or amount: "' + remindFor + '"');
     await page.getByRole('button', { name: /^(Close|Done)$/ }).last().click(); await page.waitForTimeout(500);
