@@ -32,7 +32,7 @@ ok(/pr-ledgers-9"/.test(panel({ code: '9', accounts: [{ code: '2200', name: 'GST
 const band = (n) => cx.peReturnWaitingBand({ currency: 'AUD', credit_waiting: { count: n, tax_minor: 900 } });
 ok(/on 1 purchase\./.test(band(1)) && !/1 purchases/.test(band(1)), 'one purchase: "on 1 purchase"');
 ok(/on 3 purchases\./.test(band(3)), 'three purchases: "on 3 purchases"');
-ok(/data-testid="pr-credit-waiting-see"/.test(band(1)) && /Purchases without a tax invoice/.test(band(1)), 'the band carries the link to the purchases');
+ok(/data-testid="pr-credit-waiting-see"/.test(band(1)) && /See these purchases/.test(band(1)), 'the band carries the link to the purchases');
 ok(cx.peReturnWaitingBand({ currency: 'AUD', credit_waiting: { count: 0, tax_minor: 0 } }) === '', 'nothing waiting: no band');
 cx.peReturnSeeWaiting();
 ok(shown.name === 'daybook' && cx.BK.dbp.from === '2026-07-01' && cx.BK.dvPreset.filt.evidence === 'flag', 'the link opens the Day book from the earliest period a waiting purchase was booked in, narrowed to Evidence = No tax invoice');
