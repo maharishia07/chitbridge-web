@@ -146,6 +146,7 @@ jobs:
           node tests/accfix-1121-modes.test.cjs
           node tests/ai-13-prompt-ask.test.cjs
           node tests/doc-5-seams-write.test.cjs
+          node tests/seams-index-cache.test.cjs
           node tests/generated-guard.test.cjs
           node tests/doc-7-glossary-tap.test.cjs
           node tests/jan-7-method-models.test.cjs
