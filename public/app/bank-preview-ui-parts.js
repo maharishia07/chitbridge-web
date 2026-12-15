@@ -176,10 +176,9 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
     /** BANK-KNOWN-PARTY-1: a party the engine already knows is the label, and (on a line still needing you) ONE button that gives the line to it: the `resolve` act = resolveLine(key), the call the add sheet ends with; nothing is posted by the press */
     function existingPartyBox(item, party) {
-      var label = '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>', controller = cfg.controller(), moneyIn = !!(item.line && item.line.credit_minor);
+      var label = '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>', controller = cfg.controller();
       if (item.state !== 'needs_you' || item.entry || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
-      var words = moneyIn ? escapeHtml(party.name) + ' paid this' : 'This was paid to ' + escapeHtml(party.name);
-      return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">' + words + '</button>';
+      return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">Use this party</button>';
     }
     function partyBox(item) {
       var party = item.party;
