@@ -115,16 +115,16 @@ function miProofHTML(done) {
 }
 /** the proof list's columns: ledger · theirs · ours · the difference (Dr/Cr words, M25) · why */
 function miProofColumns() {
-  var money = function (key) {
+  var amountOf = function (key) {
     return function (row) {
       return bkDrCr(row[key], bkCur());
     };
   };
   return [
     { key: 'ledger', label: tx('Ledger'), prio: 1, w: 220, cell: function (row) { return (row.code ? row.code + ' ' : '') + (row.name || ''); } },
-    { key: 'theirs', label: tx('Theirs'), prio: 2, num: true, w: 130, cell: money('theirs_minor') },
-    { key: 'ours', label: tx('Ours'), prio: 2, num: true, w: 130, cell: money('ours_minor') },
-    { key: 'difference', label: tx('Difference'), prio: 1, num: true, w: 130, cell: money('difference_minor') },
+    { key: 'theirs', label: tx('Theirs'), prio: 2, num: true, w: 130, cell: amountOf('theirs_minor') },
+    { key: 'ours', label: tx('Ours'), prio: 2, num: true, w: 130, cell: amountOf('ours_minor') },
+    { key: 'difference', label: tx('Difference'), prio: 1, num: true, w: 130, cell: amountOf('difference_minor') },
     { key: 'why', label: tx('Why'), prio: 3, w: 300, cell: function (row) { return tx(MI_PROOF_WHY[row.explained_by] || ''); } }
   ];
 }
