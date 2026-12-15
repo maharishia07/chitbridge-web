@@ -19,7 +19,7 @@
 (function (root) {
   'use strict';
   if (typeof document === 'undefined') return;
-  var SHEET = 'dialog.sheet';
+  var SHEET = 'dialog.sheet,dialog[data-pop]';
   var FIELD = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color]),textarea,select';
   var ACTION = 'button:not([disabled]),a[href],input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   var CLOSE_WORDS = /close|✕|×/i;
@@ -226,5 +226,5 @@
   document.addEventListener('keydown', onEnter);
   document.addEventListener('cancel', onCancel, true);
   new MutationObserver(onOpenChange).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'], attributeOldValue: true });
-  root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse };
+  root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse, ask: askDiscard }; var leave = document.createElement('script'); leave.src = '/app/sheet-leave.js'; document.head.appendChild(leave); /* UNSAVED-LEAVE-1: the other ways out ask through the same door (app/sheet-leave.js) */
 })(typeof window !== 'undefined' ? window : this);
