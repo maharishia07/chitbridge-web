@@ -940,15 +940,15 @@ function peReturnPaint(returnAnswer) {
 function peReturnClaim(r) {
   return typeof CBEvidence !== 'undefined' && CBEvidence.claimWarning ? CBEvidence.claimWarning(r.unsupported_input, (minor) => peMoney(minor, r.currency), r.short || r.form) : null; /* api #1460: the figure is the server's claim on the purchases without a tax invoice (netted by their own returns); it can exceed the box, so the sentence names none */
 }
-const peReturnWaitingBand = (r) => (r.credit_waiting && r.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('{amount} of tax credit is waiting for a tax invoice on {count} purchase. Attach the invoice and the credit is claimed in the return that is still open.', '{amount} of tax credit is waiting for a tax invoice on {count} purchases. Attach each invoice and the credit is claimed in the return that is still open.', r.credit_waiting.count, { amount: peMoney(r.credit_waiting.tax_minor, r.credit_waiting.currency || r.currency) })) + ' <button data-cbsid="BKS016-B17" type="button" class="optchip" data-testid="pr-credit-waiting-see" onclick="peReturnSeeWaiting()">' + esc(tx('Purchases without a tax invoice')) + '</button></div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
+const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('{amount} of tax credit is waiting for a tax invoice on {count} purchase. Attach the invoice and the credit is claimed in the return that is still open.', '{amount} of tax credit is waiting for a tax invoice on {count} purchases. Attach each invoice and the credit is claimed in the return that is still open.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' <button data-cbsid="BKS016-B17" type="button" class="optchip" data-testid="pr-credit-waiting-see" onclick="peReturnSeeWaiting()">' + esc(tx('Purchases without a tax invoice')) + '</button></div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
 /** BKS019 N3: the Day book narrowed to Evidence = No tax invoice, from the earliest period a waiting purchase was booked in (the server's own `original_period` per item, found in the return's period table) to today: the waiting purchases are among those rows, nothing is counted here */
 function peReturnSeeWaiting() {
-  const r = PE_RET.r;
-  if (!r || typeof BK === 'undefined') return;
-  const starts = ((r.credit_waiting && r.credit_waiting.items) || []).map((item) => ((r.periods || []).find((p) => p.period === item.original_period) || {}).start).filter(Boolean).sort();
+  const answer = PE_RET.r;
+  if (!answer || typeof BK === 'undefined') return;
+  const starts = ((answer.credit_waiting && answer.credit_waiting.items) || []).map((item) => ((answer.periods || []).find((period) => period.period === item.original_period) || {}).start).filter(Boolean).sort();
   const fy = bkDbPeriod('fy');
   BK.dbp = starts.length && starts[0] < fy.from ? bkDbPeriod('custom', { from: starts[0], to: fy.to }) : fy;
-  BK.dvPreset = { filt: { evidence: 'flag' } }; BK.dvClaim = null; BK.dvForm = r.short || r.form || '';
+  BK.dvPreset = { filt: { evidence: 'flag' } }; BK.dvClaim = null; BK.dvForm = answer.short || answer.form || '';
   if (typeof show === 'function') show('daybook');
 }
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
@@ -1085,17 +1085,22 @@ function peReturnList(returnAnswer) {
     next: (b) => peReturnLedgers(returnAnswer, b, hasTaxColumn) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
 }
+/** BKS019 N4: a box with no lines opens to ONE plain sentence, never to empty titles; '' when the box has lines (the table is drawn) */
+function peReturnNoLines(boxRow) {
+  if ((boxRow.accounts || []).length || boxRow.accounts_more_n) return '';
+  const said = boxRow.accounts_n === null ? tx('The ledgers behind this box could not be listed. The amount in the box is not changed by this.') : tx('No ledger adds to this box in this period.');
+  return '<div class="pe-note" data-testid="pr-ledgers-none-' + esc(boxRow.code) + '">' + esc(said) + '</div>';
+}
 /** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */
 function peReturnLedgers(answer, boxRow, taxColumns) {
+  const none = peReturnNoLines(boxRow);
+  if (none) return none;
   const currency = answer.currency,
     grey = 'color:var(--grey);font-size:var(--fs-1)',
     widths = taxColumns ? [130, 130] : [130],
-    money = (v) => (v == null ? peRetDash() : esc(peMoney(v, currency)));
-  const head = CBList.nextRow(
-    ['<span style="' + grey + '">' + esc(tx('Ledger')) + '</span>'].concat(taxColumns ? ['<span style="' + grey + '">' + esc(tx('Amount')) + '</span>', '<span style="' + grey + '">' + esc(peTaxWord()) + '</span>'] : ['<span style="' + grey + '">' + esc(tx('Amount')) + '</span>']),
-    widths
-  );
-  if (!(boxRow.accounts || []).length && !boxRow.accounts_more_n) return '<div class="pe-note" data-testid="pr-ledgers-none-' + esc(boxRow.code) + '">' + esc(boxRow.accounts_n === null ? tx('The ledgers behind this box could not be listed. The amount in the box is not changed by this.') : tx('No ledger adds to this box in this period.')) + '</div>'; /* BKS019 N4: a box with no lines opens to one plain sentence, never to empty titles */
+    money = (minor) => (minor == null ? peRetDash() : esc(peMoney(minor, currency)));
+  const titles = [tx('Ledger'), tx('Amount')].concat(taxColumns ? [peTaxWord()] : []);
+  const head = CBList.nextRow(titles.map((title) => '<span style="' + grey + '">' + esc(title) + '</span>'), widths);
   const lines = (boxRow.accounts || []).map((item) =>
     CBList.nextRow(
       [
@@ -1109,21 +1114,23 @@ function peReturnLedgers(answer, boxRow, taxColumns) {
     : '';
   return '<div data-testid="pr-ledgers-' + esc(boxRow.code) + '">' + head + lines.join('') + more + '</div>';
 }
+/** the Ledgers page is pointed at the return's period and the one ledger a figure opens (null = the whole list); its Back says Back to the BAS */
+function peReturnPointLedgers(returnAnswer, period, code) {
+  BK.backTo = { tab: 'gstclose', label: returnAnswer.short || returnAnswer.form, code: code == null ? null : String(code) }; /* ACC-357: the Ledgers head says Back to the BAS, and Back returns here */
+  BK.lgp = { preset: 'custom', from: period.start, to: period.end };
+  if (code == null) return;
+  BK.lgAcc = String(code);
+  if (!BK.lt) return;
+  BK.lt.sel = null;
+  BK.lt.last = { code: String(code), party: null };
+  if (typeof bkLtPrefsSave === 'function') bkLtPrefsSave();
+}
 /** a figure opens what it counts: the Ledgers page on that ledger, the period chip set to the return's period (the same ledger read the box was summed from) */
 function peReturnOpen(code) {
   const returnAnswer = PE_RET.r,
     period = returnAnswer && returnAnswer.period;
   if (!period) return;
-  if (typeof BK !== 'undefined') {
-    BK.backTo = { tab: 'gstclose', label: returnAnswer.short || returnAnswer.form, code: code == null ? null : String(code) }; /* ACC-357: the Ledgers head says Back to the BAS, and Back returns here */
-    BK.lgp = { preset: 'custom', from: period.start, to: period.end };
-    if (BK.lt && code != null) {
-      BK.lt.sel = null;
-      BK.lt.last = { code: String(code), party: null };
-      if (typeof bkLtPrefsSave === 'function') bkLtPrefsSave();
-    }
-    if (code != null) BK.lgAcc = String(code);
-  }
+  if (typeof BK !== 'undefined') peReturnPointLedgers(returnAnswer, period, code);
   if (typeof show === 'function') show('ledgers');
 }
 /** the boxes as one block of text for the portal: code · label · amount (· VAT), plain digits — what a shopkeeper pastes box by box */
