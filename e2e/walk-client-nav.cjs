@@ -50,6 +50,7 @@ async function seatSheet(page, seat) { const b = page.locator('[data-testid="nw-
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const base = await serve(), b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'walk-client-nav');   /* MAP-new-1: the press recorder, one line */
   for (const [seat, key] of SEATS) for (const vp of [{ width: 1366, height: 768, tag: '1366' }, { width: 390, height: 844, tag: '390' }]) {
     const tag = seat + ' ' + vp.tag;
     const ctx = await b.newContext({ viewport: vp, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block', isMobile: vp.width < 500, hasTouch: vp.width < 500 });

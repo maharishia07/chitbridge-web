@@ -52,7 +52,15 @@ const A = box.CBBooksActing, P = box.CBBankPost;
   const PV = require(pub('bank-preview.js'));
   check(typeof PV.postReady === 'function' || typeof PV === 'object', 'bank-preview loads');
   const src = read('bank-preview.js');
-  check(/if \(held\) sum\.held = held/.test(src) && /added: todo\.length - failed\.length - held/.test(src), 'postReady counts held apart from added');
+  /* the count moved into Post.tally (BANK-TICK-SAME-AGAIN-1): postReady hands tally the held count and adds the `held` key only when something was held; tally takes the held lines off `added` */
+  const postSrc = read('bank-preview-post.js');
+  const heldOffAdded = /sum\.added = Math\.max\(0, sum\.added - held\)/;
+  check(/Post\.tally\(preview, todo, failed, held\)/.test(src) && /if \(held\) sum\.held = held/.test(src) && heldOffAdded.test(postSrc), 'postReady counts held apart from added (the count lives in Post.tally)');
+  check(!heldOffAdded.test(postSrc.replace('sum.added - held', 'sum.added')), 'the pin bites: with the held count not taken off added, it no longer matches');
+  const POSTKIT = require(pub('bank-preview-post.js'));
+  const preview = { results: { a: { ok: true }, b: { ok: true, held: true }, c: { ok: false, why: 'Month locked' } } };
+  const tallied = POSTKIT.tally(preview, [{ key: 'a' }, { key: 'b' }, { key: 'c' }], [{ key: 'c' }], 1);
+  check(tallied.tried === 3 && tallied.added === 1 && tallied.failed === 1, 'tally of 3 lines (1 added, 1 held, 1 refused): tried 3, added 1, failed 1 (was todo - failed - held = 3 - 1 - 1 = 1)');
   const bank = read('cap-bank.js');
   check(/function bkbAddRefusal\(\)[\s\S]{0,200}!CBBooksActing\.proposes\(\)/.test(bank) && /if \(bkbAddRefusal\(\)\) return toast\(bkbAddRefusal\(\)\);\n  bankSheetOpen\(row\)/.test(bank), 'the Add press opens for a proposing seat; only a seat that neither posts nor proposes is refused');
   check(/bkbActRefusal\(\)\) \{\n    toast\(bkbActRefusal\(\)\);/.test(bank), 'marks and matches stay refused under owner_approves (the server refuses them)');

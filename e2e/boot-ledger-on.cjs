@@ -30,6 +30,7 @@ const OWNER = { token: tok({ identity_id: 'ent-M', identity_type: 'entity' }), r
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'boot-ledger-on');   /* MAP-new-1: the press recorder, one line */
   /* mode: true / false = an api that says ledger_on; 'old' / 'old-off' = an api older than the field (no ledger_on in /me): the page must ask GET /books/health the old way, never call every shop "off" */
   for (const mode of [true, false, 'old', 'old-off']) {
     const old = typeof mode === 'string', on = old ? mode === 'old' : mode;

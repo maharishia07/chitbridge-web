@@ -739,8 +739,8 @@ function bkSourceParts(s, tid, cur, lead, entry) {
   if (s.kind === 'day') {
     if (s.count != null) out.push(bkDayBillsLink(s, tid));
   } else if (s.ref || s.chit_id) out.push((text && !said ? esc(text) + ' ' : '') + bkBillPart(s, tid));
-  var how = bkHowPart(s, tid, cur);
-  if (how) out.push(how);
+  var howPaid = bkHowPart(s, tid, cur);
+  if (howPaid) out.push(howPaid);
   if (s.counter) out.push(esc(counterWord(s.counter)));
   var rung = bkRungPart(s, entry);
   if (rung) out.push(rung);
@@ -997,6 +997,10 @@ function payNameOf(rowName, prefill) {
  *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
  *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
  */
+/** the state of one opened Receive / Pay form: who, a fresh ref, no acknowledgements yet, the offer and what follows it */
+function payFresh(kind, partyId, name, offer, opened) {
+  return { kind: kind, partyId: partyId, name: name, ref: bkRef(), seq: 0, ack: [], advice: false, preview: null, offer: offer, after: opened.after || null };
+}
 function payOpen(kind, partyId, pre) {
   var r = partyRowOf(kind, partyId) || {};
   /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
@@ -1007,18 +1011,7 @@ function payOpen(kind, partyId, pre) {
     offer = o.offer && o.offer.valid ? o.offer : null;
   nm = payNameOf(nm, o);
   if (typeof pre === 'string' || o === pre) pre = null;
-  PAY = {
-    kind: kind,
-    partyId: partyId,
-    name: partyNameOf(r) || d.name || nm || '',
-    ref: bkRef(),
-    seq: 0,
-    ack: [],
-    advice: false,
-    preview: null,
-    offer: offer,
-    after: o.after || null
-  }; /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  PAY = payFresh(kind, partyId, partyNameOf(r) || d.name || nm || '', offer, o); /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
     titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
@@ -1200,10 +1193,14 @@ function payAdvToggle() {
   payPreviewSoon(0);
 }
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
+/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
+function bkPayWindowWords() {
+  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
+}
 function payDateField(kind) {
   return (
     '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
-    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>'
+    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>' + (kind === 'supplier' ? '' : '<small class="hint" data-testid="pay_window">' + esc(bkPayWindowWords()) + '</small>')
   );
 }
 /** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
@@ -2661,24 +2658,24 @@ function bkDvNeeds() {
     extra: function () { return !bkSeatChores().day ? [] : ((BK.dv && BK.dv.r && BK.dv.r.day_close) || []).map(function (item) { return { entry_no: 'close:' + item.counter + ':' + item.day, close: item }; }); }, /* a missed day close is a thing that needs you: Next steps onto it */
     quiet: function () {
       var quiet = BK.dv && BK.dv.r && BK.dv.r.quiet;
-      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file', '{count} entries have no file', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
+      return typeof quiet === 'number' && quiet > 0 ? txn('{count} entry has no file or receipt', '{count} entries have no file or receipt', quiet) : ''; /* the api's `quiet`: shown apart, never counted as an ask (W15-116) */
     },
     count: function () {
       var asks = BK.dv && BK.dv.r && BK.dv.r.needs;
       return typeof asks === 'number' ? asks : null; /* the api's one count (absent: nothing is drawn, never 0) */
     },
-    match: function (e) {
-      var st = bkDvEvState(e);
-      return !!((st && st.key === 'flag') || (BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open'));
+    match: function (entry) {
+      var held = bkDvEvState(entry);
+      return !!((held && held.key === 'flag') || (BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open'));
     },
-    rank: function (e) {
-      return BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open' ? 2 : 1;
+    rank: function (entry) {
+      return BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open' ? 2 : 1;
     },
-    onNext: function (e) {
-      if (e.close) { if (typeof navTo === 'function') navTo('counter'); return; }
-      var open = BK.mk && BK.mk.row(e.entry_id) && BK.mk.row(e.entry_id).class === 'open';
-      if (open) BK.mk.sheet(e.entry_id, {});
-      else if (BK.ev) BK.ev.sheet(e, {});
+    onNext: function (entry) {
+      if (entry.close) { if (typeof navTo === 'function') navTo('counter'); return; }
+      var open = BK.mk && BK.mk.row(entry.entry_id) && BK.mk.row(entry.entry_id).class === 'open';
+      if (open) BK.mk.sheet(entry.entry_id, {});
+      else if (BK.ev) BK.ev.sheet(entry, {});
     }
   };
 }
