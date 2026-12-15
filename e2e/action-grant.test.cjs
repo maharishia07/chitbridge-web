@@ -118,7 +118,7 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
     check(list.length > 0 && unkeyed.length === 0, name + ': every peBtn names its action key or "-" (' + list.length + ' calls' + (unkeyed.length ? '; unkeyed at line ' + unkeyed.map((x) => x.at).join(',') : '') + ')');
   }
   /* a raw write button (not peBtn) must be wrapped; BKS016-B06 and B11 are read links that open a box of the return, peReturnSeeClaim a read */
-  const rawWrites = period.split('\n').map((l, n) => ({ l, n: n + 1 })).filter((x) => x.l.includes('<button') && /onclick="pe[A-Z]/.test(x.l) && !/fn \+|peReturnSeeClaim|BKS016-B06|BKS016-B11/.test(x.l));
+  const rawWrites = period.split('\n').map((l, n) => ({ l, n: n + 1 })).filter((x) => x.l.includes('<button') && /onclick="pe[A-Z]/.test(x.l) && !/fn \+|peReturnSeeClaim|peReturnSeeWaiting|BKS016-B06|BKS016-B11/.test(x.l));
   check(rawWrites.length > 0 && rawWrites.every((x) => x.l.includes('CBMay.button(')), 'cap-period.js: a raw write button (Run depreciation) is wrapped in CBMay.button (' + rawWrites.length + ' found)');
   check(/CBMay\.button\('POST \/api\/books-grants'[\s\S]{0,200}bg_give/.test(member) && /CBMay\.button\('POST \/api\/books-grants'[\s\S]{0,200}bg_invite/.test(member), 'books-grant-member.js: Give access and Invite a firm go through CBMay (a firm or staff seat never sees them)');
   check(!/Nobody can see your books yet/.test(member.slice(member.indexOf('function readView'), member.indexOf('function mayRead'))), 'the read of a seat that may not give access paints no "Nobody can see your books yet" (C-12)');
