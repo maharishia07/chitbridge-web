@@ -1004,8 +1004,8 @@ function peReturnCloseSection(r) {
 /** BAS-CLOSED-STATE-1: a period closed (and paid) reads "Paid A$… on …" with no Close button; the figures above are the ones it was closed with. The numbers come from the server's closed_state, never worked out here */
 function peReturnClosedCard(r) {
   const c = r.closed_state, label = r.period && r.period.label ? r.period.label : '';
-  const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx('Closed. Nothing is paid yet');
-  const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */
+  const paid = c.paid_minor > 0 ? txf('Paid {amount} on {day}', { amount: peMoney(c.paid_minor, r.currency), day: bkDate(c.paid_on) }) : tx('Closed. Nothing is paid yet'); /* sum-ok: a presence test for the sentence, the server sends the figures */
+  const left = c.still_to_pay_minor > 0 ? txf('{amount} still to pay', { amount: peMoney(c.still_to_pay_minor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
   return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
