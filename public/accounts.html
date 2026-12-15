@@ -839,7 +839,7 @@ function switchOnRun(node) {
 }
 /** the switch was refused (only when the setup changed after the page read it): a country setup still to do is the checklist, never a toast; anything else is said in a toast and the button comes back */
 function switchFailed(e, node) {
-  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCardChecked(itemsFromMissing(e.data.missing));
+  if (e && e.status === 422 && e.data && e.data.code === 'COUNTRY_SETUP_PENDING') return offCardChecked(itemsFromMissing(e.data.missing), false, e.message || e.data.message || tx('Answer the Country setup questions first.'));
   node.disabled = false;
   node.textContent = 'Switch on';
   toast(tx('Could not switch it on.') + ' ' + friendlyErr(e));
@@ -936,10 +936,16 @@ async function ledgerProfile(acting) {
   return acting || fresh ? {} : typeof known === 'boolean' ? { ledger_on: known } : await readProfile();
 }
 /** the off card, after the server was asked whether the country setup is still to do (W-05) */
-async function offCardChecked(refusedItems, pressed) {
+/** is the country setup still to do? the switch's own refusal outranks the setup's done mark (sign-up stamps done while tax registration is unanswered); an unread answer stays quiet */
+function setupPendingNow(answer, listed, refusal) {
+  if (refusal || listed) return true;
+  return !!answer && answer.done === false;
+}
+async function offCardChecked(refusedItems, pressed, refusal) {
   const answer = await countryRead();
-  const pending = answer ? answer.done === false : !!(refusedItems && refusedItems.length); /* an unread answer: believe the switch's own refusal, else stay quiet */
-  offCard({ setupPending: pending, items: pending && answer ? setupItems(answer) : refusedItems });
+  const listed = refusedItems && refusedItems.length ? refusedItems : null;
+  const pending = setupPendingNow(answer, listed, refusal);
+  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal }); /* no list from the server: its own sentence and the Country setup button, never silence */
   const node = $('switchOn');
   if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }

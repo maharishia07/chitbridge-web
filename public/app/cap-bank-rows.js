@@ -433,7 +433,7 @@ function bkbNextAsked(line) {
 function bkbNextSuggested(line) {
   return (
     bkbNextRow('Looks like', bkbE(bkbEventWord(line.sugg.event))) +
-    bkbNextRow('Why', bkbE(line.sugg.why || '')) +
+    bkbNextRow('Why', bkbE((typeof bkshItemOf === 'function' && (bkshItemOf(line) || {}).why) || CBBankPreviewLine.plainWhy(line.sugg.why, ''))) +
     (line.sugg.rule === 'learned' && line.sugg.source
       ? bkbNextRow('Learned from', bkbE(txf('{n} on {d}', { n: line.sugg.source.narration || '', d: bkDate(line.sugg.source.date) })))
       : '') +

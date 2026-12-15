@@ -45,7 +45,7 @@ ok('pressing Switch on asks first: the confirm is open, no request is sent yet')
     run: /function switchOnRun\(node\) \{\s*\n\s*CBLedger\.run\(true, \{[\s\S]*?call: \(on\) => CBLedger\.call\(\{ api: api \}, on\)/.test(text),
     todo: /todo-switch-on"\]'\);\s*\n\s*if \(switchOn\) switchOn\.onclick = \(\) => offCardChecked\(undefined, true\);/.test(text),
     /* first press: the To do press asks the question itself; the card it draws is not a second Switch on to find */
-    asks: text.includes('if (pressed && !pending && node) switchOnRun(node);') && text.includes('async function offCardChecked(refusedItems, pressed)'),
+    asks: text.includes('if (pressed && !pending && node) switchOnRun(node);') && text.includes('async function offCardChecked(refusedItems, pressed, refusal)'),
     greyed: /switchButtonHTML\(greyed\)[\s\S]{0,300}\$\{greyed \? ' disabled aria-describedby="acc-switch-why"' : ''\}/.test(text) && /id="acc-switch-why"/.test(text)
   });
   const got = wired(page);

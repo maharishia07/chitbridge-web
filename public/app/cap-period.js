@@ -1018,7 +1018,7 @@ function peReturnCloseCard(r) {
 function peReturnList(r) {
   const host = peEl('pr_list');
   if (!host) return;
-  const c = r.currency,
+  const currency = r.currency,
     two = (r.columns || []).indexOf('tax') >= 0 || r.form === 'VAT201';
   CBList.reset && CBList.reset('return');
   if (PE_RET.api) {
@@ -1028,14 +1028,14 @@ function peReturnList(r) {
   }
   const rows = (r.boxes || []).map((item, index) => Object.assign({ i: index }, item));
   const cols = [
-    { key: 'code', label: tx('Box'), prio: 1, w: 90, html: true, cell: (b) => '<b class="mono">' + esc(b.code) + '</b>' },
+    { key: 'code', label: tx('Box'), prio: 1, w: 90, html: true, cell: (box) => '<b class="mono">' + esc(box.code) + '</b>' },
     {
       key: 'label',
       label: tx('Label'),
       prio: 2,
       w: 320,
       html: true,
-      cell: (b) => esc(b.label) + (b.note ? ' <span style="color:var(--grey)">' + esc(b.note) + '</span>' : '') + peReturnClaimMark(r, b)
+      cell: (box) => esc(box.label) + (box.note ? ' <span style="color:var(--grey)">' + esc(box.note) + '</span>' : '') + peReturnClaimMark(r, box)
     },
     {
       key: 'amount',
@@ -1046,8 +1046,8 @@ function peReturnList(r) {
       minw: 190,
       w: 190,
       html: true,
-      tid: (b) => 'pr-amt-' + b.code,
-      cell: (b) => (b.amount_minor == null ? peRetDash() : esc(peMoney(b.amount_minor, c)))
+      tid: (box) => 'pr-amt-' + box.code,
+      cell: (box) => (box.amount_minor == null ? peRetDash() : esc(peMoney(box.amount_minor, currency)))
     }
   ];
   if (two)
@@ -1060,8 +1060,8 @@ function peReturnList(r) {
       minw: 190,
       w: 190,
       html: true,
-      tid: (b) => 'pr-tax-' + b.code,
-      cell: (b) => (b.tax_minor == null ? peRetDash() : esc(peMoney(b.tax_minor, c)))
+      tid: (box) => 'pr-tax-' + box.code,
+      cell: (box) => (box.tax_minor == null ? peRetDash() : esc(peMoney(box.tax_minor, currency)))
     });
   cols.push({
     key: 'opens',
@@ -1069,17 +1069,17 @@ function peReturnList(r) {
     prio: 3,
     w: 120,
     html: true,
-    cell: (b) => (b.accounts_n ? '<span data-testid="pr-count-' + esc(b.code) + '">' + esc(txn('{count} ledger', '{count} ledgers', b.accounts_n)) + ' ▸</span>' : peRetDash())
+    cell: (box) => (box.accounts_n ? '<span data-testid="pr-count-' + esc(box.code) + '">' + esc(txn('{count} ledger', '{count} ledgers', box.accounts_n)) + ' ▸</span>' : peRetDash())
   });
   PE_RET.api = CBList.mount(host, {
     key: 'return',
     t: tx,
     rows: () => rows,
-    id: (b) => String(b.code),
-    rowTid: (b) => 'pr-box-' + b.code, columns: cols,
+    id: (box) => String(box.code),
+    rowTid: (box) => 'pr-box-' + box.code, columns: cols, fill: !peNarrow() /* N6: on a phone the list takes its own height, the page scrolls */,
     bottom: 150 /* the notes line and the Close bar sit under the list: the list leaves them their room, so the page ends at the screen */,
-    defaultCols: cols.map((x) => x.key) /* a return is read whole: every column shown (CBList's default keeps three); ⚙ still chooses */,
-    next: (b) => peReturnLedgers(r, b, two) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
+    defaultCols: cols.map((col) => col.key) /* a return is read whole: every column shown (CBList's default keeps three); ⚙ still chooses */,
+    next: (box) => peReturnLedgers(r, box, two) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
 }
 /** the panel under a box: its own header row, one line per ledger (largest first, the server's figures), "and n more" with what they add up to when the server cut the list; each ledger opens its entries for the period */

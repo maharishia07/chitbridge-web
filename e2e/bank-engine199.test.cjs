@@ -2,7 +2,7 @@
 // @type: unit
 /**
  * bank-engine199.test.cjs - web follow-ups for engines v1.99.0 (BANK-new-11 over-payment, BANK-new-14 balance_break, BANK-new-15 which_liability).
- * OWNS      the proof that (1) an owner-ticked over-payment (a proposal with on_account_minor) posts with acknowledge ['same_again','excess'] and an unticked one never does;
+ * OWNS      the proof that (1) an owner-ticked over-payment (a proposal with on_account_minor) posts with acknowledge ['excess'] (never same_again for a tick alone) and an unticked one never does;
  *           (2) the line carries on_account_minor as item.onAccount and the tick box says A$X stays on the account BEFORE the tick; (3) balance_break and which_liability are asked
  *           lines whose sentence is the ENGINE's (CBBankProject.BLOCKER_WORDS), none written in web; (4) which_liability offers the engine's own options and defaults to none.
  * CALLED BY ci.yml (the unit checks): node e2e/bank-engine199.test.cjs
@@ -24,11 +24,11 @@ const ok = (n) => console.log('ok  ' + n) || ran++;
   const over = { ref: 'bank:o1', event: { type: 'payment_received', mode: 'bank', date: '2026-11-05' }, line: { date: '2026-11-05', credit_minor: 150000, debit_minor: 0 },
     party: { status: 'existing', id: 'c-1', name: 'Coogee', kind: 'customer' }, against: [{ against_ref: 'inv-1', amount_minor: 100000 }], onAccount: 50000 };
   await post(Object.assign({}, over, { ticked: true }));
-  assert.deepStrictEqual(paid[0].acknowledge, ['same_again', 'excess']);
+  assert.deepStrictEqual(paid[0].acknowledge, ['excess'], 'a tick answers the excess only; it never answers a question nobody asked (BANK-TICK-SAME-AGAIN-1)');
   await post(Object.assign({}, over, { ref: 'bank:o2' }));
   assert.ok(!paid[1].acknowledge, 'no tick, no acknowledge');
   await post(Object.assign({}, over, { ref: 'bank:o3', ticked: true, onAccount: 0 }));
-  assert.deepStrictEqual(paid[2].acknowledge, ['same_again']);
+  assert.ok(!paid[2].acknowledge, 'ticked with nothing left on account: nothing to acknowledge');
   await post(Object.assign({}, over, { ref: 'bank:o4', twin: true }));
   assert.ok(!paid[3].acknowledge || paid[3].acknowledge.indexOf('excess') < 0, 'a twin alone is not a tick for the excess');
   ok('over-payment: excess acknowledged only on the owner\'s tick, same_again kept');

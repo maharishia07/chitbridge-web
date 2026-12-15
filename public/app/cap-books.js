@@ -997,6 +997,10 @@ function payNameOf(rowName, prefill) {
  *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
  *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
  */
+/** the state of one opened Receive / Pay form: who, a fresh ref, no acknowledgements yet, the offer and what follows it */
+function payFresh(kind, partyId, name, offer, opened) {
+  return { kind: kind, partyId: partyId, name: name, ref: bkRef(), seq: 0, ack: [], advice: false, preview: null, offer: offer, after: opened.after || null };
+}
 function payOpen(kind, partyId, pre) {
   var r = partyRowOf(kind, partyId) || {};
   /* ⚠️ WX-P2P-10 + WX-O2C (2026-10-13, the real stack): on CB Accounts / Receivables / CB Finance (no supplier / customer list loaded) the sheet
@@ -1007,18 +1011,7 @@ function payOpen(kind, partyId, pre) {
     offer = o.offer && o.offer.valid ? o.offer : null;
   nm = payNameOf(nm, o);
   if (typeof pre === 'string' || o === pre) pre = null;
-  PAY = {
-    kind: kind,
-    partyId: partyId,
-    name: partyNameOf(r) || d.name || nm || '',
-    ref: bkRef(),
-    seq: 0,
-    ack: [],
-    advice: false,
-    preview: null,
-    offer: offer,
-    after: o.after || null
-  }; /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
+  PAY = payFresh(kind, partyId, partyNameOf(r) || d.name || nm || '', offer, o); /* one ref per opened form */  /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(3), pop: 'POP090', titleId: 'pay_title', titleTestid: 'pay_title', bodyId: 'pay_body',
     titleText: (kind === 'supplier' ? tx('Pay') : tx('Receive')) + ' · ' + PAY.name,
@@ -1030,7 +1023,7 @@ function payOpen(kind, partyId, pre) {
       bkMoneyInput({ id: 'pay_amt', on: 'payPreviewSoon()', minor: offer ? offer.pay_minor : null, extra: 'required data-required-msg="' + esc(tx('Type the amount')) + '"' }) +
       '</label>' +
       (offer ? '<div data-testid="pay_offer" style="font-size:var(--fs-1);color:var(--grey)">' + esc(offer.words) + '</div>' : '') +
-      '<label>' +
+      payDateField(kind) + '<label>' +
       tx('How') +
       '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="pay_mode" data-testid="pay_mode" onchange="payModePaint()"><option value="cash">' +
       tx('Cash') +
@@ -1198,6 +1191,23 @@ function payAdvToggle() {
   PAY.advice = !!(document.getElementById('pay_adv') || {}).checked;
   PAY.ack = [];
   payPreviewSoon(0);
+}
+/** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
+/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
+function bkPayWindowWords() {
+  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
+}
+function payDateField(kind) {
+  return (
+    '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') +
+    '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>' + (kind === 'supplier' ? '' : '<small class="hint" data-testid="pay_window">' + esc(bkPayWindowWords()) + '</small>')
+  );
+}
+/** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
+function payDayMissing(node) {
+  if (payDay()) return false;
+  if (node) node.textContent = tx('Choose the date the money moved');
+  return true;
 }
 /**
  * ⭐⭐ THE ONE PLACE W1's TRIGGER LIVES (owner, 2026-10-08: W1 "nothing owed" fires ONLY when the payment carries an allocation — bills
@@ -1458,6 +1468,7 @@ function payRecord(viaBand) {
     if (node) node.textContent = tx('Type the amount');
     return;
   }
+  if (payDayMissing(node)) return;
   var open = payOpenWarnings();
   if (open.length && viaBand !== true) return; /* the band is up: only its own buttons record */
   var refused = payRefusal(payAllocs(), amt);
@@ -1552,6 +1563,10 @@ function payAsk(amount) {
   });
 }
 /** the ONE write: POST /payments through CBAction (busy · one call per press · the outcome painted in the form); PAY.writing holds a second press off while it is out */
+/** the day the money moved, as the person set it (today at first); a cleared date is refused in words by payRecord, never turned into today */
+function payDay() {
+  return ((document.getElementById('pay_date') || {}).value || '').trim();
+}
 function payWrite(amount, acknowledged, viaBand) {
   PAY.writing = true;
   return CBAction.run(
@@ -1566,7 +1581,7 @@ function payWrite(amount, acknowledged, viaBand) {
         currency: bkCur(),
         mode: mode,
         reference: (document.getElementById('pay_ref') || {}).value || null,
-        received_at: bkToday(),
+        received_at: payDay(),
         allocate: q.allocate,
         client_ref: PAY.ref,
         cheque:

@@ -142,6 +142,7 @@
         var refused = noMoneyHTML(reply);
         if (refused) {
           spot.innerHTML = refused; /* AF-F-03: the books refuse this seat the figures: greyed with the server's sentence, no figure, no "Set up" invite */
+          spot.setAttribute('data-read', 'ok');
           return;
         }
         var lines = (reply && reply.lines) || [],
@@ -149,13 +150,16 @@
         ctx.paintBadges(ctx.el);
         spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + ctx.trendHTML(reply && reply.figures && reply.figures.trend);
         leadByData(ctx);
+        spot.setAttribute('data-read', 'ok'); /* HOME-AFTER-SIGNIN-1: this card's facts have answered AND are painted (its state is on the page): Home's first sentence waits for every card, and "nothing started" is read from these states */
       })
       .catch(function () {
+        spot.setAttribute('data-read', 'failed');
         spot.innerHTML = '<span class="f" title="' + esc(ctx.W.factsFailed) + '">—</span>';
       });
   }
   /** read every built card's facts (or one card's, onlyId), after the practice has answered; a firm's cards are read when they come into view */
   function readFacts(ctx, onlyId) {
+    if (!onlyId && ctx.el && ctx.el.removeAttribute) ctx.el.removeAttribute('data-facts-pass'); /* a new full pass: what the last login's pass said is gone */
     if (!ctx.person || !ctx.S.manifest) return;
     (onlyId ? root.Promise.resolve() : practiceFirst()).then(function () {
       var lazy = !onlyId && isFirm() && !!root.IntersectionObserver;
@@ -169,6 +173,7 @@
           });
         else paintFacts(ctx, card, spot);
       });
+      if (!onlyId && ctx.el && ctx.el.setAttribute) ctx.el.setAttribute('data-facts-pass', '1'); /* the FULL pass only: one card's refresh says nothing about the others */ /* every drawn card has been asked (or queued for its view): a card with no spot after this is not on Home (Home's claims read this) */
     });
   }
 
@@ -321,7 +326,8 @@
       isFirm: isFirm,
       practiceFirst: practiceFirst,
       once: function (url) {
-        return factsOnce(ctx, url);
+        var held = root.CBPractice && root.CBPractice.holding && root.CBPractice.holding(); /* HOME-AFTER-SIGNIN-1: Home's own asks (the bank step, Your work) wait for the practice answer or its ceiling like the cards do */
+        return held ? practiceFirst().then(function () { return factsOnce(ctx, url); }) : factsOnce(ctx, url);
       },
       read: function (onlyId) {
         readFacts(ctx, onlyId);
