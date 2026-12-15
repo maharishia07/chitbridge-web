@@ -51,10 +51,26 @@
     var me = avatar.shopCountry && avatar.shopCountry() ? 'ok' : avatar.meFailed && avatar.meFailed() ? 'failed' : 'pending';
     return { me: me, bank: !bank || statementRead !== null ? 'ok' : bankFailed ? 'failed' : 'pending' };
   }
+  /** every card's read, for "Nothing needs you": 'pending' while this login may still be a firm whose own list has not answered (CBPractice.unsure), while the cards are not all asked yet (no data-facts-pass on the page) or a drawn card has not answered;
+      a card with no spot AFTER the pass is not on Home. A firm: its own list is the claim, shop cards (read lazily, or hidden) are not waited for. 'failed' when any card failed. */
   function cardReads(home) {
-    var entries = (home.manifest && home.manifest.entries) || [], el = home.shell.el || root.document || { querySelector: function () { return null; } };
-    var marks = entries.map(function (entry) { var spot = entry.facts && entry.state === 'built' && entry.ready !== false ? el.querySelector('[data-testid="shell-facts-' + entry.id + '"]') : null; return spot ? spot.getAttribute('data-read') : 'ok'; });
-    return marks.indexOf('failed') >= 0 ? 'failed' : marks.some(function (mark) { return mark !== 'ok'; }) ? 'pending' : 'ok';
+    var practice = root.CBPractice || {}, el = pageOf(home);
+    if (practice.unsure && practice.unsure()) return 'pending';
+    var marks = spotMarks(home, el);
+    if (marks.indexOf('failed') >= 0) return 'failed';
+    if (practice.isFirm && practice.isFirm()) return 'ok';
+    return allAsked(el) && marks.every(function (mark) { return mark === 'ok'; }) ? 'ok' : 'pending';
+  }
+  /** the shell has asked every card it draws (data-facts-pass, set at the end of the read pass on the shell's own element, found anywhere on the page) */
+  function allAsked(el) { return !!el.querySelector('[data-facts-pass="1"]'); }
+  /** where Home's cards are looked for: the page (home2 moves each card out of the shell's own element into its pillar row, so the shell's element does not hold them); a test without a page gives the shell's element */
+  function pageOf(home) { return root.document && root.document.querySelector ? root.document : home.shell.el || { querySelector: function () { return null; } }; }
+  /** each built card's data-read ('ok' | 'failed' | null while unanswered); a card with no spot on the page is 'ok' (the caller checks the pass) */
+  function spotMarks(home, el) {
+    return ((home.manifest && home.manifest.entries) || []).map(function (entry) {
+      var spot = entry.facts && entry.state === 'built' && entry.ready !== false ? el.querySelector('[data-testid="shell-facts-' + entry.id + '"]') : null;
+      return spot ? spot.getAttribute('data-read') : 'ok';
+    });
   }
   /** the steps with their state; unknown: the step's own read failed (drawn "Could not be checked", never the Next button); next: the first step still to do and known (null when all are done, or /me failed: no steps);
       waiting: a read the steps tick from is still out; failed: any read at all failed for good */

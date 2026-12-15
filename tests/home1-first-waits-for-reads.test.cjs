@@ -17,8 +17,8 @@ const vm = require('vm');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'home2-first.js'), 'utf8');
 const store = {};
-function load(avatar) {
-  const win = { CBAvatar: avatar, document: { addEventListener() {} }, localStorage: { getItem: (key) => (key in store ? store[key] : null) }, esc: (v) => String(v), tx: (s) => s };
+function load(avatar, practice) {
+  const win = { CBAvatar: avatar, CBPractice: practice, document: { addEventListener() {} }, localStorage: { getItem: (key) => (key in store ? store[key] : null) }, esc: (v) => String(v), tx: (s) => s };
   vm.runInNewContext(src, { window: win, JSON }, { filename: 'home2-first.js' });
   return win.CBHome2First;
 }
@@ -29,10 +29,10 @@ const entries = [
   { id: 'crm', route: '/crm.html', ready: true, state: 'built', facts: '/api/facts/crm' },
 ];
 /* reads: data-read of each card's spot (missing = not painted yet); statement: 'signed' | 'none' | 'fail' = what the bank step's facts answer */
-function home(reads, statement) {
+function home(reads, statement, pass) {
   const spots = {};
   Object.keys(reads).forEach((id) => { spots[id] = { getAttribute: (name) => (name === 'data-read' ? reads[id] : null) }; });
-  return { manifest: { entries }, shell: { readyAt: () => true, el: { querySelector: (selector) => spots[(/shell-facts-([a-z]+)/.exec(selector) || [])[1]] || null },
+  return { manifest: { entries }, shell: { readyAt: () => true, el: { querySelector: (selector) => (/data-facts-pass/.test(selector) ? (pass !== false ? {} : null) : spots[(/shell-facts-([a-z]+)/.exec(selector) || [])[1]] || null) },
     facts: () => (statement === 'fail' ? Promise.reject(new Error('down')) : Promise.resolve({ figures: { statement: statement === 'signed' } })) } };
 }
 const signedIn = (token) => { store.cb_sess = JSON.stringify({ token }); };
@@ -92,6 +92,28 @@ const check = async (name, fn) => { await fn(); ran++; console.log('  ok   ' + n
     assert.ok(/Still loading/.test(first.html(h, doors, false, doorsHTML)));
     const done = first.html(home({ bank: 'ok', crm: 'ok' }, 'signed'), doors, false, doorsHTML);
     assert.ok(/Nothing needs you/.test(done) && !/Start here/.test(done), 'business, books and statement done: never step 1');
+  });
+  await check('the cards are not all asked yet (no pass on the page, no card drawn): Still loading, never the claim (a slow page)', async () => {
+    signedIn('a7');
+    const first = load({ shopCountry: () => 'AU', ledgerOn: () => true });
+    const h = home({}, 'signed', false);
+    first.learn(h, () => {}); await later();
+    const out = first.html(h, doors, false, doorsHTML);
+    assert.ok(/Still loading/.test(out) && !/Nothing needs you/.test(out));
+  });
+  await check('this login may still be a firm whose list has not answered (CBPractice.unsure): Still loading, never the claim', async () => {
+    signedIn('a8');
+    const first = load({ shopCountry: () => 'AU', ledgerOn: () => true }, { unsure: () => true, isFirm: () => false });
+    const h = home({ bank: 'ok', crm: 'ok' }, 'signed');
+    first.learn(h, () => {}); await later();
+    assert.ok(/Still loading/.test(first.html(h, doors, false, doorsHTML)));
+  });
+  await check('a firm whose own list answered: the claim does not wait for the shop cards it reads lazily', async () => {
+    signedIn('a9');
+    const first = load({ shopCountry: () => 'AU', ledgerOn: () => true }, { unsure: () => false, isFirm: () => true });
+    const h = home({ bank: 'ok', crm: 'pending' }, 'signed');
+    first.learn(h, () => {}); await later();
+    assert.ok(/Nothing needs you/.test(first.html(h, doors, false, doorsHTML)));
   });
   await check('user 2 after user 1 with a statement: user 2 starts with the bank step unread, and user 1\'s late answer is dropped', async () => {
     signedIn('user-one');

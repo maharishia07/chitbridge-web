@@ -50,6 +50,11 @@ const nowMs = () => Date.now(); /* clock-ok: a wait timer, not a business date *
 W.run('home-after-signin', async (w) => {
   const { page, ctx, base } = w;
   const S = { how: null, who: 0, facts: [], all: [] };
+  /* SLOWNESS ON PURPOSE (so a slow machine fails here on a fast box too): the cards' manifest is held, and the browser's processor is throttled, in every case */
+  const HOLD_MANIFEST_MS = Number(process.env.HOLD_MANIFEST_MS || 9000), CPU_RATE = Number(process.env.CPU_RATE || 10);
+  await ctx.route('**/app/manifest.json', async (r) => { await new Promise((done) => setTimeout(done, HOLD_MANIFEST_MS)); return r.continue(); });
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
   await ctx.addInitScript(() => { try { localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }); /* the page's api is this stand-in's own origin (no cross-origin preflight) */
   await ctx.route('**/api/**', async (r) => {
     const q = r.request(), p = new URL(q.url()).pathname;
@@ -127,7 +132,7 @@ W.run('home-after-signin', async (w) => {
         const shopHome = !!how.status || !!how.abort || (how.body === SHOP) || how.twice;
         if (shopHome) {
           const t2 = nowMs();
-          await until((n) => document.querySelectorAll('[data-read="ok"]').length >= n, 5, 25000).catch(() => { throw new Error('the shop cards were never all read: ' + asks().join(' ')); });
+          await until((asked) => !!document.querySelector('[data-facts-pass="1"]') && Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).filter((spot) => asked.indexOf(spot.getAttribute('data-testid').replace('shell-facts-', '')) >= 0).every((spot) => /^(ok|failed)$/.test(spot.getAttribute('data-read') || '')), asks().map((url) => url.replace(/^facts\//, '').replace(/\/facts$/, '')), 60000).catch(() => { throw new Error('the cards asked were never all answered (a state, not a count): ' + asks().join(' ')); });
           if (held && nowMs() - t2 > 14500) throw new Error('the shop cards came ' + (nowMs() - t2) + ' ms after the Still loading frame: the ceiling is 8 s');
           await until((figure) => { const spot = document.querySelector('[data-testid="shell-facts-finance"]'); return !!spot && spot.textContent.includes(figure); }, FIGURE, 12000).catch(async () => { throw new Error('after the ceiling the Finance card did not paint "' + FIGURE + '": ' + (await body()).slice(0, 220)); }); /* the card sits in a folded panel: its painted text is read from the card */
           await until((line) => document.body.innerText.includes(line), WAITING, 12000).catch(async () => { throw new Error('"' + WAITING + '" was not shown on Home: ' + (await body()).slice(0, 220)); });

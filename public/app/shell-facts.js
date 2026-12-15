@@ -171,6 +171,7 @@
           });
         else paintFacts(ctx, card, spot);
       });
+      if (ctx.el && ctx.el.setAttribute) ctx.el.setAttribute('data-facts-pass', '1'); /* every drawn card has been asked (or queued for its view): a card with no spot after this is not on Home (Home's claims read this) */
     });
   }
 
