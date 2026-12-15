@@ -87,6 +87,8 @@ W.run('home-after-signin', async (w) => {
   });
   const body = () => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   const shoot = (name) => { fs.mkdirSync('e2e/shots-home', { recursive: true }); return page.screenshot({ path: 'e2e/shots-home/' + name.replace(/[^a-z0-9]+/gi, '-') + '.png' }).catch(() => {}); };
+  /* what Home held when a card did not paint (the failure line carries it: a 1-in-100 miss is read from the line, not re-run): the frames, the card spots and their reads, the rows, the asks */
+  const homeState = () => page.evaluate((asked) => JSON.stringify({ frames: document.querySelectorAll('[data-testid="cbshell"]').length, more: (document.querySelector('.cbsh-more') || { children: [] }).children.length, rows: document.querySelectorAll('#ix2 [data-testid^="ix2-row"]').length, pass: !!document.querySelector('[data-facts-pass="1"]'), hold: document.documentElement.className, spots: Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).map((spot) => spot.getAttribute('data-testid').slice(12) + ':' + (spot.getAttribute('data-read') || '-') + ':' + spot.textContent.length).join(' '), asked: asked.length }), asks()).catch((failure) => 'state unread: ' + failure.message);
   const asks = () => Array.from(new Set(S.facts));
   const sessionStored = () => page.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('cb_sess') || 'null').token; } catch (_) { return false; } }, null, { timeout: 90000 });
   const formIn = async (how) => {
@@ -144,7 +146,7 @@ W.run('home-after-signin', async (w) => {
           const t2 = nowMs();
           await until((asked) => !!document.querySelector('[data-facts-pass="1"]') && Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).filter((spot) => asked.indexOf(spot.getAttribute('data-testid').replace('shell-facts-', '')) >= 0).every((spot) => /^(ok|failed)$/.test(spot.getAttribute('data-read') || '')), asks().map((url) => url.replace(/^facts\//, '').replace(/\/facts$/, '')), 60000).catch(() => { throw new Error('the cards asked were never all answered (a state, not a count): ' + asks().join(' ')); });
           if (held && nowMs() - t2 > 14500) throw new Error('the shop cards came ' + (nowMs() - t2) + ' ms after the Still loading frame: the ceiling is 8 s');
-          await until((figure) => { const spot = document.querySelector('[data-testid="shell-facts-finance"]'); return !!spot && spot.textContent.includes(figure); }, FIGURE, 12000).catch(async () => { throw new Error('after the ceiling the Finance card did not paint "' + FIGURE + '": ' + (await body()).slice(0, 220)); }); /* the card sits in a folded panel: its painted text is read from the card */
+          await until((figure) => { const spot = document.querySelector('[data-testid="shell-facts-finance"]'); return !!spot && spot.textContent.includes(figure); }, FIGURE, 12000).catch(async () => { throw new Error('after the ceiling the Finance card did not paint "' + FIGURE + '": ' + (await body()).slice(0, 220) + ' · ' + (await homeState())); }); /* the card sits in a folded panel: its painted text is read from the card */
           await until((line) => document.body.innerText.includes(line), WAITING, 12000).catch(async () => { throw new Error('"' + WAITING + '" was not shown on Home: ' + (await body()).slice(0, 220)); });
           await shoot(name + ' after the ceiling');
         }

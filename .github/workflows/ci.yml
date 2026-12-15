@@ -655,6 +655,7 @@ jobs:
           node tests/aw06-first-steps-ready.test.cjs
           node tests/home1-first-waits-for-reads.test.cjs
           node tests/home-card-stale-mount.test.cjs
+          node tests/home2-replaced-mount.test.cjs
           node tests/me-failed-per-login-1215.test.cjs
           node tests/circle-small-1210.test.cjs
           node tests/ui-copy-inline.test.cjs
