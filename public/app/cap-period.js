@@ -1076,8 +1076,7 @@ function peReturnList(r) {
     t: tx,
     rows: () => rows,
     id: (box) => String(box.code),
-    rowTid: (box) => 'pr-box-' + box.code, columns: cols,
-    fill: !peNarrow() /* N6 (15 Dec): on a phone the boxes are the page — the list takes its own height and the page scrolls, never a 300 px window under the pinned Close card */,
+    rowTid: (box) => 'pr-box-' + box.code, columns: cols, fill: !peNarrow() /* N6: on a phone the list takes its own height, the page scrolls */,
     bottom: 150 /* the notes line and the Close bar sit under the list: the list leaves them their room, so the page ends at the screen */,
     defaultCols: cols.map((col) => col.key) /* a return is read whole: every column shown (CBList's default keeps three); ⚙ still chooses */,
     next: (box) => peReturnLedgers(r, box, two) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
