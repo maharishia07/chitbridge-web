@@ -118,7 +118,7 @@
       var money = ctx.amountText({ amount_minor: item.line && item.line.credit_minor, currency: (item.line && item.line.currency) || cfg.currency });
       var partyName = item.partyName || (item.party && item.party.name) || 'this customer';
       if (item.kept) return '<span class="bd-ask" data-testid="bd-kept-on-account">' + escapeHtml(money + ' stays on ' + partyName + "'s account. Nothing is settled.") + '</span> ';
-      return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button>';
+      return '<button data-cbsid="BKS017-B54" type="button" class="bd-btn" data-testid="bd-keep-on-account" data-act="invoicekeep"' + dataKey(item) + '>' + escapeHtml('Keep ' + money + ' on account for ' + partyName) + '</button> <span class="bd-why" data-testid="bd-keep-window">' + escapeHtml(typeof bkPayWindowWords === 'function' ? bkPayWindowWords() : '') + '</span>';
     }
     /** Which invoice did they pay? (laneBankAnswers): a customer receipt the engine could not pre-select (several open invoices) lists the named customer's open invoices, oldest due first, none picked; a pick changes the proposal only: nothing posts, the Add press and the tick still decide */
     /** the open bills in the line's own currency, and the word why for any in another (a bill is never offered against a line of a different currency) */
