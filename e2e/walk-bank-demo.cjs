@@ -157,7 +157,8 @@ async function answerEveryLine(browser, base) {
   while ((await needs()) > 0 && guard++ < 40) {
     const row = page.locator('#bd_list [data-row]', { has: page.locator('[data-state="need"]') }).first();
     if (!(await row.evaluate((node) => node.classList.contains('cbl-open')))) await row.click();
-    await page.waitForSelector('#bd_list .bd-openrow');
+    const opened = await page.waitForSelector('#bd_list .bd-openrow', { timeout: 5000 }).then(() => true, () => false);
+    if (!opened) break;   /* a line that opens no panel: stop, the counts below say how many are left */
     let did = false;
     for (const act of ANSWER_ACTS) {
       const control = page.locator('#bd_list .bd-openrow [data-act=' + act + ']:visible').first();
