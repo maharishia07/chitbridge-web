@@ -149,14 +149,9 @@ async function answerEveryLine(browser, base) {
   await page.goto(base + '/bank-demo.html');
   await page.waitForSelector('#bd_figs .lk-fig');
   const needs = () => page.locator('#bd_list [data-row] [data-state="need"]').count();
-  /* Start again, then Load the sample: the statement comes back with its known closing figure */
-  await page.locator('[data-testid=bd-reset]:visible, [data-testid=bd-reset2]:visible').first().click();   /* the one of the two Start again buttons the page shows now */
-  await page.waitForTimeout(300);
-  await page.locator('[data-testid=bd-load]:visible, [data-testid=bd-load2]:visible').first().click();
-  await page.waitForSelector('#bd_list [data-row]');
+  /* the opening frame is the sample October file: the twelve lines and the statement figure 18,280.75 (Start again and Load are not on this frame: they show once a file has been read) */
   const back = await page.textContent('#bd_figs');
-  check(back.includes('18,280.75') && (await page.locator('#bd_list [data-row]').count()) === 12, tag + ': Start again then Load the sample brings the twelve lines and the statement figure 18,280.75 back');
-  if (back.includes('18,280.75')) PR.checked(browser, 'figure-equals', 'BKS017-B01');
+  check(back.includes('18,280.75') && (await page.locator('#bd_list [data-row]').count()) === 12, tag + ': a fresh page shows the twelve lines and the statement figure 18,280.75');
   const first = await needs();
   let pressed = 0, moved = 0, guard = 0;
   while ((await needs()) > 0 && guard++ < 40) {
