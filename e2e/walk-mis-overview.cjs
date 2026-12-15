@@ -48,6 +48,7 @@ const lastDay = (month) => { const [y, m] = month.split('-').map(Number); return
     try { await db.query("SELECT set_config('app.current_entity', $1, true)", [String(entity)]); return Number((await db.query(sql, [entity].concat(args))).rows[0].v); } finally { await db.query('ROLLBACK'); }
   };
   const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  require('./lib/press-rec.cjs').hook(browser, 'walk-mis-overview');   /* MAP-new-1: the press recorder, one line */
   /* the browser keeps the api's clock: a token is signed with the api's moment (iat), so a page on the real clock reads it as expired (the history ends 31 Oct, the api may run inside it). Read the moment from the token, install it, let it tick. */
   const apiMs = Number(claims.iat) * 1000;
   if (isFinite(apiMs) && Math.abs(apiMs - Date.now()) > 60000) await ctx.clock.install({ time: apiMs });   // clock-ok: compared with the api's moment

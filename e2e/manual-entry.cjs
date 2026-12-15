@@ -136,6 +136,7 @@ async function route(S, r) {
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch(process.env.PW_EXE ? { executablePath: process.env.PW_EXE } : {});
+  require('./lib/press-rec.cjs').hook(b, 'manual-entry');   /* MAP-new-1: the press recorder, one line */
   const threw = [], offHost = [];
   const tokFor = (c) => { const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return b64({ alg: 'none' }) + '.' + b64(Object.assign({ exp: Math.floor(Date.now() / 1000) + 3600 }, c)) + '.x'; };
   const OWNER = { token: tokFor({ identity_id: 'ent-M', identity_type: 'entity' }), role: 'entity', name: 'Mayur', entity: 'Mayur Bhavan' };

@@ -63,6 +63,7 @@ const GST_CLOSED = { fy: FYNOW, period: 6, date: '2026-09-30', utilised: [{ from
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'period-end');   /* MAP-new-1: the press recorder, one line */
   const threw = [], offHost = [];
 
   async function open(S, hash, who, vp) {

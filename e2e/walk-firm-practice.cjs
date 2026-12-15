@@ -70,6 +70,7 @@ const shopSeen = (page) => page.evaluate(() => {
   fs.mkdirSync(OUT, { recursive: true });
   const { base } = await serve();
   const b = await chromium.launch();
+  require('./lib/press-rec.cjs').hook(b, 'walk-firm-practice');   /* MAP-new-1: the press recorder, one line */
   for (const firm of (process.env.FIRMS || 'coastal,bayside').split(',')) {
     const tok = JSON.parse(fs.readFileSync(path.join(OUT, 'token-' + firm + '.json'), 'utf8'));
     const truth = await (await fetch(API + '/api/books-grants/practice', { headers: { authorization: 'Bearer ' + tok.token } })).json();
