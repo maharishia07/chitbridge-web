@@ -33,6 +33,8 @@ W.run('held-accept', async (w) => {
     return C.json(r, 200, {});
   });
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_sess', s); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
+  /* press-circle-1215 (seats): a second init script lets a step sign the page in as another seat (sessionStorage walk_seat = the role); the owner stays the default */
+  await ctx.addInitScript(() => { try { const r = sessionStorage.getItem('walk_seat'); if (r) { const o = JSON.parse(localStorage.getItem('cb_sess')); o.role = r; o.name = r === 'auditor' ? 'Fixture Auditor' : 'Fixture Bookkeeper'; localStorage.setItem('cb_sess', JSON.stringify(o)); } } catch (_) {} });
   const pending = [], seen = [];
   page.on('request', (rq) => pending.push(rq.url().replace(base, ''))); page.on('requestfinished', (rq) => pending.splice(pending.indexOf(rq.url().replace(base, '')), 1)); page.on('console', (m) => seen.push(m.text().slice(0, 140))); page.on('pageerror', (e) => seen.push('ERR ' + String(e.message).slice(0, 140)));
   /** opens To do afresh: leaves the page first, because a goto to the same #/todo address is only a hash change and keeps the old list */
@@ -88,6 +90,22 @@ W.run('held-accept', async (w) => {
     await page.click(T('held-cancel'));
     return { ok: true, saw: 'refused in the popup: "' + words + '" (code REASON_TOO_SHORT)' };
   });
+  for (const seat of ['bookkeeper', 'auditor']) {
+    S.posts.length = 0; S.heldOpen = true; await page.goto('about:blank'); await page.evaluate((r) => sessionStorage.setItem('walk_seat', r), seat).catch(() => {});
+    await page.goto(base + '/accounts.html', { waitUntil: 'commit', timeout: 60000 }); await page.evaluate((r) => sessionStorage.setItem('walk_seat', r), seat);
+    await page.goto(base + '/accounts.html#/todo', { waitUntil: 'commit', timeout: 60000 }); await page.waitForSelector('[data-kind="entries_to_ok"]', { timeout: 60000 });
+    await w.step('S-' + seat, seat + ' seat: To do shows the entry waiting for the OK but offers NO Accept and NO Return (the owner decides); nothing is sent', async () => {
+      await page.waitForTimeout(600);
+      const row = (await page.locator('[data-kind="entries_to_ok"]').first().innerText()).replace(/\s+/g, ' ').trim();
+      const acc = await page.locator('[data-testid^="held-accept-"]').count(), ret = await page.locator('[data-testid^="held-return-"]').count();
+      const role = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('cb_sess')).role; } catch (_) { return '?'; } });
+      if (role !== seat) throw new Error('the page is not signed in as the ' + seat + ' seat (role ' + role + ')');
+      if (acc || ret) throw new Error('the ' + seat + ' seat is offered Accept ' + acc + ' / Return ' + ret + ' - only the owner may decide');
+      if (S.posts.length) throw new Error('the ' + seat + ' seat sent ' + S.posts.length + ' write(s)');
+      return { ok: true, saw: 'row "' + row.slice(0, 80) + '"; Accept ' + acc + ', Return ' + ret + '; writes 0' };
+    });
+    await page.evaluate(() => sessionStorage.removeItem('walk_seat')).catch(() => {});
+  }
   await w.step('E1', 'an endpoint name the page never registered is said to the error log (CBERRS, sent with an incident), not only to the person ("Not posted" hid a programming fault)', async () => {
     const said = await page.evaluate(async () => { try { await api('noSuchEndpointForPin'); return 'resolved'; } catch (e) { return String((e && e.message) || e); } });
     if (!/noSuchEndpointForPin/.test(said)) throw new Error('the unknown endpoint did not say its own name: ' + said);
