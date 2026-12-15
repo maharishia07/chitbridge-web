@@ -161,7 +161,7 @@ async function answerEveryLine(browser, base) {
     if (!opened) break;   /* a line that opens no panel: stop, the counts below say how many are left */
     let did = false;
     for (const act of ANSWER_ACTS) {
-      const control = page.locator('#bd_list .bd-openrow [data-act=' + act.replace('[', '][') + ':visible').first();
+      const control = page.locator('#bd_list .bd-openrow [data-act=' + (act.indexOf('[') >= 0 ? act.replace('[', '][') : act + ']') + ':visible').first();
       if (!(await control.count())) continue;
       const sid = await control.getAttribute('data-cbsid'), before = await needs();
       await control.click({ timeout: 4000 }).catch(() => {});
