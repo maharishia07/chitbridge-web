@@ -1,5 +1,5 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
+ * OWNS      peGstAfterClose · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
  * FLOW      POST /gst/close answers { needs_confirm, periods: [{ label, amount_minor }] } ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
@@ -9,6 +9,12 @@
  * Nothing is worked out here: every figure is the server's (the amounts come from the close's own figures). Room is left for a "Lodged on …" line (Release B).
  */
 'use strict';
+/** after POST /gst/close: a list of earlier open periods to confirm, or the finished close painted (the caller keeps its own try/catch) */
+function peGstAfterClose(answer, period, picks) {
+  if (answer.needs_confirm) { peGstPaintSweep(answer, period, picks); return; }
+  PE.gst = Object.assign({ period: period.period, picks }, answer);
+  peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
+}
 /** BAS-CLOSE-SWEEP-1: the earlier open periods, oldest first, each with its own amount (the server's, from the close's own figures), and one button to close them all */
 function peGstPaintSweep(answer, period, picks) {
   const rows = (answer.periods || []).map((item) => ['<li>', esc(item.label), ' · ', esc(peMoney(item.amount_minor, PE_RET.r && PE_RET.r.currency)), '</li>'].join('')).join('');
