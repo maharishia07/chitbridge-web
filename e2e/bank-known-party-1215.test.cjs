@@ -48,10 +48,16 @@ assert.strictEqual(doors(ctx.partyBox(known('supplier', { line: { credit_minor: 
 assert.strictEqual(doors(ctx.partyBox(known('customer', { line: { debit_minor: 50037, credit_minor: 0 } }))), 0, 'a customer on a money-out line: no button');
 assert.strictEqual(doors(ctx.partyBox(known('customer', { entry: { id: 'E1' } }))), 0, 'a line that already has its entry: no button');
 assert.strictEqual(doors(ctx.partyBox(known('customer', { state: 'ready' }))), 0, 'a line that does not need you: no button');
+assert(/ paid this/.test(ctx.partyBox(known(null))) && doors(ctx.partyBox(known(null))) === 1, 'an unknown kind (null) fits: the engine proposed it, words by direction');
+assert(/This was paid to/.test(ctx.partyBox(known(null, { line: { debit_minor: 50037, credit_minor: 0 } }))), 'null kind on money out: the money-out words');
+const answeredCtx = { cfg: { controller: () => ({ answered: () => true }), currency: 'AUD' }, escapeHtml: globalThis.esc, dataKey: (key) => key, amountText: String, tag: (kind, words) => words };
+PARTS.build(answeredCtx);
+assert.strictEqual(doors(answeredCtx.partyBox(known('customer'))), 0, 'an answered line: no second press');
+assert(/sideFits\(added\.role, found\.line\)/.test(require('fs').readFileSync(pub('app/bank-preview-ui.js'), 'utf8')), 'the add sheet reads the same side rule (PARTS.sideFits)');
 html = ctx.partyBox({ key: 'k2', state: 'needs_you', party: { status: 'new', name: 'Origin', kind: 'customer' }, line: { credit_minor: 100, debit_minor: 0 } });
 assert.strictEqual(doors(html), 0, 'a NEW party gets no resolve button');
 assert(/data-act="addparty"/.test(html), 'a NEW party keeps "+ Add as customer"');
-ok('no button for a wrong-side party, a line with its entry, a line not needing you; a new party keeps its Add button');
+ok('no button for a wrong-side party, a line with its entry, a line not needing you, an answered line; an unknown kind gets one; a new party keeps its Add button');
 
 /* 4 · the press is the one resolve act: resolveLine(key) with no answer of its own */
 const told = [], handlers = {};
