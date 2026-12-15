@@ -22,7 +22,7 @@ of file each thing is; this says what already does the job.
 | 143 | `entry` | `books-store.js` |  |
 | 140 | `store` | `move-in-proof.js` | store(conn, entity, rec) — |
 | 129 | `pack` | `books-store-packs.js` |  |
-| 127 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
+| 128 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 125 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 124 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 121 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
@@ -95,9 +95,9 @@ of file each thing is; this says what already does the job.
 | 55 | `entries` | `books-store.js` |  |
 | 55 | `mine` | `crm.js` | `opt.removedOk`: |
 | 54 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
+| 54 | `state` | `bank-waiting.js` |  |
 | 54 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 54 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
-| 53 | `state` | `bank-waiting.js` |  |
 | 53 | `rules` | `docnumber.js` | the rule set for a country — |
 | 53 | `hold` | `orders.js` |  |
 | 52 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
