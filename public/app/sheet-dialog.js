@@ -157,6 +157,8 @@
   /** a field marked invalid is typed in: the mark and its line go away */
   function onType(event) {
     var field = event.target;
+    var sheet = field.closest && field.closest('dialog');
+    if (sheet) sheet._cbTouched = true;
     if (!field.matches || field.getAttribute('aria-invalid') !== 'true' || !field.closest(SHEET)) return;
     if (root.ui && root.ui.field && root.ui.field.error) root.ui.field.error(field, null);
     field.removeAttribute('aria-invalid');
@@ -205,9 +207,9 @@
     var stay = document.querySelector('#cb_confirm [data-testid="confirm-cancel"]');
     if (stay) stay.textContent = tx('Stay');
   }
-  /** 8: has a field of this sheet moved from what was painted (the same test CBUnsaved gives every small app) */
+  /** 8: has a field of this sheet moved from what was painted (the same test CBUnsaved gives every small app), AND has the person typed or chosen in it: a value the page's own script filled in after painting (a prefilled amount) is not typed words */
   function hasMoved(dialog) {
-    return !!root.CBUnsaved && root.CBUnsaved.domDirty(dialog);
+    return !!dialog._cbTouched && !!root.CBUnsaved && root.CBUnsaved.domDirty(dialog);
   }
   /** 8: Escape on a sheet - ask first when something was typed, otherwise let the page close it as before */
   function onCancel(event) {
@@ -222,7 +224,7 @@
   document.addEventListener('focusin', trackOpener, true);
   document.addEventListener('click', trackOpener, true);
   document.addEventListener('click', onSavePress, true);
-  document.addEventListener('input', onType);
+  ['input', 'change'].forEach(function (name) { document.addEventListener(name, onType); });
   document.addEventListener('keydown', onEnter);
   document.addEventListener('cancel', onCancel, true);
   new MutationObserver(onOpenChange).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'], attributeOldValue: true });
@@ -274,7 +276,7 @@
     var code = (options && options.pop) || node.getAttribute('data-pop-base');
     if (code) node.setAttribute('data-pop', code);
   }
-  document.addEventListener('close', function (event) { if (event.target.hasAttribute && event.target.hasAttribute('data-pop-base')) setPop(event.target); }, true); /* a closed sheet is its own popup again */
+  document.addEventListener('close', function (event) { event.target._cbTouched = false; if (event.target.hasAttribute && event.target.hasAttribute('data-pop-base')) setPop(event.target); }, true); /* a closed sheet is its own popup again */
   document.addEventListener('click', onClosePress, true);
   document.addEventListener('click', onBackdropPress, true);
   root.addEventListener('beforeunload', onLeavePage);
