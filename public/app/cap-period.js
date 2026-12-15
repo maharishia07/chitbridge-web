@@ -642,8 +642,8 @@ async function peGstCloseReturn(btn) {
       const answer = (await api('perGstClose', { body: Object.assign({ period: period.period, client_ref: 'gstclose-' + period.period }, picks) })) || {};
       if (answer.needs_confirm) return peGstPaintSweep(answer, period, picks); PE.gst = /* BAS-CLOSE-SWEEP-1: earlier open periods close first (cap-period-close.js) */ Object.assign({ period: period.period, picks }, answer);
       peGstPaintClose(answer, 'pr_close_res', 'pr_close_out');
-    } catch (e) {
-      peBad('pr_close_out', e);
+    } catch (failure) {
+      peBad('pr_close_out', failure);
       peEl('pr_close_res').innerHTML = '';
     }
   });
@@ -979,9 +979,9 @@ const peRetReadOnly = (r) => {
   return (cur && PE_RET_READ_ONLY[cur.state]) || '';
 };
 /** ACC-229: the foot of the return — the owner gets the Close card; a reader who is not the owner (the shop's auditor) gets the sentence and no button */
-function peReturnCloseSection(r) {
-  if (peRetReadOnly(r)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(r))) + '</div></div>';
-  return r.closed_state && r.closed_state.closed ? peReturnClosedCard(r) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(r) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
+function peReturnCloseSection(returnRead) {
+  if (peRetReadOnly(returnRead)) return '<div class="pe-card" data-testid="pr-readonly"><div class="pe-note">' + esc(tx(peRetReadOnly(returnRead))) + '</div></div>';
+  return returnRead.closed_state && returnRead.closed_state.closed ? peReturnClosedCard(returnRead) : CBMay.of('POST /gst/close').show ? peReturnCloseCard(returnRead) : peNoOwner(peOwnerOnlyCloses()); /* BAS-CLOSED-STATE-1 (cap-period-close.js) */ /* BAS-CLOSED-STATE-1: closed by its own close = what was paid and when, no Close button (cap-period-close.js) */ /* every seat but the read-only auditor gets the card, its button greyed with the sentence */
 }
 /** PATTERN-A (W-13): a return period that ended before the books start — handled outside; no Close (it would record a nil return), the two ways forward in words */
 function peReturnBeforeBooksCard(period) {
